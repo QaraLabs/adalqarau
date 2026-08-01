@@ -22,7 +22,6 @@ const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   auth: {
     user: undefined as unknown as User,
-    isViewer: false,
   },
 }));
 
@@ -31,7 +30,7 @@ vi.mock("@/lib/auth-context", () => ({
     user: mocks.auth.user,
     isAuthenticated: true,
     isAdmin: false,
-    isViewer: mocks.auth.isViewer,
+    isViewer: false,
     login: vi.fn(),
     logout: vi.fn(),
   }),
@@ -47,12 +46,10 @@ vi.mock("@/lib/api/unloads", () => ({
 beforeEach(() => {
   setLocale("en", { reload: false });
   mocks.mutate.mockReset();
-  mocks.auth.isViewer = false;
   mocks.auth.user = createTestUser(UserRole.USER);
 });
 
-test("does not render for viewer users", async () => {
-  mocks.auth.isViewer = true;
+test("renders for viewer users", async () => {
   mocks.auth.user = createTestUser(UserRole.VIEWER);
 
   const screen = await render(
@@ -63,7 +60,9 @@ test("does not render for viewer users", async () => {
     />,
   );
 
-  expect(screen.container.textContent).toBe("");
+  await expect
+    .element(screen.getByRole("button", { name: "Export" }))
+    .toBeVisible();
 });
 
 test("submits the current page export payload", async () => {
@@ -86,15 +85,20 @@ test("submits the current page export payload", async () => {
       indicator: Indicator.CONTRACT_SUM_INCREASE,
       author: "analyst",
       request: {
-        page: 3,
-        limit: 20,
-        isFetchAll: false,
-        year: 2025,
-        searchText: {
-          id: undefined,
-          customer: undefined,
-          supplier: "Acme",
+        pagination: {
+          page: 3,
+          limit: 20,
         },
+        isFetchAll: false,
+        commonFilters: {
+          years: [2025],
+          search: {
+            id: undefined,
+            customer: undefined,
+            supplier: "Acme",
+          },
+        },
+        sort: undefined,
       },
     },
     expect.objectContaining({
@@ -122,11 +126,16 @@ test("submits an extended export payload and clamps page count", async () => {
       indicator: Indicator.CONTRACT_SUM_INCREASE,
       author: "analyst",
       request: {
-        page: 1,
-        limit: 4000,
+        pagination: {
+          page: 1,
+          limit: 4000,
+        },
         isFetchAll: false,
-        year: 2025,
-        searchText: undefined,
+        commonFilters: {
+          years: [2025],
+          search: undefined,
+        },
+        sort: undefined,
       },
     },
     expect.objectContaining({

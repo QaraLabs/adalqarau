@@ -4,13 +4,15 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { DeviationType } from "../../anomalous_prices/v1/anomalous_prices_pb";
+import { file_anomalous_prices_v1_anomalous_prices } from "../../anomalous_prices/v1/anomalous_prices_pb";
 import type { MyCompanyReport } from "../../company_indicators/v1/company_indicators_pb";
 import { file_company_indicators_v1_company_indicators } from "../../company_indicators/v1/company_indicators_pb";
 import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { SortCriteria, SortOptions } from "../../shared/v1/shared_pb";
+import type { CommonFilters, PaginationRequest, SortCriteria } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -18,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file unload_excel/v1/unload_excel.proto.
  */
 export const file_unload_excel_v1_unload_excel: GenFile = /*@__PURE__*/
-  fileDesc("CiJ1bmxvYWRfZXhjZWwvdjEvdW5sb2FkX2V4Y2VsLnByb3RvEg91bmxvYWRfZXhjZWwudjEiKgoUR2V0VW5sb2FkTGlzdFJlcXVlc3QSEgoFbG9naW4YASABKAlCA+BBAiKIAQoVR2V0VW5sb2FkTGlzdFJlc3BvbnNlEjEKB3VubG9hZHMYASADKAsyGy51bmxvYWRfZXhjZWwudjEuVW5sb2FkSW5mb0ID4EECEjwKB3JlcG9ydHMYAiADKAsyJi5jb21wYW55X2luZGljYXRvcnMudjEuTXlDb21wYW55UmVwb3J0QgPgQQEiGQoXR2V0QWxsVW5sb2FkTGlzdFJlcXVlc3QiTQoYR2V0QWxsVW5sb2FkTGlzdFJlc3BvbnNlEjEKB3VubG9hZHMYASADKAsyGy51bmxvYWRfZXhjZWwudjEuVW5sb2FkSW5mb0ID4EECIp4BChNDcmVhdGVVbmxvYWRSZXF1ZXN0Ei4KB3JlcXVlc3QYAiABKAsyGC51bmxvYWRfZXhjZWwudjEuUmVxdWVzdEID4EECEhMKBmF1dGhvchgDIAEoCUID4EECEjIKCWluZGljYXRvchgEIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAkoECAEQAlIIcHJpb3JpdHkiLgoUQ3JlYXRlVW5sb2FkUmVzcG9uc2USFgoJdW5sb2FkX2lkGAEgASgDQgPgQQIiLwoVRG93bmxvYWRVbmxvYWRSZXF1ZXN0EhYKCXVubG9hZF9pZBgBIAEoA0ID4EECIioKFkRvd25sb2FkVW5sb2FkUmVzcG9uc2USEAoDdXJsGAEgASgJQgPgQQIiLQoTQ2FuY2VsVW5sb2FkUmVxdWVzdBIWCgl1bmxvYWRfaWQYASABKANCA+BBAiIWChRDYW5jZWxVbmxvYWRSZXNwb25zZSLLAgoKVW5sb2FkSW5mbxIWCgl1bmxvYWRfaWQYASABKANCA+BBAhITCgZhdXRob3IYAiABKAlCA+BBAhIuCgdyZXF1ZXN0GAQgASgLMhgudW5sb2FkX2V4Y2VsLnYxLlJlcXVlc3RCA+BBAhIyCgZzdGF0dXMYBSABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMwoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAhIzCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EECEjIKCWluZGljYXRvchgIIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAkoECAMQBFIIcHJpb3JpdHkixQEKB1JlcXVlc3QSEQoEcGFnZRgBIAEoBUID4EEBEhIKBWxpbWl0GAIgASgFQgPgQQESGQoMaXNfZmV0Y2hfYWxsGAMgASgIQgPgQQESMAoLc2VhcmNoX3RleHQYBCABKAsyFi5zaGFyZWQudjEuU29ydE9wdGlvbnNCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEhEKBHllYXIYBiABKAVCA+BBASq6AQoMVW5sb2FkU3RhdHVzEh0KGVVOTE9BRF9TVEFUVVNfVU5TUEVDSUZJRUQQABIZChVVTkxPQURfU1RBVFVTX1BFTkRJTkcQARIcChhVTkxPQURfU1RBVFVTX1BST0NFU1NJTkcQAhIbChdVTkxPQURfU1RBVFVTX0NPTVBMRVRFRBADEhgKFFVOTE9BRF9TVEFUVVNfRkFJTEVEEAQSGwoXVU5MT0FEX1NUQVRVU19DQU5DRUxMRUQQBSqKBAoJSW5kaWNhdG9yEhkKFUlORElDQVRPUl9VTlNQRUNJRklFRBAAEiMKH0lORElDQVRPUl9DT05UUkFDVF9TVU1fSU5DUkVBU0UQARIjCh9JTkRJQ0FUT1JfUEFSVE5FUlNISVBfSU5URU5TSVRZEAISIgoeSU5ESUNBVE9SX0FDQ0VMRVJBVEVEX1BBWU1FTlRTEAMSEQoNSU5ESUNBVE9SX0FMTBAEEhsKF0lORElDQVRPUl9TVVBFUl9EVU1QSU5HEAUSHQoZSU5ESUNBVE9SX01JTklNQUxfRFVNUElORxAGEhsKF0lORElDQVRPUl9KT0lOVF9CSURERVJTEAcSHgoaSU5ESUNBVE9SX0FOT01BTE9VU19QUklDRVMQCBIkCiBJTkRJQ0FUT1JfQ09OVFJBQ1RfRlJBR01FTlRBVElPThAJEiIKHklORElDQVRPUl9TVVNQSUNJT1VTX0NPTlRSQUNUUxAKEiUKIUlORElDQVRPUl9TRUFTT05BTF9ZRUFSX0VORF9TUElLRRALEiIKHklORElDQVRPUl9EVVBMSUNBVEVfUExBTl9DT1NUUxAMEiUKIUlORElDQVRPUl9VTklUX1FVQU5USVRZX0FOT01BTElFUxANEiwKJElORElDQVRPUl9QUkVfUEFZTUVOVF9TVU1fTVVMVElQTElFUhAOGgIIATKaBQoSVW5sb2FkRXhjZWxTZXJ2aWNlEnoKDUdldFVubG9hZExpc3QSJS51bmxvYWRfZXhjZWwudjEuR2V0VW5sb2FkTGlzdFJlcXVlc3QaJi51bmxvYWRfZXhjZWwudjEuR2V0VW5sb2FkTGlzdFJlc3BvbnNlIhqC0+STAhQSEi92MS91bmxvYWQve2xvZ2lufRJ/ChBHZXRBbGxVbmxvYWRMaXN0EigudW5sb2FkX2V4Y2VsLnYxLkdldEFsbFVubG9hZExpc3RSZXF1ZXN0GikudW5sb2FkX2V4Y2VsLnYxLkdldEFsbFVubG9hZExpc3RSZXNwb25zZSIWgtPkkwIQEg4vdjEvdW5sb2FkL2FsbBJyCgxDcmVhdGVVbmxvYWQSJC51bmxvYWRfZXhjZWwudjEuQ3JlYXRlVW5sb2FkUmVxdWVzdBolLnVubG9hZF9leGNlbC52MS5DcmVhdGVVbmxvYWRSZXNwb25zZSIVgtPkkwIPOgEqIgovdjEvdW5sb2FkEooBCg5Eb3dubG9hZFVubG9hZBImLnVubG9hZF9leGNlbC52MS5Eb3dubG9hZFVubG9hZFJlcXVlc3QaJy51bmxvYWRfZXhjZWwudjEuRG93bmxvYWRVbmxvYWRSZXNwb25zZSIngtPkkwIhEh8vdjEvdW5sb2FkL2Rvd25sb2FkL3t1bmxvYWRfaWR9EoUBCgxDYW5jZWxVbmxvYWQSJC51bmxvYWRfZXhjZWwudjEuQ2FuY2VsVW5sb2FkUmVxdWVzdBolLnVubG9hZF9leGNlbC52MS5DYW5jZWxVbmxvYWRSZXNwb25zZSIogtPkkwIiOgEqIh0vdjEvdW5sb2FkL3t1bmxvYWRfaWR9L2NhbmNlbEJHWkVnaXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi91bmxvYWRfZXhjZWwvdjFiBnByb3RvMw", [file_company_indicators_v1_company_indicators, file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CiJ1bmxvYWRfZXhjZWwvdjEvdW5sb2FkX2V4Y2VsLnByb3RvEg91bmxvYWRfZXhjZWwudjEiKgoUR2V0VW5sb2FkTGlzdFJlcXVlc3QSEgoFbG9naW4YASABKAlCA+BBAiKIAQoVR2V0VW5sb2FkTGlzdFJlc3BvbnNlEjEKB3VubG9hZHMYASADKAsyGy51bmxvYWRfZXhjZWwudjEuVW5sb2FkSW5mb0ID4EECEjwKB3JlcG9ydHMYAiADKAsyJi5jb21wYW55X2luZGljYXRvcnMudjEuTXlDb21wYW55UmVwb3J0QgPgQQEiGQoXR2V0QWxsVW5sb2FkTGlzdFJlcXVlc3QiTQoYR2V0QWxsVW5sb2FkTGlzdFJlc3BvbnNlEjEKB3VubG9hZHMYASADKAsyGy51bmxvYWRfZXhjZWwudjEuVW5sb2FkSW5mb0ID4EECIp4BChNDcmVhdGVVbmxvYWRSZXF1ZXN0Ei4KB3JlcXVlc3QYAiABKAsyGC51bmxvYWRfZXhjZWwudjEuUmVxdWVzdEID4EECEhMKBmF1dGhvchgDIAEoCUID4EECEjIKCWluZGljYXRvchgEIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAkoECAEQAlIIcHJpb3JpdHkiLgoUQ3JlYXRlVW5sb2FkUmVzcG9uc2USFgoJdW5sb2FkX2lkGAEgASgDQgPgQQIiLwoVRG93bmxvYWRVbmxvYWRSZXF1ZXN0EhYKCXVubG9hZF9pZBgBIAEoA0ID4EECIioKFkRvd25sb2FkVW5sb2FkUmVzcG9uc2USEAoDdXJsGAEgASgJQgPgQQIiLQoTQ2FuY2VsVW5sb2FkUmVxdWVzdBIWCgl1bmxvYWRfaWQYASABKANCA+BBAiIWChRDYW5jZWxVbmxvYWRSZXNwb25zZSLLAgoKVW5sb2FkSW5mbxIWCgl1bmxvYWRfaWQYASABKANCA+BBAhITCgZhdXRob3IYAiABKAlCA+BBAhIuCgdyZXF1ZXN0GAQgASgLMhgudW5sb2FkX2V4Y2VsLnYxLlJlcXVlc3RCA+BBAhIyCgZzdGF0dXMYBSABKA4yHS51bmxvYWRfZXhjZWwudjEuVW5sb2FkU3RhdHVzQgPgQQISMwoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAhIzCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EECEjIKCWluZGljYXRvchgIIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAkoECAMQBFIIcHJpb3JpdHkijwUKB1JlcXVlc3QSGQoMaXNfZmV0Y2hfYWxsGAMgASgIQgPgQQESNQoOY29tbW9uX2ZpbHRlcnMYByABKAsyGC5zaGFyZWQudjEuQ29tbW9uRmlsdGVyc0ID4EEBEhUKCHRydV9jb2RlGAggASgJQgPgQQESHgoRcGFydGljaXBhbnRfY291bnQYCSABKAVCA+BBARIdChBwYXJ0aWNpcGFudF9iaW5zGAogAygJQgPgQQESIAoObWluX3Jpc2tfc2NvcmUYCyABKAFCA+BBAUgAiAEBEiAKDm1heF9yaXNrX3Njb3JlGAwgASgBQgPgQQFIAYgBARIqCgRzb3J0GA0gASgLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEjUKCnBhZ2luYXRpb24YDiABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARI/Cg5kZXZpYXRpb25fdHlwZRgPIAEoDjIiLmFub21hbG91c19wcmljZXMudjEuRGV2aWF0aW9uVHlwZUID4EEBEh8KDW1pbl9kZXZpYXRpb24YECABKAFCA+BBAUgCiAEBEh8KDW1heF9kZXZpYXRpb24YESABKAFCA+BBAUgDiAEBEicKGm1pbmltdW1fam9pbnRfdGVuZGVyX2NvdW50GBIgASgFQgPgQQFCEQoPX21pbl9yaXNrX3Njb3JlQhEKD19tYXhfcmlza19zY29yZUIQCg5fbWluX2RldmlhdGlvbkIQCg5fbWF4X2RldmlhdGlvbkoECAEQAkoECAIQA0oECAQQB1IEcGFnZVIFbGltaXRSC3NlYXJjaF90ZXh0Ug1zb3J0X2NyaXRlcmlhUgR5ZWFyKroBCgxVbmxvYWRTdGF0dXMSHQoZVU5MT0FEX1NUQVRVU19VTlNQRUNJRklFRBAAEhkKFVVOTE9BRF9TVEFUVVNfUEVORElORxABEhwKGFVOTE9BRF9TVEFUVVNfUFJPQ0VTU0lORxACEhsKF1VOTE9BRF9TVEFUVVNfQ09NUExFVEVEEAMSGAoUVU5MT0FEX1NUQVRVU19GQUlMRUQQBBIbChdVTkxPQURfU1RBVFVTX0NBTkNFTExFRBAFKooECglJbmRpY2F0b3ISGQoVSU5ESUNBVE9SX1VOU1BFQ0lGSUVEEAASIwofSU5ESUNBVE9SX0NPTlRSQUNUX1NVTV9JTkNSRUFTRRABEiMKH0lORElDQVRPUl9QQVJUTkVSU0hJUF9JTlRFTlNJVFkQAhIiCh5JTkRJQ0FUT1JfQUNDRUxFUkFURURfUEFZTUVOVFMQAxIRCg1JTkRJQ0FUT1JfQUxMEAQSGwoXSU5ESUNBVE9SX1NVUEVSX0RVTVBJTkcQBRIdChlJTkRJQ0FUT1JfTUlOSU1BTF9EVU1QSU5HEAYSGwoXSU5ESUNBVE9SX0pPSU5UX0JJRERFUlMQBxIeChpJTkRJQ0FUT1JfQU5PTUFMT1VTX1BSSUNFUxAIEiQKIElORElDQVRPUl9DT05UUkFDVF9GUkFHTUVOVEFUSU9OEAkSIgoeSU5ESUNBVE9SX1NVU1BJQ0lPVVNfQ09OVFJBQ1RTEAoSJQohSU5ESUNBVE9SX1NFQVNPTkFMX1lFQVJfRU5EX1NQSUtFEAsSIgoeSU5ESUNBVE9SX0RVUExJQ0FURV9QTEFOX0NPU1RTEAwSJQohSU5ESUNBVE9SX1VOSVRfUVVBTlRJVFlfQU5PTUFMSUVTEA0SLAokSU5ESUNBVE9SX1BSRV9QQVlNRU5UX1NVTV9NVUxUSVBMSUVSEA4aAggBMpoFChJVbmxvYWRFeGNlbFNlcnZpY2USegoNR2V0VW5sb2FkTGlzdBIlLnVubG9hZF9leGNlbC52MS5HZXRVbmxvYWRMaXN0UmVxdWVzdBomLnVubG9hZF9leGNlbC52MS5HZXRVbmxvYWRMaXN0UmVzcG9uc2UiGoLT5JMCFBISL3YxL3VubG9hZC97bG9naW59En8KEEdldEFsbFVubG9hZExpc3QSKC51bmxvYWRfZXhjZWwudjEuR2V0QWxsVW5sb2FkTGlzdFJlcXVlc3QaKS51bmxvYWRfZXhjZWwudjEuR2V0QWxsVW5sb2FkTGlzdFJlc3BvbnNlIhaC0+STAhASDi92MS91bmxvYWQvYWxsEnIKDENyZWF0ZVVubG9hZBIkLnVubG9hZF9leGNlbC52MS5DcmVhdGVVbmxvYWRSZXF1ZXN0GiUudW5sb2FkX2V4Y2VsLnYxLkNyZWF0ZVVubG9hZFJlc3BvbnNlIhWC0+STAg86ASoiCi92MS91bmxvYWQSigEKDkRvd25sb2FkVW5sb2FkEiYudW5sb2FkX2V4Y2VsLnYxLkRvd25sb2FkVW5sb2FkUmVxdWVzdBonLnVubG9hZF9leGNlbC52MS5Eb3dubG9hZFVubG9hZFJlc3BvbnNlIieC0+STAiESHy92MS91bmxvYWQvZG93bmxvYWQve3VubG9hZF9pZH0ShQEKDENhbmNlbFVubG9hZBIkLnVubG9hZF9leGNlbC52MS5DYW5jZWxVbmxvYWRSZXF1ZXN0GiUudW5sb2FkX2V4Y2VsLnYxLkNhbmNlbFVubG9hZFJlc3BvbnNlIiiC0+STAiI6ASoiHS92MS91bmxvYWQve3VubG9hZF9pZH0vY2FuY2VsQkdaRWdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3VubG9hZF9leGNlbC92MWIGcHJvdG8z", [file_anomalous_prices_v1_anomalous_prices, file_company_indicators_v1_company_indicators, file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * GetUnloadListRequest specifies the user for export history retrieval.
@@ -309,20 +311,6 @@ export const UnloadInfoSchema: GenMessage<UnloadInfo> = /*@__PURE__*/
  */
 export type Request = Message<"unload_excel.v1.Request"> & {
   /**
-   * Page number for paginated exports (1-based, ignored if is_fetch_all=true).
-   *
-   * @generated from field: int32 page = 1;
-   */
-  page: number;
-
-  /**
-   * Maximum records per page (ignored if is_fetch_all=true).
-   *
-   * @generated from field: int32 limit = 2;
-   */
-  limit: number;
-
-  /**
    * Export all matching records (ignores page/limit when true).
    *
    * @generated from field: bool is_fetch_all = 3;
@@ -330,25 +318,88 @@ export type Request = Message<"unload_excel.v1.Request"> & {
   isFetchAll: boolean;
 
   /**
-   * Text-based search filters for customers, suppliers, and IDs.
+   * Common filters shared with the source read-only list.
    *
-   * @generated from field: shared.v1.SortOptions search_text = 4;
+   * @generated from field: shared.v1.CommonFilters common_filters = 7;
    */
-  searchText?: SortOptions | undefined;
+  commonFilters?: CommonFilters | undefined;
 
   /**
-   * Sorting criteria for export data ordering.
+   * Optional TRU prefix used by supported indicator exports.
    *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 5;
+   * @generated from field: string tru_code = 8;
    */
-  sortCriteria: SortCriteria[];
+  truCode: string;
 
   /**
-   * Financial year filter (e.g., 2023, 2024).
+   * Optional joint-bidder participant count.
    *
-   * @generated from field: int32 year = 6;
+   * @generated from field: int32 participant_count = 9;
    */
-  year: number;
+  participantCount: number;
+
+  /**
+   * Optional participant BIN allowlist for joint-bidder exports.
+   *
+   * @generated from field: repeated string participant_bins = 10;
+   */
+  participantBins: string[];
+
+  /**
+   * Minimum suspicious-contract risk score.
+   *
+   * @generated from field: optional double min_risk_score = 11;
+   */
+  minRiskScore?: number | undefined;
+
+  /**
+   * Maximum suspicious-contract risk score.
+   *
+   * @generated from field: optional double max_risk_score = 12;
+   */
+  maxRiskScore?: number | undefined;
+
+  /**
+   * Primary sort, identical to the source list sort.
+   *
+   * @generated from field: shared.v1.SortCriteria sort = 13;
+   */
+  sort?: SortCriteria | undefined;
+
+  /**
+   * Pagination used only when is_fetch_all is false.
+   *
+   * @generated from field: shared.v1.PaginationRequest pagination = 14;
+   */
+  pagination?: PaginationRequest | undefined;
+
+  /**
+   * Anomalous-price deviation direction.
+   *
+   * @generated from field: anomalous_prices.v1.DeviationType deviation_type = 15;
+   */
+  deviationType: DeviationType;
+
+  /**
+   * Minimum absolute price deviation percentage.
+   *
+   * @generated from field: optional double min_deviation = 16;
+   */
+  minDeviation?: number | undefined;
+
+  /**
+   * Maximum absolute price deviation percentage.
+   *
+   * @generated from field: optional double max_deviation = 17;
+   */
+  maxDeviation?: number | undefined;
+
+  /**
+   * Minimum number of joint tenders for joint-bidder exports.
+   *
+   * @generated from field: int32 minimum_joint_tender_count = 18;
+   */
+  minimumJointTenderCount: number;
 };
 
 /**

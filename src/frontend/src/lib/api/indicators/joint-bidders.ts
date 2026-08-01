@@ -1,14 +1,11 @@
 import { JointBiddersService } from "@proto/joint_bidders/v1/joint_bidders_pb";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import { m } from "@/paraglide/messages.js";
 import type {
+  CommonFiltersInput,
   PaginationInput,
   SortCriteriaInput,
-  SortOptionsInput,
 } from "../proto";
-import { getErrorMessage } from "../errors";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
 
@@ -16,12 +13,11 @@ const QK = "joint-bidders";
 
 export type JointBiddersFilters = {
   pagination: PaginationInput;
-  searchText?: SortOptionsInput;
-  year: number;
-  status?: number;
+  commonFilters?: CommonFiltersInput;
   filterBins?: string[];
   participantCount?: number;
-  sortCriteria?: SortCriteriaInput[];
+  minimumJointTenderCount?: number;
+  sort?: SortCriteriaInput;
 };
 
 export const getJointBiddersFn = createServerFn({ method: "POST" })
@@ -41,18 +37,18 @@ export function useJointBidders(req: JointBiddersFilters | null) {
   });
 }
 
-export const getJointBiddersYearsFn = createServerFn({
+export const getJointBiddersFilterOptionsFn = createServerFn({
   method: "GET",
 }).handler(async () => {
   const client = createGoClient(JointBiddersService);
-  return client.getAvailableYears({});
+  return client.getFilterOptions({});
 });
 
-export function useJointBiddersYears() {
-  const getJointBiddersYears = useServerFn(getJointBiddersYearsFn);
+export function useJointBiddersFilterOptions() {
+  const getFilterOptions = useServerFn(getJointBiddersFilterOptionsFn);
   return useQuery({
-    queryKey: privateKey(QK, "years"),
-    queryFn: () => getJointBiddersYears(),
+    queryKey: privateKey(QK, "filter-options"),
+    queryFn: () => getFilterOptions(),
     staleTime: Infinity,
   });
 }
@@ -80,28 +76,5 @@ export function useJointBidderContracts(
     queryFn: () => getJointBidderContracts({ data: req }),
     enabled,
     placeholderData: (prev) => prev,
-  });
-}
-
-export const updateJointBidderFn = createServerFn({ method: "POST" })
-  .inputValidator(
-    (data: { id: bigint; status: number; reason?: string }) => data,
-  )
-  .handler(async ({ data }) => {
-    const client = createGoClient(JointBiddersService);
-    return client.updateJointBidder(data);
-  });
-
-export function useUpdateJointBidder() {
-  const qc = useQueryClient();
-  const updateJointBidder = useServerFn(updateJointBidderFn);
-  return useMutation({
-    mutationFn: (vars: { id: bigint; status: number; reason?: string }) =>
-      updateJointBidder({ data: vars }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success(m.toast_status_updated());
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

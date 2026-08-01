@@ -254,20 +254,26 @@ function getRequestChips(
   const chips: Array<{ label: string; muted?: boolean }> = [];
   if (request.isFetchAll) {
     chips.push({ label: copy.allFoundRecords });
-  } else if (request.page || request.limit) {
+  } else if (request.pagination?.page || request.pagination?.limit) {
     chips.push({
-      label: copy.pageLimit(request.page || 1, request.limit || "—"),
+      label: copy.pageLimit(
+        request.pagination?.page || 1,
+        request.pagination?.limit || "—",
+      ),
     });
   }
 
-  if (request.year) chips.push({ label: copy.year(request.year) });
+  request.commonFilters?.years.forEach((year) =>
+    chips.push({ label: copy.year(year) }),
+  );
 
-  const search = request.searchText;
+  const search = request.commonFilters?.search;
   if (search?.customer) chips.push({ label: copy.customer(search.customer) });
   if (search?.supplier) chips.push({ label: copy.supplier(search.supplier) });
   if (search?.id) chips.push({ label: `ID: ${search.id}` });
 
-  request.sortCriteria.slice(0, 2).forEach((criteria) => {
+  if (request.sort) {
+    const criteria = request.sort;
     const direction =
       criteria.sortOrder === SortOrder.ASC ? copy.sortAsc : copy.sortDesc;
     const indicator = sortIndicatorLabels[criteria.indicator];
@@ -278,10 +284,6 @@ function getRequestChips(
         indicator,
       ),
     });
-  });
-
-  if (request.sortCriteria.length > 2) {
-    chips.push({ label: copy.moreSorts(request.sortCriteria.length - 2) });
   }
 
   return chips.length ? chips : [{ label: copy.noExtraFilters }];
@@ -375,7 +377,6 @@ function createDataUnloadColumns({
   copy,
   unloadIndicatorLabels,
   sortIndicatorLabels,
-  isViewer,
   createPending,
   cancelPending,
   downloadPending,
@@ -386,7 +387,6 @@ function createDataUnloadColumns({
   copy: UnloadsCopy;
   unloadIndicatorLabels: Readonly<Partial<Record<number, string>>>;
   sortIndicatorLabels: ReturnType<typeof useSortIndicatorLabels>;
-  isViewer: boolean;
   createPending: boolean;
   cancelPending: boolean;
   downloadPending: boolean;
@@ -483,7 +483,7 @@ function createDataUnloadColumns({
       },
       cell: ({ row }) => {
         const unload = row.original;
-        const canRepeat = !isViewer && unload.indicator !== 0;
+        const canRepeat = unload.indicator !== 0;
         return (
           <div className="flex justify-end gap-2">
             {unload.status === 3 && (
@@ -715,7 +715,6 @@ function UnloadsPage() {
     indicatorLabels,
   );
   const user = useAuth().user;
-  const isViewer = useAuth().isViewer;
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
     null,
@@ -742,7 +741,6 @@ function UnloadsPage() {
     copy,
     unloadIndicatorLabels,
     sortIndicatorLabels,
-    isViewer,
     createPending: createMutation.isPending,
     cancelPending: cancelMutation.isPending,
     downloadPending: downloadMutation.isPending,
@@ -753,15 +751,19 @@ function UnloadsPage() {
         indicator: unload.indicator,
         author: user?.username ?? "",
         request: {
-          page: unload.request?.page,
-          limit: unload.request?.limit,
           isFetchAll: unload.request?.isFetchAll ?? true,
-          searchText: unload.request?.searchText,
-          sortCriteria: unload.request?.sortCriteria,
-          year:
-            unload.request?.year && unload.request.year > 0
-              ? unload.request.year
-              : DEFAULT_UNLOAD_YEAR,
+          commonFilters: unload.request?.commonFilters,
+          sort: unload.request?.sort,
+          pagination: unload.request?.pagination,
+          truCode: unload.request?.truCode,
+          participantCount: unload.request?.participantCount,
+          participantBins: unload.request?.participantBins,
+          minRiskScore: unload.request?.minRiskScore,
+          maxRiskScore: unload.request?.maxRiskScore,
+          deviationType: unload.request?.deviationType,
+          minDeviation: unload.request?.minDeviation,
+          maxDeviation: unload.request?.maxDeviation,
+          minimumJointTenderCount: unload.request?.minimumJointTenderCount,
         },
       }),
   });
@@ -773,14 +775,12 @@ function UnloadsPage() {
           <Page.Heading>{copy.pageTitle}</Page.Heading>
           <Page.Description>{m.unloads_page_description()}</Page.Description>
         </div>
-        {!isViewer && (
-          <Page.Actions>
-            <Button onClick={() => setCreateOpen(true)}>
-              <Download className="mr-2 h-4 w-4" />
-              {copy.createUnload}
-            </Button>
-          </Page.Actions>
-        )}
+        <Page.Actions>
+          <Button onClick={() => setCreateOpen(true)}>
+            <Download className="mr-2 h-4 w-4" />
+            {copy.createUnload}
+          </Button>
+        </Page.Actions>
       </Page.Header>
 
       {unloadsLoading && reportsLoading ? (
@@ -825,7 +825,10 @@ function UnloadsPage() {
           createMutation.mutate({
             indicator,
             author: user?.username ?? "",
-            request: { isFetchAll: true, year: DEFAULT_UNLOAD_YEAR },
+            request: {
+              isFetchAll: true,
+              commonFilters: { years: [DEFAULT_UNLOAD_YEAR] },
+            },
           })
         }
       />

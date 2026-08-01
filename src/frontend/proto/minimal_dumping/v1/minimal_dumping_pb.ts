@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,56 +16,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file minimal_dumping/v1/minimal_dumping.proto.
  */
 export const file_minimal_dumping_v1_minimal_dumping: GenFile = /*@__PURE__*/
-  fileDesc("CihtaW5pbWFsX2R1bXBpbmcvdjEvbWluaW1hbF9kdW1waW5nLnByb3RvEhJtaW5pbWFsX2R1bXBpbmcudjEi0AIKIUdldE1pbmltYWxEdW1waW5nQ29udHJhY3RzUmVxdWVzdBITCgRwYWdlGAEgASgFQgUYAeBBARIUCgVsaW1pdBgCIAEoBUIFGAHgQQESMAoLc2VhcmNoX3RleHQYAyABKAsyFi5zaGFyZWQudjEuU29ydE9wdGlvbnNCA+BBARIRCgR5ZWFyGAQgASgFQgPgQQESMwoNc29ydF9jcml0ZXJpYRgFIAMoCzIXLnNoYXJlZC52MS5Tb3J0Q3JpdGVyaWFCA+BBARIeChFmYWt0X3RyYWRlX21ldGhvZBgGIAEoCUID4EEBEjUKCnBhZ2luYXRpb24YByABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARIvCgZzdGF0dXMYCCABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQEiyAEKIkdldE1pbmltYWxEdW1waW5nQ29udHJhY3RzUmVzcG9uc2USQgoJY29udHJhY3RzGAEgAygLMioubWluaW1hbF9kdW1waW5nLnYxLk1pbmltYWxEdW1waW5nQ29udHJhY3RCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJmCiFHZXRNaW5pbWFsRHVtcGluZ0NvbnRyYWN0UmVzcG9uc2USQQoIY29udHJhY3QYASABKAsyKi5taW5pbWFsX2R1bXBpbmcudjEuTWluaW1hbER1bXBpbmdDb250cmFjdEID4EECIsEDChZNaW5pbWFsRHVtcGluZ0NvbnRyYWN0Eg8KAmlkGAEgASgDQgPgQQISHwoSZHVtcGluZ19wZXJjZW50YWdlGAIgASgBQgPgQQISHgoRdG90YWxfcGxhbm5lZF9zdW0YAyABKAFCA+BBAhIfChJ0b3RhbF9jb250cmFjdF9zdW0YBCABKAFCA+BBAhIeChFmYWt0X3RyYWRlX21ldGhvZBgFIAEoCUID4EECEioKCGN1c3RvbWVyGAYgASgLMhMuc2hhcmVkLnYxLkN1c3RvbWVyQgPgQQISKgoIc3VwcGxpZXIYByABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIvCgZzdGF0dXMYCCABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGAkgASgJQgPgQQFIAIgBARIdCgthc3NpZ25lZF90bxgKIAEoCUID4EEBSAGIAQESIgoQYXNzaWduZWRfdG9fbmFtZRgLIAEoCUID4EEBSAKIAQFCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG9CEwoRX2Fzc2lnbmVkX3RvX25hbWUiswEKG1VwZGF0ZU1pbmltYWxEdW1waW5nUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECEi8KBnN0YXR1cxgCIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhIYCgZyZWFzb24YAyABKAlCA+BBAUgAiAEBEh0KC2Fzc2lnbmVkX3RvGAQgASgJQgPgQQFIAYgBAUIJCgdfcmVhc29uQg4KDF9hc3NpZ25lZF90byIfCh1HZXRNaW5pbWFsRHVtcGluZ1llYXJzUmVxdWVzdCIvCh5HZXRNaW5pbWFsRHVtcGluZ1llYXJzUmVzcG9uc2USDQoFeWVhcnMYASADKAUiKgooR2V0TWluaW1hbER1bXBpbmdGYWt0VHJhZGVNZXRob2RzUmVxdWVzdCJHCilHZXRNaW5pbWFsRHVtcGluZ0Zha3RUcmFkZU1ldGhvZHNSZXNwb25zZRIaChJmYWt0X3RyYWRlX21ldGhvZHMYASADKAkiHgocVXBkYXRlTWluaW1hbER1bXBpbmdSZXNwb25zZTLgBQoVTWluaW1hbER1bXBpbmdTZXJ2aWNlEqsBChpHZXRNaW5pbWFsRHVtcGluZ0NvbnRyYWN0cxI1Lm1pbmltYWxfZHVtcGluZy52MS5HZXRNaW5pbWFsRHVtcGluZ0NvbnRyYWN0c1JlcXVlc3QaNi5taW5pbWFsX2R1bXBpbmcudjEuR2V0TWluaW1hbER1bXBpbmdDb250cmFjdHNSZXNwb25zZSIegtPkkwIYOgEqIhMvdjEvbWluaW1hbF9kdW1waW5nEqIBChZHZXRNaW5pbWFsRHVtcGluZ1llYXJzEjEubWluaW1hbF9kdW1waW5nLnYxLkdldE1pbmltYWxEdW1waW5nWWVhcnNSZXF1ZXN0GjIubWluaW1hbF9kdW1waW5nLnYxLkdldE1pbmltYWxEdW1waW5nWWVhcnNSZXNwb25zZSIhgtPkkwIbEhkvdjEvbWluaW1hbF9kdW1waW5nL3llYXJzEtABCiFHZXRNaW5pbWFsRHVtcGluZ0Zha3RUcmFkZU1ldGhvZHMSPC5taW5pbWFsX2R1bXBpbmcudjEuR2V0TWluaW1hbER1bXBpbmdGYWt0VHJhZGVNZXRob2RzUmVxdWVzdBo9Lm1pbmltYWxfZHVtcGluZy52MS5HZXRNaW5pbWFsRHVtcGluZ0Zha3RUcmFkZU1ldGhvZHNSZXNwb25zZSIugtPkkwIoEiYvdjEvbWluaW1hbF9kdW1waW5nL2Zha3RfdHJhZGVfbWV0aG9kcxKgAQoUVXBkYXRlTWluaW1hbER1bXBpbmcSLy5taW5pbWFsX2R1bXBpbmcudjEuVXBkYXRlTWluaW1hbER1bXBpbmdSZXF1ZXN0GjAubWluaW1hbF9kdW1waW5nLnYxLlVwZGF0ZU1pbmltYWxEdW1waW5nUmVzcG9uc2UiJYLT5JMCHzoBKiIaL3YxL21pbmltYWxfZHVtcGluZy91cGRhdGVCSlpIZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvbWluaW1hbF9kdW1waW5nL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CihtaW5pbWFsX2R1bXBpbmcvdjEvbWluaW1hbF9kdW1waW5nLnByb3RvEhJtaW5pbWFsX2R1bXBpbmcudjEikwIKIUdldE1pbmltYWxEdW1waW5nQ29udHJhY3RzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAcgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESNQoOY29tbW9uX2ZpbHRlcnMYCSABKAsyGC5zaGFyZWQudjEuQ29tbW9uRmlsdGVyc0ID4EEBEioKBHNvcnQYCiABKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQFKBAgBEAdKBAgIEAlSBHBhZ2VSBWxpbWl0UgtzZWFyY2hfdGV4dFIEeWVhclINc29ydF9jcml0ZXJpYVIRZmFrdF90cmFkZV9tZXRob2RSBnN0YXR1cyLIAQoiR2V0TWluaW1hbER1bXBpbmdDb250cmFjdHNSZXNwb25zZRJCCgljb250cmFjdHMYASADKAsyKi5taW5pbWFsX2R1bXBpbmcudjEuTWluaW1hbER1bXBpbmdDb250cmFjdEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImYKIUdldE1pbmltYWxEdW1waW5nQ29udHJhY3RSZXNwb25zZRJBCghjb250cmFjdBgBIAEoCzIqLm1pbmltYWxfZHVtcGluZy52MS5NaW5pbWFsRHVtcGluZ0NvbnRyYWN0QgPgQQIigwIKFk1pbmltYWxEdW1waW5nQ29udHJhY3QSDwoCaWQYASABKANCA+BBAhIfChJkdW1waW5nX3BlcmNlbnRhZ2UYAiABKAFCA+BBAhIeChF0b3RhbF9wbGFubmVkX3N1bRgDIAEoAUID4EECEh8KEnRvdGFsX2NvbnRyYWN0X3N1bRgEIAEoAUID4EECEh4KEWZha3RfdHJhZGVfbWV0aG9kGAUgASgJQgPgQQISKgoIY3VzdG9tZXIYBiABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBAhIqCghzdXBwbGllchgHIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECIhkKF0dldEZpbHRlck9wdGlvbnNSZXF1ZXN0IkoKGEdldEZpbHRlck9wdGlvbnNSZXNwb25zZRIuCgdvcHRpb25zGAEgASgLMhguc2hhcmVkLnYxLkZpbHRlck9wdGlvbnNCA+BBAjLhAgoVTWluaW1hbER1bXBpbmdTZXJ2aWNlEqsBChpHZXRNaW5pbWFsRHVtcGluZ0NvbnRyYWN0cxI1Lm1pbmltYWxfZHVtcGluZy52MS5HZXRNaW5pbWFsRHVtcGluZ0NvbnRyYWN0c1JlcXVlc3QaNi5taW5pbWFsX2R1bXBpbmcudjEuR2V0TWluaW1hbER1bXBpbmdDb250cmFjdHNSZXNwb25zZSIegtPkkwIYOgEqIhMvdjEvbWluaW1hbF9kdW1waW5nEpkBChBHZXRGaWx0ZXJPcHRpb25zEisubWluaW1hbF9kdW1waW5nLnYxLkdldEZpbHRlck9wdGlvbnNSZXF1ZXN0GiwubWluaW1hbF9kdW1waW5nLnYxLkdldEZpbHRlck9wdGlvbnNSZXNwb25zZSIqgtPkkwIkEiIvdjEvbWluaW1hbF9kdW1waW5nL2ZpbHRlcl9vcHRpb25zQkpaSGdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL21pbmltYWxfZHVtcGluZy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message minimal_dumping.v1.GetMinimalDumpingContractsRequest
  */
 export type GetMinimalDumpingContractsRequest = Message<"minimal_dumping.v1.GetMinimalDumpingContractsRequest"> & {
-  /**
-   * Deprecated: Use pagination.page instead. Will be removed in v2.
-   *
-   * @generated from field: int32 page = 1 [deprecated = true];
-   * @deprecated
-   */
-  page: number;
-
-  /**
-   * Deprecated: Use pagination.limit instead. Will be removed in v2.
-   *
-   * @generated from field: int32 limit = 2 [deprecated = true];
-   * @deprecated
-   */
-  limit: number;
-
-  /**
-   * Search filters for customers, suppliers, and IDs.
-   *
-   * @generated from field: shared.v1.SortOptions search_text = 3;
-   */
-  searchText?: SortOptions | undefined;
-
-  /**
-   * Filter by financial year (e.g., 2023, 2024).
-   *
-   * @generated from field: int32 year = 4;
-   */
-  year: number;
-
-  /**
-   * Sorting criteria for result ordering.
-   *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 5;
-   */
-  sortCriteria: SortCriteria[];
-
-  /**
-   * Filter by actual trade method.
-   *
-   * @generated from field: string fakt_trade_method = 6;
-   */
-  faktTradeMethod: string;
-
   /**
    * Pagination parameters (page and limit). Preferred over deprecated fields.
    *
@@ -74,11 +30,14 @@ export type GetMinimalDumpingContractsRequest = Message<"minimal_dumping.v1.GetM
   pagination?: PaginationRequest | undefined;
 
   /**
-   * Filter by indicator status. If not set, shows only IN_REVIEW items.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 8;
+   * @generated from field: shared.v1.CommonFilters common_filters = 9;
    */
-  status: IndicatorStatus;
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * @generated from field: shared.v1.SortCriteria sort = 10;
+   */
+  sort?: SortCriteria | undefined;
 };
 
 /**
@@ -172,34 +131,6 @@ export type MinimalDumpingContract = Message<"minimal_dumping.v1.MinimalDumpingC
    * @generated from field: shared.v1.Supplier supplier = 7;
    */
   supplier?: Supplier | undefined;
-
-  /**
-   * Indicator processing status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 8;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Reason for status change (required for DONE/CANCELLED).
-   *
-   * @generated from field: optional string reason = 9;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user who took this indicator in progress.
-   *
-   * @generated from field: optional string assigned_to = 10;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Display name of assigned user.
-   *
-   * @generated from field: optional string assigned_to_name = 11;
-   */
-  assignedToName?: string | undefined;
 };
 
 /**
@@ -210,111 +141,34 @@ export const MinimalDumpingContractSchema: GenMessage<MinimalDumpingContract> = 
   messageDesc(file_minimal_dumping_v1_minimal_dumping, 3);
 
 /**
- * @generated from message minimal_dumping.v1.UpdateMinimalDumpingRequest
+ * @generated from message minimal_dumping.v1.GetFilterOptionsRequest
  */
-export type UpdateMinimalDumpingRequest = Message<"minimal_dumping.v1.UpdateMinimalDumpingRequest"> & {
-  /**
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * @generated from field: shared.v1.IndicatorStatus status = 2;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user to assign this indicator to (for IN_PROGRESS status).
-   *
-   * @generated from field: optional string assigned_to = 4;
-   */
-  assignedTo?: string | undefined;
+export type GetFilterOptionsRequest = Message<"minimal_dumping.v1.GetFilterOptionsRequest"> & {
 };
 
 /**
- * Describes the message minimal_dumping.v1.UpdateMinimalDumpingRequest.
- * Use `create(UpdateMinimalDumpingRequestSchema)` to create a new message.
+ * Describes the message minimal_dumping.v1.GetFilterOptionsRequest.
+ * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
  */
-export const UpdateMinimalDumpingRequestSchema: GenMessage<UpdateMinimalDumpingRequest> = /*@__PURE__*/
+export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
   messageDesc(file_minimal_dumping_v1_minimal_dumping, 4);
 
 /**
- * @generated from message minimal_dumping.v1.GetMinimalDumpingYearsRequest
+ * @generated from message minimal_dumping.v1.GetFilterOptionsResponse
  */
-export type GetMinimalDumpingYearsRequest = Message<"minimal_dumping.v1.GetMinimalDumpingYearsRequest"> & {
+export type GetFilterOptionsResponse = Message<"minimal_dumping.v1.GetFilterOptionsResponse"> & {
+  /**
+   * @generated from field: shared.v1.FilterOptions options = 1;
+   */
+  options?: FilterOptions | undefined;
 };
 
 /**
- * Describes the message minimal_dumping.v1.GetMinimalDumpingYearsRequest.
- * Use `create(GetMinimalDumpingYearsRequestSchema)` to create a new message.
+ * Describes the message minimal_dumping.v1.GetFilterOptionsResponse.
+ * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
  */
-export const GetMinimalDumpingYearsRequestSchema: GenMessage<GetMinimalDumpingYearsRequest> = /*@__PURE__*/
+export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
   messageDesc(file_minimal_dumping_v1_minimal_dumping, 5);
-
-/**
- * @generated from message minimal_dumping.v1.GetMinimalDumpingYearsResponse
- */
-export type GetMinimalDumpingYearsResponse = Message<"minimal_dumping.v1.GetMinimalDumpingYearsResponse"> & {
-  /**
-   * @generated from field: repeated int32 years = 1;
-   */
-  years: number[];
-};
-
-/**
- * Describes the message minimal_dumping.v1.GetMinimalDumpingYearsResponse.
- * Use `create(GetMinimalDumpingYearsResponseSchema)` to create a new message.
- */
-export const GetMinimalDumpingYearsResponseSchema: GenMessage<GetMinimalDumpingYearsResponse> = /*@__PURE__*/
-  messageDesc(file_minimal_dumping_v1_minimal_dumping, 6);
-
-/**
- * @generated from message minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsRequest
- */
-export type GetMinimalDumpingFaktTradeMethodsRequest = Message<"minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsRequest"> & {
-};
-
-/**
- * Describes the message minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsRequest.
- * Use `create(GetMinimalDumpingFaktTradeMethodsRequestSchema)` to create a new message.
- */
-export const GetMinimalDumpingFaktTradeMethodsRequestSchema: GenMessage<GetMinimalDumpingFaktTradeMethodsRequest> = /*@__PURE__*/
-  messageDesc(file_minimal_dumping_v1_minimal_dumping, 7);
-
-/**
- * @generated from message minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse
- */
-export type GetMinimalDumpingFaktTradeMethodsResponse = Message<"minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse"> & {
-  /**
-   * @generated from field: repeated string fakt_trade_methods = 1;
-   */
-  faktTradeMethods: string[];
-};
-
-/**
- * Describes the message minimal_dumping.v1.GetMinimalDumpingFaktTradeMethodsResponse.
- * Use `create(GetMinimalDumpingFaktTradeMethodsResponseSchema)` to create a new message.
- */
-export const GetMinimalDumpingFaktTradeMethodsResponseSchema: GenMessage<GetMinimalDumpingFaktTradeMethodsResponse> = /*@__PURE__*/
-  messageDesc(file_minimal_dumping_v1_minimal_dumping, 8);
-
-/**
- * @generated from message minimal_dumping.v1.UpdateMinimalDumpingResponse
- */
-export type UpdateMinimalDumpingResponse = Message<"minimal_dumping.v1.UpdateMinimalDumpingResponse"> & {
-};
-
-/**
- * Describes the message minimal_dumping.v1.UpdateMinimalDumpingResponse.
- * Use `create(UpdateMinimalDumpingResponseSchema)` to create a new message.
- */
-export const UpdateMinimalDumpingResponseSchema: GenMessage<UpdateMinimalDumpingResponse> = /*@__PURE__*/
-  messageDesc(file_minimal_dumping_v1_minimal_dumping, 9);
 
 /**
  * @generated from service minimal_dumping.v1.MinimalDumpingService
@@ -332,37 +186,14 @@ export const MinimalDumpingService: GenService<{
     output: typeof GetMinimalDumpingContractsResponseSchema;
   },
   /**
-   * GetMinimalDumpingYears retrieves the available years for minimal
-   * dumping contracts.
+   * GetFilterOptions retrieves all available list filter values.
    *
-   * @generated from rpc minimal_dumping.v1.MinimalDumpingService.GetMinimalDumpingYears
+   * @generated from rpc minimal_dumping.v1.MinimalDumpingService.GetFilterOptions
    */
-  getMinimalDumpingYears: {
+  getFilterOptions: {
     methodKind: "unary";
-    input: typeof GetMinimalDumpingYearsRequestSchema;
-    output: typeof GetMinimalDumpingYearsResponseSchema;
-  },
-  /**
-   * GetMinimalDumpingFaktTradeMethods retrieves the available fakt
-   * trade methods for minimal dumping contracts.
-   *
-   * @generated from rpc minimal_dumping.v1.MinimalDumpingService.GetMinimalDumpingFaktTradeMethods
-   */
-  getMinimalDumpingFaktTradeMethods: {
-    methodKind: "unary";
-    input: typeof GetMinimalDumpingFaktTradeMethodsRequestSchema;
-    output: typeof GetMinimalDumpingFaktTradeMethodsResponseSchema;
-  },
-  /**
-   * UpdateMinimalDumping updates the status and reason for a specific
-   * minimal dumping contract.
-   *
-   * @generated from rpc minimal_dumping.v1.MinimalDumpingService.UpdateMinimalDumping
-   */
-  updateMinimalDumping: {
-    methodKind: "unary";
-    input: typeof UpdateMinimalDumpingRequestSchema;
-    output: typeof UpdateMinimalDumpingResponseSchema;
+    input: typeof GetFilterOptionsRequestSchema;
+    output: typeof GetFilterOptionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_minimal_dumping_v1_minimal_dumping, 0);

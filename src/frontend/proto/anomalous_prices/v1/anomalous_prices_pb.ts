@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,46 +16,18 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file anomalous_prices/v1/anomalous_prices.proto.
  */
 export const file_anomalous_prices_v1_anomalous_prices: GenFile = /*@__PURE__*/
-  fileDesc("Ciphbm9tYWxvdXNfcHJpY2VzL3YxL2Fub21hbG91c19wcmljZXMucHJvdG8SE2Fub21hbG91c19wcmljZXMudjEi4AMKGUdldEFub21hbG91c1ByaWNlc1JlcXVlc3QSMAoLc2VhcmNoX3RleHQYASABKAsyFi5zaGFyZWQudjEuU29ydE9wdGlvbnNCA+BBARIRCgR5ZWFyGAIgASgFQgPgQQESMwoNc29ydF9jcml0ZXJpYRgDIAMoCzIXLnNoYXJlZC52MS5Tb3J0Q3JpdGVyaWFCA+BBARI1CgpwYWdpbmF0aW9uGAQgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESLwoGc3RhdHVzGAUgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EEBEj8KDmRldmlhdGlvbl90eXBlGAYgASgOMiIuYW5vbWFsb3VzX3ByaWNlcy52MS5EZXZpYXRpb25UeXBlQgPgQQESFQoIdHJ1X2NvZGUYByABKAlCA+BBARIUCgdyZWdpb25zGAggAygFQgPgQQESJAoXaGlkZV9leHRyZW1lX2RldmlhdGlvbnMYCSABKAhCA+BBARItChtleHRyZW1lX2RldmlhdGlvbl90aHJlc2hvbGQYCiABKAFCA+BBAUgAiAEBQh4KHF9leHRyZW1lX2RldmlhdGlvbl90aHJlc2hvbGQiwAEKGkdldEFub21hbG91c1ByaWNlc1Jlc3BvbnNlEkIKEGFub21hbG91c19wcmljZXMYASADKAsyIy5hbm9tYWxvdXNfcHJpY2VzLnYxLkFub21hbG91c1ByaWNlQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiNQoiR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECIscCCiNHZXRBbm9tYWxvdXNQcmljZUNvbXBhcmlzb25SZXNwb25zZRJACgZhY3R1YWwYASABKAsyKy5hbm9tYWxvdXNfcHJpY2VzLnYxLkFub21hbG91c1ByaWNlQ29udHJhY3RCA+BBAhJFCgZtZWRpYW4YAiABKAsyKy5hbm9tYWxvdXNfcHJpY2VzLnYxLkFub21hbG91c1ByaWNlQ29udHJhY3RCA+BBAUgAiAEBEh8KEmNvbXBhcmVkX3RvX3NvdXJjZRgDIAEoCUID4EECEhkKDG1lZGlhbl9wcmljZRgEIAEoAUID4EECEiEKFGRldmlhdGlvbl9wZXJjZW50YWdlGAUgASgBQgPgQQISHQoLY29tcGFyZWRfdG8YBiABKAlCA+BBAUgBiAEBQgkKB19tZWRpYW5CDgoMX2NvbXBhcmVkX3RvIsEDChZBbm9tYWxvdXNQcmljZUNvbnRyYWN0EhgKC2NvbnRyYWN0X2lkGAEgASgDQgPgQQISHQoQY29udHJhY3RfcGxhbl9pZBgCIAEoA0ID4EECEhkKDGN1c3RvbWVyX2JpbhgDIAEoCUID4EECEhkKDHN1cHBsaWVyX2JpbhgEIAEoCUID4EECEhwKD3JlZl9lbnN0cnVfY29kZRgFIAEoCUID4EECEhsKDnJlZl91bml0c19jb2RlGAYgASgJQgPgQQISIQoPcmVmX2Vuc3RydV9uYW1lGAcgASgJQgPgQQFIAIgBARISCgVwcmljZRgIIAEoAUID4EECEiAKDmNvbXBhcmVkX3ByaWNlGAkgASgBQgPgQQFIAYgBARIdCgtjb21wYXJlZF90bxgKIAEoCUID4EEBSAKIAQESJAoSY29tcGFyZWRfdW5pdF9jb2RlGAsgASgJQgPgQQFIA4gBARIRCgR5ZWFyGAwgASgFQgPgQQJCEgoQX3JlZl9lbnN0cnVfbmFtZUIRCg9fY29tcGFyZWRfcHJpY2VCDgoMX2NvbXBhcmVkX3RvQhUKE19jb21wYXJlZF91bml0X2NvZGUi4AgKDkFub21hbG91c1ByaWNlEg8KAmlkGAEgASgDQgPgQQISGAoLY29udHJhY3RfaWQYAiABKANCA+BBAhIdChBjb250cmFjdF9wbGFuX2lkGAMgASgDQgPgQQISHAoPcmVmX2Vuc3RydV9jb2RlGAQgASgJQgPgQQISIQoPcmVmX2Vuc3RydV9uYW1lGBUgASgJQgPgQQFIAIgBARIbCg5yZWZfdW5pdHNfY29kZRgFIAEoCUID4EECEhkKDGFjdHVhbF9wcmljZRgGIAEoAUID4EECEiAKDmNvbXBhcmVkX3ByaWNlGBYgASgBQgPgQQFIAYgBARIlChNlbnN0cnVfbWVkaWFuX3ByaWNlGAcgASgBQgPgQQFIAogBARItChtlbnN0cnVfZGV2aWF0aW9uX3BlcmNlbnRhZ2UYCCABKAFCA+BBAUgDiAEBEicKFWdvc3pha3VwX21lZGlhbl9wcmljZRgTIAEoAUID4EEBSASIAQESLwodZ29zemFrdXBfZGV2aWF0aW9uX3BlcmNlbnRhZ2UYFCABKAFCA+BBAUgFiAEBEhkKDGN1c3RvbWVyX2JpbhgJIAEoCUID4EECEhkKDHN1cHBsaWVyX2JpbhgKIAEoCUID4EECEioKCGN1c3RvbWVyGAsgASgLMhMuc2hhcmVkLnYxLkN1c3RvbWVyQgPgQQISKgoIc3VwcGxpZXIYDCABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIWCglyZWdpb25faWQYDSABKAVCA+BBAhIkChJjb21wYXJlZF91bml0X2NvZGUYFyABKAlCA+BBAUgGiAEBEiQKEmNvbXBhcmVkX3RvX3NvdXJjZRgYIAEoCUID4EEBSAeIAQESHQoLY29tcGFyZWRfdG8YGSABKAlCA+BBAUgIiAEBEhEKBHllYXIYDiABKAVCA+BBAhIvCgZzdGF0dXMYDyABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGBAgASgJQgPgQQFICYgBARIdCgthc3NpZ25lZF90bxgRIAEoCUID4EEBSAqIAQESIgoQYXNzaWduZWRfdG9fbmFtZRgSIAEoCUID4EEBSAuIAQFCEgoQX3JlZl9lbnN0cnVfbmFtZUIRCg9fY29tcGFyZWRfcHJpY2VCFgoUX2Vuc3RydV9tZWRpYW5fcHJpY2VCHgocX2Vuc3RydV9kZXZpYXRpb25fcGVyY2VudGFnZUIYChZfZ29zemFrdXBfbWVkaWFuX3ByaWNlQiAKHl9nb3N6YWt1cF9kZXZpYXRpb25fcGVyY2VudGFnZUIVChNfY29tcGFyZWRfdW5pdF9jb2RlQhUKE19jb21wYXJlZF90b19zb3VyY2VCDgoMX2NvbXBhcmVkX3RvQgkKB19yZWFzb25CDgoMX2Fzc2lnbmVkX3RvQhMKEV9hc3NpZ25lZF90b19uYW1lIrMBChtVcGRhdGVBbm9tYWxvdXNQcmljZVJlcXVlc3QSDwoCaWQYASABKANCA+BBAhIvCgZzdGF0dXMYAiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGAMgASgJQgPgQQFIAIgBARIdCgthc3NpZ25lZF90bxgEIAEoCUID4EEBSAGIAQFCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG8iHgocVXBkYXRlQW5vbWFsb3VzUHJpY2VSZXNwb25zZSIgCh5HZXRBbm9tYWxvdXNQcmljZXNZZWFyc1JlcXVlc3QiMAofR2V0QW5vbWFsb3VzUHJpY2VzWWVhcnNSZXNwb25zZRINCgV5ZWFycxgBIAMoBSpuCg1EZXZpYXRpb25UeXBlEh4KGkRFVklBVElPTl9UWVBFX1VOU1BFQ0lGSUVEEAASHQoZREVWSUFUSU9OX1RZUEVfT1ZFUlBSSUNFRBABEh4KGkRFVklBVElPTl9UWVBFX1VOREVSUFJJQ0VEEAIywQUKFkFub21hbG91c1ByaWNlc1NlcnZpY2USlgEKEkdldEFub21hbG91c1ByaWNlcxIuLmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VzUmVxdWVzdBovLmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VzUmVzcG9uc2UiH4LT5JMCGToBKiIUL3YxL2Fub21hbG91c19wcmljZXMSvAEKG0dldEFub21hbG91c1ByaWNlQ29tcGFyaXNvbhI3LmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uUmVxdWVzdBo4LmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uUmVzcG9uc2UiKoLT5JMCJDoBKiIfL3YxL2Fub21hbG91c19wcmljZXMvY29tcGFyaXNvbhKoAQoXR2V0QW5vbWFsb3VzUHJpY2VzWWVhcnMSMy5hbm9tYWxvdXNfcHJpY2VzLnYxLkdldEFub21hbG91c1ByaWNlc1llYXJzUmVxdWVzdBo0LmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VzWWVhcnNSZXNwb25zZSIigtPkkwIcEhovdjEvYW5vbWFsb3VzX3ByaWNlcy95ZWFycxKjAQoUVXBkYXRlQW5vbWFsb3VzUHJpY2USMC5hbm9tYWxvdXNfcHJpY2VzLnYxLlVwZGF0ZUFub21hbG91c1ByaWNlUmVxdWVzdBoxLmFub21hbG91c19wcmljZXMudjEuVXBkYXRlQW5vbWFsb3VzUHJpY2VSZXNwb25zZSImgtPkkwIgOgEqIhsvdjEvYW5vbWFsb3VzX3ByaWNlcy91cGRhdGVCS1pJZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvYW5vbWFsb3VzX3ByaWNlcy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("Ciphbm9tYWxvdXNfcHJpY2VzL3YxL2Fub21hbG91c19wcmljZXMucHJvdG8SE2Fub21hbG91c19wcmljZXMudjEipgQKGUdldEFub21hbG91c1ByaWNlc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgEIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEj8KDmRldmlhdGlvbl90eXBlGAYgASgOMiIuYW5vbWFsb3VzX3ByaWNlcy52MS5EZXZpYXRpb25UeXBlQgPgQQESFQoIdHJ1X2NvZGUYByABKAlCA+BBARItChtleHRyZW1lX2RldmlhdGlvbl90aHJlc2hvbGQYCiABKAFCA+BBAUgAiAEBEjUKDmNvbW1vbl9maWx0ZXJzGAsgASgLMhguc2hhcmVkLnYxLkNvbW1vbkZpbHRlcnNCA+BBARIfCg1taW5fZGV2aWF0aW9uGAwgASgBQgPgQQFIAYgBARIfCg1tYXhfZGV2aWF0aW9uGA0gASgBQgPgQQFIAogBARIqCgRzb3J0GA4gASgLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBQh4KHF9leHRyZW1lX2RldmlhdGlvbl90aHJlc2hvbGRCEAoOX21pbl9kZXZpYXRpb25CEAoOX21heF9kZXZpYXRpb25KBAgBEARKBAgFEAZKBAgIEAlKBAgJEApSC3NlYXJjaF90ZXh0UgR5ZWFyUg1zb3J0X2NyaXRlcmlhUgZzdGF0dXNSB3JlZ2lvbnNSF2hpZGVfZXh0cmVtZV9kZXZpYXRpb25zIsABChpHZXRBbm9tYWxvdXNQcmljZXNSZXNwb25zZRJCChBhbm9tYWxvdXNfcHJpY2VzGAEgAygLMiMuYW5vbWFsb3VzX3ByaWNlcy52MS5Bbm9tYWxvdXNQcmljZUID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIjUKIkdldEFub21hbG91c1ByaWNlQ29tcGFyaXNvblJlcXVlc3QSDwoCaWQYASABKANCA+BBAiLHAgojR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uUmVzcG9uc2USQAoGYWN0dWFsGAEgASgLMisuYW5vbWFsb3VzX3ByaWNlcy52MS5Bbm9tYWxvdXNQcmljZUNvbnRyYWN0QgPgQQISRQoGbWVkaWFuGAIgASgLMisuYW5vbWFsb3VzX3ByaWNlcy52MS5Bbm9tYWxvdXNQcmljZUNvbnRyYWN0QgPgQQFIAIgBARIfChJjb21wYXJlZF90b19zb3VyY2UYAyABKAlCA+BBAhIZCgxtZWRpYW5fcHJpY2UYBCABKAFCA+BBAhIhChRkZXZpYXRpb25fcGVyY2VudGFnZRgFIAEoAUID4EECEh0KC2NvbXBhcmVkX3RvGAYgASgJQgPgQQFIAYgBAUIJCgdfbWVkaWFuQg4KDF9jb21wYXJlZF90byLBAwoWQW5vbWFsb3VzUHJpY2VDb250cmFjdBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEh0KEGNvbnRyYWN0X3BsYW5faWQYAiABKANCA+BBAhIZCgxjdXN0b21lcl9iaW4YAyABKAlCA+BBAhIZCgxzdXBwbGllcl9iaW4YBCABKAlCA+BBAhIcCg9yZWZfZW5zdHJ1X2NvZGUYBSABKAlCA+BBAhIbCg5yZWZfdW5pdHNfY29kZRgGIAEoCUID4EECEiEKD3JlZl9lbnN0cnVfbmFtZRgHIAEoCUID4EEBSACIAQESEgoFcHJpY2UYCCABKAFCA+BBAhIgCg5jb21wYXJlZF9wcmljZRgJIAEoAUID4EEBSAGIAQESHQoLY29tcGFyZWRfdG8YCiABKAlCA+BBAUgCiAEBEiQKEmNvbXBhcmVkX3VuaXRfY29kZRgLIAEoCUID4EEBSAOIAQESEQoEeWVhchgMIAEoBUID4EECQhIKEF9yZWZfZW5zdHJ1X25hbWVCEQoPX2NvbXBhcmVkX3ByaWNlQg4KDF9jb21wYXJlZF90b0IVChNfY29tcGFyZWRfdW5pdF9jb2RlIqIHCg5Bbm9tYWxvdXNQcmljZRIPCgJpZBgBIAEoA0ID4EECEhgKC2NvbnRyYWN0X2lkGAIgASgDQgPgQQISHQoQY29udHJhY3RfcGxhbl9pZBgDIAEoA0ID4EECEhwKD3JlZl9lbnN0cnVfY29kZRgEIAEoCUID4EECEiEKD3JlZl9lbnN0cnVfbmFtZRgVIAEoCUID4EEBSACIAQESGwoOcmVmX3VuaXRzX2NvZGUYBSABKAlCA+BBAhIZCgxhY3R1YWxfcHJpY2UYBiABKAFCA+BBAhIgCg5jb21wYXJlZF9wcmljZRgWIAEoAUID4EEBSAGIAQESJQoTZW5zdHJ1X21lZGlhbl9wcmljZRgHIAEoAUID4EEBSAKIAQESLQobZW5zdHJ1X2RldmlhdGlvbl9wZXJjZW50YWdlGAggASgBQgPgQQFIA4gBARInChVnb3N6YWt1cF9tZWRpYW5fcHJpY2UYEyABKAFCA+BBAUgEiAEBEi8KHWdvc3pha3VwX2RldmlhdGlvbl9wZXJjZW50YWdlGBQgASgBQgPgQQFIBYgBARIZCgxjdXN0b21lcl9iaW4YCSABKAlCA+BBAhIZCgxzdXBwbGllcl9iaW4YCiABKAlCA+BBAhIqCghjdXN0b21lchgLIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAwgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISFgoJcmVnaW9uX2lkGA0gASgFQgPgQQISJAoSY29tcGFyZWRfdW5pdF9jb2RlGBcgASgJQgPgQQFIBogBARIkChJjb21wYXJlZF90b19zb3VyY2UYGCABKAlCA+BBAUgHiAEBEh0KC2NvbXBhcmVkX3RvGBkgASgJQgPgQQFICIgBARIRCgR5ZWFyGA4gASgFQgPgQQJCEgoQX3JlZl9lbnN0cnVfbmFtZUIRCg9fY29tcGFyZWRfcHJpY2VCFgoUX2Vuc3RydV9tZWRpYW5fcHJpY2VCHgocX2Vuc3RydV9kZXZpYXRpb25fcGVyY2VudGFnZUIYChZfZ29zemFrdXBfbWVkaWFuX3ByaWNlQiAKHl9nb3N6YWt1cF9kZXZpYXRpb25fcGVyY2VudGFnZUIVChNfY29tcGFyZWRfdW5pdF9jb2RlQhUKE19jb21wYXJlZF90b19zb3VyY2VCDgoMX2NvbXBhcmVkX3RvIhkKF0dldEZpbHRlck9wdGlvbnNSZXF1ZXN0IkoKGEdldEZpbHRlck9wdGlvbnNSZXNwb25zZRIuCgdvcHRpb25zGAEgASgLMhguc2hhcmVkLnYxLkZpbHRlck9wdGlvbnNCA+BBAipuCg1EZXZpYXRpb25UeXBlEh4KGkRFVklBVElPTl9UWVBFX1VOU1BFQ0lGSUVEEAASHQoZREVWSUFUSU9OX1RZUEVfT1ZFUlBSSUNFRBABEh4KGkRFVklBVElPTl9UWVBFX1VOREVSUFJJQ0VEEAIyjwQKFkFub21hbG91c1ByaWNlc1NlcnZpY2USlgEKEkdldEFub21hbG91c1ByaWNlcxIuLmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VzUmVxdWVzdBovLmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VzUmVzcG9uc2UiH4LT5JMCGToBKiIUL3YxL2Fub21hbG91c19wcmljZXMSvAEKG0dldEFub21hbG91c1ByaWNlQ29tcGFyaXNvbhI3LmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uUmVxdWVzdBo4LmFub21hbG91c19wcmljZXMudjEuR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uUmVzcG9uc2UiKoLT5JMCJDoBKiIfL3YxL2Fub21hbG91c19wcmljZXMvY29tcGFyaXNvbhKcAQoQR2V0RmlsdGVyT3B0aW9ucxIsLmFub21hbG91c19wcmljZXMudjEuR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QaLS5hbm9tYWxvdXNfcHJpY2VzLnYxLkdldEZpbHRlck9wdGlvbnNSZXNwb25zZSIrgtPkkwIlEiMvdjEvYW5vbWFsb3VzX3ByaWNlcy9maWx0ZXJfb3B0aW9uc0JLWklnaXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9hbm9tYWxvdXNfcHJpY2VzL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message anomalous_prices.v1.GetAnomalousPricesRequest
  */
 export type GetAnomalousPricesRequest = Message<"anomalous_prices.v1.GetAnomalousPricesRequest"> & {
   /**
-   * Search filters for customers, suppliers, and IDs.
-   *
-   * @generated from field: shared.v1.SortOptions search_text = 1;
-   */
-  searchText?: SortOptions | undefined;
-
-  /**
-   * Filter by financial year (e.g., 2023, 2024).
-   *
-   * @generated from field: int32 year = 2;
-   */
-  year: number;
-
-  /**
-   * Sorting criteria for result ordering.
-   *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 3;
-   */
-  sortCriteria: SortCriteria[];
-
-  /**
    * Pagination parameters (page and limit).
    *
    * @generated from field: shared.v1.PaginationRequest pagination = 4;
    */
   pagination?: PaginationRequest | undefined;
-
-  /**
-   * Filter by indicator status. If not set, shows only IN_REVIEW items.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 5;
-   */
-  status: IndicatorStatus;
 
   /**
    * Filter by deviation type (overpriced, underpriced, or all).
@@ -72,26 +44,35 @@ export type GetAnomalousPricesRequest = Message<"anomalous_prices.v1.GetAnomalou
   truCode: string;
 
   /**
-   * Filter by region IDs. If not set, uses user's allowed regions.
-   * User can only filter by regions they have access to.
-   *
-   * @generated from field: repeated int32 regions = 8;
-   */
-  regions: number[];
-
-  /**
-   * Deprecated. Use extreme_deviation_threshold instead.
-   *
-   * @generated from field: bool hide_extreme_deviations = 9;
-   */
-  hideExtremeDeviations: boolean;
-
-  /**
    * Excludes rows whose selected deviation is above this percentage.
    *
    * @generated from field: optional double extreme_deviation_threshold = 10;
    */
   extremeDeviationThreshold?: number | undefined;
+
+  /**
+   * @generated from field: shared.v1.CommonFilters common_filters = 11;
+   */
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * Minimum absolute deviation percentage.
+   *
+   * @generated from field: optional double min_deviation = 12;
+   */
+  minDeviation?: number | undefined;
+
+  /**
+   * Maximum absolute deviation percentage.
+   *
+   * @generated from field: optional double max_deviation = 13;
+   */
+  maxDeviation?: number | undefined;
+
+  /**
+   * @generated from field: shared.v1.SortCriteria sort = 14;
+   */
+  sort?: SortCriteria | undefined;
 };
 
 /**
@@ -409,34 +390,6 @@ export type AnomalousPrice = Message<"anomalous_prices.v1.AnomalousPrice"> & {
    * @generated from field: int32 year = 14;
    */
   year: number;
-
-  /**
-   * Indicator processing status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 15;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Reason for status change (required for DONE/CANCELLED).
-   *
-   * @generated from field: optional string reason = 16;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user who took this indicator in progress.
-   *
-   * @generated from field: optional string assigned_to = 17;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Display name of assigned user.
-   *
-   * @generated from field: optional string assigned_to_name = 18;
-   */
-  assignedToName?: string | undefined;
 };
 
 /**
@@ -447,81 +400,34 @@ export const AnomalousPriceSchema: GenMessage<AnomalousPrice> = /*@__PURE__*/
   messageDesc(file_anomalous_prices_v1_anomalous_prices, 5);
 
 /**
- * @generated from message anomalous_prices.v1.UpdateAnomalousPriceRequest
+ * @generated from message anomalous_prices.v1.GetFilterOptionsRequest
  */
-export type UpdateAnomalousPriceRequest = Message<"anomalous_prices.v1.UpdateAnomalousPriceRequest"> & {
-  /**
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * @generated from field: shared.v1.IndicatorStatus status = 2;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user to assign this indicator to (for IN_PROGRESS status).
-   *
-   * @generated from field: optional string assigned_to = 4;
-   */
-  assignedTo?: string | undefined;
+export type GetFilterOptionsRequest = Message<"anomalous_prices.v1.GetFilterOptionsRequest"> & {
 };
 
 /**
- * Describes the message anomalous_prices.v1.UpdateAnomalousPriceRequest.
- * Use `create(UpdateAnomalousPriceRequestSchema)` to create a new message.
+ * Describes the message anomalous_prices.v1.GetFilterOptionsRequest.
+ * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
  */
-export const UpdateAnomalousPriceRequestSchema: GenMessage<UpdateAnomalousPriceRequest> = /*@__PURE__*/
+export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
   messageDesc(file_anomalous_prices_v1_anomalous_prices, 6);
 
 /**
- * @generated from message anomalous_prices.v1.UpdateAnomalousPriceResponse
+ * @generated from message anomalous_prices.v1.GetFilterOptionsResponse
  */
-export type UpdateAnomalousPriceResponse = Message<"anomalous_prices.v1.UpdateAnomalousPriceResponse"> & {
-};
-
-/**
- * Describes the message anomalous_prices.v1.UpdateAnomalousPriceResponse.
- * Use `create(UpdateAnomalousPriceResponseSchema)` to create a new message.
- */
-export const UpdateAnomalousPriceResponseSchema: GenMessage<UpdateAnomalousPriceResponse> = /*@__PURE__*/
-  messageDesc(file_anomalous_prices_v1_anomalous_prices, 7);
-
-/**
- * @generated from message anomalous_prices.v1.GetAnomalousPricesYearsRequest
- */
-export type GetAnomalousPricesYearsRequest = Message<"anomalous_prices.v1.GetAnomalousPricesYearsRequest"> & {
-};
-
-/**
- * Describes the message anomalous_prices.v1.GetAnomalousPricesYearsRequest.
- * Use `create(GetAnomalousPricesYearsRequestSchema)` to create a new message.
- */
-export const GetAnomalousPricesYearsRequestSchema: GenMessage<GetAnomalousPricesYearsRequest> = /*@__PURE__*/
-  messageDesc(file_anomalous_prices_v1_anomalous_prices, 8);
-
-/**
- * @generated from message anomalous_prices.v1.GetAnomalousPricesYearsResponse
- */
-export type GetAnomalousPricesYearsResponse = Message<"anomalous_prices.v1.GetAnomalousPricesYearsResponse"> & {
+export type GetFilterOptionsResponse = Message<"anomalous_prices.v1.GetFilterOptionsResponse"> & {
   /**
-   * @generated from field: repeated int32 years = 1;
+   * @generated from field: shared.v1.FilterOptions options = 1;
    */
-  years: number[];
+  options?: FilterOptions | undefined;
 };
 
 /**
- * Describes the message anomalous_prices.v1.GetAnomalousPricesYearsResponse.
- * Use `create(GetAnomalousPricesYearsResponseSchema)` to create a new message.
+ * Describes the message anomalous_prices.v1.GetFilterOptionsResponse.
+ * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
  */
-export const GetAnomalousPricesYearsResponseSchema: GenMessage<GetAnomalousPricesYearsResponse> = /*@__PURE__*/
-  messageDesc(file_anomalous_prices_v1_anomalous_prices, 9);
+export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
+  messageDesc(file_anomalous_prices_v1_anomalous_prices, 7);
 
 /**
  * DeviationType specifies the direction of price deviation.
@@ -585,26 +491,14 @@ export const AnomalousPricesService: GenService<{
     output: typeof GetAnomalousPriceComparisonResponseSchema;
   },
   /**
-   * GetAnomalousPricesYears provides available time periods for price
-   * analysis. Returns financial years with anomalous price data.
+   * GetFilterOptions retrieves all available list filter values.
    *
-   * @generated from rpc anomalous_prices.v1.AnomalousPricesService.GetAnomalousPricesYears
+   * @generated from rpc anomalous_prices.v1.AnomalousPricesService.GetFilterOptions
    */
-  getAnomalousPricesYears: {
+  getFilterOptions: {
     methodKind: "unary";
-    input: typeof GetAnomalousPricesYearsRequestSchema;
-    output: typeof GetAnomalousPricesYearsResponseSchema;
-  },
-  /**
-   * UpdateAnomalousPrice updates the status and reason for a specific
-   * anomalous price.
-   *
-   * @generated from rpc anomalous_prices.v1.AnomalousPricesService.UpdateAnomalousPrice
-   */
-  updateAnomalousPrice: {
-    methodKind: "unary";
-    input: typeof UpdateAnomalousPriceRequestSchema;
-    output: typeof UpdateAnomalousPriceResponseSchema;
+    input: typeof GetFilterOptionsRequestSchema;
+    output: typeof GetFilterOptionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_anomalous_prices_v1_anomalous_prices, 0);

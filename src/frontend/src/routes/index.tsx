@@ -36,9 +36,9 @@ export const Route = createFileRoute("/")({
 });
 
 function LandingPage() {
-  const { isAuthenticated, isViewer } = useAuth();
+  const { isAuthenticated } = useAuth();
   const currentYear = new Date().getFullYear();
-  const authenticatedEntryPoint = isViewer ? "/visualization" : "/home";
+  const authenticatedEntryPoint = "/visualization";
   const quickLinks = [
     {
       title: m.common_visualization(),
@@ -301,7 +301,7 @@ function LandingCta({
   authenticatedEntryPoint,
   isAuthenticated,
 }: {
-  authenticatedEntryPoint: "/home" | "/visualization";
+  authenticatedEntryPoint: "/visualization";
   isAuthenticated: boolean;
 }) {
   return (

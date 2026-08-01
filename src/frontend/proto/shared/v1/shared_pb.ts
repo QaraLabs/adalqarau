@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shared/v1/shared.proto.
  */
 export const file_shared_v1_shared: GenFile = /*@__PURE__*/
-  fileDesc("ChZzaGFyZWQvdjEvc2hhcmVkLnByb3RvEglzaGFyZWQudjEiiAEKDFNvcnRDcml0ZXJpYRIXCgpzb3J0X2ZpZWxkGAEgASgJQgPgQQISMAoJaW5kaWNhdG9yGAIgASgOMhguc2hhcmVkLnYxLlNvcnRJbmRpY2F0b3JCA+BBAhItCgpzb3J0X29yZGVyGAMgASgOMhQuc2hhcmVkLnYxLlNvcnRPcmRlckID4EECIjoKEVBhZ2luYXRpb25SZXF1ZXN0EhEKBHBhZ2UYASABKAVCA+BBARISCgVsaW1pdBgCIAEoBUID4EEBInsKDlBhZ2VEZXNjcmlwdG9yEhkKDGN1cnJlbnRfcGFnZRgBIAEoBUID4EECEhgKC3RvdGFsX3BhZ2VzGAIgASgFQgPgQQISGAoLdG90YWxfY291bnQYAyABKAVCA+BBAhIaCg1jdXJyZW50X2xpbWl0GAQgASgFQgPgQQIiigEKCFN1cHBsaWVyEhAKA3BpZBgBIAEoA0ID4EECEhAKA2JpbhgCIAEoCUID4EECEhEKBG5hbWUYAyABKAlCA+BBAhIWCglmdWxsX25hbWUYBCABKAlCA+BBAhIUCgduYW1lX2trGAUgASgJQgPgQQESGQoMZnVsbF9uYW1lX2trGAYgASgJQgPgQQEiigEKCEN1c3RvbWVyEhAKA3BpZBgBIAEoA0ID4EECEhAKA2JpbhgCIAEoCUID4EECEhEKBG5hbWUYAyABKAlCA+BBAhIWCglmdWxsX25hbWUYBCABKAlCA+BBAhIUCgduYW1lX2trGAUgASgJQgPgQQESGQoMZnVsbF9uYW1lX2trGAYgASgJQgPgQQEiTAoLU29ydE9wdGlvbnMSFQoIY3VzdG9tZXIYASABKAlCA+BBARIVCghzdXBwbGllchgCIAEoCUID4EEBEg8KAmlkGAMgASgJQgPgQQEivwIKCENvbnRyYWN0Eg8KAmlkGAEgASgDQgPgQQISGQoMY29udHJhY3Rfc3VtGAIgASgBQgPgQQISFQoIZmFrdF9zdW0YAyABKAFCA+BBAhIUCgdyb290X2lkGAQgASgDQgPgQQISFgoJcGFyZW50X2lkGAUgASgDQgPgQQISGQoMY3VzdG9tZXJfYmluGAYgASgJQgPgQQISGQoMc3VwcGxpZXJfYmluGAcgASgJQgPgQQISEwoGY3JkYXRlGAggASgJQgPgQQISHQoQbGFzdF91cGRhdGVfZGF0ZRgJIAEoCUID4EECEhUKCGZpbl95ZWFyGAogASgFQgPgQQISHgoRZmFrdF90cmFkZV9tZXRob2QYCyABKAlCA+BBAhIhChRmYWt0X3RyYWRlX21ldGhvZF9raxgMIAEoCUID4EEBIhsKBVllYXJzEhIKBXllYXJzGAEgAygFQgPgQQIiMwoQRmFrdFRyYWRlTWV0aG9kcxIfChJmYWt0X3RyYWRlX21ldGhvZHMYASADKAlCA+BBAipQCglTb3J0T3JkZXISGgoWU09SVF9PUkRFUl9VTlNQRUNJRklFRBAAEhIKDlNPUlRfT1JERVJfQVNDEAESEwoPU09SVF9PUkRFUl9ERVNDEAIq2wQKDVNvcnRJbmRpY2F0b3ISHgoaU09SVF9JTkRJQ0FUT1JfVU5TUEVDSUZJRUQQABIoCiRTT1JUX0lORElDQVRPUl9DT05UUkFDVF9TVU1fSU5DUkVBU0UQARIoCiRTT1JUX0lORElDQVRPUl9QQVJUTkVSU0hJUF9JTlRFTlNJVFkQAhInCiNTT1JUX0lORElDQVRPUl9BQ0NFTEVSQVRFRF9QQVlNRU5UUxADEiAKHFNPUlRfSU5ESUNBVE9SX1NVUEVSX0RVTVBJTkcQBBIiCh5TT1JUX0lORElDQVRPUl9NSU5JTUFMX0RVTVBJTkcQBRIgChxTT1JUX0lORElDQVRPUl9KT0lOVF9CSURERVJTEAYSIwofU09SVF9JTkRJQ0FUT1JfQU5PTUFMT1VTX1BSSUNFUxAHEikKJVNPUlRfSU5ESUNBVE9SX0NPTlRSQUNUX0ZSQUdNRU5UQVRJT04QCBIqCiZTT1JUX0lORElDQVRPUl9TRUFTT05BTF9ZRUFSX0VORF9TUElLRRAJEicKI1NPUlRfSU5ESUNBVE9SX0RVUExJQ0FURV9QTEFOX0NPU1RTEAoSKgomU09SVF9JTkRJQ0FUT1JfVU5JVF9RVUFOVElUWV9BTk9NQUxJRVMQCxIxCilTT1JUX0lORElDQVRPUl9QUkVfUEFZTUVOVF9TVU1fTVVMVElQTElFUhAMGgIIARIpCiVTT1JUX0lORElDQVRPUl9QQVlNRU5UX0NPTlRSQUNUX0RFTFRBEA0SFgoSU09SVF9JTkRJQ0FUT1JfQUxMEGMqZAoIVXNlclJvbGUSGQoVVVNFUl9ST0xFX1VOU1BFQ0lGSUVEEAASEgoOVVNFUl9ST0xFX1VTRVIQARITCg9VU0VSX1JPTEVfQURNSU4QAhIUChBVU0VSX1JPTEVfVklFV0VSEAMq0AMKBlJlZ2lvbhIWChJSRUdJT05fVU5TUEVDSUZJRUQQABIRCg1SRUdJT05fQVNUQU5BEAESEQoNUkVHSU9OX0FMTUFUWRACEhMKD1JFR0lPTl9TSFlNS0VOVBADEg8KC1JFR0lPTl9BQkFJEAQSEQoNUkVHSU9OX0FLTU9MQRAFEhEKDVJFR0lPTl9BS1RPQkUQBhIYChRSRUdJT05fQUxNQVRZX1JFR0lPThAHEhEKDVJFR0lPTl9BVFlSQVUQCBIaChZSRUdJT05fRUFTVF9LQVpBS0hTVEFOEAkSEgoOUkVHSU9OX1pIQU1CWUwQChIRCg1SRUdJT05fSkVUSVNVEAsSGgoWUkVHSU9OX1dFU1RfS0FaQUtIU1RBThAMEhQKEFJFR0lPTl9LQVJBR0FOREEQDRITCg9SRUdJT05fS09TVEFOQVkQDhIUChBSRUdJT05fS1laWUxPUkRBEA8SFAoQUkVHSU9OX01BTkdZU1RBVRAQEhMKD1JFR0lPTl9QQVZMT0RBUhAREhsKF1JFR0lPTl9OT1JUSF9LQVpBS0hTVEFOEBISFAoQUkVHSU9OX1RVUktFU1RBThATEhEKDVJFR0lPTl9VTFlUQVUQFCqwAQoPSW5kaWNhdG9yU3RhdHVzEiAKHElORElDQVRPUl9TVEFUVVNfVU5TUEVDSUZJRUQQABIeChpJTkRJQ0FUT1JfU1RBVFVTX0lOX1JFVklFVxABEiAKHElORElDQVRPUl9TVEFUVVNfSU5fUFJPR1JFU1MQAhIZChVJTkRJQ0FUT1JfU1RBVFVTX0RPTkUQAxIeChpJTkRJQ0FUT1JfU1RBVFVTX0NBTkNFTExFRBAEQkFaP2dpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3NoYXJlZC92MWIGcHJvdG8z", [file_google_api_field_behavior]);
+  fileDesc("ChZzaGFyZWQvdjEvc2hhcmVkLnByb3RvEglzaGFyZWQudjEiiAEKDFNvcnRDcml0ZXJpYRIXCgpzb3J0X2ZpZWxkGAEgASgJQgPgQQISMAoJaW5kaWNhdG9yGAIgASgOMhguc2hhcmVkLnYxLlNvcnRJbmRpY2F0b3JCA+BBAhItCgpzb3J0X29yZGVyGAMgASgOMhQuc2hhcmVkLnYxLlNvcnRPcmRlckID4EECIjoKEVBhZ2luYXRpb25SZXF1ZXN0EhEKBHBhZ2UYASABKAVCA+BBARISCgVsaW1pdBgCIAEoBUID4EEBInsKDlBhZ2VEZXNjcmlwdG9yEhkKDGN1cnJlbnRfcGFnZRgBIAEoBUID4EECEhgKC3RvdGFsX3BhZ2VzGAIgASgFQgPgQQISGAoLdG90YWxfY291bnQYAyABKAVCA+BBAhIaCg1jdXJyZW50X2xpbWl0GAQgASgFQgPgQQIiigEKCFN1cHBsaWVyEhAKA3BpZBgBIAEoA0ID4EECEhAKA2JpbhgCIAEoCUID4EECEhEKBG5hbWUYAyABKAlCA+BBAhIWCglmdWxsX25hbWUYBCABKAlCA+BBAhIUCgduYW1lX2trGAUgASgJQgPgQQESGQoMZnVsbF9uYW1lX2trGAYgASgJQgPgQQEiigEKCEN1c3RvbWVyEhAKA3BpZBgBIAEoA0ID4EECEhAKA2JpbhgCIAEoCUID4EECEhEKBG5hbWUYAyABKAlCA+BBAhIWCglmdWxsX25hbWUYBCABKAlCA+BBAhIUCgduYW1lX2trGAUgASgJQgPgQQESGQoMZnVsbF9uYW1lX2trGAYgASgJQgPgQQEitQEKDFNlYXJjaEZpbHRlchIVCghjdXN0b21lchgBIAEoCUID4EEBEhUKCHN1cHBsaWVyGAIgASgJQgPgQQESDwoCaWQYAyABKAlCA+BBARIZCgxjdXN0b21lcl9iaW4YBCABKAlCA+BBARIZCgxzdXBwbGllcl9iaW4YBSABKAlCA+BBARIYCgtjb250cmFjdF9pZBgGIAEoCUID4EEBEhYKCXRlbmRlcl9pZBgHIAEoCUID4EEBIqsBCg1Db21tb25GaWx0ZXJzEhIKBXllYXJzGAEgAygFQgPgQQESEwoGbW9udGhzGAIgAygFQgPgQQESJwoHcmVnaW9ucxgDIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBARIaCg10cmFkZV9tZXRob2RzGAQgAygJQgPgQQESLAoGc2VhcmNoGAUgASgLMhcuc2hhcmVkLnYxLlNlYXJjaEZpbHRlckID4EEBIn0KDUZpbHRlck9wdGlvbnMSEgoFeWVhcnMYASADKAVCA+BBAhIaCg10cmFkZV9tZXRob2RzGAIgAygJQgPgQQISEwoGbW9udGhzGAMgAygFQgPgQQISJwoHcmVnaW9ucxgEIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBAiK/AgoIQ29udHJhY3QSDwoCaWQYASABKANCA+BBAhIZCgxjb250cmFjdF9zdW0YAiABKAFCA+BBAhIVCghmYWt0X3N1bRgDIAEoAUID4EECEhQKB3Jvb3RfaWQYBCABKANCA+BBAhIWCglwYXJlbnRfaWQYBSABKANCA+BBAhIZCgxjdXN0b21lcl9iaW4YBiABKAlCA+BBAhIZCgxzdXBwbGllcl9iaW4YByABKAlCA+BBAhITCgZjcmRhdGUYCCABKAlCA+BBAhIdChBsYXN0X3VwZGF0ZV9kYXRlGAkgASgJQgPgQQISFQoIZmluX3llYXIYCiABKAVCA+BBAhIeChFmYWt0X3RyYWRlX21ldGhvZBgLIAEoCUID4EECEiEKFGZha3RfdHJhZGVfbWV0aG9kX2trGAwgASgJQgPgQQEiGwoFWWVhcnMSEgoFeWVhcnMYASADKAVCA+BBAiIzChBGYWt0VHJhZGVNZXRob2RzEh8KEmZha3RfdHJhZGVfbWV0aG9kcxgBIAMoCUID4EECKlAKCVNvcnRPcmRlchIaChZTT1JUX09SREVSX1VOU1BFQ0lGSUVEEAASEgoOU09SVF9PUkRFUl9BU0MQARITCg9TT1JUX09SREVSX0RFU0MQAirbBAoNU29ydEluZGljYXRvchIeChpTT1JUX0lORElDQVRPUl9VTlNQRUNJRklFRBAAEigKJFNPUlRfSU5ESUNBVE9SX0NPTlRSQUNUX1NVTV9JTkNSRUFTRRABEigKJFNPUlRfSU5ESUNBVE9SX1BBUlRORVJTSElQX0lOVEVOU0lUWRACEicKI1NPUlRfSU5ESUNBVE9SX0FDQ0VMRVJBVEVEX1BBWU1FTlRTEAMSIAocU09SVF9JTkRJQ0FUT1JfU1VQRVJfRFVNUElORxAEEiIKHlNPUlRfSU5ESUNBVE9SX01JTklNQUxfRFVNUElORxAFEiAKHFNPUlRfSU5ESUNBVE9SX0pPSU5UX0JJRERFUlMQBhIjCh9TT1JUX0lORElDQVRPUl9BTk9NQUxPVVNfUFJJQ0VTEAcSKQolU09SVF9JTkRJQ0FUT1JfQ09OVFJBQ1RfRlJBR01FTlRBVElPThAIEioKJlNPUlRfSU5ESUNBVE9SX1NFQVNPTkFMX1lFQVJfRU5EX1NQSUtFEAkSJwojU09SVF9JTkRJQ0FUT1JfRFVQTElDQVRFX1BMQU5fQ09TVFMQChIqCiZTT1JUX0lORElDQVRPUl9VTklUX1FVQU5USVRZX0FOT01BTElFUxALEjEKKVNPUlRfSU5ESUNBVE9SX1BSRV9QQVlNRU5UX1NVTV9NVUxUSVBMSUVSEAwaAggBEikKJVNPUlRfSU5ESUNBVE9SX1BBWU1FTlRfQ09OVFJBQ1RfREVMVEEQDRIWChJTT1JUX0lORElDQVRPUl9BTEwQYypkCghVc2VyUm9sZRIZChVVU0VSX1JPTEVfVU5TUEVDSUZJRUQQABISCg5VU0VSX1JPTEVfVVNFUhABEhMKD1VTRVJfUk9MRV9BRE1JThACEhQKEFVTRVJfUk9MRV9WSUVXRVIQAyrQAwoGUmVnaW9uEhYKElJFR0lPTl9VTlNQRUNJRklFRBAAEhEKDVJFR0lPTl9BU1RBTkEQARIRCg1SRUdJT05fQUxNQVRZEAISEwoPUkVHSU9OX1NIWU1LRU5UEAMSDwoLUkVHSU9OX0FCQUkQBBIRCg1SRUdJT05fQUtNT0xBEAUSEQoNUkVHSU9OX0FLVE9CRRAGEhgKFFJFR0lPTl9BTE1BVFlfUkVHSU9OEAcSEQoNUkVHSU9OX0FUWVJBVRAIEhoKFlJFR0lPTl9FQVNUX0tBWkFLSFNUQU4QCRISCg5SRUdJT05fWkhBTUJZTBAKEhEKDVJFR0lPTl9KRVRJU1UQCxIaChZSRUdJT05fV0VTVF9LQVpBS0hTVEFOEAwSFAoQUkVHSU9OX0tBUkFHQU5EQRANEhMKD1JFR0lPTl9LT1NUQU5BWRAOEhQKEFJFR0lPTl9LWVpZTE9SREEQDxIUChBSRUdJT05fTUFOR1lTVEFVEBASEwoPUkVHSU9OX1BBVkxPREFSEBESGwoXUkVHSU9OX05PUlRIX0tBWkFLSFNUQU4QEhIUChBSRUdJT05fVFVSS0VTVEFOEBMSEQoNUkVHSU9OX1VMWVRBVRAUQkFaP2dpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3NoYXJlZC92MWIGcHJvdG8z", [file_google_api_field_behavior]);
 
 /**
  * SortCriteria defines how to sort a specific field.
@@ -242,11 +242,11 @@ export const CustomerSchema: GenMessage<Customer> = /*@__PURE__*/
   messageDesc(file_shared_v1_shared, 4);
 
 /**
- * SortOptions defines search filters for entities.
+ * SearchFilter defines text filters for procurement entities.
  *
- * @generated from message shared.v1.SortOptions
+ * @generated from message shared.v1.SearchFilter
  */
-export type SortOptions = Message<"shared.v1.SortOptions"> & {
+export type SearchFilter = Message<"shared.v1.SearchFilter"> & {
   /**
    * Filter by customer name or identifier.
    *
@@ -267,14 +267,124 @@ export type SortOptions = Message<"shared.v1.SortOptions"> & {
    * @generated from field: string id = 3;
    */
   id: string;
+
+  /**
+   * Filter by customer BIN.
+   *
+   * @generated from field: string customer_bin = 4;
+   */
+  customerBin: string;
+
+  /**
+   * Filter by supplier BIN.
+   *
+   * @generated from field: string supplier_bin = 5;
+   */
+  supplierBin: string;
+
+  /**
+   * Filter by contract identifier.
+   *
+   * @generated from field: string contract_id = 6;
+   */
+  contractId: string;
+
+  /**
+   * Filter by tender identifier.
+   *
+   * @generated from field: string tender_id = 7;
+   */
+  tenderId: string;
 };
 
 /**
- * Describes the message shared.v1.SortOptions.
- * Use `create(SortOptionsSchema)` to create a new message.
+ * Describes the message shared.v1.SearchFilter.
+ * Use `create(SearchFilterSchema)` to create a new message.
  */
-export const SortOptionsSchema: GenMessage<SortOptions> = /*@__PURE__*/
+export const SearchFilterSchema: GenMessage<SearchFilter> = /*@__PURE__*/
   messageDesc(file_shared_v1_shared, 5);
+
+/**
+ * CommonFilters defines filters shared by all read-only procurement lists.
+ * Empty repeated fields include all values available to the caller.
+ *
+ * @generated from message shared.v1.CommonFilters
+ */
+export type CommonFilters = Message<"shared.v1.CommonFilters"> & {
+  /**
+   * @generated from field: repeated int32 years = 1;
+   */
+  years: number[];
+
+  /**
+   * @generated from field: repeated int32 months = 2;
+   */
+  months: number[];
+
+  /**
+   * @generated from field: repeated shared.v1.Region regions = 3;
+   */
+  regions: Region[];
+
+  /**
+   * @generated from field: repeated string trade_methods = 4;
+   */
+  tradeMethods: string[];
+
+  /**
+   * @generated from field: shared.v1.SearchFilter search = 5;
+   */
+  search?: SearchFilter | undefined;
+};
+
+/**
+ * Describes the message shared.v1.CommonFilters.
+ * Use `create(CommonFiltersSchema)` to create a new message.
+ */
+export const CommonFiltersSchema: GenMessage<CommonFilters> = /*@__PURE__*/
+  messageDesc(file_shared_v1_shared, 6);
+
+/**
+ * FilterOptions contains values available to a read-only list filter.
+ *
+ * @generated from message shared.v1.FilterOptions
+ */
+export type FilterOptions = Message<"shared.v1.FilterOptions"> & {
+  /**
+   * Financial years available in the module.
+   *
+   * @generated from field: repeated int32 years = 1;
+   */
+  years: number[];
+
+  /**
+   * Procurement methods available in the module.
+   *
+   * @generated from field: repeated string trade_methods = 2;
+   */
+  tradeMethods: string[];
+
+  /**
+   * Calendar months available in the module (1-12).
+   *
+   * @generated from field: repeated int32 months = 3;
+   */
+  months: number[];
+
+  /**
+   * Regions available within the caller's access scope.
+   *
+   * @generated from field: repeated shared.v1.Region regions = 4;
+   */
+  regions: Region[];
+};
+
+/**
+ * Describes the message shared.v1.FilterOptions.
+ * Use `create(FilterOptionsSchema)` to create a new message.
+ */
+export const FilterOptionsSchema: GenMessage<FilterOptions> = /*@__PURE__*/
+  messageDesc(file_shared_v1_shared, 7);
 
 /**
  * Contract represents a procurement contract in the system.
@@ -372,7 +482,7 @@ export type Contract = Message<"shared.v1.Contract"> & {
  * Use `create(ContractSchema)` to create a new message.
  */
 export const ContractSchema: GenMessage<Contract> = /*@__PURE__*/
-  messageDesc(file_shared_v1_shared, 6);
+  messageDesc(file_shared_v1_shared, 8);
 
 /**
  * Years contains a list of available financial years.
@@ -393,7 +503,7 @@ export type Years = Message<"shared.v1.Years"> & {
  * Use `create(YearsSchema)` to create a new message.
  */
 export const YearsSchema: GenMessage<Years> = /*@__PURE__*/
-  messageDesc(file_shared_v1_shared, 7);
+  messageDesc(file_shared_v1_shared, 9);
 
 /**
  * FaktTradeMethods contains available trade methods.
@@ -414,7 +524,7 @@ export type FaktTradeMethods = Message<"shared.v1.FaktTradeMethods"> & {
  * Use `create(FaktTradeMethodsSchema)` to create a new message.
  */
 export const FaktTradeMethodsSchema: GenMessage<FaktTradeMethods> = /*@__PURE__*/
-  messageDesc(file_shared_v1_shared, 8);
+  messageDesc(file_shared_v1_shared, 10);
 
 /**
  * SortOrder defines the direction for sorting operations.
@@ -769,52 +879,4 @@ export enum Region {
  */
 export const RegionSchema: GenEnum<Region> = /*@__PURE__*/
   enumDesc(file_shared_v1_shared, 3);
-
-/**
- * IndicatorStatus tracks the processing status of analysis indicators.
- *
- * @generated from enum shared.v1.IndicatorStatus
- */
-export enum IndicatorStatus {
-  /**
-   * Default value, should not be used.
-   *
-   * @generated from enum value: INDICATOR_STATUS_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * Analysis is queued for review.
-   *
-   * @generated from enum value: INDICATOR_STATUS_IN_REVIEW = 1;
-   */
-  IN_REVIEW = 1,
-
-  /**
-   * Analysis is currently being processed.
-   *
-   * @generated from enum value: INDICATOR_STATUS_IN_PROGRESS = 2;
-   */
-  IN_PROGRESS = 2,
-
-  /**
-   * Analysis has been completed successfully.
-   *
-   * @generated from enum value: INDICATOR_STATUS_DONE = 3;
-   */
-  DONE = 3,
-
-  /**
-   * Analysis was cancelled before completion.
-   *
-   * @generated from enum value: INDICATOR_STATUS_CANCELLED = 4;
-   */
-  CANCELLED = 4,
-}
-
-/**
- * Describes the enum shared.v1.IndicatorStatus.
- */
-export const IndicatorStatusSchema: GenEnum<IndicatorStatus> = /*@__PURE__*/
-  enumDesc(file_shared_v1_shared, 4);
 

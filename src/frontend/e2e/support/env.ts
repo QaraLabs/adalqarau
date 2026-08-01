@@ -565,7 +565,7 @@ export function requireRemoteMutationEnv() {
     !remoteMinioAlias
   ) {
     throw new Error(
-      "Mutable E2E tests require E2E_USERNAME, E2E_EXPECTED_PRINCIPAL_ID, E2E_RUN_ID, and E2E_REMOTE_MINIO_ALIAS for scoped rollback.",
+      "Mutable E2E tests require E2E_USERNAME, E2E_EXPECTED_PRINCIPAL_ID, E2E_RUN_ID, and E2E_REMOTE_MINIO_ALIAS for scoped export cleanup.",
     );
   }
   if (!/^[a-zA-Z0-9_.-]{1,64}$/.test(remoteMinioAlias)) {

@@ -3,6 +3,7 @@ import {
   useCompanyIndicators,
   useCompanyIndicatorsSummary,
 } from "@/lib/api/company-indicators";
+import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
 import { getLatestAvailableYear } from "@/lib/indicator-filters";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -74,24 +75,28 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const { data: suspiciousCustomer } = useSuspiciousContracts(
     isBinValid
       ? {
-          page: 1,
-          pageSize: 50,
-          customerBin: debouncedBin,
-          sortBy: "lastUpdateDate",
-          sortOrder: "desc",
+          pagination: { page: 1, limit: 50 },
+          commonFilters: { search: { customerBin: debouncedBin } },
+          sort: {
+            sortField: "lastUpdateDate",
+            indicator: SortIndicator.ALL,
+            sortOrder: SortOrder.DESC,
+          },
         }
-      : { page: 1, pageSize: 0 },
+      : null,
   );
   const { data: suspiciousSupplier } = useSuspiciousContracts(
     isBinValid
       ? {
-          page: 1,
-          pageSize: 50,
-          supplierBin: debouncedBin,
-          sortBy: "lastUpdateDate",
-          sortOrder: "desc",
+          pagination: { page: 1, limit: 50 },
+          commonFilters: { search: { supplierBin: debouncedBin } },
+          sort: {
+            sortField: "lastUpdateDate",
+            indicator: SortIndicator.ALL,
+            sortOrder: SortOrder.DESC,
+          },
         }
-      : { page: 1, pageSize: 0 },
+      : null,
   );
   const suspiciousContracts = useMemo(
     () =>

@@ -6,12 +6,7 @@ import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractFragmentationContractsDialog } from "@/components/indicators/contract-fragmentation-contracts-dialog";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
-import { MethodPicker } from "@/components/indicators/method-picker";
 import { SortableHeader } from "@/components/indicators/sortable-header";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,13 +17,11 @@ import {
 } from "@/components/ui/tooltip";
 import {
   useContractFragmentations,
-  useContractFragmentationYears,
-  useUpdateContractFragmentation,
+  useContractFragmentationFilterOptions,
 } from "@/lib/api/indicators/contract-fragmentation";
-import type { ContractFragmentationFilters } from "@/lib/api/indicators/contract-fragmentation";
 import { SortIndicator } from "@/lib/api/proto";
+import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
 import {
   getLatestAvailableYear,
@@ -36,7 +29,6 @@ import {
 } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
-  getIndicatorRouteStatus,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
@@ -51,7 +43,8 @@ export const Route = createFileRoute(
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
     year: z.number().optional().catch(undefined),
-    status: z.number().optional().catch(undefined),
+    month: z.number().optional().catch(undefined),
+    region: z.number().optional().catch(undefined),
     sort: z.string().optional(),
     faktTradeMethod: z.string().optional(),
     truCode: z.string().optional(),
@@ -62,7 +55,6 @@ export const Route = createFileRoute(
 const PAGE_SIZE = 20;
 
 function ContractFragmentationPage() {
-  const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -71,7 +63,8 @@ function ContractFragmentationPage() {
     searchText = "",
     searchVariant = "customer",
     year,
-    status,
+    month,
+    region,
     sort = "",
     faktTradeMethod,
     truCode = "",
@@ -86,31 +79,29 @@ function ContractFragmentationPage() {
     });
   }
 
-  const searchOptions: ContractFragmentationFilters["searchText"] =
+  const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: yearsData, isPending: yearsPending } =
-    useContractFragmentationYears();
-  const years = getSortedYearsDesc(yearsData?.years);
+  const { data: filterOptionsData, isPending: yearsPending } =
+    useContractFragmentationFilterOptions();
+  const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
   const { data, isLoading, isFetching } = useContractFragmentations(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
-          searchText: searchOptions,
-          year: selectedYear,
-          status: selectedStatus,
-          faktTradeMethod,
+          commonFilters: {
+            years: [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            search: searchOptions,
+            tradeMethods: faktTradeMethod ? [faktTradeMethod] : [],
+          },
           truCode: truCode || undefined,
-          sortCriteria: buildSortCriteria(
-            sort,
-            SortIndicator.CONTRACT_FRAGMENTATION,
-          ),
+          sort: buildSortCriteria(sort, SortIndicator.CONTRACT_FRAGMENTATION),
         }
       : null,
   );
-  const updateMutation = useUpdateContractFragmentation();
 
   const items = data?.contractFragmentations ?? [];
   const pagination = data?.page;
@@ -258,46 +249,6 @@ function ContractFragmentationPage() {
         />
       ),
     },
-    ...(!isViewer
-      ? [
-          {
-            accessorKey: "status",
-            header: copy.status,
-            meta: {
-              headerClassName: "w-[140px] whitespace-nowrap",
-              cellClassName: "whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusBadge
-                status={row.original.status ?? 1}
-                reason={row.original.reason}
-                assignedToName={row.original.assignedToName}
-              />
-            ),
-          } satisfies ColumnDef<(typeof items)[number]>,
-          {
-            id: "actions",
-            header: copy.action,
-            meta: {
-              headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusActions
-                currentStatus={row.original.status ?? 1}
-                onStatusChange={(status, reason) =>
-                  updateMutation.mutate({
-                    id: BigInt(row.original.id),
-                    status,
-                    reason,
-                  })
-                }
-                disabled={updateMutation.isPending}
-              />
-            ),
-          } satisfies ColumnDef<(typeof items)[number]>,
-        ]
-      : []),
   ];
 
   const truFilter = (
@@ -342,24 +293,25 @@ function ContractFragmentationPage() {
       years={years}
       year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={selectedStatus}
-      onStatusChange={
-        isViewer ? undefined : (v) => update({ status: v || undefined })
-      }
+      months={filterOptionsData?.options?.months}
+      month={month}
+      onMonthChange={(v) => update({ month: v })}
+      regions={filterOptionsData?.options?.regions}
+      region={region}
+      onRegionChange={(v) => update({ region: v })}
+      tradeMethods={filterOptionsData?.options?.tradeMethods}
+      tradeMethod={faktTradeMethod}
+      onTradeMethodChange={(v) => update({ faktTradeMethod: v })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
+      sort={sort}
+      unloadRequest={{ truCode: truCode || undefined }}
       filters={
-        <div className="flex flex-wrap items-end gap-3">
-          <MethodPicker
-            value={faktTradeMethod}
-            onChange={(v) => update({ faktTradeMethod: v || undefined })}
-          />
-          {truFilter}
-        </div>
+        <div className="flex flex-wrap items-end gap-3">{truFilter}</div>
       }
     >
       <DataTable

@@ -6,20 +6,14 @@ import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { DataTable } from "@/components/ui/data-table";
 import {
   useAcceleratedPayments,
-  useAcceleratedPaymentsYears,
-  useUpdateAcceleratedPayment,
+  useAcceleratedPaymentsFilterOptions,
 } from "@/lib/api/indicators/accelerated-payments";
-import type { AcceleratedPaymentsFilters } from "@/lib/api/indicators/accelerated-payments";
+import type { SearchFilterInput } from "@/lib/api/proto";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDate } from "@/lib/formatters";
 import {
   getLatestAvailableYear,
@@ -27,7 +21,6 @@ import {
 } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
-  getIndicatorRouteStatus,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
@@ -40,7 +33,9 @@ export const Route = createFileRoute("/_auth/indicators/accelerated-payments")({
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
     year: z.number().optional().catch(undefined),
-    status: z.number().optional().catch(undefined),
+    month: z.number().optional().catch(undefined),
+    region: z.number().optional().catch(undefined),
+    tradeMethod: z.string().optional(),
     sort: z.string().optional(),
   }),
   component: AcceleratedPaymentsPage,
@@ -49,7 +44,6 @@ export const Route = createFileRoute("/_auth/indicators/accelerated-payments")({
 const PAGE_SIZE = 20;
 
 function AcceleratedPaymentsPage() {
-  const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -58,7 +52,9 @@ function AcceleratedPaymentsPage() {
     searchText = "",
     searchVariant = "customer",
     year,
-    status,
+    month,
+    region,
+    tradeMethod,
     sort = "",
   } = Route.useSearch();
 
@@ -70,29 +66,28 @@ function AcceleratedPaymentsPage() {
     });
   }
 
-  const searchOptions: AcceleratedPaymentsFilters["searchText"] =
+  const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: yearsData, isPending: yearsPending } =
-    useAcceleratedPaymentsYears();
-  const years = getSortedYearsDesc(yearsData?.years);
+  const { data: filterOptionsData, isPending: yearsPending } =
+    useAcceleratedPaymentsFilterOptions();
+  const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
   const { data, isLoading, isFetching } = useAcceleratedPayments(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
-          searchText: searchOptions,
-          year: selectedYear,
-          status: selectedStatus,
-          sortCriteria: buildSortCriteria(
-            sort,
-            SortIndicator.ACCELERATED_PAYMENTS,
-          ),
+          commonFilters: {
+            years: [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
+          sort: buildSortCriteria(sort, SortIndicator.ACCELERATED_PAYMENTS),
         }
       : null,
   );
-  const updateMutation = useUpdateAcceleratedPayment();
 
   const items = data?.payments ?? [];
   const pagination = data?.page;
@@ -242,46 +237,6 @@ function AcceleratedPaymentsPage() {
           "w-[220px] max-w-[220px] text-xs leading-5 break-words text-muted-foreground",
       },
     },
-    ...(!isViewer
-      ? [
-          {
-            id: "status",
-            header: copy.status,
-            cell: ({ row }) => (
-              <StatusBadge
-                status={row.original.status ?? 1}
-                reason={row.original.reason}
-                assignedToName={row.original.assignedToName}
-              />
-            ),
-            meta: {
-              headerClassName: "w-[140px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-          } satisfies ColumnDef<(typeof items)[number]>,
-          {
-            id: "action",
-            header: copy.action,
-            cell: ({ row }) => (
-              <StatusActions
-                currentStatus={row.original.status ?? 1}
-                onStatusChange={(s, r) =>
-                  updateMutation.mutate({
-                    id: BigInt(row.original.id),
-                    status: s,
-                    reason: r,
-                  })
-                }
-                disabled={updateMutation.isPending}
-              />
-            ),
-            meta: {
-              headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-          } satisfies ColumnDef<(typeof items)[number]>,
-        ]
-      : []),
   ];
 
   return (
@@ -296,16 +251,22 @@ function AcceleratedPaymentsPage() {
       years={years}
       year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={selectedStatus}
-      onStatusChange={
-        isViewer ? undefined : (v) => update({ status: v || undefined })
-      }
+      months={filterOptionsData?.options?.months}
+      month={month}
+      onMonthChange={(v) => update({ month: v })}
+      regions={filterOptionsData?.options?.regions}
+      region={region}
+      onRegionChange={(v) => update({ region: v })}
+      tradeMethods={filterOptionsData?.options?.tradeMethods}
+      tradeMethod={tradeMethod}
+      onTradeMethodChange={(v) => update({ tradeMethod: v })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.ACCELERATED_PAYMENTS}
+      sort={sort}
     >
       <DataTable
         columns={columns}

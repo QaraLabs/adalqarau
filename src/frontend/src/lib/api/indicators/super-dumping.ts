@@ -1,14 +1,11 @@
 import { SuperDumpingService } from "@proto/super_dumping/v1/super_dumping_pb";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import { m } from "@/paraglide/messages.js";
 import type {
+  CommonFiltersInput,
   PaginationInput,
   SortCriteriaInput,
-  SortOptionsInput,
 } from "../proto";
-import { getErrorMessage } from "../errors";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
 
@@ -16,11 +13,8 @@ const QK = "super-dumping";
 
 export type SuperDumpingFilters = {
   pagination: PaginationInput;
-  searchText?: SortOptionsInput;
-  year: number;
-  status?: number;
-  sortCriteria?: SortCriteriaInput[];
-  faktTradeMethod?: string;
+  commonFilters?: CommonFiltersInput;
+  sort?: SortCriteriaInput;
 };
 
 export const getSuperDumpingContractsFn = createServerFn({ method: "POST" })
@@ -40,59 +34,18 @@ export function useSuperDumpingContracts(req: SuperDumpingFilters | null) {
   });
 }
 
-export const getSuperDumpingFaktTradeMethodsFn = createServerFn({
+export const getSuperDumpingFilterOptionsFn = createServerFn({
   method: "GET",
 }).handler(async () => {
   const client = createGoClient(SuperDumpingService);
-  return client.getSuperDumpingFaktTradeMethods({});
+  return client.getFilterOptions({});
 });
 
-export function useSuperDumpingFaktTradeMethods() {
-  const getSuperDumpingFaktTradeMethods = useServerFn(
-    getSuperDumpingFaktTradeMethodsFn,
-  );
+export function useSuperDumpingFilterOptions() {
+  const getFilterOptions = useServerFn(getSuperDumpingFilterOptionsFn);
   return useQuery({
-    queryKey: privateKey(QK, "fakt-trade-methods"),
-    queryFn: () => getSuperDumpingFaktTradeMethods(),
+    queryKey: privateKey(QK, "filter-options"),
+    queryFn: () => getFilterOptions(),
     staleTime: Infinity,
-  });
-}
-
-export const getSuperDumpingYearsFn = createServerFn({
-  method: "GET",
-}).handler(async () => {
-  const client = createGoClient(SuperDumpingService);
-  return client.getSuperDumpingYears({});
-});
-
-export function useSuperDumpingYears() {
-  const getSuperDumpingYears = useServerFn(getSuperDumpingYearsFn);
-  return useQuery({
-    queryKey: privateKey(QK, "years"),
-    queryFn: () => getSuperDumpingYears(),
-    staleTime: Infinity,
-  });
-}
-
-export const updateSuperDumpingFn = createServerFn({ method: "POST" })
-  .inputValidator(
-    (data: { id: bigint; status: number; reason?: string }) => data,
-  )
-  .handler(async ({ data }) => {
-    const client = createGoClient(SuperDumpingService);
-    return client.updateSuperDumping(data);
-  });
-
-export function useUpdateSuperDumping() {
-  const qc = useQueryClient();
-  const updateSuperDumping = useServerFn(updateSuperDumpingFn);
-  return useMutation({
-    mutationFn: (vars: { id: bigint; status: number; reason?: string }) =>
-      updateSuperDumping({ data: vars }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success(m.toast_status_updated());
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

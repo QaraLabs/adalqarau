@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,56 +16,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file contract_fragmentation/v1/contract_fragmentation.proto.
  */
 export const file_contract_fragmentation_v1_contract_fragmentation: GenFile = /*@__PURE__*/
-  fileDesc("CjZjb250cmFjdF9mcmFnbWVudGF0aW9uL3YxL2NvbnRyYWN0X2ZyYWdtZW50YXRpb24ucHJvdG8SGWNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEi5gIKIEdldENvbnRyYWN0RnJhZ21lbnRhdGlvbnNSZXF1ZXN0EhMKBHBhZ2UYASABKAVCBRgB4EEBEhQKBWxpbWl0GAIgASgFQgUYAeBBARIwCgtzZWFyY2hfdGV4dBgDIAEoCzIWLnNoYXJlZC52MS5Tb3J0T3B0aW9uc0ID4EEBEhEKBHllYXIYBCABKAVCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEh4KEWZha3RfdHJhZGVfbWV0aG9kGAYgASgJQgPgQQESNQoKcGFnaW5hdGlvbhgHIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEi8KBnN0YXR1cxgIIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBARIVCgh0cnVfY29kZRgJIAEoCUID4EEBItsBCiFHZXRDb250cmFjdEZyYWdtZW50YXRpb25zUmVzcG9uc2USVgoXY29udHJhY3RfZnJhZ21lbnRhdGlvbnMYASADKAsyMC5jb250cmFjdF9mcmFnbWVudGF0aW9uLnYxLkNvbnRyYWN0RnJhZ21lbnRhdGlvbkID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIooIChVDb250cmFjdEZyYWdtZW50YXRpb24SDwoCaWQYASABKANCA+BBAhIqCghjdXN0b21lchgCIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAMgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISHAoPcmVmX2Vuc3RydV9jb2RlGAQgASgJQgPgQQISIQoPcmVmX2Vuc3RydV9uYW1lGAUgASgJQgPgQQFIAIgBARIhCg9yZWZfZW5zdHJ1X2Rlc2MYBiABKAlCA+BBAUgBiAEBEicKFXJlZl9lbnN0cnVfZXh0cmFfZGVzYxgHIAEoCUID4EEBSAKIAQESHgoRZmFrdF90cmFkZV9tZXRob2QYCCABKAlCA+BBAhIWCglyZWdpb25faWQYCSABKAVCA+BBAhIRCgR5ZWFyGAogASgFQgPgQQISGAoLbW9udGhfc3RhcnQYCyABKAVCA+BBAhIWCgltb250aF9lbmQYDCABKAVCA+BBAhIWCgl0b3RhbF9zdW0YDSABKAFCA+BBAhIaCg1hdmdfbW9udGhfc3VtGA4gASgBQgPgQQISGQoMbW9udGhzX2NvdW50GA8gASgFQgPgQQISGwoOY29udHJhY3RfY291bnQYECABKAVCA+BBAhJYCgptb250aF9zdW1zGBEgAygLMj8uY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5Db250cmFjdEZyYWdtZW50YXRpb24uTW9udGhTdW1zRW50cnlCA+BBAhIvCgZzdGF0dXMYEiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGBMgASgJQgPgQQFIA4gBARIdCgthc3NpZ25lZF90bxgUIAEoCUID4EEBSASIAQESIgoQYXNzaWduZWRfdG9fbmFtZRgVIAEoCUID4EEBSAWIAQESNAoLYXNzaWduZWRfYXQYFiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQESUAoJY29udHJhY3RzGBcgAygLMjguY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5Db250cmFjdEZyYWdtZW50YXRpb25Db250cmFjdEID4EEBGjAKDk1vbnRoU3Vtc0VudHJ5EgsKA2tleRgBIAEoBRINCgV2YWx1ZRgCIAEoAToCOAFCEgoQX3JlZl9lbnN0cnVfbmFtZUISChBfcmVmX2Vuc3RydV9kZXNjQhgKFl9yZWZfZW5zdHJ1X2V4dHJhX2Rlc2NCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG9CEwoRX2Fzc2lnbmVkX3RvX25hbWUinQIKHUNvbnRyYWN0RnJhZ21lbnRhdGlvbkNvbnRyYWN0Eg8KAmlkGAEgASgDQgPgQQISIAoTY29udHJhY3RfbnVtYmVyX3N5cxgCIAEoCUID4EECEhoKDWNvbnRyYWN0X2RhdGUYAyABKAlCA+BBAhIZCgxjb250cmFjdF9zdW0YBCABKAFCA+BBAhIVCghmYWt0X3N1bRgFIAEoAUID4EECEhQKB3BheV9zdW0YBiABKAFCA+BBAhIVCghwYXlfZGF0ZRgHIAEoCUID4EECEk4KCHBheW1lbnRzGAggAygLMjcuY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5Db250cmFjdEZyYWdtZW50YXRpb25QYXltZW50QgPgQQIiSwocQ29udHJhY3RGcmFnbWVudGF0aW9uUGF5bWVudBIVCghwYXlfZGF0ZRgBIAEoCUID4EECEhQKB3BheV9zdW0YAiABKAFCA+BBAiK6AQoiVXBkYXRlQ29udHJhY3RGcmFnbWVudGF0aW9uUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECEi8KBnN0YXR1cxgCIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhIYCgZyZWFzb24YAyABKAlCA+BBAUgAiAEBEh0KC2Fzc2lnbmVkX3RvGAQgASgJQgPgQQFIAYgBAUIJCgdfcmVhc29uQg4KDF9hc3NpZ25lZF90byImCiRHZXRDb250cmFjdEZyYWdtZW50YXRpb25ZZWFyc1JlcXVlc3QiNgolR2V0Q29udHJhY3RGcmFnbWVudGF0aW9uWWVhcnNSZXNwb25zZRINCgV5ZWFycxgBIAMoBSIxCi9HZXRDb250cmFjdEZyYWdtZW50YXRpb25GYWt0VHJhZGVNZXRob2RzUmVxdWVzdCJOCjBHZXRDb250cmFjdEZyYWdtZW50YXRpb25GYWt0VHJhZGVNZXRob2RzUmVzcG9uc2USGgoSZmFrdF90cmFkZV9tZXRob2RzGAEgAygJIiUKI1VwZGF0ZUNvbnRyYWN0RnJhZ21lbnRhdGlvblJlc3BvbnNlMvcGChxDb250cmFjdEZyYWdtZW50YXRpb25TZXJ2aWNlEr0BChlHZXRDb250cmFjdEZyYWdtZW50YXRpb25zEjsuY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5HZXRDb250cmFjdEZyYWdtZW50YXRpb25zUmVxdWVzdBo8LmNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEuR2V0Q29udHJhY3RGcmFnbWVudGF0aW9uc1Jlc3BvbnNlIiWC0+STAh86ASoiGi92MS9jb250cmFjdF9mcmFnbWVudGF0aW9uEswBCh1HZXRDb250cmFjdEZyYWdtZW50YXRpb25ZZWFycxI/LmNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEuR2V0Q29udHJhY3RGcmFnbWVudGF0aW9uWWVhcnNSZXF1ZXN0GkAuY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5HZXRDb250cmFjdEZyYWdtZW50YXRpb25ZZWFyc1Jlc3BvbnNlIiiC0+STAiISIC92MS9jb250cmFjdF9mcmFnbWVudGF0aW9uL3llYXJzEvoBCihHZXRDb250cmFjdEZyYWdtZW50YXRpb25GYWt0VHJhZGVNZXRob2RzEkouY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5HZXRDb250cmFjdEZyYWdtZW50YXRpb25GYWt0VHJhZGVNZXRob2RzUmVxdWVzdBpLLmNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEuR2V0Q29udHJhY3RGcmFnbWVudGF0aW9uRmFrdFRyYWRlTWV0aG9kc1Jlc3BvbnNlIjWC0+STAi8SLS92MS9jb250cmFjdF9mcmFnbWVudGF0aW9uL2Zha3RfdHJhZGVfbWV0aG9kcxLKAQobVXBkYXRlQ29udHJhY3RGcmFnbWVudGF0aW9uEj0uY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5VcGRhdGVDb250cmFjdEZyYWdtZW50YXRpb25SZXF1ZXN0Gj4uY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5VcGRhdGVDb250cmFjdEZyYWdtZW50YXRpb25SZXNwb25zZSIsgtPkkwImOgEqIiEvdjEvY29udHJhY3RfZnJhZ21lbnRhdGlvbi91cGRhdGVCUVpPZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvY29udHJhY3RfZnJhZ21lbnRhdGlvbi92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CjZjb250cmFjdF9mcmFnbWVudGF0aW9uL3YxL2NvbnRyYWN0X2ZyYWdtZW50YXRpb24ucHJvdG8SGWNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEiqQIKIEdldENvbnRyYWN0RnJhZ21lbnRhdGlvbnNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YByABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARIVCgh0cnVfY29kZRgJIAEoCUID4EEBEjUKDmNvbW1vbl9maWx0ZXJzGAogASgLMhguc2hhcmVkLnYxLkNvbW1vbkZpbHRlcnNCA+BBARIqCgRzb3J0GAsgASgLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBSgQIARAHSgQICBAJUgRwYWdlUgVsaW1pdFILc2VhcmNoX3RleHRSBHllYXJSDXNvcnRfY3JpdGVyaWFSEWZha3RfdHJhZGVfbWV0aG9kUgZzdGF0dXMi2wEKIUdldENvbnRyYWN0RnJhZ21lbnRhdGlvbnNSZXNwb25zZRJWChdjb250cmFjdF9mcmFnbWVudGF0aW9ucxgBIAMoCzIwLmNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEuQ29udHJhY3RGcmFnbWVudGF0aW9uQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAilgYKFUNvbnRyYWN0RnJhZ21lbnRhdGlvbhIPCgJpZBgBIAEoA0ID4EECEioKCGN1c3RvbWVyGAIgASgLMhMuc2hhcmVkLnYxLkN1c3RvbWVyQgPgQQISKgoIc3VwcGxpZXIYAyABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIcCg9yZWZfZW5zdHJ1X2NvZGUYBCABKAlCA+BBAhIhCg9yZWZfZW5zdHJ1X25hbWUYBSABKAlCA+BBAUgAiAEBEiEKD3JlZl9lbnN0cnVfZGVzYxgGIAEoCUID4EEBSAGIAQESJwoVcmVmX2Vuc3RydV9leHRyYV9kZXNjGAcgASgJQgPgQQFIAogBARIeChFmYWt0X3RyYWRlX21ldGhvZBgIIAEoCUID4EECEhYKCXJlZ2lvbl9pZBgJIAEoBUID4EECEhEKBHllYXIYCiABKAVCA+BBAhIYCgttb250aF9zdGFydBgLIAEoBUID4EECEhYKCW1vbnRoX2VuZBgMIAEoBUID4EECEhYKCXRvdGFsX3N1bRgNIAEoAUID4EECEhoKDWF2Z19tb250aF9zdW0YDiABKAFCA+BBAhIZCgxtb250aHNfY291bnQYDyABKAVCA+BBAhIbCg5jb250cmFjdF9jb3VudBgQIAEoBUID4EECElgKCm1vbnRoX3N1bXMYESADKAsyPy5jb250cmFjdF9mcmFnbWVudGF0aW9uLnYxLkNvbnRyYWN0RnJhZ21lbnRhdGlvbi5Nb250aFN1bXNFbnRyeUID4EECElAKCWNvbnRyYWN0cxgXIAMoCzI4LmNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEuQ29udHJhY3RGcmFnbWVudGF0aW9uQ29udHJhY3RCA+BBARowCg5Nb250aFN1bXNFbnRyeRILCgNrZXkYASABKAUSDQoFdmFsdWUYAiABKAE6AjgBQhIKEF9yZWZfZW5zdHJ1X25hbWVCEgoQX3JlZl9lbnN0cnVfZGVzY0IYChZfcmVmX2Vuc3RydV9leHRyYV9kZXNjIp0CCh1Db250cmFjdEZyYWdtZW50YXRpb25Db250cmFjdBIPCgJpZBgBIAEoA0ID4EECEiAKE2NvbnRyYWN0X251bWJlcl9zeXMYAiABKAlCA+BBAhIaCg1jb250cmFjdF9kYXRlGAMgASgJQgPgQQISGQoMY29udHJhY3Rfc3VtGAQgASgBQgPgQQISFQoIZmFrdF9zdW0YBSABKAFCA+BBAhIUCgdwYXlfc3VtGAYgASgBQgPgQQISFQoIcGF5X2RhdGUYByABKAlCA+BBAhJOCghwYXltZW50cxgIIAMoCzI3LmNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEuQ29udHJhY3RGcmFnbWVudGF0aW9uUGF5bWVudEID4EECIksKHENvbnRyYWN0RnJhZ21lbnRhdGlvblBheW1lbnQSFQoIcGF5X2RhdGUYASABKAlCA+BBAhIUCgdwYXlfc3VtGAIgASgBQgPgQQIiGQoXR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QiSgoYR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlEi4KB29wdGlvbnMYASABKAsyGC5zaGFyZWQudjEuRmlsdGVyT3B0aW9uc0ID4EECMo8DChxDb250cmFjdEZyYWdtZW50YXRpb25TZXJ2aWNlEr0BChlHZXRDb250cmFjdEZyYWdtZW50YXRpb25zEjsuY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5HZXRDb250cmFjdEZyYWdtZW50YXRpb25zUmVxdWVzdBo8LmNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEuR2V0Q29udHJhY3RGcmFnbWVudGF0aW9uc1Jlc3BvbnNlIiWC0+STAh86ASoiGi92MS9jb250cmFjdF9mcmFnbWVudGF0aW9uEq4BChBHZXRGaWx0ZXJPcHRpb25zEjIuY29udHJhY3RfZnJhZ21lbnRhdGlvbi52MS5HZXRGaWx0ZXJPcHRpb25zUmVxdWVzdBozLmNvbnRyYWN0X2ZyYWdtZW50YXRpb24udjEuR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlIjGC0+STAisSKS92MS9jb250cmFjdF9mcmFnbWVudGF0aW9uL2ZpbHRlcl9vcHRpb25zQlFaT2dpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2NvbnRyYWN0X2ZyYWdtZW50YXRpb24vdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message contract_fragmentation.v1.GetContractFragmentationsRequest
  */
 export type GetContractFragmentationsRequest = Message<"contract_fragmentation.v1.GetContractFragmentationsRequest"> & {
-  /**
-   * Deprecated: Use pagination.page instead. Will be removed in v2.
-   *
-   * @generated from field: int32 page = 1 [deprecated = true];
-   * @deprecated
-   */
-  page: number;
-
-  /**
-   * Deprecated: Use pagination.limit instead. Will be removed in v2.
-   *
-   * @generated from field: int32 limit = 2 [deprecated = true];
-   * @deprecated
-   */
-  limit: number;
-
-  /**
-   * Search filters for customers, suppliers, and IDs.
-   *
-   * @generated from field: shared.v1.SortOptions search_text = 3;
-   */
-  searchText?: SortOptions | undefined;
-
-  /**
-   * Filter by financial year (e.g., 2023, 2024).
-   *
-   * @generated from field: int32 year = 4;
-   */
-  year: number;
-
-  /**
-   * Sorting criteria for result ordering.
-   *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 5;
-   */
-  sortCriteria: SortCriteria[];
-
-  /**
-   * Filter by actual trade method.
-   *
-   * @generated from field: string fakt_trade_method = 6;
-   */
-  faktTradeMethod: string;
-
   /**
    * Pagination parameters (page and limit). Preferred over deprecated fields.
    *
@@ -74,18 +30,21 @@ export type GetContractFragmentationsRequest = Message<"contract_fragmentation.v
   pagination?: PaginationRequest | undefined;
 
   /**
-   * Filter by indicator status. If not set, shows only IN_REVIEW items.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 8;
-   */
-  status: IndicatorStatus;
-
-  /**
    * Filter by TRU code (goods/works/services code).
    *
    * @generated from field: string tru_code = 9;
    */
   truCode: string;
+
+  /**
+   * @generated from field: shared.v1.CommonFilters common_filters = 10;
+   */
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * @generated from field: shared.v1.SortCriteria sort = 11;
+   */
+  sort?: SortCriteria | undefined;
 };
 
 /**
@@ -216,41 +175,6 @@ export type ContractFragmentation = Message<"contract_fragmentation.v1.ContractF
   monthSums: { [key: number]: number };
 
   /**
-   * Indicator processing status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 18;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Reason for status change (required for DONE/CANCELLED).
-   *
-   * @generated from field: optional string reason = 19;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user who took this indicator in progress.
-   *
-   * @generated from field: optional string assigned_to = 20;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Display name of assigned user.
-   *
-   * @generated from field: optional string assigned_to_name = 21;
-   */
-  assignedToName?: string | undefined;
-
-  /**
-   * Timestamp when the indicator was taken in progress.
-   *
-   * @generated from field: google.protobuf.Timestamp assigned_at = 22;
-   */
-  assignedAt?: Timestamp | undefined;
-
-  /**
    * List of contracts included in this fragmentation record.
    *
    * @generated from field: repeated contract_fragmentation.v1.ContractFragmentationContract contracts = 23;
@@ -340,111 +264,34 @@ export const ContractFragmentationPaymentSchema: GenMessage<ContractFragmentatio
   messageDesc(file_contract_fragmentation_v1_contract_fragmentation, 4);
 
 /**
- * @generated from message contract_fragmentation.v1.UpdateContractFragmentationRequest
+ * @generated from message contract_fragmentation.v1.GetFilterOptionsRequest
  */
-export type UpdateContractFragmentationRequest = Message<"contract_fragmentation.v1.UpdateContractFragmentationRequest"> & {
-  /**
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * @generated from field: shared.v1.IndicatorStatus status = 2;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user to assign this indicator to (for IN_PROGRESS status).
-   *
-   * @generated from field: optional string assigned_to = 4;
-   */
-  assignedTo?: string | undefined;
+export type GetFilterOptionsRequest = Message<"contract_fragmentation.v1.GetFilterOptionsRequest"> & {
 };
 
 /**
- * Describes the message contract_fragmentation.v1.UpdateContractFragmentationRequest.
- * Use `create(UpdateContractFragmentationRequestSchema)` to create a new message.
+ * Describes the message contract_fragmentation.v1.GetFilterOptionsRequest.
+ * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
  */
-export const UpdateContractFragmentationRequestSchema: GenMessage<UpdateContractFragmentationRequest> = /*@__PURE__*/
+export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
   messageDesc(file_contract_fragmentation_v1_contract_fragmentation, 5);
 
 /**
- * @generated from message contract_fragmentation.v1.GetContractFragmentationYearsRequest
+ * @generated from message contract_fragmentation.v1.GetFilterOptionsResponse
  */
-export type GetContractFragmentationYearsRequest = Message<"contract_fragmentation.v1.GetContractFragmentationYearsRequest"> & {
+export type GetFilterOptionsResponse = Message<"contract_fragmentation.v1.GetFilterOptionsResponse"> & {
+  /**
+   * @generated from field: shared.v1.FilterOptions options = 1;
+   */
+  options?: FilterOptions | undefined;
 };
 
 /**
- * Describes the message contract_fragmentation.v1.GetContractFragmentationYearsRequest.
- * Use `create(GetContractFragmentationYearsRequestSchema)` to create a new message.
+ * Describes the message contract_fragmentation.v1.GetFilterOptionsResponse.
+ * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
  */
-export const GetContractFragmentationYearsRequestSchema: GenMessage<GetContractFragmentationYearsRequest> = /*@__PURE__*/
+export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
   messageDesc(file_contract_fragmentation_v1_contract_fragmentation, 6);
-
-/**
- * @generated from message contract_fragmentation.v1.GetContractFragmentationYearsResponse
- */
-export type GetContractFragmentationYearsResponse = Message<"contract_fragmentation.v1.GetContractFragmentationYearsResponse"> & {
-  /**
-   * @generated from field: repeated int32 years = 1;
-   */
-  years: number[];
-};
-
-/**
- * Describes the message contract_fragmentation.v1.GetContractFragmentationYearsResponse.
- * Use `create(GetContractFragmentationYearsResponseSchema)` to create a new message.
- */
-export const GetContractFragmentationYearsResponseSchema: GenMessage<GetContractFragmentationYearsResponse> = /*@__PURE__*/
-  messageDesc(file_contract_fragmentation_v1_contract_fragmentation, 7);
-
-/**
- * @generated from message contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest
- */
-export type GetContractFragmentationFaktTradeMethodsRequest = Message<"contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest"> & {
-};
-
-/**
- * Describes the message contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsRequest.
- * Use `create(GetContractFragmentationFaktTradeMethodsRequestSchema)` to create a new message.
- */
-export const GetContractFragmentationFaktTradeMethodsRequestSchema: GenMessage<GetContractFragmentationFaktTradeMethodsRequest> = /*@__PURE__*/
-  messageDesc(file_contract_fragmentation_v1_contract_fragmentation, 8);
-
-/**
- * @generated from message contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse
- */
-export type GetContractFragmentationFaktTradeMethodsResponse = Message<"contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse"> & {
-  /**
-   * @generated from field: repeated string fakt_trade_methods = 1;
-   */
-  faktTradeMethods: string[];
-};
-
-/**
- * Describes the message contract_fragmentation.v1.GetContractFragmentationFaktTradeMethodsResponse.
- * Use `create(GetContractFragmentationFaktTradeMethodsResponseSchema)` to create a new message.
- */
-export const GetContractFragmentationFaktTradeMethodsResponseSchema: GenMessage<GetContractFragmentationFaktTradeMethodsResponse> = /*@__PURE__*/
-  messageDesc(file_contract_fragmentation_v1_contract_fragmentation, 9);
-
-/**
- * @generated from message contract_fragmentation.v1.UpdateContractFragmentationResponse
- */
-export type UpdateContractFragmentationResponse = Message<"contract_fragmentation.v1.UpdateContractFragmentationResponse"> & {
-};
-
-/**
- * Describes the message contract_fragmentation.v1.UpdateContractFragmentationResponse.
- * Use `create(UpdateContractFragmentationResponseSchema)` to create a new message.
- */
-export const UpdateContractFragmentationResponseSchema: GenMessage<UpdateContractFragmentationResponse> = /*@__PURE__*/
-  messageDesc(file_contract_fragmentation_v1_contract_fragmentation, 10);
 
 /**
  * @generated from service contract_fragmentation.v1.ContractFragmentationService
@@ -462,37 +309,14 @@ export const ContractFragmentationService: GenService<{
     output: typeof GetContractFragmentationsResponseSchema;
   },
   /**
-   * GetContractFragmentationYears retrieves the available years for contract
-   * fragmentation.
+   * GetFilterOptions retrieves all available list filter values.
    *
-   * @generated from rpc contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationYears
+   * @generated from rpc contract_fragmentation.v1.ContractFragmentationService.GetFilterOptions
    */
-  getContractFragmentationYears: {
+  getFilterOptions: {
     methodKind: "unary";
-    input: typeof GetContractFragmentationYearsRequestSchema;
-    output: typeof GetContractFragmentationYearsResponseSchema;
-  },
-  /**
-   * GetContractFragmentationFaktTradeMethods retrieves the available fakt
-   * trade methods for contract fragmentation.
-   *
-   * @generated from rpc contract_fragmentation.v1.ContractFragmentationService.GetContractFragmentationFaktTradeMethods
-   */
-  getContractFragmentationFaktTradeMethods: {
-    methodKind: "unary";
-    input: typeof GetContractFragmentationFaktTradeMethodsRequestSchema;
-    output: typeof GetContractFragmentationFaktTradeMethodsResponseSchema;
-  },
-  /**
-   * UpdateContractFragmentation updates the status and reason for a specific
-   * contract fragmentation indicator.
-   *
-   * @generated from rpc contract_fragmentation.v1.ContractFragmentationService.UpdateContractFragmentation
-   */
-  updateContractFragmentation: {
-    methodKind: "unary";
-    input: typeof UpdateContractFragmentationRequestSchema;
-    output: typeof UpdateContractFragmentationResponseSchema;
+    input: typeof GetFilterOptionsRequestSchema;
+    output: typeof GetFilterOptionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_contract_fragmentation_v1_contract_fragmentation, 0);

@@ -2,7 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LoginForm } from "@/components/login-form";
 import ThemeToggle from "@/components/theme-toggle";
-import { getCurrentSessionFn, isViewerOnlyUser } from "@/lib/api/auth";
+import { getCurrentSessionFn } from "@/lib/api/auth";
 import logoUrl from "@/logo.svg";
 
 export const Route = createFileRoute("/login")({
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/login")({
     const session = await getCurrentSessionFn();
     if (session.user) {
       throw redirect({
-        to: isViewerOnlyUser(session.user) ? "/visualization" : "/home",
+        to: "/visualization",
       });
     }
   },

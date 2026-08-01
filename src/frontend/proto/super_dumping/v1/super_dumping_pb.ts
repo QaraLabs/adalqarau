@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,56 +16,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file super_dumping/v1/super_dumping.proto.
  */
 export const file_super_dumping_v1_super_dumping: GenFile = /*@__PURE__*/
-  fileDesc("CiRzdXBlcl9kdW1waW5nL3YxL3N1cGVyX2R1bXBpbmcucHJvdG8SEHN1cGVyX2R1bXBpbmcudjEizgIKH0dldFN1cGVyRHVtcGluZ0NvbnRyYWN0c1JlcXVlc3QSEwoEcGFnZRgBIAEoBUIFGAHgQQESFAoFbGltaXQYAiABKAVCBRgB4EEBEjAKC3NlYXJjaF90ZXh0GAMgASgLMhYuc2hhcmVkLnYxLlNvcnRPcHRpb25zQgPgQQESEQoEeWVhchgEIAEoBUID4EEBEjMKDXNvcnRfY3JpdGVyaWEYBSADKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQESHgoRZmFrdF90cmFkZV9tZXRob2QYBiABKAlCA+BBARI1CgpwYWdpbmF0aW9uGAcgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESLwoGc3RhdHVzGAggASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EEBIsIBCiBHZXRTdXBlckR1bXBpbmdDb250cmFjdHNSZXNwb25zZRI+Cgljb250cmFjdHMYASADKAsyJi5zdXBlcl9kdW1waW5nLnYxLlN1cGVyRHVtcGluZ0NvbnRyYWN0QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiYAofR2V0U3VwZXJEdW1waW5nQ29udHJhY3RSZXNwb25zZRI9Cghjb250cmFjdBgBIAEoCzImLnN1cGVyX2R1bXBpbmcudjEuU3VwZXJEdW1waW5nQ29udHJhY3RCA+BBAiK/AwoUU3VwZXJEdW1waW5nQ29udHJhY3QSDwoCaWQYASABKANCA+BBAhIfChJkdW1waW5nX3BlcmNlbnRhZ2UYAiABKAFCA+BBAhIeChF0b3RhbF9wbGFubmVkX3N1bRgDIAEoAUID4EECEh8KEnRvdGFsX2NvbnRyYWN0X3N1bRgEIAEoAUID4EECEh4KEWZha3RfdHJhZGVfbWV0aG9kGAUgASgJQgPgQQISKgoIY3VzdG9tZXIYBiABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBAhIqCghzdXBwbGllchgHIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEi8KBnN0YXR1cxgIIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhIYCgZyZWFzb24YCSABKAlCA+BBAUgAiAEBEh0KC2Fzc2lnbmVkX3RvGAogASgJQgPgQQFIAYgBARIiChBhc3NpZ25lZF90b19uYW1lGAsgASgJQgPgQQFIAogBAUIJCgdfcmVhc29uQg4KDF9hc3NpZ25lZF90b0ITChFfYXNzaWduZWRfdG9fbmFtZSKxAQoZVXBkYXRlU3VwZXJEdW1waW5nUmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECEi8KBnN0YXR1cxgCIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhIYCgZyZWFzb24YAyABKAlCA+BBAUgAiAEBEh0KC2Fzc2lnbmVkX3RvGAQgASgJQgPgQQFIAYgBAUIJCgdfcmVhc29uQg4KDF9hc3NpZ25lZF90byIdChtHZXRTdXBlckR1bXBpbmdZZWFyc1JlcXVlc3QiLQocR2V0U3VwZXJEdW1waW5nWWVhcnNSZXNwb25zZRINCgV5ZWFycxgBIAMoBSIoCiZHZXRTdXBlckR1bXBpbmdGYWt0VHJhZGVNZXRob2RzUmVxdWVzdCJFCidHZXRTdXBlckR1bXBpbmdGYWt0VHJhZGVNZXRob2RzUmVzcG9uc2USGgoSZmFrdF90cmFkZV9tZXRob2RzGAEgAygJIhwKGlVwZGF0ZVN1cGVyRHVtcGluZ1Jlc3BvbnNlMq4FChNTdXBlckR1bXBpbmdTZXJ2aWNlEp8BChhHZXRTdXBlckR1bXBpbmdDb250cmFjdHMSMS5zdXBlcl9kdW1waW5nLnYxLkdldFN1cGVyRHVtcGluZ0NvbnRyYWN0c1JlcXVlc3QaMi5zdXBlcl9kdW1waW5nLnYxLkdldFN1cGVyRHVtcGluZ0NvbnRyYWN0c1Jlc3BvbnNlIhyC0+STAhY6ASoiES92MS9zdXBlcl9kdW1waW5nEpYBChRHZXRTdXBlckR1bXBpbmdZZWFycxItLnN1cGVyX2R1bXBpbmcudjEuR2V0U3VwZXJEdW1waW5nWWVhcnNSZXF1ZXN0Gi4uc3VwZXJfZHVtcGluZy52MS5HZXRTdXBlckR1bXBpbmdZZWFyc1Jlc3BvbnNlIh+C0+STAhkSFy92MS9zdXBlcl9kdW1waW5nL3llYXJzEsQBCh9HZXRTdXBlckR1bXBpbmdGYWt0VHJhZGVNZXRob2RzEjguc3VwZXJfZHVtcGluZy52MS5HZXRTdXBlckR1bXBpbmdGYWt0VHJhZGVNZXRob2RzUmVxdWVzdBo5LnN1cGVyX2R1bXBpbmcudjEuR2V0U3VwZXJEdW1waW5nRmFrdFRyYWRlTWV0aG9kc1Jlc3BvbnNlIiyC0+STAiYSJC92MS9zdXBlcl9kdW1waW5nL2Zha3RfdHJhZGVfbWV0aG9kcxKUAQoSVXBkYXRlU3VwZXJEdW1waW5nEisuc3VwZXJfZHVtcGluZy52MS5VcGRhdGVTdXBlckR1bXBpbmdSZXF1ZXN0Giwuc3VwZXJfZHVtcGluZy52MS5VcGRhdGVTdXBlckR1bXBpbmdSZXNwb25zZSIjgtPkkwIdOgEqIhgvdjEvc3VwZXJfZHVtcGluZy91cGRhdGVCSFpGZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvc3VwZXJfZHVtcGluZy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CiRzdXBlcl9kdW1waW5nL3YxL3N1cGVyX2R1bXBpbmcucHJvdG8SEHN1cGVyX2R1bXBpbmcudjEikQIKH0dldFN1cGVyRHVtcGluZ0NvbnRyYWN0c1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgHIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEjUKDmNvbW1vbl9maWx0ZXJzGAkgASgLMhguc2hhcmVkLnYxLkNvbW1vbkZpbHRlcnNCA+BBARIqCgRzb3J0GAogASgLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBSgQIARAHSgQICBAJUgRwYWdlUgVsaW1pdFILc2VhcmNoX3RleHRSBHllYXJSDXNvcnRfY3JpdGVyaWFSEWZha3RfdHJhZGVfbWV0aG9kUgZzdGF0dXMiwgEKIEdldFN1cGVyRHVtcGluZ0NvbnRyYWN0c1Jlc3BvbnNlEj4KCWNvbnRyYWN0cxgBIAMoCzImLnN1cGVyX2R1bXBpbmcudjEuU3VwZXJEdW1waW5nQ29udHJhY3RCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJgCh9HZXRTdXBlckR1bXBpbmdDb250cmFjdFJlc3BvbnNlEj0KCGNvbnRyYWN0GAEgASgLMiYuc3VwZXJfZHVtcGluZy52MS5TdXBlckR1bXBpbmdDb250cmFjdEID4EECIoECChRTdXBlckR1bXBpbmdDb250cmFjdBIPCgJpZBgBIAEoA0ID4EECEh8KEmR1bXBpbmdfcGVyY2VudGFnZRgCIAEoAUID4EECEh4KEXRvdGFsX3BsYW5uZWRfc3VtGAMgASgBQgPgQQISHwoSdG90YWxfY29udHJhY3Rfc3VtGAQgASgBQgPgQQISHgoRZmFrdF90cmFkZV9tZXRob2QYBSABKAlCA+BBAhIqCghjdXN0b21lchgGIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAcgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQIiGQoXR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QiSgoYR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlEi4KB29wdGlvbnMYASABKAsyGC5zaGFyZWQudjEuRmlsdGVyT3B0aW9uc0ID4EECMs0CChNTdXBlckR1bXBpbmdTZXJ2aWNlEp8BChhHZXRTdXBlckR1bXBpbmdDb250cmFjdHMSMS5zdXBlcl9kdW1waW5nLnYxLkdldFN1cGVyRHVtcGluZ0NvbnRyYWN0c1JlcXVlc3QaMi5zdXBlcl9kdW1waW5nLnYxLkdldFN1cGVyRHVtcGluZ0NvbnRyYWN0c1Jlc3BvbnNlIhyC0+STAhY6ASoiES92MS9zdXBlcl9kdW1waW5nEpMBChBHZXRGaWx0ZXJPcHRpb25zEikuc3VwZXJfZHVtcGluZy52MS5HZXRGaWx0ZXJPcHRpb25zUmVxdWVzdBoqLnN1cGVyX2R1bXBpbmcudjEuR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlIiiC0+STAiISIC92MS9zdXBlcl9kdW1waW5nL2ZpbHRlcl9vcHRpb25zQkhaRmdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3N1cGVyX2R1bXBpbmcvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message super_dumping.v1.GetSuperDumpingContractsRequest
  */
 export type GetSuperDumpingContractsRequest = Message<"super_dumping.v1.GetSuperDumpingContractsRequest"> & {
-  /**
-   * Deprecated: Use pagination.page instead. Will be removed in v2.
-   *
-   * @generated from field: int32 page = 1 [deprecated = true];
-   * @deprecated
-   */
-  page: number;
-
-  /**
-   * Deprecated: Use pagination.limit instead. Will be removed in v2.
-   *
-   * @generated from field: int32 limit = 2 [deprecated = true];
-   * @deprecated
-   */
-  limit: number;
-
-  /**
-   * Search filters for customers, suppliers, and IDs.
-   *
-   * @generated from field: shared.v1.SortOptions search_text = 3;
-   */
-  searchText?: SortOptions | undefined;
-
-  /**
-   * Filter by financial year (e.g., 2023, 2024).
-   *
-   * @generated from field: int32 year = 4;
-   */
-  year: number;
-
-  /**
-   * Sorting criteria for result ordering.
-   *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 5;
-   */
-  sortCriteria: SortCriteria[];
-
-  /**
-   * Filter by actual trade method.
-   *
-   * @generated from field: string fakt_trade_method = 6;
-   */
-  faktTradeMethod: string;
-
   /**
    * Pagination parameters (page and limit). Preferred over deprecated fields.
    *
@@ -74,11 +30,14 @@ export type GetSuperDumpingContractsRequest = Message<"super_dumping.v1.GetSuper
   pagination?: PaginationRequest | undefined;
 
   /**
-   * Filter by indicator status. If not set, shows only IN_REVIEW items.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 8;
+   * @generated from field: shared.v1.CommonFilters common_filters = 9;
    */
-  status: IndicatorStatus;
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * @generated from field: shared.v1.SortCriteria sort = 10;
+   */
+  sort?: SortCriteria | undefined;
 };
 
 /**
@@ -170,34 +129,6 @@ export type SuperDumpingContract = Message<"super_dumping.v1.SuperDumpingContrac
    * @generated from field: shared.v1.Supplier supplier = 7;
    */
   supplier?: Supplier | undefined;
-
-  /**
-   * Indicator processing status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 8;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Reason for status change (required for DONE/CANCELLED).
-   *
-   * @generated from field: optional string reason = 9;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user who took this indicator in progress.
-   *
-   * @generated from field: optional string assigned_to = 10;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Display name of assigned user.
-   *
-   * @generated from field: optional string assigned_to_name = 11;
-   */
-  assignedToName?: string | undefined;
 };
 
 /**
@@ -208,111 +139,34 @@ export const SuperDumpingContractSchema: GenMessage<SuperDumpingContract> = /*@_
   messageDesc(file_super_dumping_v1_super_dumping, 3);
 
 /**
- * @generated from message super_dumping.v1.UpdateSuperDumpingRequest
+ * @generated from message super_dumping.v1.GetFilterOptionsRequest
  */
-export type UpdateSuperDumpingRequest = Message<"super_dumping.v1.UpdateSuperDumpingRequest"> & {
-  /**
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * @generated from field: shared.v1.IndicatorStatus status = 2;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user to assign this indicator to (for IN_PROGRESS status).
-   *
-   * @generated from field: optional string assigned_to = 4;
-   */
-  assignedTo?: string | undefined;
+export type GetFilterOptionsRequest = Message<"super_dumping.v1.GetFilterOptionsRequest"> & {
 };
 
 /**
- * Describes the message super_dumping.v1.UpdateSuperDumpingRequest.
- * Use `create(UpdateSuperDumpingRequestSchema)` to create a new message.
+ * Describes the message super_dumping.v1.GetFilterOptionsRequest.
+ * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
  */
-export const UpdateSuperDumpingRequestSchema: GenMessage<UpdateSuperDumpingRequest> = /*@__PURE__*/
+export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
   messageDesc(file_super_dumping_v1_super_dumping, 4);
 
 /**
- * @generated from message super_dumping.v1.GetSuperDumpingYearsRequest
+ * @generated from message super_dumping.v1.GetFilterOptionsResponse
  */
-export type GetSuperDumpingYearsRequest = Message<"super_dumping.v1.GetSuperDumpingYearsRequest"> & {
+export type GetFilterOptionsResponse = Message<"super_dumping.v1.GetFilterOptionsResponse"> & {
+  /**
+   * @generated from field: shared.v1.FilterOptions options = 1;
+   */
+  options?: FilterOptions | undefined;
 };
 
 /**
- * Describes the message super_dumping.v1.GetSuperDumpingYearsRequest.
- * Use `create(GetSuperDumpingYearsRequestSchema)` to create a new message.
+ * Describes the message super_dumping.v1.GetFilterOptionsResponse.
+ * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
  */
-export const GetSuperDumpingYearsRequestSchema: GenMessage<GetSuperDumpingYearsRequest> = /*@__PURE__*/
+export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
   messageDesc(file_super_dumping_v1_super_dumping, 5);
-
-/**
- * @generated from message super_dumping.v1.GetSuperDumpingYearsResponse
- */
-export type GetSuperDumpingYearsResponse = Message<"super_dumping.v1.GetSuperDumpingYearsResponse"> & {
-  /**
-   * @generated from field: repeated int32 years = 1;
-   */
-  years: number[];
-};
-
-/**
- * Describes the message super_dumping.v1.GetSuperDumpingYearsResponse.
- * Use `create(GetSuperDumpingYearsResponseSchema)` to create a new message.
- */
-export const GetSuperDumpingYearsResponseSchema: GenMessage<GetSuperDumpingYearsResponse> = /*@__PURE__*/
-  messageDesc(file_super_dumping_v1_super_dumping, 6);
-
-/**
- * @generated from message super_dumping.v1.GetSuperDumpingFaktTradeMethodsRequest
- */
-export type GetSuperDumpingFaktTradeMethodsRequest = Message<"super_dumping.v1.GetSuperDumpingFaktTradeMethodsRequest"> & {
-};
-
-/**
- * Describes the message super_dumping.v1.GetSuperDumpingFaktTradeMethodsRequest.
- * Use `create(GetSuperDumpingFaktTradeMethodsRequestSchema)` to create a new message.
- */
-export const GetSuperDumpingFaktTradeMethodsRequestSchema: GenMessage<GetSuperDumpingFaktTradeMethodsRequest> = /*@__PURE__*/
-  messageDesc(file_super_dumping_v1_super_dumping, 7);
-
-/**
- * @generated from message super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse
- */
-export type GetSuperDumpingFaktTradeMethodsResponse = Message<"super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse"> & {
-  /**
-   * @generated from field: repeated string fakt_trade_methods = 1;
-   */
-  faktTradeMethods: string[];
-};
-
-/**
- * Describes the message super_dumping.v1.GetSuperDumpingFaktTradeMethodsResponse.
- * Use `create(GetSuperDumpingFaktTradeMethodsResponseSchema)` to create a new message.
- */
-export const GetSuperDumpingFaktTradeMethodsResponseSchema: GenMessage<GetSuperDumpingFaktTradeMethodsResponse> = /*@__PURE__*/
-  messageDesc(file_super_dumping_v1_super_dumping, 8);
-
-/**
- * @generated from message super_dumping.v1.UpdateSuperDumpingResponse
- */
-export type UpdateSuperDumpingResponse = Message<"super_dumping.v1.UpdateSuperDumpingResponse"> & {
-};
-
-/**
- * Describes the message super_dumping.v1.UpdateSuperDumpingResponse.
- * Use `create(UpdateSuperDumpingResponseSchema)` to create a new message.
- */
-export const UpdateSuperDumpingResponseSchema: GenMessage<UpdateSuperDumpingResponse> = /*@__PURE__*/
-  messageDesc(file_super_dumping_v1_super_dumping, 9);
 
 /**
  * @generated from service super_dumping.v1.SuperDumpingService
@@ -330,37 +184,14 @@ export const SuperDumpingService: GenService<{
     output: typeof GetSuperDumpingContractsResponseSchema;
   },
   /**
-   * GetSuperDumpingYears retrieves the available years for super dumping
-   * contracts.
+   * GetFilterOptions retrieves all available list filter values.
    *
-   * @generated from rpc super_dumping.v1.SuperDumpingService.GetSuperDumpingYears
+   * @generated from rpc super_dumping.v1.SuperDumpingService.GetFilterOptions
    */
-  getSuperDumpingYears: {
+  getFilterOptions: {
     methodKind: "unary";
-    input: typeof GetSuperDumpingYearsRequestSchema;
-    output: typeof GetSuperDumpingYearsResponseSchema;
-  },
-  /**
-   * GetSuperDumpingFaktTradeMethods retrieves the available fakt trade
-   * methods for super dumping contracts.
-   *
-   * @generated from rpc super_dumping.v1.SuperDumpingService.GetSuperDumpingFaktTradeMethods
-   */
-  getSuperDumpingFaktTradeMethods: {
-    methodKind: "unary";
-    input: typeof GetSuperDumpingFaktTradeMethodsRequestSchema;
-    output: typeof GetSuperDumpingFaktTradeMethodsResponseSchema;
-  },
-  /**
-   * UpdateSuperDumping updates the status and reason for a specific
-   * super dumping contract.
-   *
-   * @generated from rpc super_dumping.v1.SuperDumpingService.UpdateSuperDumping
-   */
-  updateSuperDumping: {
-    methodKind: "unary";
-    input: typeof UpdateSuperDumpingRequestSchema;
-    output: typeof UpdateSuperDumpingResponseSchema;
+    input: typeof GetFilterOptionsRequestSchema;
+    output: typeof GetFilterOptionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_super_dumping_v1_super_dumping, 0);

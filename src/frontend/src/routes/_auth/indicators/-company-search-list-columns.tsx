@@ -12,7 +12,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useGenerateCompanyReport } from "@/lib/api/company-indicators";
-import { useAuth } from "@/lib/auth-context";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
 import {
@@ -33,7 +32,6 @@ export function useCompanySearchColumns({
   toggleRow,
   onOpenIndicators,
 }: CompanySearchColumnsProps) {
-  const { isViewer } = useAuth();
   const copy = COMPANY_SEARCH_COPY[locale];
   const reportMutation = useGenerateCompanyReport();
 
@@ -150,35 +148,33 @@ export function useCompanySearchColumns({
                   <TooltipContent>{copy.indicatorDetails}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              {!isViewer && (
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={!bin || reportMutation.isPending}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          if (bin) {
-                            reportMutation.mutate({
-                              bin,
-                              year: DEFAULT_COMPANY_YEAR,
-                            });
-                          }
-                        }}
-                      >
-                        {isReportCreating ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <FileText className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{copy.createDocxReport}</TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              )}
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={!bin || reportMutation.isPending}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (bin) {
+                          reportMutation.mutate({
+                            bin,
+                            year: DEFAULT_COMPANY_YEAR,
+                          });
+                        }
+                      }}
+                    >
+                      {isReportCreating ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <FileText className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{copy.createDocxReport}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -205,14 +201,6 @@ export function useCompanySearchColumns({
         },
       },
     ],
-    [
-      copy,
-      expandedRows,
-      isViewer,
-      locale,
-      onOpenIndicators,
-      reportMutation,
-      toggleRow,
-    ],
+    [copy, expandedRows, locale, onOpenIndicators, reportMutation, toggleRow],
   );
 }

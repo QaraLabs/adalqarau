@@ -15,10 +15,6 @@ import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import {
@@ -46,13 +42,11 @@ import {
   DeviationType,
   useAnomalousPriceComparison,
   useAnomalousPrices,
-  useAnomalousPricesYears,
-  useUpdateAnomalousPrice,
+  useAnomalousPricesFilterOptions,
 } from "@/lib/api/indicators/anomalous-prices";
-import type { AnomalousPricesFilters } from "@/lib/api/indicators/anomalous-prices";
+import type { SearchFilterInput } from "@/lib/api/proto";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import {
   getLatestAvailableYear,
@@ -60,7 +54,6 @@ import {
 } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
-  getIndicatorRouteStatus,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName } from "@/lib/localized-domain";
@@ -148,7 +141,9 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
     year: z.number().optional().catch(undefined),
-    status: z.number().optional().catch(undefined),
+    month: z.number().optional().catch(undefined),
+    region: z.number().optional().catch(undefined),
+    tradeMethod: z.string().optional(),
     sort: z.string().optional(),
     truCode: z.string().optional(),
     deviationType: z.number().optional().catch(undefined),
@@ -157,6 +152,8 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
       normalizeExtremeThreshold,
       z.number().optional(),
     ),
+    minDeviation: z.number().optional().catch(undefined),
+    maxDeviation: z.number().optional().catch(undefined),
   }),
   component: AnomalousPricesPage,
 });
@@ -372,18 +369,12 @@ function createAnomalousPriceColumns({
   copy,
   locale,
   sort,
-  isViewer,
-  isUpdating,
   onSort,
-  onStatusChange,
 }: {
   copy: ReturnType<typeof useIndicatorCopy>;
   locale: ReturnType<typeof getLocale>;
   sort: string;
-  isViewer: boolean;
-  isUpdating: boolean;
   onSort: (sort: string) => void;
-  onStatusChange: (id: bigint, status: number, reason?: string) => void;
 }): ColumnDef<AnomalousPrice>[] {
   return [
     {
@@ -551,42 +542,6 @@ function createAnomalousPriceColumns({
         return <AnomalousPriceComparisonDialog id={row.original.id} />;
       },
     },
-    ...(!isViewer
-      ? [
-          {
-            accessorKey: "status",
-            header: copy.status,
-            meta: {
-              headerClassName: "w-[140px] whitespace-nowrap",
-              cellClassName: "whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusBadge
-                status={row.original.status ?? 1}
-                reason={row.original.reason}
-                assignedToName={row.original.assignedToName}
-              />
-            ),
-          } satisfies ColumnDef<AnomalousPrice>,
-          {
-            id: "actions",
-            header: copy.action,
-            meta: {
-              headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusActions
-                currentStatus={row.original.status ?? 1}
-                onStatusChange={(status, reason) =>
-                  onStatusChange(row.original.id, status, reason)
-                }
-                disabled={isUpdating}
-              />
-            ),
-          } satisfies ColumnDef<AnomalousPrice>,
-        ]
-      : []),
   ] as ColumnDef<AnomalousPrice>[];
 }
 
@@ -598,6 +553,8 @@ type AnomalousPricesFiltersProps = {
   truCode: string;
   hideExtreme?: boolean;
   extremeThreshold?: number;
+  minDeviation?: number;
+  maxDeviation?: number;
   onUpdate: (updates: Partial<AnomalousPricesSearch>) => void;
 };
 
@@ -607,6 +564,8 @@ function AnomalousPricesFilters({
   truCode,
   hideExtreme,
   extremeThreshold,
+  minDeviation,
+  maxDeviation,
   onUpdate,
 }: AnomalousPricesFiltersProps) {
   const extremeCopy = getExtremeCopy();
@@ -685,6 +644,34 @@ function AnomalousPricesFilters({
           </button>
         )}
       </div>
+      <Input
+        className="w-32"
+        type="number"
+        min={0}
+        value={minDeviation ?? ""}
+        placeholder={m.anomalous_min_deviation()}
+        onChange={(event) =>
+          onUpdate({
+            minDeviation: event.target.value
+              ? Number(event.target.value)
+              : undefined,
+          })
+        }
+      />
+      <Input
+        className="w-32"
+        type="number"
+        min={0}
+        value={maxDeviation ?? ""}
+        placeholder={m.anomalous_max_deviation()}
+        onChange={(event) =>
+          onUpdate({
+            maxDeviation: event.target.value
+              ? Number(event.target.value)
+              : undefined,
+          })
+        }
+      />
       <Button
         type="button"
         variant={hideExtreme ? "secondary" : "outline"}
@@ -734,7 +721,6 @@ function AnomalousPricesFilters({
 }
 
 function AnomalousPricesPage() {
-  const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
   const extremeCopy = getExtremeCopy();
@@ -744,12 +730,16 @@ function AnomalousPricesPage() {
     searchText = "",
     searchVariant = "customer",
     year,
-    status,
+    month,
+    region,
+    tradeMethod,
     sort = "",
     truCode = "",
     deviationType = DeviationType.UNSPECIFIED,
     hideExtreme,
     extremeThreshold,
+    minDeviation,
+    maxDeviation,
   } = Route.useSearch();
   function update(updates: Partial<AnomalousPricesSearch>, resetPage = true) {
     void navigate({
@@ -758,14 +748,13 @@ function AnomalousPricesPage() {
     });
   }
 
-  const searchOptions: AnomalousPricesFilters["searchText"] =
+  const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: yearsData, isPending: yearsPending } =
-    useAnomalousPricesYears();
-  const years = getSortedYearsDesc(yearsData?.years);
+  const { data: filterOptionsData, isPending: yearsPending } =
+    useAnomalousPricesFilterOptions();
+  const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
   const activeExtremeThreshold = hideExtreme
     ? (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD)
     : undefined;
@@ -773,17 +762,22 @@ function AnomalousPricesPage() {
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
-          searchText: searchOptions,
-          year: selectedYear,
-          status: selectedStatus,
+          commonFilters: {
+            years: [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
           truCode: truCode || undefined,
           deviationType: deviationType || undefined,
           extremeDeviationThreshold: activeExtremeThreshold,
-          sortCriteria: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
+          minDeviation,
+          maxDeviation,
+          sort: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
         }
       : null,
   );
-  const updateMutation = useUpdateAnomalousPrice();
 
   const items = data?.anomalousPrices ?? [];
   const pagination = data?.page;
@@ -793,11 +787,7 @@ function AnomalousPricesPage() {
     copy,
     locale,
     sort,
-    isViewer,
-    isUpdating: updateMutation.isPending,
     onSort: (nextSort) => update({ sort: nextSort }),
-    onStatusChange: (id, nextStatus, reason) =>
-      updateMutation.mutate({ id, status: nextStatus, reason }),
   });
   return (
     <IndicatorLayout
@@ -811,10 +801,15 @@ function AnomalousPricesPage() {
       years={years}
       year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={selectedStatus}
-      onStatusChange={
-        isViewer ? undefined : (v) => update({ status: v || undefined })
-      }
+      months={filterOptionsData?.options?.months}
+      month={month}
+      onMonthChange={(v) => update({ month: v })}
+      regions={filterOptionsData?.options?.regions}
+      region={region}
+      onRegionChange={(v) => update({ region: v })}
+      tradeMethods={filterOptionsData?.options?.tradeMethods}
+      tradeMethod={tradeMethod}
+      onTradeMethodChange={(v) => update({ tradeMethod: v })}
       filters={
         <AnomalousPricesFilters
           copy={copy}
@@ -822,6 +817,8 @@ function AnomalousPricesPage() {
           truCode={truCode}
           hideExtreme={hideExtreme}
           extremeThreshold={extremeThreshold}
+          minDeviation={minDeviation}
+          maxDeviation={maxDeviation}
           onUpdate={update}
         />
       }
@@ -831,6 +828,13 @@ function AnomalousPricesPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.ANOMALOUS_PRICES}
+      sort={sort}
+      unloadRequest={{
+        truCode: truCode || undefined,
+        deviationType: deviationType || undefined,
+        minDeviation,
+        maxDeviation,
+      }}
     >
       <div className="space-y-3">
         <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-100">

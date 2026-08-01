@@ -126,18 +126,12 @@ describe("latency SLO environment safety", () => {
   });
 });
 
-test("read-only latency cleanup rejects every owned business surface", () => {
+test("read-only latency cleanup rejects export mutations", () => {
   const sql = readOnlyLatencyCleanupSQL(
     "00000000-0000-4000-8000-000000000001",
     1,
   );
   for (const relation of [
-    "e2e_indicator_rollback_journal",
-    "e2e_suspicious_rollback_journal",
-    "indicator_events",
-    "suspicious_contract_verdicts",
-    "suspicious_contract_verdict_history",
-    "indicator_feedback",
     "unload_requests",
     "e2e_company_reports",
     "e2e_test_objects",

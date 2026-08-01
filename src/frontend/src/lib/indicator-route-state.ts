@@ -1,5 +1,3 @@
-import { IndicatorStatus } from "@/lib/api/proto";
-
 export type IndicatorSearchVariant = "id" | "customer" | "supplier";
 
 export type IndicatorSearchText = {
@@ -19,13 +17,6 @@ export function buildIndicatorSearchOptions(
     customer: searchVariant === "customer" ? searchText : "",
     supplier: searchVariant === "supplier" ? searchText : "",
   };
-}
-
-export function getIndicatorRouteStatus(
-  status: number | undefined,
-  isViewer: boolean,
-) {
-  return isViewer ? IndicatorStatus.IN_REVIEW : status;
 }
 
 export function updateIndicatorSearch<TSearch extends { page?: number }>(

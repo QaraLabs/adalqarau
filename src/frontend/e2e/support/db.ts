@@ -1,17 +1,5 @@
 import { spawn } from "node:child_process";
-import type { IndicatorSpec } from "./api";
 import { requireLatencySLOEnv, requireRemoteMutationEnv } from "./env";
-
-type IndicatorRollback = {
-  cacheName: string;
-  eventIndicator: number;
-  indicatorId: string;
-  relation: string;
-};
-
-type SuspiciousRollback = {
-  contractId: string;
-};
 
 type ObjectReference = {
   actorId: number;
@@ -31,28 +19,10 @@ export type CompanyReportsSnapshot = {
 
 const lifecycleLockKey = "4995147045613917516";
 const suiteOwnerTTL = "90 seconds";
-const allowedTables = new Set([
-  "indicators.accelerated_payments",
-  "indicators.anomalous_prices",
-  "indicators.contract_fragmentation",
-  "indicators.contract_sum_increase",
-  "indicators.minimal_dumping",
-  "indicators.super_dumping",
-  "partnerships.joint_bidders_2_workflow",
-  "partnerships.partnership_intensity_years",
-]);
-
 let activeSafetyCheck: Promise<void> | undefined;
 
 function assertIdentifier(value: string, label: string) {
   if (!/^[a-zA-Z0-9_.-]+$/.test(value)) {
-    throw new Error(`Invalid ${label}: ${value}`);
-  }
-  return value;
-}
-
-function assertInteger(value: string, label: string) {
-  if (!/^\d+$/.test(value)) {
     throw new Error(`Invalid ${label}: ${value}`);
   }
   return value;
@@ -188,153 +158,6 @@ export async function assertRemoteMutationSafety(requireActiveRun = true) {
     });
   }
   return activeSafetyCheck;
-}
-
-function cacheInvalidationSQL(indicatorName?: string) {
-  const patterns = [
-    "daca:visualization:%",
-    "daca:home:%",
-    ...(indicatorName ? [`daca:${indicatorName}:%`] : []),
-  ];
-  return `
-    DELETE FROM indicator_response_cache
-    ${indicatorName ? `WHERE indicator = ${sqlLiteral(indicatorName)}` : ""};
-    DELETE FROM app_kv_store
-    WHERE ${patterns
-      .map((pattern) => `kv_key LIKE ${sqlLiteral(pattern)}`)
-      .join(" OR ")};
-  `;
-}
-
-export async function invalidateIndicatorCaches(spec: IndicatorSpec) {
-  await runPsql(cacheInvalidationSQL(spec.name.replaceAll("-", "_")));
-}
-
-export async function captureIndicatorSnapshot(
-  spec: IndicatorSpec,
-  indicatorId: string,
-  username: string,
-): Promise<IndicatorRollback> {
-  await assertRemoteMutationSafety();
-  const env = requireRemoteMutationEnv();
-  if (username !== env.expectedUsername) {
-    throw new Error("Indicator mutation user is not the E2E principal");
-  }
-  const id = assertInteger(indicatorId, "indicator ID");
-  const relations = spec.dbTables.filter((table) => allowedTables.has(table));
-  if (relations.length !== spec.dbTables.length) {
-    throw new Error("Indicator relation is not allowlisted");
-  }
-  const counts = await Promise.all(
-    relations.map((table) =>
-      runPsql(`SELECT count(*) FROM ${table} WHERE id = ${id};`),
-    ),
-  );
-  const matching = relations.filter((_, index) => counts[index] === "1");
-  if (
-    matching.length !== 1 ||
-    counts.some((count) => count !== "0" && count !== "1")
-  ) {
-    throw new Error("Indicator rollback target is ambiguous");
-  }
-  const existingJournal = await runPsql(`
-    SELECT count(*)
-    FROM e2e_indicator_rollback_journal
-    WHERE run_id = ${sqlLiteral(env.runId)}::uuid
-      AND relation_name = ${sqlLiteral(matching[0])}::regclass
-      AND entity_id = ${id};
-  `);
-  if (existingJournal !== "0") {
-    throw new Error("Indicator target already has an E2E rollback journal");
-  }
-  return {
-    cacheName: spec.name.replaceAll("-", "_"),
-    eventIndicator: spec.eventIndicator,
-    indicatorId: id,
-    relation: matching[0],
-  };
-}
-
-export async function restoreIndicatorSnapshot(snapshot: IndicatorRollback) {
-  const env = requireRemoteMutationEnv();
-  const runId = assertUUID(env.runId, "E2E run ID");
-  if (!allowedTables.has(snapshot.relation)) {
-    throw new Error("Indicator relation is not allowlisted");
-  }
-  const indicator = assertInteger(String(snapshot.eventIndicator), "indicator");
-  await runPsql(`
-    BEGIN;
-    SELECT pg_advisory_xact_lock(${lifecycleLockKey});
-    SELECT rollback_e2e_indicator_entity(
-      ${sqlLiteral(runId)}::uuid,
-      ${sqlLiteral(snapshot.relation)}::regclass,
-      ${snapshot.indicatorId}
-    );
-    ${cacheInvalidationSQL(snapshot.cacheName)}
-    COMMIT;
-  `);
-  const residue = await runPsql(`
-    SELECT
-      (SELECT count(*) FROM e2e_indicator_rollback_journal
-       WHERE run_id = ${sqlLiteral(runId)}::uuid
-         AND relation_name = ${sqlLiteral(snapshot.relation)}::regclass
-         AND entity_id = ${snapshot.indicatorId}),
-      (SELECT count(*) FROM indicator_events
-       WHERE e2e_run_id = ${sqlLiteral(runId)}::uuid
-         AND indicator = ${indicator}
-         AND indicator_id = ${snapshot.indicatorId});
-  `);
-  if (residue !== "0|0") {
-    throw new Error("Indicator rollback left run-owned state");
-  }
-}
-
-export async function captureSuspiciousSnapshot(
-  contractId: string,
-): Promise<SuspiciousRollback> {
-  await assertRemoteMutationSafety();
-  const env = requireRemoteMutationEnv();
-  const id = assertInteger(contractId, "contract ID");
-  const state = await runPsql(`
-    SELECT
-      (SELECT count(*) FROM e2e_suspicious_rollback_journal
-       WHERE run_id = ${sqlLiteral(env.runId)}::uuid AND contract_id = ${id}),
-      (SELECT count(*) FROM suspicious_contract_verdicts
-       WHERE contract_id = ${id} AND e2e_run_id IS NOT NULL);
-  `);
-  if (state !== "0|0") {
-    throw new Error("Suspicious-contract target is already E2E-owned");
-  }
-  return { contractId: id };
-}
-
-export async function restoreSuspiciousSnapshot(snapshot: SuspiciousRollback) {
-  const env = requireRemoteMutationEnv();
-  const runId = assertUUID(env.runId, "E2E run ID");
-  await runPsql(`
-    BEGIN;
-    SELECT pg_advisory_xact_lock(${lifecycleLockKey});
-    SELECT rollback_e2e_suspicious_contract(
-      ${sqlLiteral(runId)}::uuid,
-      ${snapshot.contractId}
-    );
-    ${cacheInvalidationSQL("suspicious_contracts")}
-    COMMIT;
-  `);
-  const residue = await runPsql(`
-    SELECT
-      (SELECT count(*) FROM e2e_suspicious_rollback_journal
-       WHERE run_id = ${sqlLiteral(runId)}::uuid AND contract_id = ${snapshot.contractId}),
-      (SELECT count(*) FROM suspicious_contract_verdicts
-       WHERE e2e_run_id = ${sqlLiteral(runId)}::uuid AND contract_id = ${snapshot.contractId}),
-      (SELECT count(*) FROM suspicious_contract_verdict_history
-       WHERE e2e_run_id = ${sqlLiteral(runId)}::uuid AND contract_id = ${snapshot.contractId}),
-      (SELECT count(*) FROM indicator_feedback
-       WHERE e2e_run_id = ${sqlLiteral(runId)}::uuid AND contract_id = ${snapshot.contractId});
-  `);
-  if (residue !== "0|0|0|0") {
-    throw new Error("Suspicious-contract rollback left run-owned state");
-  }
 }
 
 function parseObjects(raw: string): ObjectReference[] {
@@ -588,11 +411,6 @@ async function recoverRun(runId: string, actorId: number) {
     SELECT start_e2e_run_recovery(${sqlLiteral(runId)}::uuid, ${actorId});
     COMMIT;
   `);
-  await runPsql(`
-    BEGIN;
-    SELECT rollback_e2e_run_business_state(${sqlLiteral(runId)}::uuid, ${actorId});
-    COMMIT;
-  `);
   await cleanupTrackedObjects(runId, actorId);
   await runPsql(`
     BEGIN;
@@ -684,13 +502,7 @@ export function readOnlyLatencyCleanupSQL(runId: string, actorId: number) {
       ) THEN
         RETURN;
       END IF;
-      IF EXISTS (SELECT 1 FROM e2e_indicator_rollback_journal WHERE run_id = ${sqlLiteral(safeRunId)}::uuid)
-        OR EXISTS (SELECT 1 FROM e2e_suspicious_rollback_journal WHERE run_id = ${sqlLiteral(safeRunId)}::uuid)
-        OR EXISTS (SELECT 1 FROM indicator_events WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
-        OR EXISTS (SELECT 1 FROM suspicious_contract_verdicts WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
-        OR EXISTS (SELECT 1 FROM suspicious_contract_verdict_history WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
-        OR EXISTS (SELECT 1 FROM indicator_feedback WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
-        OR EXISTS (SELECT 1 FROM unload_requests WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
+      IF EXISTS (SELECT 1 FROM unload_requests WHERE e2e_run_id = ${sqlLiteral(safeRunId)}::uuid)
         OR EXISTS (SELECT 1 FROM e2e_company_reports WHERE run_id = ${sqlLiteral(safeRunId)}::uuid)
         OR EXISTS (SELECT 1 FROM e2e_test_objects WHERE run_id = ${sqlLiteral(safeRunId)}::uuid)
       THEN

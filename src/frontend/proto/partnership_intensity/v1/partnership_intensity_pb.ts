@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Contract, Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Contract, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,49 +16,42 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file partnership_intensity/v1/partnership_intensity.proto.
  */
 export const file_partnership_intensity_v1_partnership_intensity: GenFile = /*@__PURE__*/
-  fileDesc("CjRwYXJ0bmVyc2hpcF9pbnRlbnNpdHkvdjEvcGFydG5lcnNoaXBfaW50ZW5zaXR5LnByb3RvEhhwYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEirwIKIEdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXNSZXF1ZXN0EhMKBHBhZ2UYASABKAVCBRgB4EEBEhQKBWxpbWl0GAIgASgFQgUYAeBBARIwCgtzZWFyY2hfdGV4dBgDIAEoCzIWLnNoYXJlZC52MS5Tb3J0T3B0aW9uc0ID4EEBEhEKBHllYXIYBCABKAVCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEjUKCnBhZ2luYXRpb24YBiABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARIvCgZzdGF0dXMYByABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQEixwEKIUdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXNSZXNwb25zZRJCCgVwYWlycxgBIAMoCzIuLnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5QYXJ0bmVyc2hpcEludGVuc2l0eUID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImQKH0dldFBhcnRuZXJzaGlwSW50ZW5zaXR5UmVzcG9uc2USQQoEcGFpchgBIAEoCzIuLnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5QYXJ0bmVyc2hpcEludGVuc2l0eUID4EECIqgDChRQYXJ0bmVyc2hpcEludGVuc2l0eRIPCgJpZBgBIAEoA0ID4EECEhIKBWNvdW50GAIgASgFQgPgQQISIAoTY3VzdG9tZXJfcGVyY2VudGFnZRgDIAEoAUID4EECEiAKE3N1cHBsaWVyX3BlcmNlbnRhZ2UYBCABKAFCA+BBAhIqCghjdXN0b21lchgFIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAYgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISLwoGc3RhdHVzGAcgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EECEhgKBnJlYXNvbhgIIAEoCUID4EEBSACIAQESHQoLYXNzaWduZWRfdG8YCSABKAlCA+BBAUgBiAEBEiIKEGFzc2lnbmVkX3RvX25hbWUYCiABKAlCA+BBAUgCiAEBEhEKBHllYXIYCyABKAVCA+BBAkIJCgdfcmVhc29uQg4KDF9hc3NpZ25lZF90b0ITChFfYXNzaWduZWRfdG9fbmFtZSKgAQoeR2V0UGFydG5lcnNoaXBDb250cmFjdHNSZXF1ZXN0EhkKDGN1c3RvbWVyX2JpbhgBIAEoCUID4EECEhkKDHN1cHBsaWVyX2JpbhgCIAEoCUID4EECEhEKBHllYXIYAyABKAVCA+BBAhI1CgpwYWdpbmF0aW9uGAQgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQEifAofR2V0UGFydG5lcnNoaXBDb250cmFjdHNSZXNwb25zZRIrCgljb250cmFjdHMYASADKAsyEy5zaGFyZWQudjEuQ29udHJhY3RCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIiuQEKIVVwZGF0ZVBhcnRuZXJzaGlwSW50ZW5zaXR5UmVxdWVzdBIPCgJpZBgBIAEoA0ID4EECEi8KBnN0YXR1cxgCIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhIYCgZyZWFzb24YAyABKAlCA+BBAUgAiAEBEh0KC2Fzc2lnbmVkX3RvGAQgASgJQgPgQQFIAYgBAUIJCgdfcmVhc29uQg4KDF9hc3NpZ25lZF90byIkCiJVcGRhdGVQYXJ0bmVyc2hpcEludGVuc2l0eVJlc3BvbnNlMuIEChtQYXJ0bmVyc2hpcEludGVuc2l0eVNlcnZpY2USugEKGUdldFBhcnRuZXJzaGlwSW50ZW5zaXRpZXMSOi5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuR2V0UGFydG5lcnNoaXBJbnRlbnNpdGllc1JlcXVlc3QaOy5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuR2V0UGFydG5lcnNoaXBJbnRlbnNpdGllc1Jlc3BvbnNlIiSC0+STAh46ASoiGS92MS9wYXJ0bmVyc2hpcF9pbnRlbnNpdHkSvgEKF0dldFBhcnRuZXJzaGlwQ29udHJhY3RzEjgucGFydG5lcnNoaXBfaW50ZW5zaXR5LnYxLkdldFBhcnRuZXJzaGlwQ29udHJhY3RzUmVxdWVzdBo5LnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5HZXRQYXJ0bmVyc2hpcENvbnRyYWN0c1Jlc3BvbnNlIi6C0+STAig6ASoiIy92MS9wYXJ0bmVyc2hpcF9pbnRlbnNpdHkvY29udHJhY3RzEsQBChpVcGRhdGVQYXJ0bmVyc2hpcEludGVuc2l0eRI7LnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5VcGRhdGVQYXJ0bmVyc2hpcEludGVuc2l0eVJlcXVlc3QaPC5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuVXBkYXRlUGFydG5lcnNoaXBJbnRlbnNpdHlSZXNwb25zZSIrgtPkkwIlOgEqIiAvdjEvcGFydG5lcnNoaXBfaW50ZW5zaXR5L3VwZGF0ZUJQWk5naXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9wYXJ0bmVyc2hpcF9pbnRlbnNpdHkvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CjRwYXJ0bmVyc2hpcF9pbnRlbnNpdHkvdjEvcGFydG5lcnNoaXBfaW50ZW5zaXR5LnByb3RvEhhwYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEiGQoXR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QiSgoYR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlEi4KB29wdGlvbnMYASABKAsyGC5zaGFyZWQudjEuRmlsdGVyT3B0aW9uc0ID4EECIv8BCiBHZXRQYXJ0bmVyc2hpcEludGVuc2l0aWVzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAYgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESNQoOY29tbW9uX2ZpbHRlcnMYCCABKAsyGC5zaGFyZWQudjEuQ29tbW9uRmlsdGVyc0ID4EEBEioKBHNvcnQYCSABKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQFKBAgBEAZKBAgHEAhSBHBhZ2VSBWxpbWl0UgtzZWFyY2hfdGV4dFIEeWVhclINc29ydF9jcml0ZXJpYVIGc3RhdHVzIscBCiFHZXRQYXJ0bmVyc2hpcEludGVuc2l0aWVzUmVzcG9uc2USQgoFcGFpcnMYASADKAsyLi5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuUGFydG5lcnNoaXBJbnRlbnNpdHlCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJkCh9HZXRQYXJ0bmVyc2hpcEludGVuc2l0eVJlc3BvbnNlEkEKBHBhaXIYASABKAsyLi5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuUGFydG5lcnNoaXBJbnRlbnNpdHlCA+BBAiLqAQoUUGFydG5lcnNoaXBJbnRlbnNpdHkSDwoCaWQYASABKANCA+BBAhISCgVjb3VudBgCIAEoBUID4EECEiAKE2N1c3RvbWVyX3BlcmNlbnRhZ2UYAyABKAFCA+BBAhIgChNzdXBwbGllcl9wZXJjZW50YWdlGAQgASgBQgPgQQISKgoIY3VzdG9tZXIYBSABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBAhIqCghzdXBwbGllchgGIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEhEKBHllYXIYCyABKAVCA+BBAiKgAQoeR2V0UGFydG5lcnNoaXBDb250cmFjdHNSZXF1ZXN0EhkKDGN1c3RvbWVyX2JpbhgBIAEoCUID4EECEhkKDHN1cHBsaWVyX2JpbhgCIAEoCUID4EECEhEKBHllYXIYAyABKAVCA+BBAhI1CgpwYWdpbmF0aW9uGAQgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQEifAofR2V0UGFydG5lcnNoaXBDb250cmFjdHNSZXNwb25zZRIrCgljb250cmFjdHMYASADKAsyEy5zaGFyZWQudjEuQ29udHJhY3RCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIyyQQKG1BhcnRuZXJzaGlwSW50ZW5zaXR5U2VydmljZRK6AQoZR2V0UGFydG5lcnNoaXBJbnRlbnNpdGllcxI6LnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5HZXRQYXJ0bmVyc2hpcEludGVuc2l0aWVzUmVxdWVzdBo7LnBhcnRuZXJzaGlwX2ludGVuc2l0eS52MS5HZXRQYXJ0bmVyc2hpcEludGVuc2l0aWVzUmVzcG9uc2UiJILT5JMCHjoBKiIZL3YxL3BhcnRuZXJzaGlwX2ludGVuc2l0eRK+AQoXR2V0UGFydG5lcnNoaXBDb250cmFjdHMSOC5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuR2V0UGFydG5lcnNoaXBDb250cmFjdHNSZXF1ZXN0GjkucGFydG5lcnNoaXBfaW50ZW5zaXR5LnYxLkdldFBhcnRuZXJzaGlwQ29udHJhY3RzUmVzcG9uc2UiLoLT5JMCKDoBKiIjL3YxL3BhcnRuZXJzaGlwX2ludGVuc2l0eS9jb250cmFjdHMSqwEKEEdldEZpbHRlck9wdGlvbnMSMS5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QaMi5wYXJ0bmVyc2hpcF9pbnRlbnNpdHkudjEuR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlIjCC0+STAioSKC92MS9wYXJ0bmVyc2hpcF9pbnRlbnNpdHkvZmlsdGVyX29wdGlvbnNCUFpOZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvcGFydG5lcnNoaXBfaW50ZW5zaXR5L3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+
+/**
+ * @generated from message partnership_intensity.v1.GetFilterOptionsRequest
+ */
+export type GetFilterOptionsRequest = Message<"partnership_intensity.v1.GetFilterOptionsRequest"> & {
+};
+
+/**
+ * Describes the message partnership_intensity.v1.GetFilterOptionsRequest.
+ * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
+ */
+export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 0);
+
+/**
+ * @generated from message partnership_intensity.v1.GetFilterOptionsResponse
+ */
+export type GetFilterOptionsResponse = Message<"partnership_intensity.v1.GetFilterOptionsResponse"> & {
+  /**
+   * @generated from field: shared.v1.FilterOptions options = 1;
+   */
+  options?: FilterOptions | undefined;
+};
+
+/**
+ * Describes the message partnership_intensity.v1.GetFilterOptionsResponse.
+ * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
+ */
+export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 1);
 
 /**
  * @generated from message partnership_intensity.v1.GetPartnershipIntensitiesRequest
  */
 export type GetPartnershipIntensitiesRequest = Message<"partnership_intensity.v1.GetPartnershipIntensitiesRequest"> & {
-  /**
-   * Deprecated: Use pagination.page instead. Will be removed in v2.
-   *
-   * @generated from field: int32 page = 1 [deprecated = true];
-   * @deprecated
-   */
-  page: number;
-
-  /**
-   * Deprecated: Use pagination.limit instead. Will be removed in v2.
-   *
-   * @generated from field: int32 limit = 2 [deprecated = true];
-   * @deprecated
-   */
-  limit: number;
-
-  /**
-   * Search filters for customers, suppliers, and IDs.
-   *
-   * @generated from field: shared.v1.SortOptions search_text = 3;
-   */
-  searchText?: SortOptions | undefined;
-
-  /**
-   * Filter by financial year (e.g., 2023, 2024).
-   *
-   * @generated from field: int32 year = 4;
-   */
-  year: number;
-
-  /**
-   * Sorting criteria for result ordering.
-   *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 5;
-   */
-  sortCriteria: SortCriteria[];
-
   /**
    * Pagination parameters (page and limit). Preferred over deprecated fields.
    *
@@ -67,11 +60,14 @@ export type GetPartnershipIntensitiesRequest = Message<"partnership_intensity.v1
   pagination?: PaginationRequest | undefined;
 
   /**
-   * Filter by indicator status. If not set, shows only IN_REVIEW items.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 7;
+   * @generated from field: shared.v1.CommonFilters common_filters = 8;
    */
-  status: IndicatorStatus;
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * @generated from field: shared.v1.SortCriteria sort = 9;
+   */
+  sort?: SortCriteria | undefined;
 };
 
 /**
@@ -79,7 +75,7 @@ export type GetPartnershipIntensitiesRequest = Message<"partnership_intensity.v1
  * Use `create(GetPartnershipIntensitiesRequestSchema)` to create a new message.
  */
 export const GetPartnershipIntensitiesRequestSchema: GenMessage<GetPartnershipIntensitiesRequest> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 0);
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 2);
 
 /**
  * @generated from message partnership_intensity.v1.GetPartnershipIntensitiesResponse
@@ -106,7 +102,7 @@ export type GetPartnershipIntensitiesResponse = Message<"partnership_intensity.v
  * Use `create(GetPartnershipIntensitiesResponseSchema)` to create a new message.
  */
 export const GetPartnershipIntensitiesResponseSchema: GenMessage<GetPartnershipIntensitiesResponse> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 1);
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 3);
 
 /**
  * @generated from message partnership_intensity.v1.GetPartnershipIntensityResponse
@@ -123,7 +119,7 @@ export type GetPartnershipIntensityResponse = Message<"partnership_intensity.v1.
  * Use `create(GetPartnershipIntensityResponseSchema)` to create a new message.
  */
 export const GetPartnershipIntensityResponseSchema: GenMessage<GetPartnershipIntensityResponse> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 2);
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 4);
 
 /**
  * @generated from message partnership_intensity.v1.PartnershipIntensity
@@ -160,34 +156,6 @@ export type PartnershipIntensity = Message<"partnership_intensity.v1.Partnership
   supplier?: Supplier | undefined;
 
   /**
-   * Indicator processing status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 7;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Reason for status change (required for DONE/CANCELLED).
-   *
-   * @generated from field: optional string reason = 8;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user who took this indicator in progress.
-   *
-   * @generated from field: optional string assigned_to = 9;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Display name of assigned user.
-   *
-   * @generated from field: optional string assigned_to_name = 10;
-   */
-  assignedToName?: string | undefined;
-
-  /**
    * Analysis year.
    *
    * @generated from field: int32 year = 11;
@@ -200,7 +168,7 @@ export type PartnershipIntensity = Message<"partnership_intensity.v1.Partnership
  * Use `create(PartnershipIntensitySchema)` to create a new message.
  */
 export const PartnershipIntensitySchema: GenMessage<PartnershipIntensity> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 3);
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 5);
 
 /**
  * @generated from message partnership_intensity.v1.GetPartnershipContractsRequest
@@ -232,7 +200,7 @@ export type GetPartnershipContractsRequest = Message<"partnership_intensity.v1.G
  * Use `create(GetPartnershipContractsRequestSchema)` to create a new message.
  */
 export const GetPartnershipContractsRequestSchema: GenMessage<GetPartnershipContractsRequest> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 4);
+  messageDesc(file_partnership_intensity_v1_partnership_intensity, 6);
 
 /**
  * @generated from message partnership_intensity.v1.GetPartnershipContractsResponse
@@ -254,53 +222,6 @@ export type GetPartnershipContractsResponse = Message<"partnership_intensity.v1.
  * Use `create(GetPartnershipContractsResponseSchema)` to create a new message.
  */
 export const GetPartnershipContractsResponseSchema: GenMessage<GetPartnershipContractsResponse> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 5);
-
-/**
- * @generated from message partnership_intensity.v1.UpdatePartnershipIntensityRequest
- */
-export type UpdatePartnershipIntensityRequest = Message<"partnership_intensity.v1.UpdatePartnershipIntensityRequest"> & {
-  /**
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * @generated from field: shared.v1.IndicatorStatus status = 2;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user to assign this indicator to (for IN_PROGRESS status).
-   *
-   * @generated from field: optional string assigned_to = 4;
-   */
-  assignedTo?: string | undefined;
-};
-
-/**
- * Describes the message partnership_intensity.v1.UpdatePartnershipIntensityRequest.
- * Use `create(UpdatePartnershipIntensityRequestSchema)` to create a new message.
- */
-export const UpdatePartnershipIntensityRequestSchema: GenMessage<UpdatePartnershipIntensityRequest> = /*@__PURE__*/
-  messageDesc(file_partnership_intensity_v1_partnership_intensity, 6);
-
-/**
- * @generated from message partnership_intensity.v1.UpdatePartnershipIntensityResponse
- */
-export type UpdatePartnershipIntensityResponse = Message<"partnership_intensity.v1.UpdatePartnershipIntensityResponse"> & {
-};
-
-/**
- * Describes the message partnership_intensity.v1.UpdatePartnershipIntensityResponse.
- * Use `create(UpdatePartnershipIntensityResponseSchema)` to create a new message.
- */
-export const UpdatePartnershipIntensityResponseSchema: GenMessage<UpdatePartnershipIntensityResponse> = /*@__PURE__*/
   messageDesc(file_partnership_intensity_v1_partnership_intensity, 7);
 
 /**
@@ -327,15 +248,12 @@ export const PartnershipIntensityService: GenService<{
     output: typeof GetPartnershipContractsResponseSchema;
   },
   /**
-   * UpdatePartnershipIntensity updates the status and reason for a specific
-   * partnership intensity.
-   *
-   * @generated from rpc partnership_intensity.v1.PartnershipIntensityService.UpdatePartnershipIntensity
+   * @generated from rpc partnership_intensity.v1.PartnershipIntensityService.GetFilterOptions
    */
-  updatePartnershipIntensity: {
+  getFilterOptions: {
     methodKind: "unary";
-    input: typeof UpdatePartnershipIntensityRequestSchema;
-    output: typeof UpdatePartnershipIntensityResponseSchema;
+    input: typeof GetFilterOptionsRequestSchema;
+    output: typeof GetFilterOptionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_partnership_intensity_v1_partnership_intensity, 0);

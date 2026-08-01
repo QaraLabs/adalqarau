@@ -20,7 +20,7 @@ type CompanySearchResultsProps = {
   companies: CompanyWithIndicators[];
   pageInfo: PageInfo;
   page: number;
-  setPage: React.Dispatch<React.SetStateAction<number>>;
+  onPageChange: (page: number) => void;
   enabled: Set<IndicatorKey>;
   expandedRows: Set<number>;
   setExpandedRows: React.Dispatch<React.SetStateAction<Set<number>>>;
@@ -36,7 +36,7 @@ export function CompanySearchResults({
   companies,
   pageInfo,
   page,
-  setPage,
+  onPageChange,
   enabled,
   expandedRows,
   setExpandedRows,
@@ -134,7 +134,7 @@ export function CompanySearchResults({
             variant="outline"
             size="sm"
             disabled={page <= 1}
-            onClick={() => setPage((current) => current - 1)}
+            onClick={() => onPageChange(page - 1)}
           >
             {copy.previous}
           </Button>
@@ -145,7 +145,7 @@ export function CompanySearchResults({
             variant="outline"
             size="sm"
             disabled={page >= (pageInfo?.totalPages ?? 1)}
-            onClick={() => setPage((current) => current + 1)}
+            onClick={() => onPageChange(page + 1)}
           >
             {copy.next}
           </Button>

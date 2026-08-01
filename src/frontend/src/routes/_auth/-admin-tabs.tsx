@@ -1,14 +1,13 @@
+import type { ScheduledRun } from "@proto/admin/v1/admin_pb";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
+  Activity,
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
-  Settings,
+  RotateCcw,
   Trash2,
   UserPen,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { StatusBadge } from "@/components/indicators/status-actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,33 +26,22 @@ import { DataTable } from "@/components/ui/data-table";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  IndicatorStatus,
   useAdminCompanyReports,
   useAdminUnloads,
-  useAdminUpdateIndicatorStatus,
   useClearAllExports,
   useDeleteCompanyReport,
   useDeleteUnload,
-  useRecentUserActions,
+  useRetryScheduledRun,
+  useScheduledRuns,
 } from "@/lib/api/admin";
-import type { UserAction } from "@/lib/api/admin";
 import {
   useDeleteUser,
   useGetUsers,
@@ -64,13 +52,15 @@ import {
 import {
   ALL_REGIONS,
   ALL_ROLES,
-  useIndicatorStatusLabels,
   useRegionLabels,
   useRoleLabels,
-  useSortIndicatorLabels,
   useUnloadIndicatorTokenLabels,
 } from "@/lib/bindings";
-import { formatDateTime } from "@/lib/formatters";
+import { formatDateTime, formatRelativeTime } from "@/lib/formatters";
+import {
+  canRetryScheduledRun,
+  isOperationalHeartbeatFresh,
+} from "@/lib/operational-health";
 import { m } from "@/paraglide/messages.js";
 
 const UNLOAD_STATUS_COLORS: Record<number, string> = {
@@ -114,17 +104,6 @@ function getAdminTabsCopy() {
       roles: m.account_roles(),
       regions: m.account_regions(),
     },
-    activity: {
-      searchPlaceholder: m.admin_activity_search_placeholder(),
-      user: m.admin_user(),
-      indicator: m.unloads_indicator(),
-      status: m.indicator_layout_status(),
-      reason: m.status_actions_reason(),
-      time: m.admin_activity_time(),
-      changeStatus: m.admin_activity_change_status(),
-      pageInfo: (page: number, totalPages: number, totalCount: number) =>
-        m.admin_activity_page_info({ page, totalPages, totalCount }),
-    },
     exports: {
       description: m.admin_exports_description(),
       clearConfirm: m.admin_exports_clear_confirm(),
@@ -138,22 +117,46 @@ function getAdminTabsCopy() {
       bin: m.common_bin(),
       created: m.unloads_created(),
       createdBy: m.admin_exports_created_by(),
+      user: m.admin_user(),
+      indicator: m.unloads_indicator(),
+      status: m.indicator_layout_status(),
+    },
+    operations: {
+      title: m.admin_operations(),
+      description: m.admin_operations_description(),
+      pending: m.admin_operations_pending(),
+      queueLag: m.admin_operations_queue_lag(),
+      terminalFailures: m.admin_operations_terminal_failures(),
+      oldestPending: m.admin_operations_oldest_pending(),
+      processHealth: m.admin_operations_process_health(),
+      healthy: m.admin_operations_healthy(),
+      stale: m.admin_operations_stale(),
+      job: m.admin_operations_job(),
+      attempts: m.admin_operations_attempts(),
+      scheduled: m.admin_operations_scheduled(),
+      started: m.admin_operations_started(),
+      lastError: m.admin_operations_last_error(),
+      noRuns: m.admin_operations_no_runs(),
+      loadError: m.admin_operations_load_error(),
+      retry: m.common_retry(),
+      status: m.indicator_layout_status(),
     },
     deleteUser: {
       title: m.admin_delete_user_title(),
       description: (username: string) =>
         m.admin_delete_user_description({ username }),
     },
-    statusDialog: {
-      title: m.admin_status_dialog_title(),
-      newStatus: m.admin_status_dialog_new_status(),
-      assignTo: m.admin_status_dialog_assign_to(),
-      unassigned: m.admin_status_dialog_unassigned(),
-      reason: m.status_actions_reason(),
-      reasonPlaceholder: m.status_actions_reason_placeholder(),
-    },
   };
 }
+
+const RUN_STATUS_COLORS: Record<string, string> = {
+  pending:
+    "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
+  running: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+  succeeded:
+    "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+  failed: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+};
 
 type UserInfo = {
   username: string;
@@ -503,308 +506,210 @@ export function AdminUsersTab() {
   );
 }
 
-export function AdminActivityTab() {
+export function AdminOperationsTab() {
   const copy = getAdminTabsCopy();
-  const indicatorStatusLabels = useIndicatorStatusLabels();
-  const sortIndicatorLabels = useSortIndicatorLabels();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [selectedAction, setSelectedAction] = useState<UserAction | null>(null);
-  const [newStatus, setNewStatus] = useState<number>(
-    IndicatorStatus.IN_PROGRESS,
-  );
-  const [statusReason, setStatusReason] = useState("");
-  const [assignedTo, setAssignedTo] = useState<string | undefined>();
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedSearch(search);
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(timeout);
-  }, [search]);
-
-  const { data, isLoading } = useRecentUserActions({
-    page,
-    login: debouncedSearch,
-  });
-  const { data: usersData } = useGetUsers();
-  const updateIndicatorStatus = useAdminUpdateIndicatorStatus();
-  const actions = data?.actions ?? [];
-  const pagination = data?.page;
-  const statusOptions = [
-    {
-      value: IndicatorStatus.IN_REVIEW,
-      label: indicatorStatusLabels[IndicatorStatus.IN_REVIEW],
-    },
-    {
-      value: IndicatorStatus.IN_PROGRESS,
-      label: indicatorStatusLabels[IndicatorStatus.IN_PROGRESS],
-    },
-    {
-      value: IndicatorStatus.DONE,
-      label: indicatorStatusLabels[IndicatorStatus.DONE],
-    },
-    {
-      value: IndicatorStatus.CANCELLED,
-      label: indicatorStatusLabels[IndicatorStatus.CANCELLED],
-    },
-  ];
-
-  const openStatusDialog = (action: UserAction) => {
-    setSelectedAction(action);
-    setNewStatus(IndicatorStatus.IN_PROGRESS);
-    setStatusReason(action.reason ?? "");
-    setAssignedTo(undefined);
-  };
-
-  const handleStatusUpdate = () => {
-    if (!selectedAction) return;
-    updateIndicatorStatus.mutate(
-      {
-        indicator: selectedAction.indicator,
-        id: selectedAction.indicatorId,
-        status: newStatus,
-        reason: statusReason || undefined,
-        assignedTo: assignedTo || undefined,
-        jointBidderArity: selectedAction.jointBidderArity,
-      },
-      {
-        onSuccess: () => {
-          setSelectedAction(null);
-          setStatusReason("");
-        },
-      },
+  const { data, isLoading, isError, refetch } = useScheduledRuns();
+  const retryMutation = useRetryScheduledRun();
+  const runs = data?.runs ?? [];
+  const health = data?.health;
+  const processes = ["cron_scheduler", "sync_worker"].map((processName) => {
+    const process = health?.processes.find(
+      (item) => item.processName === processName,
     );
-  };
-  const columns: ColumnDef<UserAction>[] = [
+    return {
+      processName,
+      instanceId: process?.instanceId ?? "",
+      heartbeatAt: process?.heartbeatAt ?? "",
+    };
+  });
+  const columns: ColumnDef<ScheduledRun>[] = [
     {
-      accessorKey: "login",
-      header: copy.activity.user,
-      meta: { cellClassName: "text-sm" },
-      cell: ({ row }) => (
-        <div>
-          <p className="font-medium">
-            {row.original.fullName || row.original.login}
-          </p>
-          {row.original.fullName && (
-            <p className="text-xs text-muted-foreground">
-              @{row.original.login}
-            </p>
-          )}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "indicator",
-      header: copy.activity.indicator,
-      meta: { cellClassName: "text-sm" },
-      cell: ({ row }) =>
-        sortIndicatorLabels[row.original.indicator] ??
-        String(row.original.indicator),
+      accessorKey: "jobName",
+      header: copy.operations.job,
+      meta: { cellClassName: "font-mono text-xs" },
     },
     {
       accessorKey: "status",
-      header: copy.activity.status,
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
-    },
-    {
-      accessorKey: "reason",
-      header: copy.activity.reason,
-      meta: {
-        cellClassName: "max-w-[240px] truncate text-sm text-muted-foreground",
+      header: copy.operations.status,
+      cell: ({ row }) => {
+        const status = row.original.status.toLowerCase();
+        return (
+          <Badge
+            variant="secondary"
+            className={RUN_STATUS_COLORS[status] ?? "text-muted-foreground"}
+          >
+            {row.original.status}
+          </Badge>
+        );
       },
-      cell: ({ row }) => (
-        <span title={row.original.reason}>{row.original.reason || "—"}</span>
-      ),
     },
     {
-      accessorKey: "createdAt",
-      header: copy.activity.time,
+      id: "attempts",
+      header: copy.operations.attempts,
+      meta: { cellClassName: "text-center text-sm" },
+      cell: ({ row }) => `${row.original.attempts}/${row.original.maxAttempts}`,
+    },
+    {
+      accessorKey: "scheduledAt",
+      header: copy.operations.scheduled,
       meta: { cellClassName: "text-xs text-muted-foreground" },
-      cell: ({ row }) => formatDateTime(row.original.createdAt),
+      cell: ({ row }) => formatDateTime(row.original.scheduledAt),
+    },
+    {
+      accessorKey: "startedAt",
+      header: copy.operations.started,
+      meta: { cellClassName: "text-xs text-muted-foreground" },
+      cell: ({ row }) => formatDateTime(row.original.startedAt),
+    },
+    {
+      accessorKey: "lastError",
+      header: copy.operations.lastError,
+      meta: { cellClassName: "max-w-sm" },
+      cell: ({ row }) => (
+        <p
+          className="line-clamp-2 text-xs text-destructive"
+          title={row.original.lastError}
+        >
+          {row.original.lastError || "—"}
+        </p>
+      ),
     },
     {
       id: "actions",
       header: "",
       cell: ({ row }) =>
-        row.original.isLatest ? (
+        canRetryScheduledRun(row.original.status) ? (
           <div className="flex justify-end">
             <Button
               size="sm"
-              variant="ghost"
-              className="h-7 w-7 p-0"
-              title={copy.activity.changeStatus}
-              onClick={() => openStatusDialog(row.original)}
+              variant="outline"
+              className="h-7"
+              onClick={() => retryMutation.mutate(row.original.id)}
+              disabled={retryMutation.isPending}
             >
-              <Settings className="h-3.5 w-3.5" />
+              <RotateCcw className="mr-1 h-3.5 w-3.5" />
+              {copy.operations.retry}
             </Button>
           </div>
         ) : null,
     },
   ];
 
+  if (isError) {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+        <p className="text-sm text-destructive">{copy.operations.loadError}</p>
+        <Button size="sm" variant="outline" onClick={() => void refetch()}>
+          {copy.operations.retry}
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <>
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Input
-            placeholder={copy.activity.searchPlaceholder}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="h-9 w-full sm:max-w-sm"
-          />
-        </div>
-        {isLoading ? (
-          <LoadingTable />
-        ) : (
-          <DataTable
-            columns={columns}
-            data={actions}
-            getRowId={(action) => String(action.id)}
-            emptyMessage={copy.common.noData}
-          />
-        )}
-        {pagination && pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              {copy.activity.pageInfo(
-                pagination.currentPage,
-                pagination.totalPages,
-                pagination.totalCount,
-              )}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 w-7 p-0"
-                onClick={() => setPage(page - 1)}
-                disabled={page <= 1}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 w-7 p-0"
-                onClick={() => setPage(page + 1)}
-                disabled={page >= pagination.totalPages}
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
-        )}
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-base font-medium">{copy.operations.title}</h3>
+        <p className="text-sm text-muted-foreground">
+          {copy.operations.description}
+        </p>
       </div>
 
-      <Dialog
-        open={!!selectedAction}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedAction(null);
-            setStatusReason("");
-            setAssignedTo(undefined);
-          }
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{copy.statusDialog.title}</DialogTitle>
-            {selectedAction && (
-              <DialogDescription>
-                {sortIndicatorLabels[selectedAction.indicator] ??
-                  String(selectedAction.indicator)}
-              </DialogDescription>
-            )}
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label>{copy.statusDialog.newStatus}</Label>
-              <Select
-                value={String(newStatus)}
-                onValueChange={(value) => setNewStatus(Number(value))}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {statusOptions.map((option) => (
-                    <SelectItem key={option.value} value={String(option.value)}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>
-                {copy.statusDialog.assignTo}{" "}
-                <span className="font-normal text-muted-foreground">
-                  {copy.common.optional}
-                </span>
-              </Label>
-              <Select
-                value={assignedTo ?? "none"}
-                onValueChange={(value) =>
-                  setAssignedTo(value === "none" ? undefined : value)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={copy.statusDialog.unassigned} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">
-                    {copy.statusDialog.unassigned}
-                  </SelectItem>
-                  {(usersData?.users ?? []).map((user) => (
-                    <SelectItem key={user.username} value={user.username}>
-                      {user.name || user.username}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>
-                {copy.statusDialog.reason}{" "}
-                <span className="font-normal text-muted-foreground">
-                  {copy.common.optional}
-                </span>
-              </Label>
-              <Textarea
-                placeholder={copy.statusDialog.reasonPlaceholder}
-                value={statusReason}
-                onChange={(event) => setStatusReason(event.target.value)}
-                rows={3}
-                className="resize-none text-sm"
-              />
-            </div>
+      {isLoading ? (
+        <LoadingTable rows={4} />
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <OperationalMetric
+              label={copy.operations.pending}
+              value={health?.pendingCount.toString() ?? "0"}
+            />
+            <OperationalMetric
+              label={copy.operations.queueLag}
+              value={`${health?.oldestPendingAgeSeconds.toString() ?? "0"} s`}
+            />
+            <OperationalMetric
+              label={copy.operations.oldestPending}
+              value={formatRelativeTime(health?.oldestPendingAt)}
+            />
+            <OperationalMetric
+              label={copy.operations.terminalFailures}
+              value={health?.terminalFailureCount.toString() ?? "0"}
+              destructive={(health?.terminalFailureCount ?? 0n) > 0n}
+            />
           </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSelectedAction(null);
-                setStatusReason("");
-                setAssignedTo(undefined);
-              }}
-            >
-              {copy.common.cancel}
-            </Button>
-            <Button
-              onClick={handleStatusUpdate}
-              disabled={updateIndicatorStatus.isPending}
-            >
-              {updateIndicatorStatus.isPending
-                ? copy.common.saving
-                : copy.common.save}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+
+          <section className="space-y-2">
+            <h4 className="text-sm font-medium">
+              {copy.operations.processHealth}
+            </h4>
+            <div className="divide-y rounded-xl border">
+              {processes.map((process) => {
+                const healthy = isOperationalHeartbeatFresh(
+                  process.heartbeatAt,
+                );
+                return (
+                  <div
+                    key={process.processName}
+                    className="flex flex-wrap items-center justify-between gap-3 px-3 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Activity className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <p className="font-mono text-xs">
+                          {process.processName}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {process.instanceId}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-muted-foreground">
+                        {formatRelativeTime(process.heartbeatAt)}
+                      </span>
+                      <Badge variant={healthy ? "secondary" : "destructive"}>
+                        {healthy
+                          ? copy.operations.healthy
+                          : copy.operations.stale}
+                      </Badge>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <DataTable
+            columns={columns}
+            data={runs}
+            getRowId={(run) => run.id.toString()}
+            emptyMessage={copy.operations.noRuns}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+function OperationalMetric({
+  label,
+  value,
+  destructive = false,
+}: {
+  label: string;
+  value: string;
+  destructive?: boolean;
+}) {
+  return (
+    <div className="rounded-xl border p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p
+        className={`mt-1 text-xl font-semibold ${destructive ? "text-destructive" : ""}`}
+      >
+        {value}
+      </p>
+    </div>
   );
 }
 
@@ -822,13 +727,13 @@ export function AdminExportsTab() {
   const unloadColumns: ColumnDef<(typeof unloads)[number]>[] = [
     {
       accessorKey: "author",
-      header: copy.activity.user,
+      header: copy.exports.user,
       meta: { cellClassName: "text-sm" },
       cell: ({ row }) => row.original.author || "—",
     },
     {
       accessorKey: "indicator",
-      header: copy.activity.indicator,
+      header: copy.exports.indicator,
       meta: { cellClassName: "text-sm" },
       cell: ({ row }) =>
         unloadIndicatorLabels[row.original.indicator] ??
@@ -836,7 +741,7 @@ export function AdminExportsTab() {
     },
     {
       accessorKey: "status",
-      header: copy.activity.status,
+      header: copy.exports.status,
       cell: ({ row }) => (
         <span
           className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[row.original.status] ?? "bg-muted text-muted-foreground"}`}

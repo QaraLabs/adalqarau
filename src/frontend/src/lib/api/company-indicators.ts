@@ -17,6 +17,7 @@ import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
+import { SortIndicator, SortOrder } from "./proto";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
 
@@ -33,7 +34,8 @@ export type {
 type SearchCompaniesInput = {
   query: string;
   page?: number;
-  excludedIndicators?: number[];
+  indicators?: number[];
+  minimumSignalCount?: number;
   sortBy?: CompanySearchSort;
 };
 
@@ -42,17 +44,28 @@ export const searchCompaniesFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.searchCompanies({
-      query: data.query,
       pagination: { page: data.page ?? 1, limit: 20 },
-      excludedIndicators: data.excludedIndicators ?? [],
-      sortBy: data.sortBy,
+      commonFilters: {
+        search: data.query ? { customer: data.query } : undefined,
+      },
+      indicators: data.indicators ?? [],
+      minimumSignalCount: data.minimumSignalCount,
+      sort: {
+        sortField:
+          data.sortBy === CompanySearchSort.RISK_SCORE
+            ? "RISK_SCORE"
+            : "TOTAL_INDICATORS",
+        indicator: SortIndicator.ALL,
+        sortOrder: SortOrder.DESC,
+      },
     });
   });
 
 export function useSearchCompanies(req: {
   query: string;
   page?: number;
-  excludedIndicators?: number[];
+  indicators?: number[];
+  minimumSignalCount?: number;
   sortBy?: CompanySearchSort;
 }) {
   const searchCompanies = useServerFn(searchCompaniesFn);
@@ -79,7 +92,7 @@ export const getCompanyIndicatorsFn = createServerFn({ method: "POST" })
     return client.getCompanyIndicators({
       bin: data.bin,
       pagination: { page: data.page ?? 1, limit: 20 },
-      year: data.year,
+      commonFilters: { years: [data.year] },
       indicatorType: data.indicatorType,
     });
   });

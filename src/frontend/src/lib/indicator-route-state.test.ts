@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { IndicatorStatus } from "@/lib/api/proto";
 import {
   buildIndicatorSearchOptions,
-  getIndicatorRouteStatus,
   updateIndicatorSearch,
 } from "./indicator-route-state";
 
@@ -29,10 +27,5 @@ describe("indicator route state", () => {
       year: 2025,
       sort: "ID:DESC",
     });
-  });
-
-  it("forces viewer routes to in-review status", () => {
-    expect(getIndicatorRouteStatus(3, true)).toBe(IndicatorStatus.IN_REVIEW);
-    expect(getIndicatorRouteStatus(3, false)).toBe(3);
   });
 });

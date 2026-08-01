@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +18,21 @@ interface FilterFieldProps {
 interface FilterActionsProps {
   className?: string;
   children: ReactNode;
+}
+
+export interface ActiveFilter {
+  id: string;
+  label: string;
+  value: string;
+  onRemove: () => void;
+}
+
+interface ActiveFiltersProps {
+  filters: ActiveFilter[];
+  appliedLabel: string;
+  clearAllLabel: string;
+  onClearAll: () => void;
+  className?: string;
 }
 
 function FilterGrid({ className, children }: FilterGridProps) {
@@ -48,4 +65,41 @@ function FilterActions({ className, children }: FilterActionsProps) {
   );
 }
 
-export { FilterGrid, FilterField, FilterActions };
+function ActiveFilters({
+  filters,
+  appliedLabel,
+  clearAllLabel,
+  onClearAll,
+  className,
+}: ActiveFiltersProps) {
+  if (!filters.length) return null;
+
+  return (
+    <div
+      className={cn("flex flex-wrap items-center gap-2", className)}
+      aria-label={appliedLabel}
+    >
+      <span className="text-xs text-muted-foreground">
+        {appliedLabel}: {filters.length}
+      </span>
+      {filters.map((filter) => (
+        <Button
+          key={filter.id}
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={filter.onRemove}
+          aria-label={`${filter.label}: ${filter.value}`}
+        >
+          <span className="font-medium">{filter.label}:</span> {filter.value}
+          <X data-icon="inline-end" />
+        </Button>
+      ))}
+      <Button type="button" variant="ghost" size="xs" onClick={onClearAll}>
+        {clearAllLabel}
+      </Button>
+    </div>
+  );
+}
+
+export { ActiveFilters, FilterGrid, FilterField, FilterActions };

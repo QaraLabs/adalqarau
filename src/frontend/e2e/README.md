@@ -133,8 +133,8 @@ SSH, database, browser, Vite, or backend child processes.
 Latency setup and teardown may write only the dedicated principal's suite-owner,
 run, lease, and session lifecycle rows. `E2E_REMOTE_MUTATIONS=0` remains a strict
 prohibition on business and MinIO mutations. Teardown verifies that the run owns
-no indicator journal/event, suspicious verdict/feedback, unload, report, or
-object rows before invalidating the session and finishing the run. A live owner
+no unload, report, or object rows before invalidating the session and finishing
+the run. A live owner
 blocks concurrent runs; an expired owner can be recovered only when the abandoned
 run passes the same no-business-state check. A read-only database or unavailable
 lifecycle target fails setup closed.
@@ -154,34 +154,24 @@ concurrency policy.
 ## Authentication protections
 
 `POST /api/auth/e2e/sign-in` is registered only when the server feature is
-enabled. It requires the exact configured `Origin` and JSON media type, rejects
-unknown or oversized input, performs constant-shape password verification, and
-uses shared PostgreSQL global and per-client failure windows behind an advisory
-lock. A second run cannot use the singleton principal concurrently.
+enabled. Authula's email-password plugin owns password verification, password
+hash storage, and session creation; signup is disabled and the plugin's public
+routes are not exposed. The application neither verifies an application-owned
+password hash nor inserts Authula sessions manually.
 
-Successful login revokes the principal's previous Authula session and creates a
-single one-hour session bound durably to the principal ID, credential version,
-and run UUID. The cookie is HttpOnly, SameSite Strict, and Secure when the
-loopback HTTP exception is disabled. Every authenticated request reclassifies
-the durable E2E binding before the ordinary-user cache, acquires a run lease,
-and rejects disabled, rotated, expired, finished, or orphaned bindings.
+The application restricts the endpoint to the exact configured `Origin` and
+network policy, validates the request, rate-limits attempts, and accepts only
+the pre-provisioned Authula account carrying the E2E metadata marker and mapped
+application principal. A successful login is bound to one run and a one-hour
+Authula session. Every authenticated request acquires a run lease and rejects
+disabled, rotated, expired, finished, or orphaned bindings. A second run cannot
+use the singleton principal concurrently.
 
 Global setup claims the singleton suite owner and renews its heartbeat every 15
 seconds without overlapping requests. A live owner blocks another suite;
 recovery is allowed only after the previous owner and run have expired.
 
-## Rollback and external effects
-
-Mutable indicator tests record the run UUID in `indicator_events`. Rollback
-locks the business row and uses a field-scoped journal. It restores the baseline
-only while the run still owns the latest state; if an ordinary writer committed
-later, that state is preserved. Unexplained post-image drift fails closed. The
-rollback deletes only that run's events and never rewinds sequences.
-
-Suspicious-contract rollback uses the same ownership check on the current
-verdict, deletes only run-owned history and feedback, and does not snapshot or
-replace global learned weights. E2E final verdicts do not trigger global weight
-or score recalculation.
+## Export cleanup and external effects
 
 Company-report cache rows use a run-specific cache scope, leaving the shared
 daily cache untouched. Company reports and unloads persist the principal/run
@@ -197,8 +187,8 @@ or creates an alias.
 All E2E-aware notification paths return before calling the Telegram adapter,
 and the adapter itself also rejects E2E context. Global teardown takes the
 exclusive lifecycle lock, waits for request and async-worker leases to drain,
-invalidates the run, rolls back run-owned business rows, deletes exact registered
-objects, and only then marks the run finished. Any cleanup failure leaves the run
+invalidates the run, deletes run-owned export rows and exact registered objects,
+and only then marks the run finished. Any cleanup failure leaves the run
 in `recovery_required` for the next invocation instead of claiming success.
 
 On Fedora, the dependency helper extracts missing browser runtime libraries into

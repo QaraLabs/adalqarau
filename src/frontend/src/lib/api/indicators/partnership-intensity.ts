@@ -1,14 +1,11 @@
 import { PartnershipIntensityService } from "@proto/partnership_intensity/v1/partnership_intensity_pb";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import { m } from "@/paraglide/messages.js";
 import type {
+  CommonFiltersInput,
   PaginationInput,
   SortCriteriaInput,
-  SortOptionsInput,
 } from "../proto";
-import { getErrorMessage } from "../errors";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
 
@@ -16,10 +13,8 @@ const QK = "partnership-intensity";
 
 export type PartnershipIntensityFilters = {
   pagination: PaginationInput;
-  searchText?: SortOptionsInput;
-  year: number;
-  status?: number;
-  sortCriteria?: SortCriteriaInput[];
+  commonFilters?: CommonFiltersInput;
+  sort?: SortCriteriaInput;
 };
 
 export const getPartnershipIntensitiesFn = createServerFn({ method: "POST" })
@@ -38,6 +33,22 @@ export function usePartnershipIntensities(
     queryFn: () => getPartnershipIntensities({ data: req! }),
     enabled: !!req,
     placeholderData: (prev) => prev,
+  });
+}
+
+export const getPartnershipIntensityFilterOptionsFn = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  const client = createGoClient(PartnershipIntensityService);
+  return client.getFilterOptions({});
+});
+
+export function usePartnershipIntensityFilterOptions() {
+  const getFilterOptions = useServerFn(getPartnershipIntensityFilterOptionsFn);
+  return useQuery({
+    queryKey: privateKey(QK, "filter-options"),
+    queryFn: () => getFilterOptions(),
+    staleTime: Infinity,
   });
 }
 
@@ -65,28 +76,5 @@ export function usePartnershipContracts(
     queryFn: () => getPartnershipContracts({ data: req }),
     enabled,
     placeholderData: (prev) => prev,
-  });
-}
-
-export const updatePartnershipIntensityFn = createServerFn({ method: "POST" })
-  .inputValidator(
-    (data: { id: bigint; status: number; reason?: string }) => data,
-  )
-  .handler(async ({ data }) => {
-    const client = createGoClient(PartnershipIntensityService);
-    return client.updatePartnershipIntensity(data);
-  });
-
-export function useUpdatePartnershipIntensity() {
-  const qc = useQueryClient();
-  const updatePartnershipIntensity = useServerFn(updatePartnershipIntensityFn);
-  return useMutation({
-    mutationFn: (vars: { id: bigint; status: number; reason?: string }) =>
-      updatePartnershipIntensity({ data: vars }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success(m.toast_status_updated());
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

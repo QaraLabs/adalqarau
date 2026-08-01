@@ -1,12 +1,12 @@
 import type {
+  CommonFilters,
   PaginationRequest,
+  SearchFilter,
   SortCriteria,
-  SortOptions,
 } from "@proto/shared/v1/shared_pb";
 
 export { AuthService } from "@proto/auth/v1/auth_pb";
 export type { User } from "@proto/auth/v1/auth_pb";
-export type { UserAction } from "@proto/admin/v1/admin_pb";
 export { DeviationType } from "@proto/anomalous_prices/v1/anomalous_prices_pb";
 export { CompanyRole } from "@proto/company_indicators/v1/company_indicators_pb";
 export type {
@@ -15,7 +15,6 @@ export type {
   MyCompanyReport,
 } from "@proto/company_indicators/v1/company_indicators_pb";
 export {
-  IndicatorStatus,
   Region,
   SortIndicator,
   SortOrder,
@@ -24,13 +23,12 @@ export {
 export type {
   PageDescriptor,
   PaginationRequest,
+  SearchFilter,
   SortCriteria,
-  SortOptions,
 } from "@proto/shared/v1/shared_pb";
 export { Indicator } from "@proto/unload_excel/v1/unload_excel_pb";
 export type {
   HighRiskYearStats,
-  IndicatorStatusCounts,
   IndicatorYearData,
   MarketYearStats,
   ParticipantCountBucket,
@@ -44,6 +42,18 @@ export type PaginationInput = Pick<PaginationRequest, "page" | "limit">;
 export type SortCriteriaInput = Partial<
   Pick<SortCriteria, "sortField" | "indicator" | "sortOrder">
 >;
-export type SortOptionsInput = Partial<
-  Pick<SortOptions, "customer" | "supplier" | "id">
+export type SearchFilterInput = Partial<
+  Pick<
+    SearchFilter,
+    | "customer"
+    | "supplier"
+    | "id"
+    | "customerBin"
+    | "supplierBin"
+    | "contractId"
+    | "tenderId"
+  >
 >;
+export type CommonFiltersInput = Partial<
+  Pick<CommonFilters, "years" | "months" | "regions" | "tradeMethods">
+> & { search?: SearchFilterInput };

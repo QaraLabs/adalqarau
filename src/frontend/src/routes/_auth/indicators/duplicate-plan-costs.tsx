@@ -11,24 +11,19 @@ import {
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type {
-  DuplicatePlanCost,
-  RiskIndicatorFilters,
-} from "@/lib/api/indicators/risk-indicators";
+import type { DuplicatePlanCost } from "@/lib/api/indicators/risk-indicators";
 import {
+  useRiskIndicatorFilterOptions,
   useDuplicatePlanCosts,
-  useDuplicatePlanCostYears,
-  useUpdateDuplicatePlanCost,
 } from "@/lib/api/indicators/risk-indicators";
 import { SortIndicator } from "@/lib/api/proto";
-import { useAuth } from "@/lib/auth-context";
+import type { SearchFilterInput } from "@/lib/api/proto";
 import {
   getLatestAvailableYear,
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
-  getIndicatorRouteStatus,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { buildSortCriteria } from "@/lib/sort";
@@ -40,7 +35,9 @@ export const Route = createFileRoute("/_auth/indicators/duplicate-plan-costs")({
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
     year: z.number().optional().catch(undefined),
-    status: z.number().optional().catch(undefined),
+    month: z.number().optional().catch(undefined),
+    region: z.number().optional().catch(undefined),
+    tradeMethod: z.string().optional(),
     sort: z.string().optional(),
     truCode: z.string().optional(),
   }),
@@ -50,14 +47,15 @@ export const Route = createFileRoute("/_auth/indicators/duplicate-plan-costs")({
 const PAGE_SIZE = 20;
 
 function DuplicatePlanCostsPage() {
-  const isViewer = useAuth().isViewer;
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
     searchText = "",
     searchVariant = "customer",
     year,
-    status,
+    month,
+    region,
+    tradeMethod,
     sort = "",
     truCode = "",
   } = Route.useSearch();
@@ -72,29 +70,28 @@ function DuplicatePlanCostsPage() {
     });
   }
 
-  const searchOptions: RiskIndicatorFilters["searchText"] =
+  const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
-  const { data: yearsData, isPending: yearsPending } =
-    useDuplicatePlanCostYears();
-  const years = getSortedYearsDesc(yearsData?.years);
+  const { data: filterOptionsData, isPending: yearsPending } =
+    useRiskIndicatorFilterOptions();
+  const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
   const { data, isLoading, isFetching } = useDuplicatePlanCosts(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
-          searchText: searchOptions,
-          year: selectedYear,
-          status: selectedStatus,
-          sortCriteria: buildSortCriteria(
-            sort,
-            SortIndicator.DUPLICATE_PLAN_COSTS,
-          ),
+          commonFilters: {
+            years: [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
+          sort: buildSortCriteria(sort, SortIndicator.DUPLICATE_PLAN_COSTS),
           truCode,
         }
       : null,
   );
-  const updateMutation = useUpdateDuplicatePlanCost();
   const items = data?.duplicatePlanCosts ?? [];
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
@@ -107,9 +104,17 @@ function DuplicatePlanCostsPage() {
       searchText={searchText}
       searchVariant={searchVariant}
       year={selectedYear}
-      status={selectedStatus}
       sort={sort}
       years={years}
+      months={filterOptionsData?.options?.months}
+      month={month}
+      onMonthChange={(v) => update({ month: v })}
+      regions={filterOptionsData?.options?.regions}
+      region={region}
+      onRegionChange={(v) => update({ region: v })}
+      tradeMethods={filterOptionsData?.options?.tradeMethods}
+      tradeMethod={tradeMethod}
+      onTradeMethodChange={(v) => update({ tradeMethod: v })}
       totalCount={pagination?.totalCount ?? (isPageLoading ? undefined : 0)}
       totalPages={pagination?.totalPages ?? 1}
       items={items}
@@ -199,14 +204,7 @@ function DuplicatePlanCostsPage() {
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       onSearchVariantChange={(value) => update({ searchVariant: value })}
       onYearChange={(value) => update({ year: value || undefined })}
-      onStatusChange={
-        isViewer ? undefined : (value) => update({ status: value || undefined })
-      }
       onSortChange={(value) => update({ sort: value || undefined })}
-      onStatusUpdate={(id, nextStatus, reason) =>
-        updateMutation.mutate({ id, status: nextStatus, reason })
-      }
-      isUpdatingStatus={updateMutation.isPending}
     />
   );
 }

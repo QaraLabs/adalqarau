@@ -25,7 +25,7 @@ import { JointBiddersService } from "../proto/joint_bidders/v1/joint_bidders_pb"
 import { MinimalDumpingService } from "../proto/minimal_dumping/v1/minimal_dumping_pb";
 import { PartnershipIntensityService } from "../proto/partnership_intensity/v1/partnership_intensity_pb";
 import { RiskIndicatorsService } from "../proto/risk_indicators/v1/risk_indicators_pb";
-import { IndicatorStatus, SortIndicator } from "../proto/shared/v1/shared_pb";
+import { SortIndicator, SortOrder } from "../proto/shared/v1/shared_pb";
 import { SuperDumpingService } from "../proto/super_dumping/v1/super_dumping_pb";
 import { SuspiciousContractsService } from "../proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import { TelegramService } from "../proto/telegram/v1/telegram_pb";
@@ -66,7 +66,9 @@ const longCompletionExclusions = new Set(
   Object.keys(latencyPolicy.longCompletionExclusions),
 );
 
-const optionalAuthProcedures = new Set(latencyPolicy.auth.optionalProcedures);
+const optionalAuthProcedures = new Set<string>(
+  latencyPolicy.auth.optionalProcedures,
+);
 
 const representativeProcedures = new Set([
   "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments",
@@ -77,8 +79,6 @@ const representativeProcedures = new Set([
   "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations",
   "/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases",
   "/home.v1.HomeService/GetIndicatorsSummary",
-  "/home.v1.HomeService/GetMyTasks",
-  "/home.v1.HomeService/GetRecentDecisions",
   "/joint_bidders.v1.JointBiddersService/GetJointBidders",
   "/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts",
   "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities",
@@ -480,10 +480,7 @@ async function findSearchSeed(
 ) {
   for (let page = 1; page <= 5; page += 1) {
     const searchResult = await withApiSetupRetry(() =>
-      companies.searchCompanies({
-        query: "",
-        pagination: { page, limit: 20 },
-      }),
+      companies.searchCompanies(companySearchRequest("", page)),
     );
 
     const bin = searchResult.companies?.[0]?.company?.bin;
@@ -491,6 +488,29 @@ async function findSearchSeed(
   }
 
   throw new Error("Failed to find a BIN in company search for e2e bootstrap");
+}
+
+function companySearchRequest(
+  query: string,
+  page = 1,
+  sortBy = CompanySearchSort.TOTAL_INDICATORS,
+  indicators: SortIndicator[] = [],
+) {
+  return {
+    pagination: { page, limit: 20 },
+    commonFilters: {
+      search: query ? { customer: query } : undefined,
+    },
+    indicators,
+    sort: {
+      sortField:
+        sortBy === CompanySearchSort.RISK_SCORE
+          ? "RISK_SCORE"
+          : "TOTAL_INDICATORS",
+      indicator: SortIndicator.ALL,
+      sortOrder: SortOrder.DESC,
+    },
+  };
 }
 
 function buildIndicatorServiceMatrix(
@@ -519,7 +539,6 @@ function buildIndicatorServiceMatrix(
     year: 2016,
     sortCriteria: [],
     faktTradeMethod: "",
-    status: IndicatorStatus.IN_REVIEW,
   };
 
   const anomalousIndicatorRequest = {
@@ -534,7 +553,6 @@ function buildIndicatorServiceMatrix(
     year: 2016,
     sortCriteria: [],
     regions: [],
-    status: IndicatorStatus.IN_REVIEW,
     filterBins: [],
     participantCount: 2,
   };
@@ -602,17 +620,12 @@ function buildIndicatorServiceMatrix(
 
 function suspiciousListRequest() {
   return {
-    page: 1,
-    pageSize: 20,
-    fromDate: "2016-01-01",
-    toDate: new Date().toISOString().slice(0, 10),
-    riskLevel: "",
-    sortBy: "score",
-    sortOrder: "desc",
-    statusIds: [],
-    customerBin: "",
-    supplierBin: "",
-    faktTradeMethod: "",
+    pagination: { page: 1, limit: 20 },
+    sort: {
+      sortField: "score",
+      indicator: SortIndicator.ALL,
+      sortOrder: SortOrder.DESC,
+    },
   };
 }
 
@@ -626,23 +639,10 @@ function timestampMillis(timestamp: ProtoTimestamp | undefined) {
   return Number(timestamp.seconds) * 1_000 + timestamp.nanos / 1_000_000;
 }
 
-function almatyCalendarDate(timestamp: ProtoTimestamp | undefined) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "2-digit",
-    timeZone: "Asia/Almaty",
-    year: "numeric",
-  }).formatToParts(new Date(timestampMillis(timestamp)));
-  const values = Object.fromEntries(
-    parts.map(({ type, value }) => [type, value]),
-  );
-  return `${values.year}-${values.month}-${values.day}`;
-}
-
 authenticatedTest(
   "home APIs return structured payloads within the duration bound",
   async ({ timings, transport }) => {
-    authenticatedTest.setTimeout(latencyTestTimeout(3));
+    authenticatedTest.setTimeout(latencyTestTimeout(1));
     const home = createClient(HomeService, transport);
 
     const homeSummary = await expectCompletesWithin(
@@ -651,20 +651,6 @@ authenticatedTest(
       timings,
     );
     assertResponsePayload(homeSummary, "HomeService.getIndicatorsSummary");
-
-    const myTasks = await expectCompletesWithin(
-      "home.getMyTasks",
-      () => home.getMyTasks({ limit: 10 }),
-      timings,
-    );
-    assertResponsePayload(myTasks, "HomeService.getMyTasks");
-
-    const recentDecisions = await expectCompletesWithin(
-      "home.getRecentDecisions",
-      () => home.getRecentDecisions({ limit: 10 }),
-      timings,
-    );
-    assertResponsePayload(recentDecisions, "HomeService.getRecentDecisions");
   },
 );
 
@@ -777,15 +763,15 @@ authenticatedTest(
 
     const page101 = await suspicious.getSuspiciousContracts({
       ...suspiciousListRequest(),
-      page: 101,
+      pagination: { page: 101, limit: 20 },
     });
     const page101Again = await suspicious.getSuspiciousContracts({
       ...suspiciousListRequest(),
-      page: 101,
+      pagination: { page: 101, limit: 20 },
     });
     const emptyLaterPage = await suspicious.getSuspiciousContracts({
       ...suspiciousListRequest(),
-      page: 2_000_000_000,
+      pagination: { page: 2_000_000_000, limit: 20 },
     });
     expect(page101.meta?.total).toBe(total);
     expect(page101Again.meta?.total).toBe(total);
@@ -804,15 +790,15 @@ authenticatedTest(
 
     const assertSnapshotNarrowing = async (
       label: string,
-      filter: { faktTradeMethod?: string; regionId?: number },
+      commonFilters: { tradeMethods?: string[]; regions?: number[] },
     ) => {
       const filtered = await suspicious.getSuspiciousContracts({
         ...suspiciousListRequest(),
-        ...filter,
+        commonFilters,
       });
       const repeated = await suspicious.getSuspiciousContracts({
         ...suspiciousListRequest(),
-        ...filter,
+        commonFilters,
       });
       const filteredTotal = filtered.meta?.total;
       expect(
@@ -840,18 +826,14 @@ authenticatedTest(
     };
 
     await assertSnapshotNarrowing("region filter", {
-      regionId: sloEnv.latencySLOSuspiciousRegionID,
+      regions: [sloEnv.latencySLOSuspiciousRegionID],
     });
     await assertSnapshotNarrowing("trade-method filter", {
-      faktTradeMethod: sloEnv.latencySLOSuspiciousTradeMethod,
+      tradeMethods: [sloEnv.latencySLOSuspiciousTradeMethod],
     });
 
     const seed = firstPage.items.find(
-      (item) =>
-        item.riskLevel.length > 0 &&
-        item.customerBin.length > 0 &&
-        item.supplierBin.length > 0 &&
-        item.statusId > 0n,
+      (item) => item.customerBin.length > 0 && item.supplierBin.length > 0,
     );
     expect(seed).toBeDefined();
     if (!seed) throw new Error("missing suspicious-contract filter seed");
@@ -859,25 +841,21 @@ authenticatedTest(
     const filteredRequests = [
       {
         assertItem: (item: typeof seed) => item.score >= seed.score,
-        request: { minScore: seed.score },
-      },
-      {
-        assertItem: (item: typeof seed) => item.riskLevel === seed.riskLevel,
-        request: { riskLevel: seed.riskLevel },
-      },
-      {
-        assertItem: (item: typeof seed) => item.statusId === seed.statusId,
-        request: { statusIds: [Number(seed.statusId)] },
+        request: { minRiskScore: seed.score },
       },
       {
         assertItem: (item: typeof seed) =>
           item.customerBin === seed.customerBin,
-        request: { customerBin: seed.customerBin },
+        request: {
+          commonFilters: { search: { customerBin: seed.customerBin } },
+        },
       },
       {
         assertItem: (item: typeof seed) =>
           item.supplierBin === seed.supplierBin,
-        request: { supplierBin: seed.supplierBin },
+        request: {
+          commonFilters: { search: { supplierBin: seed.supplierBin } },
+        },
       },
     ];
     for (const { assertItem, request } of filteredRequests) {
@@ -890,28 +868,21 @@ authenticatedTest(
       expect(response.items.every(assertItem)).toBe(true);
     }
 
-    const seedDate = almatyCalendarDate(seed.lastUpdateDate);
-    const byDate = await suspicious.getSuspiciousContracts({
-      ...suspiciousListRequest(),
-      fromDate: seedDate,
-      toDate: seedDate,
-    });
-    expect(byDate.items.length).toBeGreaterThan(0);
-    expect(
-      byDate.items.every(
-        ({ lastUpdateDate }) => almatyCalendarDate(lastUpdateDate) === seedDate,
-      ),
-    ).toBe(true);
-
     const byContractSum = await suspicious.getSuspiciousContracts({
       ...suspiciousListRequest(),
-      sortBy: "contractSum",
-      sortOrder: "asc",
+      sort: {
+        sortField: "contractSum",
+        indicator: SortIndicator.ALL,
+        sortOrder: SortOrder.ASC,
+      },
     });
     const byContractSumAgain = await suspicious.getSuspiciousContracts({
       ...suspiciousListRequest(),
-      sortBy: "contractSum",
-      sortOrder: "asc",
+      sort: {
+        sortField: "contractSum",
+        indicator: SortIndicator.ALL,
+        sortOrder: SortOrder.ASC,
+      },
     });
     expect(
       byContractSumAgain.items.map(({ contractId }) => contractId),
@@ -958,8 +929,8 @@ authenticatedTest(
       () =>
         companies.getCompanyIndicators({
           bin: topBin,
-          year: new Date().getFullYear(),
           pagination: { page: 1, limit: 20 },
+          commonFilters: { years: [new Date().getFullYear()] },
         }),
       timings,
     );
@@ -981,10 +952,7 @@ authenticatedTest(
     authenticatedTest.setTimeout(latencyTestTimeout(0, 9));
     const companies = createClient(CompanyIndicatorsService, transport);
     const search = (query: string, page: number) =>
-      companies.searchCompanies({
-        query,
-        pagination: { page, limit: 20 },
-      });
+      companies.searchCompanies(companySearchRequest(query, page));
 
     const firstPage = await search("Береке", 1);
     const page10 = await search("Береке", 10);
@@ -1069,60 +1037,70 @@ authenticatedTest(
       label: LatencyAcceptanceWorkload,
       request: Parameters<typeof companies.searchCompanies>[0],
     ) => expectCompletesWithin(label, stableSearch(label, request), timings);
-    const pagination = { page: 1, limit: 20 };
-    const excludedIndicators = [SortIndicator.CONTRACT_SUM_INCREASE];
+    const indicatorsWithoutContractSumIncrease = [
+      SortIndicator.PARTNERSHIP_INTENSITY,
+      SortIndicator.ACCELERATED_PAYMENTS,
+      SortIndicator.SUPER_DUMPING,
+      SortIndicator.MINIMAL_DUMPING,
+      SortIndicator.JOINT_BIDDERS,
+      SortIndicator.ANOMALOUS_PRICES,
+      SortIndicator.CONTRACT_FRAGMENTATION,
+    ];
 
-    const exact = await workload("company_search.exact_bin", {
-      query: sloEnv.latencySLOCompanyBin,
-      pagination,
-    });
+    const exact = await workload(
+      "company_search.exact_bin",
+      companySearchRequest(sloEnv.latencySLOCompanyBin),
+    );
     expect(
       exact.companies.every(
         ({ company }) => company?.bin === sloEnv.latencySLOCompanyBin,
       ),
     ).toBe(true);
 
-    const byPrefix = await workload("company_search.numeric_prefix", {
-      query: prefix,
-      pagination,
-    });
+    const byPrefix = await workload(
+      "company_search.numeric_prefix",
+      companySearchRequest(prefix),
+    );
     expect(
       byPrefix.companies.every(({ company }) =>
         company?.bin.startsWith(prefix),
       ),
     ).toBe(true);
 
-    await workload("company_search.name", {
-      query: sloEnv.latencySLOCompanyName,
-      pagination,
-    });
-    await workload("company_search.empty.count.no_exclusions", {
-      query: "",
-      pagination,
-      sortBy: CompanySearchSort.TOTAL_INDICATORS,
-    });
-    await workload("company_search.empty.risk.no_exclusions", {
-      query: "",
-      pagination,
-      sortBy: CompanySearchSort.RISK_SCORE,
-    });
-    await workload("company_search.empty.count.with_exclusions", {
-      excludedIndicators,
-      query: "",
-      pagination,
-      sortBy: CompanySearchSort.TOTAL_INDICATORS,
-    });
-    await workload("company_search.empty.risk.with_exclusions", {
-      excludedIndicators,
-      query: "",
-      pagination,
-      sortBy: CompanySearchSort.RISK_SCORE,
-    });
+    await workload(
+      "company_search.name",
+      companySearchRequest(sloEnv.latencySLOCompanyName),
+    );
+    await workload(
+      "company_search.empty.count.no_exclusions",
+      companySearchRequest(""),
+    );
+    await workload(
+      "company_search.empty.risk.no_exclusions",
+      companySearchRequest("", 1, CompanySearchSort.RISK_SCORE),
+    );
+    await workload(
+      "company_search.empty.count.with_exclusions",
+      companySearchRequest(
+        "",
+        1,
+        CompanySearchSort.TOTAL_INDICATORS,
+        indicatorsWithoutContractSumIncrease,
+      ),
+    );
+    await workload(
+      "company_search.empty.risk.with_exclusions",
+      companySearchRequest(
+        "",
+        1,
+        CompanySearchSort.RISK_SCORE,
+        indicatorsWithoutContractSumIncrease,
+      ),
+    );
 
-    const wildcardLiteral = await companies.searchCompanies({
-      query: "%_",
-      pagination,
-    });
+    const wildcardLiteral = await companies.searchCompanies(
+      companySearchRequest("%_"),
+    );
     expect(wildcardLiteral.page?.totalCount).toBe(0);
   },
 );
@@ -1184,14 +1162,7 @@ authenticatedTest(
     await recordBoundedCharacterization(
       "company_search.empty.count.no_exclusions",
       (signal) =>
-        companies.searchCompanies(
-          {
-            query: "",
-            pagination: { page: 1, limit: 20 },
-            sortBy: CompanySearchSort.TOTAL_INDICATORS,
-          },
-          { signal },
-        ),
+        companies.searchCompanies(companySearchRequest(""), { signal }),
       timings,
     );
     await recordBoundedCharacterization(

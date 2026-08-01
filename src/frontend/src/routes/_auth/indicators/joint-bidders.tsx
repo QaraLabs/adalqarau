@@ -8,10 +8,6 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -19,24 +15,22 @@ import { Input } from "@/components/ui/input";
 import {
   useJointBidderContracts,
   useJointBidders,
-  useJointBiddersYears,
-  useUpdateJointBidder,
+  useJointBiddersFilterOptions,
 } from "@/lib/api/indicators/joint-bidders";
-import type { JointBiddersFilters } from "@/lib/api/indicators/joint-bidders";
 import { SortIndicator } from "@/lib/api/proto";
+import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import { useAuth } from "@/lib/auth-context";
 import {
   getLatestAvailableYear,
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
-  getIndicatorRouteStatus,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
+import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 
 export const Route = createFileRoute("/_auth/indicators/joint-bidders")({
@@ -45,10 +39,13 @@ export const Route = createFileRoute("/_auth/indicators/joint-bidders")({
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
     year: z.number().optional().catch(undefined),
-    status: z.number().optional().catch(undefined),
+    month: z.number().optional().catch(undefined),
+    region: z.number().optional().catch(undefined),
+    tradeMethod: z.string().optional(),
     sort: z.string().optional(),
     filterBins: z.string().optional(),
     participantCount: z.number().optional().catch(undefined),
+    minimumJointTenderCount: z.number().optional().catch(undefined),
   }),
   component: JointBiddersPage,
 });
@@ -153,7 +150,6 @@ function BinFilter({
 }
 
 function JointBiddersPage() {
-  const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -162,10 +158,13 @@ function JointBiddersPage() {
     searchText = "",
     searchVariant = "customer",
     year,
-    status,
+    month,
+    region,
+    tradeMethod,
     sort = "",
     filterBins: filterBinsParam = "",
     participantCount = 2,
+    minimumJointTenderCount,
   } = Route.useSearch();
   const filterBins = filterBinsParam
     ? filterBinsParam.split(",").filter(Boolean)
@@ -179,28 +178,32 @@ function JointBiddersPage() {
     });
   }
 
-  const searchOptions: JointBiddersFilters["searchText"] =
+  const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: yearsData, isPending: yearsPending } = useJointBiddersYears();
-  const years = getSortedYearsDesc(yearsData?.years);
+  const { data: filterOptionsData, isPending: yearsPending } =
+    useJointBiddersFilterOptions();
+  const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
   const { data, isLoading, isFetching } = useJointBidders(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
-          searchText: searchOptions,
-          year: selectedYear,
-          status: selectedStatus,
+          commonFilters: {
+            years: [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
           filterBins: filterBins.length > 0 ? filterBins : undefined,
           participantCount:
             filterBins.length >= 2 ? filterBins.length : participantCount,
-          sortCriteria: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
+          minimumJointTenderCount,
+          sort: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
         }
       : null,
   );
-  const updateMutation = useUpdateJointBidder();
 
   const items = data?.jointBidders ?? [];
   const pagination = data?.page;
@@ -382,46 +385,6 @@ function JointBiddersPage() {
         </span>
       ),
     },
-    ...(!isViewer
-      ? [
-          {
-            accessorKey: "status",
-            header: copy.status,
-            meta: {
-              headerClassName: "w-[140px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusBadge
-                status={row.original.status ?? 1}
-                reason={row.original.reason}
-                assignedToName={row.original.assignedToName}
-              />
-            ),
-          } satisfies ColumnDef<(typeof items)[number]>,
-          {
-            id: "actions",
-            header: copy.action,
-            meta: {
-              headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusActions
-                currentStatus={row.original.status ?? 1}
-                onStatusChange={(status, reason) =>
-                  updateMutation.mutate({
-                    id: BigInt(row.original.id),
-                    status,
-                    reason,
-                  })
-                }
-                disabled={updateMutation.isPending}
-              />
-            ),
-          } satisfies ColumnDef<(typeof items)[number]>,
-        ]
-      : []),
   ];
 
   const countToggle = (
@@ -466,14 +429,37 @@ function JointBiddersPage() {
       years={years}
       year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={selectedStatus}
-      onStatusChange={
-        isViewer ? undefined : (v) => update({ status: v || undefined })
-      }
+      months={filterOptionsData?.options?.months}
+      month={month}
+      onMonthChange={(v) => update({ month: v })}
+      regions={filterOptionsData?.options?.regions}
+      region={region}
+      onRegionChange={(v) => update({ region: v })}
+      tradeMethods={filterOptionsData?.options?.tradeMethods}
+      tradeMethod={tradeMethod}
+      onTradeMethodChange={(v) => update({ tradeMethod: v })}
       filterRows={
         <div className="flex flex-wrap gap-4">
           {countToggle}
           {binFilter}
+          <div className="flex flex-col gap-1">
+            <p className="text-xs text-muted-foreground">
+              {m.joint_bidders_minimum_joint_tenders()}
+            </p>
+            <Input
+              className="w-40"
+              type="number"
+              min={1}
+              value={minimumJointTenderCount ?? ""}
+              onChange={(event) =>
+                update({
+                  minimumJointTenderCount: event.target.value
+                    ? Number(event.target.value)
+                    : undefined,
+                })
+              }
+            />
+          </div>
         </div>
       }
       page={page}
@@ -482,6 +468,13 @@ function JointBiddersPage() {
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.JOINT_BIDDERS}
+      sort={sort}
+      unloadRequest={{
+        participantCount:
+          filterBins.length >= 2 ? filterBins.length : participantCount,
+        participantBins: filterBins,
+        minimumJointTenderCount,
+      }}
     >
       <DataTable
         columns={columns}

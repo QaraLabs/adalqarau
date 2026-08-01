@@ -7,28 +7,21 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { DataTable } from "@/components/ui/data-table";
 import {
   usePartnershipContracts,
+  usePartnershipIntensityFilterOptions,
   usePartnershipIntensities,
-  useUpdatePartnershipIntensity,
 } from "@/lib/api/indicators/partnership-intensity";
-import type { PartnershipIntensityFilters } from "@/lib/api/indicators/partnership-intensity";
 import { SortIndicator } from "@/lib/api/proto";
+import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import { usePublicIndicatorsByYear } from "@/lib/api/visualization";
-import { useAuth } from "@/lib/auth-context";
 import {
   getLatestAvailableYear,
   getSortedYearsDesc,
 } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
-  getIndicatorRouteStatus,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName } from "@/lib/localized-domain";
@@ -42,7 +35,9 @@ export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
       searchText: z.coerce.string().optional(),
       searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
       year: z.number().optional().catch(undefined),
-      status: z.number().optional().catch(undefined),
+      month: z.number().optional().catch(undefined),
+      region: z.number().optional().catch(undefined),
+      tradeMethod: z.string().optional(),
       sort: z.string().optional(),
     }),
     component: PartnershipIntensityPage,
@@ -50,7 +45,6 @@ export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
 );
 
 const PAGE_SIZE = 20;
-const PARTNERSHIP_INTENSITY_INDICATOR = "PARTNERSHIP_INTENSITY";
 
 function PartnershipContractsDialog({
   customerBin,
@@ -93,7 +87,6 @@ function PartnershipContractsDialog({
 }
 
 function PartnershipIntensityPage() {
-  const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -102,7 +95,9 @@ function PartnershipIntensityPage() {
     searchText = "",
     searchVariant = "customer",
     year,
-    status,
+    month,
+    region,
+    tradeMethod,
     sort = "",
   } = Route.useSearch();
 
@@ -114,36 +109,28 @@ function PartnershipIntensityPage() {
     });
   }
 
-  const searchOptions: PartnershipIntensityFilters["searchText"] =
+  const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: indicatorsByYearData, isPending: yearsPending } =
-    usePublicIndicatorsByYear();
-  const years = getSortedYearsDesc(
-    indicatorsByYearData?.indicators
-      .find(
-        (indicator) => indicator.indicator === PARTNERSHIP_INTENSITY_INDICATOR,
-      )
-      ?.years.filter((item) => Number(item.count) > 0)
-      .map((item) => item.year),
-  );
+  const { data: filterOptionsData, isPending: yearsPending } =
+    usePartnershipIntensityFilterOptions();
+  const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
   const { data, isLoading, isFetching } = usePartnershipIntensities(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
-          searchText: searchOptions,
-          year: selectedYear,
-          status: selectedStatus,
-          sortCriteria: buildSortCriteria(
-            sort,
-            SortIndicator.PARTNERSHIP_INTENSITY,
-          ),
+          commonFilters: {
+            years: [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
+          sort: buildSortCriteria(sort, SortIndicator.PARTNERSHIP_INTENSITY),
         }
       : null,
   );
-  const updateMutation = useUpdatePartnershipIntensity();
 
   const items = data?.pairs ?? [];
   const pagination = data?.page;
@@ -285,46 +272,6 @@ function PartnershipIntensityPage() {
         />
       ),
     },
-    ...(!isViewer
-      ? [
-          {
-            accessorKey: "status",
-            header: copy.status,
-            meta: {
-              headerClassName: "w-[140px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusBadge
-                status={row.original.status ?? 1}
-                reason={row.original.reason}
-                assignedToName={row.original.assignedToName}
-              />
-            ),
-          } satisfies ColumnDef<(typeof items)[number]>,
-          {
-            id: "actions",
-            header: copy.action,
-            meta: {
-              headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusActions
-                currentStatus={row.original.status ?? 1}
-                onStatusChange={(status, reason) =>
-                  updateMutation.mutate({
-                    id: BigInt(row.original.id),
-                    status,
-                    reason,
-                  })
-                }
-                disabled={updateMutation.isPending}
-              />
-            ),
-          } satisfies ColumnDef<(typeof items)[number]>,
-        ]
-      : []),
   ];
 
   return (
@@ -339,16 +286,22 @@ function PartnershipIntensityPage() {
       years={years}
       year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={selectedStatus}
-      onStatusChange={
-        isViewer ? undefined : (v) => update({ status: v || undefined })
-      }
+      months={filterOptionsData?.options?.months}
+      month={month}
+      onMonthChange={(v) => update({ month: v })}
+      regions={filterOptionsData?.options?.regions}
+      region={region}
+      onRegionChange={(v) => update({ region: v })}
+      tradeMethods={filterOptionsData?.options?.tradeMethods}
+      tradeMethod={tradeMethod}
+      onTradeMethodChange={(v) => update({ tradeMethod: v })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.PARTNERSHIP_INTENSITY}
+      sort={sort}
     >
       <DataTable
         columns={columns}

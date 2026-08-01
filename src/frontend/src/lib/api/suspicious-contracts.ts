@@ -1,62 +1,23 @@
-import type {
-  GetSuspiciousContractsRequest,
-  IndicatorWeightInfo,
-  SuspiciousContract,
-} from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
-import {
-  SuspiciousContractsService,
-  ContractVerdict as ContractVerdictEnum,
-  IndicatorLearningPhase as IndicatorLearningPhaseEnum,
-  IndicatorVerdict as IndicatorVerdictEnum,
-  IndicatorWeightTrend as IndicatorWeightTrendEnum,
-} from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SuspiciousContract } from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
+import { SuspiciousContractsService } from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
+import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import { m } from "@/paraglide/messages.js";
-import { getErrorMessage } from "./errors";
+import type {
+  CommonFiltersInput,
+  PaginationInput,
+  SortCriteriaInput,
+} from "./proto";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
 
-export type SuspiciousContractsParams = Pick<
-  GetSuspiciousContractsRequest,
-  "page" | "pageSize"
-> &
-  Partial<
-    Pick<
-      GetSuspiciousContractsRequest,
-      | "regionId"
-      | "fromDate"
-      | "toDate"
-      | "minScore"
-      | "riskLevel"
-      | "customerBin"
-      | "supplierBin"
-      | "sortBy"
-      | "sortOrder"
-      | "faktTradeMethod"
-      | "statusIds"
-    >
-  >;
+export type SuspiciousContractsParams = {
+  pagination: PaginationInput;
+  commonFilters?: CommonFiltersInput;
+  minRiskScore?: number;
+  maxRiskScore?: number;
+  sort?: SortCriteriaInput;
+};
 export type { SuspiciousContract };
-export {
-  ContractVerdictEnum as ContractVerdict,
-  IndicatorLearningPhaseEnum as IndicatorLearningPhase,
-  IndicatorVerdictEnum as IndicatorVerdict,
-  IndicatorWeightTrendEnum as IndicatorWeightTrend,
-};
-export type { IndicatorWeightInfo };
-
-type SetContractVerdictPayload = {
-  contractId: bigint;
-  verdict: ContractVerdictEnum;
-  comment: string;
-  indicatorVerdicts: Array<{
-    indicatorId: string;
-    verdict: IndicatorVerdictEnum;
-    precision: number;
-  }>;
-};
 
 export const getSuspiciousContractsFn = createServerFn({ method: "POST" })
   .inputValidator((data: SuspiciousContractsParams) => data)
@@ -65,12 +26,31 @@ export const getSuspiciousContractsFn = createServerFn({ method: "POST" })
     return client.getSuspiciousContracts(data);
   });
 
-export function useSuspiciousContracts(params: SuspiciousContractsParams) {
+export function useSuspiciousContracts(
+  params: SuspiciousContractsParams | null,
+) {
   const getSuspiciousContracts = useServerFn(getSuspiciousContractsFn);
   return useQuery({
     queryKey: privateKey("suspicious-contracts", params),
-    queryFn: () => getSuspiciousContracts({ data: params }),
+    queryFn: () => getSuspiciousContracts({ data: params! }),
+    enabled: !!params,
     placeholderData: (prev) => prev,
+  });
+}
+
+export const getSuspiciousContractsFilterOptionsFn = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  const client = createGoClient(SuspiciousContractsService);
+  return client.getFilterOptions({});
+});
+
+export function useSuspiciousContractsFilterOptions() {
+  const getFilterOptions = useServerFn(getSuspiciousContractsFilterOptionsFn);
+  return useQuery({
+    queryKey: privateKey("suspicious-contracts", "filter-options"),
+    queryFn: () => getFilterOptions(),
+    staleTime: Infinity,
   });
 }
 
@@ -90,77 +70,5 @@ export function useSuspiciousContractHistory(contractId: bigint | null) {
     queryFn: () =>
       getSuspiciousContractHistory({ data: { contractId: contractId! } }),
     enabled: !!contractId,
-  });
-}
-
-export const setContractVerdictFn = createServerFn({ method: "POST" })
-  .inputValidator((data: SetContractVerdictPayload) => data)
-  .handler(async ({ data }) => {
-    const client = createGoClient(SuspiciousContractsService);
-    return client.setContractVerdict(data);
-  });
-
-export function useSetContractVerdict() {
-  const qc = useQueryClient();
-  const setContractVerdict = useServerFn(setContractVerdictFn);
-
-  return useMutation({
-    mutationFn: (payload: SetContractVerdictPayload) =>
-      setContractVerdict({ data: payload }),
-    onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: privateKey("suspicious-contracts") });
-      qc.invalidateQueries({
-        queryKey: privateKey(
-          "suspicious-contracts",
-          "history",
-          String(vars.contractId),
-        ),
-      });
-      qc.invalidateQueries({
-        queryKey: privateKey("suspicious-contracts", "weights"),
-      });
-      toast.success(m.toast_status_updated());
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  });
-}
-
-export const getIndicatorWeightsFn = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const client = createGoClient(SuspiciousContractsService);
-    return client.getIndicatorWeights({});
-  },
-);
-
-export function useIndicatorWeights() {
-  const getIndicatorWeights = useServerFn(getIndicatorWeightsFn);
-  return useQuery({
-    queryKey: privateKey("suspicious-contracts", "weights"),
-    queryFn: () => getIndicatorWeights(),
-  });
-}
-
-export const resetIndicatorWeightFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { indicatorId: string }) => data)
-  .handler(async ({ data }) => {
-    const client = createGoClient(SuspiciousContractsService);
-    return client.resetIndicatorWeight(data);
-  });
-
-export function useResetIndicatorWeight() {
-  const qc = useQueryClient();
-  const resetIndicatorWeight = useServerFn(resetIndicatorWeightFn);
-
-  return useMutation({
-    mutationFn: (indicatorId: string) =>
-      resetIndicatorWeight({ data: { indicatorId } }),
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: privateKey("suspicious-contracts", "weights"),
-      });
-      qc.invalidateQueries({ queryKey: privateKey("suspicious-contracts") });
-      toast.success(m.toast_indicator_weight_reset());
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

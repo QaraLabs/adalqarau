@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CompanySearchSort,
   useSearchCompanies,
@@ -15,24 +15,46 @@ import {
 export function CompanySearchTab({
   onOpenIndicators,
   initialQuery,
+  page,
+  sort,
+  enabled,
+  minimumSignals,
+  onQueryChange,
+  onPageChange,
+  onSortChange,
+  onEnabledChange,
+  onMinimumSignalsChange,
 }: {
   onOpenIndicators: (bin: string) => void;
   initialQuery?: string;
+  page: number;
+  sort?: number;
+  enabled: Set<IndicatorKey>;
+  minimumSignals?: number;
+  onQueryChange: (query: string) => void;
+  onPageChange: (page: number) => void;
+  onSortChange: (sort: CompanySearchSort) => void;
+  onEnabledChange: (enabled: Set<IndicatorKey>) => void;
+  onMinimumSignalsChange: (value: number | undefined) => void;
 }) {
   const locale = getLocale();
   const copy = COMPANY_SEARCH_COPY[locale];
   const [query, setQuery] = useState(initialQuery ?? "");
-  const [page, setPage] = useState(1);
-  const [sortBy, setSortBy] = useState<CompanySearchSort>(
-    CompanySearchSort.TOTAL_INDICATORS,
-  );
-  const [enabled, setEnabled] = useState<Set<IndicatorKey>>(
-    new Set(INDICATOR_CONFIG.map((config) => config.key)),
-  );
+  const sortBy =
+    sort === CompanySearchSort.RISK_SCORE
+      ? CompanySearchSort.RISK_SCORE
+      : CompanySearchSort.TOTAL_INDICATORS;
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [debouncedQuery, setDebouncedQuery] = useState(
     initialQuery?.trim() ?? "",
+  );
+
+  useEffect(
+    () => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    },
+    [],
   );
 
   function handleQueryChange(value: string) {
@@ -40,16 +62,16 @@ export function CompanySearchTab({
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       setDebouncedQuery(value.trim());
-      setPage(1);
+      onQueryChange(value.trim());
     }, 500);
   }
 
   const isQueryValid =
     debouncedQuery.length === 0 || debouncedQuery.length >= 2;
   const hasInput = query.trim().length > 0;
-  const excludedIndicators = useMemo(
+  const indicators = useMemo(
     () =>
-      INDICATOR_CONFIG.filter((config) => !enabled.has(config.key)).map(
+      INDICATOR_CONFIG.filter((config) => enabled.has(config.key)).map(
         (config) => config.sortIndicator,
       ),
     [enabled],
@@ -57,7 +79,13 @@ export function CompanySearchTab({
   const queryEnabled = isQueryValid && enabled.size > 0;
   const { data, isFetching, isPending } = useSearchCompanies(
     queryEnabled
-      ? { query: debouncedQuery, page, excludedIndicators, sortBy }
+      ? {
+          query: debouncedQuery,
+          page,
+          indicators,
+          minimumSignalCount: minimumSignals,
+          sortBy,
+        }
       : { query: "\0", page: 1 },
   );
   const companies = data?.companies ?? [];
@@ -97,19 +125,19 @@ export function CompanySearchTab({
       <CompanySearchFilters
         locale={locale}
         enabled={enabled}
-        setEnabled={setEnabled}
+        minimumSignals={minimumSignals}
+        onEnabledChange={onEnabledChange}
+        onMinimumSignalsChange={onMinimumSignalsChange}
         query={query}
         onQueryChange={handleQueryChange}
         sortBy={sortBy}
         onSortChange={(value) => {
-          setSortBy(value);
-          setPage(1);
+          onSortChange(value);
         }}
         isFetching={isFetching}
         isPending={isPending}
         hasInput={hasInput}
         isQueryValid={isQueryValid}
-        resetPage={() => setPage(1)}
       />
 
       <div className="flex flex-col gap-3">
@@ -118,7 +146,7 @@ export function CompanySearchTab({
           companies={companies}
           pageInfo={pageInfo}
           page={page}
-          setPage={setPage}
+          onPageChange={onPageChange}
           enabled={enabled}
           expandedRows={expandedRows}
           setExpandedRows={setExpandedRows}

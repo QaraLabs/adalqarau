@@ -2,10 +2,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { LoadingRows } from "@/components/data-state";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { RiskBadge } from "@/components/risk-badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -39,8 +35,6 @@ export type SuspiciousContractsTableViewModel = {
   locale: Locale;
   items: SuspiciousContract[];
   isLoading: boolean;
-  isViewer: boolean;
-  mutationPending: boolean;
   selectedId: bigint | null;
   sortBy: string;
   sortOrder: "asc" | "desc";
@@ -53,7 +47,6 @@ type SuspiciousContractsTableActions = {
   toggleSort: (field: string) => void;
   changePage: (page: number) => void;
   selectContract: (id: bigint | null) => void;
-  changeStatus: (contract: SuspiciousContract, status: number) => void;
 };
 
 export function SuspiciousContractsTable({
@@ -68,8 +61,6 @@ export function SuspiciousContractsTable({
     locale,
     items: displayedItems,
     isLoading,
-    isViewer,
-    mutationPending,
     selectedId,
     sortBy,
     sortOrder,
@@ -77,13 +68,11 @@ export function SuspiciousContractsTable({
     page,
     totalPages,
   } = view;
-  const { toggleSort, selectContract, changeStatus } = actions;
+  const { toggleSort, selectContract } = actions;
   const sortIcon = (field: string) => {
     if (sortBy !== field) return "↕";
     return sortOrder === "desc" ? "↓" : "↑";
   };
-  const handleStatusChange = changeStatus;
-  const setVerdictMutation = { isPending: mutationPending };
   const columns: ColumnDef<SuspiciousContract>[] = [
     {
       accessorKey: "contractNumber",
@@ -220,46 +209,6 @@ export function SuspiciousContractsTable({
         );
       },
     },
-    ...(!isViewer
-      ? [
-          {
-            accessorKey: "contractVerdict",
-            header: copy.status,
-            meta: {
-              headerClassName: "min-w-[130px]",
-              cellClassName: "table-cell-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusBadge
-                status={row.original.contractVerdict}
-                reason={row.original.verdictComment}
-                assignedToName={row.original.verdictUpdatedByName}
-              />
-            ),
-          } satisfies ColumnDef<SuspiciousContract>,
-        ]
-      : []),
-    ...(!isViewer
-      ? [
-          {
-            id: "actions",
-            header: "",
-            meta: {
-              headerClassName: "w-14",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-            cell: ({ row }) => (
-              <StatusActions
-                currentStatus={row.original.contractVerdict}
-                onStatusChange={(status) =>
-                  handleStatusChange(row.original, status)
-                }
-                disabled={setVerdictMutation.isPending}
-              />
-            ),
-          } satisfies ColumnDef<SuspiciousContract>,
-        ]
-      : []),
     {
       id: "mainRisks",
       header: copy.mainRisks,

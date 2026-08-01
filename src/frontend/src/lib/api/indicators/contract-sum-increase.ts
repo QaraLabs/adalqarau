@@ -1,14 +1,11 @@
 import { ContractSumIncreaseService } from "@proto/contract_sum_increase/v1/contract_sum_increase_pb";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import { m } from "@/paraglide/messages.js";
 import type {
+  CommonFiltersInput,
   PaginationInput,
   SortCriteriaInput,
-  SortOptionsInput,
 } from "../proto";
-import { getErrorMessage } from "../errors";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
 
@@ -16,11 +13,8 @@ const QK = "contract-sum-increase";
 
 export type ContractSumIncreaseFilters = {
   pagination: PaginationInput;
-  searchText?: SortOptionsInput;
-  year: number;
-  status?: number;
-  sortCriteria?: SortCriteriaInput[];
-  faktTradeMethod?: string;
+  commonFilters?: CommonFiltersInput;
+  sort?: SortCriteriaInput;
 };
 
 export const getContractSumIncreasesFn = createServerFn({ method: "POST" })
@@ -42,38 +36,18 @@ export function useContractSumIncreases(
   });
 }
 
-export const getContractSumIncreaseFaktTradeMethodsFn = createServerFn({
+export const getContractSumIncreaseFilterOptionsFn = createServerFn({
   method: "GET",
 }).handler(async () => {
   const client = createGoClient(ContractSumIncreaseService);
-  return client.getContractSumIncreaseFaktTradeMethods({});
+  return client.getFilterOptions({});
 });
 
-export function useContractSumIncreaseFaktTradeMethods() {
-  const getContractSumIncreaseFaktTradeMethods = useServerFn(
-    getContractSumIncreaseFaktTradeMethodsFn,
-  );
+export function useContractSumIncreaseFilterOptions() {
+  const getFilterOptions = useServerFn(getContractSumIncreaseFilterOptionsFn);
   return useQuery({
-    queryKey: privateKey(QK, "fakt-trade-methods"),
-    queryFn: () => getContractSumIncreaseFaktTradeMethods(),
-    staleTime: Infinity,
-  });
-}
-
-export const getContractSumIncreaseYearsFn = createServerFn({
-  method: "GET",
-}).handler(async () => {
-  const client = createGoClient(ContractSumIncreaseService);
-  return client.getContractSumIncreaseYears({});
-});
-
-export function useContractSumIncreaseYears() {
-  const getContractSumIncreaseYears = useServerFn(
-    getContractSumIncreaseYearsFn,
-  );
-  return useQuery({
-    queryKey: privateKey(QK, "years"),
-    queryFn: () => getContractSumIncreaseYears(),
+    queryKey: privateKey(QK, "filter-options"),
+    queryFn: () => getFilterOptions(),
     staleTime: Infinity,
   });
 }
@@ -100,28 +74,5 @@ export function useContractSumIncreaseHistory(
     queryKey: privateKey(QK, "history", String(rootContractId)),
     queryFn: () => getContractSumIncreaseHistory({ data: { rootContractId } }),
     enabled: enabled && rootContractId > 0n,
-  });
-}
-
-export const updateContractSumIncreaseFn = createServerFn({ method: "POST" })
-  .inputValidator(
-    (data: { id: bigint; status: number; reason?: string }) => data,
-  )
-  .handler(async ({ data }) => {
-    const client = createGoClient(ContractSumIncreaseService);
-    return client.updateContractSumIncrease(data);
-  });
-
-export function useUpdateContractSumIncrease() {
-  const qc = useQueryClient();
-  const updateContractSumIncrease = useServerFn(updateContractSumIncreaseFn);
-  return useMutation({
-    mutationFn: (vars: { id: bigint; status: number; reason?: string }) =>
-      updateContractSumIncrease({ data: vars }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success(m.toast_status_updated());
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

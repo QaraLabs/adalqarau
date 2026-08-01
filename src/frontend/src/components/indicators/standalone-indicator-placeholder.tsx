@@ -5,15 +5,9 @@ import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
-import { IndicatorStatus } from "@/lib/api/proto";
-import { useAuth } from "@/lib/auth-context";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -32,9 +26,6 @@ export type StandaloneIndicatorRow = {
     name?: string | null;
     nameKk?: string | null;
   };
-  status: number;
-  reason?: string;
-  assignedToName?: string;
 };
 
 type EvidenceRendererProps<TItem> =
@@ -54,9 +45,14 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   searchText: string;
   searchVariant: SearchVariant;
   year?: number;
-  status?: number;
   sort: string;
   years: number[];
+  months?: number[];
+  month?: number;
+  regions?: number[];
+  region?: number;
+  tradeMethods?: string[];
+  tradeMethod?: string;
   totalCount?: number | bigint;
   totalPages: number;
   items: TItem[];
@@ -71,10 +67,10 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   onSearchTextChange: (value: string) => void;
   onSearchVariantChange: (value: SearchVariant) => void;
   onYearChange: (value: number | undefined) => void;
-  onStatusChange?: (value: number | undefined) => void;
+  onMonthChange?: (value: number | undefined) => void;
+  onRegionChange?: (value: number | undefined) => void;
+  onTradeMethodChange?: (value: string | undefined) => void;
   onSortChange: (value: string) => void;
-  onStatusUpdate: (id: bigint, status: number, reason?: string) => void;
-  isUpdatingStatus: boolean;
 } & EvidenceRendererProps<TItem>;
 
 export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
@@ -84,9 +80,14 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   searchText,
   searchVariant,
   year,
-  status,
   sort,
   years,
+  months,
+  month,
+  regions,
+  region,
+  tradeMethods,
+  tradeMethod,
   totalCount,
   totalPages,
   items,
@@ -100,12 +101,11 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   onSearchTextChange,
   onSearchVariantChange,
   onYearChange,
-  onStatusChange,
+  onMonthChange,
+  onRegionChange,
+  onTradeMethodChange,
   onSortChange,
-  onStatusUpdate,
-  isUpdatingStatus,
 }: StandaloneIndicatorTableProps<TItem>) {
-  const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
 
@@ -177,42 +177,6 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
           <EvidenceCell evidence={getEvidence?.(row.original) ?? []} />
         ),
     },
-    ...(!isViewer
-      ? [
-          {
-            id: "status",
-            header: copy.status,
-            cell: ({ row }) => (
-              <StatusBadge
-                status={row.original.status ?? IndicatorStatus.IN_REVIEW}
-                reason={row.original.reason}
-                assignedToName={row.original.assignedToName}
-              />
-            ),
-            meta: {
-              headerClassName: "w-[140px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-          } satisfies ColumnDef<TItem>,
-          {
-            id: "action",
-            header: copy.action,
-            cell: ({ row }) => (
-              <StatusActions
-                currentStatus={row.original.status ?? IndicatorStatus.IN_REVIEW}
-                onStatusChange={(nextStatus, reason) =>
-                  onStatusUpdate(row.original.id, nextStatus, reason)
-                }
-                disabled={isUpdatingStatus}
-              />
-            ),
-            meta: {
-              headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "whitespace-nowrap",
-            },
-          } satisfies ColumnDef<TItem>,
-        ]
-      : []),
   ];
 
   return (
@@ -233,8 +197,16 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
       years={years}
       year={year}
       onYearChange={onYearChange}
-      status={status}
-      onStatusChange={onStatusChange}
+      months={months}
+      month={month}
+      onMonthChange={onMonthChange}
+      regions={regions}
+      region={region}
+      onRegionChange={onRegionChange}
+      tradeMethods={tradeMethods}
+      tradeMethod={tradeMethod}
+      onTradeMethodChange={onTradeMethodChange}
+      sort={sort}
       page={page}
       totalPages={totalPages}
       onPageChange={onPageChange}

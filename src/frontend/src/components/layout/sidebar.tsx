@@ -5,7 +5,6 @@ import {
   Download,
   Eye,
   HelpCircle,
-  LayoutDashboard,
   Search,
   Users,
 } from "lucide-react";
@@ -35,7 +34,7 @@ import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
 export function AppSidebar() {
-  const { isAdmin, isViewer, user } = useAuth();
+  const { isAdmin, user } = useAuth();
   const indicatorNav = useIndicatorNav();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -82,14 +81,6 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              {!isViewer ? (
-                <NavLink
-                  to="/home"
-                  icon={<LayoutDashboard />}
-                  label={m.common_home()}
-                  active={isActive("/home", true)}
-                />
-              ) : null}
               <NavLink
                 to="/visualization"
                 icon={<BarChart3 />}

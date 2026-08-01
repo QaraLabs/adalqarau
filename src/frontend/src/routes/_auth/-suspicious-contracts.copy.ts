@@ -1,4 +1,3 @@
-import { IndicatorVerdict } from "@/lib/api/suspicious-contracts";
 import { m } from "@/paraglide/messages.js";
 
 export function getSuspiciousContractsCopy() {
@@ -7,9 +6,6 @@ export function getSuspiciousContractsCopy() {
     subtitle: (total: string) => m.suspicious_contracts_subtitle({ total }),
     preventiveControlDescription:
       m.suspicious_contracts_preventive_description(),
-    inQueue: m.suspicious_contracts_in_queue(),
-    inProgress: m.suspicious_contracts_in_progress(),
-    confirmedFactorsShort: m.suspicious_contracts_confirmed_factors_short(),
     highRiskCount: m.suspicious_contracts_high_risk_count(),
     mediumRiskCount: m.suspicious_contracts_medium_risk_count(),
     averageScoreOnPage: m.suspicious_contracts_average_score_on_page(),
@@ -24,6 +20,7 @@ export function getSuspiciousContractsCopy() {
     mediumRiskOption: m.suspicious_contracts_medium_risk_option(),
     lowRiskOption: m.suspicious_contracts_low_risk_option(),
     minScore: m.suspicious_contracts_min_score(),
+    maxScore: m.suspicious_contracts_max_score(),
     updatedFrom: m.suspicious_contracts_updated_from(),
     updatedTo: m.suspicious_contracts_updated_to(),
     customerBin: m.suspicious_contracts_customer_bin(),
@@ -62,35 +59,20 @@ export function getSuspiciousContractsCopy() {
     contractSum: m.suspicious_contracts_contract_sum(),
     procurementParticipants: m.suspicious_contracts_procurement_participants(),
     check: m.suspicious_contracts_check(),
-    lastChange: (name: string, value: string) =>
-      m.suspicious_contracts_last_change({ name, value }),
-    analyst: m.suspicious_contracts_analyst(),
-    statusNeverChanged: m.suspicious_contracts_status_never_changed(),
     riskFactorBreakdown: m.suspicious_contracts_risk_factor_breakdown(),
     precision: (value: string) => m.suspicious_contracts_precision({ value }),
     contribution: (value: string) =>
       m.suspicious_contracts_contribution({ value }),
     value: (value: number) => m.suspicious_contracts_value({ value }),
     weight: (value: string) => m.suspicious_contracts_weight({ value }),
-    statusHistory: m.suspicious_contracts_status_history(),
     scoreHistory: m.suspicious_contracts_score_history(),
-    markDone: m.suspicious_contracts_mark_done(),
-    markCancelled: m.suspicious_contracts_mark_cancelled(),
-    indicatorsQuestion: m.suspicious_contracts_indicators_question(),
     noActiveFactors: m.suspicious_contracts_no_active_factors(),
     contributionShort: (value: string) =>
       m.suspicious_contracts_contribution_short({ value }),
-    comment: m.suspicious_contracts_comment(),
-    commentPlaceholder: m.suspicious_contracts_comment_placeholder(),
-    cancel: m.suspicious_contracts_cancel(),
-    saving: m.suspicious_contracts_saving(),
-    saveDone: m.suspicious_contracts_save_done(),
-    saveCancelled: m.suspicious_contracts_save_cancelled(),
     riskEvaluation: m.suspicious_contracts_risk_evaluation(),
     scoreByActiveFactors: m.suspicious_contracts_score_by_active_factors(),
     scoreNoActiveFactors: m.suspicious_contracts_score_no_active_factors(),
     activeFactors: m.suspicious_contracts_active_factors(),
-    confirmed: m.suspicious_contracts_confirmed(),
     participants: m.suspicious_contracts_participants(),
     precisionInline: (value: string) =>
       m.suspicious_contracts_precision_inline({ value }),
@@ -99,10 +81,6 @@ export function getSuspiciousContractsCopy() {
       risk: {
         label: m.suspicious_contracts_queue_risk_label(),
         description: m.suspicious_contracts_queue_risk_description(),
-      },
-      review: {
-        label: m.suspicious_contracts_queue_review_label(),
-        description: m.suspicious_contracts_queue_review_description(),
       },
       fresh: {
         label: m.suspicious_contracts_queue_fresh_label(),
@@ -138,13 +116,6 @@ export function getSuspiciousContractsCopy() {
       medium: m.suspicious_contracts_risk_medium(),
       low: m.suspicious_contracts_risk_low(),
       critical: m.suspicious_contracts_risk_critical(),
-    },
-    indicatorVerdicts: {
-      [IndicatorVerdict.UNSPECIFIED]:
-        m.suspicious_contracts_verdict_unspecified(),
-      [IndicatorVerdict.CONFIRMED]: m.suspicious_contracts_verdict_confirmed(),
-      [IndicatorVerdict.IRRELEVANT]:
-        m.suspicious_contracts_verdict_irrelevant(),
     },
   } as const;
 }

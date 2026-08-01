@@ -17,7 +17,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import type { CommonFiltersInput, SortCriteriaInput } from "@/lib/api/proto";
 import { useCreateUnload } from "@/lib/api/unloads";
+import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { m } from "@/paraglide/messages.js";
 
@@ -31,6 +33,9 @@ interface CreateUnloadButtonProps {
   year?: number;
   searchText?: string;
   searchVariant?: "id" | "customer" | "supplier";
+  commonFilters?: CommonFiltersInput;
+  sort?: SortCriteriaInput;
+  request?: UnloadRequestInput;
 }
 
 export function CreateUnloadButton({
@@ -40,16 +45,17 @@ export function CreateUnloadButton({
   year,
   searchText,
   searchVariant,
+  commonFilters,
+  sort,
+  request,
 }: CreateUnloadButtonProps) {
-  const { user, isViewer } = useAuth();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"current" | "extended">("current");
   const [selectedPages, setSelectedPages] = useState(10);
   const mutation = useCreateUnload({
     onSuccess: () => setOpen(false),
   });
-
-  if (isViewer) return null;
 
   const handleSubmit = () => {
     if (!user || year == null) return;
@@ -59,19 +65,28 @@ export function CreateUnloadButton({
         indicator,
         author: user.username,
         request: {
-          page: isCurrentPage ? page : 1,
-          limit: isCurrentPage
-            ? PAGE_SIZE
-            : Math.min(selectedPages, MAX_PAGES) * PAGE_SIZE,
+          ...request,
+          pagination: {
+            page: isCurrentPage ? page : 1,
+            limit: isCurrentPage
+              ? PAGE_SIZE
+              : Math.min(selectedPages, MAX_PAGES) * PAGE_SIZE,
+          },
           isFetchAll: false,
-          year,
-          searchText: searchText
-            ? {
-                id: searchVariant === "id" ? searchText : undefined,
-                customer: searchVariant === "customer" ? searchText : undefined,
-                supplier: searchVariant === "supplier" ? searchText : undefined,
-              }
-            : undefined,
+          commonFilters: request?.commonFilters ??
+            commonFilters ?? {
+              years: [year],
+              search: searchText
+                ? {
+                    id: searchVariant === "id" ? searchText : undefined,
+                    customer:
+                      searchVariant === "customer" ? searchText : undefined,
+                    supplier:
+                      searchVariant === "supplier" ? searchText : undefined,
+                  }
+                : undefined,
+            },
+          sort: request?.sort ?? sort,
         },
       },
       {

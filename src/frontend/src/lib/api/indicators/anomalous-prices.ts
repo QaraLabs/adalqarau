@@ -2,16 +2,13 @@ import {
   AnomalousPricesService,
   DeviationType,
 } from "@proto/anomalous_prices/v1/anomalous_prices_pb";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
-import { m } from "@/paraglide/messages.js";
 import type {
+  CommonFiltersInput,
   PaginationInput,
   SortCriteriaInput,
-  SortOptionsInput,
 } from "../proto";
-import { getErrorMessage } from "../errors";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
 
@@ -20,13 +17,13 @@ const QK = "anomalous-prices";
 export { DeviationType };
 export type AnomalousPricesFilters = {
   pagination: PaginationInput;
-  searchText?: SortOptionsInput;
-  year: number;
-  status?: number;
+  commonFilters?: CommonFiltersInput;
   truCode?: string;
   deviationType?: number;
   extremeDeviationThreshold?: number;
-  sortCriteria?: SortCriteriaInput[];
+  minDeviation?: number;
+  maxDeviation?: number;
+  sort?: SortCriteriaInput;
 };
 
 export const getAnomalousPricesFn = createServerFn({ method: "POST" })
@@ -67,41 +64,18 @@ export function useAnomalousPriceComparison(
   });
 }
 
-export const getAnomalousPricesYearsFn = createServerFn({
+export const getAnomalousPricesFilterOptionsFn = createServerFn({
   method: "GET",
 }).handler(async () => {
   const client = createGoClient(AnomalousPricesService);
-  return client.getAnomalousPricesYears({});
+  return client.getFilterOptions({});
 });
 
-export function useAnomalousPricesYears() {
-  const getAnomalousPricesYears = useServerFn(getAnomalousPricesYearsFn);
+export function useAnomalousPricesFilterOptions() {
+  const getFilterOptions = useServerFn(getAnomalousPricesFilterOptionsFn);
   return useQuery({
-    queryKey: privateKey(QK, "years"),
-    queryFn: () => getAnomalousPricesYears(),
+    queryKey: privateKey(QK, "filter-options"),
+    queryFn: () => getFilterOptions(),
     staleTime: Infinity,
-  });
-}
-
-export const updateAnomalousPriceFn = createServerFn({ method: "POST" })
-  .inputValidator(
-    (data: { id: bigint; status: number; reason?: string }) => data,
-  )
-  .handler(async ({ data }) => {
-    const client = createGoClient(AnomalousPricesService);
-    return client.updateAnomalousPrice(data);
-  });
-
-export function useUpdateAnomalousPrice() {
-  const qc = useQueryClient();
-  const updateAnomalousPrice = useServerFn(updateAnomalousPriceFn);
-  return useMutation({
-    mutationFn: (vars: { id: bigint; status: number; reason?: string }) =>
-      updateAnomalousPrice({ data: vars }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: privateKey(QK) });
-      toast.success(m.toast_status_updated());
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

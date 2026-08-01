@@ -1,10 +1,5 @@
 import { useIndicatorAccessFlags } from "@/lib/api/indicators/risk-indicators";
-import {
-  IndicatorStatus,
-  Region,
-  SortIndicator,
-  UserRole,
-} from "@/lib/api/proto";
+import { Region, SortIndicator, UserRole } from "@/lib/api/proto";
 import { isIndicatorAccessVerified } from "@/lib/api/query-keys";
 import { useAuth } from "@/lib/auth-context";
 import { m } from "@/paraglide/messages.js";
@@ -56,13 +51,6 @@ const ROLE_MESSAGES: Record<number, MessageFn> = {
   [UserRole.USER]: m.role_user,
   [UserRole.ADMIN]: m.role_admin,
   [UserRole.VIEWER]: m.role_viewer,
-};
-
-const INDICATOR_STATUS_MESSAGES: Record<number, MessageFn> = {
-  [IndicatorStatus.IN_REVIEW]: m.status_in_review,
-  [IndicatorStatus.IN_PROGRESS]: m.status_in_progress,
-  [IndicatorStatus.DONE]: m.status_done,
-  [IndicatorStatus.CANCELLED]: m.status_cancelled,
 };
 
 const INDICATOR_MESSAGES: Record<string, MessageFn> = {
@@ -275,10 +263,6 @@ export function getRoleLabels() {
   return translateRecord(ROLE_MESSAGES);
 }
 
-export function getIndicatorStatusLabels() {
-  return translateRecord(INDICATOR_STATUS_MESSAGES);
-}
-
 export function getIndicatorLabels() {
   return translateRecord(INDICATOR_MESSAGES);
 }
@@ -341,10 +325,6 @@ export function useRoleLabels() {
   return getRoleLabels();
 }
 
-export function useIndicatorStatusLabels() {
-  return getIndicatorStatusLabels();
-}
-
 export function useIndicatorLabels() {
   return getIndicatorLabels();
 }
@@ -368,7 +348,6 @@ export function useIndicatorNav() {
 
 export const REGION_LABELS = getRegionLabels();
 export const ROLE_LABELS = getRoleLabels();
-export const INDICATOR_STATUS_LABELS = getIndicatorStatusLabels();
 export const INDICATOR_LABELS = getIndicatorLabels();
 export const SORT_INDICATOR_LABELS = getSortIndicatorLabels();
 export const UNLOAD_INDICATOR_TOKEN_LABELS = getUnloadIndicatorTokenLabels();

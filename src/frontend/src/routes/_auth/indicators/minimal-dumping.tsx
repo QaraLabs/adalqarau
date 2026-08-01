@@ -5,23 +5,15 @@ import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
-import { MethodPicker } from "@/components/indicators/method-picker";
 import { SortableHeader } from "@/components/indicators/sortable-header";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { DataTable } from "@/components/ui/data-table";
 import {
   useMinimalDumpingContracts,
-  useMinimalDumpingFaktTradeMethods,
-  useMinimalDumpingYears,
-  useUpdateMinimalDumping,
+  useMinimalDumpingFilterOptions,
 } from "@/lib/api/indicators/minimal-dumping";
-import type { MinimalDumpingFilters } from "@/lib/api/indicators/minimal-dumping";
 import { SortIndicator } from "@/lib/api/proto";
+import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import { useAuth } from "@/lib/auth-context";
 import { formatCurrency } from "@/lib/formatters";
 import {
   getLatestAvailableYear,
@@ -29,7 +21,6 @@ import {
 } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
-  getIndicatorRouteStatus,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
@@ -42,7 +33,8 @@ export const Route = createFileRoute("/_auth/indicators/minimal-dumping")({
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
     year: z.number().optional().catch(undefined),
-    status: z.number().optional().catch(undefined),
+    month: z.number().optional().catch(undefined),
+    region: z.number().optional().catch(undefined),
     sort: z.string().optional(),
     faktTradeMethod: z.string().optional(),
   }),
@@ -52,7 +44,6 @@ export const Route = createFileRoute("/_auth/indicators/minimal-dumping")({
 const PAGE_SIZE = 20;
 
 function MinimalDumpingPage() {
-  const isViewer = useAuth().isViewer;
   const locale = getLocale();
   const copy = useIndicatorCopy();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -61,7 +52,8 @@ function MinimalDumpingPage() {
     searchText = "",
     searchVariant = "customer",
     year,
-    status,
+    month,
+    region,
     sort = "",
     faktTradeMethod,
   } = Route.useSearch();
@@ -74,28 +66,28 @@ function MinimalDumpingPage() {
     });
   }
 
-  const { data: methodsData } = useMinimalDumpingFaktTradeMethods();
-
-  const searchOptions: MinimalDumpingFilters["searchText"] =
+  const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: yearsData, isPending: yearsPending } = useMinimalDumpingYears();
-  const years = getSortedYearsDesc(yearsData?.years);
+  const { data: filterOptionsData, isPending: yearsPending } =
+    useMinimalDumpingFilterOptions();
+  const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const selectedStatus = getIndicatorRouteStatus(status, isViewer);
   const { data, isLoading, isFetching } = useMinimalDumpingContracts(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
-          searchText: searchOptions,
-          year: selectedYear,
-          status: selectedStatus,
-          sortCriteria: buildSortCriteria(sort, SortIndicator.MINIMAL_DUMPING),
-          faktTradeMethod,
+          commonFilters: {
+            years: [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            search: searchOptions,
+            tradeMethods: faktTradeMethod ? [faktTradeMethod] : [],
+          },
+          sort: buildSortCriteria(sort, SortIndicator.MINIMAL_DUMPING),
         }
       : null,
   );
-  const updateMutation = useUpdateMinimalDumping();
 
   const items = data?.contracts ?? [];
   const pagination = data?.page;
@@ -234,46 +226,6 @@ function MinimalDumpingPage() {
           "w-[220px] max-w-[220px] text-xs leading-5 break-words text-muted-foreground",
       },
     },
-    ...(!isViewer
-      ? [
-          {
-            id: "status",
-            header: copy.status,
-            cell: ({ row }) => (
-              <StatusBadge
-                status={row.original.status ?? 1}
-                reason={row.original.reason}
-                assignedToName={row.original.assignedToName}
-              />
-            ),
-            meta: {
-              headerClassName: "w-[140px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-          } satisfies ColumnDef<(typeof items)[number]>,
-          {
-            id: "action",
-            header: copy.action,
-            cell: ({ row }) => (
-              <StatusActions
-                currentStatus={row.original.status ?? 1}
-                onStatusChange={(s, r) =>
-                  updateMutation.mutate({
-                    id: BigInt(row.original.id),
-                    status: s,
-                    reason: r,
-                  })
-                }
-                disabled={updateMutation.isPending}
-              />
-            ),
-            meta: {
-              headerClassName: "w-[160px] whitespace-nowrap",
-              cellClassName: "table-cell-nowrap whitespace-nowrap",
-            },
-          } satisfies ColumnDef<(typeof items)[number]>,
-        ]
-      : []),
   ];
 
   return (
@@ -288,23 +240,22 @@ function MinimalDumpingPage() {
       years={years}
       year={selectedYear}
       onYearChange={(v) => update({ year: v || undefined })}
-      status={selectedStatus}
-      onStatusChange={
-        isViewer ? undefined : (v) => update({ status: v || undefined })
-      }
+      months={filterOptionsData?.options?.months}
+      month={month}
+      onMonthChange={(v) => update({ month: v })}
+      regions={filterOptionsData?.options?.regions}
+      region={region}
+      onRegionChange={(v) => update({ region: v })}
+      tradeMethods={filterOptionsData?.options?.tradeMethods}
+      tradeMethod={faktTradeMethod}
+      onTradeMethodChange={(v) => update({ faktTradeMethod: v })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
       unloadIndicator={Indicator.MINIMAL_DUMPING}
-      filters={
-        <MethodPicker
-          value={faktTradeMethod}
-          onChange={(v) => update({ faktTradeMethod: v || undefined })}
-          methods={methodsData?.faktTradeMethods}
-        />
-      }
+      sort={sort}
     >
       <DataTable
         columns={columns}

@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useContractFragmentationFaktTradeMethods } from "@/lib/api/indicators/contract-fragmentation";
+import { useContractFragmentationFilterOptions } from "@/lib/api/indicators/contract-fragmentation";
 import { m } from "@/paraglide/messages.js";
 
 interface MethodPickerProps {
@@ -29,9 +29,12 @@ export function MethodPicker({
 }
 
 function InternalMethodPicker(props: Omit<MethodPickerProps, "methods">) {
-  const { data } = useContractFragmentationFaktTradeMethods(true);
+  const { data } = useContractFragmentationFilterOptions();
   return (
-    <MethodPickerSelect {...props} methods={data?.faktTradeMethods ?? []} />
+    <MethodPickerSelect
+      {...props}
+      methods={data?.options?.tradeMethods ?? []}
+    />
   );
 }
 

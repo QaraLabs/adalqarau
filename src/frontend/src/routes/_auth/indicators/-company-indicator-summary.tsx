@@ -14,7 +14,6 @@ import {
   RiskLevel,
   useGenerateCompanyReport,
 } from "@/lib/api/company-indicators";
-import { useAuth } from "@/lib/auth-context";
 import { useIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
@@ -72,7 +71,6 @@ export function CompanyIndicatorHeader({
   bin,
   selectedYear,
 }: CompanyIndicatorHeaderProps) {
-  const { isViewer } = useAuth();
   const copy = COMPANY_SEARCH_COPY[locale];
   const reportMutation = useGenerateCompanyReport();
   const companyName = localizedName(summaryData?.company, locale);
@@ -139,25 +137,21 @@ export function CompanyIndicatorHeader({
                       {copy.totalRecords}
                     </div>
                   </div>
-                  {!isViewer && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        reportMutation.mutate({ bin, year: selectedYear })
-                      }
-                      disabled={reportMutation.isPending}
-                    >
-                      {reportMutation.isPending ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <FileText className="mr-2 h-4 w-4" />
-                      )}
-                      {reportMutation.isPending
-                        ? copy.creating
-                        : copy.docxReport}
-                    </Button>
-                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      reportMutation.mutate({ bin, year: selectedYear })
+                    }
+                    disabled={reportMutation.isPending}
+                  >
+                    {reportMutation.isPending ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileText className="mr-2 h-4 w-4" />
+                    )}
+                    {reportMutation.isPending ? copy.creating : copy.docxReport}
+                  </Button>
                 </div>
               )}
             </div>

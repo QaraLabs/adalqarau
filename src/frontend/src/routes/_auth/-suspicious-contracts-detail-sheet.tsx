@@ -1,10 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Users } from "lucide-react";
 import { DetailList } from "@/components/detail-list";
-import {
-  StatusActions,
-  StatusBadge,
-} from "@/components/indicators/status-actions";
 import { RiskBadge, RiskProgress } from "@/components/risk-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,11 +19,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
-import { IndicatorVerdict } from "@/lib/api/suspicious-contracts";
 import {
   formatCurrency,
   formatRelativeTime,
-  formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
@@ -56,13 +50,10 @@ export type SuspiciousContractsDetailViewModel = {
     riskLevel: string;
     calculatedAt?: unknown;
   }>;
-  isViewer: boolean;
-  mutationPending: boolean;
 };
 
 type SuspiciousContractsDetailActions = {
   close: () => void;
-  changeStatus: (contract: SuspiciousContract, status: number) => void;
 };
 
 export function SuspiciousContractsDetailSheet({
@@ -78,8 +69,6 @@ export function SuspiciousContractsDetailSheet({
     selectedId,
     contract: selectedContract,
     historyItems,
-    isViewer,
-    mutationPending,
   } = view;
 
   return (
@@ -211,51 +200,6 @@ export function SuspiciousContractsDetailSheet({
               </Card>
             )}
 
-            {!isViewer && (
-              <Card size="sm">
-                <CardContent>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm text-muted-foreground">
-                          {copy.status}
-                        </span>
-                        <StatusBadge
-                          status={selectedContract.contractVerdict}
-                          reason={selectedContract.verdictComment}
-                          assignedToName={selectedContract.verdictUpdatedByName}
-                        />
-                      </div>
-                      {selectedContract.verdictUpdatedAt ? (
-                        <p className="text-xs text-muted-foreground">
-                          {copy.lastChange(
-                            selectedContract.verdictUpdatedByName ||
-                              copy.analyst,
-                            formatTimestamp(selectedContract.verdictUpdatedAt),
-                          )}
-                        </p>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">
-                          {copy.statusNeverChanged}
-                        </p>
-                      )}
-                      {selectedContract.verdictComment ? (
-                        <p className="text-sm text-muted-foreground">
-                          {selectedContract.verdictComment}
-                        </p>
-                      ) : null}
-                    </div>
-                    <StatusActions
-                      currentStatus={selectedContract.contractVerdict}
-                      onStatusChange={(status) =>
-                        actions.changeStatus(selectedContract, status)
-                      }
-                      disabled={mutationPending}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-            )}
             {/* Factor breakdowns */}
             {selectedContract.factorBreakdowns.length > 0 && (
               <div>
@@ -266,11 +210,6 @@ export function SuspiciousContractsDetailSheet({
                   {[...selectedContract.factorBreakdowns]
                     .sort((a, b) => b.contribution - a.contribution)
                     .map((f, i) => {
-                      const currentFeedback =
-                        selectedContract.indicatorFeedback.find(
-                          (item) => item.indicatorId === f.factor,
-                        );
-
                       return (
                         <DetailList.Item
                           key={i}
@@ -281,15 +220,6 @@ export function SuspiciousContractsDetailSheet({
                                 <Badge variant="secondary">
                                   {copy.precision(formatPrecision(f.precision))}
                                 </Badge>
-                                {currentFeedback ? (
-                                  <Badge variant="secondary">
-                                    {
-                                      copy.indicatorVerdicts[
-                                        currentFeedback.verdict
-                                      ]
-                                    }
-                                  </Badge>
-                                ) : null}
                               </span>
                               <Progress
                                 value={Math.min(
@@ -320,31 +250,6 @@ export function SuspiciousContractsDetailSheet({
                 <DetailList>
                   {selectedContract.topReasons.map((r, i) => (
                     <DetailList.Item key={i} title={r} />
-                  ))}
-                </DetailList>
-              </div>
-            )}
-
-            {!isViewer && selectedContract.verdictHistory.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-sm font-medium">
-                  {copy.statusHistory}
-                </h4>
-                <DetailList>
-                  {selectedContract.verdictHistory.map((entry, index) => (
-                    <DetailList.Item
-                      key={`${String(entry.createdBy)}-${index}`}
-                      title={
-                        <span className="flex items-center gap-2">
-                          <StatusBadge status={entry.verdict} />
-                          <span className="text-xs text-muted-foreground">
-                            {entry.createdByName || copy.analyst}
-                          </span>
-                        </span>
-                      }
-                      description={entry.comment}
-                      action={formatTimestamp(entry.createdAt)}
-                    />
                   ))}
                 </DetailList>
               </div>
@@ -396,9 +301,6 @@ function ScoreExplanation({
   const riskInfo = getRiskInfo(contract.riskLevel, copy);
   const activeFactors = getActiveFactors(contract);
   const topFactors = activeFactors.slice(0, 3);
-  const confirmedFactors = contract.indicatorFeedback.filter(
-    (item) => item.verdict === IndicatorVerdict.CONFIRMED,
-  ).length;
 
   return (
     <Card size="sm">
@@ -419,7 +321,7 @@ function ScoreExplanation({
 
         <RiskProgress value={contract.score} />
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <Card size="sm">
             <CardContent>
               <CardTitle className="text-center">
@@ -427,14 +329,6 @@ function ScoreExplanation({
               </CardTitle>
               <CardDescription className="mt-1 text-center text-xs">
                 {copy.activeFactors}
-              </CardDescription>
-            </CardContent>
-          </Card>
-          <Card size="sm">
-            <CardContent>
-              <CardTitle className="text-center">{confirmedFactors}</CardTitle>
-              <CardDescription className="mt-1 text-center text-xs">
-                {copy.confirmed}
               </CardDescription>
             </CardContent>
           </Card>

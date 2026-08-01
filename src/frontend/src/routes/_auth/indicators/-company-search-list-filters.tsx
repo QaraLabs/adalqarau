@@ -1,5 +1,5 @@
-import type { Dispatch, SetStateAction } from "react";
 import { AlertTriangle, Check } from "lucide-react";
+import { ActiveFilters } from "@/components/filter-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -28,7 +28,9 @@ import {
 type CompanySearchFiltersProps = {
   locale: keyof typeof COMPANY_SEARCH_COPY;
   enabled: Set<IndicatorKey>;
-  setEnabled: Dispatch<SetStateAction<Set<IndicatorKey>>>;
+  minimumSignals?: number;
+  onEnabledChange: (enabled: Set<IndicatorKey>) => void;
+  onMinimumSignalsChange: (value: number | undefined) => void;
   query: string;
   onQueryChange: (value: string) => void;
   sortBy: CompanySearchSort;
@@ -37,13 +39,14 @@ type CompanySearchFiltersProps = {
   isPending: boolean;
   hasInput: boolean;
   isQueryValid: boolean;
-  resetPage: () => void;
 };
 
 export function CompanySearchFilters({
   locale,
   enabled,
-  setEnabled,
+  minimumSignals,
+  onEnabledChange,
+  onMinimumSignalsChange,
   query,
   onQueryChange,
   sortBy,
@@ -52,19 +55,15 @@ export function CompanySearchFilters({
   isPending,
   hasInput,
   isQueryValid,
-  resetPage,
 }: CompanySearchFiltersProps) {
   const copy = COMPANY_SEARCH_COPY[locale];
   const indicatorLabels = useIndicatorLabels();
 
   function toggleIndicator(key: IndicatorKey) {
-    setEnabled((previous) => {
-      const next = new Set(previous);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-    resetPage();
+    const next = new Set(enabled);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    onEnabledChange(next);
   }
 
   return (
@@ -77,10 +76,9 @@ export function CompanySearchFilters({
               variant="ghost"
               size="sm"
               onClick={() => {
-                setEnabled(
+                onEnabledChange(
                   new Set(INDICATOR_CONFIG.map((config) => config.key)),
                 );
-                resetPage();
               }}
             >
               {copy.selectAll}
@@ -89,8 +87,7 @@ export function CompanySearchFilters({
               variant="ghost"
               size="sm"
               onClick={() => {
-                setEnabled(new Set());
-                resetPage();
+                onEnabledChange(new Set());
               }}
             >
               {copy.clearAll}
@@ -160,6 +157,18 @@ export function CompanySearchFilters({
             </SelectItem>
           </SelectContent>
         </Select>
+        <Input
+          className="w-full sm:w-48"
+          type="number"
+          min={0}
+          value={minimumSignals ?? ""}
+          placeholder={m.company_search_minimum_signals()}
+          onChange={(event) =>
+            onMinimumSignalsChange(
+              event.target.value ? Number(event.target.value) : undefined,
+            )
+          }
+        />
         {isFetching && !isPending ? (
           <span className="text-xs text-muted-foreground">
             {m.common_loading()}
@@ -171,6 +180,50 @@ export function CompanySearchFilters({
           </span>
         ) : null}
       </div>
+      <ActiveFilters
+        appliedLabel={m.indicator_layout_applied_filters()}
+        clearAllLabel={m.indicator_layout_clear_all()}
+        filters={[
+          ...(query
+            ? [
+                {
+                  id: "query",
+                  label: copy.company,
+                  value: query,
+                  onRemove: () => onQueryChange(""),
+                },
+              ]
+            : []),
+          ...(minimumSignals != null
+            ? [
+                {
+                  id: "minimum-signals",
+                  label: m.company_search_minimum_signals(),
+                  value: String(minimumSignals),
+                  onRemove: () => onMinimumSignalsChange(undefined),
+                },
+              ]
+            : []),
+          ...(enabled.size !== INDICATOR_CONFIG.length
+            ? [
+                {
+                  id: "indicators",
+                  label: copy.indicatorFilter,
+                  value: String(enabled.size),
+                  onRemove: () =>
+                    onEnabledChange(
+                      new Set(INDICATOR_CONFIG.map((item) => item.key)),
+                    ),
+                },
+              ]
+            : []),
+        ]}
+        onClearAll={() => {
+          onQueryChange("");
+          onMinimumSignalsChange(undefined);
+          onEnabledChange(new Set(INDICATOR_CONFIG.map((item) => item.key)));
+        }}
+      />
     </>
   );
 }

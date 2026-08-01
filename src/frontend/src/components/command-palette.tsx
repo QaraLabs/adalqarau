@@ -2,7 +2,6 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   BarChart3,
   HelpCircle,
-  Home,
   Settings,
   ShieldAlert,
   SquareTerminal,
@@ -27,11 +26,10 @@ import { m } from "@/paraglide/messages.js";
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const { isAdmin, isViewer } = useAuth();
+  const { isAdmin } = useAuth();
   const indicatorNav = useIndicatorNav();
 
   const navItems = [
-    ...(!isViewer ? [{ label: m.common_home(), to: "/home", icon: Home }] : []),
     { label: m.common_visualization(), to: "/visualization", icon: BarChart3 },
     {
       label: m.common_suspicious_contracts(),

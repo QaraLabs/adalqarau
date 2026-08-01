@@ -8,21 +8,31 @@ import { useNavigate } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { m } from "@/paraglide/messages.js";
-import type { SortCriteriaInput, SortOptionsInput } from "./proto";
+import type {
+  CommonFiltersInput,
+  PaginationInput,
+  SortCriteriaInput,
+} from "./proto";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
 
 export { Indicator };
 export type { UnloadRequest };
-export type UnloadSearchText = SortOptionsInput;
 export type UnloadRequestInput = {
-  page?: number;
-  limit?: number;
   isFetchAll?: boolean;
-  searchText?: UnloadSearchText;
-  sortCriteria?: SortCriteriaInput[];
-  year: number;
+  commonFilters?: CommonFiltersInput;
+  sort?: SortCriteriaInput;
+  pagination?: PaginationInput;
+  truCode?: string;
+  participantCount?: number;
+  participantBins?: string[];
+  minRiskScore?: number;
+  maxRiskScore?: number;
+  deviationType?: number;
+  minDeviation?: number;
+  maxDeviation?: number;
+  minimumJointTenderCount?: number;
 };
 export type CreateUnloadParams = {
   indicator: Indicator;

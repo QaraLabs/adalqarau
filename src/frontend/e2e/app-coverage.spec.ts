@@ -135,7 +135,7 @@ for (const route of authenticatedRoutes) {
 }
 
 for (const route of indicatorRoutes) {
-  test(`indicator route ${route.path} renders shared workflow`, async ({
+  test(`indicator route ${route.path} renders read-only filters`, async ({
     page,
     request,
   }) => {
@@ -146,23 +146,10 @@ for (const route of indicatorRoutes) {
   });
 }
 
-test("viewer users are redirected from home to visualization", async ({
-  page,
-  request,
-}) => {
-  const session = await authenticatePage(page, request);
-  const roles = session.user.roles as readonly (number | string)[] | undefined;
-
-  const isViewerOnly = hasRole(roles, UserRole.VIEWER, "USER_ROLE_VIEWER");
-  const isAdmin = hasRole(roles, UserRole.ADMIN, "USER_ROLE_ADMIN");
-
-  if (isViewerOnly && !isAdmin) {
-    await page.goto("/home", { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(/\/visualization/);
-    return;
-  }
-
-  await expectRoute(page, { path: "/home", expectedText: ["Мои задачи"] });
+test("home redirects to the read-only overview", async ({ page, request }) => {
+  await authenticatePage(page, request);
+  await page.goto("/home", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/visualization/);
 });
 
 test("admin route renders when role available", async ({ page, request }) => {
@@ -176,6 +163,6 @@ test("admin route renders when role available", async ({ page, request }) => {
 
   await expectRoute(page, {
     path: "/admin",
-    expectedText: ["Администрирование", "Пользователи", "Активность"],
+    expectedText: ["Администрирование", "Пользователи", "Выгрузки"],
   });
 });

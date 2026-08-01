@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api/visualization", () => ({
   useCompanyGraph: () => mocks.graph,
-  usePublicIndicatorsByYear: () => ({
+  useIndicatorsByYear: () => ({
     data: {
       indicators: [
         {

@@ -3,12 +3,12 @@ import {
   Check,
   Clock,
   Download,
-  Filter,
   Link2,
   TrendingUp,
 } from "lucide-react";
 import { InlinePending } from "@/components/data-state";
 import {
+  ActiveFilters,
   FilterActions,
   FilterField,
   FilterGrid,
@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { m } from "@/paraglide/messages.js";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import type {
   QueueMode,
@@ -50,13 +51,13 @@ import {
 
 export type SuspiciousContractsFiltersViewModel = {
   copy: SuspiciousContractsCopy;
-  isViewer: boolean;
   accessibleRegions: number[];
   regionLabels: Record<number, string>;
   activeQueueMode: QueueMode;
   regionId?: number;
   riskLevel?: string;
   minScore: string;
+  maxScore: string;
   fromDate: string;
   toDate: string;
   customerBin: string;
@@ -91,13 +92,13 @@ export function SuspiciousContractsFilters({
 }) {
   const {
     copy,
-    isViewer,
     accessibleRegions,
     regionLabels,
     activeQueueMode,
     regionId,
     riskLevel,
     minScore,
+    maxScore,
     fromDate,
     toDate,
     customerBin,
@@ -125,67 +126,61 @@ export function SuspiciousContractsFilters({
             {copy.investigationQueueDescription}
           </CardDescription>
         </div>
-        {!isViewer && (
-          <Select
-            value={activeQueueMode}
-            onValueChange={(value) => applyQueueMode(value as QueueMode)}
-          >
-            <SelectTrigger className="w-full sm:w-[260px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {QUEUE_MODES.map((mode) => (
-                <SelectItem key={mode} value={mode}>
-                  {copy.queueModes[mode].label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
+        <Select
+          value={activeQueueMode}
+          onValueChange={(value) => applyQueueMode(value as QueueMode)}
+        >
+          <SelectTrigger className="w-full sm:w-[260px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {QUEUE_MODES.map((mode) => (
+              <SelectItem key={mode} value={mode}>
+                {copy.queueModes[mode].label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </CardHeader>
       <CardContent>
-        {!isViewer && (
-          <ToggleGroup
-            type="single"
-            value={activeQueueMode}
-            onValueChange={(value) => {
-              if (value) applyQueueMode(value as QueueMode);
-            }}
-            className="mb-3 grid w-full min-w-0 gap-2 md:grid-cols-4"
-            variant="outline"
-          >
-            {QUEUE_MODES.map((mode) => {
-              const Icon =
-                mode === "fresh"
-                  ? Clock
-                  : mode === "amount"
-                    ? TrendingUp
-                    : mode === "review"
-                      ? Filter
-                      : ArrowDownUp;
+        <ToggleGroup
+          type="single"
+          value={activeQueueMode}
+          onValueChange={(value) => {
+            if (value) applyQueueMode(value as QueueMode);
+          }}
+          className="mb-3 grid w-full min-w-0 gap-2 md:grid-cols-4"
+          variant="outline"
+        >
+          {QUEUE_MODES.map((mode) => {
+            const Icon =
+              mode === "fresh"
+                ? Clock
+                : mode === "amount"
+                  ? TrendingUp
+                  : ArrowDownUp;
 
-              return (
-                <ToggleGroupItem
-                  key={mode}
-                  value={mode}
-                  className="h-auto min-w-0 justify-start px-3 py-2 text-left"
-                >
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                      <Icon data-icon="inline-start" />
-                      <span className="truncate">
-                        {copy.queueModes[mode].label}
-                      </span>
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {copy.queueModes[mode].description}
+            return (
+              <ToggleGroupItem
+                key={mode}
+                value={mode}
+                className="h-auto min-w-0 justify-start px-3 py-2 text-left"
+              >
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <Icon data-icon="inline-start" />
+                    <span className="truncate">
+                      {copy.queueModes[mode].label}
                     </span>
                   </span>
-                </ToggleGroupItem>
-              );
-            })}
-          </ToggleGroup>
-        )}
+                  <span className="truncate text-xs text-muted-foreground">
+                    {copy.queueModes[mode].description}
+                  </span>
+                </span>
+              </ToggleGroupItem>
+            );
+          })}
+        </ToggleGroup>
         <FilterGrid>
           {/* Region */}
           {accessibleRegions.length > 1 && (
@@ -240,6 +235,25 @@ export function SuspiciousContractsFilters({
               onValueChange={(value) =>
                 update({
                   minScore: value === null ? undefined : String(value),
+                })
+              }
+            >
+              <NumberFieldGroup>
+                <NumberFieldDecrement />
+                <NumberFieldInput placeholder="0-100" />
+                <NumberFieldIncrement />
+              </NumberFieldGroup>
+            </NumberField>
+          </FilterField>
+          <FilterField label={copy.maxScore}>
+            <NumberField
+              min={0}
+              max={100}
+              step={1}
+              value={maxScore ? Number(maxScore) : null}
+              onValueChange={(value) =>
+                update({
+                  maxScore: value === null ? undefined : String(value),
                 })
               }
             >
@@ -355,6 +369,75 @@ export function SuspiciousContractsFilters({
           </FilterField>
         </FilterGrid>
 
+        <ActiveFilters
+          className="mt-3"
+          appliedLabel={m.indicator_layout_applied_filters()}
+          clearAllLabel={m.indicator_layout_clear_all()}
+          filters={[
+            ...(regionId
+              ? [
+                  {
+                    id: "region",
+                    label: copy.region,
+                    value: regionLabels[regionId] ?? String(regionId),
+                    onRemove: () => update({ regionId: undefined }),
+                  },
+                ]
+              : []),
+            ...(minScore
+              ? [
+                  {
+                    id: "min-score",
+                    label: copy.minScore,
+                    value: minScore,
+                    onRemove: () => update({ minScore: undefined }),
+                  },
+                ]
+              : []),
+            ...(maxScore
+              ? [
+                  {
+                    id: "max-score",
+                    label: copy.maxScore,
+                    value: maxScore,
+                    onRemove: () => update({ maxScore: undefined }),
+                  },
+                ]
+              : []),
+            ...(customerBin
+              ? [
+                  {
+                    id: "customer-bin",
+                    label: copy.customerBin,
+                    value: customerBin,
+                    onRemove: () => update({ customerBin: undefined }),
+                  },
+                ]
+              : []),
+            ...(supplierBin
+              ? [
+                  {
+                    id: "supplier-bin",
+                    label: copy.supplierBin,
+                    value: supplierBin,
+                    onRemove: () => update({ supplierBin: undefined }),
+                  },
+                ]
+              : []),
+            ...(faktTradeMethod
+              ? [
+                  {
+                    id: "trade-method",
+                    label: copy.procurementType,
+                    value: faktTradeMethod,
+                    onRemove: () => update({ faktTradeMethod: undefined }),
+                  },
+                ]
+              : []),
+          ]}
+          onClearAll={clearFilters}
+        />
+
         {/* Presets + actions */}
         <FilterActions className="mt-3">
           <span className="text-xs text-muted-foreground">{copy.quick}</span>
@@ -398,21 +481,19 @@ export function SuspiciousContractsFilters({
                 <Link2 data-icon="inline-start" />
               )}
             </Button>
-            {!isViewer && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={exportPending}
-                onClick={actions.requestExport}
-              >
-                {exportPending ? (
-                  <InlinePending />
-                ) : (
-                  <Download data-icon="inline-start" />
-                )}
-                {copy.requestExport}
-              </Button>
-            )}
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={exportPending}
+              onClick={actions.requestExport}
+            >
+              {exportPending ? (
+                <InlinePending />
+              ) : (
+                <Download data-icon="inline-start" />
+              )}
+              {copy.requestExport}
+            </Button>
           </div>
         </FilterActions>
       </CardContent>

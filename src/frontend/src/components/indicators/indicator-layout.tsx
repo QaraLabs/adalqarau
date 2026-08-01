@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LoadingRows } from "@/components/data-state";
-import { FilterField } from "@/components/filter-layout";
+import { ActiveFilters, FilterField } from "@/components/filter-layout";
 import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useIndicatorStatusLabels } from "@/lib/bindings";
+import type { UnloadRequestInput } from "@/lib/api/unloads";
+import { useRegionLabels } from "@/lib/bindings";
 import { getLatestAvailableYear } from "@/lib/indicator-filters";
+import { buildSortCriteria } from "@/lib/sort";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { CreateUnloadButton } from "./create-unload-button";
@@ -35,8 +37,15 @@ interface IndicatorLayoutProps {
   years?: number[];
   year?: number;
   onYearChange?: (v: number | undefined) => void;
-  status?: number;
-  onStatusChange?: (v: number | undefined) => void;
+  months?: number[];
+  month?: number;
+  onMonthChange?: (v: number | undefined) => void;
+  regions?: number[];
+  region?: number;
+  onRegionChange?: (v: number | undefined) => void;
+  tradeMethods?: string[];
+  tradeMethod?: string;
+  onTradeMethodChange?: (v: string | undefined) => void;
   page: number;
   totalPages: number;
   onPageChange: (p: number) => void;
@@ -45,6 +54,8 @@ interface IndicatorLayoutProps {
   filters?: ReactNode;
   filterRows?: ReactNode;
   unloadIndicator?: number;
+  sort?: string;
+  unloadRequest?: UnloadRequestInput;
   className?: string;
   contentClassName?: string;
   children: ReactNode;
@@ -75,12 +86,6 @@ interface IndicatorYearFilterProps {
   year?: number;
   onYearChange?: (v: number | undefined) => void;
   isLoading?: boolean;
-  onPageReset?: () => void;
-}
-
-interface IndicatorStatusFilterProps {
-  status?: number;
-  onStatusChange?: (v: number | undefined) => void;
   onPageReset?: () => void;
 }
 
@@ -240,47 +245,6 @@ function IndicatorYearFilter({
   );
 }
 
-function IndicatorStatusFilter({
-  status,
-  onStatusChange,
-  onPageReset,
-}: IndicatorStatusFilterProps) {
-  const statusLabels = useIndicatorStatusLabels();
-
-  if (!onStatusChange) {
-    return null;
-  }
-
-  return (
-    <FilterField
-      label={m.indicator_layout_status()}
-      className="min-w-36 flex-1 md:max-w-40"
-    >
-      <Select
-        value={status?.toString() ?? "all"}
-        onValueChange={(value) => {
-          onStatusChange(value === "all" ? undefined : parseInt(value));
-          onPageReset?.();
-        }}
-      >
-        <SelectTrigger className="w-full">
-          <SelectValue placeholder={m.indicator_layout_status()} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">
-            {m.indicator_layout_all_statuses()}
-          </SelectItem>
-          {Object.entries(statusLabels).map(([key, item]) => (
-            <SelectItem key={key} value={key}>
-              {item}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </FilterField>
-  );
-}
-
 function IndicatorFilters({ children }: IndicatorFiltersProps) {
   return (
     <IndicatorFiltersPanel>
@@ -370,8 +334,15 @@ export function IndicatorLayout({
   years,
   year,
   onYearChange,
-  status,
-  onStatusChange,
+  months,
+  month,
+  onMonthChange,
+  regions,
+  region,
+  onRegionChange,
+  tradeMethods,
+  tradeMethod,
+  onTradeMethodChange,
   page,
   totalPages,
   onPageChange,
@@ -380,11 +351,48 @@ export function IndicatorLayout({
   filters,
   filterRows,
   unloadIndicator,
+  sort,
+  unloadRequest,
   className,
   contentClassName,
   children,
 }: IndicatorLayoutProps) {
   const resetPage = () => onPageChange(1);
+  const regionLabels = useRegionLabels();
+  const activeFilters = [
+    searchText
+      ? {
+          id: "search",
+          label: m.indicator_layout_search_value(),
+          value: searchText,
+          onRemove: () => onSearchTextChange(""),
+        }
+      : null,
+    month && onMonthChange
+      ? {
+          id: "month",
+          label: m.risk_indicator_month(),
+          value: String(month),
+          onRemove: () => onMonthChange(undefined),
+        }
+      : null,
+    region && onRegionChange
+      ? {
+          id: "region",
+          label: m.suspicious_contracts_region(),
+          value: regionLabels[region] ?? String(region),
+          onRemove: () => onRegionChange(undefined),
+        }
+      : null,
+    tradeMethod && onTradeMethodChange
+      ? {
+          id: "trade-method",
+          label: m.public_indicators_procurement_method(),
+          value: tradeMethod,
+          onRemove: () => onTradeMethodChange(undefined),
+        }
+      : null,
+  ].filter((filter) => filter != null);
 
   return (
     <IndicatorLayoutRoot className={className}>
@@ -405,6 +413,27 @@ export function IndicatorLayout({
                   : searchText || undefined
               }
               searchVariant={searchVariant}
+              commonFilters={{
+                years: year ? [year] : [],
+                months: month ? [month] : [],
+                regions: region ? [region] : [],
+                tradeMethods: tradeMethod ? [tradeMethod] : [],
+                search: searchText
+                  ? {
+                      id: searchVariant === "id" ? searchText : undefined,
+                      customer:
+                        searchVariant === "customer" ? searchText : undefined,
+                      supplier:
+                        searchVariant === "supplier" ? searchText : undefined,
+                    }
+                  : undefined,
+              }}
+              sort={
+                unloadIndicator != null
+                  ? buildSortCriteria(sort ?? "", unloadIndicator)
+                  : undefined
+              }
+              request={unloadRequest}
             />
           ) : null
         }
@@ -426,17 +455,89 @@ export function IndicatorLayout({
             isLoading={isLoading}
             onPageReset={resetPage}
           />
-          <IndicatorStatusFilter
-            status={status}
-            onStatusChange={onStatusChange}
-            onPageReset={resetPage}
-          />
+          {months?.length && onMonthChange ? (
+            <FilterField label={m.risk_indicator_month()}>
+              <Select
+                value={month?.toString() ?? "all"}
+                onValueChange={(value) =>
+                  onMonthChange(value === "all" ? undefined : Number(value))
+                }
+              >
+                <SelectTrigger className="w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">—</SelectItem>
+                  {months.map((value) => (
+                    <SelectItem key={value} value={String(value)}>
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterField>
+          ) : null}
+          {regions?.length && onRegionChange ? (
+            <FilterField label={m.suspicious_contracts_region()}>
+              <Select
+                value={region?.toString() ?? "all"}
+                onValueChange={(value) =>
+                  onRegionChange(value === "all" ? undefined : Number(value))
+                }
+              >
+                <SelectTrigger className="w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">—</SelectItem>
+                  {regions.map((value) => (
+                    <SelectItem key={value} value={String(value)}>
+                      {regionLabels[value] ?? String(value)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterField>
+          ) : null}
+          {tradeMethods?.length && onTradeMethodChange ? (
+            <FilterField label={m.public_indicators_procurement_method()}>
+              <Select
+                value={tradeMethod ?? "all"}
+                onValueChange={(value) =>
+                  onTradeMethodChange(value === "all" ? undefined : value)
+                }
+              >
+                <SelectTrigger className="w-56">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">—</SelectItem>
+                  {tradeMethods.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FilterField>
+          ) : null}
           {filters}
         </div>
 
         {filterRows ? (
           <div className="flex flex-wrap items-end gap-3">{filterRows}</div>
         ) : null}
+        <ActiveFilters
+          filters={activeFilters}
+          appliedLabel={m.indicator_layout_applied_filters()}
+          clearAllLabel={m.indicator_layout_clear_all()}
+          onClearAll={() => {
+            onSearchTextChange("");
+            onMonthChange?.(undefined);
+            onRegionChange?.(undefined);
+            onTradeMethodChange?.(undefined);
+          }}
+        />
       </IndicatorFilters>
 
       <IndicatorContent
@@ -462,6 +563,5 @@ IndicatorLayout.Header = IndicatorHeader;
 IndicatorLayout.Filters = IndicatorFilters;
 IndicatorLayout.SearchControls = IndicatorSearchControls;
 IndicatorLayout.YearFilter = IndicatorYearFilter;
-IndicatorLayout.StatusFilter = IndicatorStatusFilter;
 IndicatorLayout.Content = IndicatorContent;
 IndicatorLayout.Pagination = IndicatorPagination;

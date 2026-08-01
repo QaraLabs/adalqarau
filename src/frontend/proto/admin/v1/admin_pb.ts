@@ -2,11 +2,11 @@
 // @generated from file admin/v1/admin.proto (package admin.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
-import type { IndicatorStatus, PageDescriptor, PaginationRequest, SortIndicator, UserRole } from "../../shared/v1/shared_pb";
+import type { PageDescriptor, PaginationRequest, SortIndicator, UserRole } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Indicator, UnloadStatus } from "../../unload_excel/v1/unload_excel_pb";
 import { file_unload_excel_v1_unload_excel } from "../../unload_excel/v1/unload_excel_pb";
@@ -16,147 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/admin.proto.
  */
 export const file_admin_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiaAobR2V0UmVjZW50VXNlckFjdGlvbnNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARISCgVsb2dpbhgCIAEoCUID4EEBIsoCCgpVc2VyQWN0aW9uEg8KAmlkGAEgASgDQgPgQQISEgoFbG9naW4YAiABKAlCA+BBAhIWCglmdWxsX25hbWUYAyABKAlCA+BBAhIwCglpbmRpY2F0b3IYBCABKA4yGC5zaGFyZWQudjEuU29ydEluZGljYXRvckID4EECEhkKDGluZGljYXRvcl9pZBgFIAEoA0ID4EECEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBAhITCgZyZWFzb24YByABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAggASgJQgPgQQISFgoJaXNfbGF0ZXN0GAkgASgIQgPgQQISOwoSam9pbnRfYmlkZGVyX2FyaXR5GAogASgOMhouYWRtaW4udjEuSm9pbnRCaWRkZXJBcml0eUID4EECIngKHEdldFJlY2VudFVzZXJBY3Rpb25zUmVzcG9uc2USKgoHYWN0aW9ucxgBIAMoCzIULmFkbWluLnYxLlVzZXJBY3Rpb25CA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIiLQoaRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIzChtEZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2USFAoHbWVzc2FnZRgBIAEoCUID4EECIiYKE0RlbGV0ZVVubG9hZFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIsChREZWxldGVVbmxvYWRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiGAoWQ2xlYXJBbGxFeHBvcnRzUmVxdWVzdCJLChdDbGVhckFsbEV4cG9ydHNSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQISGgoNZGVsZXRlZF9maWxlcxgCIAEoA0ID4EECIpABChhHZXRDb21wYW55UmVwb3J0c1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhAKA2JpbhgCIAEoCUID4EEBEhwKCmlzX2RlbGV0ZWQYAyABKAhCA+BBAUgAiAEBQg0KC19pc19kZWxldGVkIpkCCg1Db21wYW55UmVwb3J0Eg8KAmlkGAEgASgDQgPgQQISEAoDYmluGAIgASgJQgPgQQISGAoLcmVwb3J0X2RhdGUYAyABKAlCA+BBAhIaCg1yZWdpb25zX3Njb3BlGAQgASgJQgPgQQISHQoQaW5kaWNhdG9yc19zY29wZRgFIAEoCUID4EECEhMKBmJ1Y2tldBgGIAEoCUID4EECEhcKCm9iamVjdF9rZXkYByABKAlCA+BBAhIXCgpjcmVhdGVkX2J5GAggASgJQgPgQQISFwoKY3JlYXRlZF9hdBgJIAEoCUID4EECEhcKCnVwZGF0ZWRfYXQYCiABKAlCA+BBAhIXCgppc19kZWxldGVkGAsgASgIQgPgQQIieAoZR2V0Q29tcGFueVJlcG9ydHNSZXNwb25zZRItCgdyZXBvcnRzGAEgAygLMhcuYWRtaW4udjEuQ29tcGFueVJlcG9ydEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiJfChFHZXRVbmxvYWRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGYXV0aG9yGAIgASgJQgPgQQEinAMKC0FkbWluVW5sb2FkEg8KAmlkGAEgASgDQgPgQQISEwoGYXV0aG9yGAIgASgJQgPgQQISMgoGc3RhdHVzGAMgASgOMh0udW5sb2FkX2V4Y2VsLnYxLlVubG9hZFN0YXR1c0ID4EECEjIKCWluZGljYXRvchgEIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAhIQCgN1cmwYBSABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAYgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgHIAEoCUID4EECEi4KIXB1YmxpY2F0aW9uX3JlY29uY2lsaWF0aW9uX2ZhaWxlZBgIIAEoCEID4EECEiIKFXB1YmxpY2F0aW9uX29iamVjdF9pZBgJIAEoCUID4EEBEjAKI3B1YmxpY2F0aW9uX3JlY29uY2lsaWF0aW9uX2F0dGVtcHRzGAogASgFQgPgQQISNQoocHVibGljYXRpb25fcmVjb25jaWxpYXRpb25fbmV4dF9yZXRyeV9hdBgLIAEoCUID4EEBIm8KEkdldFVubG9hZHNSZXNwb25zZRIrCgd1bmxvYWRzGAEgAygLMhUuYWRtaW4udjEuQWRtaW5VbmxvYWRCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIiYQoTTGlzdFN5bmNSdW5zUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGc3RhdHVzGAIgASgJQgPgQQEi4wIKB1N5bmNSdW4SDwoCaWQYASABKANCA+BBAhIRCgRtb2RlGAIgASgJQgPgQQISFgoJc3luY19mcm9tGAMgASgJQgPgQQISFAoHc3luY190bxgEIAEoCUID4EECEhMKBnN0YXR1cxgFIAEoCUID4EECEhoKDWVycm9yX21lc3NhZ2UYBiABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAcgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgIIAEoCUID4EECEhkKDGNvbXBsZXRlZF9hdBgJIAEoCUID4EEBEhgKC3RvdGFsX3Rhc2tzGAogASgDQgPgQQISGgoNcGVuZGluZ190YXNrcxgLIAEoA0ID4EECEhoKDXJ1bm5pbmdfdGFza3MYDCABKANCA+BBAhIcCg9jb21wbGV0ZWRfdGFza3MYDSABKANCA+BBAhIYCgtlcnJvcl90YXNrcxgOIAEoA0ID4EECImoKFExpc3RTeW5jUnVuc1Jlc3BvbnNlEiQKBHJ1bnMYASADKAsyES5hZG1pbi52MS5TeW5jUnVuQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIocBChRMaXN0U3luY1Rhc2tzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESGAoGcnVuX2lkGAIgASgDQgPgQQFIAIgBARITCgZzdGF0dXMYAyABKAlCA+BBAUIJCgdfcnVuX2lkIt8CCghTeW5jVGFzaxIPCgJpZBgBIAEoA0ID4EECEhMKBnJ1bl9pZBgCIAEoA0ID4EECEhYKCXN5bmNfZnJvbRgDIAEoCUID4EECEhQKB3N5bmNfdG8YBCABKAlCA+BBAhIZCgxjdXJzb3JfYWZ0ZXIYBSABKANCA+BBAhITCgZzdGF0dXMYBiABKAlCA+BBAhIVCghhdHRlbXB0cxgHIAEoBUID4EECEhgKC2xlYXNlX293bmVyGAggASgJQgPgQQESGQoMbGVhc2VkX3VudGlsGAkgASgJQgPgQQESHQoQY29udHJhY3RzX3N5bmNlZBgKIAEoBUID4EECEhcKCmxhc3RfZXJyb3IYCyABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAwgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgNIAEoCUID4EECEhkKDGNvbXBsZXRlZF9hdBgOIAEoCUID4EEBIm0KFUxpc3RTeW5jVGFza3NSZXNwb25zZRImCgV0YXNrcxgBIAMoCzISLmFkbWluLnYxLlN5bmNUYXNrQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIjgKH1JldHJ5RGVhZExldHRlclN5bmNUYXNrc1JlcXVlc3QSFQoIdGFza19pZHMYASADKANCA+BBAiI+CiBSZXRyeURlYWRMZXR0ZXJTeW5jVGFza3NSZXNwb25zZRIaCg1yZXRyaWVkX2NvdW50GAEgASgDQgPgQQIiMwocU2V0U3luY1BpcGVsaW5lUGF1c2VkUmVxdWVzdBITCgZwYXVzZWQYASABKAhCA+BBAiI0Ch1TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXNwb25zZRITCgZwYXVzZWQYASABKAhCA+BBAiIhCh9MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXF1ZXN0IqcBChNJbmRpY2F0b3JBY2Nlc3NGbGFnEjAKCWluZGljYXRvchgBIAEoDjIYLnNoYXJlZC52MS5Tb3J0SW5kaWNhdG9yQgPgQQISFAoHZW5hYmxlZBgCIAEoCEID4EECEi8KDWFsbG93ZWRfcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAhIXCgp1cGRhdGVkX2F0GAQgASgJQgPgQQEiVQogTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVzcG9uc2USMQoFZmxhZ3MYASADKAsyHS5hZG1pbi52MS5JbmRpY2F0b3JBY2Nlc3NGbGFnQgPgQQIimwEKIFVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWdSZXF1ZXN0EjAKCWluZGljYXRvchgBIAEoDjIYLnNoYXJlZC52MS5Tb3J0SW5kaWNhdG9yQgPgQQISFAoHZW5hYmxlZBgCIAEoCEID4EECEi8KDWFsbG93ZWRfcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAiJVCiFVcGRhdGVJbmRpY2F0b3JBY2Nlc3NGbGFnUmVzcG9uc2USMAoEZmxhZxgBIAEoCzIdLmFkbWluLnYxLkluZGljYXRvckFjY2Vzc0ZsYWdCA+BBAipyChBKb2ludEJpZGRlckFyaXR5EiIKHkpPSU5UX0JJRERFUl9BUklUWV9VTlNQRUNJRklFRBAAEhsKF0pPSU5UX0JJRERFUl9BUklUWV9QQUlSEAISHQoZSk9JTlRfQklEREVSX0FSSVRZX1RSSVBMRRADMtUMCgxBZG1pblNlcnZpY2UShQEKFEdldFJlY2VudFVzZXJBY3Rpb25zEiUuYWRtaW4udjEuR2V0UmVjZW50VXNlckFjdGlvbnNSZXF1ZXN0GiYuYWRtaW4udjEuR2V0UmVjZW50VXNlckFjdGlvbnNSZXNwb25zZSIegtPkkwIYEhYvdjEvYWRtaW4vdXNlci1hY3Rpb25zEooBChNEZWxldGVDb21wYW55UmVwb3J0EiQuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QaJS5hZG1pbi52MS5EZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2UiJoLT5JMCICoeL3YxL2FkbWluL2NvbXBhbnktcmVwb3J0cy97aWR9Em0KDERlbGV0ZVVubG9hZBIdLmFkbWluLnYxLkRlbGV0ZVVubG9hZFJlcXVlc3QaHi5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXNwb25zZSIegtPkkwIYKhYvdjEvYWRtaW4vdW5sb2Fkcy97aWR9EnoKD0NsZWFyQWxsRXhwb3J0cxIgLmFkbWluLnYxLkNsZWFyQWxsRXhwb3J0c1JlcXVlc3QaIS5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXNwb25zZSIigtPkkwIcOgEqIhcvdjEvYWRtaW4vZXhwb3J0cy9jbGVhchJ/ChFHZXRDb21wYW55UmVwb3J0cxIiLmFkbWluLnYxLkdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBojLmFkbWluLnYxLkdldENvbXBhbnlSZXBvcnRzUmVzcG9uc2UiIYLT5JMCGxIZL3YxL2FkbWluL2NvbXBhbnktcmVwb3J0cxJiCgpHZXRVbmxvYWRzEhsuYWRtaW4udjEuR2V0VW5sb2Fkc1JlcXVlc3QaHC5hZG1pbi52MS5HZXRVbmxvYWRzUmVzcG9uc2UiGYLT5JMCExIRL3YxL2FkbWluL3VubG9hZHMSagoMTGlzdFN5bmNSdW5zEh0uYWRtaW4udjEuTGlzdFN5bmNSdW5zUmVxdWVzdBoeLmFkbWluLnYxLkxpc3RTeW5jUnVuc1Jlc3BvbnNlIhuC0+STAhUSEy92MS9hZG1pbi9zeW5jL3J1bnMSbgoNTGlzdFN5bmNUYXNrcxIeLmFkbWluLnYxLkxpc3RTeW5jVGFza3NSZXF1ZXN0Gh8uYWRtaW4udjEuTGlzdFN5bmNUYXNrc1Jlc3BvbnNlIhyC0+STAhYSFC92MS9hZG1pbi9zeW5jL3Rhc2tzEqQBChhSZXRyeURlYWRMZXR0ZXJTeW5jVGFza3MSKS5hZG1pbi52MS5SZXRyeURlYWRMZXR0ZXJTeW5jVGFza3NSZXF1ZXN0GiouYWRtaW4udjEuUmV0cnlEZWFkTGV0dGVyU3luY1Rhc2tzUmVzcG9uc2UiMYLT5JMCKzoBKiImL3YxL2FkbWluL3N5bmMvdGFza3MvcmV0cnktZGVhZC1sZXR0ZXISkwEKFVNldFN5bmNQaXBlbGluZVBhdXNlZBImLmFkbWluLnYxLlNldFN5bmNQaXBlbGluZVBhdXNlZFJlcXVlc3QaJy5hZG1pbi52MS5TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXNwb25zZSIpgtPkkwIjOgEqIh4vdjEvYWRtaW4vc3luYy9waXBlbGluZS9wYXVzZWQSmwEKGExpc3RJbmRpY2F0b3JBY2Nlc3NGbGFncxIpLmFkbWluLnYxLkxpc3RJbmRpY2F0b3JBY2Nlc3NGbGFnc1JlcXVlc3QaKi5hZG1pbi52MS5MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXNwb25zZSIogtPkkwIiEiAvdjEvYWRtaW4vaW5kaWNhdG9yLWFjY2Vzcy1mbGFncxKoAQoZVXBkYXRlSW5kaWNhdG9yQWNjZXNzRmxhZxIqLmFkbWluLnYxLlVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWdSZXF1ZXN0GisuYWRtaW4udjEuVXBkYXRlSW5kaWNhdG9yQWNjZXNzRmxhZ1Jlc3BvbnNlIjKC0+STAiw6ASoiJy92MS9hZG1pbi9pbmRpY2F0b3ItYWNjZXNzLWZsYWdzL3VwZGF0ZUJAWj5naXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9hZG1pbi92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared, file_unload_excel_v1_unload_excel]);
-
-/**
- * GetRecentUserActionsRequest is the request for getting recent user actions.
- *
- * @generated from message admin.v1.GetRecentUserActionsRequest
- */
-export type GetRecentUserActionsRequest = Message<"admin.v1.GetRecentUserActionsRequest"> & {
-  /**
-   * Pagination parameters.
-   *
-   * @generated from field: shared.v1.PaginationRequest pagination = 1;
-   */
-  pagination?: PaginationRequest | undefined;
-
-  /**
-   * Optional filter by login (case-insensitive partial match).
-   *
-   * @generated from field: string login = 2;
-   */
-  login: string;
-};
-
-/**
- * Describes the message admin.v1.GetRecentUserActionsRequest.
- * Use `create(GetRecentUserActionsRequestSchema)` to create a new message.
- */
-export const GetRecentUserActionsRequestSchema: GenMessage<GetRecentUserActionsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 0);
-
-/**
- * UserAction represents a single user action on an indicator.
- *
- * @generated from message admin.v1.UserAction
- */
-export type UserAction = Message<"admin.v1.UserAction"> & {
-  /**
-   * Unique action identifier.
-   *
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * Username of the user who performed the action.
-   *
-   * @generated from field: string login = 2;
-   */
-  login: string;
-
-  /**
-   * Full name of the user who performed the action.
-   *
-   * @generated from field: string full_name = 3;
-   */
-  fullName: string;
-
-  /**
-   * Type of indicator the action was performed on.
-   *
-   * @generated from field: shared.v1.SortIndicator indicator = 4;
-   */
-  indicator: SortIndicator;
-
-  /**
-   * ID of the indicator record.
-   *
-   * @generated from field: int64 indicator_id = 5;
-   */
-  indicatorId: bigint;
-
-  /**
-   * New status after the action.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 6;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Optional reason/comment for the action.
-   *
-   * @generated from field: string reason = 7;
-   */
-  reason: string;
-
-  /**
-   * Timestamp when the action was performed.
-   *
-   * @generated from field: string created_at = 8;
-   */
-  createdAt: string;
-
-  /**
-   * Indicates if this is the latest action for the indicator entity and arity.
-   *
-   * @generated from field: bool is_latest = 9;
-   */
-  isLatest: boolean;
-
-  /**
-   * Pair or triple identity for joint-bidder actions; not applicable otherwise.
-   *
-   * @generated from field: admin.v1.JointBidderArity joint_bidder_arity = 10;
-   */
-  jointBidderArity: JointBidderArity;
-};
-
-/**
- * Describes the message admin.v1.UserAction.
- * Use `create(UserActionSchema)` to create a new message.
- */
-export const UserActionSchema: GenMessage<UserAction> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 1);
-
-/**
- * GetRecentUserActionsResponse contains the list of recent user actions.
- *
- * @generated from message admin.v1.GetRecentUserActionsResponse
- */
-export type GetRecentUserActionsResponse = Message<"admin.v1.GetRecentUserActionsResponse"> & {
-  /**
-   * List of user actions.
-   *
-   * @generated from field: repeated admin.v1.UserAction actions = 1;
-   */
-  actions: UserAction[];
-
-  /**
-   * Pagination metadata.
-   *
-   * @generated from field: shared.v1.PageDescriptor page = 2;
-   */
-  page?: PageDescriptor | undefined;
-};
-
-/**
- * Describes the message admin.v1.GetRecentUserActionsResponse.
- * Use `create(GetRecentUserActionsResponseSchema)` to create a new message.
- */
-export const GetRecentUserActionsResponseSchema: GenMessage<GetRecentUserActionsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 2);
+  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiLQoaRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIzChtEZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2USFAoHbWVzc2FnZRgBIAEoCUID4EECIiYKE0RlbGV0ZVVubG9hZFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIsChREZWxldGVVbmxvYWRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiGAoWQ2xlYXJBbGxFeHBvcnRzUmVxdWVzdCJLChdDbGVhckFsbEV4cG9ydHNSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQISGgoNZGVsZXRlZF9maWxlcxgCIAEoA0ID4EECIpABChhHZXRDb21wYW55UmVwb3J0c1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhAKA2JpbhgCIAEoCUID4EEBEhwKCmlzX2RlbGV0ZWQYAyABKAhCA+BBAUgAiAEBQg0KC19pc19kZWxldGVkIpkCCg1Db21wYW55UmVwb3J0Eg8KAmlkGAEgASgDQgPgQQISEAoDYmluGAIgASgJQgPgQQISGAoLcmVwb3J0X2RhdGUYAyABKAlCA+BBAhIaCg1yZWdpb25zX3Njb3BlGAQgASgJQgPgQQISHQoQaW5kaWNhdG9yc19zY29wZRgFIAEoCUID4EECEhMKBmJ1Y2tldBgGIAEoCUID4EECEhcKCm9iamVjdF9rZXkYByABKAlCA+BBAhIXCgpjcmVhdGVkX2J5GAggASgJQgPgQQISFwoKY3JlYXRlZF9hdBgJIAEoCUID4EECEhcKCnVwZGF0ZWRfYXQYCiABKAlCA+BBAhIXCgppc19kZWxldGVkGAsgASgIQgPgQQIieAoZR2V0Q29tcGFueVJlcG9ydHNSZXNwb25zZRItCgdyZXBvcnRzGAEgAygLMhcuYWRtaW4udjEuQ29tcGFueVJlcG9ydEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiJfChFHZXRVbmxvYWRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGYXV0aG9yGAIgASgJQgPgQQEinAMKC0FkbWluVW5sb2FkEg8KAmlkGAEgASgDQgPgQQISEwoGYXV0aG9yGAIgASgJQgPgQQISMgoGc3RhdHVzGAMgASgOMh0udW5sb2FkX2V4Y2VsLnYxLlVubG9hZFN0YXR1c0ID4EECEjIKCWluZGljYXRvchgEIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAhIQCgN1cmwYBSABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAYgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgHIAEoCUID4EECEi4KIXB1YmxpY2F0aW9uX3JlY29uY2lsaWF0aW9uX2ZhaWxlZBgIIAEoCEID4EECEiIKFXB1YmxpY2F0aW9uX29iamVjdF9pZBgJIAEoCUID4EEBEjAKI3B1YmxpY2F0aW9uX3JlY29uY2lsaWF0aW9uX2F0dGVtcHRzGAogASgFQgPgQQISNQoocHVibGljYXRpb25fcmVjb25jaWxpYXRpb25fbmV4dF9yZXRyeV9hdBgLIAEoCUID4EEBIm8KEkdldFVubG9hZHNSZXNwb25zZRIrCgd1bmxvYWRzGAEgAygLMhUuYWRtaW4udjEuQWRtaW5VbmxvYWRCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIiYQoTTGlzdFN5bmNSdW5zUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGc3RhdHVzGAIgASgJQgPgQQEi4wIKB1N5bmNSdW4SDwoCaWQYASABKANCA+BBAhIRCgRtb2RlGAIgASgJQgPgQQISFgoJc3luY19mcm9tGAMgASgJQgPgQQISFAoHc3luY190bxgEIAEoCUID4EECEhMKBnN0YXR1cxgFIAEoCUID4EECEhoKDWVycm9yX21lc3NhZ2UYBiABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAcgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgIIAEoCUID4EECEhkKDGNvbXBsZXRlZF9hdBgJIAEoCUID4EEBEhgKC3RvdGFsX3Rhc2tzGAogASgDQgPgQQISGgoNcGVuZGluZ190YXNrcxgLIAEoA0ID4EECEhoKDXJ1bm5pbmdfdGFza3MYDCABKANCA+BBAhIcCg9jb21wbGV0ZWRfdGFza3MYDSABKANCA+BBAhIYCgtlcnJvcl90YXNrcxgOIAEoA0ID4EECImoKFExpc3RTeW5jUnVuc1Jlc3BvbnNlEiQKBHJ1bnMYASADKAsyES5hZG1pbi52MS5TeW5jUnVuQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIocBChRMaXN0U3luY1Rhc2tzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESGAoGcnVuX2lkGAIgASgDQgPgQQFIAIgBARITCgZzdGF0dXMYAyABKAlCA+BBAUIJCgdfcnVuX2lkIt8CCghTeW5jVGFzaxIPCgJpZBgBIAEoA0ID4EECEhMKBnJ1bl9pZBgCIAEoA0ID4EECEhYKCXN5bmNfZnJvbRgDIAEoCUID4EECEhQKB3N5bmNfdG8YBCABKAlCA+BBAhIZCgxjdXJzb3JfYWZ0ZXIYBSABKANCA+BBAhITCgZzdGF0dXMYBiABKAlCA+BBAhIVCghhdHRlbXB0cxgHIAEoBUID4EECEhgKC2xlYXNlX293bmVyGAggASgJQgPgQQESGQoMbGVhc2VkX3VudGlsGAkgASgJQgPgQQESHQoQY29udHJhY3RzX3N5bmNlZBgKIAEoBUID4EECEhcKCmxhc3RfZXJyb3IYCyABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAwgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgNIAEoCUID4EECEhkKDGNvbXBsZXRlZF9hdBgOIAEoCUID4EEBIm0KFUxpc3RTeW5jVGFza3NSZXNwb25zZRImCgV0YXNrcxgBIAMoCzISLmFkbWluLnYxLlN5bmNUYXNrQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIjgKH1JldHJ5RGVhZExldHRlclN5bmNUYXNrc1JlcXVlc3QSFQoIdGFza19pZHMYASADKANCA+BBAiI+CiBSZXRyeURlYWRMZXR0ZXJTeW5jVGFza3NSZXNwb25zZRIaCg1yZXRyaWVkX2NvdW50GAEgASgDQgPgQQIiMwocU2V0U3luY1BpcGVsaW5lUGF1c2VkUmVxdWVzdBITCgZwYXVzZWQYASABKAhCA+BBAiI0Ch1TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXNwb25zZRITCgZwYXVzZWQYASABKAhCA+BBAiIhCh9MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXF1ZXN0IqcBChNJbmRpY2F0b3JBY2Nlc3NGbGFnEjAKCWluZGljYXRvchgBIAEoDjIYLnNoYXJlZC52MS5Tb3J0SW5kaWNhdG9yQgPgQQISFAoHZW5hYmxlZBgCIAEoCEID4EECEi8KDWFsbG93ZWRfcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAhIXCgp1cGRhdGVkX2F0GAQgASgJQgPgQQEiVQogTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVzcG9uc2USMQoFZmxhZ3MYASADKAsyHS5hZG1pbi52MS5JbmRpY2F0b3JBY2Nlc3NGbGFnQgPgQQIimwEKIFVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWdSZXF1ZXN0EjAKCWluZGljYXRvchgBIAEoDjIYLnNoYXJlZC52MS5Tb3J0SW5kaWNhdG9yQgPgQQISFAoHZW5hYmxlZBgCIAEoCEID4EECEi8KDWFsbG93ZWRfcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAiJVCiFVcGRhdGVJbmRpY2F0b3JBY2Nlc3NGbGFnUmVzcG9uc2USMAoEZmxhZxgBIAEoCzIdLmFkbWluLnYxLkluZGljYXRvckFjY2Vzc0ZsYWdCA+BBAiJ9ChhMaXN0U2NoZWR1bGVkUnVuc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhUKCGpvYl9uYW1lGAIgASgJQgPgQQESEwoGc3RhdHVzGAMgASgJQgPgQQEi7AIKDFNjaGVkdWxlZFJ1bhIPCgJpZBgBIAEoA0ID4EECEhUKCGpvYl9uYW1lGAIgASgJQgPgQQISGQoMc2NoZWR1bGVkX2F0GAMgASgJQgPgQQISGQoMYXZhaWxhYmxlX2F0GAQgASgJQgPgQQISEwoGc3RhdHVzGAUgASgJQgPgQQISFQoIYXR0ZW1wdHMYBiABKAVCA+BBAhIZCgxtYXhfYXR0ZW1wdHMYByABKAVCA+BBAhIYCgtsZWFzZV9vd25lchgIIAEoCUID4EEBEh0KEGxlYXNlX2V4cGlyZXNfYXQYCSABKAlCA+BBARIZCgxoZWFydGJlYXRfYXQYCiABKAlCA+BBARIXCgpsYXN0X2Vycm9yGAsgASgJQgPgQQESFwoKY3JlYXRlZF9hdBgMIAEoCUID4EECEhcKCnN0YXJ0ZWRfYXQYDSABKAlCA+BBARIYCgtmaW5pc2hlZF9hdBgOIAEoCUID4EEBIm0KG09wZXJhdGlvbmFsUHJvY2Vzc0hlYXJ0YmVhdBIZCgxwcm9jZXNzX25hbWUYASABKAlCA+BBAhIYCgtpbnN0YW5jZV9pZBgCIAEoCUID4EECEhkKDGhlYXJ0YmVhdF9hdBgDIAEoCUID4EECIuIBChdTY2hlZHVsZWRSdW5RdWV1ZUhlYWx0aBIaCg1wZW5kaW5nX2NvdW50GAEgASgDQgPgQQISIwoWdGVybWluYWxfZmFpbHVyZV9jb3VudBgCIAEoA0ID4EECEh4KEW9sZGVzdF9wZW5kaW5nX2F0GAMgASgJQgPgQQESPQoJcHJvY2Vzc2VzGAQgAygLMiUuYWRtaW4udjEuT3BlcmF0aW9uYWxQcm9jZXNzSGVhcnRiZWF0QgPgQQISJwoab2xkZXN0X3BlbmRpbmdfYWdlX3NlY29uZHMYBSABKANCA+BBAiKsAQoZTGlzdFNjaGVkdWxlZFJ1bnNSZXNwb25zZRIpCgRydW5zGAEgAygLMhYuYWRtaW4udjEuU2NoZWR1bGVkUnVuQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjYKBmhlYWx0aBgDIAEoCzIhLmFkbWluLnYxLlNjaGVkdWxlZFJ1blF1ZXVlSGVhbHRoQgPgQQIiKwoYUmV0cnlTY2hlZHVsZWRSdW5SZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQIiRQoZUmV0cnlTY2hlZHVsZWRSdW5SZXNwb25zZRIoCgNydW4YASABKAsyFi5hZG1pbi52MS5TY2hlZHVsZWRSdW5CA+BBAjLcDQoMQWRtaW5TZXJ2aWNlEooBChNEZWxldGVDb21wYW55UmVwb3J0EiQuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QaJS5hZG1pbi52MS5EZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2UiJoLT5JMCICoeL3YxL2FkbWluL2NvbXBhbnktcmVwb3J0cy97aWR9Em0KDERlbGV0ZVVubG9hZBIdLmFkbWluLnYxLkRlbGV0ZVVubG9hZFJlcXVlc3QaHi5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXNwb25zZSIegtPkkwIYKhYvdjEvYWRtaW4vdW5sb2Fkcy97aWR9EnoKD0NsZWFyQWxsRXhwb3J0cxIgLmFkbWluLnYxLkNsZWFyQWxsRXhwb3J0c1JlcXVlc3QaIS5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXNwb25zZSIigtPkkwIcOgEqIhcvdjEvYWRtaW4vZXhwb3J0cy9jbGVhchJ/ChFHZXRDb21wYW55UmVwb3J0cxIiLmFkbWluLnYxLkdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBojLmFkbWluLnYxLkdldENvbXBhbnlSZXBvcnRzUmVzcG9uc2UiIYLT5JMCGxIZL3YxL2FkbWluL2NvbXBhbnktcmVwb3J0cxJiCgpHZXRVbmxvYWRzEhsuYWRtaW4udjEuR2V0VW5sb2Fkc1JlcXVlc3QaHC5hZG1pbi52MS5HZXRVbmxvYWRzUmVzcG9uc2UiGYLT5JMCExIRL3YxL2FkbWluL3VubG9hZHMSagoMTGlzdFN5bmNSdW5zEh0uYWRtaW4udjEuTGlzdFN5bmNSdW5zUmVxdWVzdBoeLmFkbWluLnYxLkxpc3RTeW5jUnVuc1Jlc3BvbnNlIhuC0+STAhUSEy92MS9hZG1pbi9zeW5jL3J1bnMSbgoNTGlzdFN5bmNUYXNrcxIeLmFkbWluLnYxLkxpc3RTeW5jVGFza3NSZXF1ZXN0Gh8uYWRtaW4udjEuTGlzdFN5bmNUYXNrc1Jlc3BvbnNlIhyC0+STAhYSFC92MS9hZG1pbi9zeW5jL3Rhc2tzEqQBChhSZXRyeURlYWRMZXR0ZXJTeW5jVGFza3MSKS5hZG1pbi52MS5SZXRyeURlYWRMZXR0ZXJTeW5jVGFza3NSZXF1ZXN0GiouYWRtaW4udjEuUmV0cnlEZWFkTGV0dGVyU3luY1Rhc2tzUmVzcG9uc2UiMYLT5JMCKzoBKiImL3YxL2FkbWluL3N5bmMvdGFza3MvcmV0cnktZGVhZC1sZXR0ZXISkwEKFVNldFN5bmNQaXBlbGluZVBhdXNlZBImLmFkbWluLnYxLlNldFN5bmNQaXBlbGluZVBhdXNlZFJlcXVlc3QaJy5hZG1pbi52MS5TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXNwb25zZSIpgtPkkwIjOgEqIh4vdjEvYWRtaW4vc3luYy9waXBlbGluZS9wYXVzZWQSmwEKGExpc3RJbmRpY2F0b3JBY2Nlc3NGbGFncxIpLmFkbWluLnYxLkxpc3RJbmRpY2F0b3JBY2Nlc3NGbGFnc1JlcXVlc3QaKi5hZG1pbi52MS5MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXNwb25zZSIogtPkkwIiEiAvdjEvYWRtaW4vaW5kaWNhdG9yLWFjY2Vzcy1mbGFncxKoAQoZVXBkYXRlSW5kaWNhdG9yQWNjZXNzRmxhZxIqLmFkbWluLnYxLlVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWdSZXF1ZXN0GisuYWRtaW4udjEuVXBkYXRlSW5kaWNhdG9yQWNjZXNzRmxhZ1Jlc3BvbnNlIjKC0+STAiw6ASoiJy92MS9hZG1pbi9pbmRpY2F0b3ItYWNjZXNzLWZsYWdzL3VwZGF0ZRJ+ChFMaXN0U2NoZWR1bGVkUnVucxIiLmFkbWluLnYxLkxpc3RTY2hlZHVsZWRSdW5zUmVxdWVzdBojLmFkbWluLnYxLkxpc3RTY2hlZHVsZWRSdW5zUmVzcG9uc2UiIILT5JMCGhIYL3YxL2FkbWluL3NjaGVkdWxlZC1ydW5zEowBChFSZXRyeVNjaGVkdWxlZFJ1bhIiLmFkbWluLnYxLlJldHJ5U2NoZWR1bGVkUnVuUmVxdWVzdBojLmFkbWluLnYxLlJldHJ5U2NoZWR1bGVkUnVuUmVzcG9uc2UiLoLT5JMCKDoBKiIjL3YxL2FkbWluL3NjaGVkdWxlZC1ydW5zL3tpZH0vcmV0cnlCQFo+Z2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvYWRtaW4vdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared, file_unload_excel_v1_unload_excel]);
 
 /**
  * DeleteCompanyReportRequest is the request for deleting a report by ID.
@@ -177,7 +37,7 @@ export type DeleteCompanyReportRequest = Message<"admin.v1.DeleteCompanyReportRe
  * Use `create(DeleteCompanyReportRequestSchema)` to create a new message.
  */
 export const DeleteCompanyReportRequestSchema: GenMessage<DeleteCompanyReportRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 3);
+  messageDesc(file_admin_v1_admin, 0);
 
 /**
  * DeleteCompanyReportResponse contains the operation result.
@@ -198,7 +58,7 @@ export type DeleteCompanyReportResponse = Message<"admin.v1.DeleteCompanyReportR
  * Use `create(DeleteCompanyReportResponseSchema)` to create a new message.
  */
 export const DeleteCompanyReportResponseSchema: GenMessage<DeleteCompanyReportResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 4);
+  messageDesc(file_admin_v1_admin, 1);
 
 /**
  * DeleteUnloadRequest is the request for deleting unload by ID.
@@ -219,7 +79,7 @@ export type DeleteUnloadRequest = Message<"admin.v1.DeleteUnloadRequest"> & {
  * Use `create(DeleteUnloadRequestSchema)` to create a new message.
  */
 export const DeleteUnloadRequestSchema: GenMessage<DeleteUnloadRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 5);
+  messageDesc(file_admin_v1_admin, 2);
 
 /**
  * DeleteUnloadResponse contains the operation result.
@@ -240,7 +100,7 @@ export type DeleteUnloadResponse = Message<"admin.v1.DeleteUnloadResponse"> & {
  * Use `create(DeleteUnloadResponseSchema)` to create a new message.
  */
 export const DeleteUnloadResponseSchema: GenMessage<DeleteUnloadResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 6);
+  messageDesc(file_admin_v1_admin, 3);
 
 /**
  * ClearAllExportsRequest starts full cleanup of unloads and reports.
@@ -255,7 +115,7 @@ export type ClearAllExportsRequest = Message<"admin.v1.ClearAllExportsRequest"> 
  * Use `create(ClearAllExportsRequestSchema)` to create a new message.
  */
 export const ClearAllExportsRequestSchema: GenMessage<ClearAllExportsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 7);
+  messageDesc(file_admin_v1_admin, 4);
 
 /**
  * ClearAllExportsResponse contains cleanup summary.
@@ -283,7 +143,7 @@ export type ClearAllExportsResponse = Message<"admin.v1.ClearAllExportsResponse"
  * Use `create(ClearAllExportsResponseSchema)` to create a new message.
  */
 export const ClearAllExportsResponseSchema: GenMessage<ClearAllExportsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 8);
+  messageDesc(file_admin_v1_admin, 5);
 
 /**
  * GetCompanyReportsRequest is the request for listing generated reports.
@@ -318,7 +178,7 @@ export type GetCompanyReportsRequest = Message<"admin.v1.GetCompanyReportsReques
  * Use `create(GetCompanyReportsRequestSchema)` to create a new message.
  */
 export const GetCompanyReportsRequestSchema: GenMessage<GetCompanyReportsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 9);
+  messageDesc(file_admin_v1_admin, 6);
 
 /**
  * CompanyReport represents report metadata entry.
@@ -409,7 +269,7 @@ export type CompanyReport = Message<"admin.v1.CompanyReport"> & {
  * Use `create(CompanyReportSchema)` to create a new message.
  */
 export const CompanyReportSchema: GenMessage<CompanyReport> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 10);
+  messageDesc(file_admin_v1_admin, 7);
 
 /**
  * GetCompanyReportsResponse contains paginated report list.
@@ -437,7 +297,7 @@ export type GetCompanyReportsResponse = Message<"admin.v1.GetCompanyReportsRespo
  * Use `create(GetCompanyReportsResponseSchema)` to create a new message.
  */
 export const GetCompanyReportsResponseSchema: GenMessage<GetCompanyReportsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 11);
+  messageDesc(file_admin_v1_admin, 8);
 
 /**
  * GetUnloadsRequest requests paginated unload list.
@@ -465,7 +325,7 @@ export type GetUnloadsRequest = Message<"admin.v1.GetUnloadsRequest"> & {
  * Use `create(GetUnloadsRequestSchema)` to create a new message.
  */
 export const GetUnloadsRequestSchema: GenMessage<GetUnloadsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 12);
+  messageDesc(file_admin_v1_admin, 9);
 
 /**
  * AdminUnload contains unload metadata for admin management.
@@ -556,7 +416,7 @@ export type AdminUnload = Message<"admin.v1.AdminUnload"> & {
  * Use `create(AdminUnloadSchema)` to create a new message.
  */
 export const AdminUnloadSchema: GenMessage<AdminUnload> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 13);
+  messageDesc(file_admin_v1_admin, 10);
 
 /**
  * GetUnloadsResponse contains paginated unload list.
@@ -584,7 +444,7 @@ export type GetUnloadsResponse = Message<"admin.v1.GetUnloadsResponse"> & {
  * Use `create(GetUnloadsResponseSchema)` to create a new message.
  */
 export const GetUnloadsResponseSchema: GenMessage<GetUnloadsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 14);
+  messageDesc(file_admin_v1_admin, 11);
 
 /**
  * ListSyncRunsRequest requests paginated sync run list.
@@ -612,7 +472,7 @@ export type ListSyncRunsRequest = Message<"admin.v1.ListSyncRunsRequest"> & {
  * Use `create(ListSyncRunsRequestSchema)` to create a new message.
  */
 export const ListSyncRunsRequestSchema: GenMessage<ListSyncRunsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 15);
+  messageDesc(file_admin_v1_admin, 12);
 
 /**
  * SyncRun contains contract sync pipeline run metadata.
@@ -724,7 +584,7 @@ export type SyncRun = Message<"admin.v1.SyncRun"> & {
  * Use `create(SyncRunSchema)` to create a new message.
  */
 export const SyncRunSchema: GenMessage<SyncRun> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 16);
+  messageDesc(file_admin_v1_admin, 13);
 
 /**
  * ListSyncRunsResponse contains paginated sync run list.
@@ -752,7 +612,7 @@ export type ListSyncRunsResponse = Message<"admin.v1.ListSyncRunsResponse"> & {
  * Use `create(ListSyncRunsResponseSchema)` to create a new message.
  */
 export const ListSyncRunsResponseSchema: GenMessage<ListSyncRunsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 17);
+  messageDesc(file_admin_v1_admin, 14);
 
 /**
  * ListSyncTasksRequest requests paginated sync task list.
@@ -787,7 +647,7 @@ export type ListSyncTasksRequest = Message<"admin.v1.ListSyncTasksRequest"> & {
  * Use `create(ListSyncTasksRequestSchema)` to create a new message.
  */
 export const ListSyncTasksRequestSchema: GenMessage<ListSyncTasksRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 18);
+  messageDesc(file_admin_v1_admin, 15);
 
 /**
  * SyncTask contains contract sync pipeline task metadata.
@@ -899,7 +759,7 @@ export type SyncTask = Message<"admin.v1.SyncTask"> & {
  * Use `create(SyncTaskSchema)` to create a new message.
  */
 export const SyncTaskSchema: GenMessage<SyncTask> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 19);
+  messageDesc(file_admin_v1_admin, 16);
 
 /**
  * ListSyncTasksResponse contains paginated sync task list.
@@ -927,7 +787,7 @@ export type ListSyncTasksResponse = Message<"admin.v1.ListSyncTasksResponse"> & 
  * Use `create(ListSyncTasksResponseSchema)` to create a new message.
  */
 export const ListSyncTasksResponseSchema: GenMessage<ListSyncTasksResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 20);
+  messageDesc(file_admin_v1_admin, 17);
 
 /**
  * RetryDeadLetterSyncTasksRequest retries selected failed tasks.
@@ -948,7 +808,7 @@ export type RetryDeadLetterSyncTasksRequest = Message<"admin.v1.RetryDeadLetterS
  * Use `create(RetryDeadLetterSyncTasksRequestSchema)` to create a new message.
  */
 export const RetryDeadLetterSyncTasksRequestSchema: GenMessage<RetryDeadLetterSyncTasksRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 21);
+  messageDesc(file_admin_v1_admin, 18);
 
 /**
  * RetryDeadLetterSyncTasksResponse contains retry result.
@@ -969,7 +829,7 @@ export type RetryDeadLetterSyncTasksResponse = Message<"admin.v1.RetryDeadLetter
  * Use `create(RetryDeadLetterSyncTasksResponseSchema)` to create a new message.
  */
 export const RetryDeadLetterSyncTasksResponseSchema: GenMessage<RetryDeadLetterSyncTasksResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 22);
+  messageDesc(file_admin_v1_admin, 19);
 
 /**
  * SetSyncPipelinePausedRequest pauses or resumes the sync pipeline.
@@ -990,7 +850,7 @@ export type SetSyncPipelinePausedRequest = Message<"admin.v1.SetSyncPipelinePaus
  * Use `create(SetSyncPipelinePausedRequestSchema)` to create a new message.
  */
 export const SetSyncPipelinePausedRequestSchema: GenMessage<SetSyncPipelinePausedRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 23);
+  messageDesc(file_admin_v1_admin, 20);
 
 /**
  * SetSyncPipelinePausedResponse contains updated pipeline state.
@@ -1011,7 +871,7 @@ export type SetSyncPipelinePausedResponse = Message<"admin.v1.SetSyncPipelinePau
  * Use `create(SetSyncPipelinePausedResponseSchema)` to create a new message.
  */
 export const SetSyncPipelinePausedResponseSchema: GenMessage<SetSyncPipelinePausedResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 24);
+  messageDesc(file_admin_v1_admin, 21);
 
 /**
  * ListIndicatorAccessFlagsRequest requests all indicator access flags.
@@ -1026,7 +886,7 @@ export type ListIndicatorAccessFlagsRequest = Message<"admin.v1.ListIndicatorAcc
  * Use `create(ListIndicatorAccessFlagsRequestSchema)` to create a new message.
  */
 export const ListIndicatorAccessFlagsRequestSchema: GenMessage<ListIndicatorAccessFlagsRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 25);
+  messageDesc(file_admin_v1_admin, 22);
 
 /**
  * IndicatorAccessFlag describes access for a single indicator.
@@ -1068,7 +928,7 @@ export type IndicatorAccessFlag = Message<"admin.v1.IndicatorAccessFlag"> & {
  * Use `create(IndicatorAccessFlagSchema)` to create a new message.
  */
 export const IndicatorAccessFlagSchema: GenMessage<IndicatorAccessFlag> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 26);
+  messageDesc(file_admin_v1_admin, 23);
 
 /**
  * ListIndicatorAccessFlagsResponse contains all indicator access flags.
@@ -1089,7 +949,7 @@ export type ListIndicatorAccessFlagsResponse = Message<"admin.v1.ListIndicatorAc
  * Use `create(ListIndicatorAccessFlagsResponseSchema)` to create a new message.
  */
 export const ListIndicatorAccessFlagsResponseSchema: GenMessage<ListIndicatorAccessFlagsResponse> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 27);
+  messageDesc(file_admin_v1_admin, 24);
 
 /**
  * UpdateIndicatorAccessFlagRequest updates one indicator access flag.
@@ -1124,7 +984,7 @@ export type UpdateIndicatorAccessFlagRequest = Message<"admin.v1.UpdateIndicator
  * Use `create(UpdateIndicatorAccessFlagRequestSchema)` to create a new message.
  */
 export const UpdateIndicatorAccessFlagRequestSchema: GenMessage<UpdateIndicatorAccessFlagRequest> = /*@__PURE__*/
-  messageDesc(file_admin_v1_admin, 28);
+  messageDesc(file_admin_v1_admin, 25);
 
 /**
  * UpdateIndicatorAccessFlagResponse contains the updated flag.
@@ -1145,58 +1005,320 @@ export type UpdateIndicatorAccessFlagResponse = Message<"admin.v1.UpdateIndicato
  * Use `create(UpdateIndicatorAccessFlagResponseSchema)` to create a new message.
  */
 export const UpdateIndicatorAccessFlagResponseSchema: GenMessage<UpdateIndicatorAccessFlagResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 26);
+
+/**
+ * ListScheduledRunsRequest filters durable scheduled runs.
+ *
+ * @generated from message admin.v1.ListScheduledRunsRequest
+ */
+export type ListScheduledRunsRequest = Message<"admin.v1.ListScheduledRunsRequest"> & {
+  /**
+   * Pagination parameters.
+   *
+   * @generated from field: shared.v1.PaginationRequest pagination = 1;
+   */
+  pagination?: PaginationRequest | undefined;
+
+  /**
+   * Optional exact job name.
+   *
+   * @generated from field: string job_name = 2;
+   */
+  jobName: string;
+
+  /**
+   * Optional exact run status.
+   *
+   * @generated from field: string status = 3;
+   */
+  status: string;
+};
+
+/**
+ * Describes the message admin.v1.ListScheduledRunsRequest.
+ * Use `create(ListScheduledRunsRequestSchema)` to create a new message.
+ */
+export const ListScheduledRunsRequestSchema: GenMessage<ListScheduledRunsRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 27);
+
+/**
+ * ScheduledRun describes one durable job occurrence.
+ *
+ * @generated from message admin.v1.ScheduledRun
+ */
+export type ScheduledRun = Message<"admin.v1.ScheduledRun"> & {
+  /**
+   * Run identifier.
+   *
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * Registered job name.
+   *
+   * @generated from field: string job_name = 2;
+   */
+  jobName: string;
+
+  /**
+   * Scheduled occurrence timestamp.
+   *
+   * @generated from field: string scheduled_at = 3;
+   */
+  scheduledAt: string;
+
+  /**
+   * Earliest retry timestamp.
+   *
+   * @generated from field: string available_at = 4;
+   */
+  availableAt: string;
+
+  /**
+   * Current durable status.
+   *
+   * @generated from field: string status = 5;
+   */
+  status: string;
+
+  /**
+   * Attempts already claimed.
+   *
+   * @generated from field: int32 attempts = 6;
+   */
+  attempts: number;
+
+  /**
+   * Maximum attempts before terminal failure.
+   *
+   * @generated from field: int32 max_attempts = 7;
+   */
+  maxAttempts: number;
+
+  /**
+   * Current lease owner.
+   *
+   * @generated from field: string lease_owner = 8;
+   */
+  leaseOwner: string;
+
+  /**
+   * Current lease expiration timestamp.
+   *
+   * @generated from field: string lease_expires_at = 9;
+   */
+  leaseExpiresAt: string;
+
+  /**
+   * Last lease heartbeat timestamp.
+   *
+   * @generated from field: string heartbeat_at = 10;
+   */
+  heartbeatAt: string;
+
+  /**
+   * Last handler error.
+   *
+   * @generated from field: string last_error = 11;
+   */
+  lastError: string;
+
+  /**
+   * Creation timestamp.
+   *
+   * @generated from field: string created_at = 12;
+   */
+  createdAt: string;
+
+  /**
+   * First claim timestamp.
+   *
+   * @generated from field: string started_at = 13;
+   */
+  startedAt: string;
+
+  /**
+   * Completion or terminal failure timestamp.
+   *
+   * @generated from field: string finished_at = 14;
+   */
+  finishedAt: string;
+};
+
+/**
+ * Describes the message admin.v1.ScheduledRun.
+ * Use `create(ScheduledRunSchema)` to create a new message.
+ */
+export const ScheduledRunSchema: GenMessage<ScheduledRun> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 28);
+
+/**
+ * OperationalProcessHeartbeat reports one background process instance.
+ *
+ * @generated from message admin.v1.OperationalProcessHeartbeat
+ */
+export type OperationalProcessHeartbeat = Message<"admin.v1.OperationalProcessHeartbeat"> & {
+  /**
+   * Stable process name.
+   *
+   * @generated from field: string process_name = 1;
+   */
+  processName: string;
+
+  /**
+   * Current process instance identifier.
+   *
+   * @generated from field: string instance_id = 2;
+   */
+  instanceId: string;
+
+  /**
+   * Last heartbeat timestamp.
+   *
+   * @generated from field: string heartbeat_at = 3;
+   */
+  heartbeatAt: string;
+};
+
+/**
+ * Describes the message admin.v1.OperationalProcessHeartbeat.
+ * Use `create(OperationalProcessHeartbeatSchema)` to create a new message.
+ */
+export const OperationalProcessHeartbeatSchema: GenMessage<OperationalProcessHeartbeat> = /*@__PURE__*/
   messageDesc(file_admin_v1_admin, 29);
 
 /**
- * JointBidderArity identifies the joint-bidder entity type.
+ * ScheduledRunQueueHealth summarizes durable queue health.
  *
- * @generated from enum admin.v1.JointBidderArity
+ * @generated from message admin.v1.ScheduledRunQueueHealth
  */
-export enum JointBidderArity {
+export type ScheduledRunQueueHealth = Message<"admin.v1.ScheduledRunQueueHealth"> & {
   /**
-   * The action is not for the joint-bidders indicator.
+   * Pending run count.
    *
-   * @generated from enum value: JOINT_BIDDER_ARITY_UNSPECIFIED = 0;
+   * @generated from field: int64 pending_count = 1;
    */
-  UNSPECIFIED = 0,
+  pendingCount: bigint;
 
   /**
-   * The action targets a bidder pair.
+   * Terminal failure count.
    *
-   * @generated from enum value: JOINT_BIDDER_ARITY_PAIR = 2;
+   * @generated from field: int64 terminal_failure_count = 2;
    */
-  PAIR = 2,
+  terminalFailureCount: bigint;
 
   /**
-   * The action targets a bidder triple.
+   * Oldest pending scheduled occurrence.
    *
-   * @generated from enum value: JOINT_BIDDER_ARITY_TRIPLE = 3;
+   * @generated from field: string oldest_pending_at = 3;
    */
-  TRIPLE = 3,
-}
+  oldestPendingAt: string;
+
+  /**
+   * Scheduler and worker process heartbeats.
+   *
+   * @generated from field: repeated admin.v1.OperationalProcessHeartbeat processes = 4;
+   */
+  processes: OperationalProcessHeartbeat[];
+
+  /**
+   * Age of the oldest pending run in seconds.
+   *
+   * @generated from field: int64 oldest_pending_age_seconds = 5;
+   */
+  oldestPendingAgeSeconds: bigint;
+};
 
 /**
- * Describes the enum admin.v1.JointBidderArity.
+ * Describes the message admin.v1.ScheduledRunQueueHealth.
+ * Use `create(ScheduledRunQueueHealthSchema)` to create a new message.
  */
-export const JointBidderAritySchema: GenEnum<JointBidderArity> = /*@__PURE__*/
-  enumDesc(file_admin_v1_admin, 0);
+export const ScheduledRunQueueHealthSchema: GenMessage<ScheduledRunQueueHealth> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 30);
+
+/**
+ * ListScheduledRunsResponse contains runs and operational health.
+ *
+ * @generated from message admin.v1.ListScheduledRunsResponse
+ */
+export type ListScheduledRunsResponse = Message<"admin.v1.ListScheduledRunsResponse"> & {
+  /**
+   * Scheduled runs.
+   *
+   * @generated from field: repeated admin.v1.ScheduledRun runs = 1;
+   */
+  runs: ScheduledRun[];
+
+  /**
+   * Pagination metadata.
+   *
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor | undefined;
+
+  /**
+   * Current queue and process health.
+   *
+   * @generated from field: admin.v1.ScheduledRunQueueHealth health = 3;
+   */
+  health?: ScheduledRunQueueHealth | undefined;
+};
+
+/**
+ * Describes the message admin.v1.ListScheduledRunsResponse.
+ * Use `create(ListScheduledRunsResponseSchema)` to create a new message.
+ */
+export const ListScheduledRunsResponseSchema: GenMessage<ListScheduledRunsResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 31);
+
+/**
+ * RetryScheduledRunRequest selects a terminal run.
+ *
+ * @generated from message admin.v1.RetryScheduledRunRequest
+ */
+export type RetryScheduledRunRequest = Message<"admin.v1.RetryScheduledRunRequest"> & {
+  /**
+   * Terminal run identifier.
+   *
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+};
+
+/**
+ * Describes the message admin.v1.RetryScheduledRunRequest.
+ * Use `create(RetryScheduledRunRequestSchema)` to create a new message.
+ */
+export const RetryScheduledRunRequestSchema: GenMessage<RetryScheduledRunRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 32);
+
+/**
+ * RetryScheduledRunResponse contains the reset run.
+ *
+ * @generated from message admin.v1.RetryScheduledRunResponse
+ */
+export type RetryScheduledRunResponse = Message<"admin.v1.RetryScheduledRunResponse"> & {
+  /**
+   * Run reset to pending.
+   *
+   * @generated from field: admin.v1.ScheduledRun run = 1;
+   */
+  run?: ScheduledRun | undefined;
+};
+
+/**
+ * Describes the message admin.v1.RetryScheduledRunResponse.
+ * Use `create(RetryScheduledRunResponseSchema)` to create a new message.
+ */
+export const RetryScheduledRunResponseSchema: GenMessage<RetryScheduledRunResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 33);
 
 /**
  * @generated from service admin.v1.AdminService
  */
 export const AdminService: GenService<{
-  /**
-   * GetRecentUserActions returns recent user actions across all indicators.
-   * Supports pagination and optional filtering by username.
-   * Requires ADMIN role to access.
-   *
-   * @generated from rpc admin.v1.AdminService.GetRecentUserActions
-   */
-  getRecentUserActions: {
-    methodKind: "unary";
-    input: typeof GetRecentUserActionsRequestSchema;
-    output: typeof GetRecentUserActionsResponseSchema;
-  },
   /**
    * DeleteCompanyReport deletes a generated company report file
    * and removes metadata from database.
@@ -1321,6 +1443,26 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof UpdateIndicatorAccessFlagRequestSchema;
     output: typeof UpdateIndicatorAccessFlagResponseSchema;
+  },
+  /**
+   * ListScheduledRuns returns durable scheduled jobs and operational health.
+   *
+   * @generated from rpc admin.v1.AdminService.ListScheduledRuns
+   */
+  listScheduledRuns: {
+    methodKind: "unary";
+    input: typeof ListScheduledRunsRequestSchema;
+    output: typeof ListScheduledRunsResponseSchema;
+  },
+  /**
+   * RetryScheduledRun retries one terminal scheduled run.
+   *
+   * @generated from rpc admin.v1.AdminService.RetryScheduledRun
+   */
+  retryScheduledRun: {
+    methodKind: "unary";
+    input: typeof RetryScheduledRunRequestSchema;
+    output: typeof RetryScheduledRunResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_admin_v1_admin, 0);

@@ -39,10 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  useCompanyGraph,
-  usePublicIndicatorsByYear,
-} from "@/lib/api/visualization";
+import { useCompanyGraph, useIndicatorsByYear } from "@/lib/api/visualization";
 import {
   getLatestAvailableYear,
   getSortedYearsDesc,
@@ -154,7 +151,7 @@ function getCompanyGraphYears(
 
 export function CompanyGraphSection() {
   const copy = useCompanyGraphCopy();
-  const { data: indicatorsByYear } = usePublicIndicatorsByYear();
+  const { data: indicatorsByYear } = useIndicatorsByYear();
 
   const [graphType, setGraphType] = useState(GraphType.PARTNERSHIP);
   const years = useMemo(

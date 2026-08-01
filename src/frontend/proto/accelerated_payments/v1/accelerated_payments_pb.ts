@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,56 +16,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file accelerated_payments/v1/accelerated_payments.proto.
  */
 export const file_accelerated_payments_v1_accelerated_payments: GenFile = /*@__PURE__*/
-  fileDesc("CjJhY2NlbGVyYXRlZF9wYXltZW50cy92MS9hY2NlbGVyYXRlZF9wYXltZW50cy5wcm90bxIXYWNjZWxlcmF0ZWRfcGF5bWVudHMudjEizAIKHUdldEFjY2VsZXJhdGVkUGF5bWVudHNSZXF1ZXN0EhMKBHBhZ2UYASABKAVCBRgB4EEBEhQKBWxpbWl0GAIgASgFQgUYAeBBARIwCgtzZWFyY2hfdGV4dBgDIAEoCzIWLnNoYXJlZC52MS5Tb3J0T3B0aW9uc0ID4EEBEhEKBHllYXIYBCABKAVCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEh4KEWZha3RfdHJhZGVfbWV0aG9kGAYgASgJQgPgQQESNQoKcGFnaW5hdGlvbhgHIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEi8KBnN0YXR1cxgIIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBASLEAQoeR2V0QWNjZWxlcmF0ZWRQYXltZW50c1Jlc3BvbnNlEkIKCHBheW1lbnRzGAEgAygLMisuYWNjZWxlcmF0ZWRfcGF5bWVudHMudjEuQWNjZWxlcmF0ZWRQYXltZW50QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiYgodR2V0QWNjZWxlcmF0ZWRQYXltZW50UmVzcG9uc2USQQoHcGF5bWVudBgBIAEoCzIrLmFjY2VsZXJhdGVkX3BheW1lbnRzLnYxLkFjY2VsZXJhdGVkUGF5bWVudEID4EECIu8DChJBY2NlbGVyYXRlZFBheW1lbnQSDwoCaWQYASABKANCA+BBAhIgChNjb250cmFjdF9udW1iZXJfc3lzGAIgASgJQgPgQQISEwoGY3JkYXRlGAMgASgJQgPgQQISFQoIcGF5X2RhdGUYBCABKAlCA+BBAhIWCglhY3RfdHlwZXMYBSADKAlCA+BBAhIUCgdwYXlfc3VtGAYgASgBQgPgQQISKgoIY3VzdG9tZXIYByABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBAhIqCghzdXBwbGllchgIIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEhYKCXJlZ2lvbl9pZBgJIAEoBUID4EECEh4KEWZha3RfdHJhZGVfbWV0aG9kGAogASgJQgPgQQISLwoGc3RhdHVzGAsgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EECEhgKBnJlYXNvbhgMIAEoCUID4EEBSACIAQESHQoLYXNzaWduZWRfdG8YDSABKAlCA+BBAUgBiAEBEiIKEGFzc2lnbmVkX3RvX25hbWUYDiABKAlCA+BBAUgCiAEBQgkKB19yZWFzb25CDgoMX2Fzc2lnbmVkX3RvQhMKEV9hc3NpZ25lZF90b19uYW1lIrcBCh9VcGRhdGVBY2NlbGVyYXRlZFBheW1lbnRSZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQISLwoGc3RhdHVzGAIgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EECEhgKBnJlYXNvbhgDIAEoCUID4EEBSACIAQESHQoLYXNzaWduZWRfdG8YBCABKAlCA+BBAUgBiAEBQgkKB19yZWFzb25CDgoMX2Fzc2lnbmVkX3RvIiQKIkdldEFjY2VsZXJhdGVkUGF5bWVudHNZZWFyc1JlcXVlc3QiNAojR2V0QWNjZWxlcmF0ZWRQYXltZW50c1llYXJzUmVzcG9uc2USDQoFeWVhcnMYASADKAUiLwotR2V0QWNjZWxlcmF0ZWRQYXltZW50c0Zha3RUcmFkZU1ldGhvZHNSZXF1ZXN0IkwKLkdldEFjY2VsZXJhdGVkUGF5bWVudHNGYWt0VHJhZGVNZXRob2RzUmVzcG9uc2USGgoSZmFrdF90cmFkZV9tZXRob2RzGAEgAygJIiIKIFVwZGF0ZUFjY2VsZXJhdGVkUGF5bWVudFJlc3BvbnNlMr8GChpBY2NlbGVyYXRlZFBheW1lbnRzU2VydmljZRKuAQoWR2V0QWNjZWxlcmF0ZWRQYXltZW50cxI2LmFjY2VsZXJhdGVkX3BheW1lbnRzLnYxLkdldEFjY2VsZXJhdGVkUGF5bWVudHNSZXF1ZXN0GjcuYWNjZWxlcmF0ZWRfcGF5bWVudHMudjEuR2V0QWNjZWxlcmF0ZWRQYXltZW50c1Jlc3BvbnNlIiOC0+STAh06ASoiGC92MS9hY2NlbGVyYXRlZF9wYXltZW50cxLAAQobR2V0QWNjZWxlcmF0ZWRQYXltZW50c1llYXJzEjsuYWNjZWxlcmF0ZWRfcGF5bWVudHMudjEuR2V0QWNjZWxlcmF0ZWRQYXltZW50c1llYXJzUmVxdWVzdBo8LmFjY2VsZXJhdGVkX3BheW1lbnRzLnYxLkdldEFjY2VsZXJhdGVkUGF5bWVudHNZZWFyc1Jlc3BvbnNlIiaC0+STAiASHi92MS9hY2NlbGVyYXRlZF9wYXltZW50cy95ZWFycxLuAQomR2V0QWNjZWxlcmF0ZWRQYXltZW50c0Zha3RUcmFkZU1ldGhvZHMSRi5hY2NlbGVyYXRlZF9wYXltZW50cy52MS5HZXRBY2NlbGVyYXRlZFBheW1lbnRzRmFrdFRyYWRlTWV0aG9kc1JlcXVlc3QaRy5hY2NlbGVyYXRlZF9wYXltZW50cy52MS5HZXRBY2NlbGVyYXRlZFBheW1lbnRzRmFrdFRyYWRlTWV0aG9kc1Jlc3BvbnNlIjOC0+STAi0SKy92MS9hY2NlbGVyYXRlZF9wYXltZW50cy9mYWt0X3RyYWRlX21ldGhvZHMSuwEKGFVwZGF0ZUFjY2VsZXJhdGVkUGF5bWVudBI4LmFjY2VsZXJhdGVkX3BheW1lbnRzLnYxLlVwZGF0ZUFjY2VsZXJhdGVkUGF5bWVudFJlcXVlc3QaOS5hY2NlbGVyYXRlZF9wYXltZW50cy52MS5VcGRhdGVBY2NlbGVyYXRlZFBheW1lbnRSZXNwb25zZSIqgtPkkwIkOgEqIh8vdjEvYWNjZWxlcmF0ZWRfcGF5bWVudHMvdXBkYXRlQk9aTWdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2FjY2VsZXJhdGVkX3BheW1lbnRzL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CjJhY2NlbGVyYXRlZF9wYXltZW50cy92MS9hY2NlbGVyYXRlZF9wYXltZW50cy5wcm90bxIXYWNjZWxlcmF0ZWRfcGF5bWVudHMudjEijwIKHUdldEFjY2VsZXJhdGVkUGF5bWVudHNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YByABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARI1Cg5jb21tb25fZmlsdGVycxgJIAEoCzIYLnNoYXJlZC52MS5Db21tb25GaWx0ZXJzQgPgQQESKgoEc29ydBgKIAEoCzIXLnNoYXJlZC52MS5Tb3J0Q3JpdGVyaWFCA+BBAUoECAEQB0oECAgQCVIEcGFnZVIFbGltaXRSC3NlYXJjaF90ZXh0UgR5ZWFyUg1zb3J0X2NyaXRlcmlhUhFmYWt0X3RyYWRlX21ldGhvZFIGc3RhdHVzIsQBCh5HZXRBY2NlbGVyYXRlZFBheW1lbnRzUmVzcG9uc2USQgoIcGF5bWVudHMYASADKAsyKy5hY2NlbGVyYXRlZF9wYXltZW50cy52MS5BY2NlbGVyYXRlZFBheW1lbnRCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJiCh1HZXRBY2NlbGVyYXRlZFBheW1lbnRSZXNwb25zZRJBCgdwYXltZW50GAEgASgLMisuYWNjZWxlcmF0ZWRfcGF5bWVudHMudjEuQWNjZWxlcmF0ZWRQYXltZW50QgPgQQIisQIKEkFjY2VsZXJhdGVkUGF5bWVudBIPCgJpZBgBIAEoA0ID4EECEiAKE2NvbnRyYWN0X251bWJlcl9zeXMYAiABKAlCA+BBAhITCgZjcmRhdGUYAyABKAlCA+BBAhIVCghwYXlfZGF0ZRgEIAEoCUID4EECEhYKCWFjdF90eXBlcxgFIAMoCUID4EECEhQKB3BheV9zdW0YBiABKAFCA+BBAhIqCghjdXN0b21lchgHIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAggASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISFgoJcmVnaW9uX2lkGAkgASgFQgPgQQISHgoRZmFrdF90cmFkZV9tZXRob2QYCiABKAlCA+BBAiIZChdHZXRGaWx0ZXJPcHRpb25zUmVxdWVzdCJKChhHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2USLgoHb3B0aW9ucxgBIAEoCzIYLnNoYXJlZC52MS5GaWx0ZXJPcHRpb25zQgPgQQIy+AIKGkFjY2VsZXJhdGVkUGF5bWVudHNTZXJ2aWNlEq4BChZHZXRBY2NlbGVyYXRlZFBheW1lbnRzEjYuYWNjZWxlcmF0ZWRfcGF5bWVudHMudjEuR2V0QWNjZWxlcmF0ZWRQYXltZW50c1JlcXVlc3QaNy5hY2NlbGVyYXRlZF9wYXltZW50cy52MS5HZXRBY2NlbGVyYXRlZFBheW1lbnRzUmVzcG9uc2UiI4LT5JMCHToBKiIYL3YxL2FjY2VsZXJhdGVkX3BheW1lbnRzEqgBChBHZXRGaWx0ZXJPcHRpb25zEjAuYWNjZWxlcmF0ZWRfcGF5bWVudHMudjEuR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QaMS5hY2NlbGVyYXRlZF9wYXltZW50cy52MS5HZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2UiL4LT5JMCKRInL3YxL2FjY2VsZXJhdGVkX3BheW1lbnRzL2ZpbHRlcl9vcHRpb25zQk9aTWdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2FjY2VsZXJhdGVkX3BheW1lbnRzL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message accelerated_payments.v1.GetAcceleratedPaymentsRequest
  */
 export type GetAcceleratedPaymentsRequest = Message<"accelerated_payments.v1.GetAcceleratedPaymentsRequest"> & {
-  /**
-   * Deprecated: Use pagination.page instead. Will be removed in v2.
-   *
-   * @generated from field: int32 page = 1 [deprecated = true];
-   * @deprecated
-   */
-  page: number;
-
-  /**
-   * Deprecated: Use pagination.limit instead. Will be removed in v2.
-   *
-   * @generated from field: int32 limit = 2 [deprecated = true];
-   * @deprecated
-   */
-  limit: number;
-
-  /**
-   * Search filters for customers, suppliers, and IDs.
-   *
-   * @generated from field: shared.v1.SortOptions search_text = 3;
-   */
-  searchText?: SortOptions | undefined;
-
-  /**
-   * Filter by financial year (e.g., 2023, 2024).
-   *
-   * @generated from field: int32 year = 4;
-   */
-  year: number;
-
-  /**
-   * Sorting criteria for result ordering.
-   *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 5;
-   */
-  sortCriteria: SortCriteria[];
-
-  /**
-   * Filter by actual trade method.
-   *
-   * @generated from field: string fakt_trade_method = 6;
-   */
-  faktTradeMethod: string;
-
   /**
    * Pagination parameters (page and limit). Preferred over deprecated fields.
    *
@@ -74,11 +30,14 @@ export type GetAcceleratedPaymentsRequest = Message<"accelerated_payments.v1.Get
   pagination?: PaginationRequest | undefined;
 
   /**
-   * Filter by indicator status. If not set, shows only IN_REVIEW items.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 8;
+   * @generated from field: shared.v1.CommonFilters common_filters = 9;
    */
-  status: IndicatorStatus;
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * @generated from field: shared.v1.SortCriteria sort = 10;
+   */
+  sort?: SortCriteria | undefined;
 };
 
 /**
@@ -185,34 +144,6 @@ export type AcceleratedPayment = Message<"accelerated_payments.v1.AcceleratedPay
    * @generated from field: string fakt_trade_method = 10;
    */
   faktTradeMethod: string;
-
-  /**
-   * Indicator processing status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 11;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Reason for status change (required for DONE/CANCELLED).
-   *
-   * @generated from field: optional string reason = 12;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user who took this indicator in progress.
-   *
-   * @generated from field: optional string assigned_to = 13;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Display name of assigned user.
-   *
-   * @generated from field: optional string assigned_to_name = 14;
-   */
-  assignedToName?: string | undefined;
 };
 
 /**
@@ -223,111 +154,34 @@ export const AcceleratedPaymentSchema: GenMessage<AcceleratedPayment> = /*@__PUR
   messageDesc(file_accelerated_payments_v1_accelerated_payments, 3);
 
 /**
- * @generated from message accelerated_payments.v1.UpdateAcceleratedPaymentRequest
+ * @generated from message accelerated_payments.v1.GetFilterOptionsRequest
  */
-export type UpdateAcceleratedPaymentRequest = Message<"accelerated_payments.v1.UpdateAcceleratedPaymentRequest"> & {
-  /**
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * @generated from field: shared.v1.IndicatorStatus status = 2;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user to assign this indicator to (for IN_PROGRESS status).
-   *
-   * @generated from field: optional string assigned_to = 4;
-   */
-  assignedTo?: string | undefined;
+export type GetFilterOptionsRequest = Message<"accelerated_payments.v1.GetFilterOptionsRequest"> & {
 };
 
 /**
- * Describes the message accelerated_payments.v1.UpdateAcceleratedPaymentRequest.
- * Use `create(UpdateAcceleratedPaymentRequestSchema)` to create a new message.
+ * Describes the message accelerated_payments.v1.GetFilterOptionsRequest.
+ * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
  */
-export const UpdateAcceleratedPaymentRequestSchema: GenMessage<UpdateAcceleratedPaymentRequest> = /*@__PURE__*/
+export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
   messageDesc(file_accelerated_payments_v1_accelerated_payments, 4);
 
 /**
- * @generated from message accelerated_payments.v1.GetAcceleratedPaymentsYearsRequest
+ * @generated from message accelerated_payments.v1.GetFilterOptionsResponse
  */
-export type GetAcceleratedPaymentsYearsRequest = Message<"accelerated_payments.v1.GetAcceleratedPaymentsYearsRequest"> & {
+export type GetFilterOptionsResponse = Message<"accelerated_payments.v1.GetFilterOptionsResponse"> & {
+  /**
+   * @generated from field: shared.v1.FilterOptions options = 1;
+   */
+  options?: FilterOptions | undefined;
 };
 
 /**
- * Describes the message accelerated_payments.v1.GetAcceleratedPaymentsYearsRequest.
- * Use `create(GetAcceleratedPaymentsYearsRequestSchema)` to create a new message.
+ * Describes the message accelerated_payments.v1.GetFilterOptionsResponse.
+ * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
  */
-export const GetAcceleratedPaymentsYearsRequestSchema: GenMessage<GetAcceleratedPaymentsYearsRequest> = /*@__PURE__*/
+export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
   messageDesc(file_accelerated_payments_v1_accelerated_payments, 5);
-
-/**
- * @generated from message accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse
- */
-export type GetAcceleratedPaymentsYearsResponse = Message<"accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse"> & {
-  /**
-   * @generated from field: repeated int32 years = 1;
-   */
-  years: number[];
-};
-
-/**
- * Describes the message accelerated_payments.v1.GetAcceleratedPaymentsYearsResponse.
- * Use `create(GetAcceleratedPaymentsYearsResponseSchema)` to create a new message.
- */
-export const GetAcceleratedPaymentsYearsResponseSchema: GenMessage<GetAcceleratedPaymentsYearsResponse> = /*@__PURE__*/
-  messageDesc(file_accelerated_payments_v1_accelerated_payments, 6);
-
-/**
- * @generated from message accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsRequest
- */
-export type GetAcceleratedPaymentsFaktTradeMethodsRequest = Message<"accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsRequest"> & {
-};
-
-/**
- * Describes the message accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsRequest.
- * Use `create(GetAcceleratedPaymentsFaktTradeMethodsRequestSchema)` to create a new message.
- */
-export const GetAcceleratedPaymentsFaktTradeMethodsRequestSchema: GenMessage<GetAcceleratedPaymentsFaktTradeMethodsRequest> = /*@__PURE__*/
-  messageDesc(file_accelerated_payments_v1_accelerated_payments, 7);
-
-/**
- * @generated from message accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse
- */
-export type GetAcceleratedPaymentsFaktTradeMethodsResponse = Message<"accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse"> & {
-  /**
-   * @generated from field: repeated string fakt_trade_methods = 1;
-   */
-  faktTradeMethods: string[];
-};
-
-/**
- * Describes the message accelerated_payments.v1.GetAcceleratedPaymentsFaktTradeMethodsResponse.
- * Use `create(GetAcceleratedPaymentsFaktTradeMethodsResponseSchema)` to create a new message.
- */
-export const GetAcceleratedPaymentsFaktTradeMethodsResponseSchema: GenMessage<GetAcceleratedPaymentsFaktTradeMethodsResponse> = /*@__PURE__*/
-  messageDesc(file_accelerated_payments_v1_accelerated_payments, 8);
-
-/**
- * @generated from message accelerated_payments.v1.UpdateAcceleratedPaymentResponse
- */
-export type UpdateAcceleratedPaymentResponse = Message<"accelerated_payments.v1.UpdateAcceleratedPaymentResponse"> & {
-};
-
-/**
- * Describes the message accelerated_payments.v1.UpdateAcceleratedPaymentResponse.
- * Use `create(UpdateAcceleratedPaymentResponseSchema)` to create a new message.
- */
-export const UpdateAcceleratedPaymentResponseSchema: GenMessage<UpdateAcceleratedPaymentResponse> = /*@__PURE__*/
-  messageDesc(file_accelerated_payments_v1_accelerated_payments, 9);
 
 /**
  * @generated from service accelerated_payments.v1.AcceleratedPaymentsService
@@ -345,37 +199,14 @@ export const AcceleratedPaymentsService: GenService<{
     output: typeof GetAcceleratedPaymentsResponseSchema;
   },
   /**
-   * GetAcceleratedPaymentsYears retrieves the available years for
-   * accelerated payments.
+   * GetFilterOptions retrieves all available list filter values.
    *
-   * @generated from rpc accelerated_payments.v1.AcceleratedPaymentsService.GetAcceleratedPaymentsYears
+   * @generated from rpc accelerated_payments.v1.AcceleratedPaymentsService.GetFilterOptions
    */
-  getAcceleratedPaymentsYears: {
+  getFilterOptions: {
     methodKind: "unary";
-    input: typeof GetAcceleratedPaymentsYearsRequestSchema;
-    output: typeof GetAcceleratedPaymentsYearsResponseSchema;
-  },
-  /**
-   * GetAcceleratedPaymentsFaktTradeMethods retrieves the available fakt
-   * trade methods for accelerated payments.
-   *
-   * @generated from rpc accelerated_payments.v1.AcceleratedPaymentsService.GetAcceleratedPaymentsFaktTradeMethods
-   */
-  getAcceleratedPaymentsFaktTradeMethods: {
-    methodKind: "unary";
-    input: typeof GetAcceleratedPaymentsFaktTradeMethodsRequestSchema;
-    output: typeof GetAcceleratedPaymentsFaktTradeMethodsResponseSchema;
-  },
-  /**
-   * UpdateAcceleratedPayment updates the status and reason for a specific
-   * accelerated payment.
-   *
-   * @generated from rpc accelerated_payments.v1.AcceleratedPaymentsService.UpdateAcceleratedPayment
-   */
-  updateAcceleratedPayment: {
-    methodKind: "unary";
-    input: typeof UpdateAcceleratedPaymentRequestSchema;
-    output: typeof UpdateAcceleratedPaymentResponseSchema;
+    input: typeof GetFilterOptionsRequestSchema;
+    output: typeof GetFilterOptionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_accelerated_payments_v1_accelerated_payments, 0);

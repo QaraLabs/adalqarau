@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Contract, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Contract, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file joint_bidders/v1/joint_bidders.proto.
  */
 export const file_joint_bidders_v1_joint_bidders: GenFile = /*@__PURE__*/
-  fileDesc("CiRqb2ludF9iaWRkZXJzL3YxL2pvaW50X2JpZGRlcnMucHJvdG8SEGpvaW50X2JpZGRlcnMudjEiygIKFkdldEpvaW50QmlkZGVyc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEjAKC3NlYXJjaF90ZXh0GAIgASgLMhYuc2hhcmVkLnYxLlNvcnRPcHRpb25zQgPgQQESEQoEeWVhchgDIAEoBUID4EEBEhQKB3JlZ2lvbnMYBCADKAVCA+BBARIzCg1zb3J0X2NyaXRlcmlhGAUgAygLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBEi8KBnN0YXR1cxgGIAEoDjIaLnNoYXJlZC52MS5JbmRpY2F0b3JTdGF0dXNCA+BBARIYCgtmaWx0ZXJfYmlucxgHIAMoCUID4EEBEh4KEXBhcnRpY2lwYW50X2NvdW50GAggASgFQgPgQQEitAEKF0dldEpvaW50QmlkZGVyc1Jlc3BvbnNlEjkKDWpvaW50X2JpZGRlcnMYASADKAsyHS5qb2ludF9iaWRkZXJzLnYxLkpvaW50QmlkZGVyQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAijwkKC0pvaW50QmlkZGVyEg8KAmlkGAEgASgDQgPgQQISHgoRcGFydGljaXBhbnRfYmluXzEYAiABKAlCA+BBAhIeChFwYXJ0aWNpcGFudF9iaW5fMhgDIAEoCUID4EECEh8KEmpvaW50X3RlbmRlcl9jb3VudBgEIAEoBUID4EECEiAKE3BhcnRpY2lwYW50XzFfdG90YWwYBSABKAVCA+BBAhIgChNwYXJ0aWNpcGFudF8yX3RvdGFsGAYgASgFQgPgQQISJQoYcGFydGljaXBhbnRfMV9wZXJjZW50YWdlGAcgASgBQgPgQQISJQoYcGFydGljaXBhbnRfMl9wZXJjZW50YWdlGAggASgBQgPgQQISGwoObWF4X3BlcmNlbnRhZ2UYCSABKAFCA+BBAhIWCglyZWdpb25faWQYCiABKAVCA+BBAhIRCgR5ZWFyGAsgASgFQgPgQQISLwoNcGFydGljaXBhbnRfMRgMIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEi8KDXBhcnRpY2lwYW50XzIYDSABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIjChFwYXJ0aWNpcGFudF9iaW5fMxgSIAEoCUID4EEBSACIAQESIwoRcGFydGljaXBhbnRfYmluXzQYEyABKAlCA+BBAUgBiAEBEjQKDXBhcnRpY2lwYW50XzMYFCABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAUgCiAEBEjQKDXBhcnRpY2lwYW50XzQYFSABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAUgDiAEBEiUKE3BhcnRpY2lwYW50XzNfdG90YWwYFiABKAVCA+BBAUgEiAEBEiUKE3BhcnRpY2lwYW50XzRfdG90YWwYFyABKAVCA+BBAUgFiAEBEioKGHBhcnRpY2lwYW50XzNfcGVyY2VudGFnZRgYIAEoAUID4EEBSAaIAQESKgoYcGFydGljaXBhbnRfNF9wZXJjZW50YWdlGBkgASgBQgPgQQFIB4gBARIvCgZzdGF0dXMYDiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGA8gASgJQgPgQQFICIgBARIdCgthc3NpZ25lZF90bxgQIAEoCUID4EEBSAmIAQESIgoQYXNzaWduZWRfdG9fbmFtZRgRIAEoCUID4EEBSAqIAQFCFAoSX3BhcnRpY2lwYW50X2Jpbl8zQhQKEl9wYXJ0aWNpcGFudF9iaW5fNEIQCg5fcGFydGljaXBhbnRfM0IQCg5fcGFydGljaXBhbnRfNEIWChRfcGFydGljaXBhbnRfM190b3RhbEIWChRfcGFydGljaXBhbnRfNF90b3RhbEIbChlfcGFydGljaXBhbnRfM19wZXJjZW50YWdlQhsKGV9wYXJ0aWNpcGFudF80X3BlcmNlbnRhZ2VCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG9CEwoRX2Fzc2lnbmVkX3RvX25hbWUiiQEKHkdldEpvaW50QmlkZGVyQ29udHJhY3RzUmVxdWVzdBIdChBwYXJ0aWNpcGFudF9iaW5zGAEgAygJQgPgQQISEQoEeWVhchgCIAEoBUID4EEBEjUKCnBhZ2luYXRpb24YAyABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBASJ8Ch9HZXRKb2ludEJpZGRlckNvbnRyYWN0c1Jlc3BvbnNlEisKCWNvbnRyYWN0cxgBIAMoCzITLnNoYXJlZC52MS5Db250cmFjdEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiLQAQoYVXBkYXRlSm9pbnRCaWRkZXJSZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQISLwoGc3RhdHVzGAIgASgOMhouc2hhcmVkLnYxLkluZGljYXRvclN0YXR1c0ID4EECEhgKBnJlYXNvbhgDIAEoCUID4EEBSACIAQESHQoLYXNzaWduZWRfdG8YBCABKAlCA+BBAUgBiAEBEh4KEXBhcnRpY2lwYW50X2NvdW50GAUgASgFQgPgQQFCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG8iGwoZVXBkYXRlSm9pbnRCaWRkZXJSZXNwb25zZSIaChhHZXRBdmFpbGFibGVZZWFyc1JlcXVlc3QiLwoZR2V0QXZhaWxhYmxlWWVhcnNSZXNwb25zZRISCgV5ZWFycxgBIAMoBUID4EECMukEChNKb2ludEJpZGRlcnNTZXJ2aWNlEoQBCg9HZXRKb2ludEJpZGRlcnMSKC5qb2ludF9iaWRkZXJzLnYxLkdldEpvaW50QmlkZGVyc1JlcXVlc3QaKS5qb2ludF9iaWRkZXJzLnYxLkdldEpvaW50QmlkZGVyc1Jlc3BvbnNlIhyC0+STAhY6ASoiES92MS9qb2ludF9iaWRkZXJzEqYBChdHZXRKb2ludEJpZGRlckNvbnRyYWN0cxIwLmpvaW50X2JpZGRlcnMudjEuR2V0Sm9pbnRCaWRkZXJDb250cmFjdHNSZXF1ZXN0GjEuam9pbnRfYmlkZGVycy52MS5HZXRKb2ludEJpZGRlckNvbnRyYWN0c1Jlc3BvbnNlIiaC0+STAiA6ASoiGy92MS9qb2ludF9iaWRkZXJzL2NvbnRyYWN0cxKRAQoRVXBkYXRlSm9pbnRCaWRkZXISKi5qb2ludF9iaWRkZXJzLnYxLlVwZGF0ZUpvaW50QmlkZGVyUmVxdWVzdBorLmpvaW50X2JpZGRlcnMudjEuVXBkYXRlSm9pbnRCaWRkZXJSZXNwb25zZSIjgtPkkwIdOgEqIhgvdjEvam9pbnRfYmlkZGVycy91cGRhdGUSjQEKEUdldEF2YWlsYWJsZVllYXJzEiouam9pbnRfYmlkZGVycy52MS5HZXRBdmFpbGFibGVZZWFyc1JlcXVlc3QaKy5qb2ludF9iaWRkZXJzLnYxLkdldEF2YWlsYWJsZVllYXJzUmVzcG9uc2UiH4LT5JMCGRIXL3YxL2pvaW50X2JpZGRlcnMveWVhcnNCSFpGZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvam9pbnRfYmlkZGVycy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CiRqb2ludF9iaWRkZXJzL3YxL2pvaW50X2JpZGRlcnMucHJvdG8SEGpvaW50X2JpZGRlcnMudjEizgIKFkdldEpvaW50QmlkZGVyc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhgKC2ZpbHRlcl9iaW5zGAcgAygJQgPgQQESHgoRcGFydGljaXBhbnRfY291bnQYCCABKAVCA+BBARI1Cg5jb21tb25fZmlsdGVycxgJIAEoCzIYLnNoYXJlZC52MS5Db21tb25GaWx0ZXJzQgPgQQESJwoabWluaW11bV9qb2ludF90ZW5kZXJfY291bnQYCiABKAVCA+BBARIqCgRzb3J0GAsgASgLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBSgQIAhAHUgtzZWFyY2hfdGV4dFIEeWVhclIHcmVnaW9uc1INc29ydF9jcml0ZXJpYVIGc3RhdHVzIrQBChdHZXRKb2ludEJpZGRlcnNSZXNwb25zZRI5Cg1qb2ludF9iaWRkZXJzGAEgAygLMh0uam9pbnRfYmlkZGVycy52MS5Kb2ludEJpZGRlckID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wItEHCgtKb2ludEJpZGRlchIPCgJpZBgBIAEoA0ID4EECEh4KEXBhcnRpY2lwYW50X2Jpbl8xGAIgASgJQgPgQQISHgoRcGFydGljaXBhbnRfYmluXzIYAyABKAlCA+BBAhIfChJqb2ludF90ZW5kZXJfY291bnQYBCABKAVCA+BBAhIgChNwYXJ0aWNpcGFudF8xX3RvdGFsGAUgASgFQgPgQQISIAoTcGFydGljaXBhbnRfMl90b3RhbBgGIAEoBUID4EECEiUKGHBhcnRpY2lwYW50XzFfcGVyY2VudGFnZRgHIAEoAUID4EECEiUKGHBhcnRpY2lwYW50XzJfcGVyY2VudGFnZRgIIAEoAUID4EECEhsKDm1heF9wZXJjZW50YWdlGAkgASgBQgPgQQISFgoJcmVnaW9uX2lkGAogASgFQgPgQQISEQoEeWVhchgLIAEoBUID4EECEi8KDXBhcnRpY2lwYW50XzEYDCABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIvCg1wYXJ0aWNpcGFudF8yGA0gASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISIwoRcGFydGljaXBhbnRfYmluXzMYEiABKAlCA+BBAUgAiAEBEiMKEXBhcnRpY2lwYW50X2Jpbl80GBMgASgJQgPgQQFIAYgBARI0Cg1wYXJ0aWNpcGFudF8zGBQgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQFIAogBARI0Cg1wYXJ0aWNpcGFudF80GBUgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQFIA4gBARIlChNwYXJ0aWNpcGFudF8zX3RvdGFsGBYgASgFQgPgQQFIBIgBARIlChNwYXJ0aWNpcGFudF80X3RvdGFsGBcgASgFQgPgQQFIBYgBARIqChhwYXJ0aWNpcGFudF8zX3BlcmNlbnRhZ2UYGCABKAFCA+BBAUgGiAEBEioKGHBhcnRpY2lwYW50XzRfcGVyY2VudGFnZRgZIAEoAUID4EEBSAeIAQFCFAoSX3BhcnRpY2lwYW50X2Jpbl8zQhQKEl9wYXJ0aWNpcGFudF9iaW5fNEIQCg5fcGFydGljaXBhbnRfM0IQCg5fcGFydGljaXBhbnRfNEIWChRfcGFydGljaXBhbnRfM190b3RhbEIWChRfcGFydGljaXBhbnRfNF90b3RhbEIbChlfcGFydGljaXBhbnRfM19wZXJjZW50YWdlQhsKGV9wYXJ0aWNpcGFudF80X3BlcmNlbnRhZ2UiiQEKHkdldEpvaW50QmlkZGVyQ29udHJhY3RzUmVxdWVzdBIdChBwYXJ0aWNpcGFudF9iaW5zGAEgAygJQgPgQQISEQoEeWVhchgCIAEoBUID4EEBEjUKCnBhZ2luYXRpb24YAyABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBASJ8Ch9HZXRKb2ludEJpZGRlckNvbnRyYWN0c1Jlc3BvbnNlEisKCWNvbnRyYWN0cxgBIAMoCzITLnNoYXJlZC52MS5Db250cmFjdEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiIZChdHZXRGaWx0ZXJPcHRpb25zUmVxdWVzdCJKChhHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2USLgoHb3B0aW9ucxgBIAEoCzIYLnNoYXJlZC52MS5GaWx0ZXJPcHRpb25zQgPgQQIy2wMKE0pvaW50QmlkZGVyc1NlcnZpY2UShAEKD0dldEpvaW50QmlkZGVycxIoLmpvaW50X2JpZGRlcnMudjEuR2V0Sm9pbnRCaWRkZXJzUmVxdWVzdBopLmpvaW50X2JpZGRlcnMudjEuR2V0Sm9pbnRCaWRkZXJzUmVzcG9uc2UiHILT5JMCFjoBKiIRL3YxL2pvaW50X2JpZGRlcnMSpgEKF0dldEpvaW50QmlkZGVyQ29udHJhY3RzEjAuam9pbnRfYmlkZGVycy52MS5HZXRKb2ludEJpZGRlckNvbnRyYWN0c1JlcXVlc3QaMS5qb2ludF9iaWRkZXJzLnYxLkdldEpvaW50QmlkZGVyQ29udHJhY3RzUmVzcG9uc2UiJoLT5JMCIDoBKiIbL3YxL2pvaW50X2JpZGRlcnMvY29udHJhY3RzEpMBChBHZXRGaWx0ZXJPcHRpb25zEikuam9pbnRfYmlkZGVycy52MS5HZXRGaWx0ZXJPcHRpb25zUmVxdWVzdBoqLmpvaW50X2JpZGRlcnMudjEuR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlIiiC0+STAiISIC92MS9qb2ludF9iaWRkZXJzL2ZpbHRlcl9vcHRpb25zQkhaRmdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2pvaW50X2JpZGRlcnMvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message joint_bidders.v1.GetJointBiddersRequest
@@ -28,41 +28,6 @@ export type GetJointBiddersRequest = Message<"joint_bidders.v1.GetJointBiddersRe
    * @generated from field: shared.v1.PaginationRequest pagination = 1;
    */
   pagination?: PaginationRequest | undefined;
-
-  /**
-   * Search filters for participant BINs and names.
-   *
-   * @generated from field: shared.v1.SortOptions search_text = 2;
-   */
-  searchText?: SortOptions | undefined;
-
-  /**
-   * Filter by financial year (e.g., 2023, 2024).
-   *
-   * @generated from field: int32 year = 3;
-   */
-  year: number;
-
-  /**
-   * Filter by region IDs.
-   *
-   * @generated from field: repeated int32 regions = 4;
-   */
-  regions: number[];
-
-  /**
-   * Sorting criteria for result ordering.
-   *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 5;
-   */
-  sortCriteria: SortCriteria[];
-
-  /**
-   * Filter by indicator status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 6;
-   */
-  status: IndicatorStatus;
 
   /**
    * Filter by specific participant BINs (1-4 BINs).
@@ -79,6 +44,23 @@ export type GetJointBiddersRequest = Message<"joint_bidders.v1.GetJointBiddersRe
    * @generated from field: int32 participant_count = 8;
    */
   participantCount: number;
+
+  /**
+   * @generated from field: shared.v1.CommonFilters common_filters = 9;
+   */
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * Minimum number of tenders shared by all selected participants.
+   *
+   * @generated from field: int32 minimum_joint_tender_count = 10;
+   */
+  minimumJointTenderCount: number;
+
+  /**
+   * @generated from field: shared.v1.SortCriteria sort = 11;
+   */
+  sort?: SortCriteria | undefined;
 };
 
 /**
@@ -265,34 +247,6 @@ export type JointBidder = Message<"joint_bidders.v1.JointBidder"> & {
    * @generated from field: optional double participant_4_percentage = 25;
    */
   participant4Percentage?: number | undefined;
-
-  /**
-   * Indicator status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 14;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Reason for closing the indicator (if closed).
-   *
-   * @generated from field: optional string reason = 15;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user who took this indicator in progress.
-   *
-   * @generated from field: optional string assigned_to = 16;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Display name of assigned user.
-   *
-   * @generated from field: optional string assigned_to_name = 17;
-   */
-  assignedToName?: string | undefined;
 };
 
 /**
@@ -352,89 +306,34 @@ export const GetJointBidderContractsResponseSchema: GenMessage<GetJointBidderCon
   messageDesc(file_joint_bidders_v1_joint_bidders, 4);
 
 /**
- * @generated from message joint_bidders.v1.UpdateJointBidderRequest
+ * @generated from message joint_bidders.v1.GetFilterOptionsRequest
  */
-export type UpdateJointBidderRequest = Message<"joint_bidders.v1.UpdateJointBidderRequest"> & {
-  /**
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * @generated from field: shared.v1.IndicatorStatus status = 2;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user to assign this indicator to (for IN_PROGRESS status).
-   *
-   * @generated from field: optional string assigned_to = 4;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Number of participants (2, 3, or 4). Determines which table to update.
-   * Default: 2 (pairs).
-   *
-   * @generated from field: int32 participant_count = 5;
-   */
-  participantCount: number;
+export type GetFilterOptionsRequest = Message<"joint_bidders.v1.GetFilterOptionsRequest"> & {
 };
 
 /**
- * Describes the message joint_bidders.v1.UpdateJointBidderRequest.
- * Use `create(UpdateJointBidderRequestSchema)` to create a new message.
+ * Describes the message joint_bidders.v1.GetFilterOptionsRequest.
+ * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
  */
-export const UpdateJointBidderRequestSchema: GenMessage<UpdateJointBidderRequest> = /*@__PURE__*/
+export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
   messageDesc(file_joint_bidders_v1_joint_bidders, 5);
 
 /**
- * @generated from message joint_bidders.v1.UpdateJointBidderResponse
+ * @generated from message joint_bidders.v1.GetFilterOptionsResponse
  */
-export type UpdateJointBidderResponse = Message<"joint_bidders.v1.UpdateJointBidderResponse"> & {
-};
-
-/**
- * Describes the message joint_bidders.v1.UpdateJointBidderResponse.
- * Use `create(UpdateJointBidderResponseSchema)` to create a new message.
- */
-export const UpdateJointBidderResponseSchema: GenMessage<UpdateJointBidderResponse> = /*@__PURE__*/
-  messageDesc(file_joint_bidders_v1_joint_bidders, 6);
-
-/**
- * @generated from message joint_bidders.v1.GetAvailableYearsRequest
- */
-export type GetAvailableYearsRequest = Message<"joint_bidders.v1.GetAvailableYearsRequest"> & {
-};
-
-/**
- * Describes the message joint_bidders.v1.GetAvailableYearsRequest.
- * Use `create(GetAvailableYearsRequestSchema)` to create a new message.
- */
-export const GetAvailableYearsRequestSchema: GenMessage<GetAvailableYearsRequest> = /*@__PURE__*/
-  messageDesc(file_joint_bidders_v1_joint_bidders, 7);
-
-/**
- * @generated from message joint_bidders.v1.GetAvailableYearsResponse
- */
-export type GetAvailableYearsResponse = Message<"joint_bidders.v1.GetAvailableYearsResponse"> & {
+export type GetFilterOptionsResponse = Message<"joint_bidders.v1.GetFilterOptionsResponse"> & {
   /**
-   * @generated from field: repeated int32 years = 1;
+   * @generated from field: shared.v1.FilterOptions options = 1;
    */
-  years: number[];
+  options?: FilterOptions | undefined;
 };
 
 /**
- * Describes the message joint_bidders.v1.GetAvailableYearsResponse.
- * Use `create(GetAvailableYearsResponseSchema)` to create a new message.
+ * Describes the message joint_bidders.v1.GetFilterOptionsResponse.
+ * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
  */
-export const GetAvailableYearsResponseSchema: GenMessage<GetAvailableYearsResponse> = /*@__PURE__*/
-  messageDesc(file_joint_bidders_v1_joint_bidders, 8);
+export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
+  messageDesc(file_joint_bidders_v1_joint_bidders, 6);
 
 /**
  * JointBiddersService provides endpoints for managing joint bidders.
@@ -464,25 +363,14 @@ export const JointBiddersService: GenService<{
     output: typeof GetJointBidderContractsResponseSchema;
   },
   /**
-   * UpdateJointBidder updates the status and reason for a specific
-   * joint bidder pair.
+   * GetFilterOptions retrieves all available list filter values.
    *
-   * @generated from rpc joint_bidders.v1.JointBiddersService.UpdateJointBidder
+   * @generated from rpc joint_bidders.v1.JointBiddersService.GetFilterOptions
    */
-  updateJointBidder: {
+  getFilterOptions: {
     methodKind: "unary";
-    input: typeof UpdateJointBidderRequestSchema;
-    output: typeof UpdateJointBidderResponseSchema;
-  },
-  /**
-   * GetAvailableYears returns the list of years with available data.
-   *
-   * @generated from rpc joint_bidders.v1.JointBiddersService.GetAvailableYears
-   */
-  getAvailableYears: {
-    methodKind: "unary";
-    input: typeof GetAvailableYearsRequestSchema;
-    output: typeof GetAvailableYearsResponseSchema;
+    input: typeof GetFilterOptionsRequestSchema;
+    output: typeof GetFilterOptionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_joint_bidders_v1_joint_bidders, 0);

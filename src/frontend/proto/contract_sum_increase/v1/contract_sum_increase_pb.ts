@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Contract, Customer, IndicatorStatus, PageDescriptor, PaginationRequest, SortCriteria, SortOptions, Supplier } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Contract, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, Supplier } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,56 +16,12 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file contract_sum_increase/v1/contract_sum_increase.proto.
  */
 export const file_contract_sum_increase_v1_contract_sum_increase: GenFile = /*@__PURE__*/
-  fileDesc("CjRjb250cmFjdF9zdW1faW5jcmVhc2UvdjEvY29udHJhY3Rfc3VtX2luY3JlYXNlLnByb3RvEhhjb250cmFjdF9zdW1faW5jcmVhc2UudjEizQIKHkdldENvbnRyYWN0U3VtSW5jcmVhc2VzUmVxdWVzdBITCgRwYWdlGAEgASgFQgUYAeBBARIUCgVsaW1pdBgCIAEoBUIFGAHgQQESMAoLc2VhcmNoX3RleHQYAyABKAsyFi5zaGFyZWQudjEuU29ydE9wdGlvbnNCA+BBARIRCgR5ZWFyGAQgASgFQgPgQQESMwoNc29ydF9jcml0ZXJpYRgFIAMoCzIXLnNoYXJlZC52MS5Tb3J0Q3JpdGVyaWFCA+BBARIeChFmYWt0X3RyYWRlX21ldGhvZBgGIAEoCUID4EEBEjUKCnBhZ2luYXRpb24YByABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARIvCgZzdGF0dXMYCCABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQEi1QEKH0dldENvbnRyYWN0U3VtSW5jcmVhc2VzUmVzcG9uc2USUgoWY29udHJhY3Rfc3VtX2luY3JlYXNlcxgBIAMoCzItLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5Db250cmFjdFN1bUluY3JlYXNlQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAicwoeR2V0Q29udHJhY3RTdW1JbmNyZWFzZVJlc3BvbnNlElEKFWNvbnRyYWN0X3N1bV9pbmNyZWFzZRgBIAEoCzItLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5Db250cmFjdFN1bUluY3JlYXNlQgPgQQIi5gMKE0NvbnRyYWN0U3VtSW5jcmVhc2USDwoCaWQYASABKANCA+BBAhIUCgdsYXN0X2lkGAIgASgDQgPgQQISFQoIZmlyc3RfaWQYAyABKANCA+BBAhImChljb250cmFjdF9zdW1fZGlmZl9wZXJjZW50GAQgASgBQgPgQQISKgoIY3VzdG9tZXIYBSABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBAhIqCghzdXBwbGllchgGIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEhsKDmNvbnRyYWN0X2NvdW50GAcgASgFQgPgQQISFgoJcmVnaW9uX2lkGAggASgFQgPgQQISHgoRZmFrdF90cmFkZV9tZXRob2QYCSABKAlCA+BBAhIvCgZzdGF0dXMYCiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGAsgASgJQgPgQQFIAIgBARIdCgthc3NpZ25lZF90bxgMIAEoCUID4EEBSAGIAQESIgoQYXNzaWduZWRfdG9fbmFtZRgNIAEoCUID4EEBSAKIAQFCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG9CEwoRX2Fzc2lnbmVkX3RvX25hbWUiUQovR2V0Q29udHJhY3RTdW1JbmNyZWFzZXNCeVJvb3RDb250cmFjdElkc1JlcXVlc3QSHgoRcm9vdF9jb250cmFjdF9pZHMYASADKANCA+BBAiLEAQowR2V0Q29udHJhY3RTdW1JbmNyZWFzZXNCeVJvb3RDb250cmFjdElkc1Jlc3BvbnNlEl4KCWNvbnRyYWN0cxgBIAMoCzJGLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5Db250cmFjdFN1bUluY3JlYXNlc0J5Um9vdENvbnRyYWN0SWRSZXNwb25zZUID4EECEjAKDGxhc3RfdXBkYXRlZBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAizgEKLENvbnRyYWN0U3VtSW5jcmVhc2VzQnlSb290Q29udHJhY3RJZFJlc3BvbnNlEh0KEHJvb3RfY29udHJhY3RfaWQYASABKANCA+BBAhJSChZjb250cmFjdF9zdW1faW5jcmVhc2VzGAIgAygLMi0uY29udHJhY3Rfc3VtX2luY3JlYXNlLnYxLkNvbnRyYWN0U3VtSW5jcmVhc2VCA+BBAhIrCgljb250cmFjdHMYAyADKAsyEy5zaGFyZWQudjEuQ29udHJhY3RCA+BBAiK4AQogVXBkYXRlQ29udHJhY3RTdW1JbmNyZWFzZVJlcXVlc3QSDwoCaWQYASABKANCA+BBAhIvCgZzdGF0dXMYAiABKA4yGi5zaGFyZWQudjEuSW5kaWNhdG9yU3RhdHVzQgPgQQISGAoGcmVhc29uGAMgASgJQgPgQQFIAIgBARIdCgthc3NpZ25lZF90bxgEIAEoCUID4EEBSAGIAQFCCQoHX3JlYXNvbkIOCgxfYXNzaWduZWRfdG8iJAoiR2V0Q29udHJhY3RTdW1JbmNyZWFzZVllYXJzUmVxdWVzdCI0CiNHZXRDb250cmFjdFN1bUluY3JlYXNlWWVhcnNSZXNwb25zZRINCgV5ZWFycxgBIAMoBSIvCi1HZXRDb250cmFjdFN1bUluY3JlYXNlRmFrdFRyYWRlTWV0aG9kc1JlcXVlc3QiTAouR2V0Q29udHJhY3RTdW1JbmNyZWFzZUZha3RUcmFkZU1ldGhvZHNSZXNwb25zZRIaChJmYWt0X3RyYWRlX21ldGhvZHMYASADKAkiIwohVXBkYXRlQ29udHJhY3RTdW1JbmNyZWFzZVJlc3BvbnNlMsoIChpDb250cmFjdFN1bUluY3JlYXNlU2VydmljZRK0AQoXR2V0Q29udHJhY3RTdW1JbmNyZWFzZXMSOC5jb250cmFjdF9zdW1faW5jcmVhc2UudjEuR2V0Q29udHJhY3RTdW1JbmNyZWFzZXNSZXF1ZXN0GjkuY29udHJhY3Rfc3VtX2luY3JlYXNlLnYxLkdldENvbnRyYWN0U3VtSW5jcmVhc2VzUmVzcG9uc2UiJILT5JMCHjoBKiIZL3YxL2NvbnRyYWN0X3N1bV9pbmNyZWFzZRL2AQooR2V0Q29udHJhY3RTdW1JbmNyZWFzZXNCeVJvb3RDb250cmFjdElkcxJJLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5HZXRDb250cmFjdFN1bUluY3JlYXNlc0J5Um9vdENvbnRyYWN0SWRzUmVxdWVzdBpKLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5HZXRDb250cmFjdFN1bUluY3JlYXNlc0J5Um9vdENvbnRyYWN0SWRzUmVzcG9uc2UiM4LT5JMCLRIrL3YxL2NvbnRyYWN0X3N1bV9pbmNyZWFzZS9yb290X2NvbnRyYWN0X2lkcxLDAQobR2V0Q29udHJhY3RTdW1JbmNyZWFzZVllYXJzEjwuY29udHJhY3Rfc3VtX2luY3JlYXNlLnYxLkdldENvbnRyYWN0U3VtSW5jcmVhc2VZZWFyc1JlcXVlc3QaPS5jb250cmFjdF9zdW1faW5jcmVhc2UudjEuR2V0Q29udHJhY3RTdW1JbmNyZWFzZVllYXJzUmVzcG9uc2UiJ4LT5JMCIRIfL3YxL2NvbnRyYWN0X3N1bV9pbmNyZWFzZS95ZWFycxLxAQomR2V0Q29udHJhY3RTdW1JbmNyZWFzZUZha3RUcmFkZU1ldGhvZHMSRy5jb250cmFjdF9zdW1faW5jcmVhc2UudjEuR2V0Q29udHJhY3RTdW1JbmNyZWFzZUZha3RUcmFkZU1ldGhvZHNSZXF1ZXN0GkguY29udHJhY3Rfc3VtX2luY3JlYXNlLnYxLkdldENvbnRyYWN0U3VtSW5jcmVhc2VGYWt0VHJhZGVNZXRob2RzUmVzcG9uc2UiNILT5JMCLhIsL3YxL2NvbnRyYWN0X3N1bV9pbmNyZWFzZS9mYWt0X3RyYWRlX21ldGhvZHMSwQEKGVVwZGF0ZUNvbnRyYWN0U3VtSW5jcmVhc2USOi5jb250cmFjdF9zdW1faW5jcmVhc2UudjEuVXBkYXRlQ29udHJhY3RTdW1JbmNyZWFzZVJlcXVlc3QaOy5jb250cmFjdF9zdW1faW5jcmVhc2UudjEuVXBkYXRlQ29udHJhY3RTdW1JbmNyZWFzZVJlc3BvbnNlIiuC0+STAiU6ASoiIC92MS9jb250cmFjdF9zdW1faW5jcmVhc2UvdXBkYXRlQlBaTmdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2NvbnRyYWN0X3N1bV9pbmNyZWFzZS92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CjRjb250cmFjdF9zdW1faW5jcmVhc2UvdjEvY29udHJhY3Rfc3VtX2luY3JlYXNlLnByb3RvEhhjb250cmFjdF9zdW1faW5jcmVhc2UudjEikAIKHkdldENvbnRyYWN0U3VtSW5jcmVhc2VzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAcgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESNQoOY29tbW9uX2ZpbHRlcnMYCSABKAsyGC5zaGFyZWQudjEuQ29tbW9uRmlsdGVyc0ID4EEBEioKBHNvcnQYCiABKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQFKBAgBEAdKBAgIEAlSBHBhZ2VSBWxpbWl0UgtzZWFyY2hfdGV4dFIEeWVhclINc29ydF9jcml0ZXJpYVIRZmFrdF90cmFkZV9tZXRob2RSBnN0YXR1cyLVAQofR2V0Q29udHJhY3RTdW1JbmNyZWFzZXNSZXNwb25zZRJSChZjb250cmFjdF9zdW1faW5jcmVhc2VzGAEgAygLMi0uY29udHJhY3Rfc3VtX2luY3JlYXNlLnYxLkNvbnRyYWN0U3VtSW5jcmVhc2VCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJzCh5HZXRDb250cmFjdFN1bUluY3JlYXNlUmVzcG9uc2USUQoVY29udHJhY3Rfc3VtX2luY3JlYXNlGAEgASgLMi0uY29udHJhY3Rfc3VtX2luY3JlYXNlLnYxLkNvbnRyYWN0U3VtSW5jcmVhc2VCA+BBAiKoAgoTQ29udHJhY3RTdW1JbmNyZWFzZRIPCgJpZBgBIAEoA0ID4EECEhQKB2xhc3RfaWQYAiABKANCA+BBAhIVCghmaXJzdF9pZBgDIAEoA0ID4EECEiYKGWNvbnRyYWN0X3N1bV9kaWZmX3BlcmNlbnQYBCABKAFCA+BBAhIqCghjdXN0b21lchgFIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAYgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISGwoOY29udHJhY3RfY291bnQYByABKAVCA+BBAhIWCglyZWdpb25faWQYCCABKAVCA+BBAhIeChFmYWt0X3RyYWRlX21ldGhvZBgJIAEoCUID4EECIlEKL0dldENvbnRyYWN0U3VtSW5jcmVhc2VzQnlSb290Q29udHJhY3RJZHNSZXF1ZXN0Eh4KEXJvb3RfY29udHJhY3RfaWRzGAEgAygDQgPgQQIixAEKMEdldENvbnRyYWN0U3VtSW5jcmVhc2VzQnlSb290Q29udHJhY3RJZHNSZXNwb25zZRJeCgljb250cmFjdHMYASADKAsyRi5jb250cmFjdF9zdW1faW5jcmVhc2UudjEuQ29udHJhY3RTdW1JbmNyZWFzZXNCeVJvb3RDb250cmFjdElkUmVzcG9uc2VCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIs4BCixDb250cmFjdFN1bUluY3JlYXNlc0J5Um9vdENvbnRyYWN0SWRSZXNwb25zZRIdChByb290X2NvbnRyYWN0X2lkGAEgASgDQgPgQQISUgoWY29udHJhY3Rfc3VtX2luY3JlYXNlcxgCIAMoCzItLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5Db250cmFjdFN1bUluY3JlYXNlQgPgQQISKwoJY29udHJhY3RzGAMgAygLMhMuc2hhcmVkLnYxLkNvbnRyYWN0QgPgQQIiGQoXR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QiSgoYR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlEi4KB29wdGlvbnMYASABKAsyGC5zaGFyZWQudjEuRmlsdGVyT3B0aW9uc0ID4EECMvoEChpDb250cmFjdFN1bUluY3JlYXNlU2VydmljZRK0AQoXR2V0Q29udHJhY3RTdW1JbmNyZWFzZXMSOC5jb250cmFjdF9zdW1faW5jcmVhc2UudjEuR2V0Q29udHJhY3RTdW1JbmNyZWFzZXNSZXF1ZXN0GjkuY29udHJhY3Rfc3VtX2luY3JlYXNlLnYxLkdldENvbnRyYWN0U3VtSW5jcmVhc2VzUmVzcG9uc2UiJILT5JMCHjoBKiIZL3YxL2NvbnRyYWN0X3N1bV9pbmNyZWFzZRL2AQooR2V0Q29udHJhY3RTdW1JbmNyZWFzZXNCeVJvb3RDb250cmFjdElkcxJJLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5HZXRDb250cmFjdFN1bUluY3JlYXNlc0J5Um9vdENvbnRyYWN0SWRzUmVxdWVzdBpKLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5HZXRDb250cmFjdFN1bUluY3JlYXNlc0J5Um9vdENvbnRyYWN0SWRzUmVzcG9uc2UiM4LT5JMCLRIrL3YxL2NvbnRyYWN0X3N1bV9pbmNyZWFzZS9yb290X2NvbnRyYWN0X2lkcxKrAQoQR2V0RmlsdGVyT3B0aW9ucxIxLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5HZXRGaWx0ZXJPcHRpb25zUmVxdWVzdBoyLmNvbnRyYWN0X3N1bV9pbmNyZWFzZS52MS5HZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2UiMILT5JMCKhIoL3YxL2NvbnRyYWN0X3N1bV9pbmNyZWFzZS9maWx0ZXJfb3B0aW9uc0JQWk5naXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9jb250cmFjdF9zdW1faW5jcmVhc2UvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message contract_sum_increase.v1.GetContractSumIncreasesRequest
  */
 export type GetContractSumIncreasesRequest = Message<"contract_sum_increase.v1.GetContractSumIncreasesRequest"> & {
-  /**
-   * Deprecated: Use pagination.page instead. Will be removed in v2.
-   *
-   * @generated from field: int32 page = 1 [deprecated = true];
-   * @deprecated
-   */
-  page: number;
-
-  /**
-   * Deprecated: Use pagination.limit instead. Will be removed in v2.
-   *
-   * @generated from field: int32 limit = 2 [deprecated = true];
-   * @deprecated
-   */
-  limit: number;
-
-  /**
-   * Search filters for customers, suppliers, and IDs.
-   *
-   * @generated from field: shared.v1.SortOptions search_text = 3;
-   */
-  searchText?: SortOptions | undefined;
-
-  /**
-   * Filter by financial year (e.g., 2023, 2024).
-   *
-   * @generated from field: int32 year = 4;
-   */
-  year: number;
-
-  /**
-   * Sorting criteria for result ordering.
-   *
-   * @generated from field: repeated shared.v1.SortCriteria sort_criteria = 5;
-   */
-  sortCriteria: SortCriteria[];
-
-  /**
-   * Filter by actual trade method.
-   *
-   * @generated from field: string fakt_trade_method = 6;
-   */
-  faktTradeMethod: string;
-
   /**
    * Pagination parameters (page and limit). Preferred over deprecated fields.
    *
@@ -74,11 +30,14 @@ export type GetContractSumIncreasesRequest = Message<"contract_sum_increase.v1.G
   pagination?: PaginationRequest | undefined;
 
   /**
-   * Filter by indicator status. If not set, shows only IN_REVIEW items.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 8;
+   * @generated from field: shared.v1.CommonFilters common_filters = 9;
    */
-  status: IndicatorStatus;
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * @generated from field: shared.v1.SortCriteria sort = 10;
+   */
+  sort?: SortCriteria | undefined;
 };
 
 /**
@@ -180,34 +139,6 @@ export type ContractSumIncrease = Message<"contract_sum_increase.v1.ContractSumI
    * @generated from field: string fakt_trade_method = 9;
    */
   faktTradeMethod: string;
-
-  /**
-   * Indicator processing status.
-   *
-   * @generated from field: shared.v1.IndicatorStatus status = 10;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * Reason for status change (required for DONE/CANCELLED).
-   *
-   * @generated from field: optional string reason = 11;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user who took this indicator in progress.
-   *
-   * @generated from field: optional string assigned_to = 12;
-   */
-  assignedTo?: string | undefined;
-
-  /**
-   * Display name of assigned user.
-   *
-   * @generated from field: optional string assigned_to_name = 13;
-   */
-  assignedToName?: string | undefined;
 };
 
 /**
@@ -284,111 +215,34 @@ export const ContractSumIncreasesByRootContractIdResponseSchema: GenMessage<Cont
   messageDesc(file_contract_sum_increase_v1_contract_sum_increase, 6);
 
 /**
- * @generated from message contract_sum_increase.v1.UpdateContractSumIncreaseRequest
+ * @generated from message contract_sum_increase.v1.GetFilterOptionsRequest
  */
-export type UpdateContractSumIncreaseRequest = Message<"contract_sum_increase.v1.UpdateContractSumIncreaseRequest"> & {
-  /**
-   * @generated from field: int64 id = 1;
-   */
-  id: bigint;
-
-  /**
-   * @generated from field: shared.v1.IndicatorStatus status = 2;
-   */
-  status: IndicatorStatus;
-
-  /**
-   * @generated from field: optional string reason = 3;
-   */
-  reason?: string | undefined;
-
-  /**
-   * Login of user to assign this indicator to (for IN_PROGRESS status).
-   *
-   * @generated from field: optional string assigned_to = 4;
-   */
-  assignedTo?: string | undefined;
+export type GetFilterOptionsRequest = Message<"contract_sum_increase.v1.GetFilterOptionsRequest"> & {
 };
 
 /**
- * Describes the message contract_sum_increase.v1.UpdateContractSumIncreaseRequest.
- * Use `create(UpdateContractSumIncreaseRequestSchema)` to create a new message.
+ * Describes the message contract_sum_increase.v1.GetFilterOptionsRequest.
+ * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
  */
-export const UpdateContractSumIncreaseRequestSchema: GenMessage<UpdateContractSumIncreaseRequest> = /*@__PURE__*/
+export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
   messageDesc(file_contract_sum_increase_v1_contract_sum_increase, 7);
 
 /**
- * @generated from message contract_sum_increase.v1.GetContractSumIncreaseYearsRequest
+ * @generated from message contract_sum_increase.v1.GetFilterOptionsResponse
  */
-export type GetContractSumIncreaseYearsRequest = Message<"contract_sum_increase.v1.GetContractSumIncreaseYearsRequest"> & {
+export type GetFilterOptionsResponse = Message<"contract_sum_increase.v1.GetFilterOptionsResponse"> & {
+  /**
+   * @generated from field: shared.v1.FilterOptions options = 1;
+   */
+  options?: FilterOptions | undefined;
 };
 
 /**
- * Describes the message contract_sum_increase.v1.GetContractSumIncreaseYearsRequest.
- * Use `create(GetContractSumIncreaseYearsRequestSchema)` to create a new message.
+ * Describes the message contract_sum_increase.v1.GetFilterOptionsResponse.
+ * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
  */
-export const GetContractSumIncreaseYearsRequestSchema: GenMessage<GetContractSumIncreaseYearsRequest> = /*@__PURE__*/
+export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
   messageDesc(file_contract_sum_increase_v1_contract_sum_increase, 8);
-
-/**
- * @generated from message contract_sum_increase.v1.GetContractSumIncreaseYearsResponse
- */
-export type GetContractSumIncreaseYearsResponse = Message<"contract_sum_increase.v1.GetContractSumIncreaseYearsResponse"> & {
-  /**
-   * @generated from field: repeated int32 years = 1;
-   */
-  years: number[];
-};
-
-/**
- * Describes the message contract_sum_increase.v1.GetContractSumIncreaseYearsResponse.
- * Use `create(GetContractSumIncreaseYearsResponseSchema)` to create a new message.
- */
-export const GetContractSumIncreaseYearsResponseSchema: GenMessage<GetContractSumIncreaseYearsResponse> = /*@__PURE__*/
-  messageDesc(file_contract_sum_increase_v1_contract_sum_increase, 9);
-
-/**
- * @generated from message contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsRequest
- */
-export type GetContractSumIncreaseFaktTradeMethodsRequest = Message<"contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsRequest"> & {
-};
-
-/**
- * Describes the message contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsRequest.
- * Use `create(GetContractSumIncreaseFaktTradeMethodsRequestSchema)` to create a new message.
- */
-export const GetContractSumIncreaseFaktTradeMethodsRequestSchema: GenMessage<GetContractSumIncreaseFaktTradeMethodsRequest> = /*@__PURE__*/
-  messageDesc(file_contract_sum_increase_v1_contract_sum_increase, 10);
-
-/**
- * @generated from message contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse
- */
-export type GetContractSumIncreaseFaktTradeMethodsResponse = Message<"contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse"> & {
-  /**
-   * @generated from field: repeated string fakt_trade_methods = 1;
-   */
-  faktTradeMethods: string[];
-};
-
-/**
- * Describes the message contract_sum_increase.v1.GetContractSumIncreaseFaktTradeMethodsResponse.
- * Use `create(GetContractSumIncreaseFaktTradeMethodsResponseSchema)` to create a new message.
- */
-export const GetContractSumIncreaseFaktTradeMethodsResponseSchema: GenMessage<GetContractSumIncreaseFaktTradeMethodsResponse> = /*@__PURE__*/
-  messageDesc(file_contract_sum_increase_v1_contract_sum_increase, 11);
-
-/**
- * @generated from message contract_sum_increase.v1.UpdateContractSumIncreaseResponse
- */
-export type UpdateContractSumIncreaseResponse = Message<"contract_sum_increase.v1.UpdateContractSumIncreaseResponse"> & {
-};
-
-/**
- * Describes the message contract_sum_increase.v1.UpdateContractSumIncreaseResponse.
- * Use `create(UpdateContractSumIncreaseResponseSchema)` to create a new message.
- */
-export const UpdateContractSumIncreaseResponseSchema: GenMessage<UpdateContractSumIncreaseResponse> = /*@__PURE__*/
-  messageDesc(file_contract_sum_increase_v1_contract_sum_increase, 12);
 
 /**
  * @generated from service contract_sum_increase.v1.ContractSumIncreaseService
@@ -423,43 +277,14 @@ export const ContractSumIncreaseService: GenService<{
     output: typeof GetContractSumIncreasesByRootContractIdsResponseSchema;
   },
   /**
-   * GetContractSumIncreaseYears provides available time periods for difference
-   * analysis.
-   * Returns financial years with contract modification data.
-   * Used for temporal filtering and trend analysis of contract changes.
+   * GetFilterOptions retrieves all available list filter values.
    *
-   * @generated from rpc contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreaseYears
+   * @generated from rpc contract_sum_increase.v1.ContractSumIncreaseService.GetFilterOptions
    */
-  getContractSumIncreaseYears: {
+  getFilterOptions: {
     methodKind: "unary";
-    input: typeof GetContractSumIncreaseYearsRequestSchema;
-    output: typeof GetContractSumIncreaseYearsResponseSchema;
-  },
-  /**
-   * GetContractSumIncreaseFaktTradeMethods lists procurement methods used in
-   * modified contracts.
-   * Shows actual trade methods employed versus original contract
-   * specifications.
-   * Helps identify patterns in procurement method changes that may indicate
-   * irregularities.
-   *
-   * @generated from rpc contract_sum_increase.v1.ContractSumIncreaseService.GetContractSumIncreaseFaktTradeMethods
-   */
-  getContractSumIncreaseFaktTradeMethods: {
-    methodKind: "unary";
-    input: typeof GetContractSumIncreaseFaktTradeMethodsRequestSchema;
-    output: typeof GetContractSumIncreaseFaktTradeMethodsResponseSchema;
-  },
-  /**
-   * UpdateContractSumIncrease updates the status and reason for a
-   * specific contract difference.
-   *
-   * @generated from rpc contract_sum_increase.v1.ContractSumIncreaseService.UpdateContractSumIncrease
-   */
-  updateContractSumIncrease: {
-    methodKind: "unary";
-    input: typeof UpdateContractSumIncreaseRequestSchema;
-    output: typeof UpdateContractSumIncreaseResponseSchema;
+    input: typeof GetFilterOptionsRequestSchema;
+    output: typeof GetFilterOptionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_contract_sum_increase_v1_contract_sum_increase, 0);
