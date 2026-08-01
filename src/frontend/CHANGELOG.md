@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.4.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.3.0...frontend-v6.4.0) (2026-08-01)
+
+
+### Features
+
+* update login page ([97563e2](https://github.com/QaraLabs/adalqarau/commit/97563e20b284cff785cac1a928e40d01b22eff50))
+
 ## [6.3.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.2.0...frontend-v6.3.0) (2026-08-01)
 
 
