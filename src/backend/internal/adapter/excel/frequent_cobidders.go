@@ -116,7 +116,7 @@ func buildFrequentCobiddersHeaders(participantCount int32) []string {
 	if participantCount >= common.ParticipantCountQuadruples {
 		headers = append(headers, "Процент участника 4 %")
 	}
-	headers = append(headers, "Макс. процент %", "Регион", "Год", "Статус", "Причина")
+	headers = append(headers, "Макс. процент %", "Регион", "Год")
 	return headers
 }
 
@@ -150,22 +150,8 @@ func buildFrequentCobidderRow(
 	cobidder analysis.FrequentCobidder,
 	participantCount int32,
 ) []interface{} {
-	reason := ""
-	if cobidder.Reason != nil {
-		reason = *cobidder.Reason
-	}
-
 	// Convert region ID to name
 	regionName := region.FromInt32(cobidder.RegionID).String()
-
-	// Convert status to text
-	status := int(cobidder.Status)
-	var statusText string
-	if status >= 0 && status <= 4 {
-		statusText = common.IndicatorStatus(status).String()
-	} else {
-		statusText = StatusUndefinedStr
-	}
 
 	// Build row dynamically based on participant count
 	row := []interface{}{
@@ -227,8 +213,6 @@ func buildFrequentCobidderRow(
 		fmt.Sprintf("%.2f", cobidder.MaxPercentage),
 		regionName,
 		cobidder.Year,
-		statusText,
-		reason,
 	)
 	return row
 }
@@ -270,14 +254,10 @@ func applyFrequentCobidderCellStyles(
 		ranges = append(ranges, cellStyleRange(col, rowIndex, styles.floatStyle))
 		col++
 	}
-	// Region, Year, Status, Reason
+	// Region, Year
 	ranges = append(ranges, cellStyleRange(col, rowIndex, styles.textStyle))
 	col++
 	ranges = append(ranges, cellStyleRange(col, rowIndex, styles.numberStyle))
-	col++
-	ranges = append(ranges, cellStyleRange(col, rowIndex, styles.textStyle))
-	col++
-	ranges = append(ranges, cellStyleRange(col, rowIndex, styles.textStyle))
 
 	return ApplyCellStyles(f, sheet, ranges)
 }

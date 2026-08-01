@@ -39,9 +39,8 @@ func TestService_EnrichCustomerSupplierPairs(t *testing.T) {
 		partnershiprepo.NewRepository(db.New(noopDB{})),
 		custRepo,
 		nil,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	got, err := service.EnrichCustomerSupplierPairs(t.Context(), pairs)
 
@@ -56,7 +55,7 @@ func TestService_EnrichCustomerSupplierPairs(t *testing.T) {
 func TestService_EnrichCustomerSupplierPairs_NoRepository(t *testing.T) {
 	t.Parallel()
 
-	service := custsupp.NewCustomerSupplierPairService(partnershiprepo.NewRepository(db.New(noopDB{})), nil, nil, nil, nil)
+	service := custsupp.NewCustomerSupplierPairService(partnershiprepo.NewRepository(db.New(noopDB{})), nil, nil, nil)
 	pairs := []analysis.CustomerSupplierPair{{SupplierBIN: "123"}}
 
 	got, err := service.EnrichCustomerSupplierPairs(t.Context(), pairs)

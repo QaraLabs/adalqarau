@@ -33,10 +33,6 @@ func (impl *Implementation) GetIndicatorWeights(
 			Label:         item.Label,
 			BaseWeight:    item.BaseWeight,
 			LearnedWeight: item.LearnedWeight,
-			FeedbackCount: int32(item.FeedbackCount),
-			Precision:     item.Precision,
-			Phase:         toProtoLearningPhase(item.Phase),
-			Trend:         toProtoWeightTrend(item.Trend),
 			UpdatedAt:     timestamppb.New(item.UpdatedAt),
 		})
 	}

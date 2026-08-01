@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -12,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -48,15 +48,13 @@ func (impl *Implementation) GetSuspiciousContracts(
 		)
 	}
 
-	allowedRegionIDs, hasAllRegionsAccess := ctxInfo.Regions.AccessFilterInt64s()
-	if !hasAllRegionsAccess {
-		filter.AllowedRegionIDs = allowedRegionIDs
+	requestedRegions, regionErr := ctxInfo.Regions.ResolveRequestedInt32s(filter.RegionIDs)
+	if regionErr != nil {
+		return nil, human_error.AccessDenied(regionErr, "Нет доступа к выбранному региону")
 	}
-
-	if filter.RegionID != nil && !hasAllRegionsAccess {
-		if !slices.Contains(allowedRegionIDs, int64(*filter.RegionID)) {
-			return nil, human_error.AccessDenied(nil, "Нет доступа к выбранному региону")
-		}
+	filter.AllowedRegionIDs = make([]int64, 0, len(requestedRegions))
+	for _, regionID := range requestedRegions {
+		filter.AllowedRegionIDs = append(filter.AllowedRegionIDs, int64(regionID))
 	}
 
 	items, total, freshness, stale, err := impl.svc.ListContracts(ctx, filter)
@@ -111,20 +109,26 @@ func toProtoParticipants(
 func parseListFilter(
 	req *pb.GetSuspiciousContractsRequest,
 ) (suspicious_contracts.ListFilter, error) {
-	fromDate, toDate, err := parseInclusiveDateRange(req.GetFromDate(), req.GetToDate())
-	if err != nil {
-		return suspicious_contracts.ListFilter{}, err
-	}
-
+	commonFilters := req.GetCommonFilters()
+	search := commonFilters.GetSearch()
+	pagination := req.GetPagination()
 	filter := suspicious_contracts.ListFilter{
-		Page:            int(req.GetPage()),
-		PageSize:        int(req.GetPageSize()),
-		RiskLevel:       strings.ToLower(strings.TrimSpace(req.GetRiskLevel())),
-		CustomerBIN:     strings.TrimSpace(req.GetCustomerBin()),
-		SupplierBIN:     strings.TrimSpace(req.GetSupplierBin()),
-		FaktTradeMethod: strings.TrimSpace(req.GetFaktTradeMethod()),
-		SortBy:          strings.TrimSpace(req.GetSortBy()),
-		SortOrder:       strings.ToLower(strings.TrimSpace(req.GetSortOrder())),
+		Page:         int(pagination.GetPage()),
+		PageSize:     int(pagination.GetLimit()),
+		Years:        append([]int32(nil), commonFilters.GetYears()...),
+		Months:       append([]int32(nil), commonFilters.GetMonths()...),
+		TradeMethods: append([]string(nil), commonFilters.GetTradeMethods()...),
+		CustomerName: strings.TrimSpace(search.GetCustomer()),
+		CustomerBIN:  strings.TrimSpace(search.GetCustomerBin()),
+		SupplierName: strings.TrimSpace(search.GetSupplier()),
+		SupplierBIN:  strings.TrimSpace(search.GetSupplierBin()),
+		TenderID:     strings.TrimSpace(search.GetTenderId()),
+		SortBy:       strings.TrimSpace(req.GetSort().GetSortField()),
+		SortOrder:    sortOrderName(req.GetSort().GetSortOrder()),
+	}
+	filter.RegionIDs = make([]int32, 0, len(commonFilters.GetRegions()))
+	for _, regionID := range commonFilters.GetRegions() {
+		filter.RegionIDs = append(filter.RegionIDs, int32(regionID))
 	}
 	if !isAllowedRiskLevel(filter.RiskLevel) {
 		return suspicious_contracts.ListFilter{}, fmt.Errorf("unknown riskLevel %q", filter.RiskLevel)
@@ -136,30 +140,8 @@ func parseListFilter(
 		return suspicious_contracts.ListFilter{}, fmt.Errorf("unknown sortOrder %q", filter.SortOrder)
 	}
 
-	if len(req.GetStatusIds()) > 0 {
-		filter.StatusIDs = make([]int64, 0, len(req.GetStatusIds()))
-		seen := make(map[int64]struct{}, len(req.GetStatusIds()))
-		for _, statusID := range req.GetStatusIds() {
-			if statusID <= 0 {
-				return suspicious_contracts.ListFilter{}, fmt.Errorf("invalid statusId %d", statusID)
-			}
-
-			id := int64(statusID)
-			if _, exists := seen[id]; exists {
-				continue
-			}
-
-			seen[id] = struct{}{}
-			filter.StatusIDs = append(filter.StatusIDs, id)
-		}
-	}
-
-	if req.RegionId != nil {
-		v := int(req.GetRegionId())
-		filter.RegionID = &v
-	}
-	if req.MinScore != nil {
-		v := int(req.GetMinScore())
+	if req.MinRiskScore != nil {
+		v := int(req.GetMinRiskScore())
 		if v < 0 || v > 100 {
 			return suspicious_contracts.ListFilter{}, human_error.BadRequest(
 				nil,
@@ -167,6 +149,16 @@ func parseListFilter(
 			)
 		}
 		filter.MinScore = &v
+	}
+	if req.MaxRiskScore != nil {
+		v := int(req.GetMaxRiskScore())
+		if v < 0 || v > 100 {
+			return suspicious_contracts.ListFilter{}, human_error.BadRequest(nil, "maxScore должен быть от 0 до 100")
+		}
+		filter.MaxScore = &v
+	}
+	if filter.MinScore != nil && filter.MaxScore != nil && *filter.MinScore > *filter.MaxScore {
+		return suspicious_contracts.ListFilter{}, human_error.BadRequest(nil, "minScore не может быть больше maxScore")
 	}
 
 	if filter.Page <= 0 {
@@ -178,10 +170,17 @@ func parseListFilter(
 	if filter.PageSize > maxSuspiciousPageSize {
 		filter.PageSize = maxSuspiciousPageSize
 	}
-	filter.FromDate = fromDate
-	filter.ToDate = toDate
-
 	return filter, nil
+}
+
+func sortOrderName(order pbshared.SortOrder) string {
+	if order == pbshared.SortOrder_SORT_ORDER_ASC {
+		return "asc"
+	}
+	if order == pbshared.SortOrder_SORT_ORDER_DESC {
+		return "desc"
+	}
+	return ""
 }
 
 func parseOptionalDate(raw string) (time.Time, bool, error) {

@@ -19,6 +19,7 @@ func (r *Repository) SearchCompanies(
 	query string,
 	excludedIndicators []pbshared.SortIndicator,
 	sortBy int32,
+	minimumSignalCount int32,
 	limit, offset uint64,
 ) (*company_indicators.SearchCompaniesResult, error) {
 	const op = "company_indicators.Repository.SearchCompanies"
@@ -29,7 +30,7 @@ func (r *Repository) SearchCompanies(
 
 	switch {
 	case query == "":
-		result, err := r.searchTopCompanies(ctx, exclusions, sortBy, limitCount, offsetCount)
+		result, err := r.searchTopCompanies(ctx, exclusions, sortBy, minimumSignalCount, limitCount, offsetCount)
 		if err != nil {
 			return nil, fmt.Errorf("%s: top companies: %w", op, err)
 		}
@@ -43,6 +44,7 @@ func (r *Repository) SearchCompanies(
 				MediumRiskThreshold:          companyRiskMediumThreshold,
 				MediumRiskLabel:              riskLevelMedium,
 				LowRiskLabel:                 riskLevelLow,
+				MinimumSignalCount:           minimumSignalCount,
 				OffsetCount:                  offsetCount,
 				LimitCount:                   limitCount,
 				ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
@@ -69,6 +71,7 @@ func (r *Repository) SearchCompanies(
 				MediumRiskThreshold:          companyRiskMediumThreshold,
 				MediumRiskLabel:              riskLevelMedium,
 				LowRiskLabel:                 riskLevelLow,
+				MinimumSignalCount:           minimumSignalCount,
 				SortBy:                       sortBy,
 				OffsetCount:                  offsetCount,
 				LimitCount:                   limitCount,
@@ -96,6 +99,7 @@ func (r *Repository) SearchCompanies(
 				MediumRiskThreshold:          companyRiskMediumThreshold,
 				MediumRiskLabel:              riskLevelMedium,
 				LowRiskLabel:                 riskLevelLow,
+				MinimumSignalCount:           minimumSignalCount,
 				SortBy:                       sortBy,
 				OffsetCount:                  offsetCount,
 				LimitCount:                   limitCount,
@@ -133,6 +137,7 @@ func (r *Repository) searchTopCompanies(
 	ctx context.Context,
 	exclusions companyIndicatorExclusions,
 	sortBy int32,
+	minimumSignalCount int32,
 	limitCount, offsetCount int64,
 ) (*company_indicators.SearchCompaniesResult, error) {
 	if sortBy != 2 && exclusions == (companyIndicatorExclusions{}) {
@@ -144,6 +149,7 @@ func (r *Repository) searchTopCompanies(
 				MediumRiskThreshold: companyRiskMediumThreshold,
 				MediumRiskLabel:     riskLevelMedium,
 				LowRiskLabel:        riskLevelLow,
+				MinimumSignalCount:  minimumSignalCount,
 				OffsetCount:         offsetCount,
 				LimitCount:          limitCount,
 			},
@@ -163,6 +169,7 @@ func (r *Repository) searchTopCompanies(
 				MediumRiskThreshold: companyRiskMediumThreshold,
 				MediumRiskLabel:     riskLevelMedium,
 				LowRiskLabel:        riskLevelLow,
+				MinimumSignalCount:  minimumSignalCount,
 				OffsetCount:         offsetCount,
 				LimitCount:          limitCount,
 			},
@@ -182,6 +189,7 @@ func (r *Repository) searchTopCompanies(
 				MediumRiskThreshold:          companyRiskMediumThreshold,
 				MediumRiskLabel:              riskLevelMedium,
 				LowRiskLabel:                 riskLevelLow,
+				MinimumSignalCount:           minimumSignalCount,
 				ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
 				ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
 				ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,
@@ -208,6 +216,7 @@ func (r *Repository) searchTopCompanies(
 			MediumRiskThreshold:          companyRiskMediumThreshold,
 			MediumRiskLabel:              riskLevelMedium,
 			LowRiskLabel:                 riskLevelLow,
+			MinimumSignalCount:           minimumSignalCount,
 			ExcludeContractSumIncrease:   exclusions.excludeContractSumIncrease,
 			ExcludePartnershipIntensity:  exclusions.excludePartnershipIntensity,
 			ExcludeAcceleratedPayments:   exclusions.excludeAcceleratedPayments,

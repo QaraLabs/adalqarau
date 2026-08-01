@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,7 +18,7 @@ func TestProcessAnomalousPricesForYearUsesConfigAndInvalidatesAfterSuccess(t *te
 	cfg := serviceconfig.DefaultBusinessConfig()
 	cfg.AnomalousPricePercentageThreshold = 55
 	cfg.AnomalousPriceMinPrice = 123_456
-	service := NewService(repository, configProviderStub{config: cfg}, nil, nil, nil)
+	service := NewService(repository, configProviderStub{config: cfg}, nil, nil)
 	year := 2023
 
 	require.NoError(t, service.ProcessAnomalousPricesForYear(t.Context(), &year))
@@ -34,7 +33,7 @@ func TestProcessAnomalousPricesForYearDoesNotInvalidateAfterFailure(t *testing.T
 	t.Parallel()
 
 	repository := &repositoryStub{processErr: errors.New("processing failed")}
-	service := NewService(repository, nil, nil, nil, nil)
+	service := NewService(repository, nil, nil, nil)
 
 	err := service.ProcessAnomalousPricesForYear(t.Context(), nil)
 	require.ErrorContains(t, err, "processing failed")
@@ -81,7 +80,6 @@ func (s *repositoryStub) DeleteResponseCache(context.Context) error {
 	return nil
 }
 
-func (*repositoryStub) UpdateStatus(context.Context, common.UpdateRequest) error { return nil }
-func (*repositoryStub) AvailableYears(context.Context) ([]int32, error)          { return nil, nil }
-func (*repositoryStub) ListAnomalousPricesYears(context.Context) ([]int, error)  { return nil, nil }
-func (*repositoryStub) LastUpdatedAt(context.Context) (*time.Time, error)        { return nil, nil }
+func (*repositoryStub) AvailableYears(context.Context) ([]int32, error)         { return nil, nil }
+func (*repositoryStub) ListAnomalousPricesYears(context.Context) ([]int, error) { return nil, nil }
+func (*repositoryStub) LastUpdatedAt(context.Context) (*time.Time, error)       { return nil, nil }

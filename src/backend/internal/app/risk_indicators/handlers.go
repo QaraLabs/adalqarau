@@ -40,10 +40,8 @@ func (i *Implementation) ListSeasonalYearEndSpikes(
 	filter, err := buildListFilter(
 		ctx,
 		req.Msg.GetPagination(),
-		req.Msg.GetSearchText(),
-		req.Msg.GetYear(),
-		req.Msg.GetStatus(),
-		req.Msg.GetSortCriteria(),
+		req.Msg.GetCommonFilters(),
+		req.Msg.GetSort(),
 		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 	)
 	if err != nil {
@@ -61,53 +59,6 @@ func (i *Implementation) ListSeasonalYearEndSpikes(
 	}), nil
 }
 
-func (i *Implementation) ListSeasonalYearEndSpikeYears(
-	ctx context.Context,
-	_ *connect.Request[pb.ListSeasonalYearEndSpikeYearsRequest],
-) (*connect.Response[pb.ListSeasonalYearEndSpikeYearsResponse], error) {
-	const op = "risk_indicators.Implementation.ListSeasonalYearEndSpikeYears"
-
-	years, err := i.svc.ListSeasonalYearEndSpikeYears(ctx)
-	if err != nil {
-		return nil, listError(op, err)
-	}
-	if years == nil {
-		years = []int32{}
-	}
-	return connect.NewResponse(&pb.ListSeasonalYearEndSpikeYearsResponse{Years: years}), nil
-}
-
-func (i *Implementation) ProcessSeasonalYearEndSpikes(
-	ctx context.Context,
-	_ *connect.Request[pb.ProcessSeasonalYearEndSpikesRequest],
-) (*connect.Response[pb.ProcessSeasonalYearEndSpikesResponse], error) {
-	const op = "risk_indicators.Implementation.ProcessSeasonalYearEndSpikes"
-
-	count, lastUpdated, err := i.svc.ProcessSeasonalYearEndSpikes(ctx)
-	if err != nil {
-		return nil, processError(op, err)
-	}
-	return connect.NewResponse(&pb.ProcessSeasonalYearEndSpikesResponse{
-		ProcessedCount: count,
-		LastUpdated:    lastUpdated,
-	}), nil
-}
-
-func (i *Implementation) UpdateSeasonalYearEndSpike(
-	ctx context.Context,
-	req *connect.Request[pb.UpdateSeasonalYearEndSpikeRequest],
-) (*connect.Response[pb.UpdateSeasonalYearEndSpikeResponse], error) {
-	const op = "risk_indicators.Implementation.UpdateSeasonalYearEndSpike"
-
-	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
-		return nil, err
-	}
-	if err := i.svc.UpdateSeasonalYearEndSpike(ctx, updateRequest(req.Msg.GetId(), int32(req.Msg.GetStatus()), req.Msg.Reason, req.Msg.AssignedTo)); err != nil {
-		return nil, updateError(op, err)
-	}
-	return connect.NewResponse(&pb.UpdateSeasonalYearEndSpikeResponse{}), nil
-}
-
 func (i *Implementation) ListDuplicatePlanCosts(
 	ctx context.Context,
 	req *connect.Request[pb.ListDuplicatePlanCostsRequest],
@@ -117,10 +68,8 @@ func (i *Implementation) ListDuplicatePlanCosts(
 	filter, err := buildListFilter(
 		ctx,
 		req.Msg.GetPagination(),
-		req.Msg.GetSearchText(),
-		req.Msg.GetYear(),
-		req.Msg.GetStatus(),
-		req.Msg.GetSortCriteria(),
+		req.Msg.GetCommonFilters(),
+		req.Msg.GetSort(),
 		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
 	)
 	if err != nil {
@@ -139,53 +88,6 @@ func (i *Implementation) ListDuplicatePlanCosts(
 	}), nil
 }
 
-func (i *Implementation) ListDuplicatePlanCostYears(
-	ctx context.Context,
-	_ *connect.Request[pb.ListDuplicatePlanCostYearsRequest],
-) (*connect.Response[pb.ListDuplicatePlanCostYearsResponse], error) {
-	const op = "risk_indicators.Implementation.ListDuplicatePlanCostYears"
-
-	years, err := i.svc.ListDuplicatePlanCostYears(ctx)
-	if err != nil {
-		return nil, listError(op, err)
-	}
-	if years == nil {
-		years = []int32{}
-	}
-	return connect.NewResponse(&pb.ListDuplicatePlanCostYearsResponse{Years: years}), nil
-}
-
-func (i *Implementation) ProcessDuplicatePlanCosts(
-	ctx context.Context,
-	_ *connect.Request[pb.ProcessDuplicatePlanCostsRequest],
-) (*connect.Response[pb.ProcessDuplicatePlanCostsResponse], error) {
-	const op = "risk_indicators.Implementation.ProcessDuplicatePlanCosts"
-
-	count, lastUpdated, err := i.svc.ProcessDuplicatePlanCosts(ctx)
-	if err != nil {
-		return nil, processError(op, err)
-	}
-	return connect.NewResponse(&pb.ProcessDuplicatePlanCostsResponse{
-		ProcessedCount: count,
-		LastUpdated:    lastUpdated,
-	}), nil
-}
-
-func (i *Implementation) UpdateDuplicatePlanCost(
-	ctx context.Context,
-	req *connect.Request[pb.UpdateDuplicatePlanCostRequest],
-) (*connect.Response[pb.UpdateDuplicatePlanCostResponse], error) {
-	const op = "risk_indicators.Implementation.UpdateDuplicatePlanCost"
-
-	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
-		return nil, err
-	}
-	if err := i.svc.UpdateDuplicatePlanCost(ctx, updateRequest(req.Msg.GetId(), int32(req.Msg.GetStatus()), req.Msg.Reason, req.Msg.AssignedTo)); err != nil {
-		return nil, updateError(op, err)
-	}
-	return connect.NewResponse(&pb.UpdateDuplicatePlanCostResponse{}), nil
-}
-
 func (i *Implementation) ListUnitQuantityAnomalies(
 	ctx context.Context,
 	req *connect.Request[pb.ListUnitQuantityAnomaliesRequest],
@@ -195,10 +97,8 @@ func (i *Implementation) ListUnitQuantityAnomalies(
 	filter, err := buildListFilter(
 		ctx,
 		req.Msg.GetPagination(),
-		req.Msg.GetSearchText(),
-		req.Msg.GetYear(),
-		req.Msg.GetStatus(),
-		req.Msg.GetSortCriteria(),
+		req.Msg.GetCommonFilters(),
+		req.Msg.GetSort(),
 		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
 	)
 	if err != nil {
@@ -216,60 +116,11 @@ func (i *Implementation) ListUnitQuantityAnomalies(
 	}), nil
 }
 
-func (i *Implementation) ListUnitQuantityAnomalyYears(
-	ctx context.Context,
-	_ *connect.Request[pb.ListUnitQuantityAnomalyYearsRequest],
-) (*connect.Response[pb.ListUnitQuantityAnomalyYearsResponse], error) {
-	const op = "risk_indicators.Implementation.ListUnitQuantityAnomalyYears"
-
-	years, err := i.svc.ListUnitQuantityAnomalyYears(ctx)
-	if err != nil {
-		return nil, listError(op, err)
-	}
-	if years == nil {
-		years = []int32{}
-	}
-	return connect.NewResponse(&pb.ListUnitQuantityAnomalyYearsResponse{Years: years}), nil
-}
-
-func (i *Implementation) ProcessUnitQuantityAnomalies(
-	ctx context.Context,
-	_ *connect.Request[pb.ProcessUnitQuantityAnomaliesRequest],
-) (*connect.Response[pb.ProcessUnitQuantityAnomaliesResponse], error) {
-	const op = "risk_indicators.Implementation.ProcessUnitQuantityAnomalies"
-
-	count, lastUpdated, err := i.svc.ProcessUnitQuantityAnomalies(ctx)
-	if err != nil {
-		return nil, processError(op, err)
-	}
-	return connect.NewResponse(&pb.ProcessUnitQuantityAnomaliesResponse{
-		ProcessedCount: count,
-		LastUpdated:    lastUpdated,
-	}), nil
-}
-
-func (i *Implementation) UpdateUnitQuantityAnomaly(
-	ctx context.Context,
-	req *connect.Request[pb.UpdateUnitQuantityAnomalyRequest],
-) (*connect.Response[pb.UpdateUnitQuantityAnomalyResponse], error) {
-	const op = "risk_indicators.Implementation.UpdateUnitQuantityAnomaly"
-
-	if err := handlers.EnsureNotViewer(ctx, "Роль 'viewer' разрешает только чтение"); err != nil {
-		return nil, err
-	}
-	if err := i.svc.UpdateUnitQuantityAnomaly(ctx, updateRequest(req.Msg.GetId(), int32(req.Msg.GetStatus()), req.Msg.Reason, req.Msg.AssignedTo)); err != nil {
-		return nil, updateError(op, err)
-	}
-	return connect.NewResponse(&pb.UpdateUnitQuantityAnomalyResponse{}), nil
-}
-
 func buildListFilter(
 	ctx context.Context,
 	pagination *pbshared.PaginationRequest,
-	searchText *pbshared.SortOptions,
-	year int32,
-	status pbshared.IndicatorStatus,
-	sortCriteria []*pbshared.SortCriteria,
+	commonFilters *pbshared.CommonFilters,
+	sortCriterion *pbshared.SortCriteria,
 	sortIndicator pbshared.SortIndicator,
 ) (service.ListFilter, error) {
 	ctxInfo, err := handlers.GetContextInfoSafely(ctx, "risk_indicators.buildListFilter")
@@ -289,35 +140,44 @@ func buildListFilter(
 	}
 
 	filter := service.ListFilter{
-		Page:   page,
-		Limit:  limit,
-		Year:   year,
-		Status: int32(status),
+		Page:  page,
+		Limit: limit,
 	}
-	allowedRegionIDs, hasAllRegionsAccess := ctxInfo.Regions.AccessFilterInt64s()
-	if !hasAllRegionsAccess {
-		filter.RegionIDs = make([]int32, 0, len(allowedRegionIDs))
-		for _, regionID := range allowedRegionIDs {
-			filter.RegionIDs = append(filter.RegionIDs, int32(regionID))
-		}
+	if len(commonFilters.GetYears()) > 0 {
+		filter.Year = commonFilters.GetYears()[0]
 	}
+	filter.Years = append([]int32(nil), commonFilters.GetYears()...)
+	filter.Months = append([]int32(nil), commonFilters.GetMonths()...)
+	filter.TradeMethods = append([]string(nil), commonFilters.GetTradeMethods()...)
+	requestedRegionIDs := make([]int32, 0, len(commonFilters.GetRegions()))
+	for _, requestedRegion := range commonFilters.GetRegions() {
+		requestedRegionIDs = append(requestedRegionIDs, int32(requestedRegion))
+	}
+	resolvedRegionIDs, err := ctxInfo.Regions.ResolveRequestedInt32s(requestedRegionIDs)
+	if err != nil {
+		return service.ListFilter{}, human_error.BadRequest(err, "Нет доступа к запрошенному региону")
+	}
+	filter.RegionIDs = make([]int32, 0, len(resolvedRegionIDs))
+	for _, regionID := range resolvedRegionIDs {
+		filter.RegionIDs = append(filter.RegionIDs, int32(regionID))
+	}
+	searchText := commonFilters.GetSearch()
 	if searchText != nil {
 		filter.CustomerSearch = searchText.GetCustomer()
+		filter.CustomerBIN = searchText.GetCustomerBin()
 		filter.SupplierSearch = searchText.GetSupplier()
+		filter.SupplierBIN = searchText.GetSupplierBin()
 		filter.IDSearch = searchText.GetId()
+		filter.ContractID = searchText.GetContractId()
+		filter.TenderID = searchText.GetTenderId()
 	}
-	for _, criterion := range sortCriteria {
-		if criterion.GetIndicator() != sortIndicator || criterion.GetSortField() == "" {
-			continue
-		}
-		if criterion.GetSortOrder() != pbshared.SortOrder_SORT_ORDER_ASC &&
-			criterion.GetSortOrder() != pbshared.SortOrder_SORT_ORDER_DESC {
-			continue
-		}
-		filter.SortField = criterion.GetSortField()
-		filter.SortAsc = criterion.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC
+	if sortCriterion != nil && sortCriterion.GetIndicator() == sortIndicator &&
+		sortCriterion.GetSortField() != "" &&
+		(sortCriterion.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC ||
+			sortCriterion.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_DESC) {
+		filter.SortField = sortCriterion.GetSortField()
+		filter.SortAsc = sortCriterion.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC
 		filter.HasSort = true
-		break
 	}
 
 	return filter, nil
@@ -336,43 +196,11 @@ func pageDescriptor(total int, filter service.ListFilter) *pbshared.PageDescript
 	}
 }
 
-func updateRequest(
-	id int64,
-	status int32,
-	reason *string,
-	assignedTo *string,
-) service.UpdateRequest {
-	return service.UpdateRequest{
-		ID:         id,
-		Status:     status,
-		Reason:     reason,
-		AssignedTo: assignedTo,
-	}
-}
-
 func listError(operation string, err error) error {
 	return human_error.GetHumanErrorOrWrap(
 		operation,
 		err,
 		"Не удалось получить индикаторы риска",
-		human_error.Internal,
-	)
-}
-
-func processError(operation string, err error) error {
-	return human_error.GetHumanErrorOrWrap(
-		operation,
-		err,
-		"Не удалось обработать индикаторы риска",
-		human_error.Internal,
-	)
-}
-
-func updateError(operation string, err error) error {
-	return human_error.GetHumanErrorOrWrap(
-		operation,
-		err,
-		"Не удалось обновить индикатор риска",
 		human_error.Internal,
 	)
 }

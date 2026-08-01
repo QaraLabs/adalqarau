@@ -15,7 +15,6 @@ import (
 )
 
 const defaultLimit = 20
-const legacyExtremeDeviationThreshold = 10000
 
 func (impl *Implementation) GetAnomalousPrices(
 	ctx context.Context,
@@ -38,7 +37,11 @@ func (impl *Implementation) GetAnomalousPrices(
 		params.Year = &resolvedYearInt
 	}
 
-	params.Regions, err = ctxInfo.Regions.ResolveRequestedInt32s(req.Msg.GetRegions())
+	requestedRegions := make([]int32, 0, len(req.Msg.GetCommonFilters().GetRegions()))
+	for _, requestedRegion := range req.Msg.GetCommonFilters().GetRegions() {
+		requestedRegions = append(requestedRegions, int32(requestedRegion))
+	}
+	params.Regions, err = ctxInfo.Regions.ResolveRequestedInt32s(requestedRegions)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op, err,
@@ -77,20 +80,15 @@ func (impl *Implementation) GetAnomalousPrices(
 }
 
 func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
-	defaultStatus := int(pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW)
 	params := anomalousprices.GetParams{
-		Page:   1,
-		Limit:  defaultLimit,
-		Status: &defaultStatus,
+		Page:  1,
+		Limit: defaultLimit,
 	}
 	if req.ExtremeDeviationThreshold != nil {
 		threshold := req.GetExtremeDeviationThreshold()
 		if threshold > 0 {
 			params.ExtremeDeviationThreshold = &threshold
 		}
-	} else if req.GetHideExtremeDeviations() {
-		threshold := float64(legacyExtremeDeviationThreshold)
-		params.ExtremeDeviationThreshold = &threshold
 	}
 
 	if pagination := req.GetPagination(); pagination != nil {
@@ -102,14 +100,13 @@ func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
 		}
 	}
 
-	if req.GetYear() > 0 {
-		year := int(req.GetYear())
+	commonFilters := req.GetCommonFilters()
+	params.Years = append([]int32(nil), commonFilters.GetYears()...)
+	params.Months = append([]int32(nil), commonFilters.GetMonths()...)
+	params.TradeMethods = append([]string(nil), commonFilters.GetTradeMethods()...)
+	if len(commonFilters.GetYears()) > 0 {
+		year := int(commonFilters.GetYears()[0])
 		params.Year = &year
-	}
-
-	if req.GetStatus() != pbshared.IndicatorStatus_INDICATOR_STATUS_UNSPECIFIED {
-		status := int(req.GetStatus())
-		params.Status = &status
 	}
 
 	if req.GetDeviationType() != pb.DeviationType_DEVIATION_TYPE_UNSPECIFIED {
@@ -117,31 +114,45 @@ func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
 		params.DeviationType = &deviationType
 	}
 
-	applySearchParams(&params, req.GetSearchText())
-	applySortParams(&params, req.GetSortCriteria())
+	applySearchParams(&params, commonFilters.GetSearch())
+	if req.GetSort() != nil {
+		applySortParams(&params, []*pbshared.SortCriteria{req.GetSort()})
+	}
 
 	if truCode := req.GetTruCode(); truCode != "" {
 		params.TruCode = &truCode
+	}
+	if req.MinDeviation != nil {
+		params.MinDeviation = req.MinDeviation
+	}
+	if req.MaxDeviation != nil {
+		params.MaxDeviation = req.MaxDeviation
 	}
 
 	return params
 }
 
-func (impl *Implementation) GetAnomalousPricesYears(
+func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
-	_ *connect.Request[pb.GetAnomalousPricesYearsRequest],
-) (*connect.Response[pb.GetAnomalousPricesYearsResponse], error) {
-	const op = "anomalous_prices.Implementation.GetAnomalousPricesYears"
+	_ *connect.Request[pb.GetFilterOptionsRequest],
+) (*connect.Response[pb.GetFilterOptionsResponse], error) {
+	const op = "anomalous_prices.Implementation.GetFilterOptions"
 
 	resp, err := handlers.HandleYearsRequestOrEmpty(
 		ctx,
 		op,
 		impl.svc.GetAvailableYears,
-		func(years []int32) *pb.GetAnomalousPricesYearsResponse {
-			return &pb.GetAnomalousPricesYearsResponse{Years: years}
+		func(years []int32) *pb.GetFilterOptionsResponse {
+			return &pb.GetFilterOptionsResponse{Options: &pbshared.FilterOptions{
+				Years: years, TradeMethods: []string{},
+			}}
 		},
 		"Нет доступных годов",
 	)
+	if err != nil {
+		return nil, err
+	}
+	resp.Options, err = handlers.BuildFilterOptions(ctx, op, resp.GetOptions().GetYears(), []string{})
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +185,7 @@ func (impl *Implementation) GetAnomalousPriceComparison(
 	}), nil
 }
 
-func applySearchParams(params *anomalousprices.GetParams, searchText *pbshared.SortOptions) {
+func applySearchParams(params *anomalousprices.GetParams, searchText *pbshared.SearchFilter) {
 	if searchText == nil {
 		return
 	}
@@ -253,10 +264,6 @@ func toProto(ap anomalousprices.AnomalousPrice) *pb.AnomalousPrice {
 		SupplierBin:      ap.SupplierBin,
 		RegionId:         int32(ap.RegionID),
 		Year:             int32(ap.Year),
-		Status:           pbshared.IndicatorStatus(ap.Status),
-		Reason:           ap.Reason,
-		AssignedTo:       ap.AssignedTo,
-		AssignedToName:   ap.AssignedToName,
 	}
 
 	if ap.EnstruMedianPrice != nil {

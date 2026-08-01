@@ -11,7 +11,7 @@ import (
 
 const (
 	registeredUnaryServiceCount = 17
-	registeredUnaryRPCCount     = 97
+	registeredUnaryRPCCount     = 72
 	interactiveRPCP95Target     = time.Second
 )
 
@@ -51,11 +51,8 @@ var _jobStartProcedures = map[string]struct{}{
 }
 
 var _longCompletionExclusions = map[string]string{
-	"/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport":  "synchronously generates and stores a DOCX report; completion latency is guarded separately",
-	"/admin.v1.AdminService/ClearAllExports":                                 "synchronously deletes all export objects and database rows; completion latency is excluded",
-	"/risk_indicators.v1.RiskIndicatorsService/ProcessSeasonalYearEndSpikes": "synchronously completes bulk risk processing; completion latency is excluded",
-	"/risk_indicators.v1.RiskIndicatorsService/ProcessDuplicatePlanCosts":    "synchronously completes bulk risk processing; completion latency is excluded",
-	"/risk_indicators.v1.RiskIndicatorsService/ProcessUnitQuantityAnomalies": "synchronously completes bulk risk processing; completion latency is excluded",
+	"/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport": "synchronously generates and stores a DOCX report; completion latency is guarded separately",
+	"/admin.v1.AdminService/ClearAllExports":                                "synchronously deletes all export objects and database rows; completion latency is excluded",
 }
 
 func rpcLatencyInventory() ([]rpcLatencyPolicy, error) {

@@ -5,14 +5,24 @@ import (
 )
 
 // mapSortField maps frontend sort field names to actual database column names.
-func mapSortField(field string, indicator pbshared.SortIndicator) string {
+func mapSortField(field string, indicator pbshared.SortIndicator) (string, bool) {
 	if indicatorFields, ok := sortFieldMappings()[indicator]; ok {
 		if mappedField, exists := indicatorFields[field]; exists {
-			return mappedField
+			return mappedField, true
+		}
+	}
+	for _, criterion := range SelectDefaultSortCriteria(indicator) {
+		if criterion.SortField == field {
+			return field, true
 		}
 	}
 
-	return field
+	return "", false
+}
+
+func IsAllowedClientSortField(field string, indicator pbshared.SortIndicator) bool {
+	_, ok := sortFieldMappings()[indicator][field]
+	return ok
 }
 
 func sortFieldMappings() map[pbshared.SortIndicator]map[string]string {

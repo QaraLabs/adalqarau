@@ -27,9 +27,8 @@ func RunProcessPairsCron(ctx context.Context, cfg *config.Config, queries Querie
 		partnershiprepo.NewRepository(queries),
 		nil,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	logger.Info(
 		ctx,

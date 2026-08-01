@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
     updated_at TIMESTAMP DEFAULT NOW(),
     region_id INT[] NOT NULL DEFAULT ARRAY[0]::INT[],
     name TEXT DEFAULT '',
-    role_ids INTEGER[] NOT NULL DEFAULT '{1}',
+    role_ids INTEGER[] NOT NULL DEFAULT '{0}',
     telegram_id BIGINT,
     provider TEXT NOT NULL DEFAULT 'google',
     google_sub TEXT,
@@ -1453,6 +1453,39 @@ CREATE INDEX IF NOT EXISTS idx_indicator_response_cache_expires_at
     ON indicator_response_cache (expires_at);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_indicator_response_cache_indicator_endpoint_request_hash
     ON indicator_response_cache (indicator, endpoint, request_hash);
+
+CREATE TABLE IF NOT EXISTS scheduled_runs (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    job_name TEXT NOT NULL,
+    scheduled_at TIMESTAMPTZ NOT NULL,
+    available_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    status TEXT NOT NULL DEFAULT 'pending',
+    attempts INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 3,
+    lease_owner TEXT,
+    lease_expires_at TIMESTAMPTZ,
+    heartbeat_at TIMESTAMPTZ,
+    last_error TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    started_at TIMESTAMPTZ,
+    finished_at TIMESTAMPTZ,
+    UNIQUE (job_name, scheduled_at),
+    CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+    CHECK (attempts >= 0 AND max_attempts > 0 AND attempts <= max_attempts)
+);
+
+CREATE INDEX IF NOT EXISTS scheduled_runs_claim_idx
+    ON scheduled_runs (available_at, scheduled_at, id)
+    WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS scheduled_runs_expired_lease_idx
+    ON scheduled_runs (lease_expires_at, id)
+    WHERE status = 'running';
+
+CREATE TABLE IF NOT EXISTS operational_process_heartbeats (
+    process_name TEXT PRIMARY KEY,
+    instance_id TEXT NOT NULL,
+    heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 CREATE INDEX IF NOT EXISTS idx_seasonal_year_end_spike_region_year_status
     ON indicators.seasonal_year_end_spike (region_id, year, status)

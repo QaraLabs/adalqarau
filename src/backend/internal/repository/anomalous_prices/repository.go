@@ -13,18 +13,13 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
-	indicatorAnomalousPrices = 8
-	anomalousPricesJobName   = "process_anomalous_prices"
-
 	defaultDeviationSortField = "DEVIATION_PERCENTAGE"
 
 	searchVariantCustomer = "CUSTOMER"
@@ -64,9 +59,11 @@ func (s *Repository) ListExportBatch(
 	query := buildQueryParams(params)
 	rows, err := s.queries.ListAnomalousPricesExportBatch(ctx, db.ListAnomalousPricesExportBatchParams{
 		AfterID: afterID, GoszakupSource: priceSourceGoszakup, EnstruSource: priceSourceEnstru,
-		Status: query.Status, Year: query.Year, RegionIds: query.RegionIds,
+		YearIds: query.YearIds, MonthIds: query.MonthIds, RegionIds: query.RegionIds,
+		TradeMethodNames: query.TradeMethodNames, DeviationType: query.DeviationType,
 		CustomerSearch: query.CustomerSearch, SupplierSearch: query.SupplierSearch,
 		IDSearchID: query.IDSearchID, IDSearchText: query.IDSearchText, TruCode: query.TruCode,
+		MinDeviation: query.MinDeviation, MaxDeviation: query.MaxDeviation,
 		LimitCount: limit,
 	})
 	if err != nil {
@@ -112,27 +109,14 @@ func (s *Repository) getAnomalousPricesRows(
 	ctx context.Context,
 	queryParams db.GetAnomalousPricesParams,
 ) ([]db.GetAnomalousPricesRow, int64, error) {
-	if isDefaultAnomalousPricesList(queryParams) {
-		rows, total, err := s.getDefaultAnomalousPricesRows(ctx, queryParams)
-		if err == nil {
-			return rows, total, nil
-		}
-		return nil, 0, err
-	}
-
 	total, err := s.queries.CountAnomalousPrices(ctx, db.CountAnomalousPricesParams{
-		Status:                    queryParams.Status,
-		Year:                      queryParams.Year,
-		RegionIds:                 queryParams.RegionIds,
-		DeviationType:             queryParams.DeviationType,
-		CustomerSearch:            queryParams.CustomerSearch,
-		SupplierSearch:            queryParams.SupplierSearch,
-		IDSearchID:                queryParams.IDSearchID,
-		IDSearchText:              queryParams.IDSearchText,
-		TruCode:                   queryParams.TruCode,
-		ExtremeDeviationThreshold: queryParams.ExtremeDeviationThreshold,
-		GoszakupSource:            priceSourceGoszakup,
-		EnstruSource:              priceSourceEnstru,
+		YearIds: queryParams.YearIds, MonthIds: queryParams.MonthIds,
+		RegionIds: queryParams.RegionIds, TradeMethodNames: queryParams.TradeMethodNames,
+		DeviationType: queryParams.DeviationType, CustomerSearch: queryParams.CustomerSearch,
+		SupplierSearch: queryParams.SupplierSearch, IDSearchID: queryParams.IDSearchID,
+		IDSearchText: queryParams.IDSearchText, TruCode: queryParams.TruCode,
+		MinDeviation: queryParams.MinDeviation, MaxDeviation: queryParams.MaxDeviation,
+		GoszakupSource: priceSourceGoszakup, EnstruSource: priceSourceEnstru,
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count anomalous prices: %w", err)
@@ -144,76 +128,6 @@ func (s *Repository) getAnomalousPricesRows(
 	}
 
 	return rows, total, nil
-}
-
-func isDefaultAnomalousPricesList(params db.GetAnomalousPricesParams) bool {
-	return params.Status != nil &&
-		params.Year != nil &&
-		(params.DeviationType == nil || *params.DeviationType == 0) &&
-		params.CustomerSearch == nil &&
-		params.SupplierSearch == nil &&
-		params.IDSearchID == nil &&
-		params.IDSearchText == nil &&
-		params.TruCode == nil &&
-		params.SortField == defaultDeviationSortField &&
-		!params.SortAsc
-}
-
-func (s *Repository) getDefaultAnomalousPricesRows(
-	ctx context.Context,
-	params db.GetAnomalousPricesParams,
-) ([]db.GetAnomalousPricesRow, int64, error) {
-	countParams := db.CountDefaultAnomalousPricesParams{
-		Status:                    *params.Status,
-		Year:                      *params.Year,
-		RegionIds:                 params.RegionIds,
-		ExtremeDeviationThreshold: params.ExtremeDeviationThreshold,
-		GoszakupSource:            priceSourceGoszakup,
-		EnstruSource:              priceSourceEnstru,
-	}
-	total, err := s.queries.CountDefaultAnomalousPrices(ctx, countParams)
-	if err != nil {
-		return nil, 0, fmt.Errorf("count default anomalous prices: %w", err)
-	}
-
-	rows, err := s.queries.ListDefaultAnomalousPrices(ctx, db.ListDefaultAnomalousPricesParams{
-		Status:                    *params.Status,
-		Year:                      *params.Year,
-		RegionIds:                 params.RegionIds,
-		ExtremeDeviationThreshold: params.ExtremeDeviationThreshold,
-		GoszakupSource:            priceSourceGoszakup,
-		EnstruSource:              priceSourceEnstru,
-		LimitCount:                params.LimitCount,
-		OffsetCount:               params.OffsetCount,
-	})
-	if err != nil {
-		return nil, 0, fmt.Errorf("get default anomalous prices: %w", err)
-	}
-
-	items := make([]db.GetAnomalousPricesRow, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, db.GetAnomalousPricesRow(row))
-	}
-	return items, total, nil
-}
-
-func (s *Repository) UpdateStatus(ctx context.Context, request common.UpdateRequest) error {
-	const op = "anomalous_prices.Service.updateStatus"
-
-	err := s.queries.UpdateAnomalousPriceStatus(ctx, db.UpdateAnomalousPriceStatusParams{
-		Indicator: indicatorAnomalousPrices,
-		ID:        request.IndicatorID,
-		Status:    int32(request.Status),
-		Username:  request.Login,
-		Reason:    request.Reason,
-		ReasonSet: request.Reason != nil,
-		E2eRunID:  context_info.E2ERunIDPtr(ctx),
-	})
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	return nil
 }
 
 func (s *Repository) Comparison(
@@ -409,22 +323,22 @@ func buildQueryParams(params serviceanomalousprices.GetParams) db.GetAnomalousPr
 	limit := max(params.Limit, 1)
 
 	queryParams := db.GetAnomalousPricesParams{
-		GoszakupSource:            priceSourceGoszakup,
-		EnstruSource:              priceSourceEnstru,
-		Status:                    intPtrToInt32Ptr(params.Status),
-		Year:                      intPtrToInt32Ptr(params.Year),
-		RegionIds:                 intSliceToInt32Slice(params.Regions),
-		DeviationType:             intPtrToInt32Ptr(params.DeviationType),
-		TruCode:                   lo.EmptyableToPtr(lo.FromPtr(params.TruCode)),
-		SortField:                 normalizeSortField(params.SortField),
-		SortAsc:                   params.SortOrder != nil && *params.SortOrder == "ASC",
-		ExtremeDeviationThreshold: numeric(params.ExtremeDeviationThreshold),
-		LimitCount:                int32(limit),
-		OffsetCount:               int32((page - 1) * limit),
-		CustomerSearch:            nil,
-		SupplierSearch:            nil,
-		IDSearchID:                nil,
-		IDSearchText:              nil,
+		GoszakupSource: priceSourceGoszakup, EnstruSource: priceSourceEnstru,
+		YearIds: nonNilInt32s(params.Years), MonthIds: nonNilInt32s(params.Months),
+		RegionIds: intSliceToInt32Slice(params.Regions), TradeMethodNames: nonNilStrings(params.TradeMethods),
+		DeviationType: intPtrToInt32Ptr(params.DeviationType),
+		TruCode:       lo.EmptyableToPtr(lo.FromPtr(params.TruCode)),
+		SortField:     normalizeSortField(params.SortField),
+		SortAsc:       params.SortOrder != nil && *params.SortOrder == "ASC",
+		MinDeviation:  numeric(params.MinDeviation), MaxDeviation: numeric(params.MaxDeviation),
+		LimitCount: int32(limit), OffsetCount: int32((page - 1) * limit),
+		CustomerSearch: nil,
+		SupplierSearch: nil,
+		IDSearchID:     nil,
+		IDSearchText:   nil,
+	}
+	if len(queryParams.YearIds) == 0 && params.Year != nil {
+		queryParams.YearIds = []int32{int32(*params.Year)}
 	}
 
 	search := strings.TrimSpace(lo.FromPtr(params.Search))
@@ -509,10 +423,6 @@ func mapAnomalousPrice(row db.GetAnomalousPricesRow) (serviceanomalousprices.Ano
 		SupplierBin:          row.SupplierBin,
 		RegionID:             int(row.RegionID),
 		Year:                 int(row.Year),
-		Status:               int(row.Status),
-		Reason:               row.Reason,
-		AssignedTo:           row.AssignedTo,
-		AssignedToName:       row.AssignedToName,
 	}, nil
 }
 
@@ -551,9 +461,23 @@ func intPtrToInt32Ptr(value *int) *int32 {
 
 func intSliceToInt32Slice(values []int) []int32 {
 	if len(values) == 0 {
-		return nil
+		return []int32{}
 	}
 	return lo.Map(values, func(value int, _ int) int32 {
 		return int32(value)
 	})
+}
+
+func nonNilInt32s(values []int32) []int32 {
+	if values == nil {
+		return []int32{}
+	}
+	return values
+}
+
+func nonNilStrings(values []string) []string {
+	if values == nil {
+		return []string{}
+	}
+	return values
 }

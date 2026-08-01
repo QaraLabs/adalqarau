@@ -16,13 +16,6 @@ import (
 )
 
 type adminDBStub struct {
-	recentActions      [][]any
-	recentActionsErr   error
-	recentActionsArgs  []any
-	recentActionsTotal int64
-	recentCountErr     error
-	recentCountArgs    []any
-
 	companyReports      [][]any
 	companyReportsErr   error
 	companyReportsArgs  []any
@@ -72,12 +65,6 @@ func (s *adminDBStub) Query(
 	args ...interface{},
 ) (pgx.Rows, error) {
 	switch {
-	case strings.Contains(query, "FROM indicator_events ie"):
-		s.recentActionsArgs = args
-		if s.recentActionsErr != nil {
-			return nil, s.recentActionsErr
-		}
-		return &adminRows{values: s.recentActions}, nil
 	case strings.Contains(query, "FROM company_reports") && strings.Contains(query, "ORDER BY"):
 		s.companyReportsArgs = args
 		if s.companyReportsErr != nil {
@@ -109,9 +96,6 @@ func (s *adminDBStub) QueryRow(
 	args ...interface{},
 ) pgx.Row {
 	switch {
-	case strings.Contains(query, "COUNT(*)") && strings.Contains(query, "indicator_events"):
-		s.recentCountArgs = args
-		return adminRow{values: []any{s.recentActionsTotal}, err: s.recentCountErr}
 	case strings.Contains(query, "COUNT(*)") && strings.Contains(query, "company_reports"):
 		s.companyCountArgs = args
 		return adminRow{values: []any{s.companyReportsTotal}}

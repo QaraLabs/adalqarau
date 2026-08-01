@@ -73,13 +73,8 @@ SELECT
     s.payment_count,
     s.december_payment_count,
     s.contract_count,
-    s.status,
-    s.reason,
-    s.assigned_to,
-    u.name AS assigned_to_name,
     s.calculated_at
 FROM indicators.seasonal_year_end_spike s
-LEFT JOIN users u ON s.assigned_to = u.username
 LEFT JOIN LATERAL (
     SELECT name_ru, full_name_ru, name_kk, full_name_kk
     FROM company
@@ -95,13 +90,16 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) supplier_company ON true
 WHERE s.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR s.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR s.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR s.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR s.fakt_trade_name = sqlc.narg('trade_method_name'))
-    AND (sqlc.narg('customer_search')::text IS NULL OR s.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR s.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR s.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR s.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR s.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_search')::text IS NULL OR s.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR customer_company.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
+    AND (sqlc.narg('supplier_search')::text IS NULL OR s.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%' OR supplier_company.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL OR CAST(s.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('contract_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(s.evidence, '[]'::jsonb)) item
+        WHERE item->>'contract_id' = sqlc.narg('contract_id_search')
+    ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN s.id END ASC,
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN s.id END DESC,
@@ -125,13 +123,16 @@ OFFSET sqlc.arg('offset_count');
 SELECT COUNT(*)
 FROM indicators.seasonal_year_end_spike s
 WHERE s.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR s.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR s.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR s.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR s.fakt_trade_name = sqlc.narg('trade_method_name'))
-    AND (sqlc.narg('customer_search')::text IS NULL OR s.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR s.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
-    AND (sqlc.narg('id_search')::text IS NULL OR CAST(s.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR s.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR s.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR s.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_search')::text IS NULL OR s.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company co WHERE co.bin = s.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
+    AND (sqlc.narg('supplier_search')::text IS NULL OR s.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%' OR EXISTS (SELECT 1 FROM company co WHERE co.bin = s.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
+    AND (sqlc.narg('id_search')::text IS NULL OR CAST(s.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('contract_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(s.evidence, '[]'::jsonb)) item
+        WHERE item->>'contract_id' = sqlc.narg('contract_id_search')
+    ));
 
 -- name: ProcessSeasonalYearEndSpike :one
 WITH payment_base AS (
@@ -309,59 +310,6 @@ SELECT MAX(calculated_at)::timestamptz
 FROM indicators.seasonal_year_end_spike
 WHERE hidden = false;
 
--- name: UpdateSeasonalYearEndSpikeStatus :exec
-WITH guard AS (
-    SELECT e2e_begin_indicator_mutation(
-        sqlc.narg('e2e_run_id')::text::uuid,
-        sqlc.arg('indicator')::integer
-    ) AS e2e_actor_id
-), updated AS (
-    UPDATE indicators.seasonal_year_end_spike
-    SET status = sqlc.arg('status')::integer,
-        assigned_to = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_progress')::integer
-                THEN COALESCE(sqlc.narg('assigned_to')::text, sqlc.arg('login')::text)
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE assigned_to
-        END,
-        reason = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE COALESCE(sqlc.narg('reason')::text, reason)
-        END
-    FROM guard
-    WHERE id = sqlc.arg('id')::bigint
-    RETURNING id
-),
-last_event AS (
-    SELECT status, reason, e2e_run_id
-    FROM indicator_events
-    WHERE indicator = sqlc.arg('indicator')::integer
-        AND indicator_id = sqlc.arg('id')::bigint
-    ORDER BY id DESC
-    LIMIT 1
-)
-INSERT INTO indicator_events (
-    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
-)
-SELECT
-    sqlc.arg('indicator')::integer,
-    updated.id,
-    sqlc.arg('event_status')::integer,
-    sqlc.arg('login')::text,
-    sqlc.arg('created_at')::timestamptz,
-    sqlc.narg('reason')::text,
-    sqlc.narg('e2e_run_id')::text::uuid,
-    guard.e2e_actor_id
-FROM updated
-CROSS JOIN guard
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM last_event
-    WHERE last_event.status = sqlc.arg('event_status')::integer
-        AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
-        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
-);
-
 -- name: ListDuplicatePlanCostYears :many
 SELECT DISTINCT year
 FROM indicators.duplicate_plan_costs
@@ -392,13 +340,8 @@ SELECT
     d.duplicate_sum,
     d.duplicate_count,
     d.contract_count,
-    d.status,
-    d.reason,
-    d.assigned_to,
-    u.name AS assigned_to_name,
     d.calculated_at
 FROM indicators.duplicate_plan_costs d
-LEFT JOIN users u ON d.assigned_to = u.username
 LEFT JOIN LATERAL (
     SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
     WHERE bin = d.customer_bin
@@ -410,14 +353,17 @@ LEFT JOIN LATERAL (
     ORDER BY (year = d.year) DESC, year DESC, pid DESC LIMIT 1
 ) supplier_company ON true
 WHERE d.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR d.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR d.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR d.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR d.fakt_trade_name = sqlc.narg('trade_method_name'))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR d.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR d.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR d.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR d.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
-    AND (sqlc.narg('customer_search')::text IS NULL OR d.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR d.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('customer_search')::text IS NULL OR d.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR customer_company.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
+    AND (sqlc.narg('supplier_search')::text IS NULL OR d.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%' OR supplier_company.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL OR CAST(d.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('contract_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(d.evidence, '[]'::jsonb)) item
+        WHERE item->>'contract_id' = sqlc.narg('contract_id_search')
+    ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN d.id END ASC,
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN d.id END DESC,
@@ -439,14 +385,17 @@ OFFSET sqlc.arg('offset_count');
 SELECT COUNT(*)
 FROM indicators.duplicate_plan_costs d
 WHERE d.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR d.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR d.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR d.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR d.fakt_trade_name = sqlc.narg('trade_method_name'))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR d.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR d.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR d.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR d.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
-    AND (sqlc.narg('customer_search')::text IS NULL OR d.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR d.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
-    AND (sqlc.narg('id_search')::text IS NULL OR CAST(d.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
+    AND (sqlc.narg('customer_search')::text IS NULL OR d.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company co WHERE co.bin = d.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
+    AND (sqlc.narg('supplier_search')::text IS NULL OR d.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%' OR EXISTS (SELECT 1 FROM company co WHERE co.bin = d.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
+    AND (sqlc.narg('id_search')::text IS NULL OR CAST(d.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('contract_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(COALESCE(d.evidence, '[]'::jsonb)) item
+        WHERE item->>'contract_id' = sqlc.narg('contract_id_search')
+    ));
 
 -- name: ProcessDuplicatePlanCosts :one
 WITH plan_items AS (
@@ -651,59 +600,6 @@ SELECT MAX(calculated_at)::timestamptz
 FROM indicators.duplicate_plan_costs
 WHERE hidden = false;
 
--- name: UpdateDuplicatePlanCostStatus :exec
-WITH guard AS (
-    SELECT e2e_begin_indicator_mutation(
-        sqlc.narg('e2e_run_id')::text::uuid,
-        sqlc.arg('indicator')::integer
-    ) AS e2e_actor_id
-), updated AS (
-    UPDATE indicators.duplicate_plan_costs
-    SET status = sqlc.arg('status')::integer,
-        assigned_to = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_progress')::integer
-                THEN COALESCE(sqlc.narg('assigned_to')::text, sqlc.arg('login')::text)
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE assigned_to
-        END,
-        reason = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE COALESCE(sqlc.narg('reason')::text, reason)
-        END
-    FROM guard
-    WHERE id = sqlc.arg('id')::bigint
-    RETURNING id
-),
-last_event AS (
-    SELECT status, reason, e2e_run_id
-    FROM indicator_events
-    WHERE indicator = sqlc.arg('indicator')::integer
-        AND indicator_id = sqlc.arg('id')::bigint
-    ORDER BY id DESC
-    LIMIT 1
-)
-INSERT INTO indicator_events (
-    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
-)
-SELECT
-    sqlc.arg('indicator')::integer,
-    updated.id,
-    sqlc.arg('event_status')::integer,
-    sqlc.arg('login')::text,
-    sqlc.arg('created_at')::timestamptz,
-    sqlc.narg('reason')::text,
-    sqlc.narg('e2e_run_id')::text::uuid,
-    guard.e2e_actor_id
-FROM updated
-CROSS JOIN guard
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM last_event
-    WHERE last_event.status = sqlc.arg('event_status')::integer
-        AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
-        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
-);
-
 -- name: ListUnitQuantityAnomalyYears :many
 SELECT DISTINCT year
 FROM indicators.unit_quantity_anomalies
@@ -740,13 +636,8 @@ SELECT
     q.group_stddev_unit_price,
     q.zscore,
     q.group_size,
-    q.status,
-    q.reason,
-    q.assigned_to,
-    u.name AS assigned_to_name,
     q.calculated_at
 FROM indicators.unit_quantity_anomalies q
-LEFT JOIN users u ON q.assigned_to = u.username
 LEFT JOIN LATERAL (
     SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
     WHERE bin = q.customer_bin
@@ -758,13 +649,12 @@ LEFT JOIN LATERAL (
     ORDER BY (year = q.year) DESC, year DESC, pid DESC LIMIT 1
 ) supplier_company ON true
 WHERE q.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR q.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR q.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR q.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR q.fakt_trade_name = sqlc.narg('trade_method_name'))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR q.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR q.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR q.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR q.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
-    AND (sqlc.narg('customer_search')::text IS NULL OR q.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR q.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('customer_search')::text IS NULL OR q.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR customer_company.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
+    AND (sqlc.narg('supplier_search')::text IS NULL OR q.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%' OR supplier_company.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
     AND (
         sqlc.narg('id_search_id')::bigint IS NULL
         OR q.id = sqlc.narg('id_search_id')
@@ -775,6 +665,7 @@ WHERE q.hidden = false
         OR CAST(q.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
         OR CAST(q.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
     )
+    AND (sqlc.narg('contract_id_search')::text IS NULL OR CAST(q.contract_id AS TEXT) = sqlc.narg('contract_id_search'))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN q.id END ASC,
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN q.id END DESC,
@@ -799,13 +690,12 @@ OFFSET sqlc.arg('offset_count');
 SELECT COUNT(*)
 FROM indicators.unit_quantity_anomalies q
 WHERE q.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR q.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR q.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR q.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR q.fakt_trade_name = sqlc.narg('trade_method_name'))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR q.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR q.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR q.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR q.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
-    AND (sqlc.narg('customer_search')::text IS NULL OR q.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR q.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('customer_search')::text IS NULL OR q.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company co WHERE co.bin = q.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
+    AND (sqlc.narg('supplier_search')::text IS NULL OR q.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%' OR EXISTS (SELECT 1 FROM company co WHERE co.bin = q.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (
         sqlc.narg('id_search_id')::bigint IS NULL
         OR q.id = sqlc.narg('id_search_id')
@@ -815,7 +705,8 @@ WHERE q.hidden = false
         sqlc.narg('id_search_text')::text IS NULL
         OR CAST(q.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
         OR CAST(q.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
-    );
+    )
+    AND (sqlc.narg('contract_id_search')::text IS NULL OR CAST(q.contract_id AS TEXT) = sqlc.narg('contract_id_search'));
 
 -- name: GetUnitQuantityAnomalyForComparison :one
 SELECT
@@ -832,10 +723,8 @@ SELECT
     COALESCE(supplier_company.full_name_kk, '') AS supplier_full_name_kk,
     q.year, q.region_id, q.fakt_trade_name, q.ref_enstru_code, q.ref_enstru_name,
     q.ref_units_code, q.quantity, q.amount, q.unit_price, q.group_avg_unit_price,
-    q.group_stddev_unit_price, q.zscore, q.group_size, q.status, q.reason,
-    q.assigned_to, u.name AS assigned_to_name, q.calculated_at
+    q.group_stddev_unit_price, q.zscore, q.group_size, q.calculated_at
 FROM indicators.unit_quantity_anomalies q
-LEFT JOIN users u ON q.assigned_to = u.username
 LEFT JOIN LATERAL (
     SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
     WHERE bin = q.customer_bin
@@ -1194,56 +1083,3 @@ SELECT
 SELECT MAX(calculated_at)::timestamptz
 FROM indicators.unit_quantity_anomalies
 WHERE hidden = false;
-
--- name: UpdateUnitQuantityAnomalyStatus :exec
-WITH guard AS (
-    SELECT e2e_begin_indicator_mutation(
-        sqlc.narg('e2e_run_id')::text::uuid,
-        sqlc.arg('indicator')::integer
-    ) AS e2e_actor_id
-), updated AS (
-    UPDATE indicators.unit_quantity_anomalies
-    SET status = sqlc.arg('status')::integer,
-        assigned_to = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_progress')::integer
-                THEN COALESCE(sqlc.narg('assigned_to')::text, sqlc.arg('login')::text)
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE assigned_to
-        END,
-        reason = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE COALESCE(sqlc.narg('reason')::text, reason)
-        END
-    FROM guard
-    WHERE id = sqlc.arg('id')::bigint
-    RETURNING id
-),
-last_event AS (
-    SELECT status, reason, e2e_run_id
-    FROM indicator_events
-    WHERE indicator = sqlc.arg('indicator')::integer
-        AND indicator_id = sqlc.arg('id')::bigint
-    ORDER BY id DESC
-    LIMIT 1
-)
-INSERT INTO indicator_events (
-    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
-)
-SELECT
-    sqlc.arg('indicator')::integer,
-    updated.id,
-    sqlc.arg('event_status')::integer,
-    sqlc.arg('login')::text,
-    sqlc.arg('created_at')::timestamptz,
-    sqlc.narg('reason')::text,
-    sqlc.narg('e2e_run_id')::text::uuid,
-    guard.e2e_actor_id
-FROM updated
-CROSS JOIN guard
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM last_event
-    WHERE last_event.status = sqlc.arg('event_status')::integer
-        AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
-        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
-);

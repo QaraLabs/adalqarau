@@ -17,14 +17,20 @@ type AccessFlag struct {
 }
 
 type RiskListFilter struct {
-	Status         *int32
 	Year           *int32
+	Years          []int32
+	Months         []int32
+	TradeMethods   []string
 	RegionIDs      []int32
 	TruCode        *string
 	CustomerSearch *string
+	CustomerBIN    *string
 	SupplierSearch *string
+	SupplierBIN    *string
 	IDSearch       *string
 	IDSearchID     *int64
+	ContractID     *string
+	TenderID       *string
 	SortField      *string
 	SortAsc        *bool
 	Offset         int32
@@ -40,20 +46,16 @@ type CompanyIdentity struct {
 }
 
 type SeasonalYearEndSpikeRecord struct {
-	ID             int64
-	Evidence       []byte
-	Customer       CompanyIdentity
-	Supplier       CompanyIdentity
-	Year           int32
-	RegionID       int32
-	TotalSum       float64
-	DecemberSum    float64
-	DecemberShare  float64
-	ContractCount  int32
-	Status         int32
-	Reason         *string
-	AssignedTo     *string
-	AssignedToName *string
+	ID            int64
+	Evidence      []byte
+	Customer      CompanyIdentity
+	Supplier      CompanyIdentity
+	Year          int32
+	RegionID      int32
+	TotalSum      float64
+	DecemberSum   float64
+	DecemberShare float64
+	ContractCount int32
 }
 
 type DuplicatePlanCost struct {
@@ -68,10 +70,6 @@ type DuplicatePlanCost struct {
 	RefUnitsCode   string
 	DuplicateSum   float64
 	DuplicateCount int32
-	Status         int32
-	Reason         *string
-	AssignedTo     *string
-	AssignedToName *string
 }
 
 type UnitQuantityAnomaly struct {
@@ -93,10 +91,6 @@ type UnitQuantityAnomaly struct {
 	GroupStddevUnitPrice float64
 	Zscore               float64
 	GroupSize            int32
-	Status               int32
-	Reason               *string
-	AssignedTo           *string
-	AssignedToName       *string
 }
 
 type UnitQuantityComparisonPosition struct {
@@ -127,14 +121,4 @@ type SeasonalProcessInput struct {
 type UnitQuantityProcessInput struct {
 	MinGroupSize    int32
 	ZscoreThreshold float64
-}
-
-type RiskUpdate struct {
-	ID         int64
-	Status     int32
-	Reason     *string
-	AssignedTo *string
-	Login      string
-	CreatedAt  time.Time
-	E2ERunID   *string
 }

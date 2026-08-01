@@ -1,14 +1,9 @@
 package analysis
 
 import (
-	"time"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_fragmentation/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/samber/lo"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type ContractFragmentation struct {
@@ -31,11 +26,6 @@ type ContractFragmentation struct {
 	MonthsCount        int32
 	ContractCount      int32
 	MonthSums          map[int32]float64
-	Status             common.IndicatorStatus
-	Reason             *string
-	AssignedTo         *string
-	AssignedToName     *string
-	AssignedAt         *time.Time
 	Contracts          []ContractFragmentationContract
 }
 
@@ -56,11 +46,6 @@ type ContractFragmentationPayment struct {
 }
 
 func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
-	var assignedAt *timestamppb.Timestamp
-	if c.AssignedAt != nil {
-		assignedAt = timestamppb.New(*c.AssignedAt)
-	}
-
 	return &pb.ContractFragmentation{
 		Id:                 c.ID,
 		Customer:           c.Customer.ToProtoCustomer(),
@@ -79,11 +64,6 @@ func (c *ContractFragmentation) ToProto() *pb.ContractFragmentation {
 		MonthsCount:        c.MonthsCount,
 		ContractCount:      c.ContractCount,
 		MonthSums:          c.MonthSums,
-		Status:             pbshared.IndicatorStatus(c.Status),
-		Reason:             c.Reason,
-		AssignedTo:         c.AssignedTo,
-		AssignedToName:     c.AssignedToName,
-		AssignedAt:         assignedAt,
 		Contracts:          contractFragmentationContractsToProto(c.Contracts),
 	}
 }

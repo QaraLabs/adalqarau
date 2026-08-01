@@ -25,7 +25,6 @@ const (
 
 type ContractRepository interface {
 	GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error)
-	UpdateLastSyncTime(ctx context.Context, entityType string, syncTime time.Time) error
 }
 
 type ConfigRepository interface {
@@ -48,7 +47,7 @@ type Repository interface {
 	CheckpointChunk(context.Context, syncmodel.Chunk, int64, int) error
 	CompleteChunk(context.Context, syncmodel.Chunk) error
 	FailChunk(context.Context, syncmodel.Chunk, error) error
-	CompleteReadyRuns(context.Context) ([]syncmodel.Run, error)
+	CompleteReadyRuns(context.Context) error
 	EnqueueTenderParticipants(context.Context, []int64) error
 	ClaimTenderJobs(context.Context, string, int) ([]syncmodel.TenderJob, error)
 	CompleteTenderJob(context.Context, syncmodel.TenderJob) error
@@ -577,17 +576,8 @@ func (s *Service) failArchivalContractSyncTask(ctx context.Context, taskID int64
 
 func (s *Service) advanceCompletedIncrementalRuns(ctx context.Context) error {
 	const op = "syncpipeline.Service.advanceCompletedIncrementalRuns"
-	runs, err := s.repository.CompleteReadyRuns(ctx)
-	if err != nil {
+	if err := s.repository.CompleteReadyRuns(ctx); err != nil {
 		return fmt.Errorf("%s: complete ready runs: %w", op, err)
-	}
-	for _, run := range runs {
-		if run.Mode != syncmodel.RunModeIncremental {
-			continue
-		}
-		if err = s.contractRepo.UpdateLastSyncTime(ctx, contractEntityType, run.SyncTo); err != nil {
-			return fmt.Errorf("%s: update last sync time for run %d: %w", op, run.ID, err)
-		}
 	}
 	return nil
 }

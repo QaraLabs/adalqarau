@@ -33,6 +33,4 @@ type Queries interface {
 	ProcessJointBiddersTripleBatch(ctx context.Context, arg db.ProcessJointBiddersTripleBatchParams) (db.ProcessJointBiddersTripleBatchRow, error)
 	PublishJointBiddersRecalculation(ctx context.Context, runID int64) (db.PublishJointBiddersRecalculationRow, error)
 	StartOrResumeJointBiddersRecalculation(ctx context.Context, arg db.StartOrResumeJointBiddersRecalculationParams) (db.StartOrResumeJointBiddersRecalculationRow, error)
-	UpdateJointBiddersPairStatus(ctx context.Context, arg db.UpdateJointBiddersPairStatusParams) error
-	UpdateJointBiddersTripleStatus(ctx context.Context, arg db.UpdateJointBiddersTripleStatusParams) error
 }

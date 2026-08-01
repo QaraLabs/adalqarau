@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
@@ -16,11 +15,6 @@ import (
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
-}
-
-//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
-type TelegramService interface {
-	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
 type BusinessConfigProvider interface {
@@ -33,7 +27,6 @@ type Repository interface {
 	Comparison(context.Context, int64) (PriceComparison, error)
 	Process(context.Context, float64, float64, *int) error
 	DeleteResponseCache(context.Context) error
-	UpdateStatus(context.Context, common.UpdateRequest) error
 	AvailableYears(context.Context) ([]int32, error)
 	ListAnomalousPricesYears(context.Context) ([]int, error)
 	LastUpdatedAt(context.Context) (*time.Time, error)
@@ -43,7 +36,6 @@ type Service struct {
 	repository                 Repository
 	configProvider             BusinessConfigProvider
 	customerSupplierRepository CustomerSupplierRepository
-	telegramService            TelegramService
 	cache                      *cache.Cache
 }
 
@@ -51,14 +43,12 @@ func NewService(
 	repository Repository,
 	configProvider BusinessConfigProvider,
 	customerSupplierRepo CustomerSupplierRepository,
-	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repository:                 repository,
 		configProvider:             configProvider,
 		customerSupplierRepository: customerSupplierRepo,
-		telegramService:            telegramService,
 		cache:                      cache,
 	}
 }
@@ -176,23 +166,6 @@ func (s *Service) enrichAnomalousPrices(
 		}
 	}
 	return prices, nil
-}
-
-func (s *Service) UpdateAnomalousPrice(ctx context.Context, updateRequest common.UpdateRequest) error {
-	const op = "anomalous_prices.Service.UpdateAnomalousPrice"
-
-	if err := s.repository.UpdateStatus(ctx, updateRequest); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	if s.cache != nil {
-		s.cache.InvalidateIndicator(ctx, "anomalous_prices")
-	}
-	if s.telegramService != nil {
-		if err := s.telegramService.NotifyCloseIndicator(ctx, updateRequest); err != nil {
-			return fmt.Errorf("%s: %w", op, err)
-		}
-	}
-	return nil
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {

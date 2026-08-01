@@ -166,16 +166,14 @@ func (r *Repository) FailChunk(ctx context.Context, chunk model.Chunk, runErr er
 	return requireLeaseUpdate("fail contract sync chunk", rows, err)
 }
 
-func (r *Repository) CompleteReadyRuns(ctx context.Context) ([]model.Run, error) {
-	rows, err := r.queries.CompleteReadyContractSyncRuns(ctx, db.CompleteReadyContractSyncRunsParams{CompletedStatus: statusCompleted, RunningStatus: statusRunning})
-	if err != nil {
-		return nil, fmt.Errorf("complete ready contract sync runs: %w", err)
+func (r *Repository) CompleteReadyRuns(ctx context.Context) error {
+	if err := r.queries.CompleteReadyContractSyncRuns(ctx, db.CompleteReadyContractSyncRunsParams{
+		CompletedStatus: statusCompleted,
+		RunningStatus:   statusRunning,
+	}); err != nil {
+		return fmt.Errorf("complete ready contract sync runs: %w", err)
 	}
-	result := make([]model.Run, 0, len(rows))
-	for _, row := range rows {
-		result = append(result, model.Run{ID: row.ID, Mode: model.RunMode(row.Mode), SyncTo: row.SyncTo.Time})
-	}
-	return result, nil
+	return nil
 }
 
 func (r *Repository) EnqueueTenderParticipants(ctx context.Context, ids []int64) error {

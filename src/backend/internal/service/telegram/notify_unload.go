@@ -7,6 +7,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
+const unknownStatus = "Неизвестный статус"
+
 func (s *Service) getUnloadTopicID() *int {
 	if s.topics.Unloads > 0 {
 		return &s.topics.Unloads

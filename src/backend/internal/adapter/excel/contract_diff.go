@@ -42,7 +42,7 @@ func createSheetContractDiff(
 		"ID", "Первый договор", "Ссылка первый", "Финальный договор", "Ссылка финальный",
 		"Начальная сумма", "Финальная сумма", "Разница суммы контракта в %",
 		"БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
-		"Статус", "Причина", "Дата заключения последнего договора",
+		"Дата заключения последнего договора",
 	}
 
 	styles, err := createContractDiffStyles(f)
@@ -137,13 +137,6 @@ func createContractDiffStyles(f *excelize.File) (*contractDiffStyles, error) {
 }
 
 func buildContractDiffRow(diff analysis.ContractDiff) []interface{} {
-	var statusText string
-	if diff.Status >= 0 && int(diff.Status) <= 4 {
-		statusText = diff.Status.String()
-	} else {
-		statusText = StatusUndefinedStr
-	}
-
 	firstURL := fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.FirstID)
 	lastURL := fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.LastID)
 
@@ -159,8 +152,6 @@ func buildContractDiffRow(diff analysis.ContractDiff) []interface{} {
 		diff.CustomerBIN,
 		diff.SupplierBIN,
 		diff.ContractCount - 1,
-		statusText,
-		diff.Reason,
 		formatters.StringValueOrDash(diff.LastContractDate),
 	}
 }
@@ -189,11 +180,7 @@ func applyContractDiffCellStyles(
 			fmt.Sprintf("K%d", rowIndex),
 			styles.numberStyle,
 		}, // Количество
-		{
-			fmt.Sprintf("L%d", rowIndex),
-			fmt.Sprintf("N%d", rowIndex),
-			styles.textStyle,
-		}, // Статус, Причина, Дата
+		{fmt.Sprintf("L%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.textStyle}, // Дата
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)

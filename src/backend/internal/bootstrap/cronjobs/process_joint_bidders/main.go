@@ -56,5 +56,5 @@ func processingWindow(cfg *config.Config) (time.Duration, error) {
 
 func newJointBiddersService(queries Queries) *jointbidders.Service {
 	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
-	return jointbidders.NewService(jointbiddersrepo.NewRepository(queries), nil, configRepo, nil, nil)
+	return jointbidders.NewService(jointbiddersrepo.NewRepository(queries), nil, configRepo, nil)
 }

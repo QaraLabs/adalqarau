@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -59,52 +58,52 @@ func (r *Repository) ListYears(ctx context.Context, indicator string) ([]int32, 
 }
 
 func (r *Repository) ListSeasonal(ctx context.Context, f indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error) {
-	params := db.ListSeasonalYearEndSpikesParams{Status: f.Status, Year: f.Year, RegionIds: f.RegionIDs, TradeMethodName: nil, CustomerSearch: f.CustomerSearch, SupplierSearch: f.SupplierSearch, IDSearch: f.IDSearch, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
+	params := db.ListSeasonalYearEndSpikesParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
 	rows, err := r.queries.ListSeasonalYearEndSpikes(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list seasonal year-end spikes: %w", err)
 	}
-	count, err := r.queries.CountSeasonalYearEndSpikes(ctx, db.CountSeasonalYearEndSpikesParams{Status: f.Status, Year: f.Year, RegionIds: f.RegionIDs, TradeMethodName: nil, CustomerSearch: f.CustomerSearch, SupplierSearch: f.SupplierSearch, IDSearch: f.IDSearch})
+	count, err := r.queries.CountSeasonalYearEndSpikes(ctx, db.CountSeasonalYearEndSpikesParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count seasonal year-end spikes: %w", err)
 	}
 	items := make([]indicatormodel.SeasonalYearEndSpikeRecord, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, indicatormodel.SeasonalYearEndSpikeRecord{ID: row.ID, Evidence: row.Evidence, Customer: company(row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk), Supplier: company(row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk), Year: row.Year, RegionID: row.RegionID, TotalSum: row.TotalSum, DecemberSum: row.DecemberSum, DecemberShare: row.DecemberShare, ContractCount: row.ContractCount, Status: row.Status, Reason: row.Reason, AssignedTo: row.AssignedTo, AssignedToName: row.AssignedToName})
+		items = append(items, indicatormodel.SeasonalYearEndSpikeRecord{ID: row.ID, Evidence: row.Evidence, Customer: company(row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk), Supplier: company(row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk), Year: row.Year, RegionID: row.RegionID, TotalSum: row.TotalSum, DecemberSum: row.DecemberSum, DecemberShare: row.DecemberShare, ContractCount: row.ContractCount})
 	}
 	return items, count, nil
 }
 
 func (r *Repository) ListDuplicate(ctx context.Context, f indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error) {
-	params := db.ListDuplicatePlanCostsParams{Status: f.Status, Year: f.Year, RegionIds: f.RegionIDs, TradeMethodName: nil, TruCode: f.TruCode, CustomerSearch: f.CustomerSearch, SupplierSearch: f.SupplierSearch, IDSearch: f.IDSearch, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
+	params := db.ListDuplicatePlanCostsParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
 	rows, err := r.queries.ListDuplicatePlanCosts(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list duplicate plan costs: %w", err)
 	}
-	count, err := r.queries.CountDuplicatePlanCosts(ctx, db.CountDuplicatePlanCostsParams{Status: f.Status, Year: f.Year, RegionIds: f.RegionIDs, TradeMethodName: nil, TruCode: f.TruCode, CustomerSearch: f.CustomerSearch, SupplierSearch: f.SupplierSearch, IDSearch: f.IDSearch})
+	count, err := r.queries.CountDuplicatePlanCosts(ctx, db.CountDuplicatePlanCostsParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count duplicate plan costs: %w", err)
 	}
 	items := make([]indicatormodel.DuplicatePlanCost, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, indicatormodel.DuplicatePlanCost{ID: row.ID, Evidence: row.Evidence, Customer: company(row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk), Supplier: company(row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk), Year: row.Year, RegionID: row.RegionID, RefEnstruCode: row.RefEnstruCode, RefEnstruName: row.RefEnstruName, RefUnitsCode: row.RefUnitsCode, DuplicateSum: row.DuplicateSum, DuplicateCount: row.DuplicateCount, Status: row.Status, Reason: row.Reason, AssignedTo: row.AssignedTo, AssignedToName: row.AssignedToName})
+		items = append(items, indicatormodel.DuplicatePlanCost{ID: row.ID, Evidence: row.Evidence, Customer: company(row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk), Supplier: company(row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk), Year: row.Year, RegionID: row.RegionID, RefEnstruCode: row.RefEnstruCode, RefEnstruName: row.RefEnstruName, RefUnitsCode: row.RefUnitsCode, DuplicateSum: row.DuplicateSum, DuplicateCount: row.DuplicateCount})
 	}
 	return items, count, nil
 }
 
 func (r *Repository) ListUnitQuantity(ctx context.Context, f indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error) {
-	params := db.ListUnitQuantityAnomaliesParams{Status: f.Status, Year: f.Year, RegionIds: f.RegionIDs, TradeMethodName: nil, TruCode: f.TruCode, CustomerSearch: f.CustomerSearch, SupplierSearch: f.SupplierSearch, IDSearchID: f.IDSearchID, IDSearchText: f.IDSearch, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
+	params := db.ListUnitQuantityAnomaliesParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearchID: f.IDSearchID, IDSearchText: f.IDSearch, ContractIDSearch: f.ContractID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
 	rows, err := r.queries.ListUnitQuantityAnomalies(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list unit quantity anomalies: %w", err)
 	}
-	count, err := r.queries.CountUnitQuantityAnomalies(ctx, db.CountUnitQuantityAnomaliesParams{Status: f.Status, Year: f.Year, RegionIds: f.RegionIDs, TradeMethodName: nil, TruCode: f.TruCode, CustomerSearch: f.CustomerSearch, SupplierSearch: f.SupplierSearch, IDSearchID: f.IDSearchID, IDSearchText: f.IDSearch})
+	count, err := r.queries.CountUnitQuantityAnomalies(ctx, db.CountUnitQuantityAnomaliesParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearchID: f.IDSearchID, IDSearchText: f.IDSearch, ContractIDSearch: f.ContractID})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count unit quantity anomalies: %w", err)
 	}
 	items := make([]indicatormodel.UnitQuantityAnomaly, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, mapUnit(row.ID, row.Evidence, row.ContractID, row.ContractPlanID, row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk, row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk, row.Year, row.RegionID, row.RefEnstruCode, row.RefEnstruName, row.RefUnitsCode, row.Quantity, row.Amount, row.UnitPrice, row.GroupAvgUnitPrice, row.GroupStddevUnitPrice, row.Zscore, row.GroupSize, row.Status, row.Reason, row.AssignedTo, row.AssignedToName))
+		items = append(items, mapUnit(row.ID, row.Evidence, row.ContractID, row.ContractPlanID, row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk, row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk, row.Year, row.RegionID, row.RefEnstruCode, row.RefEnstruName, row.RefUnitsCode, row.Quantity, row.Amount, row.UnitPrice, row.GroupAvgUnitPrice, row.GroupStddevUnitPrice, row.Zscore, row.GroupSize))
 	}
 	return items, count, nil
 }
@@ -117,7 +116,7 @@ func (r *Repository) GetUnitQuantityComparison(ctx context.Context, anomalyID in
 		}
 		return indicatormodel.UnitQuantityAnomaly{}, nil, 0, fmt.Errorf("get unit quantity anomaly: %w", err)
 	}
-	anomaly := mapUnit(row.ID, row.Evidence, row.ContractID, row.ContractPlanID, row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk, row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk, row.Year, row.RegionID, row.RefEnstruCode, row.RefEnstruName, row.RefUnitsCode, row.Quantity, row.Amount, row.UnitPrice, row.GroupAvgUnitPrice, row.GroupStddevUnitPrice, row.Zscore, row.GroupSize, row.Status, row.Reason, row.AssignedTo, row.AssignedToName)
+	anomaly := mapUnit(row.ID, row.Evidence, row.ContractID, row.ContractPlanID, row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk, row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk, row.Year, row.RegionID, row.RefEnstruCode, row.RefEnstruName, row.RefUnitsCode, row.Quantity, row.Amount, row.UnitPrice, row.GroupAvgUnitPrice, row.GroupStddevUnitPrice, row.Zscore, row.GroupSize)
 	total := int64(row.GroupSize)
 	if regionIDs != nil {
 		total, err = r.queries.CountUnitQuantityAnomalyComparison(ctx, db.CountUnitQuantityAnomalyComparisonParams{RefEnstruCode: row.RefEnstruCode, RefUnitsCode: row.RefUnitsCode, Year: row.Year, RegionIds: regionIDs})
@@ -158,26 +157,6 @@ func (r *Repository) ProcessUnitQuantity(ctx context.Context, input indicatormod
 	return int32(row.ProcessedCount), nil
 }
 
-func (r *Repository) Update(ctx context.Context, indicator string, u indicatormodel.RiskUpdate) error {
-	inProgress, inReview := int32(common.InProgress), int32(common.InReview)
-	created := pgtype.Timestamptz{Time: u.CreatedAt, Valid: true}
-	var err error
-	switch indicator {
-	case indicatormodel.KeySeasonalYearEndSpike:
-		err = r.queries.UpdateSeasonalYearEndSpikeStatus(ctx, db.UpdateSeasonalYearEndSpikeStatusParams{Indicator: indicatormodel.LegacyEventSeasonalYearEndSpike, EventStatus: u.Status, Login: u.Login, CreatedAt: created, Reason: u.Reason, Status: u.Status, InProgress: inProgress, AssignedTo: u.AssignedTo, InReview: inReview, ID: u.ID, E2eRunID: u.E2ERunID})
-	case indicatormodel.KeyDuplicatePlanCosts:
-		err = r.queries.UpdateDuplicatePlanCostStatus(ctx, db.UpdateDuplicatePlanCostStatusParams{Indicator: indicatormodel.LegacyEventDuplicatePlanCosts, EventStatus: u.Status, Login: u.Login, CreatedAt: created, Reason: u.Reason, Status: u.Status, InProgress: inProgress, AssignedTo: u.AssignedTo, InReview: inReview, ID: u.ID, E2eRunID: u.E2ERunID})
-	case indicatormodel.KeyUnitQuantityAnomalies:
-		err = r.queries.UpdateUnitQuantityAnomalyStatus(ctx, db.UpdateUnitQuantityAnomalyStatusParams{Indicator: indicatormodel.LegacyEventUnitQuantityAnomalies, EventStatus: u.Status, Login: u.Login, CreatedAt: created, Reason: u.Reason, Status: u.Status, InProgress: inProgress, AssignedTo: u.AssignedTo, InReview: inReview, ID: u.ID, E2eRunID: u.E2ERunID})
-	default:
-		return fmt.Errorf("unsupported risk indicator %q", indicator)
-	}
-	if err != nil {
-		return fmt.Errorf("update %s: %w", indicator, err)
-	}
-	return nil
-}
-
 func (r *Repository) LastUpdated(ctx context.Context, indicator string) (*time.Time, error) {
 	var value pgtype.Timestamptz
 	var err error
@@ -200,6 +179,13 @@ func (r *Repository) LastUpdated(ctx context.Context, indicator string) (*time.T
 func company(bin, name, fullName, nameKK, fullNameKK string) indicatormodel.CompanyIdentity {
 	return indicatormodel.CompanyIdentity{BIN: bin, Name: name, FullName: fullName, NameKK: nameKK, FullNameKK: fullNameKK}
 }
-func mapUnit(id int64, evidence []byte, contractID, contractPlanID int64, customerBIN, customerName, customerFullName, customerNameKK, customerFullNameKK, supplierBIN, supplierName, supplierFullName, supplierNameKK, supplierFullNameKK string, year, regionID int32, code string, name *string, unit string, quantity, amount, unitPrice, avg, stddev, zscore float64, groupSize, status int32, reason, assignedTo, assignedToName *string) indicatormodel.UnitQuantityAnomaly {
-	return indicatormodel.UnitQuantityAnomaly{ID: id, Evidence: evidence, ContractID: contractID, ContractPlanID: contractPlanID, Customer: company(customerBIN, customerName, customerFullName, customerNameKK, customerFullNameKK), Supplier: company(supplierBIN, supplierName, supplierFullName, supplierNameKK, supplierFullNameKK), Year: year, RegionID: regionID, RefEnstruCode: code, RefEnstruName: name, RefUnitsCode: unit, Quantity: quantity, Amount: amount, UnitPrice: unitPrice, GroupAvgUnitPrice: avg, GroupStddevUnitPrice: stddev, Zscore: zscore, GroupSize: groupSize, Status: status, Reason: reason, AssignedTo: assignedTo, AssignedToName: assignedToName}
+func mapUnit(id int64, evidence []byte, contractID, contractPlanID int64, customerBIN, customerName, customerFullName, customerNameKK, customerFullNameKK, supplierBIN, supplierName, supplierFullName, supplierNameKK, supplierFullNameKK string, year, regionID int32, code string, name *string, unit string, quantity, amount, unitPrice, avg, stddev, zscore float64, groupSize int32) indicatormodel.UnitQuantityAnomaly {
+	return indicatormodel.UnitQuantityAnomaly{ID: id, Evidence: evidence, ContractID: contractID, ContractPlanID: contractPlanID, Customer: company(customerBIN, customerName, customerFullName, customerNameKK, customerFullNameKK), Supplier: company(supplierBIN, supplierName, supplierFullName, supplierNameKK, supplierFullNameKK), Year: year, RegionID: regionID, RefEnstruCode: code, RefEnstruName: name, RefUnitsCode: unit, Quantity: quantity, Amount: amount, UnitPrice: unitPrice, GroupAvgUnitPrice: avg, GroupStddevUnitPrice: stddev, Zscore: zscore, GroupSize: groupSize}
+}
+
+func riskSearch(bin, name *string) *string {
+	if bin != nil && *bin != "" {
+		return bin
+	}
+	return name
 }

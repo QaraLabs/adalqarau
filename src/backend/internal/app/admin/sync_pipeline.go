@@ -165,6 +165,96 @@ func (impl *Implementation) SetSyncPipelinePaused(
 	return connect.NewResponse(&pb.SetSyncPipelinePausedResponse{Paused: paused}), nil
 }
 
+func (impl *Implementation) ListScheduledRuns(
+	ctx context.Context,
+	req *connect.Request[pb.ListScheduledRunsRequest],
+) (*connect.Response[pb.ListScheduledRunsResponse], error) {
+	const op = "admin.Implementation.ListScheduledRuns"
+	filter := admin.ScheduledRunsFilter{
+		JobName: req.Msg.GetJobName(),
+		Status:  req.Msg.GetStatus(),
+	}
+	if req.Msg.GetPagination() != nil {
+		filter.Page = req.Msg.GetPagination().GetPage()
+		filter.Limit = req.Msg.GetPagination().GetLimit()
+	}
+	result, health, err := impl.svc.ListScheduledRuns(ctx, filter)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось получить список фоновых заданий",
+			human_error.Internal,
+		)
+	}
+	runs := make([]*pb.ScheduledRun, len(result.Runs))
+	for idx, run := range result.Runs {
+		runs[idx] = scheduledRunProto(run)
+	}
+	processes := make([]*pb.OperationalProcessHeartbeat, len(health.Processes))
+	for idx, process := range health.Processes {
+		processes[idx] = &pb.OperationalProcessHeartbeat{
+			ProcessName: process.ProcessName,
+			InstanceId:  process.InstanceID,
+			HeartbeatAt: formatSyncTime(process.HeartbeatAt),
+		}
+	}
+	return connect.NewResponse(&pb.ListScheduledRunsResponse{
+		Runs: runs,
+		Page: syncPageDescriptor(
+			result.CurrentPage,
+			result.TotalPages,
+			result.TotalCount,
+			result.CurrentLimit,
+		),
+		Health: &pb.ScheduledRunQueueHealth{
+			PendingCount:            health.PendingCount,
+			TerminalFailureCount:    health.TerminalFailureCount,
+			OldestPendingAt:         formatOptionalSyncTime(health.OldestPendingAt),
+			OldestPendingAgeSeconds: health.OldestPendingAgeSeconds,
+			Processes:               processes,
+		},
+	}), nil
+}
+
+func (impl *Implementation) RetryScheduledRun(
+	ctx context.Context,
+	req *connect.Request[pb.RetryScheduledRunRequest],
+) (*connect.Response[pb.RetryScheduledRunResponse], error) {
+	const op = "admin.Implementation.RetryScheduledRun"
+	run, err := impl.svc.RetryScheduledRun(ctx, req.Msg.GetId())
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op,
+			err,
+			"Не удалось повторить фоновое задание",
+			human_error.Internal,
+		)
+	}
+	return connect.NewResponse(&pb.RetryScheduledRunResponse{
+		Run: scheduledRunProto(run),
+	}), nil
+}
+
+func scheduledRunProto(run admin.ScheduledRun) *pb.ScheduledRun {
+	return &pb.ScheduledRun{
+		Id:             run.ID,
+		JobName:        run.JobName,
+		ScheduledAt:    formatSyncTime(run.ScheduledAt),
+		AvailableAt:    formatSyncTime(run.AvailableAt),
+		Status:         run.Status,
+		Attempts:       run.Attempts,
+		MaxAttempts:    run.MaxAttempts,
+		LeaseOwner:     run.LeaseOwner,
+		LeaseExpiresAt: formatOptionalSyncTime(run.LeaseExpiresAt),
+		HeartbeatAt:    formatOptionalSyncTime(run.HeartbeatAt),
+		LastError:      run.LastError,
+		CreatedAt:      formatSyncTime(run.CreatedAt),
+		StartedAt:      formatOptionalSyncTime(run.StartedAt),
+		FinishedAt:     formatOptionalSyncTime(run.FinishedAt),
+	}
+}
+
 func syncPageDescriptor(
 	currentPage int32,
 	totalPages int32,

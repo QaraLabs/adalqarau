@@ -18,7 +18,6 @@ type Queries interface {
 	GetMinimalDumpingLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
 	ListMinimalDumpingContractsExportBatch(ctx context.Context, arg db.ListMinimalDumpingContractsExportBatchParams) ([]db.ListMinimalDumpingContractsExportBatchRow, error)
 	ProcessMinimalDumpingContracts(ctx context.Context, arg db.ProcessMinimalDumpingContractsParams) (db.ProcessMinimalDumpingContractsRow, error)
-	UpdateMinimalDumpingContract(ctx context.Context, arg db.UpdateMinimalDumpingContractParams) error
 }
 
 type Repository struct{ queries Queries }

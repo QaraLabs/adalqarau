@@ -187,14 +187,44 @@ message Customer {
   string full_name_kk = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
-// SortOptions defines search filters for entities.
-message SortOptions {
+// SearchFilter defines text filters for procurement entities.
+message SearchFilter {
   // Filter by customer name or identifier.
   string customer = 1 [(google.api.field_behavior) = OPTIONAL];
   // Filter by supplier name or identifier.
   string supplier = 2 [(google.api.field_behavior) = OPTIONAL];
   // Filter by entity ID.
   string id = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by customer BIN.
+  string customer_bin = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by supplier BIN.
+  string supplier_bin = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by contract identifier.
+  string contract_id = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by tender identifier.
+  string tender_id = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// CommonFilters defines filters shared by all read-only procurement lists.
+// Empty repeated fields include all values available to the caller.
+message CommonFilters {
+  repeated int32 years = 1 [(google.api.field_behavior) = OPTIONAL];
+  repeated int32 months = 2 [(google.api.field_behavior) = OPTIONAL];
+  repeated Region regions = 3 [(google.api.field_behavior) = OPTIONAL];
+  repeated string trade_methods = 4 [(google.api.field_behavior) = OPTIONAL];
+  SearchFilter search = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// FilterOptions contains values available to a read-only list filter.
+message FilterOptions {
+  // Financial years available in the module.
+  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+  // Procurement methods available in the module.
+  repeated string trade_methods = 2 [(google.api.field_behavior) = REQUIRED];
+  // Calendar months available in the module (1-12).
+  repeated int32 months = 3 [(google.api.field_behavior) = REQUIRED];
+  // Regions available within the caller's access scope.
+  repeated Region regions = 4 [(google.api.field_behavior) = REQUIRED];
 }
 
 // Contract represents a procurement contract in the system.
@@ -235,18 +265,4 @@ message Years {
 message FaktTradeMethods {
   // List of actual trade methods used in contracts.
   repeated string fakt_trade_methods = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-// IndicatorStatus tracks the processing status of analysis indicators.
-enum IndicatorStatus {
-  // Default value, should not be used.
-  INDICATOR_STATUS_UNSPECIFIED = 0;
-  // Analysis is queued for review.
-  INDICATOR_STATUS_IN_REVIEW = 1;
-  // Analysis is currently being processed.
-  INDICATOR_STATUS_IN_PROGRESS = 2;
-  // Analysis has been completed successfully.
-  INDICATOR_STATUS_DONE = 3;
-  // Analysis was cancelled before completion.
-  INDICATOR_STATUS_CANCELLED = 4;
 }

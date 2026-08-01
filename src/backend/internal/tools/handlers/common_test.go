@@ -41,23 +41,18 @@ func TestGetContextInfoSafely_MissingContextInfo(t *testing.T) {
 func TestParseSortCriteria_Success(t *testing.T) {
 	sortCriteria := []*pbshared.SortCriteria{
 		{
-			SortField: "customer_name",
+			SortField: "ID",
+			Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 			SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-		},
-		{
-			SortField: "created_at",
-			SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 		},
 	}
 
 	result, err := ParseSortCriteria(sortCriteria, "test-operation")
 
 	require.NoError(t, err)
-	require.Len(t, result, 2)
-	assert.Equal(t, "customer_name", result[0].SortField)
+	require.Len(t, result, 1)
+	assert.Equal(t, "ID", result[0].SortField)
 	assert.Equal(t, pbshared.SortOrder_SORT_ORDER_ASC, result[0].SortOrder)
-	assert.Equal(t, "created_at", result[1].SortField)
-	assert.Equal(t, pbshared.SortOrder_SORT_ORDER_DESC, result[1].SortOrder)
 }
 
 func TestParseSortCriteria_Empty(t *testing.T) {
@@ -84,7 +79,7 @@ func TestParseSortCriteria_EmptyField(t *testing.T) {
 }
 
 func TestBuildSearchText_WithData(t *testing.T) {
-	searchOptions := &pbshared.SortOptions{
+	searchOptions := &pbshared.SearchFilter{
 		Customer: "Test Customer",
 		Supplier: "Test Supplier",
 		Id:       "12345",
@@ -106,7 +101,7 @@ func TestBuildSearchText_Nil(t *testing.T) {
 }
 
 func TestBuildSearchText_EmptyStrings(t *testing.T) {
-	searchOptions := &pbshared.SortOptions{
+	searchOptions := &pbshared.SearchFilter{
 		Customer: "",
 		Supplier: "",
 		Id:       "",

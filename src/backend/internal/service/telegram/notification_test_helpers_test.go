@@ -36,7 +36,3 @@ func newNotificationService(
 
 	return telegram.New(adapter, nil, kvStore, topics), captured
 }
-
-func stringPtr(value string) *string {
-	return &value
-}

@@ -28,7 +28,10 @@ import (
 	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 )
 
-const operatorCleanupTimeout = 5 * time.Second
+const (
+	operatorCleanupTimeout = 5 * time.Second
+	authulaManagedPassword = "authula-managed"
+)
 
 var e2eUsernamePattern = regexp.MustCompile(`^[a-z][a-z0-9._-]{2,63}$`)
 
@@ -261,11 +264,38 @@ func provision(
 		if err = validateImmutableCredential(existing, existing.AppUserID); err != nil {
 			return err
 		}
-		if !auth.CoreServices().PasswordService.Verify(string(password), existing.PasswordHash) {
-			return fmt.Errorf("credential exists; use rotate for a new password")
-		}
 		if err = validateAuthulaMarker(ctx, auth, existing.AuthulaUserID); err != nil {
 			return err
+		}
+		account, accountErr := authulaEmailAccount(ctx, auth, existing.AuthulaUserID)
+		if accountErr != nil {
+			return accountErr
+		}
+		if account == nil {
+			if !auth.CoreServices().PasswordService.Verify(string(password), existing.PasswordHash) {
+				return fmt.Errorf("credential exists; use rotate for a new password")
+			}
+			if err = createAuthulaEmailAccount(ctx, auth, existing.AuthulaUserID, password); err != nil {
+				return err
+			}
+		} else if account.Password == nil ||
+			!auth.CoreServices().PasswordService.Verify(string(password), *account.Password) {
+			return fmt.Errorf("credential exists; use rotate for a new password")
+		}
+		if existing.PasswordHash != authulaManagedPassword {
+			if err = queries.RotateE2ETestCredentialDisabled(
+				ctx,
+				db.RotateE2ETestCredentialDisabledParams{
+					AppUserID: existing.AppUserID, PasswordHash: authulaManagedPassword,
+				},
+			); err != nil {
+				return fmt.Errorf("retire application password hash: %w", err)
+			}
+			if err = queries.SetE2ETestCredentialEnabled(ctx, db.SetE2ETestCredentialEnabledParams{
+				AppUserID: existing.AppUserID, Enabled: existing.Enabled,
+			}); err != nil {
+				return fmt.Errorf("restore credential state: %w", err)
+			}
 		}
 		if err = repairAppPrincipal(ctx, queries, existing.AppUserID, existing.AuthulaUserID, username); err != nil {
 			return err
@@ -310,9 +340,8 @@ func provision(
 		_ = auth.CoreServices().UserService.Delete(cleanupCtx, authulaUser.ID)
 	}()
 
-	hash, err := auth.CoreServices().PasswordService.Hash(string(password))
-	if err != nil {
-		return fmt.Errorf("hash password: %w", err)
+	if err = createAuthulaEmailAccount(ctx, auth, authulaUser.ID, password); err != nil {
+		return err
 	}
 	var appUserID int32
 	principalName := authsvc.E2EPrincipalName
@@ -326,7 +355,7 @@ func provision(
 		return fmt.Errorf("create app principal: %w", err)
 	}
 	if err = queries.CreateE2ETestCredential(ctx, db.CreateE2ETestCredentialParams{
-		AppUserID: appUserID, AuthulaUserID: authulaUser.ID, PasswordHash: hash,
+		AppUserID: appUserID, AuthulaUserID: authulaUser.ID, PasswordHash: authulaManagedPassword,
 	}); err != nil {
 		return fmt.Errorf("bind e2e credential: %w", err)
 	}
@@ -389,14 +418,28 @@ func rotate(
 	if err = validateAuthulaMarker(ctx, auth, current.AuthulaUserID); err != nil {
 		return err
 	}
-	hash, err := auth.CoreServices().PasswordService.Hash(string(password))
+	account, err := authulaEmailAccount(ctx, auth, current.AuthulaUserID)
 	if err != nil {
-		return fmt.Errorf("hash password: %w", err)
+		return err
+	}
+	if account == nil {
+		if err = createAuthulaEmailAccount(ctx, auth, current.AuthulaUserID, password); err != nil {
+			return err
+		}
+	} else {
+		hash, hashErr := auth.CoreServices().PasswordService.Hash(string(password))
+		if hashErr != nil {
+			return fmt.Errorf("hash authula password: %w", hashErr)
+		}
+		account.Password = &hash
+		if _, err = auth.CoreServices().AccountService.Update(ctx, account); err != nil {
+			return fmt.Errorf("update authula password: %w", err)
+		}
 	}
 	if err = queries.RotateE2ETestCredentialDisabled(
 		ctx,
 		db.RotateE2ETestCredentialDisabledParams{
-			AppUserID: principalID, PasswordHash: hash,
+			AppUserID: principalID, PasswordHash: authulaManagedPassword,
 		},
 	); err != nil {
 		return fmt.Errorf("disable credential for rotation: %w", err)
@@ -673,6 +716,48 @@ func validateAuthulaMarker(ctx context.Context, auth *authula.Auth, authulaUserI
 	if err != nil || user == nil || user.ID != authulaUserID ||
 		!authsvc.IsMarkedE2EAuthulaMetadata(user.Metadata) {
 		return fmt.Errorf("authula principal marker mismatch")
+	}
+	return nil
+}
+
+func authulaEmailAccount(
+	ctx context.Context,
+	auth *authula.Auth,
+	authulaUserID string,
+) (*authulamodels.Account, error) {
+	account, err := auth.CoreServices().AccountService.GetByUserIDAndProvider(
+		ctx,
+		authulaUserID,
+		authulamodels.AuthProviderEmail.String(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("get authula email account: %w", err)
+	}
+	return account, nil
+}
+
+func createAuthulaEmailAccount(
+	ctx context.Context,
+	auth *authula.Auth,
+	authulaUserID string,
+	password []byte,
+) error {
+	user, err := auth.CoreServices().UserService.GetByID(ctx, authulaUserID)
+	if err != nil || user == nil {
+		return fmt.Errorf("get authula principal for password account")
+	}
+	hash, err := auth.CoreServices().PasswordService.Hash(string(password))
+	if err != nil {
+		return fmt.Errorf("hash authula password: %w", err)
+	}
+	if _, err = auth.CoreServices().AccountService.Create(
+		ctx,
+		authulaUserID,
+		user.Email,
+		authulamodels.AuthProviderEmail.String(),
+		&hash,
+	); err != nil {
+		return fmt.Errorf("create authula email account: %w", err)
 	}
 	return nil
 }

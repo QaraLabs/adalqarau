@@ -1166,9 +1166,6 @@ func (s *Service) handleAnomalousPrices(
 		params.SearchVariant = &variant
 	}
 
-	// Status: 0 = ALL (get all statuses for export)
-	allStatus := 0
-	params.Status = &allStatus
 	for _, regionID := range unload.Request.Regions.ToInt32s() {
 		params.Regions = append(params.Regions, int(regionID))
 	}
@@ -1217,14 +1214,31 @@ func (s *Service) handleSuspiciousContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
+	idSearch := unload.Request.SearchText.TenderID
+	if idSearch == "" {
+		idSearch = unload.Request.SearchText.ContractID
+	}
+	if idSearch == "" {
+		idSearch = unload.Request.SearchText.ID
+	}
+	filter := suspicious_contracts.ListFilter{
+		Years: unload.Request.Years, Months: unload.Request.Months,
+		RegionIDs: unload.Request.Regions.ToInt32s(), TradeMethods: unload.Request.TradeMethods,
+		CustomerName: unload.Request.SearchText.Customer, CustomerBIN: unload.Request.SearchText.CustomerBIN,
+		SupplierName: unload.Request.SearchText.Supplier, SupplierBIN: unload.Request.SearchText.SupplierBIN,
+		TenderID: idSearch,
+	}
+	if len(filter.Years) == 0 && unload.Request.Year > 0 {
+		filter.Years = []int32{unload.Request.Year}
+	}
 	allowedRegionIDs := make([]int64, 0, len(unload.Request.Regions))
 	for _, regionID := range unload.Request.Regions.ToInt32s() {
 		allowedRegionIDs = append(allowedRegionIDs, int64(regionID))
 	}
 	source := func(ctx context.Context, yield func([]suspicious_contracts.Contract) error) error {
-		return streamKeysetExportBatches(ctx, export.GetIndicatorFilter{},
+		return streamKeysetExportBatches(ctx, unload.Request,
 			func(ctx context.Context, _ export.GetIndicatorFilter, afterID int64, limit int32) ([]suspicious_contracts.Contract, error) {
-				return s.suspiciousContracts.ListExportBatch(ctx, allowedRegionIDs, afterID, limit)
+				return s.suspiciousContracts.ListExportBatch(ctx, filter, allowedRegionIDs, afterID, limit)
 			}, func(item suspicious_contracts.Contract) int64 { return item.ContractID }, limitBatchSourceRows(unloadMaxExportRows, yield))
 	}
 	reader, err := excel.GenerateSuspiciousContractBatchesExcelStream(ctx, source)

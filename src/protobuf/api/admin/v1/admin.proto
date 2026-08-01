@@ -15,13 +15,6 @@ option go_package =
 // Requires administrator privileges.
 
 service AdminService {
-  // GetRecentUserActions returns recent user actions across all indicators.
-  // Supports pagination and optional filtering by username.
-  // Requires ADMIN role to access.
-  rpc GetRecentUserActions(GetRecentUserActionsRequest) returns (GetRecentUserActionsResponse) {
-    option (google.api.http) = {get: "/v1/admin/user-actions"};
-  }
-
   // DeleteCompanyReport deletes a generated company report file
   // and removes metadata from database.
   // Requires ADMIN role to access.
@@ -103,56 +96,19 @@ service AdminService {
       body: "*"
     };
   }
-}
 
-// GetRecentUserActionsRequest is the request for getting recent user actions.
-message GetRecentUserActionsRequest {
-  // Pagination parameters.
-  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
-  // Optional filter by login (case-insensitive partial match).
-  string login = 2 [(google.api.field_behavior) = OPTIONAL];
-}
+  // ListScheduledRuns returns durable scheduled jobs and operational health.
+  rpc ListScheduledRuns(ListScheduledRunsRequest) returns (ListScheduledRunsResponse) {
+    option (google.api.http) = {get: "/v1/admin/scheduled-runs"};
+  }
 
-// JointBidderArity identifies the joint-bidder entity type.
-enum JointBidderArity {
-  // The action is not for the joint-bidders indicator.
-  JOINT_BIDDER_ARITY_UNSPECIFIED = 0;
-  // The action targets a bidder pair.
-  JOINT_BIDDER_ARITY_PAIR = 2;
-  // The action targets a bidder triple.
-  JOINT_BIDDER_ARITY_TRIPLE = 3;
-}
-
-// UserAction represents a single user action on an indicator.
-message UserAction {
-  // Unique action identifier.
-  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  // Username of the user who performed the action.
-  string login = 2 [(google.api.field_behavior) = REQUIRED];
-  // Full name of the user who performed the action.
-  string full_name = 3 [(google.api.field_behavior) = REQUIRED];
-  // Type of indicator the action was performed on.
-  shared.v1.SortIndicator indicator = 4 [(google.api.field_behavior) = REQUIRED];
-  // ID of the indicator record.
-  int64 indicator_id = 5 [(google.api.field_behavior) = REQUIRED];
-  // New status after the action.
-  shared.v1.IndicatorStatus status = 6 [(google.api.field_behavior) = REQUIRED];
-  // Optional reason/comment for the action.
-  string reason = 7 [(google.api.field_behavior) = OPTIONAL];
-  // Timestamp when the action was performed.
-  string created_at = 8 [(google.api.field_behavior) = REQUIRED];
-  // Indicates if this is the latest action for the indicator entity and arity.
-  bool is_latest = 9 [(google.api.field_behavior) = REQUIRED];
-  // Pair or triple identity for joint-bidder actions; not applicable otherwise.
-  JointBidderArity joint_bidder_arity = 10 [(google.api.field_behavior) = REQUIRED];
-}
-
-// GetRecentUserActionsResponse contains the list of recent user actions.
-message GetRecentUserActionsResponse {
-  // List of user actions.
-  repeated UserAction actions = 1 [(google.api.field_behavior) = REQUIRED];
-  // Pagination metadata.
-  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  // RetryScheduledRun retries one terminal scheduled run.
+  rpc RetryScheduledRun(RetryScheduledRunRequest) returns (RetryScheduledRunResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/scheduled-runs/{id}/retry"
+      body: "*"
+    };
+  }
 }
 
 // DeleteCompanyReportRequest is the request for deleting a report by ID.
@@ -433,4 +389,92 @@ message UpdateIndicatorAccessFlagRequest {
 message UpdateIndicatorAccessFlagResponse {
   // Updated indicator access flag.
   IndicatorAccessFlag flag = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListScheduledRunsRequest filters durable scheduled runs.
+message ListScheduledRunsRequest {
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Optional exact job name.
+  string job_name = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Optional exact run status.
+  string status = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ScheduledRun describes one durable job occurrence.
+message ScheduledRun {
+  // Run identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Registered job name.
+  string job_name = 2 [(google.api.field_behavior) = REQUIRED];
+  // Scheduled occurrence timestamp.
+  string scheduled_at = 3 [(google.api.field_behavior) = REQUIRED];
+  // Earliest retry timestamp.
+  string available_at = 4 [(google.api.field_behavior) = REQUIRED];
+  // Current durable status.
+  string status = 5 [(google.api.field_behavior) = REQUIRED];
+  // Attempts already claimed.
+  int32 attempts = 6 [(google.api.field_behavior) = REQUIRED];
+  // Maximum attempts before terminal failure.
+  int32 max_attempts = 7 [(google.api.field_behavior) = REQUIRED];
+  // Current lease owner.
+  string lease_owner = 8 [(google.api.field_behavior) = OPTIONAL];
+  // Current lease expiration timestamp.
+  string lease_expires_at = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Last lease heartbeat timestamp.
+  string heartbeat_at = 10 [(google.api.field_behavior) = OPTIONAL];
+  // Last handler error.
+  string last_error = 11 [(google.api.field_behavior) = OPTIONAL];
+  // Creation timestamp.
+  string created_at = 12 [(google.api.field_behavior) = REQUIRED];
+  // First claim timestamp.
+  string started_at = 13 [(google.api.field_behavior) = OPTIONAL];
+  // Completion or terminal failure timestamp.
+  string finished_at = 14 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// OperationalProcessHeartbeat reports one background process instance.
+message OperationalProcessHeartbeat {
+  // Stable process name.
+  string process_name = 1 [(google.api.field_behavior) = REQUIRED];
+  // Current process instance identifier.
+  string instance_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // Last heartbeat timestamp.
+  string heartbeat_at = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ScheduledRunQueueHealth summarizes durable queue health.
+message ScheduledRunQueueHealth {
+  // Pending run count.
+  int64 pending_count = 1 [(google.api.field_behavior) = REQUIRED];
+  // Terminal failure count.
+  int64 terminal_failure_count = 2 [(google.api.field_behavior) = REQUIRED];
+  // Oldest pending scheduled occurrence.
+  string oldest_pending_at = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Scheduler and worker process heartbeats.
+  repeated OperationalProcessHeartbeat processes = 4 [(google.api.field_behavior) = REQUIRED];
+  // Age of the oldest pending run in seconds.
+  int64 oldest_pending_age_seconds = 5 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListScheduledRunsResponse contains runs and operational health.
+message ListScheduledRunsResponse {
+  // Scheduled runs.
+  repeated ScheduledRun runs = 1 [(google.api.field_behavior) = REQUIRED];
+  // Pagination metadata.
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  // Current queue and process health.
+  ScheduledRunQueueHealth health = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RetryScheduledRunRequest selects a terminal run.
+message RetryScheduledRunRequest {
+  // Terminal run identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RetryScheduledRunResponse contains the reset run.
+message RetryScheduledRunResponse {
+  // Run reset to pending.
+  ScheduledRun run = 1 [(google.api.field_behavior) = REQUIRED];
 }

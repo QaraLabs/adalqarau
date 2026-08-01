@@ -20,20 +20,6 @@ type CompanyReportsFilter struct {
 	IsDeleted   *bool
 	Page, Limit int32
 }
-type UserAction struct {
-	ID                       int64
-	Login, FullName          string
-	Indicator                int32
-	IndicatorID              int64
-	JointBidderArity, Status int32
-	Reason                   string
-	CreatedAt                time.Time
-	IsLatest                 bool
-}
-type UserActionsFilter struct {
-	Login       string
-	Page, Limit int32
-}
 type Unload struct {
 	ID                              int64
 	Author                          string
@@ -86,4 +72,29 @@ type SyncTask struct {
 	LastError            string
 	CreatedAt, UpdatedAt time.Time
 	CompletedAt          *time.Time
+}
+type ScheduledRunsFilter struct {
+	JobName     string
+	Status      string
+	Page, Limit int32
+}
+type ScheduledRun struct {
+	ID                          int64
+	JobName, Status             string
+	ScheduledAt, AvailableAt    time.Time
+	Attempts, MaxAttempts       int32
+	LeaseOwner, LastError       string
+	LeaseExpiresAt, HeartbeatAt *time.Time
+	CreatedAt                   time.Time
+	StartedAt, FinishedAt       *time.Time
+}
+type ProcessHeartbeat struct {
+	ProcessName, InstanceID string
+	HeartbeatAt             time.Time
+}
+type ScheduledRunQueueHealth struct {
+	PendingCount, TerminalFailureCount int64
+	OldestPendingAgeSeconds            int64
+	OldestPendingAt                    *time.Time
+	Processes                          []ProcessHeartbeat
 }

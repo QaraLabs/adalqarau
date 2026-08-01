@@ -19,7 +19,8 @@ func TestNormalizeIndicatorDetailsRequest(t *testing.T) {
 	})
 	indicator := pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
 	normalized, err := normalizeIndicatorDetailsRequest(ctx, &pb.GetCompanyIndicatorsRequest{
-		Bin: "123", Year: int32Ptr(2024),
+		Bin:           "123",
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 		Pagination:    &pbshared.PaginationRequest{Page: 3, Limit: 25},
 		IndicatorType: &indicator,
 	})
@@ -38,7 +39,8 @@ func TestNormalizeIndicatorDetailsRequestAcceptsPublishedIndicator(t *testing.T)
 
 	indicator := pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
 	normalized, err := normalizeIndicatorDetailsRequest(t.Context(), &pb.GetCompanyIndicatorsRequest{
-		Bin: "123", Year: int32Ptr(2024),
+		Bin:           "123",
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 		IndicatorType: &indicator,
 	})
 

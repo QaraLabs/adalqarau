@@ -8,7 +8,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
@@ -18,13 +17,6 @@ func (impl *Implementation) DownloadUnload(
 	req *connect.Request[pb.DownloadUnloadRequest],
 ) (*connect.Response[pb.DownloadUnloadResponse], error) {
 	const op = "unload_excel.Implementation.DownloadUnload"
-
-	if err := handlers.EnsureNotViewer(
-		ctx,
-		"Роль 'viewer' не может скачивать выгрузки",
-	); err != nil {
-		return nil, err
-	}
 
 	if req.Msg.GetUnloadId() == 0 {
 		logger.Error(ctx, "Missing unload ID in DownloadUnloadRequest")

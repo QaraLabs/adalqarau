@@ -9,7 +9,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -24,8 +23,7 @@ func (r *Repository) ListExportBatch(
 	rows, err := r.queries.ListPartnershipIntensitiesExportBatch(
 		ctx,
 		db.ListPartnershipIntensitiesExportBatchParams{
-			AfterID: afterID, Status: params.Status, IncludeHidden: params.IncludeHidden,
-			RegionIds: params.RegionIds, Year: params.Year, CustomerSearch: params.CustomerSearch,
+			AfterID: afterID, RegionIds: params.RegionIds, YearIds: params.YearIds, CustomerSearch: params.CustomerSearch,
 			SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID,
 			IDSearchText: params.IDSearchText, LimitCount: limit,
 		},
@@ -39,9 +37,7 @@ func (r *Repository) ListExportBatch(
 			ID: row.ID, CustomerBIN: row.CustomerBin, SupplierBIN: row.SupplierBin,
 			Count: int(row.Count), CustomerPercentage: row.CustomerPercentage * 100,
 			SupplierPercentage: row.SupplierPercentage * 100,
-			Status:             common.IndicatorStatus(row.Status), Reason: row.Reason,
-			AssignedTo: row.AssignedTo, AssignedToName: row.AssignedToName,
-			Hidden: row.Hidden, Year: row.Year,
+			Year:               row.Year,
 		})
 	}
 	return pairs, nil
@@ -54,7 +50,7 @@ func (r *Repository) List(ctx context.Context, filter export.GetIndicatorFilter)
 		return nil, 0, fmt.Errorf("count partnership intensities: %w", err)
 	}
 	if filter.IsFetchAll {
-		rows, listErr := r.queries.ListPartnershipIntensitiesAll(ctx, db.ListPartnershipIntensitiesAllParams{Status: params.Status, IncludeHidden: params.IncludeHidden, RegionIds: params.RegionIds, Year: params.Year, CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText, SortField: params.SortField, SortAsc: params.SortAsc})
+		rows, listErr := r.queries.ListPartnershipIntensitiesAll(ctx, db.ListPartnershipIntensitiesAllParams{RegionIds: params.RegionIds, YearIds: params.YearIds, CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText, SortField: params.SortField, SortAsc: params.SortAsc})
 		if listErr != nil {
 			return nil, 0, fmt.Errorf("list partnership intensities: %w", listErr)
 		}
@@ -71,10 +67,8 @@ func buildCountPartnershipIntensityParams(
 	params db.ListPartnershipIntensitiesParams,
 ) db.CountPartnershipIntensitiesParams {
 	return db.CountPartnershipIntensitiesParams{
-		Status:         params.Status,
-		IncludeHidden:  params.IncludeHidden,
 		RegionIds:      params.RegionIds,
-		Year:           params.Year,
+		YearIds:        params.YearIds,
 		CustomerSearch: params.CustomerSearch,
 		SupplierSearch: params.SupplierSearch,
 		IDSearchID:     params.IDSearchID,
@@ -94,10 +88,8 @@ func buildPartnershipIntensityParams(
 	search := buildPartnershipIntensitySearch(filter.SearchText)
 
 	return db.ListPartnershipIntensitiesParams{
-		Status:         statusPtr(filter.Status),
-		IncludeHidden:  filter.Hidden,
-		RegionIds:      regionIDs(filter),
-		Year:           filter.Year,
+		RegionIds:      filter.Regions.ToInt32s(),
+		YearIds:        partnershipYears(filter),
 		CustomerSearch: search.customer,
 		SupplierSearch: search.supplier,
 		IDSearchID:     search.id,
@@ -118,10 +110,10 @@ type partnershipIntensitySearch struct {
 
 func buildPartnershipIntensitySearch(searchText export.SortOption) partnershipIntensitySearch {
 	var search partnershipIntensitySearch
-	if customer := strings.TrimSpace(searchText.Customer); customer != "" {
+	if customer := firstNonEmpty(searchText.CustomerBIN, searchText.Customer); customer != "" {
 		search.customer = &customer
 	}
-	if supplier := strings.TrimSpace(searchText.Supplier); supplier != "" {
+	if supplier := firstNonEmpty(searchText.SupplierBIN, searchText.Supplier); supplier != "" {
 		search.supplier = &supplier
 	}
 	idSearch := strings.TrimSpace(searchText.ID)
@@ -157,8 +149,6 @@ func normalizePartnershipIntensitySort(criteria []string) (string, bool) {
 		return "customer_bin", sortAsc
 	case strings.Contains(criterion, "supplier_bin"):
 		return "supplier_bin", sortAsc
-	case strings.Contains(criterion, "status"):
-		return "status", sortAsc
 	case strings.Contains(criterion, "id"):
 		return "id", sortAsc
 	default:
@@ -166,18 +156,23 @@ func normalizePartnershipIntensitySort(criteria []string) (string, bool) {
 	}
 }
 
-func statusPtr(status int32) *int32 {
-	if status == 0 {
-		return nil
+func partnershipYears(filter export.GetIndicatorFilter) []int32 {
+	if len(filter.Years) > 0 {
+		return filter.Years
 	}
-	return &status
+	if filter.Year > 0 {
+		return []int32{filter.Year}
+	}
+	return []int32{}
 }
 
-func regionIDs(filter export.GetIndicatorFilter) []int32 {
-	if len(filter.Regions) == 0 {
-		return nil
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if value = strings.TrimSpace(value); value != "" {
+			return value
+		}
 	}
-	return filter.Regions.ToInt32s()
+	return ""
 }
 
 func mapPartnershipIntensityRows(
@@ -192,11 +187,6 @@ func mapPartnershipIntensityRows(
 			Count:              int(row.Count),
 			CustomerPercentage: row.CustomerPercentage,
 			SupplierPercentage: row.SupplierPercentage,
-			Status:             common.IndicatorStatus(row.Status),
-			Reason:             row.Reason,
-			AssignedTo:         row.AssignedTo,
-			AssignedToName:     row.AssignedToName,
-			Hidden:             row.Hidden,
 			Year:               row.Year,
 		})
 	}
@@ -215,11 +205,6 @@ func mapPartnershipIntensityAllRows(
 			Count:              int(row.Count),
 			CustomerPercentage: row.CustomerPercentage,
 			SupplierPercentage: row.SupplierPercentage,
-			Status:             common.IndicatorStatus(row.Status),
-			Reason:             row.Reason,
-			AssignedTo:         row.AssignedTo,
-			AssignedToName:     row.AssignedToName,
-			Hidden:             row.Hidden,
 			Year:               row.Year,
 		})
 	}

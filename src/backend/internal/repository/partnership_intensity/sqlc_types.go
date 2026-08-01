@@ -2,16 +2,11 @@ package partnershipintensity
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
-
-func timestamptz(value time.Time) pgtype.Timestamptz {
-	return pgtype.Timestamptz{Time: value, Valid: true}
-}
 
 func numeric(value float64) pgtype.Numeric {
 	var result pgtype.Numeric

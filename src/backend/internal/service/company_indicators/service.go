@@ -39,9 +39,11 @@ type Repository interface {
 		query string,
 		excludedIndicators []pbshared.SortIndicator,
 		sortBy int32,
+		minimumSignalCount int32,
 		limit, offset uint64,
 	) (*company_indicators.SearchCompaniesResult, error)
 	GetLastUpdatedAt(ctx context.Context) (*time.Time, error)
+	ListFilterYears(ctx context.Context) ([]int32, error)
 }
 
 type CustomerSupplierRepository interface {
@@ -58,6 +60,10 @@ type Service struct {
 	summaryCacheMu       sync.RWMutex
 	companyByBINCache    map[string]cachedCompanyInfo
 	lastUpdatedCache     cachedLastUpdated
+}
+
+func (s *Service) ListFilterYears(ctx context.Context) ([]int32, error) {
+	return s.repo.ListFilterYears(ctx)
 }
 
 type cachedCompanyInfo struct {

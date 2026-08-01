@@ -19,6 +19,8 @@ import (
 
 	authula "github.com/Authula/authula"
 	authulamodels "github.com/Authula/authula/models"
+	emailpasswordplugin "github.com/Authula/authula/plugins/email-password"
+	emailpasswordconstants "github.com/Authula/authula/plugins/email-password/constants"
 	jwtservices "github.com/Authula/authula/plugins/jwt/services"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -51,16 +53,17 @@ type e2eSignInRequest struct {
 }
 
 type e2eSignInHandler struct {
-	auth         *authula.Auth
-	authSvc      *authsvc.Service
-	jwtService   jwtservices.TokenService
-	pool         *pgxpool.Pool
-	queriesForTx func(pgx.Tx) e2eQueries
-	settings     config.E2EPasswordAuthSettings
-	limiterKey   []byte
-	passwordSlot chan struct{}
-	dummyHash    string
-	now          func() time.Time
+	auth          *authula.Auth
+	emailPassword *emailpasswordplugin.EmailPasswordPlugin
+	authSvc       *authsvc.Service
+	jwtService    jwtservices.TokenService
+	pool          *pgxpool.Pool
+	queriesForTx  func(pgx.Tx) e2eQueries
+	settings      config.E2EPasswordAuthSettings
+	limiterKey    []byte
+	passwordSlot  chan struct{}
+	dummyHash     string
+	now           func() time.Time
 }
 
 type e2eQueries interface {
@@ -86,13 +89,15 @@ type e2eQueries interface {
 
 func newE2ESignInHandler(
 	auth *authula.Auth,
+	emailPassword *emailpasswordplugin.EmailPasswordPlugin,
 	authSvc *authsvc.Service,
 	pool *pgxpool.Pool,
 	queriesForTx func(pgx.Tx) e2eQueries,
 	settings config.E2EPasswordAuthSettings,
 	limiterKey string,
 ) (http.Handler, error) {
-	if auth == nil || authSvc == nil || pool == nil || queriesForTx == nil || !settings.Enabled ||
+	if auth == nil || emailPassword == nil || emailPassword.Api == nil || authSvc == nil ||
+		pool == nil || queriesForTx == nil || !settings.Enabled ||
 		settings.PrincipalID <= 0 || settings.Origin == "" || strings.TrimSpace(limiterKey) == "" {
 		return nil, fmt.Errorf("invalid e2e sign-in configuration")
 	}
@@ -105,16 +110,17 @@ func newE2ESignInHandler(
 		return nil, fmt.Errorf("authula JWT service is unavailable")
 	}
 	return &e2eSignInHandler{
-		auth:         auth,
-		authSvc:      authSvc,
-		jwtService:   jwtService,
-		pool:         pool,
-		queriesForTx: queriesForTx,
-		settings:     settings,
-		limiterKey:   []byte(limiterKey),
-		passwordSlot: make(chan struct{}, 1),
-		dummyHash:    dummyHash,
-		now:          time.Now,
+		auth:          auth,
+		emailPassword: emailPassword,
+		authSvc:       authSvc,
+		jwtService:    jwtService,
+		pool:          pool,
+		queriesForTx:  queriesForTx,
+		settings:      settings,
+		limiterKey:    []byte(limiterKey),
+		passwordSlot:  make(chan struct{}, 1),
+		dummyHash:     dummyHash,
+		now:           time.Now,
 	}, nil
 }
 
@@ -244,56 +250,62 @@ func (h *e2eSignInHandler) authenticateAndCreateSession(
 		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("lock e2e lifecycle: %w", err)
 	}
 
-	principal, err := h.authSvc.AuthenticateE2E(
+	principal, err := h.authSvc.ResolveE2EPrincipalByUsername(
 		ctx,
 		h.settings.PrincipalID,
 		input.Username,
-		input.Password,
-		h.dummyHash,
-		h.auth.CoreServices().PasswordService,
 	)
 	if err != nil {
+		h.auth.CoreServices().PasswordService.Verify(input.Password, h.dummyHash)
 		return createdE2ESession{}, authsvc.E2EPrincipal{}, err
 	}
 
 	now := h.now().UTC()
 	expiresAt := now.Add(e2eSessionTTL)
-	if err = prepareE2ERun(ctx, queries, principal.User.ID, runID, now, expiresAt); err != nil {
-		return createdE2ESession{}, authsvc.E2EPrincipal{}, err
-	}
-
-	core := h.auth.CoreServices()
-	if err = core.SessionService.DeleteAllByUserID(ctx, principal.AuthulaUserID); err != nil {
-		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("revoke previous e2e session: %w", err)
-	}
-	if err = queries.DeleteE2ESessionsByAppUserID(ctx, principal.User.ID); err != nil {
-		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("delete previous e2e binding: %w", err)
-	}
-
-	token, err := core.TokenService.Generate()
-	if err != nil {
-		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("generate session token: %w", err)
+	authulaUser, err := h.auth.CoreServices().UserService.GetByID(ctx, principal.AuthulaUserID)
+	if err != nil || authulaUser == nil || authulaUser.ID != principal.AuthulaUserID ||
+		!authsvc.IsMarkedE2EAuthulaMetadata(authulaUser.Metadata) {
+		return createdE2ESession{}, authsvc.E2EPrincipal{}, authsvc.ErrInvalidE2ECredentials
 	}
 	ipAddress := clientAddress.String()
-	created, err := core.SessionService.Create(
-		ctx,
-		principal.AuthulaUserID,
-		core.TokenService.Hash(token),
+	signInCtx := context.WithValue(ctx, e2eEmailPasswordContextKey{}, true)
+	result, err := h.emailPassword.Api.SignIn(
+		signInCtx,
+		authulaUser.Email,
+		input.Password,
+		nil,
 		&ipAddress,
 		&userAgent,
-		e2eSessionTTL,
 	)
-	if err != nil || created == nil {
-		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("create e2e session")
+	if errors.Is(err, emailpasswordconstants.ErrInvalidCredentials) ||
+		errors.Is(err, authsvc.ErrInvalidE2ECredentials) {
+		return createdE2ESession{}, authsvc.E2EPrincipal{}, authsvc.ErrInvalidE2ECredentials
 	}
+	if err != nil || result == nil || result.User == nil || result.Session == nil ||
+		result.User.ID != principal.AuthulaUserID {
+		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("authenticate e2e principal")
+	}
+	created := result.Session
 	deleteCreated := true
 	defer func() {
 		if deleteCreated {
 			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), e2eCleanupTimeout)
 			defer cancel()
-			_ = core.SessionService.Delete(cleanupCtx, created.ID)
+			_ = h.auth.CoreServices().SessionService.Delete(cleanupCtx, created.ID)
 		}
 	}()
+	created.ExpiresAt = expiresAt
+	created, err = h.auth.CoreServices().SessionService.Update(ctx, created)
+	if err != nil || created == nil {
+		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("limit e2e session lifetime")
+	}
+	if err = prepareE2ERun(ctx, queries, principal.User.ID, runID, now, expiresAt); err != nil {
+		return createdE2ESession{}, authsvc.E2EPrincipal{}, err
+	}
+
+	if err = queries.DeleteE2ESessionsByAppUserID(ctx, principal.User.ID); err != nil {
+		return createdE2ESession{}, authsvc.E2EPrincipal{}, fmt.Errorf("delete previous e2e binding: %w", err)
+	}
 
 	err = queries.CreateE2ETestSession(ctx, db.CreateE2ETestSessionParams{
 		AuthulaSessionID:  created.ID,

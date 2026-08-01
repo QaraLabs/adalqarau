@@ -13,6 +13,9 @@ option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/compa
 // across all corruption risk indicators. This service allows tracking where
 // and how often a specific company (by BIN) appears in various risk indicators.
 service CompanyIndicatorsService {
+  rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/company_indicators/filter_options"};
+  }
   // GetCompanyIndicators retrieves all appearances of a company (by BIN)
   // across all corruption risk indicators.
   // Returns paginated results showing the company's involvement in:
@@ -55,6 +58,12 @@ service CompanyIndicatorsService {
   }
 }
 
+message GetFilterOptionsRequest {}
+
+message GetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
 message GenerateCompanyReportRequest {
   // Business Identification Number (BIN) of the company.
   string bin = 1 [(google.api.field_behavior) = REQUIRED];
@@ -76,14 +85,16 @@ message GenerateCompanyReportResponse {
 }
 
 message GetCompanyIndicatorsRequest {
+  reserved 2;
+  reserved "year";
   // Business Identification Number (BIN) of the company.
   string bin = 1 [(google.api.field_behavior) = REQUIRED];
-  // Financial year (e.g., 2023, 2024).
-  optional int32 year = 2 [(google.api.field_behavior) = REQUIRED];
   // Pagination parameters (page and limit).
   shared.v1.PaginationRequest pagination = 3 [(google.api.field_behavior) = OPTIONAL];
   // Filter by specific indicator type.
   optional shared.v1.SortIndicator indicator_type = 4 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 5 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetCompanyIndicatorsResponse {
@@ -374,17 +385,16 @@ message AnomalousPricesDetails {
 
 // SearchCompaniesRequest is the request message for SearchCompanies.
 message SearchCompaniesRequest {
-  // Search query - BIN prefix (numeric) or company name (fuzzy).
-  // Empty returns top companies sorted by indicator count.
-  // BIN search: prefix matching (e.g., "06014" matches "060140000456").
-  // Name search: fuzzy matching (e.g., "Управление образования").
-  string query = 1 [(google.api.field_behavior) = OPTIONAL];
+  reserved 1, 3, 4;
+  reserved "query", "excluded_indicators", "sort_by";
   // Pagination parameters (page and limit).
   shared.v1.PaginationRequest pagination = 2 [(google.api.field_behavior) = OPTIONAL];
-  // Indicators to exclude from the count calculation.
-  // By default all indicators are included. Use to filter specific ones.
-  repeated shared.v1.SortIndicator excluded_indicators = 3 [(google.api.field_behavior) = OPTIONAL];
-  CompanySearchSort sort_by = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Indicators included in the signal count. Empty includes all.
+  repeated shared.v1.SortIndicator indicators = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum number of signals required for a company.
+  int32 minimum_signal_count = 6 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 7 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // SearchCompaniesResponse is the response message for SearchCompanies.

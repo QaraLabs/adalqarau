@@ -1,7 +1,6 @@
 package analysis
 
 import (
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1"
 )
 
@@ -10,10 +9,6 @@ type DumpingContract struct {
 }
 
 func (d *DumpingContract) ToProto() *pb.SuperDumpingContract {
-	var reason *string
-	if d.Reason != "" {
-		reason = &d.Reason
-	}
 	return &pb.SuperDumpingContract{
 		Id:                d.ID,
 		DumpingPercentage: d.DumpingPercentage,
@@ -22,10 +17,6 @@ func (d *DumpingContract) ToProto() *pb.SuperDumpingContract {
 		FaktTradeMethod:   d.FaktTradeName,
 		Customer:          d.Customer.ToProtoCustomer(),
 		Supplier:          d.Supplier.ToProtoSupplier(),
-		Status:            pbshared.IndicatorStatus(d.Status),
-		Reason:            reason,
-		AssignedTo:        d.AssignedTo,
-		AssignedToName:    d.AssignedToName,
 	}
 }
 

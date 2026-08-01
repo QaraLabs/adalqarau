@@ -5,13 +5,10 @@ WHERE hidden = false
 ORDER BY year DESC;
 
 -- name: GetAvailableTradeMethodsMinimalDumping :many
-SELECT tm.name
-FROM public.ref_trade_methods tm
-WHERE EXISTS (
-    SELECT 1 FROM indicators.minimal_dumping
-    WHERE trade_method_id = tm.id AND hidden = false
-)
-ORDER BY tm.name;
+SELECT DISTINCT fakt_trade_name
+FROM indicators.minimal_dumping
+WHERE hidden = false AND fakt_trade_name <> ''
+ORDER BY fakt_trade_name;
 
 -- name: GetMinimalDumpingContracts :many
 SELECT
@@ -24,10 +21,6 @@ SELECT
     mdc.supplier_bin,
     mdc.region_id,
     mdc.year,
-    mdc.status,
-    mdc.reason,
-    mdc.assigned_to,
-    u.name AS assigned_to_name,
     mdc.created_at,
     COALESCE(mdc.last_contract_date::text, '') AS last_contract_date,
     COALESCE(customer.name_ru, '') AS customer_name,
@@ -35,17 +28,19 @@ SELECT
 FROM indicators.minimal_dumping mdc
 LEFT JOIN company customer ON customer.bin = mdc.customer_bin
 LEFT JOIN company supplier ON supplier.bin = mdc.supplier_bin
-LEFT JOIN users u ON mdc.assigned_to = u.username
 WHERE mdc.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR mdc.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR mdc.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR mdc.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR mdc.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR mdc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXTRACT(MONTH FROM mdc.last_contract_date)::int = ANY(sqlc.arg('month_ids')::int[]))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR mdc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR mdc.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_bin_search')::text IS NULL OR mdc.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR mdc.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR mdc.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR customer.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR mdc.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR mdc.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR supplier.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL OR mdc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(mdc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
 ORDER BY
@@ -55,8 +50,6 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'customer_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN mdc.customer_bin END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS TRUE THEN mdc.supplier_bin END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN mdc.supplier_bin END DESC NULLS LAST,
-    CASE WHEN sqlc.narg('sort_field')::text = 'status' AND sqlc.narg('sort_asc')::bool IS TRUE THEN mdc.status END ASC NULLS LAST,
-    CASE WHEN sqlc.narg('sort_field')::text = 'status' AND sqlc.narg('sort_asc')::bool IS FALSE THEN mdc.status END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'dumping_percentage' AND sqlc.narg('sort_asc')::bool IS TRUE THEN mdc.dumping_percentage END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'dumping_percentage' AND sqlc.narg('sort_asc')::bool IS FALSE THEN mdc.dumping_percentage END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'total_planned_sum' AND sqlc.narg('sort_asc')::bool IS TRUE THEN mdc.total_planned_sum END ASC NULLS LAST,
@@ -76,10 +69,6 @@ SELECT
     mdc.supplier_bin,
     mdc.region_id,
     mdc.year,
-    mdc.status,
-    mdc.reason,
-    mdc.assigned_to,
-    u.name AS assigned_to_name,
     mdc.created_at,
     COALESCE(mdc.last_contract_date::text, '') AS last_contract_date,
     COALESCE(customer.name_ru, '') AS customer_name,
@@ -87,17 +76,19 @@ SELECT
 FROM indicators.minimal_dumping mdc
 LEFT JOIN company customer ON customer.bin = mdc.customer_bin
 LEFT JOIN company supplier ON supplier.bin = mdc.supplier_bin
-LEFT JOIN users u ON mdc.assigned_to = u.username
 WHERE mdc.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR mdc.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR mdc.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR mdc.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR mdc.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR mdc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXTRACT(MONTH FROM mdc.last_contract_date)::int = ANY(sqlc.arg('month_ids')::int[]))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR mdc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR mdc.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_bin_search')::text IS NULL OR mdc.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR mdc.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR mdc.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR customer.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR mdc.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR mdc.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR supplier.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL OR mdc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(mdc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
 ORDER BY mdc.id ASC;
@@ -113,10 +104,6 @@ SELECT
     mdc.supplier_bin,
     mdc.region_id,
     mdc.year,
-    mdc.status,
-    mdc.reason,
-    mdc.assigned_to,
-    u.name AS assigned_to_name,
     mdc.created_at,
     COALESCE(mdc.last_contract_date::text, '') AS last_contract_date,
     COALESCE(customer.name_ru, '') AS customer_name,
@@ -124,18 +111,20 @@ SELECT
 FROM indicators.minimal_dumping mdc
 LEFT JOIN company customer ON customer.bin = mdc.customer_bin
 LEFT JOIN company supplier ON supplier.bin = mdc.supplier_bin
-LEFT JOIN users u ON mdc.assigned_to = u.username
 WHERE mdc.id > sqlc.arg('after_id')
     AND mdc.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR mdc.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR mdc.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR mdc.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR mdc.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR mdc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXTRACT(MONTH FROM mdc.last_contract_date)::int = ANY(sqlc.arg('month_ids')::int[]))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR mdc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR mdc.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_bin_search')::text IS NULL OR mdc.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR mdc.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR mdc.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR customer.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR mdc.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR mdc.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR supplier.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL OR mdc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(mdc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
 ORDER BY mdc.id ASC
@@ -145,15 +134,18 @@ LIMIT sqlc.arg('limit_count');
 SELECT COUNT(*)
 FROM indicators.minimal_dumping mdc
 WHERE mdc.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR mdc.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR mdc.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR mdc.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR mdc.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR mdc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXTRACT(MONTH FROM mdc.last_contract_date)::int = ANY(sqlc.arg('month_ids')::int[]))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR mdc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR mdc.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_bin_search')::text IS NULL OR mdc.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR mdc.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR mdc.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = mdc.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR mdc.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR mdc.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = mdc.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL OR mdc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(mdc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
 
@@ -222,67 +214,3 @@ inserted AS (
 SELECT
     (SELECT COUNT(*) FROM hidden)::bigint AS hidden_count,
     (SELECT COUNT(*) FROM inserted)::bigint AS upserted_count;
-
--- name: UpdateMinimalDumpingContract :exec
-WITH input AS (
-    SELECT
-        sqlc.arg('status')::integer AS status,
-        sqlc.narg('reason')::text AS reason,
-		sqlc.narg('e2e_run_id')::text::uuid AS e2e_run_id,
-		e2e_begin_indicator_mutation(
-			sqlc.narg('e2e_run_id')::text::uuid,
-			sqlc.arg('indicator')::integer
-		) AS e2e_actor_id,
-        sqlc.arg('indicator_id')::bigint AS indicator_id,
-        sqlc.arg('indicator')::integer AS indicator,
-        sqlc.arg('login')::text AS login,
-        sqlc.arg('created_at')::timestamptz AS created_at,
-        sqlc.arg('in_progress_status')::integer AS in_progress_status,
-        sqlc.arg('in_review_status')::integer AS in_review_status,
-        sqlc.narg('assigned_to')::text AS assigned_to
-),
-updated AS (
-    UPDATE indicators.minimal_dumping AS md
-    SET (status, reason, assigned_to) = (
-        input.status,
-        CASE
-            WHEN input.status = input.in_review_status THEN NULL
-            ELSE COALESCE(input.reason, md.reason)
-        END,
-        CASE
-            WHEN input.status = input.in_progress_status THEN COALESCE(input.assigned_to, input.login)
-            WHEN input.status = input.in_review_status THEN NULL
-            ELSE md.assigned_to
-        END
-    )
-    FROM input
-    WHERE md.id = input.indicator_id
-    RETURNING md.id
-),
-last_event AS (
-    SELECT ie.status, ie.reason, ie.e2e_run_id FROM indicator_events ie
-    CROSS JOIN input
-    WHERE ie.indicator = input.indicator AND ie.indicator_id = input.indicator_id
-    ORDER BY ie.id DESC LIMIT 1
-)
-INSERT INTO indicator_events (
-	indicator, indicator_id, status, login, created_at, reason,
-	e2e_run_id, e2e_actor_id
-)
-SELECT
-    input.indicator,
-    updated.id,
-    input.status,
-    input.login,
-    input.created_at,
-    input.reason,
-	input.e2e_run_id,
-	input.e2e_actor_id
-FROM updated
-CROSS JOIN input
-WHERE NOT EXISTS (
-    SELECT 1 FROM last_event
-    WHERE last_event.status = input.status
-    AND COALESCE(last_event.reason, '') = COALESCE(input.reason, '')
-    AND last_event.e2e_run_id IS NOT DISTINCT FROM input.e2e_run_id
-);

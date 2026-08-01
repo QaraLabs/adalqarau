@@ -27,6 +27,7 @@ type Queries interface {
 	ListActiveStandaloneIndicatorCounts(ctx context.Context, arg db.ListActiveStandaloneIndicatorCountsParams) ([]db.ListActiveStandaloneIndicatorCountsRow, error)
 	ListCachedCompanyRiskTrend(ctx context.Context, bin string) ([]db.ListCachedCompanyRiskTrendRow, error)
 	ListCompanyIndicatorYearlyCounts(ctx context.Context, bin string) ([]db.ListCompanyIndicatorYearlyCountsRow, error)
+	ListCompanyFilterYears(ctx context.Context) ([]int32, error)
 	ListCompanyRiskMaterializedViewStatus(ctx context.Context, arg db.ListCompanyRiskMaterializedViewStatusParams) ([]db.ListCompanyRiskMaterializedViewStatusRow, error)
 	ListDuplicatePlanCostsAppearances(ctx context.Context, arg db.ListDuplicatePlanCostsAppearancesParams) ([]db.ListDuplicatePlanCostsAppearancesRow, error)
 	ListLiveCompanyRiskTrend(ctx context.Context, arg db.ListLiveCompanyRiskTrendParams) ([]db.ListLiveCompanyRiskTrendRow, error)

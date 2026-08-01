@@ -98,11 +98,6 @@ SELECT pg_advisory_lock(sqlc.arg('lock_key')::bigint);
 -- name: ReleaseE2ESessionExclusiveLock :one
 SELECT pg_advisory_unlock(sqlc.arg('lock_key')::bigint)::bool;
 
--- name: E2EWeightLearningAllowed :one
-SELECT (COUNT(*) = 0)::bool
-FROM e2e_test_runs
-WHERE state <> 'finished';
-
 -- name: E2ESuiteOwnerAllowsRun :one
 SELECT EXISTS (
     SELECT 1

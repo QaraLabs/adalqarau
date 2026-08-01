@@ -8,6 +8,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
@@ -16,6 +17,13 @@ import (
 
 type createUnloadServiceStub struct {
 	created []export.Unload
+}
+
+func testExportRequest(page, limit, year int32) *pb.Request {
+	return &pb.Request{
+		Pagination:    &pbshared.PaginationRequest{Page: page, Limit: limit},
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{year}},
+	}
 }
 
 func (s *createUnloadServiceStub) CreateUnload(_ context.Context, unload export.Unload) (int64, error) {
@@ -46,7 +54,7 @@ func TestCreateUnloadBuildsExportFilterWithExtendedLimit(t *testing.T) {
 
 	resp, err := impl.CreateUnload(ctx, connect.NewRequest(&pb.CreateUnloadRequest{
 		Author: "author", Indicator: pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE,
-		Request: &pb.Request{Page: 3, Limit: 4000, Year: 2024},
+		Request: testExportRequest(3, 4000, 2024),
 	}))
 
 	require.NoError(t, err)
@@ -72,7 +80,7 @@ func TestBuildCreateUnloadFilterLimitBoundaries(t *testing.T) {
 	} {
 		request := &pb.CreateUnloadRequest{
 			Indicator: pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE,
-			Request:   &pb.Request{Page: 3, Limit: tc.requestedLimit, Year: 2024},
+			Request:   testExportRequest(3, tc.requestedLimit, 2024),
 		}
 
 		filter, err := buildCreateUnloadFilter(t.Context(), request, region.Regions{7})
@@ -84,33 +92,29 @@ func TestBuildCreateUnloadFilterLimitBoundaries(t *testing.T) {
 	}
 }
 
-func TestCreateUnloadRejectsViewerAndAuthorMismatchBeforeQueueing(t *testing.T) {
+func TestCreateUnloadAllowsViewerAndRejectsAuthorMismatchBeforeQueueing(t *testing.T) {
 	t.Parallel()
 
 	validRequest := func() *connect.Request[pb.CreateUnloadRequest] {
 		return connect.NewRequest(&pb.CreateUnloadRequest{
 			Author: "author", Indicator: pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE,
-			Request: &pb.Request{Page: 1, Limit: 20, Year: 2024},
+			Request: testExportRequest(1, 20, 2024),
 		})
 	}
 
-	for _, tc := range []struct {
-		name string
-		info context_info.ContextInfo
-	}{
-		{name: "viewer", info: context_info.ContextInfo{UserID: 1, Username: "author", Regions: region.Regions{}, Roles: auth.UserRoles{auth.UserRoleViewer}}},
-		{name: "author mismatch", info: context_info.ContextInfo{UserID: 1, Username: "other", Regions: region.Regions{}, Roles: auth.UserRoles{auth.UserRoleUser}}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			svc := &createUnloadServiceStub{}
-			impl := &Implementation{svc: svc}
-			ctx := context_info.SetContextInfo(t.Context(), tc.info)
+	svc := &createUnloadServiceStub{}
+	impl := &Implementation{svc: svc}
+	viewerCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 1, Username: "author", Roles: auth.UserRoles{auth.UserRoleViewer},
+	})
+	_, err := impl.CreateUnload(viewerCtx, validRequest())
+	require.NoError(t, err)
+	require.Len(t, svc.created, 1)
 
-			_, err := impl.CreateUnload(ctx, validRequest())
-
-			require.Error(t, err)
-			assert.Empty(t, svc.created)
-		})
-	}
+	mismatchCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 1, Username: "other", Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+	_, err = impl.CreateUnload(mismatchCtx, validRequest())
+	require.Error(t, err)
+	assert.Len(t, svc.created, 1)
 }

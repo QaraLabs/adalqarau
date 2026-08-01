@@ -10,10 +10,13 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronprocess"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
+	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
@@ -26,13 +29,19 @@ import (
 )
 
 const (
-	maxConnectionLifetime  = 30 * time.Minute
-	maxConnectionIdleTime  = 5 * time.Minute
-	databaseConnectTimeout = 10 * time.Second
-	statementTimeout       = "170min"
-	lockTimeout            = "10min"
-	workerLoopInterval     = 5 * time.Second
-	unloadLoopInterval     = 5 * time.Second
+	maxConnectionLifetime    = 30 * time.Minute
+	maxConnectionIdleTime    = 5 * time.Minute
+	databaseConnectTimeout   = 10 * time.Second
+	statementTimeout         = "170min"
+	lockTimeout              = "10min"
+	workerLoopInterval       = 5 * time.Second
+	unloadLoopInterval       = 5 * time.Second
+	scheduledRunLease        = 4 * time.Hour
+	scheduledRunRetryDelay   = time.Minute
+	scheduledRunMaxBackoff   = 15 * time.Minute
+	leaseHeartbeatInterval   = 30 * time.Second
+	workerProcessName        = "sync_worker"
+	processHeartbeatInterval = 30 * time.Second
 )
 
 type unloadRequestsProcessor interface {
@@ -81,8 +90,8 @@ func run(
 		hostname = "unknown"
 	}
 	workerID := fmt.Sprintf("%s-%d", hostname, os.Getpid())
-
 	queries := db.New(pool)
+	runs := scheduledrunrepo.New(queries)
 	queriesForTx := func(tx pgx.Tx) Queries {
 		return db.New(tx)
 	}
@@ -103,7 +112,19 @@ func run(
 	if err != nil {
 		return fmt.Errorf("create unload excel service: %w", err)
 	}
+	if err = runs.Heartbeat(ctx, workerProcessName, workerID); err != nil {
+		return err
+	}
+	go workerHeartbeatLoop(ctx, runs, workerID)
 	go runUnloadRequestsLoop(ctx, unloadLoopInterval, unloadSvc)
+	cronDeps, _ := cronprocess.Dependencies(pool, e2eLifecyclePool)
+	go runScheduledRunsLoop(
+		ctx,
+		cfg,
+		runs,
+		cronDeps,
+		workerID,
+	)
 
 	logger.Info(ctx, "Starting contract sync worker", slog.String("worker_id", workerID))
 
@@ -134,6 +155,95 @@ func run(
 
 	<-ctx.Done()
 	return nil
+}
+
+func runScheduledRunsLoop(
+	ctx context.Context,
+	cfg *config.Config,
+	runs *scheduledrunrepo.Repository,
+	deps cronjobs.Dependencies,
+	workerID string,
+) {
+	// ponytail: one cron run at a time; claim concurrently when measured queue lag requires it.
+	runSyncPipelineLoop(ctx, workerLoopInterval, "scheduled_runs", func(ctx context.Context) (int, error) {
+		run, claimed, err := runs.Claim(ctx, workerID, scheduledRunLease)
+		if err != nil || !claimed {
+			return 0, err
+		}
+
+		job, err := cronjobs.Find(cfg, run.JobName)
+		if err != nil {
+			return 1, runs.FailPermanent(ctx, run, err)
+		}
+
+		jobCtx, cancel := context.WithTimeout(ctx, cronprocess.JobTimeout(job.Config))
+		leaseDone := make(chan struct{})
+		go extendLeaseLoop(jobCtx, runs, run, leaseDone)
+		runErr := job.Handler(jobCtx, cfg, deps)
+		cancel()
+		<-leaseDone
+		if runErr != nil {
+			return 1, runs.Fail(ctx, run, runErr, scheduledRunBackoff(run.Attempts))
+		}
+		return 1, runs.Complete(ctx, run)
+	})
+}
+
+func extendLeaseLoop(
+	ctx context.Context,
+	runs *scheduledrunrepo.Repository,
+	run scheduledrunrepo.Run,
+	done chan<- struct{},
+) {
+	defer close(done)
+	ticker := time.NewTicker(leaseHeartbeatInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := runs.ExtendLease(ctx, run, scheduledRunLease); err != nil {
+				logger.Error(ctx, "Scheduled run lease heartbeat failed",
+					slog.Int64("run_id", run.ID),
+					logger.WithError(err))
+				return
+			}
+		}
+	}
+}
+
+func scheduledRunBackoff(attempt int) time.Duration {
+	if attempt <= 1 {
+		return scheduledRunRetryDelay
+	}
+	if attempt >= 5 {
+		return scheduledRunMaxBackoff
+	}
+	delay := scheduledRunRetryDelay << (attempt - 1)
+	if delay > scheduledRunMaxBackoff {
+		return scheduledRunMaxBackoff
+	}
+	return delay
+}
+
+func workerHeartbeatLoop(
+	ctx context.Context,
+	runs *scheduledrunrepo.Repository,
+	workerID string,
+) {
+	ticker := time.NewTicker(processHeartbeatInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := runs.Heartbeat(ctx, workerProcessName, workerID); err != nil {
+				logger.Error(ctx, "Sync worker heartbeat failed", logger.WithError(err))
+			}
+		}
+	}
 }
 
 func runSyncPipelineLoop(

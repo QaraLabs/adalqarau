@@ -3,7 +3,6 @@ package contractfragmentation
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
@@ -12,35 +11,11 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
 
-func isDefaultContractFragmentationList(filter export.GetIndicatorFilter) bool {
-	return !filter.IsFetchAll &&
-		filter.Status != 0 &&
-		filter.Year != 0 &&
-		filter.FaktTradeMethod == "" &&
-		filter.TruCode == "" &&
-		filter.SearchText.IsEmpty() &&
-		len(filter.SortCriteria) == 2 &&
-		strings.Contains(filter.SortCriteria[0], "cf.has_invalid_bins") &&
-		strings.Contains(filter.SortCriteria[1], "cf.total_sum")
-}
-
 func (s *Service) GetContractFragmentations(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 ) ([]analysis.ContractFragmentation, int, error) {
 	const op = "contract_fragmentation.Service.GetContractFragmentations"
-
-	if isDefaultContractFragmentationList(filter) {
-		items, total, err := s.getDefaultContractFragmentations(ctx, filter)
-		if err != nil {
-			return nil, 0, fmt.Errorf("%s: %w", op, err)
-		}
-		items, err = s.EnrichContractFragmentations(ctx, items)
-		if err != nil {
-			return nil, 0, fmt.Errorf("%s: %w", op, err)
-		}
-		return items, total, nil
-	}
 
 	items, err := s.getContractFragmentations(ctx, filter)
 	if err != nil {

@@ -2,54 +2,23 @@
   "version": 1,
   "p95TargetMs": 1000,
   "registeredUnaryServiceCount": 17,
-  "registeredUnaryRpcCount": 97,
+  "registeredUnaryRpcCount": 72,
   "classes": {
-    "interactive": 91,
+    "interactive": 69,
     "jobStart": 1,
-    "longCompletionExcluded": 5
+    "longCompletionExcluded": 2
   },
   "auth": {
-    "optionalProcedureCount": 27,
-    "protectedProcedureCount": 70,
-    "optionalProcedures": [
-      "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments",
-      "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods",
-      "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears",
-      "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices",
-      "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears",
-      "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations",
-      "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationFaktTradeMethods",
-      "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationYears",
-      "/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases",
-      "/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseFaktTradeMethods",
-      "/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseYears",
-      "/joint_bidders.v1.JointBiddersService/GetAvailableYears",
-      "/joint_bidders.v1.JointBiddersService/GetJointBidders",
-      "/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts",
-      "/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingFaktTradeMethods",
-      "/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingYears",
-      "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities",
-      "/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts",
-      "/super_dumping.v1.SuperDumpingService/GetSuperDumpingFaktTradeMethods",
-      "/super_dumping.v1.SuperDumpingService/GetSuperDumpingYears",
-      "/visualization.v1.VisualizationService/GetIndicatorStatusDistribution",
-      "/visualization.v1.VisualizationService/GetIndicatorsByRegion",
-      "/visualization.v1.VisualizationService/GetIndicatorsByYear",
-      "/visualization.v1.VisualizationService/GetMarketStats",
-      "/visualization.v1.VisualizationService/GetProcurementByTradeMethod",
-      "/visualization.v1.VisualizationService/GetRegionalTrends",
-      "/visualization.v1.VisualizationService/GetTenderCompetition"
-    ]
+    "optionalProcedureCount": 0,
+    "protectedProcedureCount": 72,
+    "optionalProcedures": []
   },
   "jobStartProcedures": [
     "/unload_excel.v1.UnloadExcelService/CreateUnload"
   ],
   "longCompletionExclusions": {
     "/admin.v1.AdminService/ClearAllExports": "synchronously deletes all export objects and database rows; completion latency is excluded",
-    "/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport": "synchronously generates and stores a DOCX report; completion latency is guarded separately",
-    "/risk_indicators.v1.RiskIndicatorsService/ProcessDuplicatePlanCosts": "synchronously completes bulk risk processing; completion latency is excluded",
-    "/risk_indicators.v1.RiskIndicatorsService/ProcessSeasonalYearEndSpikes": "synchronously completes bulk risk processing; completion latency is excluded",
-    "/risk_indicators.v1.RiskIndicatorsService/ProcessUnitQuantityAnomalies": "synchronously completes bulk risk processing; completion latency is excluded"
+    "/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport": "synchronously generates and stores a DOCX report; completion latency is guarded separately"
   },
   "infrastructure": [
     {

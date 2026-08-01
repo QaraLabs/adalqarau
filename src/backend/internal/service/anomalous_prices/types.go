@@ -24,10 +24,6 @@ type AnomalousPrice struct {
 	Supplier             *company.Company
 	RegionID             int
 	Year                 int
-	Status               int
-	Reason               *string
-	AssignedTo           *string
-	AssignedToName       *string
 }
 
 type PriceContract struct {
@@ -58,13 +54,17 @@ type GetParams struct {
 	Page                      int
 	Limit                     int
 	Year                      *int
+	Years                     []int32
+	Months                    []int32
+	TradeMethods              []string
 	Search                    *string
 	SearchVariant             *string
 	DeviationType             *int
 	SortField                 *string
 	SortOrder                 *string
-	Status                    *int
 	TruCode                   *string
 	Regions                   []int
 	ExtremeDeviationThreshold *float64
+	MinDeviation              *float64
+	MaxDeviation              *float64
 }

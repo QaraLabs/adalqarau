@@ -22,7 +22,7 @@ func RunProcessSuspiciousContractsCron(
 	txSource TxSource,
 	queries Queries,
 	queriesForTx func(pgx.Tx) Queries,
-	e2eLifecycleManager *e2elifecycle.Manager,
+	_ *e2elifecycle.Manager,
 ) error {
 	const op = "process_suspicious_contracts.RunProcessSuspiciousContractsCron"
 
@@ -35,8 +35,7 @@ func RunProcessSuspiciousContractsCron(
 		queries,
 		func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return queriesForTx(tx) },
 	)
-	svc := suspiciouscontracts.NewService(repo, cfg.SuspiciousContracts).
-		WithE2ELifecycleBarrier(e2eLifecycleManager)
+	svc := suspiciouscontracts.NewService(repo, cfg.SuspiciousContracts)
 
 	logger.Info(ctx, "Cron job started: processing suspicious contracts", "op", op)
 	if err := svc.RecalculateScores(ctx); err != nil {

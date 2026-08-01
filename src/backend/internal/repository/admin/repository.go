@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/samber/lo"
@@ -64,24 +65,6 @@ func (r *Repository) DeleteCompanyReportByID(ctx context.Context, id int64) erro
 		return fmt.Errorf("admin.Repository.DeleteCompanyReportByID: %w", err)
 	}
 	return nil
-}
-
-func (r *Repository) GetRecentUserActions(ctx context.Context, filter adminmodel.UserActionsFilter) ([]adminmodel.UserAction, int64, error) {
-	offset := (filter.Page - 1) * filter.Limit
-	login := lo.EmptyableToPtr(filter.Login)
-	rows, err := r.queries.GetAdminRecentUserActions(ctx, db.GetAdminRecentUserActionsParams{Login: login, LimitCount: filter.Limit, OffsetCount: offset})
-	if err != nil {
-		return nil, 0, fmt.Errorf("admin.Repository.GetRecentUserActions: list: %w", err)
-	}
-	total, err := r.queries.CountAdminRecentUserActions(ctx, login)
-	if err != nil {
-		return nil, 0, fmt.Errorf("admin.Repository.GetRecentUserActions: count: %w", err)
-	}
-	result := make([]adminmodel.UserAction, len(rows))
-	for i, row := range rows {
-		result[i] = adminmodel.UserAction{ID: row.ID, Login: row.Login, FullName: row.FullName, Indicator: row.Indicator, IndicatorID: row.IndicatorID, JointBidderArity: int32(lo.FromPtr(row.JointBidderArity)), Status: row.Status, Reason: lo.FromPtr(row.Reason), CreatedAt: row.CreatedAt.Time, IsLatest: row.IsLatest}
-	}
-	return result, total, nil
 }
 
 func (r *Repository) GetUnloads(ctx context.Context, filter adminmodel.UnloadsFilter) ([]adminmodel.Unload, int64, error) {
@@ -221,4 +204,108 @@ func (r *Repository) SetSyncPipelinePaused(ctx context.Context, paused bool) err
 		return fmt.Errorf("admin.Repository.SetSyncPipelinePaused: %w", e)
 	}
 	return nil
+}
+
+func (r *Repository) ListScheduledRuns(
+	ctx context.Context,
+	filter adminmodel.ScheduledRunsFilter,
+) ([]adminmodel.ScheduledRun, int64, error) {
+	params := db.ListAdminScheduledRunsParams{
+		JobName:     lo.EmptyableToPtr(filter.JobName),
+		Status:      lo.EmptyableToPtr(filter.Status),
+		LimitCount:  filter.Limit,
+		OffsetCount: (filter.Page - 1) * filter.Limit,
+	}
+	rows, err := r.queries.ListAdminScheduledRuns(ctx, params)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListScheduledRuns: list: %w", err)
+	}
+	total, err := r.queries.CountAdminScheduledRuns(ctx, db.CountAdminScheduledRunsParams{
+		JobName: params.JobName,
+		Status:  params.Status,
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListScheduledRuns: count: %w", err)
+	}
+	runs := make([]adminmodel.ScheduledRun, len(rows))
+	for idx, row := range rows {
+		runs[idx] = scheduledRun(row)
+	}
+	return runs, total, nil
+}
+
+func (r *Repository) RetryScheduledRun(
+	ctx context.Context,
+	id int64,
+) (adminmodel.ScheduledRun, error) {
+	row, err := r.queries.RetryAdminScheduledRun(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return adminmodel.ScheduledRun{}, adminmodel.ErrNotFound
+	}
+	if err != nil {
+		return adminmodel.ScheduledRun{}, fmt.Errorf(
+			"admin.Repository.RetryScheduledRun: %w",
+			err,
+		)
+	}
+	return scheduledRun(row), nil
+}
+
+func (r *Repository) GetScheduledRunQueueHealth(
+	ctx context.Context,
+) (adminmodel.ScheduledRunQueueHealth, error) {
+	row, err := r.queries.GetAdminScheduledRunQueueHealth(ctx)
+	if err != nil {
+		return adminmodel.ScheduledRunQueueHealth{}, fmt.Errorf(
+			"admin.Repository.GetScheduledRunQueueHealth: metrics: %w",
+			err,
+		)
+	}
+	heartbeats, err := r.queries.ListOperationalProcessHeartbeats(ctx)
+	if err != nil {
+		return adminmodel.ScheduledRunQueueHealth{}, fmt.Errorf(
+			"admin.Repository.GetScheduledRunQueueHealth: heartbeats: %w",
+			err,
+		)
+	}
+	processes := make([]adminmodel.ProcessHeartbeat, len(heartbeats))
+	for idx, heartbeat := range heartbeats {
+		processes[idx] = adminmodel.ProcessHeartbeat{
+			ProcessName: heartbeat.ProcessName,
+			InstanceID:  heartbeat.InstanceID,
+			HeartbeatAt: heartbeat.HeartbeatAt.Time,
+		}
+	}
+	health := adminmodel.ScheduledRunQueueHealth{
+		PendingCount:         row.PendingCount,
+		TerminalFailureCount: row.TerminalFailureCount,
+		OldestPendingAt:      sqlcutil.TimestamptzPtr(row.OldestPendingAt),
+		Processes:            processes,
+	}
+	if health.OldestPendingAt != nil {
+		health.OldestPendingAgeSeconds = max(
+			0,
+			int64(time.Since(*health.OldestPendingAt).Seconds()),
+		)
+	}
+	return health, nil
+}
+
+func scheduledRun(row db.ScheduledRun) adminmodel.ScheduledRun {
+	return adminmodel.ScheduledRun{
+		ID:             row.ID,
+		JobName:        row.JobName,
+		Status:         row.Status,
+		ScheduledAt:    row.ScheduledAt.Time,
+		AvailableAt:    row.AvailableAt.Time,
+		Attempts:       row.Attempts,
+		MaxAttempts:    row.MaxAttempts,
+		LeaseOwner:     lo.FromPtr(row.LeaseOwner),
+		LastError:      lo.FromPtr(row.LastError),
+		LeaseExpiresAt: sqlcutil.TimestamptzPtr(row.LeaseExpiresAt),
+		HeartbeatAt:    sqlcutil.TimestamptzPtr(row.HeartbeatAt),
+		CreatedAt:      row.CreatedAt.Time,
+		StartedAt:      sqlcutil.TimestamptzPtr(row.StartedAt),
+		FinishedAt:     sqlcutil.TimestamptzPtr(row.FinishedAt),
+	}
 }

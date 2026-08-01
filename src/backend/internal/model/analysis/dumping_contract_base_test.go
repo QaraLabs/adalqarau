@@ -119,28 +119,6 @@ func TestDumpingContractBase_GetYear(t *testing.T) {
 	assert.Equal(t, 2023, result)
 }
 
-func TestDumpingContractBase_GetStatus(t *testing.T) {
-	t.Parallel()
-
-	base := &analysis.DumpingContractBase{
-		Status: 1,
-	}
-
-	result := base.GetStatus()
-	assert.Equal(t, 1, result)
-}
-
-func TestDumpingContractBase_GetReason(t *testing.T) {
-	t.Parallel()
-
-	base := &analysis.DumpingContractBase{
-		Reason: "Test reason",
-	}
-
-	result := base.GetReason()
-	assert.Equal(t, "Test reason", result)
-}
-
 func TestDumpingContractBase_GetCreatedAt(t *testing.T) {
 	t.Parallel()
 
@@ -193,8 +171,6 @@ func TestDumpingContractBase_AllGetters_ZeroValues(t *testing.T) {
 	require.Empty(t, base.GetSupplierBIN())
 	require.Empty(t, base.GetRegionID())
 	require.Empty(t, base.GetYear())
-	require.Empty(t, base.GetStatus())
-	require.Empty(t, base.GetReason())
 	require.Nil(t, base.GetLastContractDate())
 
 	// GetCreatedAt with zero time

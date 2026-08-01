@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
@@ -13,15 +12,10 @@ import (
 )
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
-//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
 	GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error)
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
-}
-
-type TelegramService interface {
-	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
 // ConfigRepository provides access to business configuration.
@@ -37,7 +31,6 @@ type Repository interface {
 	AvailableTradeMethods(ctx context.Context) ([]string, error)
 	DeleteResponseCache(ctx context.Context) error
 	Process(ctx context.Context, paymentDays int, sumThreshold float64) (deleted, upserted int64, err error)
-	Update(ctx context.Context, request common.UpdateRequest) error
 	LastUpdatedAt(ctx context.Context) (*time.Time, error)
 }
 
@@ -45,7 +38,6 @@ type Service struct {
 	repository           Repository
 	customerSupplierRepo CustomerSupplierRepository
 	configRepo           ConfigRepository
-	telegramService      TelegramService
 	cache                *cache.Cache
 }
 
@@ -59,14 +51,12 @@ func NewProblematicContractService(
 	repository Repository,
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
-	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repository:           repository,
 		customerSupplierRepo: customerSupplierRepo,
 		configRepo:           configRepo,
-		telegramService:      telegramService,
 		cache:                cache,
 	}
 }

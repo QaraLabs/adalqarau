@@ -29,7 +29,4 @@ type Queries interface {
 	ProcessDuplicatePlanCosts(ctx context.Context, minDuplicateCount int32) (db.ProcessDuplicatePlanCostsRow, error)
 	ProcessSeasonalYearEndSpike(ctx context.Context, arg db.ProcessSeasonalYearEndSpikeParams) (db.ProcessSeasonalYearEndSpikeRow, error)
 	ProcessUnitQuantityAnomalies(ctx context.Context, arg db.ProcessUnitQuantityAnomaliesParams) (db.ProcessUnitQuantityAnomaliesRow, error)
-	UpdateDuplicatePlanCostStatus(ctx context.Context, arg db.UpdateDuplicatePlanCostStatusParams) error
-	UpdateSeasonalYearEndSpikeStatus(ctx context.Context, arg db.UpdateSeasonalYearEndSpikeStatusParams) error
-	UpdateUnitQuantityAnomalyStatus(ctx context.Context, arg db.UpdateUnitQuantityAnomalyStatusParams) error
 }

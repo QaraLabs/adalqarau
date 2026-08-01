@@ -24,9 +24,8 @@ func RunContractDiffCron(ctx context.Context, cfg *config.Config, queries Querie
 		contractdiffrepo.NewRepository(queries),
 		nil,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	logger.Info(ctx, "Cron job started: processing contracts diff", "op", op)
 	if err := contractDiffService.ProcessContractDiffs(ctx); err != nil {

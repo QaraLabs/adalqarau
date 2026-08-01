@@ -8,7 +8,6 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
@@ -43,7 +42,7 @@ func createSheetAnomalousPrices(
 		"ID", "ID Договора", "Ссылка", "Код ТРУ", "Наименование ТРУ", "Ед. изм.",
 		"Цена договора", "Медиана ЕНС-ТРУ", "Отклонение ЕНС-ТРУ %",
 		"Медиана Госзакуп", "Отклонение Госзакуп %",
-		"БИН Заказчика", "БИН Исполнителя", "Регион", "Год", "Статус", "Причина",
+		"БИН Заказчика", "БИН Исполнителя", "Регион", "Год",
 	}
 
 	total := len(prices)
@@ -116,11 +115,6 @@ func createAnomalousPricesStyles(f *excelize.File) (*anomalousPricesStyles, erro
 }
 
 func buildAnomalousPriceRow(price anomalousprices.AnomalousPrice) []any {
-	reason := ""
-	if price.Reason != nil {
-		reason = *price.Reason
-	}
-
 	refEnstruName := ""
 	if price.RefEnstruName != nil {
 		refEnstruName = *price.RefEnstruName
@@ -128,14 +122,6 @@ func buildAnomalousPriceRow(price anomalousprices.AnomalousPrice) []any {
 
 	// Convert region ID to name
 	regionName := region.FromInt32(int32(price.RegionID)).String()
-
-	// Convert status to text
-	var statusText string
-	if price.Status >= 0 && price.Status <= 4 {
-		statusText = common.IndicatorStatus(price.Status).String()
-	} else {
-		statusText = StatusUndefinedStr
-	}
 
 	// Format optional float values
 	enstruMedian := formatters.FloatValueOrDash(price.EnstruMedianPrice)
@@ -165,8 +151,6 @@ func buildAnomalousPriceRow(price anomalousprices.AnomalousPrice) []any {
 		price.SupplierBin,
 		regionName,
 		price.Year,
-		statusText,
-		reason,
 	}
 }
 
@@ -200,8 +184,6 @@ func applyAnomalousPriceCellStyles(
 		{cellRef("M", rowIndex), cellRef("M", rowIndex), styles.textStyle},   // БИН Исполнителя
 		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.textStyle},   // Регион
 		{cellRef("O", rowIndex), cellRef("O", rowIndex), styles.numberStyle}, // Год
-		{cellRef("P", rowIndex), cellRef("P", rowIndex), styles.textStyle},   // Статус
-		{cellRef("Q", rowIndex), cellRef("Q", rowIndex), styles.textStyle},   // Причина
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)

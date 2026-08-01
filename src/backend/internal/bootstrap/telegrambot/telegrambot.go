@@ -18,7 +18,6 @@ import (
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	telegramService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	telegramBotService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
-	job_failure "github.com/QaraLabs/adalqarau/src/backend/internal/tools/job_failure"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -66,10 +65,8 @@ func Main() {
 
 	topicIDs := telegramconfig.TopicIDs(ctx, cfg.Telegram.Topics)
 	telegramSvc := telegramService.New(telegramAdapter, telegramrepo.NewRepository(queries), kvStore, topicIDs)
-	failureRepository := job_failure.NewRepository(queries)
-
 	// Initialize bot service
-	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc, chatID, failureRepository)
+	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc)
 
 	logger.Info(ctx, "Starting Telegram bot")
 

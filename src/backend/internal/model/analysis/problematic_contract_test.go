@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -37,16 +36,13 @@ func TestProblematicContract_JSONUnmarshal(t *testing.T) {
 		},
 		"region_id": 10,
 		"year": 2023,
-		"fakt_trade_name": "Construction Services",
-		"status": 2,
-		"reason": "Payment delay detected"
+		"fakt_trade_name": "Construction Services"
 	}`
 
 	var contract analysis.ProblematicContract
 	err := json.Unmarshal([]byte(jsonData), &contract)
 	require.NoError(t, err)
 
-	reason := "Payment delay detected"
 	expected := analysis.ProblematicContract{
 		ID:                123,
 		ContractNumberSys: "SYS-2023-12345",
@@ -71,8 +67,6 @@ func TestProblematicContract_JSONUnmarshal(t *testing.T) {
 		RegionID:      10,
 		Year:          2023,
 		FaktTradeName: "Construction Services",
-		Status:        common.InProgress,
-		Reason:        &reason,
 	}
 
 	assert.Equal(t, expected, contract)
@@ -81,7 +75,6 @@ func TestProblematicContract_JSONUnmarshal(t *testing.T) {
 func TestProblematicContract_JSONMarshal(t *testing.T) {
 	t.Parallel()
 
-	reason := "Test reason"
 	contract := analysis.ProblematicContract{
 		ID:                123,
 		ContractNumberSys: "SYS-2023-12345",
@@ -106,8 +99,6 @@ func TestProblematicContract_JSONMarshal(t *testing.T) {
 		RegionID:      10,
 		Year:          2023,
 		FaktTradeName: "Construction Services",
-		Status:        common.InProgress,
-		Reason:        &reason,
 	}
 
 	jsonData, err := json.Marshal(contract)
@@ -136,8 +127,7 @@ func TestProblematicContract_EmptyActTypes(t *testing.T) {
 		"supplier": {"pid": 2},
 		"region_id": 10,
 		"year": 2023,
-		"fakt_trade_name": "Construction Services",
-		"status": 3
+		"fakt_trade_name": "Construction Services"
 	}`
 
 	var contract analysis.ProblematicContract
@@ -158,8 +148,6 @@ func TestProblematicContract_EmptyActTypes(t *testing.T) {
 		RegionID:          10,
 		Year:              2023,
 		FaktTradeName:     "Construction Services",
-		Status:            common.Done,
-		Reason:            nil,
 	}
 
 	assert.Equal(t, expected, contract)
@@ -183,8 +171,7 @@ func TestProblematicContract_NullActTypes(t *testing.T) {
 		"supplier": {"pid": 2},
 		"region_id": 10,
 		"year": 2023,
-		"fakt_trade_name": "Construction Services",
-		"status": 3
+		"fakt_trade_name": "Construction Services"
 	}`
 
 	var contract analysis.ProblematicContract
@@ -205,7 +192,6 @@ func TestProblematicContract_NullActTypes(t *testing.T) {
 		RegionID:          10,
 		Year:              2023,
 		FaktTradeName:     "Construction Services",
-		Status:            common.Done,
 	}
 
 	assert.Equal(t, expected, contract)
@@ -227,8 +213,7 @@ func TestProblematicContract_ZeroValues(t *testing.T) {
 		"supplier": {},
 		"region_id": 0,
 		"year": 0,
-		"fakt_trade_name": "",
-		"status": 0
+		"fakt_trade_name": ""
 	}`
 
 	var contract analysis.ProblematicContract
@@ -249,7 +234,6 @@ func TestProblematicContract_ZeroValues(t *testing.T) {
 		RegionID:          0,
 		Year:              0,
 		FaktTradeName:     "",
-		Status:            common.IndicatorStatus(0),
 	}
 
 	assert.Equal(t, expected, contract)

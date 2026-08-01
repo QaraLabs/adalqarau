@@ -112,15 +112,6 @@ cron:
       singleton: true
       timeout: "2h"
 
-    # Unload requests (every minute)
-    process_unload_requests:
-      enabled: true
-      schedule: "0 */1 * * * *"
-      retry_attempts: 5
-      retry_delay: "10s"
-      singleton: true
-      timeout: "5m"
-
     process_suspicious_contracts:
       enabled: true
       schedule: "0 0 */12 * * *"

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -14,15 +13,10 @@ import (
 )
 
 //go:generate minimock -i CompanyRepository -o ./mocks -s "_mock.go"
-//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 
 type CompanyRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
-}
-
-type TelegramService interface {
-	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
 type ConfigRepository interface {
@@ -36,29 +30,25 @@ type Repository interface {
 	GetLastUpdatedAt(context.Context) (*time.Time, error)
 	GetJointBidderContracts(context.Context, []string, int32, []int32, int32, int32) ([]contract.Contract, int64, error)
 	Process(context.Context, time.Time) (bool, error)
-	Update(context.Context, common.UpdateRequest) error
 }
 
 type Service struct {
-	repository      Repository
-	companyRepo     CompanyRepository
-	configRepo      ConfigRepository
-	telegramService TelegramService
-	cache           *cache.Cache
+	repository  Repository
+	companyRepo CompanyRepository
+	configRepo  ConfigRepository
+	cache       *cache.Cache
 }
 
 func NewService(
 	repository Repository,
 	companyRepo CompanyRepository,
 	configRepo ConfigRepository,
-	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
-		repository:      repository,
-		companyRepo:     companyRepo,
-		configRepo:      configRepo,
-		telegramService: telegramService,
-		cache:           cache,
+		repository:  repository,
+		companyRepo: companyRepo,
+		configRepo:  configRepo,
+		cache:       cache,
 	}
 }

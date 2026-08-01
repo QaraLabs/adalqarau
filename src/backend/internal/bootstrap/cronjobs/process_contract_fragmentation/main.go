@@ -30,9 +30,8 @@ func RunContractFragmentationCron(
 		contractfragmentationrepo.NewRepository(queries),
 		nil,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	logger.Info(ctx, "Processing contract fragmentation...", "op", op)
 	if err := service.ProcessContractFragmentations(ctx); err != nil {

@@ -29,40 +29,28 @@ service JointBiddersService {
     };
   }
 
-  // UpdateJointBidder updates the status and reason for a specific
-  // joint bidder pair.
-  rpc UpdateJointBidder(UpdateJointBidderRequest) returns (UpdateJointBidderResponse) {
-    option (google.api.http) = {
-      post: "/v1/joint_bidders/update"
-      body: "*"
-    };
-  }
 
-  // GetAvailableYears returns the list of years with available data.
-  rpc GetAvailableYears(GetAvailableYearsRequest) returns (GetAvailableYearsResponse) {
-    option (google.api.http) = {get: "/v1/joint_bidders/years"};
+  // GetFilterOptions retrieves all available list filter values.
+  rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/joint_bidders/filter_options"};
   }
 }
 
 message GetJointBiddersRequest {
+  reserved 2 to 6;
+  reserved "search_text", "year", "regions", "sort_criteria", "status";
   // Pagination parameters.
   shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
-  // Search filters for participant BINs and names.
-  shared.v1.SortOptions search_text = 2 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by financial year (e.g., 2023, 2024).
-  int32 year = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by region IDs.
-  repeated int32 regions = 4 [(google.api.field_behavior) = OPTIONAL];
-  // Sorting criteria for result ordering.
-  repeated shared.v1.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by indicator status.
-  shared.v1.IndicatorStatus status = 6 [(google.api.field_behavior) = OPTIONAL];
   // Filter by specific participant BINs (1-4 BINs).
   // When provided, returns only pairs containing these BINs.
   repeated string filter_bins = 7 [(google.api.field_behavior) = OPTIONAL];
   // Number of participants (2, 3, or 4). Determines which table to query.
   // Default: 2 (pairs).
   int32 participant_count = 8 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum number of tenders shared by all selected participants.
+  int32 minimum_joint_tender_count = 10 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 11 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetJointBiddersResponse {
@@ -114,14 +102,6 @@ message JointBidder {
   optional double participant_3_percentage = 24 [(google.api.field_behavior) = OPTIONAL];
   // Percentage of participant 4's tenders that are joint.
   optional double participant_4_percentage = 25 [(google.api.field_behavior) = OPTIONAL];
-  // Indicator status.
-  shared.v1.IndicatorStatus status = 14 [(google.api.field_behavior) = REQUIRED];
-  // Reason for closing the indicator (if closed).
-  optional string reason = 15 [(google.api.field_behavior) = OPTIONAL];
-  // Login of user who took this indicator in progress.
-  optional string assigned_to = 16 [(google.api.field_behavior) = OPTIONAL];
-  // Display name of assigned user.
-  optional string assigned_to_name = 17 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetJointBidderContractsRequest {
@@ -135,23 +115,10 @@ message GetJointBidderContractsResponse {
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
-message UpdateJointBidderRequest {
-  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
-  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Login of user to assign this indicator to (for IN_PROGRESS status).
-  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
-  // Number of participants (2, 3, or 4). Determines which table to update.
-  // Default: 2 (pairs).
-  int32 participant_count = 5 [(google.api.field_behavior) = OPTIONAL];
-}
 
-message UpdateJointBidderResponse {
-}
 
-message GetAvailableYearsRequest {
-}
+message GetFilterOptionsRequest {}
 
-message GetAvailableYearsResponse {
-  repeated int32 years = 1 [(google.api.field_behavior) = REQUIRED];
+message GetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
 }

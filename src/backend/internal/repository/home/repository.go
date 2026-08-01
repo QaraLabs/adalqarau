@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,15 +17,7 @@ import (
 )
 
 const (
-	StatusPending    = 1
-	StatusInProgress = 2
-	StatusResolved   = 3
-	StatusRejected   = 4
-)
-
-const (
-	million  = 1000000
-	thousand = 1000
+	StatusPending = 1
 )
 
 type Repository struct {
@@ -37,15 +28,7 @@ func NewRepository(queries Queries) *Repository {
 	return &Repository{queries: queries}
 }
 
-type IndicatorStatusCounts = homemodel.IndicatorStatusCounts
-
 type IndicatorSummary = homemodel.IndicatorSummary
-
-type MyTask = homemodel.MyTask
-
-type ActivityItem = homemodel.ActivityItem
-
-type DecisionItem = homemodel.DecisionItem
 
 func (r *Repository) GetIndicatorsSummary(
 	ctx context.Context,
@@ -56,28 +39,21 @@ func (r *Repository) GetIndicatorsSummary(
 
 	definitions := homemodel.DashboardIndicators()
 	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
-	countsRows, err := r.queries.ListIndicatorStatusCounts(
+	countsRows, err := r.queries.ListIndicatorSignalCounts(
 		ctx,
-		db.ListIndicatorStatusCountsParams{
-			StatusPending:    StatusPending,
-			StatusInProgress: StatusInProgress,
-			StatusResolved:   StatusResolved,
-			StatusRejected:   StatusRejected,
-			Year:             year,
-			RegionIds:        activityRegionIDs(regions),
-			IndicatorIds:     indicatorIDs,
+		db.ListIndicatorSignalCountsParams{
+			Year:         year,
+			RegionIds:    activityRegionIDs(regions),
+			IndicatorIds: indicatorIDs,
 		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: status counts: %w", op, err)
 	}
 
-	counts := make(map[string]IndicatorStatusCounts, len(countsRows))
+	counts := make(map[string]int64, len(countsRows))
 	for _, row := range countsRows {
-		counts[row.Indicator] = IndicatorStatusCounts{
-			Pending: row.Pending, InProgress: row.InProgress,
-			Resolved: row.Resolved, Rejected: row.Rejected,
-		}
+		counts[row.Indicator] = row.Total
 	}
 
 	indicators := make([]string, 0, len(definitions))
@@ -101,7 +77,7 @@ func (r *Repository) GetIndicatorsSummary(
 	for _, definition := range definitions {
 		result = append(result, IndicatorSummary{
 			Indicator: definition.Indicator, Label: definition.Label,
-			Route: definition.Route, Counts: counts[definition.Indicator],
+			Route: definition.Route, Total: counts[definition.Indicator],
 			LastUpdated: lastUpdated[definition.JobName],
 		})
 	}
@@ -116,28 +92,21 @@ func (r *Repository) GetVisualizationIndicatorsSummary(
 
 	definitions := homemodel.IndicatorCatalog()
 	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
-	rows, err := r.queries.ListIndicatorStatusCounts(
+	rows, err := r.queries.ListIndicatorSignalCounts(
 		ctx,
-		db.ListIndicatorStatusCountsParams{
-			StatusPending:    StatusPending,
-			StatusInProgress: StatusInProgress,
-			StatusResolved:   StatusResolved,
-			StatusRejected:   StatusRejected,
-			Year:             year,
-			RegionIds:        []int32{},
-			IndicatorIds:     indicatorIDs,
+		db.ListIndicatorSignalCountsParams{
+			Year:         year,
+			RegionIds:    []int32{},
+			IndicatorIds: indicatorIDs,
 		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: status counts: %w", op, err)
 	}
 
-	counts := make(map[string]IndicatorStatusCounts, len(rows))
+	counts := make(map[string]int64, len(rows))
 	for _, row := range rows {
-		counts[row.Indicator] = IndicatorStatusCounts{
-			Pending: row.Pending, InProgress: row.InProgress,
-			Resolved: row.Resolved, Rejected: row.Rejected,
-		}
+		counts[row.Indicator] = row.Total
 	}
 
 	result := make([]IndicatorSummary, 0, len(definitions))
@@ -145,210 +114,10 @@ func (r *Repository) GetVisualizationIndicatorsSummary(
 		result = append(result, IndicatorSummary{
 			Indicator: definition.Indicator,
 			Label:     definition.Label,
-			Counts:    counts[definition.Indicator],
+			Total:     counts[definition.Indicator],
 		})
 	}
 	return result, nil
-}
-
-func (r *Repository) GetMyTasks(
-	ctx context.Context,
-	username string,
-	regions region.Regions,
-	allowedIndicatorIDs []string,
-	limit int32,
-) ([]MyTask, int64, error) {
-	const op = "home.Repository.GetMyTasks"
-
-	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
-	rows, err := r.queries.ListHomeMyTasks(ctx, db.ListHomeMyTasksParams{
-		Status: StatusInProgress, Username: &username, RegionIds: activityRegionIDs(regions),
-		LimitCount: limit, IndicatorIds: indicatorIDs,
-		AllowedIndicatorIds: allowedIndicatorIDs,
-	})
-	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
-	}
-
-	var (
-		total            int64
-		hasUnexpectedRow bool
-	)
-	tasks := make([]MyTask, 0, min(len(rows), int(limit)))
-	for _, row := range rows {
-		if !isAllowedTaskIndicator(row.Indicator, allowedIndicatorIDs) {
-			hasUnexpectedRow = true
-			continue
-		}
-		if len(tasks) == 0 {
-			total = row.TotalCount
-		} else if total != row.TotalCount {
-			hasUnexpectedRow = true
-		}
-		tasks = append(tasks, MyTask{
-			Indicator: row.Indicator, EntityID: row.EntityID, Description: row.Description,
-			MainValue:  formatMainValue(row.MainValue, row.Indicator),
-			AssignedAt: row.AssignedAt.Time, RegionID: row.RegionID,
-		})
-	}
-	if hasUnexpectedRow {
-		total = int64(len(tasks))
-	}
-	return tasks, total, nil
-}
-
-func (r *Repository) GetMyActivity(
-	ctx context.Context,
-	username string,
-	regions region.Regions,
-	indicatorIDs []int32,
-	limit int32,
-) ([]ActivityItem, error) {
-	const op = "home.Repository.GetMyActivity"
-
-	return r.listActivity(ctx, db.ListHomeActivityParams{
-		RegionIds: activityRegionIDs(regions), LimitCount: limit,
-		IndicatorIds: indicatorIDs, Username: &username, Statuses: []int32{},
-	}, op)
-}
-
-func (r *Repository) GetRecentDecisions(
-	ctx context.Context,
-	regions region.Regions,
-	indicatorIDs []int32,
-	limit int32,
-) ([]DecisionItem, error) {
-	const op = "home.Repository.GetRecentDecisions"
-
-	rows, err := r.queries.ListHomeActivity(ctx, db.ListHomeActivityParams{
-		RegionIds: activityRegionIDs(regions), LimitCount: limit,
-		IndicatorIds: indicatorIDs, Statuses: []int32{StatusResolved, StatusRejected},
-	})
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	items := make([]DecisionItem, 0, len(rows))
-	for _, row := range rows {
-		definition, ok := indicatormodel.LookupLegacyEvent(row.Indicator)
-		if !ok {
-			continue
-		}
-		item := DecisionItem{
-			Indicator: definition.Indicator, IndicatorLabel: definition.Label,
-			EntityID: row.IndicatorID, ResolvedBy: row.Login,
-			ResolvedAt: row.CreatedAt.Time, Comment: row.Reason, RegionID: row.RegionID,
-		}
-		if row.Status == StatusResolved {
-			item.Status = "RESOLVED"
-		} else {
-			item.Status = "REJECTED"
-		}
-		items = append(items, item)
-	}
-	return items, nil
-}
-
-func (r *Repository) GetAllTasks(
-	ctx context.Context,
-	regions region.Regions,
-	allowedIndicatorIDs []string,
-	assignedTo *string,
-	limit int32,
-) ([]MyTask, int64, error) {
-	const op = "home.Repository.GetAllTasks"
-
-	if assignedTo != nil && *assignedTo == "" {
-		assignedTo = nil
-	}
-	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
-	params := db.ListHomeAllTasksParams{
-		Status: StatusInProgress, RegionIds: activityRegionIDs(regions),
-		AssignedTo: assignedTo, LimitCount: limit, IndicatorIds: indicatorIDs,
-		AllowedIndicatorIds: allowedIndicatorIDs,
-	}
-	rows, err := r.queries.ListHomeAllTasks(ctx, params)
-	if err != nil {
-		return nil, 0, fmt.Errorf("%s: list: %w", op, err)
-	}
-	total, err := r.queries.CountHomeAllTasks(ctx, db.CountHomeAllTasksParams{
-		Status: params.Status, RegionIds: params.RegionIds, AssignedTo: params.AssignedTo,
-		IndicatorIds: params.IndicatorIds, AllowedIndicatorIds: params.AllowedIndicatorIds,
-	})
-	if err != nil {
-		return nil, 0, fmt.Errorf("%s: count: %w", op, err)
-	}
-
-	tasks := make([]MyTask, 0, min(len(rows), int(limit)))
-	for _, row := range rows {
-		if !isAllowedTaskIndicator(row.Indicator, allowedIndicatorIDs) {
-			continue
-		}
-		tasks = append(tasks, MyTask{
-			Indicator: row.Indicator, EntityID: row.EntityID, Description: row.Description,
-			MainValue:  formatMainValue(row.MainValue, row.Indicator),
-			AssignedAt: row.AssignedAt.Time, RegionID: row.RegionID,
-		})
-	}
-	if len(tasks) > int(limit) {
-		tasks = tasks[:limit]
-	}
-	return tasks, total, nil
-}
-
-func isAllowedTaskIndicator(indicatorID string, allowedIndicatorIDs []string) bool {
-	definition, ok := indicatormodel.Lookup(indicatorID)
-	if !ok || !definition.Task {
-		return false
-	}
-	for _, allowedIndicatorID := range allowedIndicatorIDs {
-		if indicatorID == allowedIndicatorID {
-			return true
-		}
-	}
-	return false
-}
-
-func (r *Repository) GetTeamActivity(
-	ctx context.Context,
-	username *string,
-	regions region.Regions,
-	indicatorIDs []int32,
-	limit int32,
-) ([]ActivityItem, error) {
-	const op = "home.Repository.GetTeamActivity"
-
-	if username != nil && *username == "" {
-		username = nil
-	}
-	return r.listActivity(ctx, db.ListHomeActivityParams{
-		RegionIds: activityRegionIDs(regions), LimitCount: limit,
-		IndicatorIds: indicatorIDs, Username: username, Statuses: []int32{},
-	}, op)
-}
-
-func (r *Repository) listActivity(
-	ctx context.Context,
-	params db.ListHomeActivityParams,
-	op string,
-) ([]ActivityItem, error) {
-	rows, err := r.queries.ListHomeActivity(ctx, params)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	items := make([]ActivityItem, 0, len(rows))
-	for _, row := range rows {
-		definition, ok := indicatormodel.LookupLegacyEvent(row.Indicator)
-		if !ok {
-			continue
-		}
-		items = append(items, ActivityItem{
-			ID: row.ID, Timestamp: row.CreatedAt.Time, Action: statusToAction(row.Status),
-			Indicator: definition.Indicator, IndicatorLabel: definition.Label,
-			EntityID: row.IndicatorID, Comment: row.Reason, Username: row.Login,
-			RegionID: row.RegionID,
-		})
-	}
-	return items, nil
 }
 
 func activityRegionIDs(regions region.Regions) []int32 {
@@ -363,64 +132,6 @@ func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	return years, nil
-}
-
-func formatMainValue(value float64, indicator string) string {
-	switch indicator {
-	case homemodel.IndicatorContractSumIncrease,
-		homemodel.IndicatorSuperDumping,
-		homemodel.IndicatorMinimalDumping,
-		homemodel.IndicatorAnomalousPrices,
-		homemodel.IndicatorJointBidders:
-		return formatPercent(value)
-	case homemodel.IndicatorAcceleratedPayments, homemodel.IndicatorContractFragmentation:
-		return formatMoney(value)
-	case homemodel.IndicatorPartnershipIntensity:
-		return formatCount(int(value))
-	default:
-		return formatPercent(value)
-	}
-}
-
-func formatPercent(value float64) string {
-	sign := ""
-	if value > 0 {
-		sign = "+"
-	}
-	return sign + formatFloatValue(value) + "%"
-}
-
-func formatFloatValue(value float64) string {
-	return strconv.FormatFloat(value, 'f', 1, 64)
-}
-
-func formatMoney(value float64) string {
-	if value >= million {
-		return formatFloatValue(value/million) + "M ₸"
-	}
-	if value >= thousand {
-		return formatFloatValue(value/thousand) + "K ₸"
-	}
-	return formatFloatValue(value) + " ₸"
-}
-
-func formatCount(count int) string {
-	return strconv.Itoa(count) + " контр."
-}
-
-func statusToAction(status int32) string {
-	switch status {
-	case StatusPending:
-		return "created"
-	case StatusInProgress:
-		return "took_in_progress"
-	case StatusResolved:
-		return "resolved"
-	case StatusRejected:
-		return "rejected"
-	default:
-		return "unknown"
-	}
 }
 
 type IndicatorYearData = homemodel.IndicatorYearData

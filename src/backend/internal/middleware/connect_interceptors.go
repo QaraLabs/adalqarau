@@ -73,35 +73,7 @@ func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
 	}
 }
 
-var _optionalAuthProcedures = map[string]struct{}{
-	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments":                       {},
-	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsFaktTradeMethods":       {},
-	"/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPaymentsYears":                  {},
-	"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices":                                   {},
-	"/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPricesYears":                              {},
-	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations":                {},
-	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationFaktTradeMethods": {},
-	"/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentationYears":            {},
-	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases":                     {},
-	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseFaktTradeMethods":      {},
-	"/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreaseYears":                 {},
-	"/joint_bidders.v1.JointBiddersService/GetJointBidders":                                            {},
-	"/joint_bidders.v1.JointBiddersService/GetAvailableYears":                                          {},
-	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts":                             {},
-	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingFaktTradeMethods":                      {},
-	"/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingYears":                                 {},
-	"/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities":                  {},
-	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts":                                   {},
-	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingFaktTradeMethods":                            {},
-	"/super_dumping.v1.SuperDumpingService/GetSuperDumpingYears":                                       {},
-	"/visualization.v1.VisualizationService/GetMarketStats":                                            {},
-	"/visualization.v1.VisualizationService/GetTenderCompetition":                                      {},
-	"/visualization.v1.VisualizationService/GetIndicatorsByRegion":                                     {},
-	"/visualization.v1.VisualizationService/GetIndicatorsByYear":                                       {},
-	"/visualization.v1.VisualizationService/GetRegionalTrends":                                         {},
-	"/visualization.v1.VisualizationService/GetProcurementByTradeMethod":                               {},
-	"/visualization.v1.VisualizationService/GetIndicatorStatusDistribution":                            {},
-}
+var _optionalAuthProcedures = map[string]struct{}{}
 
 // AuthConnectInterceptor validates Authula JWTs for Connect requests.
 func AuthConnectInterceptor(
@@ -417,6 +389,11 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 		"/home.v1.HomeService/GetTopCustomers":    true,
 		"/home.v1.HomeService/GetTopContracts":    true,
 		"/home.v1.HomeService/GetIndicatorCounts": true,
+
+		"/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport": true,
+		"/unload_excel.v1.UnloadExcelService/CancelUnload":                      true,
+		"/unload_excel.v1.UnloadExcelService/CreateUnload":                      true,
+		"/unload_excel.v1.UnloadExcelService/DownloadUnload":                    true,
 	}
 
 	// Patterns that indicate read operations

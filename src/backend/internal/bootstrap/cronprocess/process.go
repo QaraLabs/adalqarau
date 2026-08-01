@@ -37,6 +37,10 @@ func OpenDatabase(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error
 	})
 }
 
+func NewQueries(pool *pgxpool.Pool) *db.Queries {
+	return db.New(pool)
+}
+
 func Dependencies(
 	pool *pgxpool.Pool,
 	e2eLifecyclePool *pgxpool.Pool,

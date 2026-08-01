@@ -390,9 +390,9 @@ func TestJobRegistry_getJobSchedule_AllJobTypes(t *testing.T) {
 			expectSchedule: "0 */30 * * * *",
 		},
 		{
-			name:           "ProcessUnloadRequests",
-			config:         config.ConfigCronJobsProcessUnloadRequests{Schedule: "0 */2 * * * *"},
-			expectSchedule: "0 */2 * * * *",
+			name:           "SyncContracts",
+			config:         config.ConfigCronJobsSyncContracts{Schedule: "0 15 * * * *"},
+			expectSchedule: "0 15 * * * *",
 		},
 	}
 
@@ -449,9 +449,9 @@ func TestJobRegistry_parseTimeout_AllJobTypes(t *testing.T) {
 			expectTimeout: time.Hour,
 		},
 		{
-			name:          "ProcessUnloadRequests",
-			config:        config.ConfigCronJobsProcessUnloadRequests{Timeout: "2h"},
-			expectTimeout: 2 * time.Hour,
+			name:          "SyncContracts",
+			config:        config.ConfigCronJobsSyncContracts{Timeout: "3h"},
+			expectTimeout: 3 * time.Hour,
 		},
 		{
 			name:          "Empty timeout",
@@ -473,6 +473,16 @@ func TestJobRegistry_parseTimeout_AllJobTypes(t *testing.T) {
 
 			assert.Equal(t, tc.expectTimeout, timeout)
 		})
+	}
+}
+
+func TestJobMaxAttemptsUsesConfigAndSafeDefault(t *testing.T) {
+	t.Parallel()
+	if got := JobMaxAttempts(config.ConfigCronJobsSyncContracts{RetryAttempts: 2}); got != 2 {
+		t.Fatalf("configured max attempts = %d, want 2", got)
+	}
+	if got := JobMaxAttempts(config.ConfigCronJobsSyncContracts{}); got != 1 {
+		t.Fatalf("default max attempts = %d, want 1", got)
 	}
 }
 

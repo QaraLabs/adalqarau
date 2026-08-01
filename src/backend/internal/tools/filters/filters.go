@@ -40,7 +40,10 @@ func RepackGetIndicatorFilter(
 	page, limit, offset := normalizePagination(page, limit)
 	sortCriteria = selectIndicatorSortCriteria(sortCriteria, indicator)
 	logger.Debug(ctx, "Final sort criteria", "operation", op, "count", len(sortCriteria))
-	sortQueries := renderSortQueries(sortCriteria)
+	sortQueries, err := renderSortQueries(sortCriteria)
+	if err != nil {
+		return export.GetIndicatorFilter{}, fmt.Errorf("%s: %w", op, err)
+	}
 
 	return export.GetIndicatorFilter{
 		Page:            page,
@@ -84,16 +87,20 @@ func selectIndicatorSortCriteria(
 	return filtered
 }
 
-func renderSortQueries(criteria []export.SortCriteria) []string {
+func renderSortQueries(criteria []export.SortCriteria) ([]string, error) {
 	var queries []string
 	for _, criterion := range criteria {
+		field, ok := mapSortField(criterion.SortField, criterion.Indicator)
+		if !ok {
+			return nil, fmt.Errorf("sort field %q is not allowed", criterion.SortField)
+		}
 		order := "ASC NULLS LAST"
 		if criterion.SortOrder == pbshared.SortOrder_SORT_ORDER_DESC {
 			order = "DESC NULLS LAST"
 		}
-		queries = append(queries, fmt.Sprintf("%s %s", mapSortField(criterion.SortField, criterion.Indicator), order))
+		queries = append(queries, fmt.Sprintf("%s %s", field, order))
 	}
-	return queries
+	return queries, nil
 }
 
 // SelectDefaultSortCriteria returns default sort criteria for different indicators.

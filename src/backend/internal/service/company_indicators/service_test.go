@@ -56,6 +56,7 @@ func (m *MockRepository) SearchCompanies(
 	query string,
 	excludedIndicators []pbshared.SortIndicator,
 	sortBy int32,
+	_ int32,
 	limit, offset uint64,
 ) (*company_indicators.SearchCompaniesResult, error) {
 	if m.searchCompanies != nil {
@@ -78,6 +79,10 @@ func (m *MockRepository) GetCompanyRiskSummary(
 func (m *MockRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
 	zero := time.Time{}
 	return &zero, nil
+}
+
+func (*MockRepository) ListFilterYears(context.Context) ([]int32, error) {
+	return nil, nil
 }
 
 // MockCustomerSupplierRepository mocks the customer supplier repository.
@@ -170,8 +175,8 @@ func TestService_GetCompanyIndicators_Success(t *testing.T) {
 	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
 
 	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:  testBIN,
-		Year: int32Ptr(2024),
+		Bin:           testBIN,
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 	}
 
 	result, err := service.GetCompanyIndicators(ctx, req)
@@ -214,8 +219,8 @@ func TestService_GetCompanyIndicators_CompanyNotFound(t *testing.T) {
 	service := svc.NewCompanyIndicatorsService(&MockRepository{}, customerSupplierRepo)
 
 	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:  "123456789012",
-		Year: int32Ptr(2024),
+		Bin:           "123456789012",
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 	}
 
 	result, err := service.GetCompanyIndicators(ctx, req)
@@ -256,8 +261,8 @@ func TestService_GetCompanyIndicators_WithPagination(t *testing.T) {
 	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
 
 	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:  testBIN,
-		Year: int32Ptr(2024),
+		Bin:           testBIN,
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 		Pagination: &pbshared.PaginationRequest{
 			Page:  2,
 			Limit: 25,
@@ -306,8 +311,8 @@ func TestService_GetCompanyIndicators_WithYear(t *testing.T) {
 	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
 
 	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:  testBIN,
-		Year: &testYear,
+		Bin:           testBIN,
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{testYear}},
 	}
 
 	_, err := service.GetCompanyIndicators(ctx, req)
@@ -352,7 +357,7 @@ func TestService_GetCompanyIndicators_WithIndicatorType(t *testing.T) {
 	indicatorType := pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING
 	req := &pb.GetCompanyIndicatorsRequest{
 		Bin:           testBIN,
-		Year:          int32Ptr(2024),
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 		IndicatorType: &indicatorType,
 	}
 
@@ -390,8 +395,8 @@ func TestService_GetCompanyIndicators_RepositoryError(t *testing.T) {
 	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
 
 	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:  testBIN,
-		Year: int32Ptr(2024),
+		Bin:           testBIN,
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 	}
 
 	result, err := service.GetCompanyIndicators(ctx, req)
@@ -432,8 +437,8 @@ func TestService_GetCompanyIndicators_EnrichmentError(t *testing.T) {
 	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
 
 	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:  testBIN,
-		Year: int32Ptr(2024),
+		Bin:           testBIN,
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 	}
 
 	result, err := service.GetCompanyIndicators(ctx, req)
@@ -470,8 +475,8 @@ func TestService_GetCompanyIndicators_SummaryError(t *testing.T) {
 	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
 
 	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:  testBIN,
-		Year: int32Ptr(2024),
+		Bin:           testBIN,
+		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
 	}
 
 	result, err := service.GetCompanyIndicators(ctx, req)

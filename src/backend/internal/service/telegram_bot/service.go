@@ -17,33 +17,21 @@ import (
 )
 
 const telegramPollingInterval = 5 * time.Second
-const resetFailureCommandMinParts = 2
 
 // Service represents the Telegram bot service.
 type Service struct {
 	token           string
 	telegramService *telegramService.Service
-	adminChatID     int64
-	failureResetter FailureResetter
-}
-
-// FailureResetter defines the interface for resetting job failure tracking.
-type FailureResetter interface {
-	ResetJob(ctx context.Context, jobName string) error
 }
 
 // New creates a new Service instance.
 func New(
 	token string,
 	telegramService *telegramService.Service,
-	adminChatID int64,
-	failureResetter FailureResetter,
 ) *Service {
 	return &Service{
 		token:           token,
 		telegramService: telegramService,
-		adminChatID:     adminChatID,
-		failureResetter: failureResetter,
 	}
 }
 
@@ -192,11 +180,6 @@ func (s *Service) handleUpdate(ctx context.Context, update telegram.Update) {
 		return
 	}
 
-	if strings.HasPrefix(text, "/reset_failure") {
-		s.handleResetFailureCommand(ctx, chatID, text)
-		return
-	}
-
 	switch text {
 	case "/help":
 		s.handleHelpCommand(ctx, chatID)
@@ -267,46 +250,12 @@ func (s *Service) handleHelpCommand(ctx context.Context, chatID int64) {
 		"/start - Начать работу с ботом\n" +
 		"/help - Показать эту справку\n"
 
-	if s.adminChatID == 0 || chatID == s.adminChatID {
-		message += "\nАдмин команды:\n" +
-			"/reset_failure <job_name> - Сбросить ошибки задания\n"
-	}
-
 	message += "\nПосле подключения вы будете получать уведомления о:\n" +
 		"- Начале обработки выгрузок\n" +
 		"- Завершении выгрузок\n" +
 		"- Ошибках при обработке"
 
 	s.sendMessage(ctx, chatID, message)
-}
-
-func (s *Service) handleResetFailureCommand(ctx context.Context, chatID int64, command string) {
-	if s.failureResetter == nil {
-		s.sendMessage(ctx, chatID, "Команда недоступна.")
-		return
-	}
-
-	if s.adminChatID != 0 && chatID != s.adminChatID {
-		s.sendMessage(ctx, chatID, "Недостаточно прав для выполнения этой команды.")
-		return
-	}
-
-	parts := strings.Fields(command)
-	if len(parts) < resetFailureCommandMinParts {
-		s.sendMessage(ctx, chatID, "Использование: /reset_failure <job_name>")
-		return
-	}
-
-	jobName := parts[1]
-	if err := s.failureResetter.ResetJob(ctx, jobName); err != nil {
-		logger.Error(ctx, "Failed to reset job failure tracking",
-			slog.String("job", jobName),
-			logger.WithError(err))
-		s.sendMessage(ctx, chatID, "Не удалось сбросить состояние ошибок для задания.")
-		return
-	}
-
-	s.sendMessage(ctx, chatID, fmt.Sprintf("✅ Сброшено состояние ошибок для задания: %s", jobName))
 }
 
 func (s *Service) handleUnknownCommand(ctx context.Context, chatID int64) {

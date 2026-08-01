@@ -45,17 +45,17 @@ func TestAllIndicatorsSnapshotSurvivesConcurrentMutationWithoutMissingOrDuplicat
 	createAllIndicatorsIntegrationFixture(t, pool)
 	queries := db.New(pool)
 	service := &Service{
-		contractDiff: servicecontractdiff.NewContractDiffService(contractdiffrepo.NewRepository(queries), nil, nil, nil, nil),
+		contractDiff: servicecontractdiff.NewContractDiffService(contractdiffrepo.NewRepository(queries), nil, nil, nil),
 		customerSupplierPair: servicepair.NewCustomerSupplierPairService(
-			partnershiprepo.NewRepository(queries), nil, nil, nil, nil,
-		),
+			partnershiprepo.NewRepository(queries), nil, nil, nil),
+
 		problematicContracts: serviceproblematic.NewProblematicContractService(
-			acceleratedpaymentsrepo.NewRepository(queries), nil, nil, nil, nil,
-		),
-		dumpingContracts: servicedumping.NewDumpingContractsService(superdumpingrepo.NewRepository(queries), nil, nil, nil, nil),
+			acceleratedpaymentsrepo.NewRepository(queries), nil, nil, nil),
+
+		dumpingContracts: servicedumping.NewDumpingContractsService(superdumpingrepo.NewRepository(queries), nil, nil, nil),
 		minimalDumpingContracts: serviceminimaldumping.NewMinimalDumpingContractsService(
-			minimaldumpingrepo.NewRepository(queries), nil, nil, nil, nil,
-		),
+			minimaldumpingrepo.NewRepository(queries), nil, nil, nil),
+
 		contract: servicecontract.NewContractService(
 			contractrepo.NewRepository(queries, pool, func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) }),
 			nil,
@@ -138,11 +138,11 @@ func TestAllIndicatorsSnapshotDeadlineRollsBackAndAllowsRetry(t *testing.T) {
 	createAllIndicatorsIntegrationFixture(t, pool)
 	queries := db.New(pool)
 	service := &Service{
-		contractDiff:            servicecontractdiff.NewContractDiffService(contractdiffrepo.NewRepository(queries), nil, nil, nil, nil),
-		customerSupplierPair:    servicepair.NewCustomerSupplierPairService(partnershiprepo.NewRepository(queries), nil, nil, nil, nil),
-		problematicContracts:    serviceproblematic.NewProblematicContractService(acceleratedpaymentsrepo.NewRepository(queries), nil, nil, nil, nil),
-		dumpingContracts:        servicedumping.NewDumpingContractsService(superdumpingrepo.NewRepository(queries), nil, nil, nil, nil),
-		minimalDumpingContracts: serviceminimaldumping.NewMinimalDumpingContractsService(minimaldumpingrepo.NewRepository(queries), nil, nil, nil, nil),
+		contractDiff:            servicecontractdiff.NewContractDiffService(contractdiffrepo.NewRepository(queries), nil, nil, nil),
+		customerSupplierPair:    servicepair.NewCustomerSupplierPairService(partnershiprepo.NewRepository(queries), nil, nil, nil),
+		problematicContracts:    serviceproblematic.NewProblematicContractService(acceleratedpaymentsrepo.NewRepository(queries), nil, nil, nil),
+		dumpingContracts:        servicedumping.NewDumpingContractsService(superdumpingrepo.NewRepository(queries), nil, nil, nil),
+		minimalDumpingContracts: serviceminimaldumping.NewMinimalDumpingContractsService(minimaldumpingrepo.NewRepository(queries), nil, nil, nil),
 		contract:                servicecontract.NewContractService(contractrepo.NewRepository(queries, pool, func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) }), nil),
 	}
 	service.WithAllIndicatorsSnapshot(

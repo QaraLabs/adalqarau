@@ -98,13 +98,21 @@ BEGIN
 
         SELECT array_agg(version_id ORDER BY version_id)
         INTO applied_versions
-        FROM public.goose_db_version;
+        FROM public.goose_db_version
+        WHERE version_id <> 0;
 
         IF applied_versions IS NULL
            OR cardinality(applied_versions) = 0
            OR cardinality(applied_versions) > cardinality(expected_versions)
            OR applied_versions IS DISTINCT FROM expected_versions[1:cardinality(applied_versions)]
-           OR EXISTS (SELECT 1 FROM public.goose_db_version WHERE NOT is_applied) THEN
+           OR EXISTS (SELECT 1 FROM public.goose_db_version WHERE NOT is_applied)
+           OR EXISTS (
+               SELECT 1
+               FROM public.goose_db_version
+               WHERE version_id <> 0
+               GROUP BY version_id
+               HAVING count(*) > 1
+           ) THEN
             RAISE EXCEPTION 'nonfresh database must have a contiguous applied migration prefix beginning at baseline 20260723120000';
         END IF;
     END IF;

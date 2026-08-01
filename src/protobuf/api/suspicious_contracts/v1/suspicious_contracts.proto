@@ -5,12 +5,14 @@ package suspicious_contracts.v1;
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
 
-option go_package =
-  "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
-  "suspicious_contracts/v1";
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1";
 
 service SuspiciousContractsService {
+  rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/private/suspicious-contracts/filter-options"};
+  }
   rpc GetSuspiciousContracts(GetSuspiciousContractsRequest) returns (GetSuspiciousContractsResponse) {
     option (google.api.http) = {get: "/private/suspicious-contracts"};
   }
@@ -19,66 +21,25 @@ service SuspiciousContractsService {
     option (google.api.http) = {get: "/private/suspicious-contracts/{contract_id}/score-history"};
   }
 
-  rpc SetContractVerdict(SetContractVerdictRequest) returns (SetContractVerdictResponse) {
-    option (google.api.http) = {
-      post: "/private/suspicious-contracts/{contract_id}/verdict"
-      body: "*"
-    };
-  }
-
   rpc GetIndicatorWeights(GetIndicatorWeightsRequest) returns (GetIndicatorWeightsResponse) {
     option (google.api.http) = {get: "/private/suspicious-contracts/indicator-weights"};
   }
-
-  rpc ResetIndicatorWeight(ResetIndicatorWeightRequest) returns (ResetIndicatorWeightResponse) {
-    option (google.api.http) = {
-      post: "/private/suspicious-contracts/indicator-weights/{indicator_id}/reset"
-      body: "*"
-    };
-  }
 }
 
-enum ContractVerdict {
-  CONTRACT_VERDICT_UNSPECIFIED = 0;
-  CONTRACT_VERDICT_IN_REVIEW = 1;
-  CONTRACT_VERDICT_IN_PROGRESS = 2;
-  CONTRACT_VERDICT_DONE = 3;
-  CONTRACT_VERDICT_CANCELLED = 4;
-}
+message GetFilterOptionsRequest {}
 
-enum IndicatorVerdict {
-  INDICATOR_VERDICT_UNSPECIFIED = 0;
-  INDICATOR_VERDICT_CONFIRMED = 1;
-  INDICATOR_VERDICT_IRRELEVANT = 2;
-}
-
-enum IndicatorLearningPhase {
-  INDICATOR_LEARNING_PHASE_UNSPECIFIED = 0;
-  INDICATOR_LEARNING_PHASE_PRECISION = 1;
-  INDICATOR_LEARNING_PHASE_LOGISTIC = 2;
-}
-
-enum IndicatorWeightTrend {
-  INDICATOR_WEIGHT_TREND_UNSPECIFIED = 0;
-  INDICATOR_WEIGHT_TREND_STABLE = 1;
-  INDICATOR_WEIGHT_TREND_UP = 2;
-  INDICATOR_WEIGHT_TREND_DOWN = 3;
+message GetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetSuspiciousContractsRequest {
-  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
-  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
-  optional int32 region_id = 3 [(google.api.field_behavior) = OPTIONAL];
-  string from_date = 4 [(google.api.field_behavior) = OPTIONAL];
-  string to_date = 5 [(google.api.field_behavior) = OPTIONAL];
-  optional int32 min_score = 6 [(google.api.field_behavior) = OPTIONAL];
-  string risk_level = 7 [(google.api.field_behavior) = OPTIONAL];
-  string customer_bin = 8 [(google.api.field_behavior) = OPTIONAL];
-  string supplier_bin = 9 [(google.api.field_behavior) = OPTIONAL];
-  string sort_by = 10 [(google.api.field_behavior) = OPTIONAL];
-  string sort_order = 11 [(google.api.field_behavior) = OPTIONAL];
-  string fakt_trade_method = 12 [(google.api.field_behavior) = OPTIONAL];
-  repeated int32 status_ids = 13 [(google.api.field_behavior) = OPTIONAL];
+  reserved 1 to 13;
+  reserved "page", "page_size", "region_id", "from_date", "to_date", "min_score", "risk_level", "customer_bin", "supplier_bin", "sort_by", "sort_order", "fakt_trade_method", "status_ids";
+  shared.v1.CommonFilters common_filters = 14 [(google.api.field_behavior) = OPTIONAL];
+  optional int32 min_risk_score = 15 [(google.api.field_behavior) = OPTIONAL];
+  optional int32 max_risk_score = 16 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 17 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.PaginationRequest pagination = 18 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetSuspiciousContractsResponse {
@@ -95,6 +56,9 @@ message SuspiciousContractsMeta {
 }
 
 message SuspiciousContract {
+  reserved 18 to 24;
+  reserved "contract_verdict", "verdict_comment", "verdict_updated_at", "verdict_updated_by", "verdict_updated_by_name", "indicator_feedback", "verdict_history";
+
   int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
   string contract_number = 2 [(google.api.field_behavior) = REQUIRED];
   int64 trd_buy_id = 3 [(google.api.field_behavior) = REQUIRED];
@@ -112,13 +76,6 @@ message SuspiciousContract {
   string supplier_name = 15 [(google.api.field_behavior) = REQUIRED];
   int64 supplier_pid = 16 [(google.api.field_behavior) = REQUIRED];
   repeated SuspiciousContractParticipant participants = 17 [(google.api.field_behavior) = REQUIRED];
-  ContractVerdict contract_verdict = 18 [(google.api.field_behavior) = REQUIRED];
-  string verdict_comment = 19 [(google.api.field_behavior) = OPTIONAL];
-  optional google.protobuf.Timestamp verdict_updated_at = 20;
-  int64 verdict_updated_by = 21 [(google.api.field_behavior) = OPTIONAL];
-  string verdict_updated_by_name = 22 [(google.api.field_behavior) = OPTIONAL];
-  repeated ContractIndicatorFeedback indicator_feedback = 23 [(google.api.field_behavior) = REQUIRED];
-  repeated ContractVerdictHistoryItem verdict_history = 24 [(google.api.field_behavior) = REQUIRED];
 }
 
 message SuspiciousContractParticipant {
@@ -133,20 +90,6 @@ message FactorBreakdown {
   int32 value = 3 [(google.api.field_behavior) = REQUIRED];
   double contribution = 4 [(google.api.field_behavior) = REQUIRED];
   double precision = 5 [(google.api.field_behavior) = OPTIONAL];
-}
-
-message ContractIndicatorFeedback {
-  string indicator_id = 1 [(google.api.field_behavior) = REQUIRED];
-  IndicatorVerdict verdict = 2 [(google.api.field_behavior) = REQUIRED];
-  double precision = 3 [(google.api.field_behavior) = OPTIONAL];
-}
-
-message ContractVerdictHistoryItem {
-  ContractVerdict verdict = 1 [(google.api.field_behavior) = REQUIRED];
-  string comment = 2 [(google.api.field_behavior) = OPTIONAL];
-  google.protobuf.Timestamp created_at = 3 [(google.api.field_behavior) = REQUIRED];
-  int64 created_by = 4 [(google.api.field_behavior) = REQUIRED];
-  string created_by_name = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetSuspiciousContractScoreHistoryRequest {
@@ -166,17 +109,6 @@ message SuspiciousContractScoreHistoryItem {
   google.protobuf.Timestamp calculated_at = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
-message SetContractVerdictRequest {
-  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
-  ContractVerdict verdict = 2 [(google.api.field_behavior) = REQUIRED];
-  string comment = 3 [(google.api.field_behavior) = OPTIONAL];
-  repeated ContractIndicatorFeedback indicator_verdicts = 4 [(google.api.field_behavior) = OPTIONAL];
-}
-
-message SetContractVerdictResponse {
-  SuspiciousContract contract = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
 message GetIndicatorWeightsRequest {}
 
 message GetIndicatorWeightsResponse {
@@ -184,21 +116,12 @@ message GetIndicatorWeightsResponse {
 }
 
 message IndicatorWeightInfo {
+  reserved 5 to 8;
+  reserved "feedback_count", "precision", "phase", "trend";
+
   string indicator_id = 1 [(google.api.field_behavior) = REQUIRED];
   string label = 2 [(google.api.field_behavior) = REQUIRED];
   double base_weight = 3 [(google.api.field_behavior) = REQUIRED];
   double learned_weight = 4 [(google.api.field_behavior) = REQUIRED];
-  int32 feedback_count = 5 [(google.api.field_behavior) = REQUIRED];
-  double precision = 6 [(google.api.field_behavior) = REQUIRED];
-  IndicatorLearningPhase phase = 7 [(google.api.field_behavior) = REQUIRED];
-  IndicatorWeightTrend trend = 8 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp updated_at = 9 [(google.api.field_behavior) = REQUIRED];
-}
-
-message ResetIndicatorWeightRequest {
-  string indicator_id = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-message ResetIndicatorWeightResponse {
-  IndicatorWeightInfo item = 1 [(google.api.field_behavior) = REQUIRED];
 }

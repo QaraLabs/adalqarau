@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
 	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 )
@@ -19,6 +20,9 @@ type GetIndicatorFilter struct {
 	Regions         region.Regions `json:"regions"`
 	Year            int32          `json:"year"`
 	FaktTradeMethod string         `json:"faktTradeMethod"`
+	Years           []int32        `json:"years,omitempty"`
+	Months          []int32        `json:"months,omitempty"`
+	TradeMethods    []string       `json:"tradeMethods,omitempty"`
 	Hidden          bool           `json:"hidden"`
 	// Status filters by indicator status (0=all, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED).
 	// When set to a non-zero value, overrides the Hidden flag behavior.
@@ -27,21 +31,46 @@ type GetIndicatorFilter struct {
 	FilterBINs []string `json:"filterBINs,omitempty"`
 	// ParticipantCount determines the number of participants (2, 3, or 4) for FrequentCobidders.
 	// Default: 2 (pairs).
-	ParticipantCount int32 `json:"participantCount,omitempty"`
+	ParticipantCount        int32    `json:"participantCount,omitempty"`
+	MinimumJointTenderCount int32    `json:"minimumJointTenderCount,omitempty"`
+	DeviationType           int32    `json:"deviationType,omitempty"`
+	MinDeviation            *float64 `json:"minDeviation,omitempty"`
+	MaxDeviation            *float64 `json:"maxDeviation,omitempty"`
 	// TruCode filters by TRU code prefix (goods/works/services code).
 	TruCode string `json:"truCode,omitempty"`
 }
 
 func (f *GetIndicatorFilter) ToProto() *pb.Request {
+	regions := make([]shared.Region, 0, len(f.Regions))
+	for _, value := range f.Regions {
+		regions = append(regions, value.ToProto())
+	}
+	years := append([]int32(nil), f.Years...)
+	if len(years) == 0 && f.Year > 0 {
+		years = []int32{f.Year}
+	}
+	tradeMethods := append([]string(nil), f.TradeMethods...)
+	if len(tradeMethods) == 0 && f.FaktTradeMethod != "" {
+		tradeMethods = []string{f.FaktTradeMethod}
+	}
 	return &pb.Request{
-		Page:       f.Page,
-		Limit:      f.Limit,
 		IsFetchAll: f.IsFetchAll,
-		SearchText: &shared.SortOptions{
-			Customer: f.SearchText.Customer,
-			Supplier: f.SearchText.Supplier,
-			Id:       f.SearchText.ID,
+		Pagination: &shared.PaginationRequest{Page: f.Page, Limit: f.Limit},
+		CommonFilters: &shared.CommonFilters{
+			Years: years, Months: append([]int32(nil), f.Months...), Regions: regions, TradeMethods: tradeMethods,
+			Search: &shared.SearchFilter{
+				Customer: f.SearchText.Customer, CustomerBin: f.SearchText.CustomerBIN,
+				Supplier: f.SearchText.Supplier, SupplierBin: f.SearchText.SupplierBIN,
+				Id: f.SearchText.ID, ContractId: f.SearchText.ContractID, TenderId: f.SearchText.TenderID,
+			},
 		},
+		TruCode:                 f.TruCode,
+		ParticipantCount:        f.ParticipantCount,
+		ParticipantBins:         append([]string(nil), f.FilterBINs...),
+		MinimumJointTenderCount: f.MinimumJointTenderCount,
+		DeviationType:           anomalousprices.DeviationType(f.DeviationType),
+		MinDeviation:            f.MinDeviation,
+		MaxDeviation:            f.MaxDeviation,
 	}
 }
 
@@ -57,11 +86,16 @@ func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {
 }
 
 type SortOption struct {
-	Customer string `json:"customer"`
-	Supplier string `json:"supplier"`
-	ID       string `json:"id"`
+	Customer    string `json:"customer"`
+	CustomerBIN string `json:"customerBin"`
+	Supplier    string `json:"supplier"`
+	SupplierBIN string `json:"supplierBin"`
+	ID          string `json:"id"`
+	ContractID  string `json:"contractId"`
+	TenderID    string `json:"tenderId"`
 }
 
 func (s SortOption) IsEmpty() bool {
-	return s.Customer == "" && s.Supplier == "" && s.ID == ""
+	return s.Customer == "" && s.CustomerBIN == "" && s.Supplier == "" &&
+		s.SupplierBIN == "" && s.ID == "" && s.ContractID == "" && s.TenderID == ""
 }

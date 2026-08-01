@@ -18,9 +18,8 @@ import (
 )
 
 func TestSingleIndicatorStreamingWorkbookPreservesRowsStylesAndHyperlinks(t *testing.T) {
-	reason := "проверка"
 	source := func(_ context.Context, yield func([]analysis.ContractDiff) error) error {
-		return yield([]analysis.ContractDiff{{ID: 7, FirstID: 11, LastID: 12, CustomerBIN: "001", SupplierBIN: "002", ContractCount: 2, Reason: &reason}})
+		return yield([]analysis.ContractDiff{{ID: 7, FirstID: 11, LastID: 12, CustomerBIN: "001", SupplierBIN: "002", ContractCount: 2}})
 	}
 	reader, err := GenerateContractDiffBatchesExcelStream(t.Context(), source)
 	require.NoError(t, err)

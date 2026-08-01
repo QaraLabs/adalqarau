@@ -5,24 +5,25 @@ import (
 
 	"connectrpc.com/connect"
 
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (impl *Implementation) GetSuperDumpingYears(
+func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
-	_ *connect.Request[pb.GetSuperDumpingYearsRequest],
-) (*connect.Response[pb.GetSuperDumpingYearsResponse], error) {
-	const op = "super_dumping.Implementation.GetSuperDumpingYears"
+	_ *connect.Request[pb.GetFilterOptionsRequest],
+) (*connect.Response[pb.GetFilterOptionsResponse], error) {
+	const op = "super_dumping.Implementation.GetFilterOptions"
 
-	result, err := handlers.HandleYearsRequest(
+	result, err := handlers.HandleFilterOptionsRequest(
 		ctx,
 		op,
 		impl.svc.GetAvailableYears,
-		func(years []int32) *pb.GetSuperDumpingYearsResponse {
-			return &pb.GetSuperDumpingYearsResponse{Years: years}
+		impl.svc.GetAvailableFaktTradeMethods,
+		func(options *pbshared.FilterOptions) *pb.GetFilterOptionsResponse {
+			return &pb.GetFilterOptionsResponse{Options: options}
 		},
-		"Нет доступных годов",
 	)
 	if err != nil {
 		return nil, err

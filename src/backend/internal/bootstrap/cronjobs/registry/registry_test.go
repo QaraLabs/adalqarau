@@ -12,8 +12,8 @@ import (
 func TestRegistryContract(t *testing.T) {
 	cfg := &config.Config{}
 	jobs := All(cfg)
-	if len(jobs) != 14 {
-		t.Fatalf("All() returned %d jobs, want 14", len(jobs))
+	if len(jobs) != 13 {
+		t.Fatalf("All() returned %d jobs, want 13", len(jobs))
 	}
 
 	expected := []struct {
@@ -33,7 +33,6 @@ func TestRegistryContract(t *testing.T) {
 		{"process_problematic_contracts", config.ConfigCronJobsProcessProblematicContracts{}, "analysisJobs.func8"},
 		{"process_suspicious_contracts", config.ConfigCronJobsProcessSuspiciousContracts{}, "analysisJobs.func9"},
 		{"process_risk_indicators", config.ConfigCronJobsProcessRiskIndicators{}, "analysisJobs.func10"},
-		{"process_unload_requests", config.ConfigCronJobsProcessUnloadRequests{}, "workflowJobs.func2"},
 		{"sync_contracts", config.ConfigCronJobsSyncContracts{}, "enqueueIncrementalContractSync"},
 	}
 

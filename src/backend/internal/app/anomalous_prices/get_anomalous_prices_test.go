@@ -4,42 +4,7 @@ import (
 	"testing"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
-
-func TestBuildParamsDefaultsStatusToInReview(t *testing.T) {
-	t.Parallel()
-
-	params := buildParams(&pb.GetAnomalousPricesRequest{})
-
-	if params.Status == nil {
-		t.Fatal("expected default status")
-	}
-
-	if got, want := *params.Status, int(
-		pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW,
-	); got != want {
-		t.Fatalf("status = %d, want %d", got, want)
-	}
-}
-
-func TestBuildParamsKeepsExplicitStatus(t *testing.T) {
-	t.Parallel()
-
-	params := buildParams(&pb.GetAnomalousPricesRequest{
-		Status: pbshared.IndicatorStatus_INDICATOR_STATUS_DONE,
-	})
-
-	if params.Status == nil {
-		t.Fatal("expected explicit status")
-	}
-
-	if got, want := *params.Status, int(
-		pbshared.IndicatorStatus_INDICATOR_STATUS_DONE,
-	); got != want {
-		t.Fatalf("status = %d, want %d", got, want)
-	}
-}
 
 func TestBuildParamsKeepsExtremeDeviationThreshold(t *testing.T) {
 	t.Parallel()
@@ -58,18 +23,19 @@ func TestBuildParamsKeepsExtremeDeviationThreshold(t *testing.T) {
 	}
 }
 
-func TestBuildParamsMapsLegacyHideExtremeDeviations(t *testing.T) {
+func TestBuildParamsMapsDeviationRange(t *testing.T) {
 	t.Parallel()
 
+	minDeviation, maxDeviation := 15.0, 250.0
 	params := buildParams(&pb.GetAnomalousPricesRequest{
-		HideExtremeDeviations: true,
+		MinDeviation: &minDeviation,
+		MaxDeviation: &maxDeviation,
 	})
 
-	if params.ExtremeDeviationThreshold == nil {
-		t.Fatal("expected legacy extreme deviation threshold")
+	if params.MinDeviation == nil || *params.MinDeviation != minDeviation {
+		t.Fatal("expected minimum deviation")
 	}
-
-	if got := *params.ExtremeDeviationThreshold; got != legacyExtremeDeviationThreshold {
-		t.Fatalf("threshold = %v, want %v", got, float64(legacyExtremeDeviationThreshold))
+	if params.MaxDeviation == nil || *params.MaxDeviation != maxDeviation {
+		t.Fatal("expected maximum deviation")
 	}
 }

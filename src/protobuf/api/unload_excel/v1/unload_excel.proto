@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package unload_excel.v1;
 
+import "anomalous_prices/v1/anomalous_prices.proto";
 import "company_indicators/v1/company_indicators.proto";
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
@@ -142,18 +143,34 @@ message UnloadInfo {
 
 // Request defines data filtering and export parameters.
 message Request {
-  // Page number for paginated exports (1-based, ignored if is_fetch_all=true).
-  int32 page = 1 [(google.api.field_behavior) = OPTIONAL];
-  // Maximum records per page (ignored if is_fetch_all=true).
-  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+  reserved 1, 2, 4 to 6;
+  reserved "page", "limit", "search_text", "sort_criteria", "year";
   // Export all matching records (ignores page/limit when true).
   bool is_fetch_all = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Text-based search filters for customers, suppliers, and IDs.
-  shared.v1.SortOptions search_text = 4 [(google.api.field_behavior) = OPTIONAL];
-  // Sorting criteria for export data ordering.
-  repeated shared.v1.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
-  // Financial year filter (e.g., 2023, 2024).
-  int32 year = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Common filters shared with the source read-only list.
+  shared.v1.CommonFilters common_filters = 7 [(google.api.field_behavior) = OPTIONAL];
+  // Optional TRU prefix used by supported indicator exports.
+  string tru_code = 8 [(google.api.field_behavior) = OPTIONAL];
+  // Optional joint-bidder participant count.
+  int32 participant_count = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Optional participant BIN allowlist for joint-bidder exports.
+  repeated string participant_bins = 10 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum suspicious-contract risk score.
+  optional double min_risk_score = 11 [(google.api.field_behavior) = OPTIONAL];
+  // Maximum suspicious-contract risk score.
+  optional double max_risk_score = 12 [(google.api.field_behavior) = OPTIONAL];
+  // Primary sort, identical to the source list sort.
+  shared.v1.SortCriteria sort = 13 [(google.api.field_behavior) = OPTIONAL];
+  // Pagination used only when is_fetch_all is false.
+  shared.v1.PaginationRequest pagination = 14 [(google.api.field_behavior) = OPTIONAL];
+  // Anomalous-price deviation direction.
+  anomalous_prices.v1.DeviationType deviation_type = 15 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum absolute price deviation percentage.
+  optional double min_deviation = 16 [(google.api.field_behavior) = OPTIONAL];
+  // Maximum absolute price deviation percentage.
+  optional double max_deviation = 17 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum number of joint tenders for joint-bidder exports.
+  int32 minimum_joint_tender_count = 18 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UnloadStatus tracks the current state of an export request.

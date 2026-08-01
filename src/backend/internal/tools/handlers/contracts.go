@@ -2,110 +2,23 @@ package handlers
 
 import (
 	"context"
-	"time"
 
-	"google.golang.org/protobuf/reflect/protoreflect"
-
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-type ContractUpdateRequest struct {
-	ID               int64
-	Status           int32
-	Reason           *string
-	AssignedTo       *string
-	ParticipantCount int32
-}
-
-func ProcessContractUpdate[T any](
-	ctx context.Context,
-	operation string,
-	req ContractUpdateRequest,
-	indicator export.Indicator,
-	updateFunc func(context.Context, common.UpdateRequest) error,
-	responseBuilder func() T,
-	errorMessage string,
-) (T, error) {
-	const op = "handlers.ProcessContractUpdate"
-
-	if operation == "" {
-		operation = op
-	}
-
-	var zero T
-
-	ctxInfo, err := context_info.GetContextInfo(ctx)
-	if err != nil {
-		return zero, human_error.GetHumanErrorOrWrap(
-			operation,
-			err,
-			"Не удалось получить информацию о контексте запроса",
-			human_error.Internal,
-		)
-	}
-
-	reasonValue := ""
-	if req.Reason != nil {
-		reasonValue = *req.Reason
-	}
-	assignedToValue := ""
-	if req.AssignedTo != nil {
-		assignedToValue = *req.AssignedTo
-	}
-	updateRequest := common.GetUpdateRequest(
-		indicator,
-		req.ID,
-		int(req.Status),
-		ctxInfo.Username,
-		time.Now(),
-		reasonValue,
-		assignedToValue,
-	)
-	updateRequest.ParticipantCount = req.ParticipantCount
-
-	if err = updateFunc(ctx, updateRequest); err != nil {
-		return zero, human_error.GetHumanErrorOrWrap(
-			operation,
-			err,
-			errorMessage,
-			human_error.Internal,
-		)
-	}
-
-	return responseBuilder(), nil
-}
-
 type GetContractsRequest struct {
-	Page             int32
-	Limit            int32
-	Pagination       *pbshared.PaginationRequest
-	SortCriteria     []*pbshared.SortCriteria
-	SearchText       *pbshared.SortOptions
-	Year             int32
-	FaktTradeMethod  string
-	Status           int32
-	FilterBINs       []string
-	ParticipantCount int32
-	TruCode          string
-}
-
-// LegacyPageAndLimit reads deprecated top-level page and limit fields for backward-compatible requests.
-func LegacyPageAndLimit(req protoreflect.ProtoMessage) (int32, int32) {
-	if req == nil {
-		return 0, 0
-	}
-
-	msg := req.ProtoReflect()
-	fields := msg.Descriptor().Fields()
-
-	return legacyInt32Field(msg, fields.ByName("page")),
-		legacyInt32Field(msg, fields.ByName("limit"))
+	Pagination              *pbshared.PaginationRequest
+	Sort                    *pbshared.SortCriteria
+	CommonFilters           *pbshared.CommonFilters
+	Status                  int32
+	FilterBINs              []string
+	ParticipantCount        int32
+	MinimumJointTenderCount int32
+	TruCode                 string
 }
 
 func ProcessGetContracts[Response any, Proto any, Contract any](
@@ -130,18 +43,31 @@ func ProcessGetContracts[Response any, Proto any, Contract any](
 		return zero, err
 	}
 
-	resolvedYear, err := ResolveHistoricalYear(ctx, req.Year)
-	if err != nil {
-		return zero, err
+	var sortRequest []*pbshared.SortCriteria
+	if req.Sort != nil {
+		sortRequest = []*pbshared.SortCriteria{req.Sort}
 	}
-	req.Year = resolvedYear
-
-	sortCriteria, err := ParseSortCriteria(req.SortCriteria, operation)
+	sortCriteria, err := ParseSortCriteria(sortRequest, operation)
 	if err != nil {
 		return zero, err
 	}
 
-	searchText := BuildSearchText(req.SearchText)
+	commonFilters := req.CommonFilters
+	searchText := BuildSearchText(commonFilters.GetSearch())
+	year := firstInt32(commonFilters.GetYears())
+	if year > 0 {
+		year, err = ResolveHistoricalYear(ctx, year)
+		if err != nil {
+			return zero, err
+		}
+	}
+	tradeMethod := firstString(commonFilters.GetTradeMethods())
+	resolvedRegions, err := resolveRequestedRegions(contextInfo.Regions, commonFilters.GetRegions())
+	if err != nil {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation, err, "Нет доступа к запрошенному региону", human_error.BadRequest,
+		)
+	}
 	page, limit := resolvePageAndLimit(req)
 
 	filter, err := BuildIndicatorFilter(
@@ -150,10 +76,10 @@ func ProcessGetContracts[Response any, Proto any, Contract any](
 		limit,
 		sortCriteria,
 		searchText,
-		contextInfo.Regions,
-		&req.Year,
+		resolvedRegions,
+		&year,
 		indicator,
-		&req.FaktTradeMethod,
+		&tradeMethod,
 		req.Status,
 		operation,
 	)
@@ -162,6 +88,9 @@ func ProcessGetContracts[Response any, Proto any, Contract any](
 	}
 
 	applyExtraFilters(&filter, req)
+	filter.Years = append([]int32(nil), commonFilters.GetYears()...)
+	filter.Months = append([]int32(nil), commonFilters.GetMonths()...)
+	filter.TradeMethods = append([]string(nil), commonFilters.GetTradeMethods()...)
 
 	contracts, totalCount, err := getContractsFunc(ctx, filter)
 	if err != nil {
@@ -179,24 +108,48 @@ func ProcessGetContracts[Response any, Proto any, Contract any](
 	return responseBuilder(pbContracts, pageDescriptor), nil
 }
 
+func firstInt32(values []int32) int32 {
+	if len(values) == 0 {
+		return 0
+	}
+	return values[0]
+}
+
+func firstString(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[0]
+}
+
+func resolveRequestedRegions(
+	allowed region.Regions,
+	requested []pbshared.Region,
+) (region.Regions, error) {
+	requestedIDs := make([]int32, 0, len(requested))
+	for _, requestedRegion := range requested {
+		requestedIDs = append(requestedIDs, int32(requestedRegion))
+	}
+	resolved, err := allowed.ResolveRequestedInt32s(requestedIDs)
+	if err != nil {
+		return nil, err
+	}
+	regions := make(region.Regions, 0, len(resolved))
+	for _, resolvedRegion := range resolved {
+		regions = append(regions, region.FromInt32(int32(resolvedRegion)))
+	}
+	if len(requested) == 0 && len(regions) == 0 {
+		return allowed, nil
+	}
+	return regions, nil
+}
+
 func resolvePageAndLimit(req GetContractsRequest) (int32, int32) {
 	if req.Pagination != nil && (req.Pagination.GetPage() > 0 || req.Pagination.GetLimit() > 0) {
 		return req.Pagination.GetPage(), req.Pagination.GetLimit()
 	}
 
-	if req.Page > 0 || req.Limit > 0 {
-		return req.Page, req.Limit
-	}
-
 	return 1, 0
-}
-
-func legacyInt32Field(msg protoreflect.Message, field protoreflect.FieldDescriptor) int32 {
-	if field == nil || field.Kind() != protoreflect.Int32Kind {
-		return 0
-	}
-
-	return int32(msg.Get(field).Int())
 }
 
 func applyExtraFilters(filter *export.GetIndicatorFilter, req GetContractsRequest) {
@@ -205,6 +158,9 @@ func applyExtraFilters(filter *export.GetIndicatorFilter, req GetContractsReques
 	}
 	if req.ParticipantCount > 0 {
 		filter.ParticipantCount = req.ParticipantCount
+	}
+	if req.MinimumJointTenderCount > 0 {
+		filter.MinimumJointTenderCount = req.MinimumJointTenderCount
 	}
 	if req.TruCode != "" {
 		filter.TruCode = req.TruCode

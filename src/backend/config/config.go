@@ -123,15 +123,6 @@ type ConfigCronJobsProcessSuspiciousContracts struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsProcessUnloadRequests struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
 type ConfigCronJobsSyncContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -154,7 +145,6 @@ type ConfigCronJobs struct {
 	ProcessProblematicContracts    ConfigCronJobsProcessProblematicContracts    `yaml:"process_problematic_contracts"`
 	ProcessRiskIndicators          ConfigCronJobsProcessRiskIndicators          `yaml:"process_risk_indicators"`
 	ProcessSuspiciousContracts     ConfigCronJobsProcessSuspiciousContracts     `yaml:"process_suspicious_contracts"`
-	ProcessUnloadRequests          ConfigCronJobsProcessUnloadRequests          `yaml:"process_unload_requests"`
 	SyncContracts                  ConfigCronJobsSyncContracts                  `yaml:"sync_contracts"`
 }
 
@@ -296,7 +286,6 @@ func (c ConfigCronJobsProcessPairs) IsEnabled() bool                   { return 
 func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool    { return c.Enabled }
 func (c ConfigCronJobsProcessRiskIndicators) IsEnabled() bool          { return c.Enabled }
 func (c ConfigCronJobsProcessSuspiciousContracts) IsEnabled() bool     { return c.Enabled }
-func (c ConfigCronJobsProcessUnloadRequests) IsEnabled() bool          { return c.Enabled }
 func (c ConfigCronJobsSyncContracts) IsEnabled() bool                  { return c.Enabled }
 func (c ConfigTelegramErrorNotifications) IsEnabled() bool             { return c.Enabled }
 

@@ -59,13 +59,10 @@ func (impl *Implementation) GetIndicatorsSummary(
 		}),
 		func(ind home.IndicatorSummary, _ int) *pb.IndicatorSummary {
 			summary := &pb.IndicatorSummary{
-				Indicator:  ind.Indicator,
-				Label:      ind.Label,
-				Pending:    ind.Pending,
-				InProgress: ind.InProgress,
-				Resolved:   ind.Resolved,
-				Rejected:   ind.Rejected,
-				Route:      ind.Route,
+				Indicator: ind.Indicator,
+				Label:     ind.Label,
+				Route:     ind.Route,
+				Total:     ind.Total,
 			}
 			if ind.LastUpdated != nil {
 				summary.LastUpdated = timestamppb.New(*ind.LastUpdated)

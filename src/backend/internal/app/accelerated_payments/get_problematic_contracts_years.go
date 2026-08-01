@@ -6,23 +6,24 @@ import (
 	"connectrpc.com/connect"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/accelerated_payments/v1"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
-func (impl *Implementation) GetAcceleratedPaymentsYears(
+func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
-	_ *connect.Request[pb.GetAcceleratedPaymentsYearsRequest],
-) (*connect.Response[pb.GetAcceleratedPaymentsYearsResponse], error) {
-	const op = "accelerated_payments.Implementation.GetAcceleratedPaymentsYears"
+	_ *connect.Request[pb.GetFilterOptionsRequest],
+) (*connect.Response[pb.GetFilterOptionsResponse], error) {
+	const op = "accelerated_payments.Implementation.GetFilterOptions"
 
-	resp, err := handlers.HandleYearsRequestOrEmpty(
+	resp, err := handlers.HandleFilterOptionsRequest(
 		ctx,
 		op,
 		impl.svc.GetAvailableYears,
-		func(years []int32) *pb.GetAcceleratedPaymentsYearsResponse {
-			return &pb.GetAcceleratedPaymentsYearsResponse{Years: years}
+		impl.svc.GetAvailableFaktTradeMethods,
+		func(options *pbshared.FilterOptions) *pb.GetFilterOptionsResponse {
+			return &pb.GetFilterOptionsResponse{Options: options}
 		},
-		"Нет доступных годов",
 	)
 	if err != nil {
 		return nil, err

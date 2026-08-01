@@ -28,9 +28,8 @@ func RunProcessMinimalDumpingContractsCron(
 		minimaldumpingrepo.NewRepository(queries),
 		nil,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	logger.Info(ctx, "Cron job started: processing minimal dumping contracts", "op", op)
 	if err := minimalDumpingSvc.ProcessMinimalDumpingContracts(ctx); err != nil {

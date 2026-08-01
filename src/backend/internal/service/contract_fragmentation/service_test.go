@@ -12,7 +12,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
@@ -90,12 +89,6 @@ func (m *fragmentationQueriesMock) DeleteIndicatorResponseCacheByIndicator(conte
 	return nil
 }
 
-type telegramMock struct{}
-
-func (m *telegramMock) NotifyCloseIndicator(context.Context, common.UpdateRequest) error {
-	return nil
-}
-
 func TestNewContractFragmentationService(t *testing.T) {
 	t.Parallel()
 
@@ -103,9 +96,8 @@ func TestNewContractFragmentationService(t *testing.T) {
 		nil,
 		&customerSupplierMock{},
 		&configMock{},
-		&telegramMock{},
-		nil,
-	)
+
+		nil)
 
 	assert.NotNil(t, service)
 }
@@ -118,7 +110,7 @@ func TestService_ProcessContractFragmentationsSkipsCompletedDailyRun(t *testing.
 	queries := &fragmentationQueriesMock{maxID: 10, lastIDs: map[string]int64{
 		"contract_fragmentation": 10, "contract_fragmentation_full": today,
 	}}
-	service := contractfragmentation.NewContractFragmentationService(contractfragmentationrepo.NewRepository(queries), nil, nil, nil, nil)
+	service := contractfragmentation.NewContractFragmentationService(contractfragmentationrepo.NewRepository(queries), nil, nil, nil)
 
 	require.NoError(t, service.ProcessContractFragmentations(t.Context()))
 	assert.Zero(t, queries.processCalls)
@@ -137,7 +129,7 @@ func TestService_ProcessContractFragmentationsFullRunCommitsBothCheckpoints(t *t
 		ContractFragmentationMinSum:     25,
 		ContractFragmentationMaxSum:     100,
 	}}
-	service := contractfragmentation.NewContractFragmentationService(contractfragmentationrepo.NewRepository(queries), nil, configRepo, nil, nil)
+	service := contractfragmentation.NewContractFragmentationService(contractfragmentationrepo.NewRepository(queries), nil, configRepo, nil)
 
 	require.NoError(t, service.ProcessContractFragmentations(t.Context()))
 	assert.Equal(t, 1, queries.processCalls)
@@ -155,7 +147,7 @@ func TestService_EnrichContractFragmentations_Empty(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
 
-	service := contractfragmentation.NewContractFragmentationService(nil, nil, nil, nil, nil)
+	service := contractfragmentation.NewContractFragmentationService(nil, nil, nil, nil)
 
 	result, err := service.EnrichContractFragmentations(ctx, []analysis.ContractFragmentation{})
 
@@ -189,9 +181,8 @@ func TestService_EnrichContractFragmentations_Success(t *testing.T) {
 		nil,
 		customerSupplierRepo,
 		nil,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	result, err := service.EnrichContractFragmentations(ctx, items)
 
@@ -219,9 +210,8 @@ func TestService_EnrichContractFragmentations_SupplierError(t *testing.T) {
 		nil,
 		customerSupplierRepo,
 		nil,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	_, err := service.EnrichContractFragmentations(ctx, items)
 

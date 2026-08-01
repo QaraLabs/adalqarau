@@ -11,8 +11,6 @@ import (
 	"connectrpc.com/grpcreflect"
 	"connectrpc.com/vanguard"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
@@ -49,13 +47,17 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		return nil, nil, fmt.Errorf("%s: validate RPC latency inventory: %w", op, err)
 	}
 
-	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config, deps.AuthSvc)
-	if err != nil {
-		return nil, nil, fmt.Errorf("%s: setup authula: %w", op, err)
-	}
 	e2eSettings, err := deps.Config.E2ESettings()
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: e2e password auth config: %w", op, err)
+	}
+	authulaHandler, authulaAuth, emailPasswordPlugin, err := setupAuthulaHandler(
+		*deps.Config,
+		deps.AuthSvc,
+		e2eSettings,
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: setup authula: %w", op, err)
 	}
 	if e2eSettings.Enabled {
 		principal, principalErr := deps.AuthSvc.ValidateE2EPrincipal(ctx, e2eSettings.PrincipalID)
@@ -101,6 +103,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	if e2eSettings.Enabled {
 		e2eHandler, handlerErr := newE2ESignInHandler(
 			authulaAuth,
+			emailPasswordPlugin,
 			deps.AuthSvc,
 			deps.Pool,
 			func(tx pgx.Tx) e2eQueries { return deps.QueriesForTx(tx) },
@@ -142,12 +145,14 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	// Apply HTTP middleware chain
 	handler := connectHTTPHandler(*deps.Config, deps.Queries, mux)
 
-	// H2C handler for gRPC support without TLS
-	h2cHandler := h2c.NewHandler(handler, &http2.Server{})
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
 
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", ConnectPort),
-		Handler:           h2cHandler,
+		Handler:           handler,
+		Protocols:         protocols,
 		ReadHeaderTimeout: config.HTTPServerReadHeaderTimeout,
 		ReadTimeout:       config.HTTPServerReadTimeout,
 		WriteTimeout:      config.HTTPServerWriteTimeout,

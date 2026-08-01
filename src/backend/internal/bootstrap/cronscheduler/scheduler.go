@@ -12,11 +12,26 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronprocess"
+	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5/pgxpool"
 	robfigcron "github.com/robfig/cron/v3"
+)
+
+const (
+	schedulerProcessName     = "cron_scheduler"
+	processHeartbeatInterval = 30 * time.Second
+)
+
+var cronParser = robfigcron.NewParser(
+	robfigcron.Second |
+		robfigcron.Minute |
+		robfigcron.Hour |
+		robfigcron.Dom |
+		robfigcron.Month |
+		robfigcron.Dow |
+		robfigcron.Descriptor,
 )
 
 func Main() {
@@ -34,18 +49,10 @@ func Main() {
 		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
 	}
 	defer pool.Close()
-	e2eLifecyclePool, err := e2elifecycle.OpenConfiguredPool(ctx, cfg)
-	if err != nil {
-		logger.Fatal(ctx, "E2E lifecycle database setup error", logger.WithError(err))
-	}
-	if e2eLifecyclePool != nil {
-		defer e2eLifecyclePool.Close()
-	}
-
 	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err = run(runCtx, cfg, pool, e2eLifecyclePool); err != nil {
+	if err = run(runCtx, cfg, pool); err != nil {
 		logger.Fatal(ctx, "Cron scheduler stopped with error", logger.WithError(err))
 	}
 }
@@ -54,7 +61,6 @@ func run(
 	ctx context.Context,
 	cfg *config.Config,
 	pool *pgxpool.Pool,
-	e2eLifecyclePool *pgxpool.Pool,
 ) error {
 	location, err := time.LoadLocation(cfg.Cron.Scheduler.Timezone)
 	if err != nil {
@@ -74,19 +80,36 @@ func run(
 				robfigcron.Descriptor,
 		)),
 	)
-	deps, lockManager := cronprocess.Dependencies(pool, e2eLifecyclePool)
-	semaphore := make(chan struct{}, maxConcurrentJobs(cfg))
+	runs := scheduledrunrepo.New(cronprocess.NewQueries(pool))
+	instanceID := schedulerInstanceID()
+	lastHeartbeat, hasHeartbeat, err := runs.LastHeartbeat(ctx, schedulerProcessName)
+	if err != nil {
+		return err
+	}
+	now := time.Now().In(location)
 
 	for _, job := range cronjobs.All(cfg) {
-		if err = registerJob(ctx, cfg, deps, scheduler, registry, lockManager, semaphore, job); err != nil {
+		if err = registerJob(
+			ctx,
+			scheduler,
+			registry,
+			runs,
+			job,
+			lastHeartbeat.In(location),
+			now,
+			hasHeartbeat,
+		); err != nil {
 			return err
 		}
 	}
+	if err = runs.Heartbeat(ctx, schedulerProcessName, instanceID); err != nil {
+		return err
+	}
+	go heartbeatLoop(ctx, runs, instanceID)
 
 	logger.Info(ctx, "Starting cron scheduler",
 		slog.Int("registered_jobs", registry.GetJobsCount()),
-		slog.Int("enabled_jobs", registry.GetEnabledJobsCount()),
-		slog.Int("max_concurrent_jobs", cap(semaphore)))
+		slog.Int("enabled_jobs", registry.GetEnabledJobsCount()))
 
 	scheduler.Start()
 	defer scheduler.Stop()
@@ -104,13 +127,13 @@ func run(
 
 func registerJob(
 	ctx context.Context,
-	cfg *config.Config,
-	deps cronjobs.Dependencies,
 	scheduler *robfigcron.Cron,
 	registry *cron.JobRegistry,
-	lockManager *cron.AdvisoryLockManager,
-	semaphore chan struct{},
+	runs *scheduledrunrepo.Repository,
 	job cronjobs.Job,
+	lastHeartbeat time.Time,
+	now time.Time,
+	coalesceMissed bool,
 ) error {
 	metadata, err := registry.RegisterJob(ctx, job.Name, nilHandler, job.Config)
 	if err != nil {
@@ -119,9 +142,36 @@ func registerJob(
 	if !metadata.Enabled || metadata.Schedule == nil {
 		return nil
 	}
+	maxAttempts := cron.JobMaxAttempts(job.Config)
+	if coalesceMissed {
+		parsed, parseErr := cronParser.Parse(metadata.Schedule.Original)
+		if parseErr != nil {
+			return fmt.Errorf("parse cron job %s schedule: %w", job.Name, parseErr)
+		}
+		if missedOccurrenceDue(parsed, lastHeartbeat, now) {
+			if enqueueErr := runs.Enqueue(
+				ctx,
+				job.Name,
+				scheduledOccurrence(now),
+				maxAttempts,
+			); enqueueErr != nil {
+				return enqueueErr
+			}
+		}
+	}
 
-	_, err = scheduler.AddFunc(metadata.Schedule.WithJitter, func() {
-		runJob(ctx, cfg, deps, lockManager, semaphore, job)
+	_, err = scheduler.AddFunc(metadata.Schedule.Original, func() {
+		scheduledAt := scheduledOccurrence(time.Now())
+		if enqueueErr := runs.Enqueue(
+			ctx,
+			job.Name,
+			scheduledAt,
+			maxAttempts,
+		); enqueueErr != nil {
+			logger.Error(ctx, "Cron job enqueue failed",
+				slog.String("job", job.Name),
+				logger.WithError(enqueueErr))
+		}
 	})
 	if err != nil {
 		return fmt.Errorf("schedule cron job %s: %w", job.Name, err)
@@ -129,67 +179,47 @@ func registerJob(
 
 	logger.Info(ctx, "Cron job scheduled",
 		slog.String("job", job.Name),
-		slog.String("schedule", metadata.Schedule.WithJitter),
-		slog.String("timezone", cfg.Cron.Scheduler.Timezone))
+		slog.String("schedule", metadata.Schedule.Original))
 	return nil
 }
 
-func runJob(
-	ctx context.Context,
-	cfg *config.Config,
-	deps cronjobs.Dependencies,
-	lockManager *cron.AdvisoryLockManager,
-	semaphore chan struct{},
-	job cronjobs.Job,
-) {
-	select {
-	case semaphore <- struct{}{}:
-		defer func() {
-			<-semaphore
-		}()
-	default:
-		logger.Warn(ctx, "Cron job skipped because global concurrency limit is reached",
-			slog.String("job", job.Name),
-			slog.Int("max_concurrent_jobs", cap(semaphore)))
-		return
-	}
+func scheduledOccurrence(now time.Time) time.Time {
+	return now.UTC().Truncate(time.Minute)
+}
 
-	lock, acquired, err := lockManager.TryAcquireJobLock(ctx, job.Name)
+func schedulerInstanceID() string {
+	hostname, err := os.Hostname()
 	if err != nil {
-		logger.Error(ctx, "Cron job lock acquisition failed",
-			slog.String("job", job.Name),
-			logger.WithError(err))
-		return
+		hostname = "unknown"
 	}
-	if !acquired {
-		logger.Warn(ctx, "Cron job skipped because lock is held",
-			slog.String("job", job.Name))
-		return
-	}
-	defer func() {
-		if releaseErr := lock.Release(context.Background()); releaseErr != nil {
-			logger.Error(ctx, "Cron job lock release failed",
-				slog.String("job", job.Name),
-				logger.WithError(releaseErr))
+	return fmt.Sprintf("%s-%d", hostname, os.Getpid())
+}
+
+func heartbeatLoop(
+	ctx context.Context,
+	runs *scheduledrunrepo.Repository,
+	instanceID string,
+) {
+	ticker := time.NewTicker(processHeartbeatInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := runs.Heartbeat(ctx, schedulerProcessName, instanceID); err != nil {
+				logger.Error(ctx, "Cron scheduler heartbeat failed", logger.WithError(err))
+			}
 		}
-	}()
-
-	start := time.Now()
-	jobCtx, cancel := context.WithTimeout(ctx, cronprocess.JobTimeout(job.Config))
-	defer cancel()
-
-	logger.Info(ctx, "Cron job started", slog.String("job", job.Name))
-	if err = job.Handler(jobCtx, cfg, deps); err != nil {
-		logger.Error(ctx, "Cron job failed",
-			slog.String("job", job.Name),
-			slog.String("duration", time.Since(start).String()),
-			logger.WithError(err))
-		return
 	}
+}
 
-	logger.Info(ctx, "Cron job completed",
-		slog.String("job", job.Name),
-		slog.String("duration", time.Since(start).String()))
+func missedOccurrenceDue(
+	schedule robfigcron.Schedule,
+	since time.Time,
+	now time.Time,
+) bool {
+	return !schedule.Next(since).After(now)
 }
 
 func nilHandler(context.Context, *config.Config, *pgxpool.Pool) {
@@ -201,11 +231,4 @@ func gracefulShutdownTimeout(cfg *config.Config) time.Duration {
 		return 30 * time.Second
 	}
 	return timeout
-}
-
-func maxConcurrentJobs(cfg *config.Config) int {
-	if cfg.Cron.Scheduler.MaxConcurrentJobs <= 0 {
-		return 1
-	}
-	return cfg.Cron.Scheduler.MaxConcurrentJobs
 }

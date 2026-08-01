@@ -52,6 +52,21 @@ func ParseSortCriteria(
 	if operation == "" {
 		operation = op
 	}
+	if len(sortCriteria) > 1 {
+		return nil, human_error.GetHumanErrorOrWrap(
+			operation,
+			nil,
+			"Допускается только одно поле сортировки",
+			human_error.BadRequest,
+		)
+	}
+	if len(sortCriteria) == 1 && sortCriteria[0].GetSortField() != "" && !filters.IsAllowedClientSortField(
+		sortCriteria[0].GetSortField(), sortCriteria[0].GetIndicator(),
+	) {
+		return nil, human_error.GetHumanErrorOrWrap(
+			operation, nil, "Поле сортировки не поддерживается", human_error.BadRequest,
+		)
+	}
 
 	criteria, err := new(export.SortCriteria).FromProto(sortCriteria)
 	if err != nil {
@@ -65,13 +80,17 @@ func ParseSortCriteria(
 	return criteria, nil
 }
 
-func BuildSearchText(searchText *pbshared.SortOptions) export.SortOption {
+func BuildSearchText(searchText *pbshared.SearchFilter) export.SortOption {
 	result := export.SortOption{}
 	if searchText != nil {
 		result = export.SortOption{
-			Customer: searchText.GetCustomer(),
-			Supplier: searchText.GetSupplier(),
-			ID:       searchText.GetId(),
+			Customer:    searchText.GetCustomer(),
+			CustomerBIN: searchText.GetCustomerBin(),
+			Supplier:    searchText.GetSupplier(),
+			SupplierBIN: searchText.GetSupplierBin(),
+			ID:          searchText.GetId(),
+			ContractID:  searchText.GetContractId(),
+			TenderID:    searchText.GetTenderId(),
 		}
 	}
 	return result
@@ -273,6 +292,61 @@ func HandleFaktTradeMethodsRequestOrEmpty[T any](
 	}
 
 	return responseBuilder(faktTradeMethods), nil
+}
+
+func HandleFilterOptionsRequest[T any](
+	ctx context.Context,
+	operation string,
+	getYears func(context.Context) ([]int32, error),
+	getTradeMethods func(context.Context) ([]string, error),
+	responseBuilder func(*pbshared.FilterOptions) T,
+) (T, error) {
+	var zero T
+
+	years, err := getYears(ctx)
+	if err != nil {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation, err, "Не удалось получить доступные годы", human_error.Internal,
+		)
+	}
+	tradeMethods, err := getTradeMethods(ctx)
+	if err != nil {
+		return zero, human_error.GetHumanErrorOrWrap(
+			operation, err, "Не удалось получить доступные методы закупок", human_error.Internal,
+		)
+	}
+	if years == nil {
+		years = []int32{}
+	}
+	if tradeMethods == nil {
+		tradeMethods = []string{}
+	}
+
+	options, err := BuildFilterOptions(ctx, operation, years, tradeMethods)
+	if err != nil {
+		return zero, err
+	}
+	return responseBuilder(options), nil
+}
+
+func BuildFilterOptions(
+	ctx context.Context,
+	operation string,
+	years []int32,
+	tradeMethods []string,
+) (*pbshared.FilterOptions, error) {
+	contextInfo, err := GetContextInfoSafely(ctx, operation)
+	if err != nil {
+		return nil, err
+	}
+	regions := contextInfo.Regions
+	if _, hasAllAccess := regions.AccessFilterInt32s(); hasAllAccess {
+		regions = region.AllConcreteRegions()
+	}
+
+	return &pbshared.FilterOptions{
+		Years: years, TradeMethods: tradeMethods, Months: []int32{}, Regions: regions.ToProto(),
+	}, nil
 }
 
 func ToProtoTimestamp(value *time.Time) *timestamppb.Timestamp {

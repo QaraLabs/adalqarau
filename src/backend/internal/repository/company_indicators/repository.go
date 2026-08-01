@@ -1,15 +1,23 @@
 package companyindicators
 
 import (
+	"context"
+	"fmt"
 	"sync"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 )
 
+func (r *Repository) ListFilterYears(ctx context.Context) ([]int32, error) {
+	years, err := r.queries.ListCompanyFilterYears(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("company indicators filter years: %w", err)
+	}
+	return years, nil
+}
+
 const (
-	inReviewStatus             = int(common.InReview)
 	riskLevelHigh              = "high"
 	riskLevelMedium            = "medium"
 	riskLevelLow               = "low"

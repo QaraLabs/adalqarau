@@ -6,18 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -55,23 +50,19 @@ func (r *Repository) ListExportBatch(
 ) ([]analysis.ContractFragmentation, error) {
 	params := buildContractFragmentationsParams(filter)
 	rows, err := r.queries.ListContractFragmentationsExportBatch(ctx, db.ListContractFragmentationsExportBatchParams{
-		AfterID: afterID, Status: params.Status, Year: params.Year, RegionIds: params.RegionIds,
-		TradeMethodName: params.TradeMethodName, TruCode: params.TruCode,
+		AfterID: afterID, YearIds: params.YearIds, MonthIds: params.MonthIds,
+		RegionIds: params.RegionIds, TradeMethodNames: params.TradeMethodNames, TruCode: params.TruCode,
 		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
 		IDSearch: params.IDSearch, LimitCount: limit,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list contract fragmentations export batch: %w", err)
 	}
-	mappedRows := make([]db.GetContractFragmentationsDefaultSortRow, 0, len(rows))
+	mappedRows := make([]db.GetContractFragmentationsRow, 0, len(rows))
 	for _, row := range rows {
-		mappedRows = append(mappedRows, db.GetContractFragmentationsDefaultSortRow(row))
+		mappedRows = append(mappedRows, db.GetContractFragmentationsRow(row))
 	}
-	items, err := mapContractFragmentationsDefaultSort(mappedRows)
-	if err != nil {
-		return nil, err
-	}
-	return items, nil
+	return mapContractFragmentations(mappedRows), nil
 }
 
 func (r *Repository) List(
@@ -90,24 +81,24 @@ func (r *Repository) List(
 		rows, err := r.queries.GetContractFragmentationsAll(
 			ctx,
 			db.GetContractFragmentationsAllParams{
-				Status:          params.Status,
-				Year:            params.Year,
-				RegionIds:       params.RegionIds,
-				TradeMethodName: params.TradeMethodName,
-				TruCode:         params.TruCode,
-				CustomerSearch:  params.CustomerSearch,
-				SupplierSearch:  params.SupplierSearch,
-				IDSearch:        params.IDSearch,
+				YearIds:          params.YearIds,
+				MonthIds:         params.MonthIds,
+				RegionIds:        params.RegionIds,
+				TradeMethodNames: params.TradeMethodNames,
+				TruCode:          params.TruCode,
+				CustomerSearch:   params.CustomerSearch,
+				SupplierSearch:   params.SupplierSearch,
+				IDSearch:         params.IDSearch,
 			},
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
-		return mapContractFragmentationsAll(rows)
-	}
-
-	if isContractFragmentationDefaultSort(filter.SortCriteria) {
-		return r.ListDefaultSort(ctx, filter)
+		mappedRows := make([]db.GetContractFragmentationsRow, 0, len(rows))
+		for _, row := range rows {
+			mappedRows = append(mappedRows, db.GetContractFragmentationsRow(row))
+		}
+		return mapContractFragmentations(mappedRows), nil
 	}
 
 	rows, err := r.queries.GetContractFragmentations(ctx, params)
@@ -115,69 +106,7 @@ func (r *Repository) List(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return mapContractFragmentations(rows)
-}
-
-func (r *Repository) ListDefaultSort(
-	ctx context.Context,
-	filter export.GetIndicatorFilter,
-) ([]analysis.ContractFragmentation, error) {
-	const op = "contract_fragmentation.Service.getContractFragmentationsDefaultSort"
-
-	if r.queries == nil {
-		return nil, errors.New(errMissingQueries)
-	}
-
-	params := buildContractFragmentationsDefaultSortParams(filter)
-	rows, err := r.queries.GetContractFragmentationsDefaultSort(ctx, params)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return mapContractFragmentationsDefaultSort(rows)
-}
-
-func (r *Repository) DefaultList(
-	ctx context.Context,
-	filter export.GetIndicatorFilter,
-) ([]analysis.ContractFragmentation, int, error) {
-	const op = "contract_fragmentation.Service.getDefaultContractFragmentations"
-
-	rows, err := r.queries.ListDefaultContractFragmentations(
-		ctx,
-		db.ListDefaultContractFragmentationsParams{
-			Status:      filter.Status,
-			Year:        filter.Year,
-			RegionIds:   filter.Regions.ToInt32s(),
-			LimitCount:  filter.Limit,
-			OffsetCount: filter.Offset,
-		},
-	)
-	if err != nil {
-		return nil, 0, fmt.Errorf("%s: query default contract fragmentations: %w", op, err)
-	}
-
-	items := make([]analysis.ContractFragmentation, 0, len(rows))
-	var total int64
-	for _, row := range rows {
-		item, mapErr := mapContractFragmentation(
-			row.ID, row.CustomerBin, row.SupplierBin, row.RefEnstruCode, row.RefEnstruName,
-			row.RefEnstruDesc, row.RefEnstruExtraDesc, row.FaktTradeName, row.RegionID,
-			row.Year, row.MonthStart, row.MonthEnd, row.TotalSum, row.AvgMonthSum,
-			row.MonthsCount, row.ContractCount, row.MonthSums, row.Status, row.Reason,
-			row.AssignedTo, row.AssignedAt, row.AssignedToName,
-		)
-		if mapErr != nil {
-			return nil, 0, fmt.Errorf("%s: map default contract fragmentation: %w", op, mapErr)
-		}
-		if unmarshalErr := json.Unmarshal(row.Contracts, &item.Contracts); unmarshalErr != nil {
-			return nil, 0, fmt.Errorf("%s: unmarshal contract list: %w", op, unmarshalErr)
-		}
-		total = row.TotalCount
-		items = append(items, item)
-	}
-
-	return items, int(total), nil
+	return mapContractFragmentations(rows), nil
 }
 
 func (r *Repository) Count(
@@ -190,15 +119,12 @@ func (r *Repository) Count(
 		return 0, errors.New(errMissingQueries)
 	}
 
+	params := buildContractFragmentationsParams(filter)
 	count, err := r.queries.CountContractFragmentations(ctx, db.CountContractFragmentationsParams{
-		Status:          lo.EmptyableToPtr(filter.Status),
-		Year:            lo.EmptyableToPtr(filter.Year),
-		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
-		TruCode:         lo.EmptyableToPtr(filter.TruCode),
-		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
-		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
+		YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
+		TradeMethodNames: params.TradeMethodNames, TruCode: params.TruCode,
+		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
+		IDSearch: params.IDSearch,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)
@@ -388,42 +314,6 @@ func (r *Repository) Process(
 	return nil
 }
 
-func (r *Repository) Update(
-	ctx context.Context,
-	updateRequest common.UpdateRequest,
-) error {
-	const op = "contract_fragmentation.Service.updateContractFragmentation"
-
-	if r.queries == nil {
-		return errors.New(errMissingQueries)
-	}
-
-	err := r.queries.UpdateContractFragmentationStatus(
-		ctx,
-		db.UpdateContractFragmentationStatusParams{
-			Status:           int32(updateRequest.Status),
-			IndicatorID:      updateRequest.IndicatorID,
-			Indicator:        int32(updateRequest.Indicator),
-			Login:            updateRequest.Login,
-			CreatedAt:        pgtype.Timestamptz{Time: updateRequest.CreatedAt, Valid: true},
-			Reason:           updateRequest.Reason,
-			InProgressStatus: int32(common.InProgress),
-			AssignedTo:       updateRequest.AssignedTo,
-			InReviewStatus:   int32(common.InReview),
-			E2eRunID:         context_info.E2ERunIDPtr(ctx),
-		},
-	)
-	if err != nil {
-		return fmt.Errorf(
-			"%s: update contract_fragmentation and insert indicator_event: %w",
-			op,
-			err,
-		)
-	}
-
-	return nil
-}
-
 func buildContractFragmentationsParams(
 	filter export.GetIndicatorFilter,
 ) db.GetContractFragmentationsParams {
@@ -431,73 +321,34 @@ func buildContractFragmentationsParams(
 		"id":             "id",
 		"customer_bin":   "customer_bin",
 		"supplier_bin":   "supplier_bin",
-		"status":         "status",
 		"total_sum":      "total_sum",
 		"months_count":   "months_count",
 		"contract_count": "contract_count",
 	})
 
+	years := filter.Years
+	if len(years) == 0 && filter.Year > 0 {
+		years = []int32{filter.Year}
+	}
+	tradeMethods := filter.TradeMethods
+	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
+		tradeMethods = []string{filter.FaktTradeMethod}
+	}
+
 	return db.GetContractFragmentationsParams{
-		Status:          lo.EmptyableToPtr(filter.Status),
-		Year:            lo.EmptyableToPtr(filter.Year),
-		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
-		TruCode:         lo.EmptyableToPtr(filter.TruCode),
-		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
-		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
-		SortField:       sortField,
-		SortAsc:         sortAsc,
-		OffsetCount:     filter.Offset,
-		LimitCount:      filter.Limit,
+		YearIds: years, MonthIds: filter.Months, RegionIds: filter.Regions.ToInt32s(),
+		TradeMethodNames: tradeMethods, TruCode: optionalSearch(filter.TruCode),
+		CustomerSearch: optionalSearch(filter.SearchText.CustomerBIN, filter.SearchText.Customer),
+		SupplierSearch: optionalSearch(filter.SearchText.SupplierBIN, filter.SearchText.Supplier),
+		IDSearch:       optionalSearch(filter.SearchText.ContractID, filter.SearchText.ID),
+		SortField:      sortField, SortAsc: sortAsc, OffsetCount: filter.Offset, LimitCount: filter.Limit,
 	}
 }
 
-func buildContractFragmentationsDefaultSortParams(
-	filter export.GetIndicatorFilter,
-) db.GetContractFragmentationsDefaultSortParams {
-	var (
-		idSearchID   *int64
-		idSearchText *string
-	)
-	if filter.SearchText.ID != "" {
-		id, err := strconv.ParseInt(strings.TrimSpace(filter.SearchText.ID), 10, 64)
-		if err == nil {
-			idSearchID = &id
-		} else {
-			idSearchText = &filter.SearchText.ID
-		}
-	}
-
-	return db.GetContractFragmentationsDefaultSortParams{
-		Status:          lo.EmptyableToPtr(filter.Status),
-		Year:            lo.EmptyableToPtr(filter.Year),
-		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
-		TruCode:         lo.EmptyableToPtr(filter.TruCode),
-		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
-		IDSearchID:      idSearchID,
-		IDSearchText:    idSearchText,
-		OffsetCount:     filter.Offset,
-		LimitCount:      filter.Limit,
-	}
-}
-
-func isContractFragmentationDefaultSort(criteria []string) bool {
-	if len(criteria) != 2 {
-		return false
-	}
-	return strings.Contains(criteria[0], "cf.has_invalid_bins") &&
-		strings.Contains(criteria[1], "cf.total_sum")
-}
-
-func mapContractFragmentations(
-	rows []db.GetContractFragmentationsRow,
-) ([]analysis.ContractFragmentation, error) {
+func mapContractFragmentations(rows []db.GetContractFragmentationsRow) []analysis.ContractFragmentation {
 	items := make([]analysis.ContractFragmentation, 0, len(rows))
 	for _, row := range rows {
-		item, err := mapContractFragmentation(
+		items = append(items, mapContractFragmentation(
 			row.ID,
 			row.CustomerBin,
 			row.SupplierBin,
@@ -515,92 +366,9 @@ func mapContractFragmentations(
 			row.MonthsCount,
 			row.ContractCount,
 			row.MonthSums,
-			row.Status,
-			row.Reason,
-			row.AssignedTo,
-			row.AssignedAt,
-			row.AssignedToName,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("map contract fragmentation %d: %w", row.ID, err)
-		}
-		items = append(items, item)
+		))
 	}
-	return items, nil
-}
-
-func mapContractFragmentationsDefaultSort(
-	rows []db.GetContractFragmentationsDefaultSortRow,
-) ([]analysis.ContractFragmentation, error) {
-	items := make([]analysis.ContractFragmentation, 0, len(rows))
-	for _, row := range rows {
-		item, err := mapContractFragmentation(
-			row.ID,
-			row.CustomerBin,
-			row.SupplierBin,
-			row.RefEnstruCode,
-			row.RefEnstruName,
-			row.RefEnstruDesc,
-			row.RefEnstruExtraDesc,
-			row.FaktTradeName,
-			row.RegionID,
-			row.Year,
-			row.MonthStart,
-			row.MonthEnd,
-			row.TotalSum,
-			row.AvgMonthSum,
-			row.MonthsCount,
-			row.ContractCount,
-			row.MonthSums,
-			row.Status,
-			row.Reason,
-			row.AssignedTo,
-			row.AssignedAt,
-			row.AssignedToName,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("map contract fragmentation %d: %w", row.ID, err)
-		}
-		items = append(items, item)
-	}
-	return items, nil
-}
-
-func mapContractFragmentationsAll(
-	rows []db.GetContractFragmentationsAllRow,
-) ([]analysis.ContractFragmentation, error) {
-	items := make([]analysis.ContractFragmentation, 0, len(rows))
-	for _, row := range rows {
-		item, err := mapContractFragmentation(
-			row.ID,
-			row.CustomerBin,
-			row.SupplierBin,
-			row.RefEnstruCode,
-			row.RefEnstruName,
-			row.RefEnstruDesc,
-			row.RefEnstruExtraDesc,
-			row.FaktTradeName,
-			row.RegionID,
-			row.Year,
-			row.MonthStart,
-			row.MonthEnd,
-			row.TotalSum,
-			row.AvgMonthSum,
-			row.MonthsCount,
-			row.ContractCount,
-			row.MonthSums,
-			row.Status,
-			row.Reason,
-			row.AssignedTo,
-			row.AssignedAt,
-			row.AssignedToName,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("map contract fragmentation %d: %w", row.ID, err)
-		}
-		items = append(items, item)
-	}
-	return items, nil
+	return items
 }
 
 func mapContractFragmentation(
@@ -621,12 +389,7 @@ func mapContractFragmentation(
 	monthsCount int32,
 	contractCount int32,
 	monthSumsRaw []byte,
-	status int32,
-	reason *string,
-	assignedTo *string,
-	assignedAt pgtype.Timestamptz,
-	assignedToName *string,
-) (analysis.ContractFragmentation, error) {
+) analysis.ContractFragmentation {
 	return analysis.ContractFragmentation{
 		ID:                 id,
 		CustomerBIN:        customerBin,
@@ -645,12 +408,16 @@ func mapContractFragmentation(
 		MonthsCount:        monthsCount,
 		ContractCount:      contractCount,
 		MonthSums:          parseMonthSums(monthSumsRaw),
-		Status:             common.IndicatorStatus(status),
-		Reason:             reason,
-		AssignedTo:         assignedTo,
-		AssignedAt:         sqlcutil.TimestamptzPtr(assignedAt),
-		AssignedToName:     assignedToName,
-	}, nil
+	}
+}
+
+func optionalSearch(values ...string) *string {
+	for _, value := range values {
+		if value != "" {
+			return &value
+		}
+	}
+	return nil
 }
 
 func parseMonthSums(monthSumsRaw []byte) map[int32]float64 {

@@ -144,3 +144,21 @@ func TestRunSyncPipelineLoopStopsOnError(t *testing.T) {
 		t.Fatalf("expected loop to continue after error, got %d calls", processCalls.Load())
 	}
 }
+
+func TestScheduledRunBackoffIsBounded(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		attempt int
+		want    time.Duration
+	}{
+		{attempt: 1, want: time.Minute},
+		{attempt: 2, want: 2 * time.Minute},
+		{attempt: 4, want: 8 * time.Minute},
+		{attempt: 8, want: 15 * time.Minute},
+	}
+	for _, tt := range tests {
+		if got := scheduledRunBackoff(tt.attempt); got != tt.want {
+			t.Fatalf("attempt %d backoff = %s, want %s", tt.attempt, got, tt.want)
+		}
+	}
+}

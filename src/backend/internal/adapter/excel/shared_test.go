@@ -228,5 +228,4 @@ func TestConstants(t *testing.T) {
 
 	assert.Equal(t, 2, excel.ColumnPadding)
 	assert.Equal(t, 9, excel.MinColumnWidth)
-	assert.Equal(t, "Не определен", excel.StatusUndefinedStr)
 }

@@ -119,10 +119,7 @@ func TestGetIndicatorsSummaryEnforcesRoleFlagAndAssignedRegionScope(t *testing.T
 			gotIDs := make([]string, 0, len(response.Msg.GetIndicators()))
 			for _, summary := range response.Msg.GetIndicators() {
 				gotIDs = append(gotIDs, summary.GetIndicator())
-				assert.Equal(t, int64(1), summary.GetPending())
-				assert.Equal(t, int64(2), summary.GetInProgress())
-				assert.Equal(t, int64(3), summary.GetResolved())
-				assert.Equal(t, int64(4), summary.GetRejected())
+				assert.Equal(t, int64(10), summary.GetTotal())
 			}
 			assert.Equal(t, tt.wantIDs, gotIDs)
 			assert.Equal(t, tt.wantAccessCalls, access.calls.Load())
@@ -183,9 +180,7 @@ func homeSummaryFixture() []homerepo.IndicatorSummary {
 		result = append(result, homerepo.IndicatorSummary{
 			Indicator: id,
 			Label:     id,
-			Counts: homerepo.IndicatorStatusCounts{
-				Pending: 1, InProgress: 2, Resolved: 3, Rejected: 4,
-			},
+			Total:     10,
 		})
 	}
 	return result

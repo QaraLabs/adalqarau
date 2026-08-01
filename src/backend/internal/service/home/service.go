@@ -3,7 +3,6 @@ package home
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"sync"
 	"time"
 
@@ -16,10 +15,6 @@ import (
 )
 
 const (
-	MaxTasksLimit     = 100
-	MaxDecisionsLimit = 50
-	MaxActivityLimit  = 200
-
 	indicatorsSummaryCacheTTL              = 2 * time.Minute
 	visualizationSummaryCacheMaxEntries    = 32
 	visualizationIndicatorsSummaryCacheTTL = 2 * time.Minute
@@ -44,40 +39,6 @@ type Repository interface {
 		ctx context.Context,
 		year int32,
 	) ([]homemodel.IndicatorSummary, error)
-	GetMyTasks(
-		ctx context.Context,
-		username string,
-		regions region.Regions,
-		allowedIndicatorIDs []string,
-		limit int32,
-	) ([]homemodel.MyTask, int64, error)
-	GetMyActivity(
-		ctx context.Context,
-		username string,
-		regions region.Regions,
-		indicatorIDs []int32,
-		limit int32,
-	) ([]homemodel.ActivityItem, error)
-	GetRecentDecisions(
-		ctx context.Context,
-		regions region.Regions,
-		indicatorIDs []int32,
-		limit int32,
-	) ([]homemodel.DecisionItem, error)
-	GetAllTasks(
-		ctx context.Context,
-		regions region.Regions,
-		allowedIndicatorIDs []string,
-		assignedTo *string,
-		limit int32,
-	) ([]homemodel.MyTask, int64, error)
-	GetTeamActivity(
-		ctx context.Context,
-		username *string,
-		regions region.Regions,
-		indicatorIDs []int32,
-		limit int32,
-	) ([]homemodel.ActivityItem, error)
 	GetAvailableYears(ctx context.Context) ([]int32, error)
 	GetIndicatorsByYear(
 		ctx context.Context,
@@ -181,59 +142,8 @@ type IndicatorSummary struct {
 	Indicator   string
 	Label       string
 	Route       string
-	Pending     int64
-	InProgress  int64
-	Resolved    int64
-	Rejected    int64
+	Total       int64
 	LastUpdated *time.Time
-}
-
-// MyTask represents a task in progress.
-type MyTask struct {
-	Indicator   string
-	EntityID    int64
-	Description string
-	MainValue   string
-	AssignedAt  time.Time
-	RegionName  string
-}
-
-// ActivityItem represents an activity event.
-type ActivityItem struct {
-	ID          int64
-	Timestamp   time.Time
-	Action      string
-	ActionLabel string
-	Indicator   string
-	EntityID    int64
-	EntityLabel string
-	Comment     *string
-	Username    string
-	RegionName  string
-}
-
-// DecisionItem represents a resolved or rejected record.
-type DecisionItem struct {
-	Indicator      string
-	IndicatorLabel string
-	EntityID       int64
-	Status         string
-	ResolvedBy     string
-	ResolvedAt     time.Time
-	Comment        *string
-	RegionName     string
-}
-
-// TeamTask represents a task assigned to a team member.
-type TeamTask struct {
-	AssignedTo     string
-	AssignedToName string
-	Indicator      string
-	EntityID       int64
-	Description    string
-	MainValue      string
-	RegionName     string
-	AssignedAt     time.Time
 }
 
 type GetIndicatorsSummaryResult struct {
@@ -295,10 +205,7 @@ func (s *Service) GetIndicatorsSummary(
 					Indicator:   summary.Indicator,
 					Label:       summary.Label,
 					Route:       summary.Route,
-					Pending:     summary.Counts.Pending,
-					InProgress:  summary.Counts.InProgress,
-					Resolved:    summary.Counts.Resolved,
-					Rejected:    summary.Counts.Rejected,
+					Total:       summary.Total,
 					LastUpdated: summary.LastUpdated,
 				}
 			},
@@ -333,12 +240,9 @@ func (s *Service) GetVisualizationIndicatorsSummary(
 		summaries,
 		func(summary homemodel.IndicatorSummary, _ int) IndicatorSummary {
 			return IndicatorSummary{
-				Indicator:  summary.Indicator,
-				Label:      summary.Label,
-				Pending:    summary.Counts.Pending,
-				InProgress: summary.Counts.InProgress,
-				Resolved:   summary.Counts.Resolved,
-				Rejected:   summary.Counts.Rejected,
+				Indicator: summary.Indicator,
+				Label:     summary.Label,
+				Total:     summary.Total,
 			}
 		},
 	)
@@ -434,238 +338,6 @@ func (s *Service) setCachedIndicatorsSummary(key string, result *GetIndicatorsSu
 		expiresAt: time.Now().Add(indicatorsSummaryCacheTTL),
 	}
 	s.indicatorsSummaryMu.Unlock()
-}
-
-type GetMyTasksResult struct {
-	Tasks []MyTask
-	Total int64
-}
-
-// GetMyTasks returns tasks in progress assigned to the current user.
-func (s *Service) GetMyTasks(
-	ctx context.Context,
-	username string,
-	regions region.Regions,
-	allowedIndicatorIDs []string,
-	limit int32,
-) (*GetMyTasksResult, error) {
-	const op = "home.Service.GetMyTasks"
-
-	if limit <= 0 {
-		limit = 10
-	}
-	if limit > MaxTasksLimit {
-		limit = MaxTasksLimit
-	}
-
-	tasks, total, err := s.repo.GetMyTasks(ctx, username, regions, allowedIndicatorIDs, limit)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	result := &GetMyTasksResult{
-		Tasks: lo.Map(tasks, func(task homemodel.MyTask, _ int) MyTask {
-			return MyTask{
-				Indicator:   task.Indicator,
-				EntityID:    task.EntityID,
-				Description: task.Description,
-				MainValue:   task.MainValue,
-				AssignedAt:  task.AssignedAt,
-				RegionName:  region.NameByID(task.RegionID),
-			}
-		}),
-		Total: total,
-	}
-
-	return result, nil
-}
-
-// GetMyActivity returns activity history for the current user.
-func (s *Service) GetMyActivity(
-	ctx context.Context,
-	username string,
-	regions region.Regions,
-	indicatorIDs []int32,
-	limit int32,
-) ([]ActivityItem, error) {
-	const op = "home.Service.GetMyActivity"
-
-	if limit <= 0 {
-		limit = 20
-	}
-	if limit > MaxTasksLimit {
-		limit = MaxTasksLimit
-	}
-
-	items, err := s.repo.GetMyActivity(ctx, username, regions, indicatorIDs, limit)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	result := lo.Map(items, func(item homemodel.ActivityItem, _ int) ActivityItem {
-		return ActivityItem{
-			ID:          item.ID,
-			Timestamp:   item.Timestamp,
-			Action:      item.Action,
-			ActionLabel: actionToLabel(item.Action),
-			Indicator:   item.Indicator,
-			EntityID:    item.EntityID,
-			EntityLabel: formatEntityLabel(item.IndicatorLabel, item.EntityID),
-			Comment:     item.Comment,
-			Username:    item.Username,
-			RegionName:  region.NameByID(item.RegionID),
-		}
-	})
-
-	return result, nil
-}
-
-// GetRecentDecisions returns recent resolved/rejected records.
-func (s *Service) GetRecentDecisions(
-	ctx context.Context,
-	regions region.Regions,
-	indicatorIDs []int32,
-	limit int32,
-) ([]DecisionItem, error) {
-	const op = "home.Service.GetRecentDecisions"
-
-	if limit <= 0 {
-		limit = 10
-	}
-	if limit > MaxDecisionsLimit {
-		limit = MaxDecisionsLimit
-	}
-
-	items, err := s.repo.GetRecentDecisions(ctx, regions, indicatorIDs, limit)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	result := lo.Map(items, func(item homemodel.DecisionItem, _ int) DecisionItem {
-		return DecisionItem{
-			Indicator:      item.Indicator,
-			IndicatorLabel: item.IndicatorLabel,
-			EntityID:       item.EntityID,
-			Status:         item.Status,
-			ResolvedBy:     item.ResolvedBy,
-			ResolvedAt:     item.ResolvedAt,
-			Comment:        item.Comment,
-			RegionName:     region.NameByID(item.RegionID),
-		}
-	})
-
-	return result, nil
-}
-
-type GetAllTasksResult struct {
-	Tasks []TeamTask
-	Total int64
-}
-
-// GetAllTasks returns all in-progress tasks across all users (admin only).
-func (s *Service) GetAllTasks(
-	ctx context.Context,
-	regions region.Regions,
-	allowedIndicatorIDs []string,
-	assignedTo *string,
-	limit int32,
-) (*GetAllTasksResult, error) {
-	const op = "home.Service.GetAllTasks"
-
-	if limit <= 0 {
-		limit = MaxDecisionsLimit
-	}
-	if limit > MaxActivityLimit {
-		limit = MaxActivityLimit
-	}
-
-	tasks, total, err := s.repo.GetAllTasks(ctx, regions, allowedIndicatorIDs, assignedTo, limit)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	result := &GetAllTasksResult{
-		Tasks: lo.Map(tasks, func(task homemodel.MyTask, _ int) TeamTask {
-			return TeamTask{
-				Indicator:   task.Indicator,
-				EntityID:    task.EntityID,
-				Description: task.Description,
-				MainValue:   task.MainValue,
-				RegionName:  region.NameByID(task.RegionID),
-				AssignedAt:  task.AssignedAt,
-			}
-		}),
-		Total: total,
-	}
-
-	return result, nil
-}
-
-// GetTeamActivity returns activity history for all team members (admin only).
-func (s *Service) GetTeamActivity(
-	ctx context.Context,
-	username *string,
-	regions region.Regions,
-	indicatorIDs []int32,
-	limit int32,
-) ([]ActivityItem, error) {
-	const op = "home.Service.GetTeamActivity"
-
-	if limit <= 0 {
-		limit = MaxDecisionsLimit
-	}
-	if limit > MaxActivityLimit {
-		limit = MaxActivityLimit
-	}
-
-	items, err := s.repo.GetTeamActivity(ctx, username, regions, indicatorIDs, limit)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	result := lo.Map(items, func(item homemodel.ActivityItem, _ int) ActivityItem {
-		return ActivityItem{
-			ID:          item.ID,
-			Timestamp:   item.Timestamp,
-			Action:      item.Action,
-			ActionLabel: actionToLabel(item.Action),
-			Indicator:   item.Indicator,
-			EntityID:    item.EntityID,
-			EntityLabel: formatEntityLabel(item.IndicatorLabel, item.EntityID),
-			Comment:     item.Comment,
-			Username:    item.Username,
-			RegionName:  region.NameByID(item.RegionID),
-		}
-	})
-
-	return result, nil
-}
-
-// actionToLabel converts action code to Russian label.
-func actionToLabel(action string) string {
-	labels := map[string]string{
-		"created":          "Вернул",
-		"took_in_progress": "Взял в работу",
-		"resolved":         "Решил",
-		"rejected":         "Отклонил",
-		"exported":         "Выгрузил",
-	}
-	if label, ok := labels[action]; ok {
-		return label
-	}
-	return action
-}
-
-// formatEntityLabel formats entity label for display.
-func formatEntityLabel(indicatorLabel string, entityID int64) string {
-	if indicatorLabel == "" {
-		return "#" + formatInt64(entityID)
-	}
-	return indicatorLabel + " #" + formatInt64(entityID)
-}
-
-func formatInt64(n int64) string {
-	return strconv.FormatInt(n, 10)
 }
 
 // IndicatorYearData holds counts per year for an indicator.

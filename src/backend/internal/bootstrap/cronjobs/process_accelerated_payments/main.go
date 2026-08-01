@@ -28,9 +28,8 @@ func RunProblematicContractsCron(
 		acceleratedpaymentsrepo.NewRepository(queries),
 		nil,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	logger.Info(ctx, "Cron job started: processing problematic contracts", "op", op)
 

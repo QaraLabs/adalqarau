@@ -100,6 +100,7 @@ type TxSource interface {
 type Queries interface {
 	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
 	e2eQueries
+	health.BackgroundWorkerQueries
 	postgreskv.Queries
 	homerepo.Queries
 	suspiciouscontractsrepo.Queries
@@ -292,7 +293,7 @@ func SetupDependencies(
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
-	healthChecker, err := health.NewChecker(pool, s3)
+	healthChecker, err := health.NewCheckerWithQueries(pool, queries, s3)
 	if err != nil {
 		return nil, fmt.Errorf("%s: create health checker: %w", op, err)
 	}
@@ -526,30 +527,30 @@ func setupServices(
 		contractdiffrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
-		telegramSvc,
-		cacheSvc,
-	)
+
+		cacheSvc)
+
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
 		contractfragmentationrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
-		telegramSvc,
-		cacheSvc,
-	)
+
+		cacheSvc)
+
 	pairSvc := pair.NewCustomerSupplierPairService(
 		partnershipintensityrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
-		telegramSvc,
-		cacheSvc,
-	)
+
+		cacheSvc)
+
 	problematicSvc := problematic.NewProblematicContractService(
 		acceleratedpaymentsrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
-		telegramSvc,
-		cacheSvc,
-	)
+
+		cacheSvc)
+
 	authSvc := auth.NewAuthService(authrepo.NewRepository(queries), e2ePrincipalID)
 	contractSvc := contract.NewContractService(
 		contractrepo.NewRepository(
@@ -563,16 +564,15 @@ func setupServices(
 		superdumpingrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
-		telegramSvc,
-		cacheSvc,
-	)
+
+		cacheSvc)
+
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
 		minimaldumpingrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
-		telegramSvc,
-		cacheSvc,
-	)
+
+		cacheSvc)
 
 	companyIndicatorsSvc := companyindicators.NewCompanyIndicatorsService(
 		repos.CompanyIndicators,
@@ -584,9 +584,8 @@ func setupServices(
 		jointbiddersrepo.NewRepository(queries),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
-		telegramSvc,
-		cacheSvc,
-	)
+
+		cacheSvc)
 
 	anomalousPricesSvc := anomalousprices.NewService(
 		anomalouspricesrepo.NewRepository(
@@ -596,14 +595,13 @@ func setupServices(
 		),
 		repos.ServiceConfig,
 		repos.CustomerSupplier,
-		telegramSvc,
-		cacheSvc,
-	)
+
+		cacheSvc)
 
 	suspiciousContractsSvc := suspiciouscontracts.NewService(
 		repos.SuspiciousContracts,
 		cfg.SuspiciousContracts,
-	).WithE2ELifecycleBarrier(e2eLeaseManager)
+	)
 	homeService := homesvc.NewService(repos.Home, cacheSvc)
 	riskIndicatorsSvc := riskindicators.NewService(
 		riskindicatorsrepo.NewRepository(queries),

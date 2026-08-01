@@ -16,7 +16,7 @@ func TestNew(t *testing.T) {
 	t.Parallel()
 
 	token := "test-token"
-	service := New(token, nil, 0, nil)
+	service := New(token, nil)
 
 	require.NotNil(t, service)
 	assert.Equal(t, token, service.token)
@@ -53,7 +53,7 @@ func TestWaitOrStop_TimeoutElapsed(t *testing.T) {
 func TestProcessUpdates_EmptyUpdates(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 	offset := 0
 
@@ -66,7 +66,7 @@ func TestProcessUpdates_EmptyUpdates(t *testing.T) {
 func TestProcessUpdates_ContextCancelled(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel() // Cancel context
 
@@ -84,7 +84,7 @@ func TestProcessUpdates_ContextCancelled(t *testing.T) {
 func TestProcessUpdates_AdvancesOffset(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	updates := []telegram.Update{
@@ -140,14 +140,14 @@ func TestGetUpdates_APIError(t *testing.T) {
 	defer server.Close()
 
 	// Test that API error is properly handled
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	assert.NotNil(t, service)
 }
 
 func TestHandleUpdate_EmptyMessage(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	update := telegram.Update{
@@ -174,7 +174,7 @@ func TestHandleUpdate_HelpCommand(t *testing.T) {
 	}))
 	defer server.Close()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	update := telegram.Update{
@@ -197,7 +197,7 @@ func TestHandleUpdate_HelpCommand(t *testing.T) {
 func TestHandleUpdate_StartCommand(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	update := telegram.Update{
@@ -224,7 +224,7 @@ func TestHandleUpdate_StartConnectCommand(t *testing.T) {
 func TestHandleUpdate_UnknownCommand(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	update := telegram.Update{
@@ -243,7 +243,7 @@ func TestHandleUpdate_UnknownCommand(t *testing.T) {
 func TestHandleUpdate_NonCommandMessage(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	// Test that regular messages without / prefix are ignored
@@ -280,7 +280,7 @@ func TestHandleUpdate_CallbackQuery(t *testing.T) {
 func TestHandleUpdate_CallbackQueryUnknown(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	update := telegram.Update{
@@ -303,7 +303,7 @@ func TestHandleUpdate_CallbackQueryUnknown(t *testing.T) {
 func TestStartPolling_ImmediateCancel(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel() // Cancel immediately
 
@@ -330,7 +330,7 @@ func TestTelegramPollingInterval(t *testing.T) {
 func TestHandleStartCommand_WithParameters(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	// Test with additional parameters
@@ -350,7 +350,7 @@ func TestHandleStartCommand_WithParameters(t *testing.T) {
 func TestSendMessage_ErrorHandling(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil, 0, nil)
+	service := New("test-token", nil)
 	ctx := t.Context()
 
 	// Test that sendMessage handles errors gracefully
@@ -364,8 +364,6 @@ func TestService_Fields(t *testing.T) {
 	service := &Service{
 		token:           "my-token",
 		telegramService: nil,
-		adminChatID:     0,
-		failureResetter: nil,
 	}
 
 	assert.Equal(t, "my-token", service.token)

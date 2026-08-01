@@ -18,10 +18,6 @@ type DumpingContractBase struct {
 	SupplierBIN       string    `json:"supplier_bin"                 db:"supplier_bin"`
 	RegionID          int       `json:"region_id"                    db:"region_id"`
 	Year              int       `json:"year"                         db:"year"`
-	Status            int       `json:"status"                       db:"status"`
-	Reason            string    `json:"reason,omitempty"             db:"reason"`
-	AssignedTo        *string   `json:"assigned_to,omitempty"        db:"assigned_to"`
-	AssignedToName    *string   `json:"assigned_to_name,omitempty"`
 	CreatedAt         time.Time `json:"created_at,omitempty"         db:"created_at"`
 	LastContractDate  *string   `json:"last_contract_date,omitempty" db:"last_contract_date"`
 
@@ -58,12 +54,6 @@ func (d *DumpingContractBase) GetRegionID() int { return d.RegionID }
 
 // GetYear returns the year.
 func (d *DumpingContractBase) GetYear() int { return d.Year }
-
-// GetStatus returns the status.
-func (d *DumpingContractBase) GetStatus() int { return d.Status }
-
-// GetReason returns the reason.
-func (d *DumpingContractBase) GetReason() string { return d.Reason }
 
 // GetCreatedAt returns the creation date as string.
 func (d *DumpingContractBase) GetCreatedAt() string { return d.CreatedAt.Format(time.RFC3339) }

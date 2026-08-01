@@ -15,10 +15,10 @@ import (
 func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 	t.Parallel()
 
-	pool := &statusFilterPoolStub{}
+	pool := &queryPoolStub{}
 	repository := NewCompanyIndicatorsRepository(db.New(pool))
 
-	_, err := repository.SearchCompanies(t.Context(), "", nil, 1, 20, 0)
+	_, err := repository.SearchCompanies(t.Context(), "", nil, 1, 0, 20, 0)
 	require.NoError(t, err)
 	require.Len(t, pool.queryCalls, 1)
 	assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCountNoExclusions")
@@ -28,10 +28,11 @@ func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 		t.Context(),
 		"",
 		[]pbshared.SortIndicator{pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
-		1,
+		1, 0,
+
 		20,
-		0,
-	)
+		0)
+
 	require.NoError(t, err)
 	require.Len(t, pool.queryCalls, 1)
 	assert.Contains(
@@ -55,7 +56,7 @@ func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 			{pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, indicator},
 		} {
 			pool.queryCalls = nil
-			_, err = repository.SearchCompanies(t.Context(), "", excluded, 1, 20, 0)
+			_, err = repository.SearchCompanies(t.Context(), "", excluded, 1, 0, 20, 0)
 			require.NoError(t, err)
 			require.Len(t, pool.queryCalls, 1)
 			assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCount")
@@ -72,7 +73,7 @@ func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 		otherIndicators...,
 	)
 	pool.queryCalls = nil
-	_, err = repository.SearchCompanies(t.Context(), "", allIndicators, 1, 20, 0)
+	_, err = repository.SearchCompanies(t.Context(), "", allIndicators, 1, 0, 20, 0)
 	require.NoError(t, err)
 	require.Len(t, pool.queryCalls, 1)
 	assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCount")
@@ -99,6 +100,16 @@ func TestSearchCompaniesSQL_BINPrefixUsesLike(t *testing.T) {
 
 	require.Contains(t, sql, "WHERE c.bin LIKE sqlc.arg(bin_prefix)::text ESCAPE '\\'")
 	assert.NotContains(t, sql, "c.bin LIKE $1")
+}
+
+func TestSearchCompaniesSQLAppliesMinimumSignalCountBeforePagination(t *testing.T) {
+	t.Parallel()
+
+	sql := readCompanyIndicatorsSQL(t)
+	const predicate = "GREATEST(sqlc.arg(minimum_signal_count)::int, 1)"
+	assert.Equal(t, 9, strings.Count(sql, predicate))
+	assert.NotContains(t, sql, "WHERE total_count > 0")
+	assert.NotContains(t, sql, "WHERE ic.total_count > 0")
 }
 
 func TestEscapeLikePrefix(t *testing.T) {
@@ -140,7 +151,6 @@ func TestCompanySearchSQLKeepsTotalsOnEmptyPagesAndStablePIDOrdering(t *testing.
 	require.Contains(t, sql, "positive_page AS MATERIALIZED")
 	require.Contains(t, sql, "zero_page AS MATERIALIZED")
 	require.Contains(t, sql, "WHERE cr.risk_score > 0")
-	require.Contains(t, sql, "WHERE ic.total_count > 0")
 	require.Contains(t, sql, "INNER JOIN company c ON c.bin = ic.bin")
 }
 

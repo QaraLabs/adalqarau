@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
@@ -14,7 +13,6 @@ import (
 
 type Repository interface {
 	List(context.Context, export.GetIndicatorFilter) ([]analysis.ContractFragmentation, error)
-	DefaultList(context.Context, export.GetIndicatorFilter) ([]analysis.ContractFragmentation, int, error)
 	ListExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.ContractFragmentation, error)
 	Count(context.Context, export.GetIndicatorFilter) (int64, error)
 	Contracts(context.Context, []int64, float64, float64) (map[int64][]analysis.ContractFragmentationContract, error)
@@ -25,7 +23,6 @@ type Repository interface {
 	UpdateLastProcessedID(context.Context, string, int64) error
 	MaxContractID(context.Context) (int64, error)
 	Process(context.Context, int, float64, float64) error
-	Update(context.Context, common.UpdateRequest) error
 	DeleteResponseCache(context.Context) error
 }
 
@@ -33,11 +30,6 @@ type Repository interface {
 type CustomerSupplierRepository interface {
 	GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error)
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
-}
-
-//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
-type TelegramService interface {
-	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
 }
 
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
@@ -49,7 +41,6 @@ type Service struct {
 	repository                 Repository
 	customerSupplierRepository CustomerSupplierRepository
 	configRepo                 ConfigRepository
-	telegramService            TelegramService
 	cache                      *cache.Cache
 }
 
@@ -63,14 +54,12 @@ func NewContractFragmentationService(
 	repository Repository,
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
-	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repository:                 repository,
 		customerSupplierRepository: customerSupplierRepo,
 		configRepo:                 configRepo,
-		telegramService:            telegramService,
 		cache:                      cache,
 	}
 }

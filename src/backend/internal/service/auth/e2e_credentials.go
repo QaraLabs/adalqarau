@@ -26,30 +26,28 @@ const (
 var ErrInvalidE2ECredentials = errors.New("invalid e2e credentials")
 var e2eUsernamePattern = regexp.MustCompile(`^[a-z][a-z0-9._-]{2,63}$`)
 
-type PasswordVerifier interface {
-	Verify(password, encoded string) bool
-}
-
 type E2EPrincipal = authmodel.E2EPrincipal
 type E2ESessionPrincipal = authmodel.E2ESessionPrincipal
 
-func (s *Service) AuthenticateE2E(
+func (s *Service) ResolveE2EPrincipalByUsername(
 	ctx context.Context,
 	expectedUserID int32,
 	username string,
-	password string,
-	dummyHash string,
-	verifier PasswordVerifier,
 ) (E2EPrincipal, error) {
-	principal, lookupErr := s.GetE2EPrincipalByUsername(ctx, username)
-	hash := dummyHash
-	validPrincipal := lookupErr == nil
-	if validPrincipal {
-		hash = principal.PasswordHash
-		validPrincipal = validateE2EPrincipal(principal, expectedUserID, true) == nil
+	principal, err := s.GetE2EPrincipalByUsername(ctx, username)
+	if err != nil || validateE2EPrincipal(principal, expectedUserID, true) != nil {
+		return E2EPrincipal{}, ErrInvalidE2ECredentials
 	}
-	passwordValid := verifier != nil && verifier.Verify(password, hash)
-	if !validPrincipal || !passwordValid {
+	return principal, nil
+}
+
+func (s *Service) ResolveE2EPrincipalByAuthulaUserID(
+	ctx context.Context,
+	expectedUserID int32,
+	authulaUserID string,
+) (E2EPrincipal, error) {
+	principal, err := s.GetE2EPrincipalByAuthulaUserID(ctx, authulaUserID)
+	if err != nil || validateE2EPrincipal(principal, expectedUserID, true) != nil {
 		return E2EPrincipal{}, ErrInvalidE2ECredentials
 	}
 	return principal, nil
@@ -186,7 +184,7 @@ func validateE2EPrincipal(
 		return fmt.Errorf("e2e principal provider mismatch")
 	}
 	if strings.TrimSpace(principal.AuthulaUserID) == "" ||
-		strings.TrimSpace(principal.PasswordHash) == "" || principal.CredentialVersion <= 0 {
+		principal.CredentialVersion <= 0 {
 		return fmt.Errorf("e2e credential is incomplete")
 	}
 	if requireEnabled && !principal.Enabled {

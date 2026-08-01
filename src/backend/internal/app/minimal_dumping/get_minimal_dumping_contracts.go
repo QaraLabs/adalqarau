@@ -18,19 +18,13 @@ func (impl *Implementation) GetMinimalDumpingContracts(
 ) (*connect.Response[pb.GetMinimalDumpingContractsResponse], error) {
 	const op = "minimal_dumping.Implementation.GetMinimalDumpingContracts"
 
-	page, limit := handlers.LegacyPageAndLimit(req.Msg)
 	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            page,
-			Limit:           limit,
-			Pagination:      req.Msg.GetPagination(),
-			SortCriteria:    req.Msg.GetSortCriteria(),
-			SearchText:      req.Msg.GetSearchText(),
-			Year:            req.Msg.GetYear(),
-			FaktTradeMethod: req.Msg.GetFaktTradeMethod(),
-			Status:          int32(req.Msg.GetStatus()),
+			Pagination:    req.Msg.GetPagination(),
+			Sort:          req.Msg.GetSort(),
+			CommonFilters: req.Msg.GetCommonFilters(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
 		impl.svc.GetMinimalDumpingContracts,

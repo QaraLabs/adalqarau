@@ -38,7 +38,6 @@ func createSheetCustomerSupplierPairs(
 	headers := []string{
 		"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок",
 		"Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %",
-		"Скрытые записи (менее 70% или менее 5 сделок)",
 	}
 
 	total := len(pairs)
@@ -115,7 +114,6 @@ func buildCustomerSupplierPairRow(pair analysis.CustomerSupplierPair) []interfac
 		pair.Count,
 		fmt.Sprintf("%.2f", pair.CustomerPercentage),
 		fmt.Sprintf("%.2f", pair.SupplierPercentage),
-		pair.Hidden,
 	}
 }
 
@@ -132,7 +130,6 @@ func applyCustomerSupplierPairCellStyles(
 		{fmt.Sprintf("D%d", rowIndex), fmt.Sprintf("D%d", rowIndex), styles.numberStyle},
 		{fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.floatStyle},
 		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("F%d", rowIndex), styles.floatStyle},
-		{fmt.Sprintf("G%d", rowIndex), fmt.Sprintf("G%d", rowIndex), styles.textStyle},
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)

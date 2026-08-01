@@ -61,9 +61,8 @@ func TestService_GetContractDiffs(t *testing.T) {
 		contractdiffrepo.NewRepository(queries),
 		customerSupplierRepo,
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	gotDiffs, gotTotal, err := service.GetContractDiffs(t.Context(), filter)
 
@@ -87,9 +86,8 @@ func TestService_GetContractDiffs_QueryError(t *testing.T) {
 		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	gotDiffs, gotTotal, err := service.GetContractDiffs(t.Context(), export.GetIndicatorFilter{})
 
@@ -114,9 +112,8 @@ func TestService_GetContractDiffs_CountError(t *testing.T) {
 		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	gotDiffs, gotTotal, err := service.GetContractDiffs(t.Context(), export.GetIndicatorFilter{})
 
@@ -171,9 +168,8 @@ func TestService_GetAvailableYears(t *testing.T) {
 				contractdiffrepo.NewRepository(queries),
 				&MockCustomerSupplierRepository{},
 				&MockConfigRepository{},
-				&MockTelegramService{},
-				nil,
-			)
+
+				nil)
 
 			years, err := service.GetAvailableYears(t.Context())
 
@@ -188,7 +184,7 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 
 	queries := db.New(contractDiffDBStub{
 		queryFunc: func(_ context.Context, query string, _ ...any) (pgx.Rows, error) {
-			if !strings.Contains(query, "ref_trade_methods") {
+			if !strings.Contains(query, "fakt_trade_name") {
 				return nil, errors.New("unexpected query")
 			}
 			return &contractDiffRowsStub{rows: [][]any{{"Method1"}, {"Method2"}}}, nil
@@ -198,9 +194,8 @@ func TestService_GetAvailableFaktTradeMethods(t *testing.T) {
 		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	methods, err := service.GetAvailableFaktTradeMethods(t.Context())
 
@@ -225,10 +220,6 @@ func contractDiffQueryRow(
 		int32(2),
 		pgtype.Numeric{Int: bigInt(100), Exp: 0, Valid: true},
 		pgtype.Numeric{Int: bigInt(125), Exp: 0, Valid: true},
-		int32(1),
-		nil,
-		nil,
-		nil,
 		"2024-01-01",
 	}
 }

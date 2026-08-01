@@ -5,13 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/samber/lo"
-
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
@@ -23,15 +19,17 @@ func (r *Repository) ListExportBatch(
 ) ([]analysis.DumpingContract, error) {
 	params := buildDumpingContractsParams(filter)
 	rows, err := r.queries.ListDumpingContractsExportBatch(ctx, db.ListDumpingContractsExportBatchParams{
-		AfterID:         afterID,
-		Status:          params.Status,
-		Year:            params.Year,
-		RegionIds:       params.RegionIds,
-		TradeMethodName: params.TradeMethodName,
-		CustomerSearch:  params.CustomerSearch,
-		SupplierSearch:  params.SupplierSearch,
-		IDSearch:        params.IDSearch,
-		LimitCount:      limit,
+		AfterID:           afterID,
+		YearIds:           params.YearIds,
+		MonthIds:          params.MonthIds,
+		RegionIds:         params.RegionIds,
+		TradeMethodNames:  params.TradeMethodNames,
+		CustomerSearch:    params.CustomerSearch,
+		CustomerBinSearch: params.CustomerBinSearch,
+		SupplierSearch:    params.SupplierSearch,
+		SupplierBinSearch: params.SupplierBinSearch,
+		IDSearch:          params.IDSearch,
+		LimitCount:        limit,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list dumping contracts export batch: %w", err)
@@ -43,8 +41,6 @@ func (r *Repository) ListExportBatch(
 			TotalPlannedSum: row.TotalPlannedSum, TotalContractSum: row.TotalContractSum,
 			FaktTradeName: row.FaktTradeName, CustomerBIN: row.CustomerBin,
 			SupplierBIN: row.SupplierBin, RegionID: int(row.RegionID), Year: int(row.Year),
-			Status: int(row.Status), Reason: row.Reason, AssignedTo: row.AssignedTo,
-			AssignedToName:   row.AssignedToName,
 			LastContractDate: sqlcutil.AnyStringOrNil(row.LastContractDate),
 		}})
 	}
@@ -62,13 +58,15 @@ func (r *Repository) List(
 	var contracts []analysis.DumpingContract
 	if filter.IsFetchAll {
 		rows, err := r.queries.GetDumpingContractsAll(ctx, db.GetDumpingContractsAllParams{
-			Status:          params.Status,
-			Year:            params.Year,
-			RegionIds:       params.RegionIds,
-			TradeMethodName: params.TradeMethodName,
-			CustomerSearch:  params.CustomerSearch,
-			SupplierSearch:  params.SupplierSearch,
-			IDSearch:        params.IDSearch,
+			YearIds:           params.YearIds,
+			MonthIds:          params.MonthIds,
+			RegionIds:         params.RegionIds,
+			TradeMethodNames:  params.TradeMethodNames,
+			CustomerSearch:    params.CustomerSearch,
+			CustomerBinSearch: params.CustomerBinSearch,
+			SupplierSearch:    params.SupplierSearch,
+			SupplierBinSearch: params.SupplierBinSearch,
+			IDSearch:          params.IDSearch,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
@@ -90,24 +88,42 @@ func buildDumpingContractsParams(filter export.GetIndicatorFilter) db.GetDumping
 		"id":                 "id",
 		"customer_bin":       "customer_bin",
 		"supplier_bin":       "supplier_bin",
-		"status":             "status",
 		"dumping_percentage": "dumping_percentage",
 		"total_planned_sum":  "total_planned_sum",
 	})
 
-	return db.GetDumpingContractsParams{
-		Status:          lo.EmptyableToPtr(filter.Status),
-		Year:            lo.EmptyableToPtr(filter.Year),
-		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
-		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
-		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
-		SortField:       sortField,
-		SortAsc:         sortAsc,
-		OffsetCount:     filter.Offset,
-		LimitCount:      filter.Limit,
+	years := append([]int32{}, filter.Years...)
+	tradeMethods := append([]string{}, filter.TradeMethods...)
+	if len(years) == 0 && filter.Year > 0 {
+		years = []int32{filter.Year}
 	}
+	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
+		tradeMethods = []string{filter.FaktTradeMethod}
+	}
+	return db.GetDumpingContractsParams{
+		YearIds:           years,
+		MonthIds:          append([]int32{}, filter.Months...),
+		RegionIds:         append([]int32{}, filter.Regions.ToInt32s()...),
+		TradeMethodNames:  tradeMethods,
+		CustomerSearch:    optionalSearch(filter.SearchText.Customer),
+		CustomerBinSearch: optionalSearch(filter.SearchText.CustomerBIN),
+		SupplierSearch:    optionalSearch(filter.SearchText.Supplier),
+		SupplierBinSearch: optionalSearch(filter.SearchText.SupplierBIN),
+		IDSearch:          optionalSearch(filter.SearchText.ContractID, filter.SearchText.ID),
+		SortField:         sortField,
+		SortAsc:           sortAsc,
+		OffsetCount:       filter.Offset,
+		LimitCount:        filter.Limit,
+	}
+}
+
+func optionalSearch(values ...string) *string {
+	for _, value := range values {
+		if value != "" {
+			return &value
+		}
+	}
+	return nil
 }
 
 func mapDumpingContracts(rows []db.GetDumpingContractsRow) []analysis.DumpingContract {
@@ -124,10 +140,6 @@ func mapDumpingContracts(rows []db.GetDumpingContractsRow) []analysis.DumpingCon
 				SupplierBIN:       row.SupplierBin,
 				RegionID:          int(row.RegionID),
 				Year:              int(row.Year),
-				Status:            int(row.Status),
-				Reason:            row.Reason,
-				AssignedTo:        row.AssignedTo,
-				AssignedToName:    row.AssignedToName,
 				LastContractDate:  sqlcutil.AnyStringOrNil(row.LastContractDate),
 			},
 		})
@@ -150,10 +162,6 @@ func mapDumpingContractsAll(rows []db.GetDumpingContractsAllRow) []analysis.Dump
 				SupplierBIN:       row.SupplierBin,
 				RegionID:          int(row.RegionID),
 				Year:              int(row.Year),
-				Status:            int(row.Status),
-				Reason:            row.Reason,
-				AssignedTo:        row.AssignedTo,
-				AssignedToName:    row.AssignedToName,
 				LastContractDate:  sqlcutil.AnyStringOrNil(row.LastContractDate),
 			},
 		})
@@ -168,45 +176,18 @@ func (r *Repository) Count(
 ) (int64, error) {
 	const op = "super_dumping.Service.getTotalDumpingContractsCount"
 
+	params := buildDumpingContractsParams(filter)
 	count, err := r.queries.CountDumpingContracts(ctx, db.CountDumpingContractsParams{
-		Status:          lo.EmptyableToPtr(filter.Status),
-		Year:            lo.EmptyableToPtr(filter.Year),
-		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
-		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
-		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
+		YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
+		TradeMethodNames: params.TradeMethodNames, CustomerSearch: params.CustomerSearch,
+		CustomerBinSearch: params.CustomerBinSearch, SupplierSearch: params.SupplierSearch,
+		SupplierBinSearch: params.SupplierBinSearch, IDSearch: params.IDSearch,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return count, nil
-}
-
-func (r *Repository) Update(
-	ctx context.Context,
-	updateRequest common.UpdateRequest,
-) error {
-	const op = "super_dumping.Service.updateDumpingContract"
-
-	err := r.queries.UpdateDumpingContract(ctx, db.UpdateDumpingContractParams{
-		Status:           int32(updateRequest.Status),
-		IndicatorID:      updateRequest.IndicatorID,
-		Indicator:        int32(updateRequest.Indicator),
-		Login:            updateRequest.Login,
-		CreatedAt:        timestamptz(updateRequest.CreatedAt),
-		Reason:           updateRequest.Reason,
-		InProgressStatus: int32(common.InProgress),
-		AssignedTo:       updateRequest.AssignedTo,
-		InReviewStatus:   int32(common.InReview),
-		E2eRunID:         context_info.E2ERunIDPtr(ctx),
-	})
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	return nil
 }
 
 func (r *Repository) LastUpdatedAt(ctx context.Context) (*time.Time, error) {

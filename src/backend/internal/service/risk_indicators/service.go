@@ -47,7 +47,6 @@ type Repository interface {
 	ProcessSeasonal(context.Context, indicatormodel.SeasonalProcessInput) (int32, error)
 	ProcessDuplicate(context.Context, int32) (int32, error)
 	ProcessUnitQuantity(context.Context, indicatormodel.UnitQuantityProcessInput) (int32, error)
-	Update(context.Context, string, indicatormodel.RiskUpdate) error
 	LastUpdated(context.Context, string) (*time.Time, error)
 }
 
@@ -383,43 +382,6 @@ func (s *Service) processUnitQuantityAnomalies(ctx context.Context) (int32, *tim
 	return count, timeToProto(lastUpdated), nil
 }
 
-func (s *Service) UpdateSeasonalYearEndSpike(ctx context.Context, req UpdateRequest) error {
-	return s.update(ctx, IndicatorSeasonalYearEndSpike, req)
-}
-func (s *Service) UpdateDuplicatePlanCost(ctx context.Context, req UpdateRequest) error {
-	return s.update(ctx, IndicatorDuplicatePlanCosts, req)
-}
-func (s *Service) UpdateUnitQuantityAnomaly(ctx context.Context, req UpdateRequest) error {
-	return s.update(ctx, IndicatorUnitQuantityAnomalies, req)
-}
-func (s *Service) update(ctx context.Context, indicator string, req UpdateRequest) error {
-	if err := s.ensureIndicatorAccess(ctx, indicator); err != nil {
-		return err
-	}
-	info, err := context_info.GetContextInfo(ctx)
-	if err != nil {
-		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
-	}
-	err = s.repository.Update(ctx, indicator, indicatormodel.RiskUpdate{ID: req.ID, Status: req.Status, Reason: req.Reason, AssignedTo: req.AssignedTo, Login: info.Username, CreatedAt: time.Now(), E2ERunID: context_info.E2ERunIDPtr(ctx)})
-	if err != nil {
-		return fmt.Errorf("risk_indicators.Service.update: %w", err)
-	}
-	s.invalidateIndicatorSummaries(ctx, indicator)
-	return nil
-}
-
-func (s *Service) invalidateIndicatorSummaries(ctx context.Context, indicator string) {
-	if context_info.IsE2E(ctx) {
-		return
-	}
-	if s.indicatorCache != nil {
-		s.indicatorCache.InvalidateIndicator(ctx, indicator)
-	}
-	if s.homeSummary != nil {
-		s.homeSummary.InvalidateIndicatorSummaries()
-	}
-}
-
 func (s *Service) GetSeasonalYearEndSpikeLastUpdated(ctx context.Context) (*time.Time, error) {
 	return s.repository.LastUpdated(ctx, IndicatorSeasonalYearEndSpike)
 }
@@ -495,11 +457,18 @@ type ListFilter struct {
 	Page           int32
 	Limit          int32
 	Year           int32
+	Years          []int32
+	Months         []int32
+	TradeMethods   []string
 	Status         int32
 	RegionIDs      []int32
 	CustomerSearch string
+	CustomerBIN    string
 	SupplierSearch string
+	SupplierBIN    string
 	IDSearch       string
+	ContractID     string
+	TenderID       string
 	TruCode        string
 	SortField      string
 	SortAsc        bool
@@ -523,7 +492,7 @@ func selectListSort(filter ListFilter, supportedFields map[string]string) (*stri
 
 func repositoryFilter(filter ListFilter, supported map[string]string) indicatormodel.RiskListFilter {
 	sortField, sortAsc := selectListSort(filter, supported)
-	return indicatormodel.RiskListFilter{Status: statusPtr(filter.Status), Year: yearPtr(filter.Year), RegionIDs: filter.RegionIDs, TruCode: lo.EmptyableToPtr(filter.TruCode), CustomerSearch: lo.EmptyableToPtr(filter.CustomerSearch), SupplierSearch: lo.EmptyableToPtr(filter.SupplierSearch), IDSearch: lo.EmptyableToPtr(filter.IDSearch), IDSearchID: parseIDSearch(filter.IDSearch), SortField: sortField, SortAsc: sortAsc, Offset: filter.Offset(), Limit: filter.Limit}
+	return indicatormodel.RiskListFilter{Year: yearPtr(filter.Year), Years: filter.Years, Months: filter.Months, TradeMethods: filter.TradeMethods, RegionIDs: filter.RegionIDs, TruCode: lo.EmptyableToPtr(filter.TruCode), CustomerSearch: lo.EmptyableToPtr(filter.CustomerSearch), CustomerBIN: lo.EmptyableToPtr(filter.CustomerBIN), SupplierSearch: lo.EmptyableToPtr(filter.SupplierSearch), SupplierBIN: lo.EmptyableToPtr(filter.SupplierBIN), IDSearch: lo.EmptyableToPtr(filter.IDSearch), IDSearchID: parseIDSearch(filter.IDSearch), ContractID: lo.EmptyableToPtr(filter.ContractID), TenderID: lo.EmptyableToPtr(filter.TenderID), SortField: sortField, SortAsc: sortAsc, Offset: filter.Offset(), Limit: filter.Limit}
 }
 
 func companyIdentityToCustomer(value indicatormodel.CompanyIdentity) *pbshared.Customer {
@@ -531,13 +500,6 @@ func companyIdentityToCustomer(value indicatormodel.CompanyIdentity) *pbshared.C
 }
 func companyIdentityToSupplier(value indicatormodel.CompanyIdentity) *pbshared.Supplier {
 	return supplier(value.BIN, value.Name, value.FullName, value.NameKK, value.FullNameKK)
-}
-
-type UpdateRequest struct {
-	ID         int64
-	Status     int32
-	Reason     *string
-	AssignedTo *string
 }
 
 type seasonalPaymentEvidence struct {
@@ -590,14 +552,6 @@ func roleIDs(roles auth.UserRoles) []int32 {
 		ids = append(ids, int32(role))
 	}
 	return ids
-}
-
-func statusPtr(status int32) *int32 {
-	if status == 0 {
-		defaultStatus := int32(pbshared.IndicatorStatus_INDICATOR_STATUS_IN_REVIEW)
-		return &defaultStatus
-	}
-	return &status
 }
 
 func yearPtr(year int32) *int32 {
@@ -670,10 +624,6 @@ func seasonalYearEndSpikeToProto(row indicatormodel.SeasonalYearEndSpikeRecord) 
 		ContractCount:   row.ContractCount,
 		PlanEvidence:    nil,
 		Contracts:       seasonalContracts(row.Evidence),
-		Status:          pbshared.IndicatorStatus(row.Status),
-		Reason:          row.Reason,
-		AssignedTo:      row.AssignedTo,
-		AssignedToName:  row.AssignedToName,
 	}
 }
 
@@ -703,10 +653,6 @@ func duplicatePlanCostToProto(row indicatormodel.DuplicatePlanCost) *pb.Duplicat
 		DuplicateCount: row.DuplicateCount,
 		DuplicateSum:   row.DuplicateSum,
 		PlanEvidence:   evidenceList(row.Evidence),
-		Status:         pbshared.IndicatorStatus(row.Status),
-		Reason:         row.Reason,
-		AssignedTo:     row.AssignedTo,
-		AssignedToName: row.AssignedToName,
 	}
 }
 
@@ -733,10 +679,6 @@ func unitQuantityAnomalyToProto(row indicatormodel.UnitQuantityAnomaly) *pb.Unit
 		RefEnstruName:        row.RefEnstruName,
 		RefUnitsCode:         row.RefUnitsCode,
 		PlanEvidence:         firstEvidence(row.Evidence),
-		Status:               pbshared.IndicatorStatus(row.Status),
-		Reason:               row.Reason,
-		AssignedTo:           row.AssignedTo,
-		AssignedToName:       row.AssignedToName,
 		Quantity:             row.Quantity,
 		Amount:               row.Amount,
 		UnitPrice:            row.UnitPrice,

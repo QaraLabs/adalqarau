@@ -27,7 +27,6 @@ func (r *Repository) getActiveStandaloneIndicatorCounts(
 			SeasonalIndicator:     seasonalYearEndSpikeKey,
 			DuplicateIndicator:    duplicatePlanCostsKey,
 			UnitQuantityIndicator: unitQuantityAnomaliesKey,
-			Status:                int32(inReviewStatus),
 			Bin:                   bin,
 			AccessibleIndicators: []string{
 				seasonalYearEndSpikeKey,
@@ -96,7 +95,7 @@ func (r *Repository) getActiveStandaloneAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneAppearances"
 	params := db.ListSeasonalYearEndSpikeAppearancesParams{
-		Status: int32(inReviewStatus), Bin: bin, Year: year,
+		Bin: bin, Year: year,
 		LimitCount: int64(limit), OffsetCount: int64(offset),
 	}
 	rows := make([]activeStandaloneAppearanceRow, 0)

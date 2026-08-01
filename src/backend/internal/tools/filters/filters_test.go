@@ -118,20 +118,19 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 	}
 }
 
-func TestRepackGetIndicatorFilterFiltersMixedCriteriaInOrder(t *testing.T) {
+func TestRepackGetIndicatorFilterUsesSingleAllowlistedStableIDSort(t *testing.T) {
 	t.Parallel()
 
 	got, err := filters.RepackGetIndicatorFilter(t.Context(), -1, 2000, []export.SortCriteria{
 		{SortField: "ignored", SortOrder: pbshared.SortOrder_SORT_ORDER_DESC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS},
-		{SortField: "contract_sum", SortOrder: pbshared.SortOrder_SORT_ORDER_DESC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
-		{SortField: "customer_name", SortOrder: pbshared.SortOrder_SORT_ORDER_ASC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
+		{SortField: "ID", SortOrder: pbshared.SortOrder_SORT_ORDER_ASC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
 	}, export.SortOption{}, nil, 0, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, "", 0)
 
 	assert.NoError(t, err)
 	assert.Equal(t, int32(1), got.Page)
 	assert.Equal(t, int32(1000), got.Limit)
 	assert.Zero(t, got.Offset)
-	assert.Equal(t, []string{"contract_sum DESC NULLS LAST", "customer_name ASC NULLS LAST"}, got.SortCriteria)
+	assert.Equal(t, []string{"cd.id ASC NULLS LAST"}, got.SortCriteria)
 }
 
 func TestExtractSortCriteria(t *testing.T) {
@@ -157,34 +156,6 @@ func TestExtractSortCriteria(t *testing.T) {
 					SortField: "contract_sum",
 					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-				},
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "multiple sort criteria",
-			criteria: []*pbshared.SortCriteria{
-				{
-					SortField: "contract_sum",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-				},
-				{
-					SortField: "customer_percentage",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-				},
-			},
-			want: []export.SortCriteria{
-				{
-					SortField: "contract_sum",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-				},
-				{
-					SortField: "customer_percentage",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 				},
 			},
 			wantErr: assert.NoError,
@@ -244,7 +215,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			limit: 15,
 			sortCriteria: []export.SortCriteria{
 				{
-					SortField: "contract_sum",
+					SortField: "ID",
 					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 				},
@@ -258,7 +229,7 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 				Page:            2,
 				Limit:           15,
 				Offset:          15, // (2-1) * 15
-				SortCriteria:    []string{"contract_sum DESC NULLS LAST"},
+				SortCriteria:    []string{"cd.id DESC NULLS LAST"},
 				IsFetchAll:      false,
 				SearchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
 				Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
@@ -317,63 +288,26 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			wantErr: assert.NoError,
 		},
 		{
-			name:  "ascending sort order",
+			name:  "stable ID ascending sort order",
 			page:  1,
 			limit: 10,
 			sortCriteria: []export.SortCriteria{
 				{
-					SortField: "contract_date",
+					SortField: "ID",
 					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+					Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 				},
 			},
 			searchText:      export.SortOption{},
 			regions:         region.Regions{region.Astana},
 			year:            2023,
-			indicator:       pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+			indicator:       pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 			faktTradeMethod: "",
 			want: export.GetIndicatorFilter{
 				Page:            1,
 				Limit:           10,
 				Offset:          0,
-				SortCriteria:    []string{"contract_date ASC NULLS LAST"},
-				IsFetchAll:      false,
-				SearchText:      export.SortOption{},
-				Regions:         region.Regions{region.Astana},
-				Year:            2023,
-				FaktTradeMethod: "",
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name:  "multiple sort criteria",
-			page:  1,
-			limit: 10,
-			sortCriteria: []export.SortCriteria{
-				{
-					SortField: "contract_sum",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-				},
-				{
-					SortField: "contract_date",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-				},
-			},
-			searchText:      export.SortOption{},
-			regions:         region.Regions{region.Astana},
-			year:            2023,
-			indicator:       pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-			faktTradeMethod: "",
-			want: export.GetIndicatorFilter{
-				Page:   1,
-				Limit:  10,
-				Offset: 0,
-				SortCriteria: []string{
-					"contract_sum DESC NULLS LAST",
-					"contract_date ASC NULLS LAST",
-				},
+				SortCriteria:    []string{"pc.id ASC NULLS LAST"},
 				IsFetchAll:      false,
 				SearchText:      export.SortOption{},
 				Regions:         region.Regions{region.Astana},

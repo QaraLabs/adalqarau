@@ -7,6 +7,14 @@ CONTAINER_CLI_BIN=$(command -v "$CONTAINER_CLI")
 CONTAINER="adalqarau-postgres-preflight-pg18-$$"
 SCRIPT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/postgres-migration-preflight.sh
 REPOSITORY_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+mapfile -t MIGRATION_VERSIONS < <(
+  find "$REPOSITORY_ROOT/src/backend/migrations" -maxdepth 1 -type f -printf '%f\n' |
+    sed -nE 's/^([0-9]+)_.+[.]sql$/\1/p' |
+    sort -n
+)
+BASELINE_VERSION=${MIGRATION_VERSIONS[0]}
+HEAD_VERSION=${MIGRATION_VERSIONS[${#MIGRATION_VERSIONS[@]}-1]}
+EXTRA_VERSION=$((HEAD_VERSION + 1))
 cleanup() {
   "$CONTAINER_CLI" rm -f "$CONTAINER" >/dev/null 2>&1 || true
   rm -rf "$ROOT"
@@ -21,12 +29,21 @@ touch "$ROOT/project/compose.yml"
   -e POSTGRES_USER=postgres \
   -e POSTGRES_DB=postgres \
   -v "$REPOSITORY_ROOT/src/backend/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro,Z" \
+  -v "$REPOSITORY_ROOT/infra/stage/postgres/init:/docker-entrypoint-initdb.d:ro,Z" \
   postgres:18.4-alpine -c config_file=/etc/postgresql/postgresql.conf >/dev/null
 for _ in $(seq 1 60); do
   "$CONTAINER_CLI" exec "$CONTAINER" pg_isready -U postgres -d postgres >/dev/null 2>&1 && break
   sleep 1
 done
 "$CONTAINER_CLI" exec "$CONTAINER" pg_isready -U postgres -d postgres >/dev/null
+for _ in $(seq 1 60); do
+  "$CONTAINER_CLI" exec "$CONTAINER" psql -X -U postgres -d postgres \
+    -Atc "SELECT datname FROM pg_database WHERE datname = 'authula'" 2>/dev/null |
+    grep -qx authula && break
+  sleep 1
+done
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -Atc "SELECT datname FROM pg_database WHERE datname = 'authula'" | grep -qx authula
 POSTGRES_PORT=$("$CONTAINER_CLI" port "$CONTAINER" 5432/tcp | tail -1 | sed 's/.*://')
 if [[ ! "$POSTGRES_PORT" =~ ^[0-9]+$ ]]; then
   echo "could not determine PostgreSQL 18 fixture port" >&2
@@ -124,10 +141,24 @@ assert_history_rejected() {
 }
 
 "$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
-  -c 'INSERT INTO public.goose_db_version(version_id,is_applied) VALUES (20260723120001,TRUE)' >/dev/null
+  -c "DELETE FROM public.goose_db_version WHERE version_id = $HEAD_VERSION" >/dev/null
+PREFIX_OUTPUT=$(PATH="$ROOT/bin:$PATH" "$SCRIPT" \
+  "$ROOT/project/compose.yml" "$ROOT/project" "$ROOT/project/pgdata" 1048576 1048576)
+grep -q 'postgres_preflight=passed pg_major=18' <<<"$PREFIX_OUTPUT"
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c "INSERT INTO public.goose_db_version(version_id,is_applied) VALUES ($HEAD_VERSION,TRUE)" >/dev/null
+
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c "DELETE FROM public.goose_db_version WHERE version_id = $BASELINE_VERSION" >/dev/null
+assert_history_rejected 'a migration history with a missing version'
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c "INSERT INTO public.goose_db_version(version_id,is_applied) VALUES ($BASELINE_VERSION,TRUE)" >/dev/null
+
+"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -c "INSERT INTO public.goose_db_version(version_id,is_applied) VALUES ($EXTRA_VERSION,TRUE)" >/dev/null
 assert_history_rejected 'an extra migration version'
 "$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
-  -c 'DELETE FROM public.goose_db_version WHERE version_id = 20260723120001' >/dev/null
+  -c "DELETE FROM public.goose_db_version WHERE version_id = $EXTRA_VERSION" >/dev/null
 
 "$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
   -c 'INSERT INTO public.goose_db_version(version_id,is_applied) VALUES (20260723120000,FALSE)' >/dev/null

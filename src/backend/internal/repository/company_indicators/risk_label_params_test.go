@@ -27,10 +27,10 @@ func TestSearchCompaniesPassesRiskLabelsToEveryQueryPath(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			pool := &statusFilterPoolStub{}
+			pool := &queryPoolStub{}
 			repository := NewCompanyIndicatorsRepository(db.New(pool))
 
-			_, err := repository.SearchCompanies(t.Context(), test.query, nil, test.sortBy, 10, 0)
+			_, err := repository.SearchCompanies(t.Context(), test.query, nil, test.sortBy, 0, 10, 0)
 			require.NoError(t, err)
 			require.Len(t, pool.queryCalls, 1)
 			assert.Contains(t, pool.queryCalls[0].args, companyRiskHighThreshold)

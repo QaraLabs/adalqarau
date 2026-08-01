@@ -486,8 +486,8 @@ func (s *Service) getAllAppearancesForReport(
 				ctx,
 				&pb.GetCompanyIndicatorsRequest{
 					Bin:           bin,
-					Year:          &year,
 					IndicatorType: &indicator,
+					CommonFilters: &pbshared.CommonFilters{Years: []int32{year}},
 					Pagination: &pbshared.PaginationRequest{
 						Page:  page,
 						Limit: reportPageLimit,

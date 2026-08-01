@@ -10,7 +10,6 @@ type Repository interface {
 	GetCompanyReports(context.Context, adminmodel.CompanyReportsFilter) ([]adminmodel.CompanyReport, int64, error)
 	GetCompanyReportByID(context.Context, int64) (adminmodel.CompanyReport, error)
 	DeleteCompanyReportByID(context.Context, int64) error
-	GetRecentUserActions(context.Context, adminmodel.UserActionsFilter) ([]adminmodel.UserAction, int64, error)
 	GetUnloads(context.Context, adminmodel.UnloadsFilter) ([]adminmodel.Unload, int64, error)
 	GetUnloadByID(context.Context, int64) (adminmodel.Unload, error)
 	DeleteUnloadByID(context.Context, int64) error
@@ -23,6 +22,9 @@ type Repository interface {
 	ListSyncTasks(context.Context, adminmodel.SyncTasksFilter) ([]adminmodel.SyncTask, int64, error)
 	RetryDeadLetterSyncTasks(context.Context, []int64) (int64, error)
 	SetSyncPipelinePaused(context.Context, bool) error
+	ListScheduledRuns(context.Context, adminmodel.ScheduledRunsFilter) ([]adminmodel.ScheduledRun, int64, error)
+	RetryScheduledRun(context.Context, int64) (adminmodel.ScheduledRun, error)
+	GetScheduledRunQueueHealth(context.Context) (adminmodel.ScheduledRunQueueHealth, error)
 }
 
 type ReportStorage interface {

@@ -50,7 +50,6 @@ func (s *visualizationAccessStub) AccessibleIndicators(
 }
 
 type visualizationSlices struct {
-	status              *pb.GetIndicatorStatusDistributionResponse
 	byYear              *pb.GetIndicatorsByYearResponse
 	byRegion            *pb.GetIndicatorsByRegionResponse
 	astanaTrend         *pb.GetRegionalTrendsResponse
@@ -98,7 +97,6 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 		wantAlmaty              []string
 		wantAccessChecks        int32
 		wantProtectedYearChecks int32
-		wantStatusTotals        [4]int64
 	}{
 		{
 			name:                    "unrestricted admin with all flags",
@@ -108,9 +106,8 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantNational:            allIDs,
 			wantAstana:              allIDs,
 			wantAlmaty:              allIDs,
-			wantAccessChecks:        5,
+			wantAccessChecks:        4,
 			wantProtectedYearChecks: 0,
-			wantStatusTotals:        [4]int64{66, 132, 198, 264},
 		},
 		{
 			name:                    "explicit full region list grants national access",
@@ -120,9 +117,8 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantNational:            allIDs,
 			wantAstana:              allIDs,
 			wantAlmaty:              allIDs,
-			wantAccessChecks:        5,
+			wantAccessChecks:        4,
 			wantProtectedYearChecks: 0,
-			wantStatusTotals:        [4]int64{66, 132, 198, 264},
 		},
 		{
 			name:             "unrestricted admin without flags",
@@ -132,8 +128,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantNational:     _publicVisualizationIndicatorIDs,
 			wantAstana:       _publicVisualizationIndicatorIDs,
 			wantAlmaty:       _publicVisualizationIndicatorIDs,
-			wantAccessChecks: 5,
-			wantStatusTotals: [4]int64{66, 132, 198, 264},
+			wantAccessChecks: 4,
 		},
 		{
 			name:    "explicit false flags",
@@ -147,18 +142,16 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantNational:     _publicVisualizationIndicatorIDs,
 			wantAstana:       _publicVisualizationIndicatorIDs,
 			wantAlmaty:       _publicVisualizationIndicatorIDs,
-			wantAccessChecks: 5,
-			wantStatusTotals: [4]int64{66, 132, 198, 264},
+			wantAccessChecks: 4,
 		},
 		{
-			name:             "non-admin ignores supplied flags",
-			roles:            auth.UserRoles{auth.UserRoleUser},
-			regions:          region.Regions{region.Unspecified},
-			accessible:       allProtectedVisualizationFlags(),
-			wantNational:     _publicVisualizationIndicatorIDs,
-			wantAstana:       _publicVisualizationIndicatorIDs,
-			wantAlmaty:       _publicVisualizationIndicatorIDs,
-			wantStatusTotals: [4]int64{66, 132, 198, 264},
+			name:         "non-admin ignores supplied flags",
+			roles:        auth.UserRoles{auth.UserRoleUser},
+			regions:      region.Regions{region.Unspecified},
+			accessible:   allProtectedVisualizationFlags(),
+			wantNational: _publicVisualizationIndicatorIDs,
+			wantAstana:   _publicVisualizationIndicatorIDs,
+			wantAlmaty:   _publicVisualizationIndicatorIDs,
 		},
 		{
 			name:             "Astana scoped admin",
@@ -168,8 +161,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantNational:     _publicVisualizationIndicatorIDs,
 			wantAstana:       allIDs,
 			wantAlmaty:       _publicVisualizationIndicatorIDs,
-			wantAccessChecks: 5,
-			wantStatusTotals: [4]int64{66, 132, 198, 264},
+			wantAccessChecks: 4,
 		},
 	}
 
@@ -180,7 +172,6 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			})
 			slices := runVisualizationSlices(t, ctx, tt.accessible)
 
-			assertStatusSlice(t, slices.status, tt.wantNational, tt.wantStatusTotals)
 			assertIndicatorYears(t, slices.byYear.GetIndicators(), tt.wantNational)
 			assertRegionIndicators(t, slices.byRegion.GetRegions(), int32(region.Astana), tt.wantAstana)
 			assertRegionIndicators(t, slices.byRegion.GetRegions(), int32(region.Almaty), tt.wantAlmaty)
@@ -197,12 +188,6 @@ func TestVisualizationHandlersAnonymousContextReceivesOnlyExplicitPublicCatalog(
 
 	slices := runVisualizationSlices(t, context.Background(), allProtectedVisualizationFlags())
 
-	assertStatusSlice(
-		t,
-		slices.status,
-		_publicVisualizationIndicatorIDs,
-		[4]int64{66, 132, 198, 264},
-	)
 	assertIndicatorYears(t, slices.byYear.GetIndicators(), _publicVisualizationIndicatorIDs)
 	assertRegionIndicators(
 		t,
@@ -230,16 +215,6 @@ func TestVisualizationHandlersFailClosedBeforeRepositoryWhenAccessLookupFails(t 
 		name string
 		call func() error
 	}{
-		{
-			name: "status distribution",
-			call: func() error {
-				_, err := implementation.GetIndicatorStatusDistribution(
-					ctx,
-					connect.NewRequest(&pb.GetIndicatorStatusDistributionRequest{Year: &year}),
-				)
-				return err
-			},
-		},
 		{
 			name: "by year",
 			call: func() error {
@@ -291,11 +266,6 @@ func runVisualizationSlices(
 
 	repoMock := homemocks.NewRepositoryMock(t)
 	repo := &visualizationRepository{RepositoryMock: repoMock}
-	repo.GetVisualizationIndicatorsSummaryMock.Set(
-		func(context.Context, int32) ([]homerepo.IndicatorSummary, error) {
-			return fixtureIndicatorSummaries(), nil
-		},
-	)
 	repo.GetIndicatorsByYearMock.Set(
 		func(context.Context, int32, int32) ([]homerepo.IndicatorYearData, error) {
 			result := make([]homerepo.IndicatorYearData, 0, len(_publicVisualizationIndicatorIDs)+1)
@@ -335,11 +305,6 @@ func runVisualizationSlices(
 	implementation := NewVisualizationServiceServer(homesvc.NewService(repo, nil), access)
 	year := int32(2025)
 
-	status, err := implementation.GetIndicatorStatusDistribution(
-		ctx,
-		connect.NewRequest(&pb.GetIndicatorStatusDistributionRequest{Year: &year}),
-	)
-	require.NoError(t, err)
 	byYear, err := implementation.GetIndicatorsByYear(
 		ctx,
 		connect.NewRequest(&pb.GetIndicatorsByYearRequest{FromYear: year, ToYear: year}),
@@ -366,7 +331,7 @@ func runVisualizationSlices(
 	require.NoError(t, err)
 
 	return visualizationSlices{
-		status: status.Msg, byYear: byYear.Msg, byRegion: byRegion.Msg,
+		byYear: byYear.Msg, byRegion: byRegion.Msg,
 		astanaTrend: astanaTrend.Msg, almatyTrend: almatyTrend.Msg,
 		accessChecks: access.calls.Load(), protectedYearChecks: repo.protectedYearChecks.Load(),
 	}
@@ -385,10 +350,7 @@ func fixtureIndicatorSummaries() []homerepo.IndicatorSummary {
 		result = append(result, homerepo.IndicatorSummary{
 			Indicator: id,
 			Label:     "label:" + id,
-			Counts: homerepo.IndicatorStatusCounts{
-				Pending: value, InProgress: value * 2,
-				Resolved: value * 3, Rejected: value * 4,
-			},
+			Total:     value,
 		})
 	}
 	return result
@@ -431,25 +393,6 @@ func allProtectedVisualizationFlags() map[string]bool {
 		"duplicate_plan_costs":    true,
 		"unit_quantity_anomalies": true,
 	}
-}
-
-func assertStatusSlice(
-	t *testing.T,
-	status *pb.GetIndicatorStatusDistributionResponse,
-	wantIDs []string,
-	wantTotals [4]int64,
-) {
-	t.Helper()
-	gotIDs := make([]string, 0, len(status.GetByIndicators()))
-	for _, item := range status.GetByIndicators() {
-		gotIDs = append(gotIDs, item.GetIndicator())
-		assert.Equal(t, "label:"+item.GetIndicator(), item.GetLabel())
-	}
-	assert.Equal(t, wantIDs, gotIDs)
-	assert.Equal(t, wantTotals[0], status.GetPending())
-	assert.Equal(t, wantTotals[1], status.GetInProgress())
-	assert.Equal(t, wantTotals[2], status.GetResolved())
-	assert.Equal(t, wantTotals[3], status.GetRejected())
 }
 
 func assertIndicatorYears(

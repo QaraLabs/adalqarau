@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,17 +31,13 @@ func TestCustomerSupplierPair_JSONUnmarshal(t *testing.T) {
 			"bin": "987654321987",
 			"nameRu": "Supplier Company",
 			"email": "supplier@example.com"
-		},
-		"status": 2,
-		"reason": "High dependency ratio detected",
-		"hidden": false
+		}
 	}`
 
 	var pair analysis.CustomerSupplierPair
 	err := json.Unmarshal([]byte(jsonData), &pair)
 	require.NoError(t, err)
 
-	reason := "High dependency ratio detected"
 	expected := analysis.CustomerSupplierPair{
 		ID:                 123,
 		CustomerBIN:        "123456789123",
@@ -62,9 +57,6 @@ func TestCustomerSupplierPair_JSONUnmarshal(t *testing.T) {
 			NameRu: "Supplier Company",
 			Email:  "supplier@example.com",
 		},
-		Status: common.InProgress,
-		Reason: &reason,
-		Hidden: false,
 	}
 
 	assert.Equal(t, expected, pair)
@@ -73,7 +65,6 @@ func TestCustomerSupplierPair_JSONUnmarshal(t *testing.T) {
 func TestCustomerSupplierPair_JSONMarshal(t *testing.T) {
 	t.Parallel()
 
-	reason := "Test reason"
 	pair := analysis.CustomerSupplierPair{
 		ID:                 123,
 		CustomerBIN:        "123456789123",
@@ -93,9 +84,6 @@ func TestCustomerSupplierPair_JSONMarshal(t *testing.T) {
 			NameRu: "Supplier Company",
 			Email:  "supplier@example.com",
 		},
-		Status: common.InProgress,
-		Reason: &reason,
-		Hidden: false,
 	}
 
 	jsonData, err := json.Marshal(pair)
@@ -119,9 +107,7 @@ func TestCustomerSupplierPair_NilReason(t *testing.T) {
 		"customer_percentage": 75.5,
 		"supplier_percentage": 80.2,
 		"customer": {"pid": 1},
-		"supplier": {"pid": 2},
-		"status": 3,
-		"hidden": true
+		"supplier": {"pid": 2}
 	}`
 
 	var pair analysis.CustomerSupplierPair
@@ -137,9 +123,6 @@ func TestCustomerSupplierPair_NilReason(t *testing.T) {
 		SupplierPercentage: 80.2,
 		Customer:           company.Company{PID: 1},
 		Supplier:           company.Company{PID: 2},
-		Status:             common.Done,
-		Reason:             nil,
-		Hidden:             true,
 	}
 
 	assert.Equal(t, expected, pair)
@@ -157,8 +140,7 @@ func TestCustomerSupplierPair_ZeroValues(t *testing.T) {
 		"supplier_percentage": 0.0,
 		"customer": {},
 		"supplier": {},
-		"status": 0,
-		"hidden": false
+		"year": 0
 	}`
 
 	var pair analysis.CustomerSupplierPair
@@ -174,8 +156,6 @@ func TestCustomerSupplierPair_ZeroValues(t *testing.T) {
 		SupplierPercentage: 0.0,
 		Customer:           company.Company{},
 		Supplier:           company.Company{},
-		Status:             common.IndicatorStatus(0),
-		Hidden:             false,
 	}
 
 	assert.Equal(t, expected, pair)

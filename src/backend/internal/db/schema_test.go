@@ -74,13 +74,13 @@ func TestSyncPipelineQueriesKeepBoundedClaimsAndLeaseFencing(t *testing.T) {
 
 	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "syncpipeline.sql"))
 	for _, required := range []string{
-		"WITH pending_candidates AS NOT MATERIALIZED",
+		"pending_candidates AS NOT MATERIALIZED",
 		"error_candidates AS NOT MATERIALIZED",
 		"running_candidates AS NOT MATERIALIZED",
 		"candidates AS NOT MATERIALIZED",
 		"LIMIT sqlc.arg('limit')",
 		"FOR UPDATE OF q SKIP LOCKED",
-		"WHERE q.status = 'pending'\n        OR (q.status = 'error' AND (q.leased_until IS NULL OR q.leased_until < NOW()))\n        OR (q.status = 'running' AND q.leased_until < NOW())",
+		"AND (q.status = 'pending'\n        OR (q.status = 'error' AND (q.leased_until IS NULL OR q.leased_until < NOW()))\n        OR (q.status = 'running' AND q.leased_until < NOW()))",
 		"UNION ALL",
 		"ORDER BY trd_buy_id",
 		"WITH missing_years AS MATERIALIZED",
@@ -488,19 +488,5 @@ esac
 				t.Fatalf("fence error = %v, want failure %t", err, test.wantFailure)
 			}
 		})
-	}
-}
-
-func TestAdminJointBidderEventsPartitionLatestByArity(t *testing.T) {
-	t.Parallel()
-
-	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "admin.sql"))
-	for _, required := range []string{
-		"ie.joint_bidder_arity",
-		"ie2.joint_bidder_arity IS NOT DISTINCT FROM ie.joint_bidder_arity",
-	} {
-		if !strings.Contains(query, required) {
-			t.Fatalf("admin activity query is missing %q", required)
-		}
 	}
 }

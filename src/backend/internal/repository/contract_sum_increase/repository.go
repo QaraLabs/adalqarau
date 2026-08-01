@@ -6,14 +6,11 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -38,15 +35,17 @@ func (r *Repository) ListExportBatch(
 ) ([]analysis.ContractDiff, error) {
 	params := buildContractDiffsParams(filter)
 	rows, err := r.queries.ListContractDiffsExportBatch(ctx, db.ListContractDiffsExportBatchParams{
-		AfterID:         afterID,
-		Status:          params.Status,
-		Year:            params.Year,
-		RegionIds:       params.RegionIds,
-		TradeMethodName: params.TradeMethodName,
-		CustomerSearch:  params.CustomerSearch,
-		SupplierSearch:  params.SupplierSearch,
-		IDSearch:        params.IDSearch,
-		LimitCount:      limit,
+		AfterID:           afterID,
+		YearIds:           params.YearIds,
+		MonthIds:          params.MonthIds,
+		RegionIds:         params.RegionIds,
+		TradeMethodNames:  params.TradeMethodNames,
+		CustomerSearch:    params.CustomerSearch,
+		CustomerBinSearch: params.CustomerBinSearch,
+		SupplierSearch:    params.SupplierSearch,
+		SupplierBinSearch: params.SupplierBinSearch,
+		IDSearch:          params.IDSearch,
+		LimitCount:        limit,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list contract diffs export batch: %w", err)
@@ -64,13 +63,15 @@ func (r *Repository) List(
 
 	if filter.IsFetchAll {
 		rows, err := r.queries.GetContractDiffsAll(ctx, db.GetContractDiffsAllParams{
-			Status:          params.Status,
-			Year:            params.Year,
-			RegionIds:       params.RegionIds,
-			TradeMethodName: params.TradeMethodName,
-			CustomerSearch:  params.CustomerSearch,
-			SupplierSearch:  params.SupplierSearch,
-			IDSearch:        params.IDSearch,
+			YearIds:           params.YearIds,
+			MonthIds:          params.MonthIds,
+			RegionIds:         params.RegionIds,
+			TradeMethodNames:  params.TradeMethodNames,
+			CustomerSearch:    params.CustomerSearch,
+			CustomerBinSearch: params.CustomerBinSearch,
+			SupplierSearch:    params.SupplierSearch,
+			SupplierBinSearch: params.SupplierBinSearch,
+			IDSearch:          params.IDSearch,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
@@ -92,14 +93,12 @@ func (r *Repository) Count(
 ) (int64, error) {
 	const op = "contract_sum_increase.Service.getTotalContractDiffsCount"
 
+	params := buildContractDiffsParams(filter)
 	count, err := r.queries.CountContractDiffs(ctx, db.CountContractDiffsParams{
-		Status:          lo.EmptyableToPtr(filter.Status),
-		Year:            lo.EmptyableToPtr(filter.Year),
-		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
-		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
-		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
+		YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
+		TradeMethodNames: params.TradeMethodNames, CustomerSearch: params.CustomerSearch,
+		CustomerBinSearch: params.CustomerBinSearch, SupplierSearch: params.SupplierSearch,
+		SupplierBinSearch: params.SupplierBinSearch, IDSearch: params.IDSearch,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)
@@ -136,51 +135,15 @@ func (r *Repository) Process(
 	return nil
 }
 
-func (r *Repository) Update(
-	ctx context.Context,
-	updateRequest common.UpdateRequest,
-) error {
-	const op = "contract_sum_increase.Service.updateContractDiff"
-
-	err := r.queries.UpdateContractDiff(ctx, db.UpdateContractDiffParams{
-		Status:    int32(updateRequest.Status),
-		ID:        updateRequest.IndicatorID,
-		Indicator: int32(updateRequest.Indicator),
-		Login:     updateRequest.Login,
-		CreatedAt: pgtype.Timestamptz{
-			Time:  updateRequest.CreatedAt,
-			Valid: !updateRequest.CreatedAt.IsZero(),
-		},
-		Reason:     updateRequest.Reason,
-		InProgress: int32(common.InProgress),
-		AssignedTo: updateRequest.AssignedTo,
-		InReview:   int32(common.InReview),
-		E2eRunID:   context_info.E2ERunIDPtr(ctx),
-	})
-	if err != nil {
-		return fmt.Errorf("%s: update contract diff and insert indicator event: %w", op, err)
-	}
-
-	return nil
-}
-
 func (r *Repository) GetByRootID(
 	ctx context.Context,
 	rootContractID int64,
 ) (*analysis.ContractDiff, error) {
 	const op = "contract_sum_increase.Service.getContractDiffByRootID"
 
-	logger.Debugf(
-		ctx,
-		"%s: START - Querying indicators.contract_sum_increase for first_id=%d with status=in_review",
-		op,
-		rootContractID,
-	)
+	logger.Debugf(ctx, "%s: querying contract sum increase for first_id=%d", op, rootContractID)
 
-	row, err := r.queries.GetContractDiffByRootID(ctx, db.GetContractDiffByRootIDParams{
-		RootContractID: rootContractID,
-		Status:         int32(common.InReview),
-	})
+	row, err := r.queries.GetContractDiffByRootID(ctx, rootContractID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -283,23 +246,41 @@ func buildContractDiffsParams(filter export.GetIndicatorFilter) db.GetContractDi
 		"id":                        "id",
 		"customer_bin":              "customer_bin",
 		"supplier_bin":              "supplier_bin",
-		"status":                    "status",
 		"contract_sum_diff_percent": "contract_sum_diff_percent",
 	})
 
-	return db.GetContractDiffsParams{
-		Status:          lo.EmptyableToPtr(filter.Status),
-		Year:            lo.EmptyableToPtr(filter.Year),
-		RegionIds:       filter.Regions.ToInt32s(),
-		TradeMethodName: lo.EmptyableToPtr(filter.FaktTradeMethod),
-		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
-		IDSearch:        lo.EmptyableToPtr(filter.SearchText.ID),
-		SortField:       sortField,
-		SortAsc:         sortAsc,
-		OffsetCount:     filter.Offset,
-		LimitCount:      filter.Limit,
+	years := append([]int32{}, filter.Years...)
+	tradeMethods := append([]string{}, filter.TradeMethods...)
+	if len(years) == 0 && filter.Year > 0 {
+		years = []int32{filter.Year}
 	}
+	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
+		tradeMethods = []string{filter.FaktTradeMethod}
+	}
+	return db.GetContractDiffsParams{
+		YearIds:           years,
+		MonthIds:          append([]int32{}, filter.Months...),
+		RegionIds:         append([]int32{}, filter.Regions.ToInt32s()...),
+		TradeMethodNames:  tradeMethods,
+		CustomerSearch:    optionalSearch(filter.SearchText.Customer),
+		CustomerBinSearch: optionalSearch(filter.SearchText.CustomerBIN),
+		SupplierSearch:    optionalSearch(filter.SearchText.Supplier),
+		SupplierBinSearch: optionalSearch(filter.SearchText.SupplierBIN),
+		IDSearch:          optionalSearch(filter.SearchText.ContractID, filter.SearchText.ID),
+		SortField:         sortField,
+		SortAsc:           sortAsc,
+		OffsetCount:       filter.Offset,
+		LimitCount:        filter.Limit,
+	}
+}
+
+func optionalSearch(values ...string) *string {
+	for _, value := range values {
+		if value != "" {
+			return &value
+		}
+	}
+	return nil
 }
 
 func mapContractDiffs(rows []db.GetContractDiffsRow) ([]analysis.ContractDiff, error) {
@@ -316,10 +297,6 @@ func mapContractDiffs(rows []db.GetContractDiffsRow) ([]analysis.ContractDiff, e
 			row.ContractCount,
 			row.FirstContractSum,
 			row.LastContractSum,
-			row.Status,
-			row.Reason,
-			row.AssignedTo,
-			row.AssignedToName,
 			row.LastContractDate,
 		)
 		if err != nil {
@@ -345,10 +322,6 @@ func mapContractDiffExportRows(rows []db.ListContractDiffsExportBatchRow) ([]ana
 			row.ContractCount,
 			row.FirstContractSum,
 			row.LastContractSum,
-			row.Status,
-			row.Reason,
-			row.AssignedTo,
-			row.AssignedToName,
 			row.LastContractDate,
 		)
 		if err != nil {
@@ -373,10 +346,6 @@ func mapContractDiffsAll(rows []db.GetContractDiffsAllRow) ([]analysis.ContractD
 			row.ContractCount,
 			row.FirstContractSum,
 			row.LastContractSum,
-			row.Status,
-			row.Reason,
-			row.AssignedTo,
-			row.AssignedToName,
 			row.LastContractDate,
 		)
 		if err != nil {
@@ -399,10 +368,6 @@ func mapContractDiff(
 	contractCount int32,
 	firstContractSum pgtype.Numeric,
 	lastContractSum pgtype.Numeric,
-	status int32,
-	reason *string,
-	assignedTo *string,
-	assignedToName *string,
 	lastContractDate any,
 ) (analysis.ContractDiff, error) {
 	contractSumDiff, err := sqlcutil.NumericPtr(contractSumDiffPercent)
@@ -429,10 +394,6 @@ func mapContractDiff(
 		ContractCount:          int(contractCount),
 		FirstContractSum:       firstSum,
 		LastContractSum:        lastSum,
-		Status:                 common.IndicatorStatus(status),
-		Reason:                 reason,
-		AssignedTo:             assignedTo,
-		AssignedToName:         assignedToName,
 		LastContractDate:       sqlcutil.AnyStringOrNil(lastContractDate),
 	}, nil
 }

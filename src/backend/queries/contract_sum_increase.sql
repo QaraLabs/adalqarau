@@ -5,13 +5,10 @@ WHERE hidden = false
 ORDER BY year DESC;
 
 -- name: GetAvailableTradeMethodsContractSumIncrease :many
-SELECT tm.name
-FROM public.ref_trade_methods tm
-WHERE EXISTS (
-    SELECT 1 FROM indicators.contract_sum_increase
-    WHERE trade_method_id = tm.id AND hidden = false
-)
-ORDER BY tm.name;
+SELECT DISTINCT fakt_trade_name
+FROM indicators.contract_sum_increase
+WHERE hidden = false AND fakt_trade_name <> ''
+ORDER BY fakt_trade_name;
 
 -- name: GetContractDiffs :many
 SELECT
@@ -25,23 +22,21 @@ SELECT
     cd.contract_count,
     cd.first_contract_sum,
     cd.last_contract_sum,
-    cd.status,
-    cd.reason,
-    cd.assigned_to,
-    u.name AS assigned_to_name,
     COALESCE(cd.last_contract_date::text, '') AS last_contract_date
 FROM indicators.contract_sum_increase cd
-LEFT JOIN users u ON cd.assigned_to = u.username
 WHERE cd.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cd.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cd.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cd.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR cd.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cd.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXTRACT(MONTH FROM cd.last_contract_date)::int = ANY(sqlc.arg('month_ids')::int[]))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cd.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cd.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_bin_search')::text IS NULL OR cd.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR cd.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR cd.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR cd.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
 ORDER BY
@@ -51,8 +46,6 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'customer_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.customer_bin END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.supplier_bin END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.supplier_bin END DESC NULLS LAST,
-    CASE WHEN sqlc.narg('sort_field')::text = 'status' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.status END ASC NULLS LAST,
-    CASE WHEN sqlc.narg('sort_field')::text = 'status' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.status END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'contract_sum_diff_percent' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.contract_sum_diff_percent END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'contract_sum_diff_percent' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.contract_sum_diff_percent END DESC NULLS LAST,
     cd.id ASC
@@ -71,23 +64,21 @@ SELECT
     cd.contract_count,
     cd.first_contract_sum,
     cd.last_contract_sum,
-    cd.status,
-    cd.reason,
-    cd.assigned_to,
-    u.name AS assigned_to_name,
     COALESCE(cd.last_contract_date::text, '') AS last_contract_date
 FROM indicators.contract_sum_increase cd
-LEFT JOIN users u ON cd.assigned_to = u.username
 WHERE cd.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cd.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cd.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cd.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR cd.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cd.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXTRACT(MONTH FROM cd.last_contract_date)::int = ANY(sqlc.arg('month_ids')::int[]))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cd.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cd.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_bin_search')::text IS NULL OR cd.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR cd.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR cd.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR cd.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
 ORDER BY cd.id ASC;
@@ -104,24 +95,22 @@ SELECT
     cd.contract_count,
     cd.first_contract_sum,
     cd.last_contract_sum,
-    cd.status,
-    cd.reason,
-    cd.assigned_to,
-    u.name AS assigned_to_name,
     COALESCE(cd.last_contract_date::text, '') AS last_contract_date
 FROM indicators.contract_sum_increase cd
-LEFT JOIN users u ON cd.assigned_to = u.username
 WHERE cd.id > sqlc.arg('after_id')
     AND cd.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cd.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cd.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cd.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR cd.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cd.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXTRACT(MONTH FROM cd.last_contract_date)::int = ANY(sqlc.arg('month_ids')::int[]))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cd.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cd.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_bin_search')::text IS NULL OR cd.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR cd.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR cd.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR cd.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
 ORDER BY cd.id ASC
@@ -131,15 +120,18 @@ LIMIT sqlc.arg('limit_count');
 SELECT COUNT(*)
 FROM indicators.contract_sum_increase cd
 WHERE cd.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cd.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cd.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cd.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR cd.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cd.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXTRACT(MONTH FROM cd.last_contract_date)::int = ANY(sqlc.arg('month_ids')::int[]))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cd.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cd.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (sqlc.narg('customer_bin_search')::text IS NULL OR cd.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR cd.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR cd.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR cd.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
 
@@ -155,7 +147,7 @@ SELECT
     cd.contract_count
 FROM indicators.contract_sum_increase cd
 WHERE cd.first_id = sqlc.arg('root_contract_id')
-    AND cd.status = sqlc.arg('status')
+    AND cd.hidden = false
 LIMIT 1;
 
 -- name: GetContractsByRootID :many
@@ -312,52 +304,3 @@ inserted AS (
 SELECT
     (SELECT COUNT(*) FROM hidden) AS hidden_count,
     (SELECT COUNT(*) FROM inserted) AS upserted_count;
-
--- name: UpdateContractDiff :exec
-WITH guard AS (
-    SELECT e2e_begin_indicator_mutation(
-        sqlc.narg('e2e_run_id')::text::uuid,
-        sqlc.arg('indicator')::integer
-    ) AS e2e_actor_id
-), updated AS (
-    UPDATE indicators.contract_sum_increase
-    SET status = sqlc.arg('status')::integer,
-        assigned_to = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_progress')::integer
-                THEN COALESCE(sqlc.narg('assigned_to')::text, sqlc.arg('login')::text)
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE assigned_to
-        END,
-        reason = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE COALESCE(sqlc.narg('reason')::text, reason)
-        END
-    FROM guard
-    WHERE indicators.contract_sum_increase.id = sqlc.arg('id')
-    RETURNING indicators.contract_sum_increase.id
-),
-last_event AS (
-    SELECT status, reason, e2e_run_id FROM indicator_events
-    WHERE indicator = sqlc.arg('indicator') AND indicator_id = sqlc.arg('id')
-    ORDER BY id DESC LIMIT 1
-)
-INSERT INTO indicator_events (
-    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
-)
-SELECT
-    sqlc.arg('indicator'),
-    updated.id,
-    sqlc.arg('status')::integer,
-    sqlc.arg('login'),
-    sqlc.arg('created_at'),
-    sqlc.narg('reason')::text,
-    sqlc.narg('e2e_run_id')::text::uuid,
-    guard.e2e_actor_id
-FROM updated
-CROSS JOIN guard
-WHERE NOT EXISTS (
-    SELECT 1 FROM last_event
-    WHERE last_event.status = sqlc.arg('status')::integer
-        AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
-        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
-);

@@ -12,7 +12,6 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
@@ -65,13 +64,6 @@ func validateCreateUnloadRequest(
 	ctx context.Context,
 	req *pb.CreateUnloadRequest,
 ) (*context_info.ContextInfo, error) {
-	if err := handlers.EnsureNotViewer(
-		ctx,
-		"Роль 'viewer' не может создавать выгрузки",
-	); err != nil {
-		return nil, err
-	}
-
 	validate := validator.New()
 	if err := validate.Struct(createUnloadRequestValidation{Author: req.GetAuthor()}); err != nil {
 		return nil, human_error.BadRequest(err, "Ошибка валидации данных выгрузки")
@@ -89,7 +81,7 @@ func validateCreateUnloadRequest(
 	if req.GetRequest() == nil {
 		return nil, human_error.BadRequest(nil, "Не указаны параметры выгрузки")
 	}
-	if req.GetRequest().GetYear() <= 0 {
+	if len(req.GetRequest().GetCommonFilters().GetYears()) == 0 {
 		return nil, human_error.BadRequest(nil, "Необходимо указать год выгрузки")
 	}
 
@@ -114,31 +106,42 @@ func buildCreateUnloadFilter(
 	req *pb.CreateUnloadRequest,
 	regions region.Regions,
 ) (export.GetIndicatorFilter, error) {
-	sortCriteria, err := new(export.SortCriteria).FromProto(req.GetRequest().GetSortCriteria())
+	var sortRequest []*shared.SortCriteria
+	if req.GetRequest().GetSort() != nil {
+		sortRequest = []*shared.SortCriteria{req.GetRequest().GetSort()}
+	}
+	sortCriteria, err := new(export.SortCriteria).FromProto(sortRequest)
 	if err != nil {
 		logger.Error(ctx, "Failed to extract sort criteria", logger.WithError(err))
 		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Неверные параметры сортировки")
 	}
 
 	searchText := export.SortOption{}
-	if req.GetRequest().GetSearchText() != nil {
+	commonFilters := req.GetRequest().GetCommonFilters()
+	if commonFilters.GetSearch() != nil {
 		searchText = export.SortOption{
-			Customer: req.GetRequest().GetSearchText().GetCustomer(),
-			Supplier: req.GetRequest().GetSearchText().GetSupplier(),
-			ID:       req.GetRequest().GetSearchText().GetId(),
+			Customer: commonFilters.GetSearch().GetCustomer(),
+			Supplier: commonFilters.GetSearch().GetSupplier(),
+			ID:       commonFilters.GetSearch().GetId(),
 		}
+	}
+	pagination := req.GetRequest().GetPagination()
+	year := commonFilters.GetYears()[0]
+	tradeMethod := ""
+	if len(commonFilters.GetTradeMethods()) > 0 {
+		tradeMethod = commonFilters.GetTradeMethods()[0]
 	}
 
 	filter, err := filters.RepackGetIndicatorFilter(
 		ctx,
-		req.GetRequest().GetPage(),
-		req.GetRequest().GetLimit(),
+		pagination.GetPage(),
+		pagination.GetLimit(),
 		sortCriteria,
 		searchText,
 		regions,
-		req.GetRequest().GetYear(),
+		year,
 		shared.SortIndicator(req.GetIndicator()),
-		"",
+		tradeMethod,
 		0,
 	)
 	if err != nil {
@@ -146,11 +149,18 @@ func buildCreateUnloadFilter(
 		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Неверные параметры запроса")
 	}
 
-	requestedLimit := req.GetRequest().GetLimit()
+	requestedLimit := pagination.GetLimit()
 	if requestedLimit > filters.MaxLimit && requestedLimit <= exportMaxLimit {
 		filter.Limit = requestedLimit
 		filter.Offset = (filter.Page - 1) * filter.Limit
 	}
+	filter.TruCode = req.GetRequest().GetTruCode()
+	filter.ParticipantCount = req.GetRequest().GetParticipantCount()
+	filter.FilterBINs = append([]string(nil), req.GetRequest().GetParticipantBins()...)
+	filter.MinimumJointTenderCount = req.GetRequest().GetMinimumJointTenderCount()
+	filter.DeviationType = int32(req.GetRequest().GetDeviationType())
+	filter.MinDeviation = req.GetRequest().MinDeviation
+	filter.MaxDeviation = req.GetRequest().MaxDeviation
 	return filter, nil
 }
 

@@ -30,29 +30,41 @@ SELECT
     cf.avg_month_sum,
     cf.months_count,
     cf.contract_count,
-    cf.month_sums,
-    cf.has_invalid_bins,
-    cf.status,
-    cf.reason,
-    cf.assigned_to,
-    cf.assigned_at,
-    u.name AS assigned_to_name
+    cf.month_sums
 FROM indicators.contract_fragmentation cf
-LEFT JOIN users u ON cf.assigned_to = u.username
 WHERE cf.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cf.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cf.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cf.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR cf.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXISTS (
+        SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
+        WHERE requested.month BETWEEN cf.month_start AND cf.month_end
+    ))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL
         OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR cf.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR cf.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (
+            SELECT 1 FROM company co
+            WHERE co.bin = cf.customer_bin
+                AND (co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'
+                    OR co.full_name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
+        ))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR cf.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR cf.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (
+            SELECT 1 FROM company co
+            WHERE co.bin = cf.supplier_bin
+                AND (co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'
+                    OR co.full_name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
+        ))
     AND (sqlc.narg('id_search')::text IS NULL
-        OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+        OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%'
+        OR EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
+            WHERE contract ->> 'id' ILIKE sqlc.narg('id_search') || '%'
+        ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.id END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.id END DESC NULLS LAST,
@@ -60,8 +72,6 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'customer_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.customer_bin END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.supplier_bin END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.supplier_bin END DESC NULLS LAST,
-    CASE WHEN sqlc.narg('sort_field')::text = 'status' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.status END ASC NULLS LAST,
-    CASE WHEN sqlc.narg('sort_field')::text = 'status' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.status END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'total_sum' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.total_sum END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'total_sum' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.total_sum END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'months_count' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.months_count END ASC NULLS LAST,
@@ -69,87 +79,6 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'contract_count' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.contract_count END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'contract_count' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.contract_count END DESC NULLS LAST,
     cf.id ASC
-LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
-
--- name: GetContractFragmentationsDefaultSort :many
-SELECT
-    cf.id,
-    cf.customer_bin,
-    cf.supplier_bin,
-    cf.ref_enstru_code,
-    cf.ref_enstru_name,
-    cf.ref_enstru_desc,
-    cf.ref_enstru_extra_desc,
-    cf.fakt_trade_name,
-    cf.region_id,
-    cf.year,
-    cf.month_start,
-    cf.month_end,
-    cf.total_sum,
-    cf.avg_month_sum,
-    cf.months_count,
-    cf.contract_count,
-    cf.month_sums,
-    cf.status,
-    cf.reason,
-    cf.assigned_to,
-    cf.assigned_at,
-    u.name AS assigned_to_name
-FROM indicators.contract_fragmentation cf
-LEFT JOIN users u ON cf.assigned_to = u.username
-WHERE cf.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cf.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cf.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cf.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR cf.fakt_trade_name = sqlc.narg('trade_method_name'))
-    AND (sqlc.narg('tru_code')::text IS NULL
-        OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
-    AND (sqlc.narg('customer_search')::text IS NULL
-        OR cf.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL
-        OR cf.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
-    AND (sqlc.narg('id_search_id')::bigint IS NULL OR cf.id = sqlc.narg('id_search_id'))
-    AND (sqlc.narg('id_search_text')::text IS NULL
-        OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%')
-ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC
-LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
-
--- name: ListDefaultContractFragmentations :many
-SELECT
-    cf.id,
-    cf.customer_bin,
-    cf.supplier_bin,
-    cf.ref_enstru_code,
-    cf.ref_enstru_name,
-    cf.ref_enstru_desc,
-    cf.ref_enstru_extra_desc,
-    cf.fakt_trade_name,
-    cf.region_id,
-    cf.year,
-    cf.month_start,
-    cf.month_end,
-    cf.total_sum,
-    cf.avg_month_sum,
-    cf.months_count,
-    cf.contract_count,
-    cf.month_sums,
-    cf.status,
-    cf.reason,
-    cf.assigned_to,
-    cf.assigned_at,
-    u.name AS assigned_to_name,
-    COALESCE(cf.contracts, '[]'::jsonb) AS contracts,
-    COUNT(*) OVER()::bigint AS total_count
-FROM indicators.contract_fragmentation cf
-LEFT JOIN users u ON cf.assigned_to = u.username
-WHERE cf.hidden = false
-    AND cf.status = sqlc.arg('status')
-    AND cf.year = sqlc.arg('year')
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
-ORDER BY cf.has_invalid_bins ASC, cf.total_sum DESC, cf.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
@@ -171,47 +100,79 @@ SELECT
     cf.avg_month_sum,
     cf.months_count,
     cf.contract_count,
-    cf.month_sums,
-    cf.status,
-    cf.reason,
-    cf.assigned_to,
-    cf.assigned_at,
-    u.name AS assigned_to_name
+    cf.month_sums
 FROM indicators.contract_fragmentation cf
-LEFT JOIN users u ON cf.assigned_to = u.username
 WHERE cf.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cf.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cf.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cf.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR cf.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXISTS (
+        SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
+        WHERE requested.month BETWEEN cf.month_start AND cf.month_end
+    ))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL
         OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR cf.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR cf.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (
+            SELECT 1 FROM company co
+            WHERE co.bin = cf.customer_bin
+                AND (co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'
+                    OR co.full_name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
+        ))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR cf.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR cf.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (
+            SELECT 1 FROM company co
+            WHERE co.bin = cf.supplier_bin
+                AND (co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'
+                    OR co.full_name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
+        ))
     AND (sqlc.narg('id_search')::text IS NULL
-        OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+        OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%'
+        OR EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
+            WHERE contract ->> 'id' ILIKE sqlc.narg('id_search') || '%'
+        ))
 ORDER BY cf.id ASC;
 
 -- name: CountContractFragmentations :one
 SELECT COUNT(*)
 FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cf.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cf.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cf.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL
-        OR cf.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXISTS (
+        SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
+        WHERE requested.month BETWEEN cf.month_start AND cf.month_end
+    ))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL
         OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR cf.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR cf.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (
+            SELECT 1 FROM company co
+            WHERE co.bin = cf.customer_bin
+                AND (co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'
+                    OR co.full_name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
+        ))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR cf.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR cf.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (
+            SELECT 1 FROM company co
+            WHERE co.bin = cf.supplier_bin
+                AND (co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'
+                    OR co.full_name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
+        ))
     AND (sqlc.narg('id_search')::text IS NULL
-        OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
+        OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%'
+        OR EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
+            WHERE contract ->> 'id' ILIKE sqlc.narg('id_search') || '%'
+        ));
 
 -- name: GetMaxContractID :one
 SELECT COALESCE(MAX(id), 0)::bigint
@@ -224,79 +185,6 @@ SELECT
 FROM indicators.contract_fragmentation
 WHERE id = ANY(sqlc.arg('ids')::bigint[])
 ORDER BY id;
-
--- name: UpdateContractFragmentationStatus :exec
-WITH input AS (
-    SELECT
-        sqlc.arg('status')::integer AS status,
-        sqlc.arg('indicator_id')::bigint AS indicator_id,
-        sqlc.arg('indicator')::integer AS indicator,
-        sqlc.arg('login')::text AS login,
-        sqlc.arg('created_at')::timestamptz AS created_at,
-        sqlc.narg('reason')::text AS reason,
-		sqlc.narg('e2e_run_id')::text::uuid AS e2e_run_id,
-		e2e_begin_indicator_mutation(
-			sqlc.narg('e2e_run_id')::text::uuid,
-			sqlc.arg('indicator')::integer
-		) AS e2e_actor_id,
-        sqlc.arg('in_progress_status')::integer AS in_progress_status,
-        sqlc.narg('assigned_to')::text AS assigned_to,
-        sqlc.arg('in_review_status')::integer AS in_review_status
-),
-updated AS (
-    UPDATE indicators.contract_fragmentation AS cf
-    SET (status, assigned_to, assigned_at, reason) = (
-        input.status,
-        CASE
-            WHEN input.status = input.in_progress_status THEN COALESCE(input.assigned_to, input.login)
-            WHEN input.status = input.in_review_status THEN NULL
-            ELSE cf.assigned_to
-        END,
-        CASE
-            WHEN input.status = input.in_progress_status THEN NOW()
-            WHEN input.status = input.in_review_status THEN NULL
-            ELSE cf.assigned_at
-        END,
-        CASE
-            WHEN input.status = input.in_review_status THEN NULL
-            ELSE COALESCE(input.reason, cf.reason)
-        END
-    )
-    FROM input
-    WHERE cf.id = input.indicator_id
-    RETURNING cf.id AS updated_id
-),
-last_event AS (
-    SELECT ie.status, ie.reason, ie.e2e_run_id
-    FROM indicator_events ie
-    CROSS JOIN input
-    WHERE ie.indicator = input.indicator
-        AND ie.indicator_id = input.indicator_id
-    ORDER BY ie.id DESC
-    LIMIT 1
-)
-INSERT INTO indicator_events (
-	indicator, indicator_id, status, login, created_at, reason,
-	e2e_run_id, e2e_actor_id
-)
-SELECT
-    input.indicator,
-    updated.updated_id,
-    input.status,
-    input.login,
-    input.created_at,
-    input.reason,
-	input.e2e_run_id,
-	input.e2e_actor_id
-FROM updated
-CROSS JOIN input
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM last_event
-    WHERE last_event.status = input.status
-        AND COALESCE(last_event.reason, '') = COALESCE(input.reason, '')
-        AND last_event.e2e_run_id IS NOT DISTINCT FROM input.e2e_run_id
-);
 
 -- name: ProcessContractFragmentations :one
 WITH plan_items AS (
@@ -685,19 +573,40 @@ SELECT
     cf.id, cf.customer_bin, cf.supplier_bin, cf.ref_enstru_code, cf.ref_enstru_name,
     cf.ref_enstru_desc, cf.ref_enstru_extra_desc, cf.fakt_trade_name, cf.region_id,
     cf.year, cf.month_start, cf.month_end, cf.total_sum, cf.avg_month_sum,
-    cf.months_count, cf.contract_count, cf.month_sums, cf.status, cf.reason,
-    cf.assigned_to, cf.assigned_at, u.name AS assigned_to_name
+    cf.months_count, cf.contract_count, cf.month_sums
 FROM indicators.contract_fragmentation cf
-LEFT JOIN users u ON cf.assigned_to = u.username
 WHERE cf.id > sqlc.arg('after_id')
     AND cf.hidden = false
-    AND (sqlc.narg('status')::int IS NULL OR cf.status = sqlc.narg('status'))
-    AND (sqlc.narg('year')::int IS NULL OR cf.year = sqlc.narg('year'))
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR cf.region_id = ANY(sqlc.narg('region_ids')))
-    AND (sqlc.narg('trade_method_name')::text IS NULL OR cf.trade_method_id = (SELECT id FROM ref_trade_methods WHERE name = sqlc.narg('trade_method_name')))
+    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXISTS (
+        SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
+        WHERE requested.month BETWEEN cf.month_start AND cf.month_end
+    ))
+    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
-    AND (sqlc.narg('customer_search')::text IS NULL OR cf.customer_bin ILIKE sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR cf.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
-    AND (sqlc.narg('id_search')::text IS NULL OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('customer_search')::text IS NULL
+        OR cf.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (
+            SELECT 1 FROM company co
+            WHERE co.bin = cf.customer_bin
+                AND (co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'
+                    OR co.full_name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
+        ))
+    AND (sqlc.narg('supplier_search')::text IS NULL
+        OR cf.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (
+            SELECT 1 FROM company co
+            WHERE co.bin = cf.supplier_bin
+                AND (co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'
+                    OR co.full_name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
+        ))
+    AND (sqlc.narg('id_search')::text IS NULL
+        OR CAST(cf.id AS TEXT) ILIKE sqlc.narg('id_search') || '%'
+        OR EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
+            WHERE contract ->> 'id' ILIKE sqlc.narg('id_search') || '%'
+        ))
 ORDER BY cf.id ASC
 LIMIT sqlc.arg('limit_count');

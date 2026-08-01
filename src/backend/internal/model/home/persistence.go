@@ -6,35 +6,10 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
 
-type IndicatorStatusCounts struct{ Pending, InProgress, Resolved, Rejected int64 }
 type IndicatorSummary struct {
 	Indicator, Label, Route string
-	Counts                  IndicatorStatusCounts
+	Total                   int64
 	LastUpdated             *time.Time
-}
-type MyTask struct {
-	Indicator              string
-	EntityID               int64
-	Description, MainValue string
-	AssignedAt             time.Time
-	RegionID               int32
-}
-type ActivityItem struct {
-	ID                                int64
-	Timestamp                         time.Time
-	Action, Indicator, IndicatorLabel string
-	EntityID                          int64
-	Comment                           *string
-	Username                          string
-	RegionID                          int32
-}
-type DecisionItem struct {
-	Indicator, IndicatorLabel string
-	EntityID                  int64
-	Status, ResolvedBy        string
-	ResolvedAt                time.Time
-	Comment                   *string
-	RegionID                  int32
 }
 type IndicatorYearData struct {
 	Indicator, Label string

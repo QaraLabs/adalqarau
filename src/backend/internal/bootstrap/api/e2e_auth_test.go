@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +10,9 @@ import (
 	"testing"
 	"time"
 
+	authulamodels "github.com/Authula/authula/models"
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/stretchr/testify/require"
 )
 
@@ -153,4 +156,44 @@ func TestRetryAfterHeaderRoundsUpToOneSecond(t *testing.T) {
 	require.Equal(t, "2", retryAfterHeader(1500*time.Millisecond))
 	require.Equal(t, "2", retryAfterHeader(1999*time.Millisecond))
 	require.Equal(t, "2", retryAfterHeader(2*time.Second))
+}
+
+func TestE2EEmailPasswordSignInGuardRejectsPublicCalls(t *testing.T) {
+	t.Parallel()
+
+	guard := e2eEmailPasswordSignInGuard(nil, 42)
+	markedUser := &authulamodels.User{
+		ID:       "authula-e2e-user",
+		Metadata: map[string]any{authsvc.E2EAuthulaMetadataKey: true},
+	}
+
+	require.ErrorIs(t, guard(context.Background(), markedUser), authsvc.ErrInvalidE2ECredentials)
+	require.ErrorIs(
+		t,
+		guard(context.WithValue(context.Background(), e2eEmailPasswordContextKey{}, true), &authulamodels.User{}),
+		authsvc.ErrInvalidE2ECredentials,
+	)
+}
+
+func TestBlockPublicEmailPasswordRoutes(t *testing.T) {
+	t.Parallel()
+
+	next := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	handler := blockPublicEmailPasswordRoutes(next)
+
+	blocked := httptest.NewRecorder()
+	handler.ServeHTTP(
+		blocked,
+		httptest.NewRequest(http.MethodPost, "/api/auth/email-password/sign-in", nil),
+	)
+	require.Equal(t, http.StatusNotFound, blocked.Code)
+
+	google := httptest.NewRecorder()
+	handler.ServeHTTP(
+		google,
+		httptest.NewRequest(http.MethodGet, "/api/auth/oauth2/sign-in/google", nil),
+	)
+	require.Equal(t, http.StatusNoContent, google.Code)
 }

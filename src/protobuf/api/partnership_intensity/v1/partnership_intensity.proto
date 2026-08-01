@@ -7,9 +7,7 @@ import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
 import "shared/v1/shared.proto";
 
-option go_package =
-  "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
-  "partnership_intensity/v1";
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1";
 
 service PartnershipIntensityService {
   // GetPartnershipIntensities retrieves a paginated list of partnership
@@ -28,37 +26,25 @@ service PartnershipIntensityService {
     };
   }
 
-  // UpdatePartnershipIntensity updates the status and reason for a specific
-  // partnership intensity.
-  rpc UpdatePartnershipIntensity(UpdatePartnershipIntensityRequest) returns (UpdatePartnershipIntensityResponse) {
-    option (google.api.http) = {
-      post: "/v1/partnership_intensity/update"
-      body: "*"
-    };
+  rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/partnership_intensity/filter_options"};
   }
+
+}
+
+message GetFilterOptionsRequest {}
+
+message GetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetPartnershipIntensitiesRequest {
-  // Deprecated: Use pagination.page instead. Will be removed in v2.
-  int32 page = 1 [
-    (google.api.field_behavior) = OPTIONAL,
-    deprecated = true
-  ];
-  // Deprecated: Use pagination.limit instead. Will be removed in v2.
-  int32 limit = 2 [
-    (google.api.field_behavior) = OPTIONAL,
-    deprecated = true
-  ];
-  // Search filters for customers, suppliers, and IDs.
-  shared.v1.SortOptions search_text = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by financial year (e.g., 2023, 2024).
-  int32 year = 4 [(google.api.field_behavior) = OPTIONAL];
-  // Sorting criteria for result ordering.
-  repeated shared.v1.SortCriteria sort_criteria = 5 [(google.api.field_behavior) = OPTIONAL];
+  reserved 1 to 5, 7;
+  reserved "page", "limit", "search_text", "year", "sort_criteria", "status";
   // Pagination parameters (page and limit). Preferred over deprecated fields.
   shared.v1.PaginationRequest pagination = 6 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by indicator status. If not set, shows only IN_REVIEW items.
-  shared.v1.IndicatorStatus status = 7 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 8 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 9 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetPartnershipIntensitiesResponse {
@@ -78,14 +64,6 @@ message PartnershipIntensity {
   double supplier_percentage = 4 [(google.api.field_behavior) = REQUIRED];
   shared.v1.Customer customer = 5 [(google.api.field_behavior) = REQUIRED];
   shared.v1.Supplier supplier = 6 [(google.api.field_behavior) = REQUIRED];
-  // Indicator processing status.
-  shared.v1.IndicatorStatus status = 7 [(google.api.field_behavior) = REQUIRED];
-  // Reason for status change (required for DONE/CANCELLED).
-  optional string reason = 8 [(google.api.field_behavior) = OPTIONAL];
-  // Login of user who took this indicator in progress.
-  optional string assigned_to = 9 [(google.api.field_behavior) = OPTIONAL];
-  // Display name of assigned user.
-  optional string assigned_to_name = 10 [(google.api.field_behavior) = OPTIONAL];
   // Analysis year.
   int32 year = 11 [(google.api.field_behavior) = REQUIRED];
 }
@@ -101,13 +79,3 @@ message GetPartnershipContractsResponse {
   repeated shared.v1.Contract contracts = 1 [(google.api.field_behavior) = REQUIRED];
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
-
-message UpdatePartnershipIntensityRequest {
-  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
-  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Login of user to assign this indicator to (for IN_PROGRESS status).
-  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
-}
-
-message UpdatePartnershipIntensityResponse {}

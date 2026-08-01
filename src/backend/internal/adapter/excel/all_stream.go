@@ -71,32 +71,30 @@ func writeAllIndicatorsWorkbook(ctx context.Context, writer io.Writer, sources A
 		"ID", "Первый договор", "Ссылка первый", "Финальный договор", "Ссылка финальный",
 		"Начальная сумма", "Финальная сумма", "Разница суммы контракта в %",
 		"БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
-		"Статус", "Причина", "Дата заключения последнего договора",
+		"Дата заключения последнего договора",
 	}, sources.ContractDiffs, buildContractDiffRow, []xlsxCellStyle{
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleText, xlsxStyleText,
-		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleNumber, xlsxStyleText,
 	}, map[int]bool{3: true, 5: true}); err != nil {
 		return fmt.Errorf("stream contract diff sheets: %w", err)
 	}
 	if err = writeSheetSeries(ctx, workbook, sheetCustomerSupplier, dataRowsPerSheet, []string{
 		"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок",
 		"Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %",
-		"Скрытые записи (менее 70% или менее 5 сделок)",
 	}, sources.CustomerSupplierPairs, buildCustomerSupplierPairRow, []xlsxCellStyle{
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleNumber,
-		xlsxStyleFloat, xlsxStyleFloat, xlsxStyleText,
+		xlsxStyleFloat, xlsxStyleFloat,
 	}, nil); err != nil {
 		return fmt.Errorf("stream partnership sheets: %w", err)
 	}
 	if err = writeSheetSeries(ctx, workbook, sheetProblematic, dataRowsPerSheet, []string{
 		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты",
 		"Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя",
-		"Статус", "Причина", "Дата заключения последнего договора",
+		"Дата заключения последнего договора",
 	}, sources.ProblematicContracts, buildProblematicContractRow, []xlsxCellStyle{
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleFloat,
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
-		xlsxStyleText, xlsxStyleText,
 	}, nil); err != nil {
 		return fmt.Errorf("stream accelerated payment sheets: %w", err)
 	}
@@ -104,13 +102,13 @@ func writeAllIndicatorsWorkbook(ctx context.Context, writer io.Writer, sources A
 	dumpingHeaders := []string{
 		"ID", "Ссылка", "Номер договора", "Процент демпинга %", "Запланированная сумма",
 		"Сумма договора", "Фактическое торговое наименование", "БИН Заказчика",
-		"БИН Исполнителя", "Регион", "Год", "Статус", "Причина", "Дата создания",
+		"БИН Исполнителя", "Регион", "Год", "Дата создания",
 		"Дата заключения последнего договора",
 	}
 	dumpingStyles := []xlsxCellStyle{
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleFloat, xlsxStyleCurrency,
 		xlsxStyleCurrency, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
-		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleNumber, xlsxStyleText, xlsxStyleText,
 	}
 	if err = writeSheetSeries(ctx, workbook, sheetDumpingContracts, dumpingRowsPerSheet, dumpingHeaders,
 		sources.DumpingContracts, func(item analysis.DumpingContract) []any {

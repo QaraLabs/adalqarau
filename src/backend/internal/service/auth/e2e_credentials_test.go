@@ -22,7 +22,6 @@ func validE2ESessionPrincipal(now time.Time) E2ESessionPrincipal {
 				Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
 			},
 			AuthulaUserID:     "authula-e2e-user",
-			PasswordHash:      "password-hash",
 			Enabled:           true,
 			CredentialVersion: 7,
 		},

@@ -18,20 +18,14 @@ func (impl *Implementation) GetContractFragmentations(
 ) (*connect.Response[pb.GetContractFragmentationsResponse], error) {
 	const op = "contract_fragmentation.Implementation.GetContractFragmentations"
 
-	page, limit := handlers.LegacyPageAndLimit(req.Msg)
 	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            page,
-			Limit:           limit,
-			Pagination:      req.Msg.GetPagination(),
-			SortCriteria:    req.Msg.GetSortCriteria(),
-			SearchText:      req.Msg.GetSearchText(),
-			Year:            req.Msg.GetYear(),
-			FaktTradeMethod: req.Msg.GetFaktTradeMethod(),
-			Status:          int32(req.Msg.GetStatus()),
-			TruCode:         req.Msg.GetTruCode(),
+			Pagination:    req.Msg.GetPagination(),
+			Sort:          req.Msg.GetSort(),
+			CommonFilters: req.Msg.GetCommonFilters(),
+			TruCode:       req.Msg.GetTruCode(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
 		impl.svc.GetContractFragmentations,

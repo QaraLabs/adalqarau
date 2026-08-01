@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
@@ -18,9 +17,6 @@ func (s *Service) ListExportBatch(ctx context.Context, filter export.GetIndicato
 }
 func (s *Service) getContractFragmentations(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractFragmentation, error) {
 	return s.repository.List(ctx, filter)
-}
-func (s *Service) getDefaultContractFragmentations(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractFragmentation, int, error) {
-	return s.repository.DefaultList(ctx, filter)
 }
 func (s *Service) getTotalContractFragmentationsCount(ctx context.Context, filter export.GetIndicatorFilter) (int64, error) {
 	return s.repository.Count(ctx, filter)
@@ -48,7 +44,4 @@ func (s *Service) getMaxContractID(ctx context.Context) (int64, error) {
 }
 func (s *Service) processContractFragmentations(ctx context.Context, monthRange int, minSum, maxSum float64) error {
 	return s.repository.Process(ctx, monthRange, minSum, maxSum)
-}
-func (s *Service) updateContractFragmentation(ctx context.Context, request common.UpdateRequest) error {
-	return s.repository.Update(ctx, request)
 }

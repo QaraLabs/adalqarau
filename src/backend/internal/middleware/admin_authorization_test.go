@@ -25,7 +25,6 @@ func TestAdminAuthorizationConnectInterceptorCoversEveryAdminProcedure(t *testin
 		name        string
 		destructive bool
 	}{
-		{"GetRecentUserActions", false},
 		{"DeleteCompanyReport", true},
 		{"DeleteUnload", true},
 		{"ClearAllExports", true},
@@ -37,6 +36,8 @@ func TestAdminAuthorizationConnectInterceptorCoversEveryAdminProcedure(t *testin
 		{"SetSyncPipelinePaused", true},
 		{"ListIndicatorAccessFlags", false},
 		{"UpdateIndicatorAccessFlag", true},
+		{"ListScheduledRuns", false},
+		{"RetryScheduledRun", true},
 	}
 
 	descriptor := adminv1.File_admin_v1_admin_proto.Services().ByName("AdminService")
@@ -82,17 +83,16 @@ func TestAdminAuthorizationConnectInterceptorCoversEveryAdminProcedure(t *testin
 					},
 					connect.WithInterceptors(contextRoleInterceptor(role.roles), middleware.AdminAuthorizationConnectInterceptor()),
 				)
-				server := httptest.NewServer(handler)
-				t.Cleanup(server.Close)
-				client := connect.NewClient[emptypb.Empty, emptypb.Empty](server.Client(), server.URL+path)
-				_, err := client.CallUnary(t.Context(), connect.NewRequest(&emptypb.Empty{}))
+				request := httptest.NewRequest(http.MethodPost, path, nil)
+				request.Header.Set("Content-Type", "application/proto")
+				recorder := httptest.NewRecorder()
+				handler.ServeHTTP(recorder, request)
 				if role.wantCode == connect.CodeUnknown {
-					require.NoError(t, err)
+					assert.Equal(t, http.StatusOK, recorder.Code)
 					assert.True(t, called)
 					return
 				}
-				require.Error(t, err)
-				assert.Equal(t, role.wantCode, connect.CodeOf(err))
+				assert.Equal(t, http.StatusForbidden, recorder.Code)
 				assert.False(t, called)
 			})
 		}

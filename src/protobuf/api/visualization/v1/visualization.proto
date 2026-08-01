@@ -51,11 +51,6 @@ service VisualizationService {
     option (google.api.http) = {get: "/v1/visualization/high-risk-cobidders"};
   }
 
-  // GetIndicatorStatusDistribution returns status breakdown.
-  rpc GetIndicatorStatusDistribution(GetIndicatorStatusDistributionRequest) returns (GetIndicatorStatusDistributionResponse) {
-    option (google.api.http) = {get: "/v1/visualization/indicator-status-distribution"};
-  }
-
   // GetCompanyGraph returns graph data for relationship visualization.
   rpc GetCompanyGraph(GetCompanyGraphRequest) returns (GetCompanyGraphResponse) {
     option (google.api.http) = {
@@ -319,42 +314,6 @@ message HighRiskYearStats {
   int32 year = 1;
   // Number of high-risk groups in this year.
   int64 pair_count = 2;
-}
-
-// === Indicator Status Distribution ===
-
-message GetIndicatorStatusDistributionRequest {
-  // Financial year for the status distribution.
-  optional int32 year = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
-message GetIndicatorStatusDistributionResponse {
-  // Total count of pending records.
-  int64 pending = 1;
-  // Total count of in_progress records.
-  int64 in_progress = 2;
-  // Total count of resolved records.
-  int64 resolved = 3;
-  // Total count of rejected records.
-  int64 rejected = 4;
-  // Breakdown by indicator type.
-  repeated IndicatorStatusCounts by_indicators = 5;
-  google.protobuf.Timestamp last_updated = 6;
-}
-
-message IndicatorStatusCounts {
-  // Indicator type identifier.
-  string indicator = 1;
-  // Human-readable label in Russian.
-  string label = 2;
-  // Count of pending records.
-  int64 pending = 3;
-  // Count of in_progress records.
-  int64 in_progress = 4;
-  // Count of resolved records.
-  int64 resolved = 5;
-  // Count of rejected records.
-  int64 rejected = 6;
 }
 
 // === Company Graph ===

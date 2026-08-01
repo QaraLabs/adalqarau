@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/version"
 	"github.com/hellofresh/health-go/v5"
@@ -14,15 +15,25 @@ import (
 )
 
 const (
-	DatabaseTimeout = 5 * time.Second
-	S3Timeout       = 10 * time.Second
+	DatabaseTimeout       = 5 * time.Second
+	S3Timeout             = 10 * time.Second
+	WorkerTimeout         = 5 * time.Second
+	WorkerHeartbeatMaxAge = 2 * time.Minute
 )
 
 // Checker manages health checks for different components using hellofresh/health-go.
 type Checker struct {
 	health    *health.Health
 	dbPool    *pgxpool.Pool
+	queries   BackgroundWorkerQueries
 	s3Checker S3HealthChecker
+}
+
+type BackgroundWorkerQueries interface {
+	CountFreshOperationalProcessHeartbeats(
+		context.Context,
+		db.CountFreshOperationalProcessHeartbeatsParams,
+	) (db.CountFreshOperationalProcessHeartbeatsRow, error)
 }
 
 type S3HealthChecker interface {
@@ -32,6 +43,14 @@ type S3HealthChecker interface {
 // NewChecker creates a new health checker with all components.
 func NewChecker(
 	dbPool *pgxpool.Pool,
+	s3Checker S3HealthChecker,
+) (*Checker, error) {
+	return NewCheckerWithQueries(dbPool, nil, s3Checker)
+}
+
+func NewCheckerWithQueries(
+	dbPool *pgxpool.Pool,
+	queries BackgroundWorkerQueries,
 	s3Checker S3HealthChecker,
 ) (*Checker, error) {
 	const op = "health.NewChecker"
@@ -47,6 +66,7 @@ func NewChecker(
 	checker := &Checker{
 		health:    h,
 		dbPool:    dbPool,
+		queries:   queries,
 		s3Checker: s3Checker,
 	}
 
@@ -72,6 +92,16 @@ func (hc *Checker) registerChecks() error {
 		}); err != nil {
 			return fmt.Errorf("failed to register database check: %w", err)
 		}
+		if hc.queries != nil {
+			if err := hc.health.Register(health.Config{
+				Name:      "background_workers",
+				Timeout:   WorkerTimeout,
+				SkipOnErr: false,
+				Check:     hc.checkBackgroundWorkers,
+			}); err != nil {
+				return fmt.Errorf("failed to register background worker check: %w", err)
+			}
+		}
 	}
 
 	// S3 health check
@@ -88,6 +118,28 @@ func (hc *Checker) registerChecks() error {
 		}
 	}
 
+	return nil
+}
+
+func (hc *Checker) checkBackgroundWorkers(ctx context.Context) error {
+	const expectedProcesses = 2
+	counts, err := hc.queries.CountFreshOperationalProcessHeartbeats(
+		ctx,
+		db.CountFreshOperationalProcessHeartbeatsParams{
+			MaxAgeSeconds: int32(WorkerHeartbeatMaxAge.Seconds()),
+			ProcessNames:  []string{"cron_scheduler", "sync_worker"},
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("query background worker heartbeats: %w", err)
+	}
+	if counts.Total != expectedProcesses || counts.Fresh != expectedProcesses {
+		return fmt.Errorf(
+			"background process heartbeats fresh %d/%d",
+			counts.Fresh,
+			expectedProcesses,
+		)
+	}
 	return nil
 }
 

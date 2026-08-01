@@ -18,5 +18,4 @@ type Queries interface {
 	GetSuperDumpingLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
 	ListDumpingContractsExportBatch(ctx context.Context, arg db.ListDumpingContractsExportBatchParams) ([]db.ListDumpingContractsExportBatchRow, error)
 	ProcessDumpingContracts(ctx context.Context, arg db.ProcessDumpingContractsParams) (db.ProcessDumpingContractsRow, error)
-	UpdateDumpingContract(ctx context.Context, arg db.UpdateDumpingContractParams) error
 }

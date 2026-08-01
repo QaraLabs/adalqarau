@@ -20,6 +20,5 @@ type Queries interface {
 	ProcessPartnershipIntensityBasePairsByYear(ctx context.Context) error
 	UpdatePartnershipIntensityCustomerPercentageByYear(ctx context.Context) error
 	UpdatePartnershipIntensityHiddenByYear(ctx context.Context, arg db.UpdatePartnershipIntensityHiddenByYearParams) error
-	UpdatePartnershipIntensityStatus(ctx context.Context, arg db.UpdatePartnershipIntensityStatusParams) error
 	UpdatePartnershipIntensitySupplierPercentageByYear(ctx context.Context) error
 }

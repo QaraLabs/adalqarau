@@ -188,7 +188,7 @@ type analysisServices struct {
 func buildAnalysisServices(
 	cfg *config.Config,
 	deps Dependencies,
-	e2eLifecycleManager *e2elifecycle.Manager,
+	_ *e2elifecycle.Manager,
 ) analysisServices {
 	customerSupplierRepo := customersuppliersvc.NewService(customersupplierrepo.NewRepository(deps.Queries))
 	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
@@ -197,23 +197,23 @@ func buildAnalysisServices(
 		acceleratedpaymentsrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
+
 	contractDiffService := contract_diff.NewContractDiffService(
 		contractdiffrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
+
 	pairService := pairservice.NewCustomerSupplierPairService(
 		partnershiprepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
+
 	contractService := contract.NewContractService(
 		contractrepo.NewRepository(
 			deps.Queries,
@@ -226,21 +226,20 @@ func buildAnalysisServices(
 		superdumpingrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
+
 	minimalDumpingService := minimaldumpingservice.NewMinimalDumpingContractsService(
 		minimaldumpingrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
+
 	frequentCobiddersService := frequentcobiddersservice.NewService(
 		jointbiddersrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
-		nil,
 		nil,
 	)
 	anomalousPricesService := anomalouspricesservice.NewService(
@@ -252,15 +251,13 @@ func buildAnalysisServices(
 		configRepo,
 		customerSupplierRepo,
 		nil,
-		nil,
 	)
 	contractFragmentationService := contractfragmentationservice.NewContractFragmentationService(
 		contractfragmentationrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	return analysisServices{
 		contractDiff:          contractDiffService,
@@ -274,7 +271,7 @@ func buildAnalysisServices(
 		suspiciousContracts: buildSuspiciousContractsService(
 			cfg,
 			deps,
-			e2eLifecycleManager,
+			nil,
 		),
 		contract: contractService,
 	}
@@ -290,8 +287,7 @@ func buildSuspiciousContractsService(
 		deps.Queries,
 		func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return deps.QueriesForTx(tx) },
 	)
-	return suspiciouscontractsservice.NewService(repo, cfg.SuspiciousContracts).
-		WithE2ELifecycleBarrier(e2eLifecycleManager)
+	return suspiciouscontractsservice.NewService(repo, cfg.SuspiciousContracts)
 }
 
 func buildS3(ctx context.Context, cfg config.Minio) (unload_excel.S3, error) {

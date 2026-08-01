@@ -43,8 +43,8 @@ func NewAuthulaJWTValidator(
 	if auth == nil || authSvc == nil {
 		return nil, fmt.Errorf("authula JWT validator dependencies are unavailable")
 	}
-	jwtService, ok := auth.ServiceRegistry.Get(authulamodels.ServiceJWT.String()).(authulaservices.JWTService)
-	if !ok {
+	jwtService, jwtServiceOK := auth.ServiceRegistry.Get(authulamodels.ServiceJWT.String()).(authulaservices.JWTService)
+	if !jwtServiceOK {
 		return nil, fmt.Errorf("authula JWT service is unavailable")
 	}
 	return &AuthulaJWTValidator{
@@ -67,8 +67,8 @@ func (v *AuthulaJWTValidator) ValidateToken(
 		return appauth.User{}, invalidAuthulaJWT(op, "token validation failed")
 	}
 	authulaUserID := actor.ID
-	sessionID, ok := actor.GetClaimString("session_id")
-	if !ok || sessionID == "" {
+	sessionID, sessionClaimOK := actor.GetClaimString("session_id")
+	if !sessionClaimOK || sessionID == "" {
 		return appauth.User{}, invalidAuthulaJWT(op, "session claim is invalid")
 	}
 
@@ -100,7 +100,7 @@ func (v *AuthulaJWTValidator) ValidateToken(
 
 	tokenHash := hashJWT(token)
 	now := time.Now()
-	if user, ok := v.cachedUser(tokenHash, now); ok {
+	if user, cacheHit := v.cachedUser(tokenHash, now); cacheHit {
 		return user, nil
 	}
 

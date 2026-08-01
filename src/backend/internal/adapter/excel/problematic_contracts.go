@@ -46,8 +46,6 @@ func createSheetProblematicContracts(
 		"Фактическое торговое наименование",
 		"БИН Заказчика",
 		"БИН Исполнителя",
-		"Статус",
-		"Причина",
 		"Дата заключения последнего договора",
 	}
 
@@ -115,13 +113,6 @@ func createProblematicContractStyles(f *excelize.File) (*problematicContractStyl
 }
 
 func buildProblematicContractRow(contract analysis.ProblematicContract) []interface{} {
-	var statusText string
-	if contract.Status >= 0 && int(contract.Status) <= 4 {
-		statusText = contract.Status.String()
-	} else {
-		statusText = StatusUndefinedStr
-	}
-
 	return []interface{}{
 		contract.ID,
 		contract.ContractNumberSys,
@@ -132,8 +123,6 @@ func buildProblematicContractRow(contract analysis.ProblematicContract) []interf
 		contract.FaktTradeName,
 		contract.CustomerBIN,
 		contract.SupplierBIN,
-		statusText,
-		formatters.StringValueOrDash(contract.Reason),
 		formatters.StringValueOrDash(contract.LastContractDate),
 	}
 }
@@ -148,9 +137,7 @@ func applyProblematicContractCellStyles(
 		{fmt.Sprintf("A%d", rowIndex), fmt.Sprintf("B%d", rowIndex), styles.textStyle},
 		{fmt.Sprintf("C%d", rowIndex), fmt.Sprintf("D%d", rowIndex), styles.textStyle},
 		{fmt.Sprintf("E%d", rowIndex), fmt.Sprintf("E%d", rowIndex), styles.floatStyle},
-		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("I%d", rowIndex), styles.textStyle},
-		{fmt.Sprintf("J%d", rowIndex), fmt.Sprintf("J%d", rowIndex), styles.textStyle},
-		{fmt.Sprintf("K%d", rowIndex), fmt.Sprintf("L%d", rowIndex), styles.textStyle},
+		{fmt.Sprintf("F%d", rowIndex), fmt.Sprintf("J%d", rowIndex), styles.textStyle},
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)

@@ -540,6 +540,7 @@ func (s *stubRepository) SearchCompanies(
 	_ string,
 	_ []pbshared.SortIndicator,
 	_ int32,
+	_ int32,
 	_, _ uint64,
 ) (*modelcompanyindicators.SearchCompaniesResult, error) {
 	return &modelcompanyindicators.SearchCompaniesResult{}, nil
@@ -560,6 +561,10 @@ func (s *stubRepository) GetCompanyRiskSummary(
 func (s *stubRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
 	now := time.Now().UTC()
 	return &now, nil
+}
+
+func (*stubRepository) ListFilterYears(context.Context) ([]int32, error) {
+	return nil, nil
 }
 
 type stubCustomerSupplierRepository struct {

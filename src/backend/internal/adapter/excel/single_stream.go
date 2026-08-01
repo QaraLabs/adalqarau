@@ -46,11 +46,11 @@ func GenerateContractDiffBatchesExcelStream(ctx context.Context, source BatchSou
 		"ID", "Первый договор", "Ссылка первый", "Финальный договор", "Ссылка финальный",
 		"Начальная сумма", "Финальная сумма", "Разница суммы контракта в %",
 		"БИН Заказчика", "БИН Исполнителя", "Количество доп. соглашений",
-		"Статус", "Причина", "Дата заключения последнего договора",
+		"Дата заключения последнего договора",
 	}, source, buildContractDiffRow, []xlsxCellStyle{
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleText, xlsxStyleText,
-		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleNumber, xlsxStyleText,
 	}, map[int]bool{3: true, 5: true})
 }
 
@@ -58,10 +58,9 @@ func GenerateCustomerSupplierPairBatchesExcelStream(ctx context.Context, source 
 	return generateSingleIndicatorExcelStream(ctx, "Sheet1", dataRowsPerSheet, []string{
 		"ID", "БИН Заказчика", "БИН Исполнителя", "Количество общих сделок",
 		"Процент общих сделок у заказчика %", "Процент общих сделок у поставщика %",
-		"Скрытые записи (менее 70% или менее 5 сделок)",
 	}, source, buildCustomerSupplierPairRow, []xlsxCellStyle{
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleNumber,
-		xlsxStyleFloat, xlsxStyleFloat, xlsxStyleText,
+		xlsxStyleFloat, xlsxStyleFloat,
 	}, nil)
 }
 
@@ -69,25 +68,24 @@ func GenerateProblematicContractBatchesExcelStream(ctx context.Context, source B
 	return generateSingleIndicatorExcelStream(ctx, "Sheet1", dataRowsPerSheet, []string{
 		"ID", "Номер договора", "Дата создания договора", "Дата оплаты договора", "Сумма оплаты",
 		"Типа актов", "Фактическое торговое наименование", "БИН Заказчика", "БИН Исполнителя",
-		"Статус", "Причина", "Дата заключения последнего договора",
+		"Дата заключения последнего договора",
 	}, source, buildProblematicContractRow, []xlsxCellStyle{
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleFloat,
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
-		xlsxStyleText, xlsxStyleText,
 	}, nil)
 }
 
 var dumpingExportHeaders = []string{
 	"ID", "Ссылка", "Номер договора", "Процент демпинга %", "Запланированная сумма",
 	"Сумма договора", "Фактическое торговое наименование", "БИН Заказчика",
-	"БИН Исполнителя", "Регион", "Год", "Статус", "Причина", "Дата создания",
+	"БИН Исполнителя", "Регион", "Год", "Дата создания",
 	"Дата заключения последнего договора",
 }
 
 var dumpingExportStyles = []xlsxCellStyle{
 	xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleFloat, xlsxStyleCurrency,
 	xlsxStyleCurrency, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
-	xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+	xlsxStyleNumber, xlsxStyleText, xlsxStyleText,
 }
 
 func GenerateDumpingContractBatchesExcelStream(ctx context.Context, source BatchSource[analysis.DumpingContract]) (*io.PipeReader, error) {
@@ -110,7 +108,7 @@ func GenerateFrequentCobidderBatchesExcelStream(ctx context.Context, participant
 	styles = append(styles, makeStyles(1+binCount, xlsxStyleText)...)
 	styles = append(styles, makeStyles(1+binCount, xlsxStyleNumber)...)
 	styles = append(styles, makeStyles(binCount+1, xlsxStyleFloat)...)
-	styles = append(styles, xlsxStyleText, xlsxStyleNumber, xlsxStyleText, xlsxStyleText)
+	styles = append(styles, xlsxStyleText, xlsxStyleNumber)
 	return generateSingleIndicatorExcelStream(ctx, "Sheet1", dataRowsPerSheet, headers, source,
 		func(item analysis.FrequentCobidder) []any { return buildFrequentCobidderRow(item, participantCount) }, styles, nil)
 }
@@ -120,12 +118,12 @@ func GenerateAnomalousPriceBatchesExcelStream(ctx context.Context, source BatchS
 		"ID", "ID Договора", "Ссылка", "Код ТРУ", "Наименование ТРУ", "Ед. изм.",
 		"Цена договора", "Медиана ЕНС-ТРУ", "Отклонение ЕНС-ТРУ %",
 		"Медиана Госзакуп", "Отклонение Госзакуп %",
-		"БИН Заказчика", "БИН Исполнителя", "Регион", "Год", "Статус", "Причина",
+		"БИН Заказчика", "БИН Исполнителя", "Регион", "Год",
 	}, source, buildAnomalousPriceRow, []xlsxCellStyle{
 		xlsxStyleNumber, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleText, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat,
 		xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleText, xlsxStyleText, xlsxStyleText,
-		xlsxStyleNumber, xlsxStyleText, xlsxStyleText,
+		xlsxStyleNumber,
 	}, map[int]bool{3: true})
 }
 
@@ -133,12 +131,12 @@ func GenerateContractFragmentationBatchesExcelStream(ctx context.Context, source
 	return generateSingleIndicatorExcelStream(ctx, "Sheet1", 65000, []string{
 		"ID", "БИН Заказчика", "Наименование заказчика", "БИН Исполнителя", "Наименование исполнителя",
 		"Код ЕНС-ТРУ", "Способ закупки", "Регион", "Год", "Месяц начала", "Месяц окончания",
-		"Количество месяцев", "Количество договоров", "Общая сумма", "Средняя сумма в месяц", "Статус", "Причина",
+		"Количество месяцев", "Количество договоров", "Общая сумма", "Средняя сумма в месяц",
 	}, source, buildContractFragmentationRow, []xlsxCellStyle{
 		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleNumber, xlsxStyleText,
 		xlsxStyleText, xlsxStyleNumber, xlsxStyleNumber, xlsxStyleCurrency,
-		xlsxStyleCurrency, xlsxStyleText, xlsxStyleText,
+		xlsxStyleCurrency,
 	}, nil)
 }
 

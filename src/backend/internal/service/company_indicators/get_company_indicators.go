@@ -111,7 +111,7 @@ func normalizeIndicatorDetailsRequest(
 		}
 	}
 
-	if req.Year == nil || req.GetYear() <= 0 {
+	if len(req.GetCommonFilters().GetYears()) == 0 || req.GetCommonFilters().GetYears()[0] <= 0 {
 		return indicatorDetailsRequest{}, human_error.BadRequest(nil, "Необходимо указать год")
 	}
 
@@ -123,7 +123,7 @@ func normalizeIndicatorDetailsRequest(
 
 	return indicatorDetailsRequest{
 		bin:           req.GetBin(),
-		year:          req.GetYear(),
+		year:          req.GetCommonFilters().GetYears()[0],
 		indicatorType: indicatorType,
 		page:          page,
 		limit:         limit,

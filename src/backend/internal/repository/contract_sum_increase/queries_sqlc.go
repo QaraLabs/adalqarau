@@ -13,7 +13,7 @@ type Queries interface {
 	GetAvailableTradeMethodsContractSumIncrease(ctx context.Context) ([]string, error)
 	GetAvailableYearsContractSumIncrease(ctx context.Context) ([]int32, error)
 	GetCompanyByBIN(ctx context.Context, bin string) (db.GetCompanyByBINRow, error)
-	GetContractDiffByRootID(ctx context.Context, arg db.GetContractDiffByRootIDParams) (db.GetContractDiffByRootIDRow, error)
+	GetContractDiffByRootID(ctx context.Context, rootContractID int64) (db.GetContractDiffByRootIDRow, error)
 	GetContractDiffs(ctx context.Context, arg db.GetContractDiffsParams) ([]db.GetContractDiffsRow, error)
 	GetContractDiffsAll(ctx context.Context, arg db.GetContractDiffsAllParams) ([]db.GetContractDiffsAllRow, error)
 	GetContractSumIncreaseLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
@@ -21,5 +21,4 @@ type Queries interface {
 	GetIndicatorAnalyticsLastUpdatedAt(ctx context.Context, indicator string) (pgtype.Timestamptz, error)
 	ListContractDiffsExportBatch(ctx context.Context, arg db.ListContractDiffsExportBatchParams) ([]db.ListContractDiffsExportBatchRow, error)
 	ProcessContractDiffs(ctx context.Context, arg db.ProcessContractDiffsParams) (db.ProcessContractDiffsRow, error)
-	UpdateContractDiff(ctx context.Context, arg db.UpdateContractDiffParams) error
 }

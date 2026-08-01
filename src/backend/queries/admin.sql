@@ -69,37 +69,51 @@ WHERE (sqlc.narg('bin')::text IS NULL
     OR bin ILIKE '%' || sqlc.narg('bin')::text || '%')
     AND (sqlc.narg('is_deleted')::bool IS NULL OR is_deleted = sqlc.narg('is_deleted')::bool);
 
--- name: GetAdminRecentUserActions :many
-SELECT
-    ie.id,
-    ie.login,
-    COALESCE(u.name, ie.login) AS full_name,
-    ie.indicator,
-    ie.indicator_id,
-    ie.joint_bidder_arity,
-    ie.status,
-    ie.reason,
-    ie.created_at,
-    ie.id = (
-        SELECT MAX(ie2.id)
-        FROM indicator_events ie2
-        WHERE ie2.indicator = ie.indicator
-            AND ie2.indicator_id = ie.indicator_id
-            AND ie2.joint_bidder_arity IS NOT DISTINCT FROM ie.joint_bidder_arity
-    ) AS is_latest
-FROM indicator_events ie
-LEFT JOIN users u ON ie.login = u.username
-WHERE (sqlc.narg('login')::text IS NULL
-    OR ie.login ILIKE '%' || sqlc.narg('login')::text || '%'
-    OR u.name ILIKE '%' || sqlc.narg('login')::text || '%')
-ORDER BY ie.created_at DESC
+-- name: ListAdminScheduledRuns :many
+SELECT id, job_name, scheduled_at, available_at, status, attempts, max_attempts,
+    lease_owner, lease_expires_at, heartbeat_at, last_error, created_at,
+    started_at, finished_at
+FROM scheduled_runs
+WHERE (sqlc.narg('job_name')::text IS NULL
+        OR job_name = sqlc.narg('job_name')::text)
+    AND (sqlc.narg('status')::text IS NULL
+        OR status = sqlc.narg('status')::text)
+ORDER BY scheduled_at DESC, id DESC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
--- name: CountAdminRecentUserActions :one
+-- name: CountAdminScheduledRuns :one
 SELECT COUNT(*)::bigint
-FROM indicator_events ie
-LEFT JOIN users u ON ie.login = u.username
-WHERE (sqlc.narg('login')::text IS NULL
-    OR ie.login ILIKE '%' || sqlc.narg('login')::text || '%'
-    OR u.name ILIKE '%' || sqlc.narg('login')::text || '%');
+FROM scheduled_runs
+WHERE (sqlc.narg('job_name')::text IS NULL
+        OR job_name = sqlc.narg('job_name')::text)
+    AND (sqlc.narg('status')::text IS NULL
+        OR status = sqlc.narg('status')::text);
+
+-- name: RetryAdminScheduledRun :one
+UPDATE scheduled_runs
+SET status = 'pending', attempts = 0, available_at = NOW(), lease_owner = NULL,
+    lease_expires_at = NULL, heartbeat_at = NULL, last_error = NULL,
+    started_at = NULL, finished_at = NULL
+WHERE id = sqlc.arg('id') AND status = 'failed'
+RETURNING id, job_name, scheduled_at, available_at, status, attempts, max_attempts,
+    lease_owner, lease_expires_at, heartbeat_at, last_error, created_at,
+    started_at, finished_at;
+
+-- name: GetAdminScheduledRunQueueHealth :one
+SELECT
+    COUNT(*) FILTER (WHERE status = 'pending')::bigint AS pending_count,
+    COUNT(*) FILTER (WHERE status = 'failed')::bigint AS terminal_failure_count,
+    (
+        SELECT scheduled_at
+        FROM scheduled_runs pending_run
+        WHERE pending_run.status = 'pending'
+        ORDER BY scheduled_at, id
+        LIMIT 1
+    ) AS oldest_pending_at
+FROM scheduled_runs;
+
+-- name: ListOperationalProcessHeartbeats :many
+SELECT process_name, instance_id, heartbeat_at
+FROM operational_process_heartbeats
+ORDER BY process_name;

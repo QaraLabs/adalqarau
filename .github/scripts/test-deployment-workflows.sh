@@ -9,9 +9,12 @@ COMPOSE="$ROOT/infra/stage/docker-compose.yml"
 LOCAL_COMPOSE="$ROOT/src/backend/docker-compose.yaml"
 POSTGRES_IMAGE='adalqarau-postgres:18-pg-cron-v1'
 POSTGRES_DOCKERFILE="$ROOT/infra/stage/postgres/Dockerfile"
+POSTGRES_INIT="$ROOT/infra/stage/postgres/init/01-create-authula-db.sql"
 
 grep -Eq '^FROM postgres:18\.4@sha256:[0-9a-f]{64}$' "$POSTGRES_DOCKERFILE"
 grep -Fq 'postgresql-18-cron' "$POSTGRES_DOCKERFILE"
+cmp "$POSTGRES_INIT" "$ROOT/src/backend/postgres/init/01-create-authula-db.sql"
+grep -Fq './postgres/init:/docker-entrypoint-initdb.d:ro' "$COMPOSE"
 
 for required in \
   'postgres-migration-preflight.sh' \

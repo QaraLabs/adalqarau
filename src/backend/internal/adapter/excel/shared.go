@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"strconv"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -15,9 +14,8 @@ import (
 )
 
 const (
-	ColumnPadding      = 2
-	MinColumnWidth     = 9
-	StatusUndefinedStr = "Не определен"
+	ColumnPadding  = 2
+	MinColumnWidth = 9
 )
 
 // cellRef generates an Excel cell reference (e.g., "A1", "B2") more efficiently than fmt.Sprintf.
@@ -221,8 +219,6 @@ type DumpingContractLike interface {
 	GetSupplierBIN() string
 	GetRegionID() int
 	GetYear() int
-	GetStatus() int
-	GetReason() string
 	GetCreatedAt() string
 	GetLastContractDate() *string
 }
@@ -282,7 +278,7 @@ func createSheetDumpingContractsGeneric[T DumpingContractLike](
 	headers := []string{
 		"ID", "Ссылка", "Номер договора", "Процент демпинга %", "Запланированная сумма",
 		"Сумма договора", "Фактическое торговое наименование", "БИН Заказчика",
-		"БИН Исполнителя", "Регион", "Год", "Статус", "Причина", "Дата создания",
+		"БИН Исполнителя", "Регион", "Год", "Дата создания",
 		"Дата заключения последнего договора",
 	}
 
@@ -327,19 +323,8 @@ func createSheetDumpingContractsGeneric[T DumpingContractLike](
 }
 
 func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
-	reason := contract.GetReason()
-
 	// Convert region ID to name
 	regionName := region.FromInt32(int32(contract.GetRegionID())).String()
-
-	// Convert status to text
-	status := contract.GetStatus()
-	var statusText string
-	if status >= 0 && status <= 4 {
-		statusText = common.IndicatorStatus(status).String()
-	} else {
-		statusText = StatusUndefinedStr
-	}
 
 	// Build contract URL
 	contractURL := "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
@@ -359,8 +344,6 @@ func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
 		contract.GetSupplierBIN(),
 		regionName,
 		contract.GetYear(),
-		statusText,
-		formatters.StringValueOrDash(&reason),
 		contract.GetCreatedAt(),
 		formatters.StringValueOrDash(contract.GetLastContractDate()),
 	}
@@ -390,12 +373,10 @@ func applyDumpingContractCellStylesGeneric(
 		}, // БИН заказчика и поставщика
 		{cellRef("J", rowIndex), cellRef("J", rowIndex), styles.textStyle},   // Регион (текст)
 		{cellRef("K", rowIndex), cellRef("K", rowIndex), styles.numberStyle}, // Год
-		{cellRef("L", rowIndex), cellRef("L", rowIndex), styles.textStyle},   // Статус (текст)
-		{cellRef("M", rowIndex), cellRef("M", rowIndex), styles.textStyle},   // Причина
-		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.textStyle},   // Дата создания
+		{cellRef("L", rowIndex), cellRef("L", rowIndex), styles.textStyle},   // Дата создания
 		{
-			cellRef("O", rowIndex),
-			cellRef("O", rowIndex),
+			cellRef("M", rowIndex),
+			cellRef("M", rowIndex),
 			styles.textStyle,
 		}, // Дата заключения последнего договора
 	}

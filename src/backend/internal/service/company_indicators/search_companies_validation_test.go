@@ -22,7 +22,11 @@ func TestNormalizeCompanySearchPreservesRawQueryCompatibility(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := normalizeCompanySearch(&pb.SearchCompaniesRequest{Query: tt.query})
+			got, err := normalizeCompanySearch(&pb.SearchCompaniesRequest{
+				CommonFilters: &pbshared.CommonFilters{
+					Search: &pbshared.SearchFilter{Customer: tt.query},
+				},
+			})
 			if tt.wantErr {
 				if err == nil {
 					t.Fatal("expected validation error")

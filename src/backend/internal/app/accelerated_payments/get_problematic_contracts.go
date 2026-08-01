@@ -18,19 +18,13 @@ func (impl *Implementation) GetAcceleratedPayments(
 ) (*connect.Response[pb.GetAcceleratedPaymentsResponse], error) {
 	const op = "accelerated_payments.Implementation.GetAcceleratedPayments"
 
-	page, limit := handlers.LegacyPageAndLimit(req.Msg)
 	response, err := handlers.ProcessGetContracts(
 		ctx,
 		op,
 		handlers.GetContractsRequest{
-			Page:            page,
-			Limit:           limit,
-			Pagination:      req.Msg.GetPagination(),
-			SortCriteria:    req.Msg.GetSortCriteria(),
-			SearchText:      req.Msg.GetSearchText(),
-			Year:            req.Msg.GetYear(),
-			FaktTradeMethod: req.Msg.GetFaktTradeMethod(),
-			Status:          int32(req.Msg.GetStatus()),
+			Pagination:    req.Msg.GetPagination(),
+			Sort:          req.Msg.GetSort(),
+			CommonFilters: req.Msg.GetCommonFilters(),
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 		impl.svc.GetProblematicContracts,

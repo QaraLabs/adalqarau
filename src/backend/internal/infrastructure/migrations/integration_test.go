@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -35,8 +36,21 @@ func TestBaselineMigrationOnPostgres18(t *testing.T) {
 	if err != nil {
 		t.Fatalf("run migrator at head: %v", err)
 	}
+	sources := provider.ListSources()
+	if len(results) != len(sources)-1 {
+		t.Fatalf("applied %d migrations after baseline, want %d", len(results), len(sources)-1)
+	}
+	for index, result := range results {
+		if result.Source.Version != sources[index+1].Version {
+			t.Fatalf("applied migration %d, want %d", result.Source.Version, sources[index+1].Version)
+		}
+	}
+	results, err = provider.Up(ctx)
+	if err != nil {
+		t.Fatalf("rerun migrator at head: %v", err)
+	}
 	if len(results) != 0 {
-		t.Fatalf("migrator at head applied %d migrations, want zero", len(results))
+		t.Fatalf("migrator rerun at head applied %d migrations, want zero", len(results))
 	}
 }
 
@@ -50,19 +64,18 @@ func TestFutureMigrationAfterBaseline(t *testing.T) {
 	}
 
 	futureDir := t.TempDir()
-	baseline, err := os.ReadFile(filepath.Join("..", "..", "..", "migrations", "20260723120000_baseline.sql"))
-	if err != nil {
-		t.Fatalf("read baseline source: %v", err)
+	if err := os.CopyFS(futureDir, os.DirFS("../../../migrations")); err != nil {
+		t.Fatalf("copy released migrations: %v", err)
 	}
-	if err = os.WriteFile(filepath.Join(futureDir, "20260723120000_baseline.sql"), baseline, 0o600); err != nil {
-		t.Fatalf("write fixture baseline: %v", err)
-	}
+	sources := provider.ListSources()
+	futureVersion := sources[len(sources)-1].Version + 1
 	const future = `-- +goose Up
 CREATE TABLE public.baseline_future_compatibility(id BIGINT PRIMARY KEY);
 -- +goose Down
 DROP TABLE public.baseline_future_compatibility;
 `
-	if err = os.WriteFile(filepath.Join(futureDir, "20260723120001_future.sql"), []byte(future), 0o600); err != nil {
+	futureName := strconv.FormatInt(futureVersion, 10) + "_future.sql"
+	if err := os.WriteFile(filepath.Join(futureDir, futureName), []byte(future), 0o600); err != nil {
 		t.Fatalf("write future migration fixture: %v", err)
 	}
 	futureProvider := newProvider(t, database, os.DirFS(futureDir))
@@ -70,8 +83,8 @@ DROP TABLE public.baseline_future_compatibility;
 	if err != nil {
 		t.Fatalf("apply future migration: %v", err)
 	}
-	if len(results) != 1 || results[0].Source.Version != baselineVersion+1 {
-		t.Fatalf("future migration results = %+v, want only %d", results, baselineVersion+1)
+	if len(results) != 1 || results[0].Source.Version != futureVersion {
+		t.Fatalf("future migration results = %+v, want only %d", results, futureVersion)
 	}
 }
 

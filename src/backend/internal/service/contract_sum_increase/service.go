@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -18,7 +17,6 @@ type Repository interface {
 	ListExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.ContractDiff, error)
 	Count(context.Context, export.GetIndicatorFilter) (int64, error)
 	Process(context.Context, float64, float64) error
-	Update(context.Context, common.UpdateRequest) error
 	GetByRootID(context.Context, int64) (*analysis.ContractDiff, error)
 	ContractsByRootID(context.Context, int64) ([]contract.Contract, error)
 	AvailableYears(context.Context) ([]int32, error)
@@ -33,11 +31,6 @@ type CustomerSupplierRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
-//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
-type TelegramService interface {
-	NotifyCloseIndicator(ctx context.Context, updateReq common.UpdateRequest) error
-}
-
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 type ConfigRepository interface {
 	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
@@ -47,7 +40,6 @@ type Service struct {
 	repository                 Repository
 	customerSupplierRepository CustomerSupplierRepository
 	configRepo                 ConfigRepository
-	telegramService            TelegramService
 	cache                      *cache.Cache
 }
 
@@ -61,14 +53,12 @@ func NewContractDiffService(
 	repository Repository,
 	customerSupplierRepo CustomerSupplierRepository,
 	configRepo ConfigRepository,
-	telegramService TelegramService,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repository:                 repository,
 		customerSupplierRepository: customerSupplierRepo,
 		configRepo:                 configRepo,
-		telegramService:            telegramService,
 		cache:                      cache,
 	}
 }

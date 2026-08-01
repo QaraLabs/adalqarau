@@ -42,7 +42,6 @@ func RunProcessAnomalousPricesCron(
 		configRepo,
 		nil,
 		nil,
-		nil,
 	)
 
 	if err := svc.ProcessAnomalousPrices(ctx); err != nil {

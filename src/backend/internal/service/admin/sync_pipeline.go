@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
@@ -12,6 +13,9 @@ type SyncRunsFilter = adminmodel.SyncRunsFilter
 type SyncRun = adminmodel.SyncRun
 type SyncTasksFilter = adminmodel.SyncTasksFilter
 type SyncTask = adminmodel.SyncTask
+type ScheduledRunsFilter = adminmodel.ScheduledRunsFilter
+type ScheduledRun = adminmodel.ScheduledRun
+type ScheduledRunQueueHealth = adminmodel.ScheduledRunQueueHealth
 type SyncRunsResult struct {
 	Runs                                  []SyncRun
 	TotalCount                            int64
@@ -19,6 +23,11 @@ type SyncRunsResult struct {
 }
 type SyncTasksResult struct {
 	Tasks                                 []SyncTask
+	TotalCount                            int64
+	CurrentPage, TotalPages, CurrentLimit int32
+}
+type ScheduledRunsResult struct {
+	Runs                                  []ScheduledRun
 	TotalCount                            int64
 	CurrentPage, TotalPages, CurrentLimit int32
 }
@@ -75,6 +84,67 @@ func (s *Service) SetSyncPipelinePaused(ctx context.Context, paused bool) error 
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
+}
+
+func (s *Service) ListScheduledRuns(
+	ctx context.Context,
+	filter ScheduledRunsFilter,
+) (ScheduledRunsResult, ScheduledRunQueueHealth, error) {
+	const op = "admin.Service.ListScheduledRuns"
+	if err := s.ensureAdmin(ctx); err != nil {
+		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, err
+	}
+	if filter.Status != "" && !validScheduledRunStatus(filter.Status) {
+		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, human_error.BadRequest(
+			nil,
+			"Некорректный статус задания",
+		)
+	}
+	page, limit, _ := normalizeSyncPagination(filter.Page, filter.Limit)
+	filter.Page = page
+	filter.Limit = limit
+	runs, total, err := s.repository.ListScheduledRuns(ctx, filter)
+	if err != nil {
+		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, fmt.Errorf("%s: %w", op, err)
+	}
+	health, err := s.repository.GetScheduledRunQueueHealth(ctx)
+	if err != nil {
+		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, fmt.Errorf("%s: health: %w", op, err)
+	}
+	return ScheduledRunsResult{
+		Runs:         runs,
+		TotalCount:   total,
+		CurrentPage:  page,
+		TotalPages:   syncTotalPages(total, limit),
+		CurrentLimit: limit,
+	}, health, nil
+}
+
+func (s *Service) RetryScheduledRun(ctx context.Context, id int64) (ScheduledRun, error) {
+	const op = "admin.Service.RetryScheduledRun"
+	if err := s.ensureAdmin(ctx); err != nil {
+		return ScheduledRun{}, err
+	}
+	if id <= 0 {
+		return ScheduledRun{}, human_error.BadRequest(nil, "Некорректный идентификатор задания")
+	}
+	run, err := s.repository.RetryScheduledRun(ctx, id)
+	if errors.Is(err, adminmodel.ErrNotFound) {
+		return ScheduledRun{}, human_error.NotFound(err, "Завершённое с ошибкой задание не найдено")
+	}
+	if err != nil {
+		return ScheduledRun{}, fmt.Errorf("%s: %w", op, err)
+	}
+	return run, nil
+}
+
+func validScheduledRunStatus(status string) bool {
+	switch status {
+	case "pending", "running", "completed", "failed":
+		return true
+	default:
+		return false
+	}
 }
 func normalizeSyncPagination(page, limit int32) (int32, int32, int32) {
 	if page <= 0 {

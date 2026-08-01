@@ -11,7 +11,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -41,8 +40,11 @@ func (r *Repository) ListExportBatch(
 	if participantCount == participantCountTriple {
 		params := buildJointBiddersTriplesParams(filter)
 		rows, err := r.queries.ListJointBiddersTriplesExportBatch(ctx, db.ListJointBiddersTriplesExportBatchParams{
-			AfterID: afterID, Status: params.Status, IncludeHidden: params.IncludeHidden,
-			RegionIds: params.RegionIds, Year: params.Year, CustomerSearch: params.CustomerSearch,
+			AfterID: afterID, YearIds: params.YearIds, MonthIds: params.MonthIds,
+			RegionIds: params.RegionIds, TradeMethodNames: params.TradeMethodNames,
+			ParticipantCount:        params.ParticipantCount,
+			MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
+			CustomerSearch: params.CustomerSearch,
 			SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID,
 			IDSearchText: params.IDSearchText, LimitCount: limit,
 		})
@@ -57,9 +59,11 @@ func (r *Repository) ListExportBatch(
 	}
 	params := buildJointBiddersPairsParams(filter)
 	rows, err := r.queries.ListJointBiddersPairsExportBatch(ctx, db.ListJointBiddersPairsExportBatchParams{
-		AfterID: afterID, Status: params.Status, IncludeHidden: params.IncludeHidden,
-		RegionIds: params.RegionIds, Year: params.Year, FilterBinsCount: params.FilterBinsCount,
-		FilterBins: params.FilterBins, CustomerSearch: params.CustomerSearch,
+		AfterID: afterID, YearIds: params.YearIds, MonthIds: params.MonthIds,
+		RegionIds: params.RegionIds, TradeMethodNames: params.TradeMethodNames,
+		ParticipantCount:        params.ParticipantCount,
+		MinimumJointTenderCount: params.MinimumJointTenderCount,
+		FilterBins:              params.FilterBins, CustomerSearch: params.CustomerSearch,
 		SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID,
 		IDSearchText: params.IDSearchText, LimitCount: limit,
 	})
@@ -129,16 +133,11 @@ func (r *Repository) getFrequentCobiddersPairs(
 	params := buildJointBiddersPairsParams(filter)
 	if filter.IsFetchAll {
 		rows, err := r.queries.GetJointBiddersPairsAll(ctx, db.GetJointBiddersPairsAllParams{
-			Status:          params.Status,
-			IncludeHidden:   params.IncludeHidden,
-			RegionIds:       params.RegionIds,
-			Year:            params.Year,
-			FilterBinsCount: params.FilterBinsCount,
-			FilterBins:      params.FilterBins,
-			CustomerSearch:  params.CustomerSearch,
-			SupplierSearch:  params.SupplierSearch,
-			IDSearchID:      params.IDSearchID,
-			IDSearchText:    params.IDSearchText,
+			YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
+			TradeMethodNames: params.TradeMethodNames, ParticipantCount: params.ParticipantCount,
+			MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
+			CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
+			IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText,
 		})
 		if err != nil {
 			return nil, 0, fmt.Errorf("%s: list pairs: %w", op, err)
@@ -171,16 +170,11 @@ func (r *Repository) countJointBiddersPairs(
 	op string,
 ) (int64, error) {
 	count, err := r.queries.CountJointBiddersPairs(ctx, db.CountJointBiddersPairsParams{
-		Status:          params.Status,
-		IncludeHidden:   params.IncludeHidden,
-		RegionIds:       params.RegionIds,
-		Year:            params.Year,
-		FilterBinsCount: params.FilterBinsCount,
-		FilterBins:      params.FilterBins,
-		CustomerSearch:  params.CustomerSearch,
-		SupplierSearch:  params.SupplierSearch,
-		IDSearchID:      params.IDSearchID,
-		IDSearchText:    params.IDSearchText,
+		YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
+		TradeMethodNames: params.TradeMethodNames, ParticipantCount: params.ParticipantCount,
+		MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
+		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
+		IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: count pairs: %w", op, err)
@@ -198,14 +192,11 @@ func (r *Repository) getFrequentCobiddersTriples(
 	params := buildJointBiddersTriplesParams(filter)
 	if filter.IsFetchAll {
 		rows, err := r.queries.GetJointBiddersTriplesAll(ctx, db.GetJointBiddersTriplesAllParams{
-			Status:         params.Status,
-			IncludeHidden:  params.IncludeHidden,
-			RegionIds:      params.RegionIds,
-			Year:           params.Year,
-			CustomerSearch: params.CustomerSearch,
-			SupplierSearch: params.SupplierSearch,
-			IDSearchID:     params.IDSearchID,
-			IDSearchText:   params.IDSearchText,
+			YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
+			TradeMethodNames: params.TradeMethodNames, ParticipantCount: params.ParticipantCount,
+			MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
+			CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
+			IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText,
 		})
 		if err != nil {
 			return nil, 0, fmt.Errorf("%s: list triples: %w", op, err)
@@ -238,14 +229,11 @@ func (r *Repository) countJointBiddersTriples(
 	op string,
 ) (int64, error) {
 	count, err := r.queries.CountJointBiddersTriples(ctx, db.CountJointBiddersTriplesParams{
-		Status:         params.Status,
-		IncludeHidden:  params.IncludeHidden,
-		RegionIds:      params.RegionIds,
-		Year:           params.Year,
-		CustomerSearch: params.CustomerSearch,
-		SupplierSearch: params.SupplierSearch,
-		IDSearchID:     params.IDSearchID,
-		IDSearchText:   params.IDSearchText,
+		YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
+		TradeMethodNames: params.TradeMethodNames, ParticipantCount: params.ParticipantCount,
+		MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
+		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
+		IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: count triples: %w", op, err)
@@ -256,39 +244,18 @@ func (r *Repository) countJointBiddersTriples(
 
 func buildJointBiddersPairsParams(filter export.GetIndicatorFilter) db.GetJointBiddersPairsParams {
 	sortField, sortAsc := selectJointBiddersSort(filter.SortCriteria)
-	idSearchID, idSearchText := parseIDSearch(filter.SearchText.ID)
+	idSearchID, idSearchText := parseIDSearch(firstNonEmpty(filter.SearchText.ID, filter.SearchText.ContractID, filter.SearchText.TenderID))
+	years := filter.Years
+	if len(years) == 0 && filter.Year > 0 {
+		years = []int32{filter.Year}
+	}
 
 	return db.GetJointBiddersPairsParams{
-		Status:          lo.EmptyableToPtr(filter.Status),
-		IncludeHidden:   filter.Hidden,
-		RegionIds:       filter.Regions.ToInt32s(),
-		Year:            filter.Year,
-		FilterBinsCount: int32(len(filter.FilterBINs)),
-		FilterBins:      filter.FilterBINs,
-		CustomerSearch:  lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch:  lo.EmptyableToPtr(filter.SearchText.Supplier),
-		IDSearchID:      idSearchID,
-		IDSearchText:    idSearchText,
-		SortField:       sortField,
-		SortAsc:         sortAsc,
-		LimitCount:      filter.Limit,
-		OffsetCount:     filter.Offset,
-	}
-}
-
-func buildJointBiddersTriplesParams(
-	filter export.GetIndicatorFilter,
-) db.GetJointBiddersTriplesParams {
-	sortField, sortAsc := selectJointBiddersSort(filter.SortCriteria)
-	idSearchID, idSearchText := parseIDSearch(filter.SearchText.ID)
-
-	return db.GetJointBiddersTriplesParams{
-		Status:         lo.EmptyableToPtr(filter.Status),
-		IncludeHidden:  filter.Hidden,
-		RegionIds:      filter.Regions.ToInt32s(),
-		Year:           filter.Year,
-		CustomerSearch: lo.EmptyableToPtr(filter.SearchText.Customer),
-		SupplierSearch: lo.EmptyableToPtr(filter.SearchText.Supplier),
+		YearIds: nonNilInt32s(years), MonthIds: nonNilInt32s(filter.Months), RegionIds: nonNilInt32s(filter.Regions.ToInt32s()),
+		TradeMethodNames: nonNilStrings(filter.TradeMethods), ParticipantCount: filter.ParticipantCount,
+		MinimumJointTenderCount: filter.MinimumJointTenderCount, FilterBins: nonNilStrings(filter.FilterBINs),
+		CustomerSearch: lo.EmptyableToPtr(firstNonEmpty(filter.SearchText.Customer, filter.SearchText.CustomerBIN)),
+		SupplierSearch: lo.EmptyableToPtr(firstNonEmpty(filter.SearchText.Supplier, filter.SearchText.SupplierBIN)),
 		IDSearchID:     idSearchID,
 		IDSearchText:   idSearchText,
 		SortField:      sortField,
@@ -298,8 +265,33 @@ func buildJointBiddersTriplesParams(
 	}
 }
 
-func selectJointBiddersSort(criteria []string) (*string, *bool) {
-	return sqlcutil.SelectSort(criteria, map[string]string{
+func buildJointBiddersTriplesParams(
+	filter export.GetIndicatorFilter,
+) db.GetJointBiddersTriplesParams {
+	sortField, sortAsc := selectJointBiddersSort(filter.SortCriteria)
+	idSearchID, idSearchText := parseIDSearch(firstNonEmpty(filter.SearchText.ID, filter.SearchText.ContractID, filter.SearchText.TenderID))
+	years := filter.Years
+	if len(years) == 0 && filter.Year > 0 {
+		years = []int32{filter.Year}
+	}
+
+	return db.GetJointBiddersTriplesParams{
+		YearIds: nonNilInt32s(years), MonthIds: nonNilInt32s(filter.Months), RegionIds: nonNilInt32s(filter.Regions.ToInt32s()),
+		TradeMethodNames: nonNilStrings(filter.TradeMethods), ParticipantCount: filter.ParticipantCount,
+		MinimumJointTenderCount: filter.MinimumJointTenderCount, FilterBins: nonNilStrings(filter.FilterBINs),
+		CustomerSearch: lo.EmptyableToPtr(firstNonEmpty(filter.SearchText.Customer, filter.SearchText.CustomerBIN)),
+		SupplierSearch: lo.EmptyableToPtr(firstNonEmpty(filter.SearchText.Supplier, filter.SearchText.SupplierBIN)),
+		IDSearchID:     idSearchID,
+		IDSearchText:   idSearchText,
+		SortField:      sortField,
+		SortAsc:        sortAsc,
+		LimitCount:     filter.Limit,
+		OffsetCount:    filter.Offset,
+	}
+}
+
+func selectJointBiddersSort(criteria []string) (string, bool) {
+	field, ascending := sqlcutil.SelectSort(criteria, map[string]string{
 		"id":                       "id",
 		"joint_tender_count":       "joint_tender_count",
 		"participant_1_total":      "participant_1_total",
@@ -311,8 +303,34 @@ func selectJointBiddersSort(criteria []string) (*string, *bool) {
 		"max_percentage":           "max_percentage",
 		"region_id":                "region_id",
 		"year":                     "year",
-		"status":                   "status",
 	})
+	if field == nil || ascending == nil {
+		return "max_percentage", false
+	}
+	return *field, *ascending
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func nonNilInt32s(values []int32) []int32 {
+	if values == nil {
+		return []int32{}
+	}
+	return values
+}
+
+func nonNilStrings(values []string) []string {
+	if values == nil {
+		return []string{}
+	}
+	return values
 }
 
 func parseIDSearch(search string) (*int64, *string) {
@@ -343,11 +361,6 @@ func mapJointBiddersPairs(rows []db.GetJointBiddersPairsRow) []analysis.Frequent
 			MaxPercentage:          row.MaxPercentage,
 			RegionID:               row.RegionID,
 			Year:                   row.Year,
-			Status:                 common.IndicatorStatus(row.Status),
-			Reason:                 row.Reason,
-			AssignedTo:             row.AssignedTo,
-			AssignedToName:         row.AssignedToName,
-			Hidden:                 row.Hidden,
 		})
 	}
 
@@ -369,11 +382,6 @@ func mapJointBiddersPairsAll(rows []db.GetJointBiddersPairsAllRow) []analysis.Fr
 			MaxPercentage:          row.MaxPercentage,
 			RegionID:               row.RegionID,
 			Year:                   row.Year,
-			Status:                 common.IndicatorStatus(row.Status),
-			Reason:                 row.Reason,
-			AssignedTo:             row.AssignedTo,
-			AssignedToName:         row.AssignedToName,
-			Hidden:                 row.Hidden,
 		})
 	}
 
@@ -401,11 +409,6 @@ func mapJointBiddersTriples(rows []db.GetJointBiddersTriplesRow) []analysis.Freq
 			MaxPercentage:          row.MaxPercentage,
 			RegionID:               row.RegionID,
 			Year:                   row.Year,
-			Status:                 common.IndicatorStatus(row.Status),
-			Reason:                 row.Reason,
-			AssignedTo:             row.AssignedTo,
-			AssignedToName:         row.AssignedToName,
-			Hidden:                 row.Hidden,
 		})
 	}
 
@@ -433,11 +436,6 @@ func mapJointBiddersTriplesAll(rows []db.GetJointBiddersTriplesAllRow) []analysi
 			MaxPercentage:          row.MaxPercentage,
 			RegionID:               row.RegionID,
 			Year:                   row.Year,
-			Status:                 common.IndicatorStatus(row.Status),
-			Reason:                 row.Reason,
-			AssignedTo:             row.AssignedTo,
-			AssignedToName:         row.AssignedToName,
-			Hidden:                 row.Hidden,
 		})
 	}
 

@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
@@ -43,21 +42,6 @@ func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
 	return nil, errors.New("not implemented")
 }
 
-// MockTelegramService mocks the telegram service.
-type MockTelegramService struct {
-	notifyCloseIndicator func(ctx context.Context, updateReq common.UpdateRequest) error
-}
-
-func (m *MockTelegramService) NotifyCloseIndicator(
-	ctx context.Context,
-	updateReq common.UpdateRequest,
-) error {
-	if m.notifyCloseIndicator != nil {
-		return m.notifyCloseIndicator(ctx, updateReq)
-	}
-	return nil
-}
-
 // MockConfigRepository mocks the config repository.
 type MockConfigRepository struct {
 	getBusinessConfig func(ctx context.Context) (serviceconfig.BusinessConfig, error)
@@ -76,15 +60,12 @@ func TestNewCustomerSupplierPairService(t *testing.T) {
 	t.Parallel()
 	customerSupplierRepo := &MockCustomerSupplierRepository{}
 	configRepo := &MockConfigRepository{}
-	telegramService := &MockTelegramService{}
-
 	service := customersupplierpair.NewCustomerSupplierPairService(
 		partnershiprepo.NewRepository(db.New(noopDB{})),
 		customerSupplierRepo,
 		configRepo,
-		telegramService,
-		nil,
-	)
+
+		nil)
 
 	assert.NotNil(t, service)
 }

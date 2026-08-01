@@ -3,10 +3,8 @@ package telegram_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
@@ -40,18 +38,11 @@ func TestE2ETelegramSuppression(t *testing.T) {
 		))
 	})
 
-	t.Run("suppresses authenticated close user and error paths from context", func(t *testing.T) {
+	t.Run("suppresses authenticated user and error paths from context", func(t *testing.T) {
 		ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
 			UserID: 1, Username: "e2e-user", Regions: region.AllConcreteRegions(),
 			Roles: authmodel.UserRoles{authmodel.UserRoleAdmin}, IsE2E: true,
 		})
-		require.NoError(t, service.NotifyCloseIndicator(ctx, common.UpdateRequest{
-			Login:       "e2e-user",
-			Indicator:   export.IndicatorContractDiff,
-			IndicatorID: 123,
-			Status:      common.Done,
-			CreatedAt:   time.Now(),
-		}))
 		require.NoError(t, service.SendNotificationToUser(ctx, "e2e-user", "sensitive payload"))
 		require.NoError(t, service.SendNotificationToAdminChat(ctx, "sensitive payload"))
 	})

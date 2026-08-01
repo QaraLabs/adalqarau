@@ -193,7 +193,7 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 	require.True(t, ok)
 	assert.JSONEq(
 		t,
-		`{"page":0,"limit":100,"offset":20,"sortCriteria":null,"isFetchAll":false,"searchText":{"customer":"","supplier":"","id":""},"regions":null,"year":0,"faktTradeMethod":"","hidden":false,"status":0}`,
+		`{"page":0,"limit":100,"offset":20,"sortCriteria":null,"isFetchAll":false,"searchText":{"customer":"","customerBin":"","supplier":"","supplierBin":"","id":"","contractId":"","tenderId":""},"regions":null,"year":0,"faktTradeMethod":"","hidden":false,"status":0}`,
 		requestJSON,
 	)
 	assert.Contains(t, tx.notifySQL, `SELECT pg_notify($1, $2)`)

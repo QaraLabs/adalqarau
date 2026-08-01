@@ -331,7 +331,6 @@ func (r *Repository) getDumpingContractAppearances(
 	rows, err := r.queries.GetCompanyIndicatorSuperDumpingAppearances(
 		ctx,
 		db.GetCompanyIndicatorSuperDumpingAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -380,7 +379,6 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 	rows, err := r.queries.GetCompanyIndicatorMinimalDumpingAppearances(
 		ctx,
 		db.GetCompanyIndicatorMinimalDumpingAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -429,7 +427,6 @@ func (r *Repository) getContractDiffAppearances(
 	rows, err := r.queries.GetCompanyIndicatorContractDiffAppearances(
 		ctx,
 		db.GetCompanyIndicatorContractDiffAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -477,7 +474,6 @@ func (r *Repository) getContractFragmentationAppearances(
 	rows, err := r.queries.GetCompanyIndicatorContractFragmentationAppearances(
 		ctx,
 		db.GetCompanyIndicatorContractFragmentationAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -530,7 +526,6 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 	rows, err := r.queries.GetCompanyIndicatorPartnershipIntensityAppearances(
 		ctx,
 		db.GetCompanyIndicatorPartnershipIntensityAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -577,7 +572,6 @@ func (r *Repository) getProblematicContractAppearances(
 	rows, err := r.queries.GetCompanyIndicatorAcceleratedPaymentsAppearances(
 		ctx,
 		db.GetCompanyIndicatorAcceleratedPaymentsAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -700,7 +694,6 @@ func (r *Repository) getFrequentCobidderPairAppearances(
 	rows, err := r.queries.GetCompanyIndicatorJointBidderPairsAppearances(
 		ctx,
 		db.GetCompanyIndicatorJointBidderPairsAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -758,7 +751,6 @@ func (r *Repository) getFrequentCobidderTripleAppearances(
 	rows, err := r.queries.GetCompanyIndicatorJointBidderTriplesAppearances(
 		ctx,
 		db.GetCompanyIndicatorJointBidderTriplesAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -825,7 +817,6 @@ func (r *Repository) getAnomalousPricesAppearances(
 	rows, err := r.queries.GetCompanyIndicatorAnomalousPricesAppearances(
 		ctx,
 		db.GetCompanyIndicatorAnomalousPricesAppearancesParams{
-			Status:      int32(inReviewStatus),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),

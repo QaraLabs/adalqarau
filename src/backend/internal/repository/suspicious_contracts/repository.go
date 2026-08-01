@@ -14,7 +14,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -54,21 +53,6 @@ const (
 	suspiciousCronCheckpoint     = int64(1)
 )
 
-func normalizeContractVerdict(raw string) suspicious_contracts.ContractVerdict {
-	switch strings.ToUpper(strings.TrimSpace(raw)) {
-	case "", "PENDING", string(suspicious_contracts.ContractVerdictInReview):
-		return suspicious_contracts.ContractVerdictInReview
-	case string(suspicious_contracts.ContractVerdictInProgress):
-		return suspicious_contracts.ContractVerdictInProgress
-	case "RESOLVED", string(suspicious_contracts.ContractVerdictDone):
-		return suspicious_contracts.ContractVerdictDone
-	case "DISMISSED", string(suspicious_contracts.ContractVerdictCancelled):
-		return suspicious_contracts.ContractVerdictCancelled
-	default:
-		return suspicious_contracts.ContractVerdictInReview
-	}
-}
-
 type recalcCandidate struct {
 	contractID     int64
 	contractNumber string
@@ -82,7 +66,18 @@ type recalcCandidate struct {
 	participants   int
 	siblingsCount  int
 	concentration  float64
-	eventsCount    int
+}
+
+func (r *Repository) ListFilterOptions(ctx context.Context) ([]int32, []string, error) {
+	years, err := r.queries.ListSuspiciousContractFilterYears(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("suspicious contract filter years: %w", err)
+	}
+	methods, err := r.queries.ListSuspiciousContractFilterTradeMethods(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("suspicious contract filter trade methods: %w", err)
+	}
+	return years, methods, nil
 }
 
 type TxSource interface {
@@ -129,14 +124,6 @@ func (r *Repository) RecalculateScores(
 		FinalStatusIds:      finalStatusIDs,
 		LookbackDays:        recalculationLookbackDays,
 		LimitCount:          recalculationBatchLimit,
-		ContractScopedIndicators: []int32{
-			int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE),
-			int32(pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS),
-			int32(pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING),
-			int32(pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING),
-			int32(pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES),
-			int32(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION),
-		},
 	}
 
 	hasPartnershipIntensity, err := r.hasPartnershipIntensityTable(ctx)
@@ -233,7 +220,6 @@ func mapPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithPartnershi
 		contractSum: row.ContractSum, faktSum: row.FaktSum, statusID: row.StatusID,
 		lastUpdateDate: row.LastUpdateDate.Time, participants: int(row.ParticipantCount),
 		siblingsCount: int(row.SiblingsCount), concentration: row.Concentration,
-		eventsCount: int(row.EventsCount),
 	}
 }
 
@@ -244,7 +230,6 @@ func mapNonPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithoutPart
 		contractSum: row.ContractSum, faktSum: row.FaktSum, statusID: row.StatusID,
 		lastUpdateDate: row.LastUpdateDate.Time, participants: int(row.ParticipantCount),
 		siblingsCount: int(row.SiblingsCount), concentration: row.Concentration,
-		eventsCount: int(row.EventsCount),
 	}
 }
 
@@ -264,7 +249,6 @@ func persistCandidateScore(
 		candidate.participants,
 		candidate.siblingsCount,
 		candidate.concentration,
-		candidate.eventsCount,
 	)
 	breakdownJSON, err := json.Marshal(breakdown)
 	if err != nil {
@@ -346,6 +330,7 @@ func (r *Repository) CleanupHistory(ctx context.Context, keepDays int) error {
 
 func (r *Repository) ListExportBatch(
 	ctx context.Context,
+	filter suspicious_contracts.ListFilter,
 	allowedRegionIDs []int64,
 	afterID int64,
 	limit int32,
@@ -356,6 +341,12 @@ func (r *Repository) ListExportBatch(
 		AfterID: afterID, UsePreventive: len(preventiveStatusIDs) > 0,
 		PreventiveStatusIds: preventiveStatusIDs, FinalStatusIds: finalStatusIDs,
 		UseAllowedRegions: len(allowedRegionIDs) > 0, AllowedRegionIds: allowedRegionIDs,
+		YearIds: nonNilInt32s(filter.Years), MonthIds: nonNilInt32s(filter.Months), RegionIds: nonNilInt32s(filter.RegionIDs),
+		TradeMethodNames: nonNilStrings(filter.TradeMethods),
+		MinScore:         intPtrToInt32Ptr(filter.MinScore), MaxScore: intPtrToInt32Ptr(filter.MaxScore),
+		CustomerSearch: stringPtr(filter.CustomerName, filter.CustomerBIN),
+		SupplierSearch: stringPtr(filter.SupplierName, filter.SupplierBIN),
+		IDSearchID:     filter.ContractID, IDSearchText: stringPtr(filter.TenderID),
 		LimitCount: limit,
 	})
 	if err != nil {
@@ -404,22 +395,6 @@ func (r *Repository) ListContracts(
 				row.ID,
 			)
 		}
-		if row.VerdictHistoryOverflow {
-			return nil, 0, nil, fmt.Errorf(
-				"%s: %w: contract %d has more than 500 verdict history rows",
-				op,
-				ErrHydrationLimitExceeded,
-				row.ID,
-			)
-		}
-		if row.IndicatorFeedbackOverflow {
-			return nil, 0, nil, fmt.Errorf(
-				"%s: %w: contract %d has more than 500 indicator feedback rows",
-				op,
-				ErrHydrationLimitExceeded,
-				row.ID,
-			)
-		}
 		item, decodeErr := decodeSuspiciousContractRow(row)
 		if decodeErr != nil {
 			return nil, 0, nil, fmt.Errorf("%s: %w", op, decodeErr)
@@ -452,7 +427,6 @@ func buildListContractsParams(
 	}
 	offset := int64(page-1) * int64(pageSize)
 	params := db.ListSuspiciousContractsParams{
-		InReviewVerdict:     string(suspicious_contracts.ContractVerdictInReview),
 		UsePreventive:       len(preventiveStatusIDs) > 0,
 		PreventiveStatusIds: preventiveStatusIDs,
 		FinalStatusIds:      finalStatusIDs,
@@ -460,7 +434,15 @@ func buildListContractsParams(
 		StatusIds:           filter.StatusIDs,
 		UseAllowedRegions:   len(filter.AllowedRegionIDs) > 0,
 		AllowedRegionIds:    filter.AllowedRegionIDs,
+		YearIds:             nonNilInt32s(filter.Years),
+		MonthIds:            nonNilInt32s(filter.Months),
+		RegionIds:           nonNilInt32s(filter.RegionIDs),
+		TradeMethodNames:    nonNilStrings(filter.TradeMethods),
 		ContractID:          filter.ContractID,
+		CustomerSearch:      stringPtr(filter.CustomerName),
+		SupplierSearch:      stringPtr(filter.SupplierName),
+		IDSearchID:          filter.ContractID,
+		IDSearchText:        stringPtr(filter.TenderID),
 		SortBy:              filter.SortBy,
 		SortAscending:       strings.EqualFold(filter.SortOrder, "asc"),
 		OffsetCount:         offset,
@@ -480,6 +462,10 @@ func buildListContractsParams(
 		value := int32(*filter.MinScore)
 		params.MinScore = &value
 	}
+	if filter.MaxScore != nil {
+		value := int32(*filter.MaxScore)
+		params.MaxScore = &value
+	}
 	if filter.RiskLevel != "" {
 		value := strings.ToLower(filter.RiskLevel)
 		params.RiskLevel = &value
@@ -496,6 +482,37 @@ func buildListContractsParams(
 	return params, pageSize, offset
 }
 
+func intPtrToInt32Ptr(value *int) *int32 {
+	if value == nil {
+		return nil
+	}
+	converted := int32(*value)
+	return &converted
+}
+
+func stringPtr(values ...string) *string {
+	for _, value := range values {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			return &trimmed
+		}
+	}
+	return nil
+}
+
+func nonNilInt32s(values []int32) []int32 {
+	if values == nil {
+		return []int32{}
+	}
+	return values
+}
+
+func nonNilStrings(values []string) []string {
+	if values == nil {
+		return []string{}
+	}
+	return values
+}
+
 func decodeSuspiciousContractRow(row db.ListSuspiciousContractsRow) (suspicious_contracts.Contract, error) {
 	item := suspicious_contracts.Contract{
 		ContractID: row.ID, ContractNumber: row.ContractNumber, TrdBuyID: row.TrdBuyID,
@@ -503,12 +520,6 @@ func decodeSuspiciousContractRow(row db.ListSuspiciousContractsRow) (suspicious_
 		SupplierBIN: row.SupplierBin, SupplierName: row.SupplierName, SupplierPID: row.SupplierPid,
 		ContractSum: row.ContractSum, StatusID: row.StatusID, LastUpdateDate: row.LastUpdateDate.Time,
 		Score: int(row.Score), RiskLevel: row.RiskLevel,
-		ContractVerdict: normalizeContractVerdict(row.ContractVerdict),
-		VerdictComment:  row.VerdictComment, VerdictUpdatedBy: row.VerdictUpdatedBy,
-		VerdictUpdatedByName: row.VerdictUpdatedByName,
-	}
-	if row.VerdictUpdatedAt.Valid {
-		item.VerdictUpdatedAt = &row.VerdictUpdatedAt.Time
 	}
 	if err := json.Unmarshal(row.Participants, &item.Participants); err != nil {
 		return suspicious_contracts.Contract{}, fmt.Errorf("decode participants: %w", err)
@@ -518,12 +529,6 @@ func decodeSuspiciousContractRow(row db.ListSuspiciousContractsRow) (suspicious_
 	}
 	if err := json.Unmarshal(row.FactorBreakdown, &item.FactorBreakdown); err != nil {
 		return suspicious_contracts.Contract{}, fmt.Errorf("decode breakdown: %w", err)
-	}
-	if err := json.Unmarshal(row.VerdictHistory, &item.VerdictHistory); err != nil {
-		return suspicious_contracts.Contract{}, fmt.Errorf("decode verdict history: %w", err)
-	}
-	if err := json.Unmarshal(row.IndicatorFeedback, &item.IndicatorFeedback); err != nil {
-		return suspicious_contracts.Contract{}, fmt.Errorf("decode feedback: %w", err)
 	}
 	return item, nil
 }
@@ -598,7 +603,6 @@ func calculateScore(
 	participants int,
 	siblingsCount int,
 	concentration float64,
-	eventsCount int,
 ) (int, string, []suspicious_contracts.FactorBreakdown, []string) {
 	weights := map[string]float64{}
 	precisions := map[string]float64{}
@@ -631,12 +635,6 @@ func calculateScore(
 			value:     concentrationValue(concentration),
 			available: concentration > 0,
 			reason:    concentrationReason(concentration),
-		},
-		{
-			name:      "historical_issues",
-			value:     historicalValue(eventsCount),
-			available: eventsCount >= 0,
-			reason:    historicalReason(eventsCount),
 		},
 	}
 
@@ -808,26 +806,6 @@ func concentrationReason(concentration float64) string {
 		return "Высокая концентрация связей не выявлена"
 	}
 	return fmt.Sprintf("Высокая концентрация связки заказчик-поставщик: %.1f%%", concentration)
-}
-
-func historicalValue(eventsCount int) int {
-	switch {
-	case eventsCount >= fiveContractsThreshold:
-		return contributionHighScoreValue
-	case eventsCount >= threeParticipantsThreshold:
-		return contributionMediumScoreValue
-	case eventsCount >= singleParticipantThreshold:
-		return contributionLowScoreValue
-	default:
-		return scoreMin
-	}
-}
-
-func historicalReason(eventsCount int) string {
-	if eventsCount <= 0 {
-		return "Исторических инцидентов не обнаружено"
-	}
-	return fmt.Sprintf("Историческая проблемность: %d событий", eventsCount)
 }
 
 func round2(v float64) float64 {

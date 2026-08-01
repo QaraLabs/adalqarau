@@ -13,7 +13,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
@@ -49,20 +48,6 @@ func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
 	return nil, errors.New("not implemented")
 }
 
-type MockTelegramService struct {
-	notifyCloseIndicator func(ctx context.Context, updateReq common.UpdateRequest) error
-}
-
-func (m *MockTelegramService) NotifyCloseIndicator(
-	ctx context.Context,
-	updateReq common.UpdateRequest,
-) error {
-	if m.notifyCloseIndicator != nil {
-		return m.notifyCloseIndicator(ctx, updateReq)
-	}
-	return nil
-}
-
 type MockConfigRepository struct {
 	getBusinessConfig func(ctx context.Context) (serviceconfig.BusinessConfig, error)
 }
@@ -83,9 +68,8 @@ func TestNewContractDiffService(t *testing.T) {
 		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	assert.NotNil(t, service)
 }
@@ -144,9 +128,8 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 		contractdiffrepo.NewRepository(queries),
 		customerSupplierRepo,
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	resultDiff, resultContracts, err := service.GetContractDiffsByRootContractID(
 		ctx,
@@ -174,9 +157,8 @@ func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
 		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	resultDiff, resultContracts, err := service.GetContractDiffsByRootContractID(t.Context(), 123)
 
@@ -224,9 +206,8 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
 		customerSupplierRepo,
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	result, err := service.EnrichContractDiffs(t.Context(), contractDiffs)
 
@@ -264,9 +245,8 @@ func TestService_EnrichSingleContractDiff(t *testing.T) {
 		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
 		customerSupplierRepo,
 		&MockConfigRepository{},
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	result, err := service.EnrichSingleContractDiff(t.Context(), contractDiff)
 

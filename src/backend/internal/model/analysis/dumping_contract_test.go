@@ -25,8 +25,6 @@ func TestDumpingContract_JSONUnmarshal(t *testing.T) {
 		"supplier_bin": "987654321987",
 		"region_id": 10,
 		"year": 2023,
-		"status": 1,
-		"reason": "Price significantly below market average",
 		"created_at": "2023-06-15T10:30:00Z",
 		"customer": {
 			"pid": 1,
@@ -59,8 +57,6 @@ func TestDumpingContract_JSONUnmarshal(t *testing.T) {
 			SupplierBIN:       "987654321987",
 			RegionID:          10,
 			Year:              2023,
-			Status:            1,
-			Reason:            "Price significantly below market average",
 			CreatedAt:         createdAt,
 			Customer: company.Company{
 				PID:    1,
@@ -97,8 +93,6 @@ func TestDumpingContract_JSONMarshal(t *testing.T) {
 			SupplierBIN:       "987654321987",
 			RegionID:          10,
 			Year:              2023,
-			Status:            1,
-			Reason:            "Price significantly below market average",
 			CreatedAt:         createdAt,
 			Customer: company.Company{
 				PID:    1,
@@ -139,7 +133,6 @@ func TestDumpingContract_EmptyOptionalFields(t *testing.T) {
 		"supplier_bin": "987654321987",
 		"region_id": 10,
 		"year": 2023,
-		"status": 1,
 		"customer": {"pid": 1},
 		"supplier": {"pid": 2}
 	}`
@@ -160,8 +153,6 @@ func TestDumpingContract_EmptyOptionalFields(t *testing.T) {
 			SupplierBIN:       "987654321987",
 			RegionID:          10,
 			Year:              2023,
-			Status:            1,
-			Reason:            "",
 			CreatedAt:         time.Time{},
 			Customer:          company.Company{PID: 1},
 			Supplier:          company.Company{PID: 2},
@@ -185,7 +176,6 @@ func TestDumpingContract_ZeroValues(t *testing.T) {
 		"supplier_bin": "",
 		"region_id": 0,
 		"year": 0,
-		"status": 0,
 		"customer": {},
 		"supplier": {}
 	}`
@@ -206,8 +196,6 @@ func TestDumpingContract_ZeroValues(t *testing.T) {
 			SupplierBIN:       "",
 			RegionID:          0,
 			Year:              0,
-			Status:            0,
-			Reason:            "",
 			CreatedAt:         time.Time{},
 			Customer:          company.Company{},
 			Supplier:          company.Company{},

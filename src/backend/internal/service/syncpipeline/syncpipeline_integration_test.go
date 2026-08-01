@@ -69,6 +69,40 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 	createSyncPipelineIntegrationSchema(t, ctx, pool)
 	queries := db.New(pool)
 
+	t.Run("run completion advances watermark atomically and monotonically", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO cron_info (entity_type, last_sync_time)
+			VALUES ('contract', '2026-01-02T00:00:00Z');
+			INSERT INTO contract_sync_runs (id, mode, sync_from, sync_to, status)
+			VALUES (900, 'incremental', '2026-01-01T00:00:00Z', '2026-01-03T00:00:00Z', 'running');
+			INSERT INTO contract_sync_chunks (id, run_id, sync_from, sync_to, status)
+			VALUES (900, 900, '2026-01-01T00:00:00Z', '2026-01-03T00:00:00Z', 'completed')`); err != nil {
+			t.Fatal(err)
+		}
+		if err := queries.CompleteReadyContractSyncRuns(ctx, db.CompleteReadyContractSyncRunsParams{
+			CompletedStatus: statusCompleted,
+			RunningStatus:   statusRunning,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		var status string
+		var watermark time.Time
+		if err := pool.QueryRow(ctx, `
+			SELECT run.status, info.last_sync_time
+			FROM contract_sync_runs run
+			CROSS JOIN cron_info info
+			WHERE run.id = 900 AND info.entity_type = 'contract'`).Scan(
+			&status,
+			&watermark,
+		); err != nil {
+			t.Fatal(err)
+		}
+		if status != statusCompleted || !watermark.Equal(time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC)) {
+			t.Fatalf("completion state = %s/%s", status, watermark)
+		}
+	})
+
 	t.Run("archival ensure is concurrent and preserves existing cursor", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO contracts (id, fin_year) VALUES (11, 2020), (21, 2021);
@@ -616,7 +650,17 @@ func createSyncPipelineIntegrationSchema(
 			fin_year INT NOT NULL
 		);
 		CREATE TABLE contract_sync_runs (
-			id BIGINT PRIMARY KEY
+			id BIGINT PRIMARY KEY,
+			mode TEXT NOT NULL DEFAULT 'incremental',
+			sync_from TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			sync_to TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			status TEXT NOT NULL DEFAULT 'running',
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			completed_at TIMESTAMPTZ
+		);
+		CREATE TABLE cron_info (
+			entity_type TEXT PRIMARY KEY,
+			last_sync_time TIMESTAMPTZ
 		);
 		CREATE TABLE contract_sync_chunks (
 			id BIGINT PRIMARY KEY,

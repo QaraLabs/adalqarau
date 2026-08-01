@@ -25,7 +25,7 @@ func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *
 			return []homemodel.IndicatorSummary{
 				{
 					Indicator: indicatormodel.SeasonalYearEndSpike,
-					Counts:    homemodel.IndicatorStatusCounts{Pending: 7},
+					Total:     7,
 				},
 			}, nil
 		},
@@ -34,7 +34,7 @@ func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *
 
 	first, err := service.GetVisualizationIndicatorsSummary(context.Background(), 2025)
 	require.NoError(t, err)
-	first[0].Pending = 999
+	first[0].Total = 999
 	second, err := service.GetVisualizationIndicatorsSummary(context.Background(), 2025)
 	require.NoError(t, err)
 	_, err = service.GetVisualizationIndicatorsSummary(context.Background(), 2024)
@@ -42,7 +42,7 @@ func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *
 
 	assert.Equal(t, int32(2), calls.Load())
 	require.Len(t, second, 1)
-	assert.Equal(t, int64(7), second[0].Pending)
+	assert.Equal(t, int64(7), second[0].Total)
 }
 
 func TestInvalidateIndicatorSummariesClearsScopedV2AndRawVisualizationCaches(t *testing.T) {

@@ -6,22 +6,17 @@ SELECT
     COALESCE(csp.count, 0)::int AS count,
     COALESCE(csp.customer_percentage, 0)::double precision AS customer_percentage,
     COALESCE(csp.supplier_percentage, 0)::double precision AS supplier_percentage,
-    csp.status,
-    csp.reason,
-    csp.assigned_to,
-    u.name AS assigned_to_name,
-    COALESCE(csp.hidden, false)::bool AS hidden,
     csp.year
 FROM partnerships.partnership_intensity_years csp
-LEFT JOIN users u ON csp.assigned_to = u.username
-WHERE (sqlc.narg('status')::int IS NULL OR csp.status = sqlc.narg('status'))
-    AND (sqlc.arg('include_hidden')::bool OR csp.hidden = false)
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR csp.region_id = ANY(sqlc.narg('region_ids')))
-    AND csp.year = sqlc.arg('year')::int
+WHERE csp.hidden = false
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR csp.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR csp.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR csp.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR csp.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = csp.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR csp.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR csp.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = csp.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR csp.id = sqlc.narg('id_search_id'))
     AND (sqlc.narg('id_search_text')::text IS NULL
         OR CAST(csp.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%')
@@ -42,8 +37,6 @@ ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'customer_percentage' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.customer_percentage END DESC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'supplier_percentage' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.supplier_percentage END ASC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'supplier_percentage' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.supplier_percentage END DESC NULLS LAST,
-    CASE WHEN sqlc.arg('sort_field')::text = 'status' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.status END ASC NULLS LAST,
-    CASE WHEN sqlc.arg('sort_field')::text = 'status' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.status END DESC NULLS LAST,
     CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
         OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END ASC,
     csp.customer_percentage DESC,
@@ -59,22 +52,17 @@ SELECT
     COALESCE(csp.count, 0)::int AS count,
     COALESCE(csp.customer_percentage, 0)::double precision AS customer_percentage,
     COALESCE(csp.supplier_percentage, 0)::double precision AS supplier_percentage,
-    csp.status,
-    csp.reason,
-    csp.assigned_to,
-    u.name AS assigned_to_name,
-    COALESCE(csp.hidden, false)::bool AS hidden,
     csp.year
 FROM partnerships.partnership_intensity_years csp
-LEFT JOIN users u ON csp.assigned_to = u.username
-WHERE (sqlc.narg('status')::int IS NULL OR csp.status = sqlc.narg('status'))
-    AND (sqlc.arg('include_hidden')::bool OR csp.hidden = false)
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR csp.region_id = ANY(sqlc.narg('region_ids')))
-    AND csp.year = sqlc.arg('year')::int
+WHERE csp.hidden = false
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR csp.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR csp.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR csp.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR csp.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = csp.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR csp.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR csp.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = csp.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR csp.id = sqlc.narg('id_search_id'))
     AND (sqlc.narg('id_search_text')::text IS NULL
         OR CAST(csp.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%')
@@ -95,8 +83,6 @@ ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'customer_percentage' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.customer_percentage END DESC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'supplier_percentage' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.supplier_percentage END ASC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'supplier_percentage' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.supplier_percentage END DESC NULLS LAST,
-    CASE WHEN sqlc.arg('sort_field')::text = 'status' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.status END ASC NULLS LAST,
-    CASE WHEN sqlc.arg('sort_field')::text = 'status' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.status END DESC NULLS LAST,
     CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
         OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END ASC,
     csp.customer_percentage DESC,
@@ -110,23 +96,18 @@ SELECT
     COALESCE(csp.count, 0)::int AS count,
     COALESCE(csp.customer_percentage, 0)::double precision AS customer_percentage,
     COALESCE(csp.supplier_percentage, 0)::double precision AS supplier_percentage,
-    csp.status,
-    csp.reason,
-    csp.assigned_to,
-    u.name AS assigned_to_name,
-    COALESCE(csp.hidden, false)::bool AS hidden,
     csp.year
 FROM partnerships.partnership_intensity_years csp
-LEFT JOIN users u ON csp.assigned_to = u.username
 WHERE csp.id > sqlc.arg('after_id')
-    AND (sqlc.narg('status')::int IS NULL OR csp.status = sqlc.narg('status'))
-    AND (sqlc.arg('include_hidden')::bool OR csp.hidden = false)
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR csp.region_id = ANY(sqlc.narg('region_ids')))
-    AND csp.year = sqlc.arg('year')::int
+    AND csp.hidden = false
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR csp.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR csp.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR csp.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR csp.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = csp.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR csp.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR csp.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = csp.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR csp.id = sqlc.narg('id_search_id'))
     AND (sqlc.narg('id_search_text')::text IS NULL
         OR CAST(csp.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%')
@@ -136,14 +117,15 @@ LIMIT sqlc.arg('limit_count');
 -- name: CountPartnershipIntensities :one
 SELECT COUNT(*)
 FROM partnerships.partnership_intensity_years csp
-WHERE (sqlc.narg('status')::int IS NULL OR csp.status = sqlc.narg('status'))
-    AND (sqlc.arg('include_hidden')::bool OR csp.hidden = false)
-    AND (sqlc.narg('region_ids')::int[] IS NULL OR csp.region_id = ANY(sqlc.narg('region_ids')))
-    AND csp.year = sqlc.arg('year')::int
+WHERE csp.hidden = false
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR csp.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR csp.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (sqlc.narg('customer_search')::text IS NULL
-        OR csp.customer_bin ILIKE sqlc.narg('customer_search') || '%')
+        OR csp.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = csp.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL
-        OR csp.supplier_bin ILIKE sqlc.narg('supplier_search') || '%')
+        OR csp.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
+        OR EXISTS (SELECT 1 FROM company co WHERE co.bin = csp.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR csp.id = sqlc.narg('id_search_id'))
     AND (sqlc.narg('id_search_text')::text IS NULL
         OR CAST(csp.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%');
@@ -182,62 +164,9 @@ WHERE customer_bin = sqlc.arg('customer_bin')::text
     AND fin_year = sqlc.arg('year')::int
     AND region_id = ANY(sqlc.arg('region_ids')::int[]);
 
--- name: UpdatePartnershipIntensityStatus :exec
-WITH guard AS (
-    SELECT e2e_begin_indicator_mutation(
-        sqlc.narg('e2e_run_id')::text::uuid,
-        sqlc.arg('indicator')::integer
-    ) AS e2e_actor_id
-), updated AS (
-    UPDATE partnerships.partnership_intensity_years
-    SET status = sqlc.arg('status')::integer,
-        assigned_to = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_progress')::integer
-                THEN COALESCE(sqlc.narg('assigned_to')::text, sqlc.arg('login')::text)
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE assigned_to
-        END,
-        reason = CASE
-            WHEN sqlc.arg('status')::integer = sqlc.arg('in_review')::integer THEN NULL
-            ELSE COALESCE(sqlc.narg('reason')::text, reason)
-        END
-    FROM guard
-    WHERE id = sqlc.arg('id')::bigint
-    RETURNING id
-),
-last_event AS (
-    SELECT status, reason, e2e_run_id
-    FROM indicator_events
-    WHERE indicator = sqlc.arg('indicator')::integer
-        AND indicator_id = sqlc.arg('id')::bigint
-    ORDER BY id DESC
-    LIMIT 1
-)
-INSERT INTO indicator_events (
-    indicator, indicator_id, status, login, created_at, reason, e2e_run_id, e2e_actor_id
-)
-SELECT
-    sqlc.arg('indicator')::integer,
-    updated.id,
-    sqlc.arg('event_status')::integer,
-    sqlc.arg('login')::text,
-    sqlc.arg('created_at')::timestamptz,
-    sqlc.narg('reason')::text,
-    sqlc.narg('e2e_run_id')::text::uuid,
-    guard.e2e_actor_id
-FROM updated
-CROSS JOIN guard
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM last_event
-    WHERE last_event.status = sqlc.arg('event_status')::integer
-        AND COALESCE(last_event.reason, '') = COALESCE(sqlc.narg('reason')::text, '')
-        AND last_event.e2e_run_id IS NOT DISTINCT FROM sqlc.narg('e2e_run_id')::text::uuid
-);
-
 -- name: ProcessPartnershipIntensityBasePairsByYear :exec
 INSERT INTO partnerships.partnership_intensity_years (
-    customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year, status
+    customer_bin, supplier_bin, count, supplier_percentage, customer_percentage, hidden, region_id, year
 )
 SELECT
     customer_bin,
@@ -247,8 +176,7 @@ SELECT
     0,
     false,
     MODE() WITHIN GROUP (ORDER BY region_id),
-    fin_year,
-    1
+    fin_year
 FROM contracts
 WHERE id = root_id
     AND parent_id = 0

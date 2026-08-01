@@ -34,20 +34,11 @@ service AnomalousPricesService {
     };
   }
 
-  // GetAnomalousPricesYears provides available time periods for price
-  // analysis. Returns financial years with anomalous price data.
-  rpc GetAnomalousPricesYears(GetAnomalousPricesYearsRequest) returns (GetAnomalousPricesYearsResponse) {
-    option (google.api.http) = {get: "/v1/anomalous_prices/years"};
+  // GetFilterOptions retrieves all available list filter values.
+  rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/anomalous_prices/filter_options"};
   }
 
-  // UpdateAnomalousPrice updates the status and reason for a specific
-  // anomalous price.
-  rpc UpdateAnomalousPrice(UpdateAnomalousPriceRequest) returns (UpdateAnomalousPriceResponse) {
-    option (google.api.http) = {
-      post: "/v1/anomalous_prices/update"
-      body: "*"
-    };
-  }
 }
 
 // DeviationType specifies the direction of price deviation.
@@ -61,27 +52,22 @@ enum DeviationType {
 }
 
 message GetAnomalousPricesRequest {
-  // Search filters for customers, suppliers, and IDs.
-  shared.v1.SortOptions search_text = 1 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by financial year (e.g., 2023, 2024).
-  int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
-  // Sorting criteria for result ordering.
-  repeated shared.v1.SortCriteria sort_criteria = 3 [(google.api.field_behavior) = OPTIONAL];
+  reserved 1 to 3, 5, 8, 9;
+  reserved "search_text", "year", "sort_criteria", "status", "regions", "hide_extreme_deviations";
   // Pagination parameters (page and limit).
   shared.v1.PaginationRequest pagination = 4 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by indicator status. If not set, shows only IN_REVIEW items.
-  shared.v1.IndicatorStatus status = 5 [(google.api.field_behavior) = OPTIONAL];
   // Filter by deviation type (overpriced, underpriced, or all).
   DeviationType deviation_type = 6 [(google.api.field_behavior) = OPTIONAL];
   // Filter by TRU code (goods/works/services code).
   string tru_code = 7 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by region IDs. If not set, uses user's allowed regions.
-  // User can only filter by regions they have access to.
-  repeated int32 regions = 8 [(google.api.field_behavior) = OPTIONAL];
-  // Deprecated. Use extreme_deviation_threshold instead.
-  bool hide_extreme_deviations = 9 [(google.api.field_behavior) = OPTIONAL];
   // Excludes rows whose selected deviation is above this percentage.
   optional double extreme_deviation_threshold = 10 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 11 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum absolute deviation percentage.
+  optional double min_deviation = 12 [(google.api.field_behavior) = OPTIONAL];
+  // Maximum absolute deviation percentage.
+  optional double max_deviation = 13 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 14 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetAnomalousPricesResponse {
@@ -161,30 +147,12 @@ message AnomalousPrice {
   optional string compared_to = 25 [(google.api.field_behavior) = OPTIONAL];
   // Financial year of the contract.
   int32 year = 14 [(google.api.field_behavior) = REQUIRED];
-  // Indicator processing status.
-  shared.v1.IndicatorStatus status = 15 [(google.api.field_behavior) = REQUIRED];
-  // Reason for status change (required for DONE/CANCELLED).
-  optional string reason = 16 [(google.api.field_behavior) = OPTIONAL];
-  // Login of user who took this indicator in progress.
-  optional string assigned_to = 17 [(google.api.field_behavior) = OPTIONAL];
-  // Display name of assigned user.
-  optional string assigned_to_name = 18 [(google.api.field_behavior) = OPTIONAL];
 }
 
-message UpdateAnomalousPriceRequest {
-  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  shared.v1.IndicatorStatus status = 2 [(google.api.field_behavior) = REQUIRED];
-  optional string reason = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Login of user to assign this indicator to (for IN_PROGRESS status).
-  optional string assigned_to = 4 [(google.api.field_behavior) = OPTIONAL];
-}
 
-message UpdateAnomalousPriceResponse {
-}
 
-message GetAnomalousPricesYearsRequest {
-}
+message GetFilterOptionsRequest {}
 
-message GetAnomalousPricesYearsResponse {
-  repeated int32 years = 1;
+message GetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
 }

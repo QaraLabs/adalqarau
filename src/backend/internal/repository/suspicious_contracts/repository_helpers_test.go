@@ -19,13 +19,13 @@ func TestCandidateMappersMatch(t *testing.T) {
 		ID: 1, ContractNumber: "C-1", TrdBuyID: 2, CustomerBin: "customer",
 		SupplierBin: "supplier", ContractSum: 3, FaktSum: 4, StatusID: 5,
 		LastUpdateDate:   pgtype.Timestamptz{Time: updatedAt, Valid: true},
-		ParticipantCount: 6, SiblingsCount: 7, Concentration: 8, EventsCount: 9,
+		ParticipantCount: 6, SiblingsCount: 7, Concentration: 8,
 	}
 	withoutPartnership := db.ListSuspiciousRecalcCandidatesWithoutPartnershipRow{
 		ID: 1, ContractNumber: "C-1", TrdBuyID: 2, CustomerBin: "customer",
 		SupplierBin: "supplier", ContractSum: 3, FaktSum: 4, StatusID: 5,
 		LastUpdateDate:   pgtype.Timestamptz{Time: updatedAt, Valid: true},
-		ParticipantCount: 6, SiblingsCount: 7, Concentration: 8, EventsCount: 9,
+		ParticipantCount: 6, SiblingsCount: 7, Concentration: 8,
 	}
 
 	gotWith := mapPartnershipCandidate(withPartnership)
@@ -94,14 +94,11 @@ func TestDecodeSuspiciousContractRowAttributesJSONErrors(t *testing.T) {
 		{"participants", "decode participants", func(row *db.ListSuspiciousContractsRow) { row.Participants = []byte("{") }},
 		{"top reasons", "decode top reasons", func(row *db.ListSuspiciousContractsRow) { row.TopReasons = []byte("{") }},
 		{"breakdown", "decode breakdown", func(row *db.ListSuspiciousContractsRow) { row.FactorBreakdown = []byte("{") }},
-		{"verdict history", "decode verdict history", func(row *db.ListSuspiciousContractsRow) { row.VerdictHistory = []byte("{") }},
-		{"feedback", "decode feedback", func(row *db.ListSuspiciousContractsRow) { row.IndicatorFeedback = []byte("{") }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			row := db.ListSuspiciousContractsRow{
 				Participants: valid, TopReasons: valid, FactorBreakdown: valid,
-				VerdictHistory: valid, IndicatorFeedback: valid,
 			}
 			tt.mutate(&row)
 			_, err := decodeSuspiciousContractRow(row)
@@ -125,22 +122,6 @@ func TestListContractsRejectsHydrationOverflow(t *testing.T) {
 				ParticipantsOverflow: true,
 			},
 		},
-		{
-			name: "verdict history",
-			row: db.ListSuspiciousContractsRow{
-				ID:                     42,
-				HasRow:                 true,
-				VerdictHistoryOverflow: true,
-			},
-		},
-		{
-			name: "indicator feedback",
-			row: db.ListSuspiciousContractsRow{
-				ID:                        42,
-				HasRow:                    true,
-				IndicatorFeedbackOverflow: true,
-			},
-		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -162,8 +143,6 @@ func TestSuspiciousContractHydrationIsBoundedBeforeAggregation(t *testing.T) {
 	for _, required := range []string{
 		"LIMIT 501",
 		"participants_overflow",
-		"history_overflow",
-		"feedback_overflow",
 		"ORDER BY sch.calculated_at DESC, sch.id DESC",
 		"LIMIT sqlc.arg(limit_count)::int",
 	} {
@@ -241,23 +220,16 @@ func (s *finalizeQueriesStub) UpsertSuspiciousCronInfo(ctx context.Context, para
 	return s.checkpoint(ctx, params)
 }
 
-func TestDecodeSuspiciousContractRowMapsVerdictTimestamp(t *testing.T) {
-	updatedAt := time.Date(2026, time.July, 15, 11, 0, 0, 0, time.UTC)
+func TestDecodeSuspiciousContractRowMapsReadOnlyFields(t *testing.T) {
 	valid := []byte("[]")
 	row := db.ListSuspiciousContractsRow{
-		ID: 42, ContractVerdict: "resolved",
-		VerdictUpdatedAt: pgtype.Timestamptz{Time: updatedAt, Valid: true},
-		Participants:     valid, TopReasons: valid, FactorBreakdown: valid,
-		VerdictHistory: valid, IndicatorFeedback: valid,
+		ID: 42, Participants: valid, TopReasons: valid, FactorBreakdown: valid,
 	}
 	item, err := decodeSuspiciousContractRow(row)
 	if err != nil {
 		t.Fatalf("decode valid row: %v", err)
 	}
-	if item.ContractID != row.ID || item.ContractVerdict != model.ContractVerdictDone {
+	if item.ContractID != row.ID {
 		t.Fatalf("unexpected mapped row: %+v", item)
-	}
-	if item.VerdictUpdatedAt == nil || !item.VerdictUpdatedAt.Equal(updatedAt) {
-		t.Fatalf("verdict timestamp not mapped: %+v", item.VerdictUpdatedAt)
 	}
 }

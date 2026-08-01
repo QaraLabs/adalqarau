@@ -14,11 +14,23 @@ SET status = sqlc.arg('status'), updated_at = NOW()
 WHERE id = sqlc.arg('id');
 
 -- name: ClaimContractSyncChunks :many
-WITH picked AS (
+WITH exhausted AS (
+    UPDATE contract_sync_chunks
+    SET status = sqlc.arg('error_status'),
+        lease_owner = NULL,
+        leased_until = NULL,
+        last_error = COALESCE(last_error, 'lease expired after maximum attempts'),
+        updated_at = NOW()
+    WHERE status = sqlc.arg('running_status')
+      AND attempts >= 3
+      AND leased_until < NOW()
+    RETURNING id
+), picked AS (
     SELECT id
     FROM contract_sync_chunks c
-    WHERE c.status IN (sqlc.arg('pending_status'), sqlc.arg('error_status'))
-        OR (c.status = sqlc.arg('running_status') AND c.leased_until < NOW())
+    WHERE c.attempts < 3
+      AND (c.status IN (sqlc.arg('pending_status'), sqlc.arg('error_status'))
+        OR (c.status = sqlc.arg('running_status') AND c.leased_until < NOW()))
     ORDER BY id
     LIMIT sqlc.arg('limit')
     FOR UPDATE SKIP LOCKED
@@ -68,7 +80,7 @@ WHERE id = sqlc.arg('id')
     AND lease_owner = sqlc.arg('lease_owner')
     AND leased_until >= NOW();
 
--- name: CompleteReadyContractSyncRuns :many
+-- name: CompleteReadyContractSyncRuns :exec
 WITH ready AS (
     SELECT r.id
     FROM contract_sync_runs r
@@ -81,14 +93,25 @@ WITH ready AS (
           WHERE c.run_id = r.id AND c.status <> sqlc.arg('completed_status')
       )
     FOR UPDATE SKIP LOCKED
-)
+), completed AS (
 UPDATE contract_sync_runs r
 SET status = sqlc.arg('completed_status'),
     completed_at = NOW(),
     updated_at = NOW()
 FROM ready
 WHERE r.id = ready.id
-RETURNING r.id, r.mode, r.sync_from, r.sync_to;
+RETURNING r.mode, r.sync_to
+), advance_watermark AS (
+INSERT INTO cron_info (entity_type, last_sync_time)
+SELECT 'contract', MAX(sync_to)
+FROM completed
+WHERE mode = 'incremental'
+HAVING COUNT(*) > 0
+ON CONFLICT (entity_type) DO UPDATE
+SET last_sync_time = GREATEST(cron_info.last_sync_time, EXCLUDED.last_sync_time)
+RETURNING entity_type
+)
+SELECT COUNT(*) FROM completed;
 
 -- name: ListAdminContractSyncRuns :many
 SELECT
@@ -200,23 +223,34 @@ SET status = CASE
     updated_at = NOW();
 
 -- name: ClaimTenderParticipantSyncJobs :many
-WITH pending_candidates AS NOT MATERIALIZED (
+WITH exhausted AS (
+    UPDATE tender_participant_sync_queue
+    SET status = 'error',
+        lease_owner = NULL,
+        leased_until = NULL,
+        last_error = COALESCE(last_error, 'lease expired after maximum attempts'),
+        updated_at = NOW()
+    WHERE status = 'running'
+      AND attempts >= 3
+      AND leased_until < NOW()
+    RETURNING trd_buy_id
+), pending_candidates AS NOT MATERIALIZED (
     SELECT trd_buy_id
     FROM tender_participant_sync_queue q
-    WHERE q.status = 'pending'
+    WHERE q.status = 'pending' AND q.attempts < 3
     ORDER BY trd_buy_id
 ),
 error_candidates AS NOT MATERIALIZED (
     SELECT trd_buy_id
     FROM tender_participant_sync_queue q
-    WHERE q.status = 'error'
+    WHERE q.status = 'error' AND q.attempts < 3
         AND (q.leased_until IS NULL OR q.leased_until < NOW())
     ORDER BY trd_buy_id
 ),
 running_candidates AS NOT MATERIALIZED (
     SELECT trd_buy_id
     FROM tender_participant_sync_queue q
-    WHERE q.status = 'running'
+    WHERE q.status = 'running' AND q.attempts < 3
         AND q.leased_until < NOW()
     ORDER BY trd_buy_id
 ),
@@ -231,9 +265,10 @@ picked AS (
     SELECT q.trd_buy_id
     FROM tender_participant_sync_queue q
     INNER JOIN candidates ON candidates.trd_buy_id = q.trd_buy_id
-    WHERE q.status = 'pending'
+    WHERE q.attempts < 3
+      AND (q.status = 'pending'
         OR (q.status = 'error' AND (q.leased_until IS NULL OR q.leased_until < NOW()))
-        OR (q.status = 'running' AND q.leased_until < NOW())
+        OR (q.status = 'running' AND q.leased_until < NOW()))
     ORDER BY q.trd_buy_id
     LIMIT sqlc.arg('limit')
     FOR UPDATE OF q SKIP LOCKED
@@ -295,13 +330,25 @@ FROM missing_years
 ON CONFLICT (fin_year) DO NOTHING;
 
 -- name: ClaimArchivalContractSyncTasks :many
-WITH picked AS (
+WITH exhausted AS (
+    UPDATE archival_contract_sync_tasks
+    SET status = sqlc.arg('error_status'),
+        lease_owner = NULL,
+        leased_until = NULL,
+        last_error = COALESCE(last_error, 'lease expired after maximum attempts'),
+        updated_at = NOW()
+    WHERE status = sqlc.arg('running_status')
+      AND attempts >= 3
+      AND leased_until < NOW()
+    RETURNING id
+), picked AS (
     SELECT id
     FROM archival_contract_sync_tasks t
-    WHERE (t.status = sqlc.arg('pending_status')
+    WHERE t.attempts < 3
+      AND ((t.status = sqlc.arg('pending_status')
             AND (t.leased_until IS NULL OR t.leased_until < NOW()))
         OR (t.status = sqlc.arg('error_status') AND (t.leased_until IS NULL OR t.leased_until < NOW()))
-        OR (t.status = sqlc.arg('running_status') AND t.leased_until < NOW())
+        OR (t.status = sqlc.arg('running_status') AND t.leased_until < NOW()))
     ORDER BY t.fin_year
     LIMIT sqlc.arg('limit')
     FOR UPDATE SKIP LOCKED

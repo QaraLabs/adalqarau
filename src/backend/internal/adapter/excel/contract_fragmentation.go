@@ -44,7 +44,6 @@ func createSheetContractFragmentation(
 		"Код ЕНС-ТРУ", "Способ закупки", "Регион", "Год",
 		"Месяц начала", "Месяц окончания", "Количество месяцев",
 		"Количество договоров", "Общая сумма", "Средняя сумма в месяц",
-		"Статус", "Причина",
 	}
 
 	total := len(items)
@@ -114,19 +113,7 @@ func createContractFragmentationStyles(f *excelize.File) (*contractFragmentation
 }
 
 func buildContractFragmentationRow(item analysis.ContractFragmentation) []any {
-	reason := ""
-	if item.Reason != nil {
-		reason = *item.Reason
-	}
-
 	regionName := region.FromInt32(item.RegionID).String()
-
-	var statusText string
-	if item.Status >= 0 && int(item.Status) <= 4 {
-		statusText = item.Status.String()
-	} else {
-		statusText = StatusUndefinedStr
-	}
 
 	monthNames := []string{
 		"", "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -159,8 +146,6 @@ func buildContractFragmentationRow(item analysis.ContractFragmentation) []any {
 		item.ContractCount,
 		item.TotalSum,
 		item.AvgMonthSum,
-		statusText,
-		reason,
 	}
 }
 
@@ -202,8 +187,6 @@ func applyContractFragmentationCellStyles(
 		}, // Количество договоров
 		{cellRef("N", rowIndex), cellRef("N", rowIndex), styles.currencyStyle}, // Общая сумма
 		{cellRef("O", rowIndex), cellRef("O", rowIndex), styles.currencyStyle}, // Средняя сумма
-		{cellRef("P", rowIndex), cellRef("P", rowIndex), styles.textStyle},     // Статус
-		{cellRef("Q", rowIndex), cellRef("Q", rowIndex), styles.textStyle},     // Причина
 	}
 
 	return ApplyCellStyles(f, sheet, styleRanges)

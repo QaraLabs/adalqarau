@@ -224,9 +224,9 @@ func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
 		return c.Schedule
 	case config.ConfigCronJobsProcessRiskIndicators:
 		return c.Schedule
-	case config.ConfigCronJobsProcessUnloadRequests:
-		return c.Schedule
 	case config.ConfigCronJobsProcessSuspiciousContracts:
+		return c.Schedule
+	case config.ConfigCronJobsSyncContracts:
 		return c.Schedule
 	default:
 		return ""
@@ -260,9 +260,9 @@ func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobCon
 		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessRiskIndicators:
 		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessUnloadRequests:
-		timeoutStr = c.Timeout
 	case config.ConfigCronJobsProcessSuspiciousContracts:
+		timeoutStr = c.Timeout
+	case config.ConfigCronJobsSyncContracts:
 		timeoutStr = c.Timeout
 	default:
 		return 0

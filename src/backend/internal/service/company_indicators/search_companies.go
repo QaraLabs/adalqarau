@@ -38,15 +38,19 @@ func (s *Service) SearchCompanies(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 
-	// Get excluded indicators
-	excludedIndicators := req.Msg.GetExcludedIndicators()
+	excludedIndicators := excludedCompanyIndicators(req.Msg.GetIndicators())
+	sortBy := int32(pb.CompanySearchSort_COMPANY_SEARCH_SORT_TOTAL_INDICATORS)
+	if req.Msg.GetSort().GetSortField() == "risk_score" {
+		sortBy = int32(pb.CompanySearchSort_COMPANY_SEARCH_SORT_RISK_SCORE)
+	}
 
 	// Search companies
 	result, err := s.repo.SearchCompanies(
 		ctx,
 		normalized.query,
 		excludedIndicators,
-		int32(req.Msg.GetSortBy()),
+		sortBy,
+		req.Msg.GetMinimumSignalCount(),
 		uint64(normalized.limit),
 		normalized.offset,
 	)
@@ -118,7 +122,10 @@ func companySearchTotalPages(totalCount, limit int32) int32 {
 }
 
 func normalizeCompanySearch(req *pb.SearchCompaniesRequest) (normalizedCompanySearch, error) {
-	query := req.GetQuery()
+	query := req.GetCommonFilters().GetSearch().GetCustomer()
+	if query == "" {
+		query = req.GetCommonFilters().GetSearch().GetCustomerBin()
+	}
 	if query != "" && len(query) < minQueryLength {
 		return normalizedCompanySearch{}, errors.New("query must be at least 2 characters")
 	}
@@ -144,4 +151,31 @@ func normalizeCompanySearch(req *pb.SearchCompaniesRequest) (normalizedCompanySe
 		limit:  limit,
 		offset: offset,
 	}, nil
+}
+
+func excludedCompanyIndicators(included []pbshared.SortIndicator) []pbshared.SortIndicator {
+	if len(included) == 0 {
+		return nil
+	}
+	includedSet := make(map[pbshared.SortIndicator]struct{}, len(included))
+	for _, indicator := range included {
+		includedSet[indicator] = struct{}{}
+	}
+	all := []pbshared.SortIndicator{
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+	}
+	excluded := make([]pbshared.SortIndicator, 0, len(all))
+	for _, indicator := range all {
+		if _, ok := includedSet[indicator]; !ok {
+			excluded = append(excluded, indicator)
+		}
+	}
+	return excluded
 }

@@ -28,9 +28,8 @@ func RunProcessDumpingContractsCron(
 		superdumpingrepo.NewRepository(queries),
 		nil,
 		configRepo,
-		nil,
-		nil,
-	)
+
+		nil)
 
 	logger.Info(ctx, "Cron job started: processing dumping contracts", "op", op)
 	if err := dumpingSvc.ProcessDumpingContracts(ctx); err != nil {

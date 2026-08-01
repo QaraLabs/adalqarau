@@ -36,9 +36,8 @@ func TestService_ProcessContractDiffs(t *testing.T) {
 		contractdiffrepo.NewRepository(queries),
 		&MockCustomerSupplierRepository{},
 		configRepo,
-		&MockTelegramService{},
-		nil,
-	)
+
+		nil)
 
 	err := service.ProcessContractDiffs(t.Context())
 
