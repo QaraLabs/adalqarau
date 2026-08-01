@@ -172,8 +172,6 @@ assert_history_rejected 'a duplicate baseline head'
 
 "$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
   -c 'DELETE FROM public.goose_db_version WHERE id = (SELECT max(id) FROM public.goose_db_version)' >/dev/null
-"$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
-  -c 'INSERT INTO public.goose_db_version(version_id,is_applied) VALUES (20260731113000,TRUE)' >/dev/null
 MIGRATED_OUTPUT=$(PATH="$ROOT/bin:$PATH" "$SCRIPT" \
   "$ROOT/project/compose.yml" "$ROOT/project" "$ROOT/project/pgdata" 1048576 1048576)
 grep -q 'postgres_preflight=passed pg_major=18' <<<"$MIGRATED_OUTPUT"
