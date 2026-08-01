@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.4.0...frontend-v6.5.0) (2026-08-01)
+
+
+### Features
+
+* **frontend:** add unified read-only analytics filters ([08ae19a](https://github.com/QaraLabs/adalqarau/commit/08ae19aaf20a3d0d1bc079a59b4c738767e620dd))
+
 ## [6.4.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.3.0...frontend-v6.4.0) (2026-08-01)
 
 
