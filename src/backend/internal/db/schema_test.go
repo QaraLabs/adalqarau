@@ -343,6 +343,9 @@ func TestJointBiddersDeploymentFencesOlderBinariesBeforeMigration(t *testing.T) 
 		"to_regclass('partnerships.joint_bidders_3_years')",
 		"to_regclass('partnerships.joint_bidders_2_identity')",
 		"to_regclass('partnerships.joint_bidders_3_identity')",
+		"to_regclass('public.indicator_events')",
+		"to_regclass('public.e2e_indicator_rollback_journal')",
+		"event_relation IS NULL AND journal_relation IS NULL",
 		"\\gexec",
 	} {
 		if !strings.Contains(arityPreflight, required) {
@@ -436,6 +439,7 @@ func TestJointBidderArityPreflightExecutableFixtures(t *testing.T) {
 		wantFailure bool
 	}{
 		{name: "pass", result: "12|8|0|0|0\n"},
+		{name: "removed workflow", result: "0|0|0|0|0\n"},
 		{name: "ambiguous", result: "12|8|1|0|0\n", wantFailure: true},
 		{name: "missing", result: "12|8|0|1|0\n", wantFailure: true},
 		{name: "active journal", result: "12|8|0|0|1\n", wantFailure: true},
