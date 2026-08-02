@@ -3,7 +3,6 @@ package contract
 import (
 	"encoding/json"
 	"fmt"
-	"strconv"
 )
 
 type Payment struct {
@@ -18,7 +17,7 @@ func (cp *Payment) UnmarshalJSON(data []byte) error {
 	type Alias struct {
 		ContractID int64  `json:"contractId"`
 		PayDate    string `json:"payDate"`
-		PaySum     string `json:"paySum"`
+		PaySum     any    `json:"paySum"`
 	}
 
 	var aux Alias
@@ -29,12 +28,11 @@ func (cp *Payment) UnmarshalJSON(data []byte) error {
 	cp.ContractID = aux.ContractID
 	cp.PayDate = aux.PayDate
 
-	if aux.PaySum != "" {
-		var err error
-		if cp.PaySum, err = strconv.ParseFloat(aux.PaySum, 64); err != nil {
-			return fmt.Errorf("%s: parse PaySum: %w", op, err)
-		}
+	paySum, err := parseFloat(op, "paySum", aux.PaySum)
+	if err != nil {
+		return fmt.Errorf("%s: parse PaySum: %w", op, err)
 	}
+	cp.PaySum = paySum
 
 	return nil
 }

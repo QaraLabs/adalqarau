@@ -33,6 +33,20 @@ func TestContractPayment_UnmarshalJSON(t *testing.T) {
 			wantErr: false,
 		},
 		{
+			name: "Valid payment with numeric PaySum",
+			json: `{
+				"contractId": 124,
+				"payDate": "2023-01-01",
+				"paySum": 1500.75
+			}`,
+			want: contract.Payment{
+				ContractID: 124,
+				PayDate:    "2023-01-01",
+				PaySum:     1500.75,
+			},
+			wantErr: false,
+		},
+		{
 			name: "Valid payment with empty PaySum",
 			json: `{
 				"contractId": 456,
