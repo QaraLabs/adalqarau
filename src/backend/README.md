@@ -43,6 +43,13 @@ contain a contiguous applied prefix of the checked-in migration history,
 beginning at the baseline. Later schema changes must be forward migrations; the
 baseline Down is intentionally a no-op.
 
+## ClickHouse generation operator
+
+The production generation operator sends SQL through `psql` standard input so
+its quoted variables are expanded by the client before execution. Keep that
+path intact: passing the same SQL through `psql --command` sends the variable
+syntax to PostgreSQL unchanged and breaks fail-closed generation registration.
+
 ## PostgreSQL query evidence
 
 PostgreSQL uses the distinct local `adalqarau-postgres:18-pg-cron-v1` image with
