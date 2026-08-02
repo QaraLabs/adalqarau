@@ -45,6 +45,7 @@ func (r *Repository) ListExportBatch(
 		SupplierSearch:    params.SupplierSearch,
 		SupplierBinSearch: params.SupplierBinSearch,
 		IDSearch:          params.IDSearch,
+		TenderIDSearch:    params.TenderIDSearch,
 		LimitCount:        limit,
 	})
 	if err != nil {
@@ -72,6 +73,7 @@ func (r *Repository) List(
 			SupplierSearch:    params.SupplierSearch,
 			SupplierBinSearch: params.SupplierBinSearch,
 			IDSearch:          params.IDSearch,
+			TenderIDSearch:    params.TenderIDSearch,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
@@ -99,6 +101,7 @@ func (r *Repository) Count(
 		TradeMethodNames: params.TradeMethodNames, CustomerSearch: params.CustomerSearch,
 		CustomerBinSearch: params.CustomerBinSearch, SupplierSearch: params.SupplierSearch,
 		SupplierBinSearch: params.SupplierBinSearch, IDSearch: params.IDSearch,
+		TenderIDSearch: params.TenderIDSearch,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)
@@ -244,6 +247,8 @@ func (r *Repository) LastUpdatedAt(ctx context.Context) (*time.Time, error) {
 func buildContractDiffsParams(filter export.GetIndicatorFilter) db.GetContractDiffsParams {
 	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
 		"id":                        "id",
+		"first_id":                  "first_id",
+		"last_id":                   "last_id",
 		"customer_bin":              "customer_bin",
 		"supplier_bin":              "supplier_bin",
 		"contract_sum_diff_percent": "contract_sum_diff_percent",
@@ -267,6 +272,7 @@ func buildContractDiffsParams(filter export.GetIndicatorFilter) db.GetContractDi
 		SupplierSearch:    optionalSearch(filter.SearchText.Supplier),
 		SupplierBinSearch: optionalSearch(filter.SearchText.SupplierBIN),
 		IDSearch:          optionalSearch(filter.SearchText.ContractID, filter.SearchText.ID),
+		TenderIDSearch:    optionalSearch(filter.SearchText.TenderID),
 		SortField:         sortField,
 		SortAsc:           sortAsc,
 		OffsetCount:       filter.Offset,

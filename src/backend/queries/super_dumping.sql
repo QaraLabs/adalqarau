@@ -38,6 +38,7 @@ WHERE dc.hidden = false
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR dc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(dc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (SELECT 1 FROM contracts c WHERE c.id = dc.id AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN dc.id END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN dc.id END DESC NULLS LAST,
@@ -49,6 +50,8 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'dumping_percentage' AND sqlc.narg('sort_asc')::bool IS FALSE THEN dc.dumping_percentage END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'total_planned_sum' AND sqlc.narg('sort_asc')::bool IS TRUE THEN dc.total_planned_sum END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'total_planned_sum' AND sqlc.narg('sort_asc')::bool IS FALSE THEN dc.total_planned_sum END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'total_contract_sum' AND sqlc.narg('sort_asc')::bool IS TRUE THEN dc.total_contract_sum END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'total_contract_sum' AND sqlc.narg('sort_asc')::bool IS FALSE THEN dc.total_contract_sum END DESC NULLS LAST,
     dc.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
@@ -81,6 +84,7 @@ WHERE dc.hidden = false
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR dc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(dc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (SELECT 1 FROM contracts c WHERE c.id = dc.id AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')))
 ORDER BY dc.id ASC;
 
 -- name: ListDumpingContractsExportBatch :many
@@ -112,6 +116,7 @@ WHERE dc.id > sqlc.arg('after_id')
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR dc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(dc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (SELECT 1 FROM contracts c WHERE c.id = dc.id AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')))
 ORDER BY dc.id ASC
 LIMIT sqlc.arg('limit_count');
 
@@ -132,7 +137,8 @@ WHERE dc.hidden = false
         OR EXISTS (SELECT 1 FROM company co WHERE co.bin = dc.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR dc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
-        OR CAST(dc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
+        OR CAST(dc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (SELECT 1 FROM contracts c WHERE c.id = dc.id AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')));
 
 -- name: ProcessDumpingContracts :one
 WITH valid_contracts_base (

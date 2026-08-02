@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"reflect"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
@@ -32,11 +33,30 @@ type Repository interface {
 	LastUpdatedAt(context.Context) (*time.Time, error)
 }
 
+type ReadRouteRepository interface {
+	GetRoute(context.Context, string) (string, string, error)
+}
+
+type GenerationRepository interface {
+	ListGeneration(context.Context, string, GetParams) ([]AnomalousPrice, int, error)
+}
+
 type Service struct {
 	repository                 Repository
 	configProvider             BusinessConfigProvider
 	customerSupplierRepository CustomerSupplierRepository
 	cache                      *cache.Cache
+	readRoutes                 ReadRouteRepository
+	generationRepository       GenerationRepository
+}
+
+func (s *Service) WithClickHousePilot(
+	readRoutes ReadRouteRepository,
+	generationRepository GenerationRepository,
+) *Service {
+	s.readRoutes = readRoutes
+	s.generationRepository = generationRepository
+	return s
 }
 
 func NewService(
@@ -99,13 +119,84 @@ func (s *Service) GetAnomalousPrices(
 ) ([]AnomalousPrice, int, error) {
 	const op = "anomalous_prices.Service.GetAnomalousPrices"
 
-	results, total, err := s.repository.List(ctx, params)
+	results, total, err := s.list(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 	results, err = s.enrichAnomalousPrices(ctx, results)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return results, total, nil
+}
+
+func (s *Service) list(
+	ctx context.Context,
+	params GetParams,
+) ([]AnomalousPrice, int, error) {
+	if s.readRoutes == nil || s.generationRepository == nil {
+		return s.repository.List(ctx, params)
+	}
+
+	backend, generationID, err := s.readRoutes.GetRoute(ctx, "anomalous_prices")
+	if err != nil {
+		logger.Warn(ctx, "ClickHouse route lookup failed; using PostgreSQL", logger.WithError(err))
+		return s.repository.List(ctx, params)
+	}
+	if backend == "postgres" || generationID == "" {
+		return s.repository.List(ctx, params)
+	}
+
+	if backend == "shadow" {
+		return s.listShadow(ctx, generationID, params)
+	}
+	if backend != "clickhouse" {
+		logger.Warn(ctx, "Unknown ClickHouse route; using PostgreSQL", "backend", backend)
+		return s.repository.List(ctx, params)
+	}
+
+	results, total, err := s.generationRepository.ListGeneration(ctx, generationID, params)
+	if err == nil {
+		return results, total, nil
+	}
+	logger.Warn(ctx, "ClickHouse read failed; using PostgreSQL", logger.WithError(err))
+	return s.repository.List(ctx, params)
+}
+
+func (s *Service) listShadow(
+	ctx context.Context,
+	generationID string,
+	params GetParams,
+) ([]AnomalousPrice, int, error) {
+	type shadowResult struct {
+		items []AnomalousPrice
+		total int
+		err   error
+	}
+	shadow := make(chan shadowResult, 1)
+	go func() {
+		items, total, err := s.generationRepository.ListGeneration(ctx, generationID, params)
+		shadow <- shadowResult{items: items, total: total, err: err}
+	}()
+
+	results, total, err := s.repository.List(ctx, params)
+	if err != nil {
+		<-shadow
+		return nil, 0, err
+	}
+
+	comparison := <-shadow
+	if comparison.err != nil {
+		logger.Warn(ctx, "ClickHouse shadow read failed", logger.WithError(comparison.err))
+		return results, total, nil
+	}
+	if total != comparison.total || !reflect.DeepEqual(results, comparison.items) {
+		logger.Warn(ctx, "ClickHouse shadow result mismatch",
+			"postgres_total", total,
+			"clickhouse_total", comparison.total,
+			"postgres_rows", len(results),
+			"clickhouse_rows", len(comparison.items),
+		)
 	}
 	return results, total, nil
 }

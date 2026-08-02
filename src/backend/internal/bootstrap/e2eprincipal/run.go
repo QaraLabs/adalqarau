@@ -30,7 +30,6 @@ import (
 
 const (
 	operatorCleanupTimeout = 5 * time.Second
-	authulaManagedPassword = "authula-managed"
 )
 
 var e2eUsernamePattern = regexp.MustCompile(`^[a-z][a-z0-9._-]{2,63}$`)
@@ -46,7 +45,6 @@ type credential struct {
 	Roles             []int32
 	TelegramID        *int64
 	AuthulaUserID     string
-	PasswordHash      string
 	Enabled           bool
 	CredentialVersion int64
 }
@@ -64,7 +62,7 @@ type Queries interface {
 		int32,
 	) (db.GetUnfinishedE2ETestRunForUpdateRow, error)
 	RepairE2EAppPrincipal(context.Context, db.RepairE2EAppPrincipalParams) (int64, error)
-	RotateE2ETestCredentialDisabled(context.Context, db.RotateE2ETestCredentialDisabledParams) error
+	RotateE2ETestCredentialDisabled(context.Context, int32) error
 	SetE2ETestCredentialEnabled(context.Context, db.SetE2ETestCredentialEnabledParams) error
 }
 
@@ -272,30 +270,12 @@ func provision(
 			return accountErr
 		}
 		if account == nil {
-			if !auth.CoreServices().PasswordService.Verify(string(password), existing.PasswordHash) {
-				return fmt.Errorf("credential exists; use rotate for a new password")
-			}
 			if err = createAuthulaEmailAccount(ctx, auth, existing.AuthulaUserID, password); err != nil {
 				return err
 			}
 		} else if account.Password == nil ||
 			!auth.CoreServices().PasswordService.Verify(string(password), *account.Password) {
 			return fmt.Errorf("credential exists; use rotate for a new password")
-		}
-		if existing.PasswordHash != authulaManagedPassword {
-			if err = queries.RotateE2ETestCredentialDisabled(
-				ctx,
-				db.RotateE2ETestCredentialDisabledParams{
-					AppUserID: existing.AppUserID, PasswordHash: authulaManagedPassword,
-				},
-			); err != nil {
-				return fmt.Errorf("retire application password hash: %w", err)
-			}
-			if err = queries.SetE2ETestCredentialEnabled(ctx, db.SetE2ETestCredentialEnabledParams{
-				AppUserID: existing.AppUserID, Enabled: existing.Enabled,
-			}); err != nil {
-				return fmt.Errorf("restore credential state: %w", err)
-			}
 		}
 		if err = repairAppPrincipal(ctx, queries, existing.AppUserID, existing.AuthulaUserID, username); err != nil {
 			return err
@@ -355,7 +335,7 @@ func provision(
 		return fmt.Errorf("create app principal: %w", err)
 	}
 	if err = queries.CreateE2ETestCredential(ctx, db.CreateE2ETestCredentialParams{
-		AppUserID: appUserID, AuthulaUserID: authulaUser.ID, PasswordHash: authulaManagedPassword,
+		AppUserID: appUserID, AuthulaUserID: authulaUser.ID,
 	}); err != nil {
 		return fmt.Errorf("bind e2e credential: %w", err)
 	}
@@ -436,12 +416,7 @@ func rotate(
 			return fmt.Errorf("update authula password: %w", err)
 		}
 	}
-	if err = queries.RotateE2ETestCredentialDisabled(
-		ctx,
-		db.RotateE2ETestCredentialDisabledParams{
-			AppUserID: principalID, PasswordHash: authulaManagedPassword,
-		},
-	); err != nil {
+	if err = queries.RotateE2ETestCredentialDisabled(ctx, principalID); err != nil {
 		return fmt.Errorf("disable credential for rotation: %w", err)
 	}
 	if err = clearDurableSessionsAndRuns(ctx, queries, principalID); err != nil {
@@ -640,7 +615,6 @@ func credentialFromAppUserRow(row db.GetE2ECredentialByAppUserIDRow) credential 
 		Roles:             row.RoleIds,
 		TelegramID:        row.TelegramID,
 		AuthulaUserID:     row.AuthulaUserID,
-		PasswordHash:      row.PasswordHash,
 		Enabled:           row.Enabled,
 		CredentialVersion: row.CredentialVersion,
 	}
@@ -679,8 +653,7 @@ func validateImmutableCredential(current credential, expectedPrincipalID int32) 
 		!e2eUsernamePattern.MatchString(current.Username) ||
 		current.Provider != authmodel.ProviderE2E ||
 		current.GoogleSub != nil || current.GoogleEmail != nil ||
-		strings.TrimSpace(current.AuthulaUserID) == "" ||
-		strings.TrimSpace(current.PasswordHash) == "" || current.CredentialVersion <= 0 {
+		strings.TrimSpace(current.AuthulaUserID) == "" || current.CredentialVersion <= 0 {
 		return fmt.Errorf("e2e principal immutable binding mismatch")
 	}
 	return nil

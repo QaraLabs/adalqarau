@@ -21,6 +21,7 @@ type Queries interface {
 	ListDuplicatePlanCostYears(ctx context.Context) ([]int32, error)
 	ListDuplicatePlanCosts(ctx context.Context, arg db.ListDuplicatePlanCostsParams) ([]db.ListDuplicatePlanCostsRow, error)
 	ListIndicatorAccessFlags(ctx context.Context) ([]db.IndicatorAccessFlag, error)
+	ListRiskIndicatorTradeMethods(ctx context.Context, indicator string) ([]string, error)
 	ListSeasonalYearEndSpikeYears(ctx context.Context) ([]int32, error)
 	ListSeasonalYearEndSpikes(ctx context.Context, arg db.ListSeasonalYearEndSpikesParams) ([]db.ListSeasonalYearEndSpikesRow, error)
 	ListUnitQuantityAnomalies(ctx context.Context, arg db.ListUnitQuantityAnomaliesParams) ([]db.ListUnitQuantityAnomaliesRow, error)

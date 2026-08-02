@@ -6,6 +6,7 @@ import (
 	"io"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 )
@@ -148,5 +149,47 @@ func GenerateSuspiciousContractBatchesExcelStream(ctx context.Context, source Ba
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleCurrency,
 		xlsxStyleNumber, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleText, xlsxStyleText,
+	}, nil)
+}
+
+func GenerateSeasonalYearEndSpikeBatchesExcelStream(ctx context.Context, source BatchSource[indicatormodel.SeasonalYearEndSpikeRecord]) (*io.PipeReader, error) {
+	return generateSingleIndicatorExcelStream(ctx, "Sheet1", 65000, []string{
+		"ID", "БИН заказчика", "Наименование заказчика", "БИН поставщика", "Наименование поставщика",
+		"Год", "Регион", "Общая сумма", "Сумма за декабрь", "Доля декабря", "Количество договоров",
+	}, source, func(item indicatormodel.SeasonalYearEndSpikeRecord) []any {
+		return []any{item.ID, item.Customer.BIN, item.Customer.Name, item.Supplier.BIN, item.Supplier.Name,
+			item.Year, item.RegionID, item.TotalSum, item.DecemberSum, item.DecemberShare, item.ContractCount}
+	}, []xlsxCellStyle{
+		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleNumber, xlsxStyleText, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleNumber,
+	}, nil)
+}
+
+func GenerateDuplicatePlanCostBatchesExcelStream(ctx context.Context, source BatchSource[indicatormodel.DuplicatePlanCost]) (*io.PipeReader, error) {
+	return generateSingleIndicatorExcelStream(ctx, "Sheet1", 65000, []string{
+		"ID", "БИН заказчика", "Наименование заказчика", "БИН поставщика", "Наименование поставщика",
+		"Год", "Регион", "Код ТРУ", "Наименование ТРУ", "Единица измерения", "Сумма", "Количество дублей",
+	}, source, func(item indicatormodel.DuplicatePlanCost) []any {
+		return []any{item.ID, item.Customer.BIN, item.Customer.Name, item.Supplier.BIN, item.Supplier.Name,
+			item.Year, item.RegionID, item.RefEnstruCode, item.RefEnstruName, item.RefUnitsCode, item.DuplicateSum, item.DuplicateCount}
+	}, []xlsxCellStyle{
+		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleCurrency, xlsxStyleNumber,
+	}, nil)
+}
+
+func GenerateUnitQuantityAnomalyBatchesExcelStream(ctx context.Context, source BatchSource[indicatormodel.UnitQuantityAnomaly]) (*io.PipeReader, error) {
+	return generateSingleIndicatorExcelStream(ctx, "Sheet1", 65000, []string{
+		"ID", "ID договора", "ID позиции", "БИН заказчика", "Наименование заказчика", "БИН поставщика",
+		"Наименование поставщика", "Год", "Регион", "Код ТРУ", "Наименование ТРУ", "Единица измерения",
+		"Количество", "Сумма", "Цена за единицу", "Средняя цена группы", "Z-score", "Размер группы",
+	}, source, func(item indicatormodel.UnitQuantityAnomaly) []any {
+		return []any{item.ID, item.ContractID, item.ContractPlanID, item.Customer.BIN, item.Customer.Name,
+			item.Supplier.BIN, item.Supplier.Name, item.Year, item.RegionID, item.RefEnstruCode, item.RefEnstruName,
+			item.RefUnitsCode, item.Quantity, item.Amount, item.UnitPrice, item.GroupAvgUnitPrice, item.Zscore, item.GroupSize}
+	}, []xlsxCellStyle{
+		xlsxStyleNumber, xlsxStyleNumber, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleText, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleFloat, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleNumber,
 	}, nil)
 }

@@ -16,10 +16,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
-const (
-	StatusPending = 1
-)
-
 type Repository struct {
 	queries Queries
 }
@@ -194,7 +190,6 @@ func (r *Repository) GetProtectedIndicatorsByYear(
 		db.ListProtectedHomeIndicatorsByYearParams{
 			IndicatorIds:        indicatorIDs,
 			IndicatorLabels:     indicatorLabels,
-			StatusPending:       StatusPending,
 			AllowedIndicatorIds: allowedIndicatorIDs,
 			FromYear:            fromYear,
 			ToYear:              toYear,
@@ -250,7 +245,7 @@ func (r *Repository) GetIndicatorsByRegion(
 		indicatorRows, queryErr := r.queries.ListPendingHomeIndicatorsForRegion(
 			ctx,
 			db.ListPendingHomeIndicatorsForRegionParams{
-				Status: StatusPending, RegionID: regionRow.RegionID, Year: *year,
+				RegionID: regionRow.RegionID, Year: *year,
 				IndicatorIds: indicatorIDs, IndicatorLabels: indicatorLabels,
 			},
 		)
@@ -537,7 +532,7 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 	indicatorRows, err := r.queries.ListHomeRegionalIndicatorCounts(
 		ctx,
 		db.ListHomeRegionalIndicatorCountsParams{
-			Status: StatusPending, RegionID: regionID, FromYear: fromYear, ToYear: toYear,
+			RegionID: regionID, FromYear: fromYear, ToYear: toYear,
 			IndicatorIds: indicatorIDs, IndicatorLabels: indicatorLabels,
 		},
 	)

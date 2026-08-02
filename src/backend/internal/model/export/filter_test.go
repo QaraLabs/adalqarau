@@ -26,8 +26,7 @@ func TestGetIndicatorFilter_JSONUnmarshal(t *testing.T) {
 		},
 		"regions": [1, 2, 3],
 		"year": 2023,
-		"faktTradeMethod": "OPEN_TENDER",
-		"hidden": true
+		"faktTradeMethod": "OPEN_TENDER"
 	}`
 
 	var filter export.GetIndicatorFilter
@@ -48,7 +47,6 @@ func TestGetIndicatorFilter_JSONUnmarshal(t *testing.T) {
 		Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
 		Year:            2023,
 		FaktTradeMethod: "OPEN_TENDER",
-		Hidden:          true,
 	}
 
 	assert.Equal(t, expected, filter)
@@ -71,7 +69,6 @@ func TestGetIndicatorFilter_ToJSONB(t *testing.T) {
 		Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
 		Year:            2023,
 		FaktTradeMethod: "OPEN_TENDER",
-		Hidden:          true,
 	}
 
 	jsonData, err := filter.ToJSONB()
@@ -153,7 +150,6 @@ func TestGetIndicatorFilter_DefaultValues(t *testing.T) {
 		Page:       0,
 		IsFetchAll: false,
 		SearchText: export.SortOption{},
-		Hidden:     false,
 	}
 
 	assert.Equal(t, expected, filter)
@@ -175,7 +171,6 @@ func TestGetIndicatorFilter_JSONMarshal(t *testing.T) {
 		Regions:         region.Regions{region.Akmola, region.Zhambyl},
 		Year:            2024,
 		FaktTradeMethod: "SINGLE_SOURCE",
-		Hidden:          false,
 	}
 
 	jsonData, err := json.Marshal(filter)

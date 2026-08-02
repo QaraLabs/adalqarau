@@ -24,6 +24,7 @@ func TestBuildContractFragmentationsParams(t *testing.T) {
 			CustomerBIN: "customer-bin",
 			Supplier:    "Supplier name",
 			ContractID:  "contract-id",
+			TenderID:    "tender-id",
 		},
 		SortCriteria: []string{"cf.contract_count DESC", "cf.status ASC"},
 		Offset:       20,
@@ -42,6 +43,8 @@ func TestBuildContractFragmentationsParams(t *testing.T) {
 	assert.Equal(t, "Supplier name", *params.SupplierSearch)
 	require.NotNil(t, params.IDSearch)
 	assert.Equal(t, "contract-id", *params.IDSearch)
+	require.NotNil(t, params.TenderIDSearch)
+	assert.Equal(t, "tender-id", *params.TenderIDSearch)
 	require.NotNil(t, params.SortField)
 	assert.Equal(t, "contract_count", *params.SortField)
 	require.NotNil(t, params.SortAsc)
@@ -49,11 +52,6 @@ func TestBuildContractFragmentationsParams(t *testing.T) {
 	assert.Equal(t, int32(20), params.OffsetCount)
 	assert.Equal(t, int32(10), params.LimitCount)
 
-	workflowSort := buildContractFragmentationsParams(export.GetIndicatorFilter{
-		SortCriteria: []string{"cf.status ASC"},
-	})
-	assert.Nil(t, workflowSort.SortField)
-	assert.Nil(t, workflowSort.SortAsc)
 }
 
 func TestBuildContractFragmentationsParamsEmptyArraysMeanAll(t *testing.T) {
@@ -68,6 +66,7 @@ func TestBuildContractFragmentationsParamsEmptyArraysMeanAll(t *testing.T) {
 	assert.Nil(t, params.CustomerSearch)
 	assert.Nil(t, params.SupplierSearch)
 	assert.Nil(t, params.IDSearch)
+	assert.Nil(t, params.TenderIDSearch)
 	assert.Nil(t, params.SortField)
 	assert.Nil(t, params.SortAsc)
 }

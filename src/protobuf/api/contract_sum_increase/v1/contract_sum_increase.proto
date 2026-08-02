@@ -44,7 +44,6 @@ service ContractSumIncreaseService {
   rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
     option (google.api.http) = {get: "/v1/contract_sum_increase/filter_options"};
   }
-
 }
 
 message GetContractSumIncreasesRequest {
@@ -92,7 +91,6 @@ message ContractSumIncreasesByRootContractIdResponse {
   repeated ContractSumIncrease contract_sum_increases = 2 [(google.api.field_behavior) = REQUIRED];
   repeated shared.v1.Contract contracts = 3 [(google.api.field_behavior) = REQUIRED];
 }
-
 
 message GetFilterOptionsRequest {}
 

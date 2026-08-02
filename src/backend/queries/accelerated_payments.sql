@@ -39,9 +39,20 @@ WHERE pc.hidden = false
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR pc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(pc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c WHERE c.id = pc.id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.id END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.id END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'contract_number_sys' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.contract_number_sys END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'contract_number_sys' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.contract_number_sys END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'crdate' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.crdate END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'crdate' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.crdate END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'pay_date' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.pay_date END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'pay_date' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.pay_date END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'pay_sum' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.pay_sum END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'pay_sum' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.pay_sum END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'customer_bin' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.customer_bin END ASC NULLS LAST,
@@ -81,6 +92,11 @@ WHERE pc.hidden = false
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR pc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(pc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c WHERE c.id = pc.id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ))
 ORDER BY pc.id ASC;
 
 -- name: ListProblematicContractsExportBatch :many
@@ -113,6 +129,11 @@ WHERE pc.id > sqlc.arg('after_id')
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR pc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(pc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c WHERE c.id = pc.id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ))
 ORDER BY pc.id ASC
 LIMIT sqlc.arg('limit_count');
 
@@ -133,7 +154,12 @@ WHERE pc.hidden = false
         OR EXISTS (SELECT 1 FROM company co WHERE co.bin = pc.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR pc.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
-        OR CAST(pc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
+        OR CAST(pc.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c WHERE c.id = pc.id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ));
 
 -- name: ProcessProblematicContracts :one
 WITH valid_contracts AS (

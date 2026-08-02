@@ -11,22 +11,19 @@ import (
 )
 
 type GetIndicatorFilter struct {
-	Page            int32          `json:"page"`
-	Limit           int32          `json:"limit"`
-	Offset          int32          `json:"offset"`
-	SortCriteria    []string       `json:"sortCriteria"`
-	IsFetchAll      bool           `json:"isFetchAll"` // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
-	SearchText      SortOption     `json:"searchText"`
-	Regions         region.Regions `json:"regions"`
-	Year            int32          `json:"year"`
-	FaktTradeMethod string         `json:"faktTradeMethod"`
-	Years           []int32        `json:"years,omitempty"`
-	Months          []int32        `json:"months,omitempty"`
-	TradeMethods    []string       `json:"tradeMethods,omitempty"`
-	Hidden          bool           `json:"hidden"`
-	// Status filters by indicator status (0=all, 1=IN_REVIEW, 2=IN_PROGRESS, 3=DONE, 4=CANCELLED).
-	// When set to a non-zero value, overrides the Hidden flag behavior.
-	Status int32 `json:"status"`
+	Page            int32                `json:"page"`
+	Limit           int32                `json:"limit"`
+	Offset          int32                `json:"offset"`
+	SortCriteria    []string             `json:"sortCriteria"`
+	Sort            *shared.SortCriteria `json:"sort,omitempty"`
+	IsFetchAll      bool                 `json:"isFetchAll"` // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
+	SearchText      SortOption           `json:"searchText"`
+	Regions         region.Regions       `json:"regions"`
+	Year            int32                `json:"year"`
+	FaktTradeMethod string               `json:"faktTradeMethod"`
+	Years           []int32              `json:"years,omitempty"`
+	Months          []int32              `json:"months,omitempty"`
+	TradeMethods    []string             `json:"tradeMethods,omitempty"`
 	// FilterBINs filters by specific participant BINs (used for FrequentCobidders).
 	FilterBINs []string `json:"filterBINs,omitempty"`
 	// ParticipantCount determines the number of participants (2, 3, or 4) for FrequentCobidders.
@@ -36,6 +33,8 @@ type GetIndicatorFilter struct {
 	DeviationType           int32    `json:"deviationType,omitempty"`
 	MinDeviation            *float64 `json:"minDeviation,omitempty"`
 	MaxDeviation            *float64 `json:"maxDeviation,omitempty"`
+	MinRiskScore            *float64 `json:"minRiskScore,omitempty"`
+	MaxRiskScore            *float64 `json:"maxRiskScore,omitempty"`
 	// TruCode filters by TRU code prefix (goods/works/services code).
 	TruCode string `json:"truCode,omitempty"`
 }
@@ -55,6 +54,7 @@ func (f *GetIndicatorFilter) ToProto() *pb.Request {
 	}
 	return &pb.Request{
 		IsFetchAll: f.IsFetchAll,
+		Sort:       f.Sort,
 		Pagination: &shared.PaginationRequest{Page: f.Page, Limit: f.Limit},
 		CommonFilters: &shared.CommonFilters{
 			Years: years, Months: append([]int32(nil), f.Months...), Regions: regions, TradeMethods: tradeMethods,
@@ -71,6 +71,8 @@ func (f *GetIndicatorFilter) ToProto() *pb.Request {
 		DeviationType:           anomalousprices.DeviationType(f.DeviationType),
 		MinDeviation:            f.MinDeviation,
 		MaxDeviation:            f.MaxDeviation,
+		MinRiskScore:            f.MinRiskScore,
+		MaxRiskScore:            f.MaxRiskScore,
 	}
 }
 

@@ -10,8 +10,8 @@ type Queries interface {
 	DeleteIndicatorResponseCacheByIndicators(ctx context.Context, indicators []string) error
 	GuardAnalyticsAgainstJointBiddersRecalculation(ctx context.Context) (bool, error)
 	HasAnyAnalyticsData(ctx context.Context) (*bool, error)
-	RefreshAnalyticsCompanyIndicatorCounts(ctx context.Context, pendingStatus int32) error
-	RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx context.Context, pendingStatus int32) error
+	RefreshAnalyticsCompanyIndicatorCounts(ctx context.Context) error
+	RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx context.Context) error
 	RefreshAnalyticsIndicatorsByRegion(ctx context.Context, arg db.RefreshAnalyticsIndicatorsByRegionParams) error
 	RefreshAnalyticsIndicatorsByYear(ctx context.Context, arg db.RefreshAnalyticsIndicatorsByYearParams) error
 	RefreshAnalyticsMarketStats(ctx context.Context, arg db.RefreshAnalyticsMarketStatsParams) error

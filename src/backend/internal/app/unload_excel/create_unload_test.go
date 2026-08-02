@@ -8,6 +8,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	pbanomalous "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -90,6 +91,68 @@ func TestBuildCreateUnloadFilterLimitBoundaries(t *testing.T) {
 		assert.Equal(t, tc.wantOffset, filter.Offset)
 		assert.Equal(t, region.Regions{7}, filter.Regions)
 	}
+}
+
+func TestBuildCreateUnloadFilterPreservesListFiltersAndSort(t *testing.T) {
+	t.Parallel()
+
+	minDeviation, maxDeviation := 25.0, 80.0
+	request := &pb.CreateUnloadRequest{
+		Indicator: pb.Indicator_INDICATOR_ANOMALOUS_PRICES,
+		Request: &pb.Request{
+			Pagination: &pbshared.PaginationRequest{Page: 1, Limit: 100},
+			CommonFilters: &pbshared.CommonFilters{
+				Years: []int32{2023, 2024}, Months: []int32{1, 6},
+				Regions:      []pbshared.Region{pbshared.Region_REGION_AKTOBE, pbshared.Region_REGION_ATYRAU},
+				TradeMethods: []string{"auction", "competition"},
+				Search: &pbshared.SearchFilter{
+					Customer: "customer", CustomerBin: "customer-bin",
+					Supplier: "supplier", SupplierBin: "supplier-bin",
+					Id: "42", ContractId: "contract-42", TenderId: "tender-42",
+				},
+			},
+			Sort: &pbshared.SortCriteria{
+				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+				SortField: "ACTUAL_PRICE", SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+			},
+			TruCode: "01.11", DeviationType: pbanomalous.DeviationType_DEVIATION_TYPE_OVERPRICED,
+			MinDeviation: &minDeviation, MaxDeviation: &maxDeviation,
+		},
+	}
+
+	filter, err := buildCreateUnloadFilter(t.Context(), request, region.Regions{region.Aktobe, region.Atyrau})
+
+	require.NoError(t, err)
+	assert.Equal(t, []int32{2023, 2024}, filter.Years)
+	assert.Equal(t, []int32{1, 6}, filter.Months)
+	assert.Equal(t, []string{"auction", "competition"}, filter.TradeMethods)
+	assert.Equal(t, region.Regions{region.Aktobe, region.Atyrau}, filter.Regions)
+	assert.Equal(t, export.SortOption{
+		Customer: "customer", CustomerBIN: "customer-bin", Supplier: "supplier",
+		SupplierBIN: "supplier-bin", ID: "42", ContractID: "contract-42", TenderID: "tender-42",
+	}, filter.SearchText)
+	assert.Equal(t, request.GetRequest().GetSort(), filter.Sort)
+	assert.Equal(t, "01.11", filter.TruCode)
+	assert.Equal(t, int32(pbanomalous.DeviationType_DEVIATION_TYPE_OVERPRICED), filter.DeviationType)
+	assert.Equal(t, &minDeviation, filter.MinDeviation)
+	assert.Equal(t, &maxDeviation, filter.MaxDeviation)
+}
+
+func TestBuildCreateUnloadFilterAllowsEmptyCommonFilters(t *testing.T) {
+	t.Parallel()
+
+	filter, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+		Indicator: pb.Indicator_INDICATOR_ANOMALOUS_PRICES,
+		Request: &pb.Request{
+			Pagination:    &pbshared.PaginationRequest{Page: 1, Limit: 20},
+			CommonFilters: &pbshared.CommonFilters{},
+		},
+	}, region.Regions{region.Aktobe})
+
+	require.NoError(t, err)
+	assert.Zero(t, filter.Year)
+	assert.Empty(t, filter.Years)
+	assert.Equal(t, region.Regions{region.Aktobe}, filter.Regions)
 }
 
 func TestCreateUnloadAllowsViewerAndRejectsAuthorMismatchBeforeQueueing(t *testing.T) {

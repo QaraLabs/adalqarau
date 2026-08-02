@@ -38,7 +38,6 @@ service AnomalousPricesService {
   rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
     option (google.api.http) = {get: "/v1/anomalous_prices/filter_options"};
   }
-
 }
 
 // DeviationType specifies the direction of price deviation.
@@ -62,6 +61,7 @@ message GetAnomalousPricesRequest {
   string tru_code = 7 [(google.api.field_behavior) = OPTIONAL];
   // Excludes rows whose selected deviation is above this percentage.
   optional double extreme_deviation_threshold = 10 [(google.api.field_behavior) = OPTIONAL];
+  // Common filters. Tender ID is not applied because anomalous-price rows have no tender relation.
   shared.v1.CommonFilters common_filters = 11 [(google.api.field_behavior) = OPTIONAL];
   // Minimum absolute deviation percentage.
   optional double min_deviation = 12 [(google.api.field_behavior) = OPTIONAL];
@@ -148,8 +148,6 @@ message AnomalousPrice {
   // Financial year of the contract.
   int32 year = 14 [(google.api.field_behavior) = REQUIRED];
 }
-
-
 
 message GetFilterOptionsRequest {}
 

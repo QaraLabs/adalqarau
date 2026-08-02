@@ -43,12 +43,6 @@ type Service struct {
 	cache                      *cache.Cache
 }
 
-func (s *Service) WithRepositoryForExport(repository Repository) *Service {
-	clone := *s
-	clone.repository = repository
-	return &clone
-}
-
 func NewContractDiffService(
 	repository Repository,
 	customerSupplierRepo CustomerSupplierRepository,

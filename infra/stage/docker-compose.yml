@@ -7,6 +7,12 @@ x-app-env: &app-env
   DB_HOST: pgbouncer
   DB_PORT: 5432
   DB_MAX_CONNS: ${API_DB_MAX_CONNS:-8}
+  CLICKHOUSE_PILOT_ENABLED: ${CLICKHOUSE_PILOT_ENABLED:-false}
+  CLICKHOUSE_ENDPOINT: ${CLICKHOUSE_ENDPOINT:-http://clickhouse:8123}
+  CLICKHOUSE_DATABASE: ${CLICKHOUSE_DB:-adalqarau_analytics}
+  CLICKHOUSE_USER: ${CLICKHOUSE_USER:-adalqarau}
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+  CLICKHOUSE_QUERY_TIMEOUT: ${CLICKHOUSE_QUERY_TIMEOUT:-3s}
   MINIO_ACCESS: ${MINIO_ACCESS}
   MINIO_SECRET: ${MINIO_SECRET}
   MINIO_ENDPOINT: http://minio:9000
@@ -151,6 +157,32 @@ services:
           cpus: "0.2"
           memory: 256M
 
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8-alpine@sha256:f40cd6034fb8c54dce6a85338750fbad79f387e2705e1991a85f2e7086b5b9ea
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-clickhouse
+    profiles: ["analytics"]
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-adalqarau_analytics}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-adalqarau}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user \"$$CLICKHOUSE_USER\" --password \"$$CLICKHOUSE_PASSWORD\" --query 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1536M
+
   adalqarau:
     image: localhost:5000/adalqarau-backend:2.4.0 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-adalqarau
@@ -198,6 +230,7 @@ services:
       - daca-network
 
 volumes:
+  clickhouse_data:
   db_data:
   minio_data:
 

@@ -12,6 +12,7 @@ import (
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	serviceproblematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
@@ -56,6 +57,7 @@ type Service struct {
 	anomalousPrices           *serviceanomalousprices.Service
 	contractFragmentation     *servicecontractfragmentation.Service
 	suspiciousContracts       *servicesuspiciouscontracts.Service
+	riskIndicators            RiskIndicatorExportSource
 	contract                  *contract.Service
 	s3                        S3
 	minio                     config.Minio
@@ -90,6 +92,12 @@ type E2ERunLeaseManager interface {
 		runID string,
 		operationKind string,
 	) (func() error, error)
+}
+
+type RiskIndicatorExportSource interface {
+	ListSeasonal(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error)
+	ListDuplicate(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error)
+	ListUnitQuantity(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error)
 }
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -287,5 +295,10 @@ func (s *Service) WithAllIndicatorsSnapshot(
 
 func (s *Service) WithE2ERunLeaseManager(manager E2ERunLeaseManager) *Service {
 	s.e2eRunLeaseManager = manager
+	return s
+}
+
+func (s *Service) WithRiskIndicatorExports(source RiskIndicatorExportSource) *Service {
+	s.riskIndicators = source
 	return s
 }

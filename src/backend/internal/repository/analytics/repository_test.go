@@ -74,16 +74,14 @@ func TestService_RefreshAll_UsesOneSynchronizedTransaction(t *testing.T) {
 
 	byYearCall := findExecCall(transactions, "INSERT INTO analytics_indicators_by_year")
 	require.NotNil(t, byYearCall)
-	assert.Contains(t, byYearCall.args, analyticsPendingStatus)
 	byRegionCall := findExecCall(transactions, "INSERT INTO analytics_indicators_by_region")
 	require.NotNil(t, byRegionCall)
-	assert.Contains(t, byRegionCall.args, analyticsPendingStatus)
 	companyCall := findExecCall(transactions, "INSERT INTO analytics_company_indicator_counts")
 	require.NotNil(t, companyCall)
-	assert.Equal(t, []interface{}{analyticsPendingStatus}, companyCall.args)
+	assert.Empty(t, companyCall.args)
 	yearlyCompanyCall := findExecCall(transactions, "INSERT INTO analytics_company_indicator_yearly_counts")
 	require.NotNil(t, yearlyCompanyCall)
-	assert.Equal(t, []interface{}{analyticsPendingStatus}, yearlyCompanyCall.args)
+	assert.Empty(t, yearlyCompanyCall.args)
 }
 
 func TestService_RefreshAll_RollsBackEntirePublicationOnFailure(t *testing.T) {

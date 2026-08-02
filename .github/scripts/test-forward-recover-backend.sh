@@ -19,11 +19,14 @@ for required in \
   'MIGRATION_STATEMENT_TIMEOUT=5m' \
   'assert-no-backend-writers.sh' \
   'candidate-verified' \
-  'pre-migration image'; do
+  'pre-migration image' \
+  'pull clickhouse' \
+  'up -d --no-deps --no-build clickhouse' \
+  'candidate ClickHouse did not reach stable readiness'; do
   grep -Fq "$required" "$SCRIPT"
 done
 
-if grep -Eq 'down -v|goose[[:space:]]+down|MIGRATION_(OVERALL|STATEMENT)_TIMEOUT=(0|[0-4][ms])' "$SCRIPT"; then
+if grep -Eq 'down -v|volume rm|goose[[:space:]]+down|MIGRATION_(OVERALL|STATEMENT)_TIMEOUT=(0|[0-4][ms])' "$SCRIPT"; then
   echo "forward recovery contains destructive rollback or weakened timeout semantics" >&2
   exit 1
 fi

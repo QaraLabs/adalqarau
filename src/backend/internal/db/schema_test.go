@@ -69,6 +69,32 @@ func TestBaselineContainsFinalDatabaseContracts(t *testing.T) {
 	}
 }
 
+func TestAnalystWorkflowRemovalMigrationIsExplicitAndForwardOnly(t *testing.T) {
+	t.Parallel()
+
+	migration := readSchemaFile(t, filepath.Join("..", "..", "migrations", "20260802090000_remove_analyst_workflow.sql"))
+	for _, required := range []string{
+		"DROP TABLE public.indicator_events;",
+		"DROP TABLE public.indicator_feedback;",
+		"DROP TABLE public.indicator_weight_history;",
+		"DROP TABLE public.suspicious_contract_verdicts;",
+		"DROP TABLE partnerships.joint_bidders_2_workflow;",
+		"DROP COLUMN password_hash;",
+		"CREATE OR REPLACE FUNCTION public.complete_e2e_run_recovery",
+		"false AS hidden",
+		"Analyst workflow data is restored only from the verified protected archive",
+	} {
+		if !strings.Contains(migration, required) {
+			t.Errorf("workflow removal migration is missing %q", required)
+		}
+	}
+	for _, forbidden := range []string{"CASCADE", "DROP TABLE public.suspicious_contract_scores", "DROP TABLE public.suspicious_contract_score_history"} {
+		if strings.Contains(migration, forbidden) {
+			t.Errorf("workflow removal migration contains forbidden operation %q", forbidden)
+		}
+	}
+}
+
 func TestSyncPipelineQueriesKeepBoundedClaimsAndLeaseFencing(t *testing.T) {
 	t.Parallel()
 

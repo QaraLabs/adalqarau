@@ -109,8 +109,8 @@ func createLifecycleFixture(
 		t.Fatalf("insert lifecycle principal: %v", err)
 	}
 	if _, err = tx.Exec(ctx, `
-		INSERT INTO e2e_test_credentials (app_user_id, authula_user_id, password_hash, enabled)
-		VALUES ($1, $2, 'integration-only-hash', TRUE)`, principalID, "pool-"+uuid.NewString()); err != nil {
+		INSERT INTO e2e_test_credentials (app_user_id, authula_user_id, enabled)
+		VALUES ($1, $2, TRUE)`, principalID, "pool-"+uuid.NewString()); err != nil {
 		t.Fatalf("insert lifecycle credential: %v", err)
 	}
 	runID := uuid.New()

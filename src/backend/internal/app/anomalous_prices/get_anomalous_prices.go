@@ -189,20 +189,12 @@ func applySearchParams(params *anomalousprices.GetParams, searchText *pbshared.S
 	if searchText == nil {
 		return
 	}
-
-	switch {
-	case searchText.GetCustomer() != "":
-		setSearchParams(params, searchText.GetCustomer(), "CUSTOMER")
-	case searchText.GetSupplier() != "":
-		setSearchParams(params, searchText.GetSupplier(), "SUPPLIER")
-	case searchText.GetId() != "":
-		setSearchParams(params, searchText.GetId(), "ID")
-	}
-}
-
-func setSearchParams(params *anomalousprices.GetParams, search, variant string) {
-	params.Search = &search
-	params.SearchVariant = &variant
+	params.CustomerSearch = searchText.GetCustomer()
+	params.CustomerBIN = searchText.GetCustomerBin()
+	params.SupplierSearch = searchText.GetSupplier()
+	params.SupplierBIN = searchText.GetSupplierBin()
+	params.IDSearch = searchText.GetId()
+	params.ContractID = searchText.GetContractId()
 }
 
 func applySortParams(params *anomalousprices.GetParams, sortCriteria []*pbshared.SortCriteria) {

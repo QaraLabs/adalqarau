@@ -40,6 +40,7 @@ type Repository interface {
 	CanAccess(context.Context, []int32, string) (bool, error)
 	CheckAccessFlags(context.Context, []int32) ([]indicatormodel.AccessFlag, error)
 	ListYears(context.Context, string) ([]int32, error)
+	ListTradeMethods(context.Context, string) ([]string, error)
 	ListSeasonal(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error)
 	ListDuplicate(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error)
 	ListUnitQuantity(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error)
@@ -156,6 +157,13 @@ func (s *Service) ListUnitQuantityAnomalyYears(ctx context.Context) ([]int32, er
 		return nil, err
 	}
 	return s.repository.ListYears(ctx, IndicatorUnitQuantityAnomalies)
+}
+
+func (s *Service) ListTradeMethods(ctx context.Context, indicator string) ([]string, error) {
+	if err := s.ensureIndicatorAccess(ctx, indicator); err != nil {
+		return nil, err
+	}
+	return s.repository.ListTradeMethods(ctx, indicator)
 }
 
 func (s *Service) ListSeasonalYearEndSpikes(ctx context.Context, filter ListFilter) ([]*pb.SeasonalYearEndSpike, int, *timestamppb.Timestamp, error) {

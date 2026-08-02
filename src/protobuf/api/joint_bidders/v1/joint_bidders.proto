@@ -29,7 +29,6 @@ service JointBiddersService {
     };
   }
 
-
   // GetFilterOptions retrieves all available list filter values.
   rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
     option (google.api.http) = {get: "/v1/joint_bidders/filter_options"};
@@ -114,8 +113,6 @@ message GetJointBidderContractsResponse {
   repeated shared.v1.Contract contracts = 1 [(google.api.field_behavior) = REQUIRED];
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
 }
-
-
 
 message GetFilterOptionsRequest {}
 

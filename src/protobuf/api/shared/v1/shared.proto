@@ -52,6 +52,8 @@ enum SortIndicator {
   SORT_INDICATOR_PRE_PAYMENT_SUM_MULTIPLIER = 12 [deprecated = true];
   // Sort by payment-to-contract delta candidate indicators.
   SORT_INDICATOR_PAYMENT_CONTRACT_DELTA = 13;
+  // Suspicious procurement contracts ranked by risk score.
+  SORT_INDICATOR_SUSPICIOUS_CONTRACTS = 14;
   // Sort by all indicators combined.
   SORT_INDICATOR_ALL = 99;
 }

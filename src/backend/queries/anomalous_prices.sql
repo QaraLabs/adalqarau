@@ -69,21 +69,25 @@ WHERE ap.hidden = false
         OR ap.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
         OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ap.customer_bin AND c.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
     )
+    AND (sqlc.narg('customer_bin_search')::text IS NULL
+        OR ap.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (
         sqlc.narg('supplier_search')::text IS NULL
         OR ap.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
         OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ap.supplier_bin AND c.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
     )
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL
+        OR ap.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (
         sqlc.narg('id_search_id')::bigint IS NULL
         OR ap.id = sqlc.narg('id_search_id')
-        OR ap.contract_id = sqlc.narg('id_search_id')
     )
     AND (
         sqlc.narg('id_search_text')::text IS NULL
         OR CAST(ap.id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%'
-        OR CAST(ap.contract_id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%'
     )
+    AND (sqlc.narg('contract_id_search')::text IS NULL
+        OR CAST(ap.contract_id AS TEXT) ILIKE '%' || sqlc.narg('contract_id_search') || '%')
     AND (sqlc.narg('tru_code')::text IS NULL OR ap.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (
         sqlc.narg('min_deviation')::numeric IS NULL
@@ -190,21 +194,25 @@ WHERE ap.hidden = false
         OR ap.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'
         OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ap.customer_bin AND c.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
     )
+    AND (sqlc.narg('customer_bin_search')::text IS NULL
+        OR ap.customer_bin ILIKE '%' || sqlc.narg('customer_bin_search') || '%')
     AND (
         sqlc.narg('supplier_search')::text IS NULL
         OR ap.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%'
         OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ap.supplier_bin AND c.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
     )
+    AND (sqlc.narg('supplier_bin_search')::text IS NULL
+        OR ap.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (
         sqlc.narg('id_search_id')::bigint IS NULL
         OR ap.id = sqlc.narg('id_search_id')
-        OR ap.contract_id = sqlc.narg('id_search_id')
     )
     AND (
         sqlc.narg('id_search_text')::text IS NULL
         OR CAST(ap.id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%'
-        OR CAST(ap.contract_id AS TEXT) ILIKE '%' || sqlc.narg('id_search_text') || '%'
     )
+    AND (sqlc.narg('contract_id_search')::text IS NULL
+        OR CAST(ap.contract_id AS TEXT) ILIKE '%' || sqlc.narg('contract_id_search') || '%')
     AND (sqlc.narg('tru_code')::text IS NULL OR ap.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (
         sqlc.narg('min_deviation')::numeric IS NULL

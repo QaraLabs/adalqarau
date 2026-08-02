@@ -31,12 +31,6 @@ type Service struct {
 	configRepo ConfigRepository
 }
 
-func (s *Service) WithRepositoryForExport(repository Repository) *Service {
-	clone := *s
-	clone.repository = repository
-	return &clone
-}
-
 func NewContractService(repository Repository, configRepo ConfigRepository) *Service {
 	return &Service{repository: repository, configRepo: configRepo}
 }

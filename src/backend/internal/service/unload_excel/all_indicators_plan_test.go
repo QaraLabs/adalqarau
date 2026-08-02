@@ -93,7 +93,6 @@ func TestPlanAllIndicatorsRequestsPreservesBaseAndClearsIndicatorSorts(t *testin
 		Page: 3, Limit: 50, SortCriteria: []string{"custom DESC"}, Year: 2024,
 	})
 
-	assert.True(t, requests.base.Hidden)
 	assert.Equal(t, []string{"custom DESC"}, requests.base.SortCriteria)
 	for _, request := range []export.GetIndicatorFilter{
 		requests.contractDiff,
@@ -102,7 +101,6 @@ func TestPlanAllIndicatorsRequestsPreservesBaseAndClearsIndicatorSorts(t *testin
 		requests.dumping,
 		requests.minimalDumping,
 	} {
-		assert.True(t, request.Hidden)
 		assert.Empty(t, request.SortCriteria)
 		assert.Equal(t, int32(3), request.Page)
 		assert.Equal(t, int32(50), request.Limit)

@@ -20,7 +20,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -281,6 +283,12 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handleContractFragmentation(ctx, unload)
 	case export.IndicatorSuspiciousContracts:
 		reader, fileName, err = s.handleSuspiciousContracts(ctx, unload)
+	case export.IndicatorSeasonalYearEndSpike:
+		reader, fileName, err = s.handleSeasonalYearEndSpikes(ctx, unload)
+	case export.IndicatorDuplicatePlanCosts:
+		reader, fileName, err = s.handleDuplicatePlanCosts(ctx, unload)
+	case export.IndicatorUnitQuantityAnomalies:
+		reader, fileName, err = s.handleUnitQuantityAnomalies(ctx, unload)
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -734,11 +742,8 @@ func (s *Service) handleContractDiff(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	contractDiffRequest := unload.Request
-	contractDiffRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
-
 	source := func(ctx context.Context, yield func([]analysis.ContractDiff) error) error {
-		return streamLimitedKeysetExportBatches(ctx, contractDiffRequest, s.contractDiff.ListExportBatch, func(item analysis.ContractDiff) int64 { return item.ID }, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, s.contractDiff.GetContractDiffs, yield)
 	}
 	reader, err := excel.GenerateContractDiffBatchesExcelStream(ctx, source)
 	if err != nil {
@@ -756,11 +761,8 @@ func (s *Service) handleCustomerSupplierPairs(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	baseRequest := unload.Request
-	baseRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
-
 	source := func(ctx context.Context, yield func([]analysis.CustomerSupplierPair) error) error {
-		return streamLimitedKeysetExportBatches(ctx, baseRequest, s.customerSupplierPair.ListExportBatch, func(item analysis.CustomerSupplierPair) int64 { return item.ID }, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, s.customerSupplierPair.GetCustomerSupplierPairs, yield)
 	}
 	reader, err := excel.GenerateCustomerSupplierPairBatchesExcelStream(ctx, source)
 	if err != nil {
@@ -778,11 +780,8 @@ func (s *Service) handleProblematicContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	problematicContractsRequest := unload.Request
-	problematicContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
-
 	source := func(ctx context.Context, yield func([]analysis.ProblematicContract) error) error {
-		return streamLimitedKeysetExportBatches(ctx, problematicContractsRequest, s.problematicContracts.ListExportBatch, func(item analysis.ProblematicContract) int64 { return item.ID }, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, s.problematicContracts.GetProblematicContracts, yield)
 	}
 	reader, err := excel.GenerateProblematicContractBatchesExcelStream(ctx, source)
 	if err != nil {
@@ -871,7 +870,6 @@ func allIndicatorsSources(snapshot AllIndicatorsSnapshot, requests allIndicators
 }
 
 func planAllIndicatorsRequests(base export.GetIndicatorFilter) allIndicatorsRequests {
-	base.Hidden = true
 	withoutSort := base
 	withoutSort.SortCriteria = []string{}
 
@@ -945,6 +943,49 @@ func streamLimitedKeysetExportBatches[T any](
 		}
 		return nil
 	})
+}
+
+func streamSortedOffsetExportBatches[T any](
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	fetch func(context.Context, export.GetIndicatorFilter) ([]T, int, error),
+	yield func([]T) error,
+) error {
+	// ponytail: offset paging preserves list sort; add composite cursors only if large exports regress.
+	remaining := int64(filter.Limit)
+	if filter.IsFetchAll {
+		filter.Offset = 0
+		remaining = unloadMaxExportRows
+	}
+	if remaining <= 0 {
+		return nil
+	}
+	filter.IsFetchAll = false
+	filter.Limit = allIndicatorsExportBatchSize
+	for remaining > 0 {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		batch, _, err := fetch(ctx, filter)
+		if err != nil {
+			return err
+		}
+		if len(batch) == 0 {
+			return nil
+		}
+		if int64(len(batch)) > remaining {
+			batch = batch[:remaining]
+		}
+		if err = yield(batch); err != nil {
+			return err
+		}
+		remaining -= int64(len(batch))
+		filter.Offset += int32(len(batch))
+		if len(batch) < int(filter.Limit) {
+			return nil
+		}
+	}
+	return nil
 }
 
 func streamKeysetExportBatches[T any](
@@ -1066,11 +1107,8 @@ func (s *Service) handleDumpingContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	dumpingContractsRequest := unload.Request
-	dumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
-
 	source := func(ctx context.Context, yield func([]analysis.DumpingContract) error) error {
-		return streamLimitedKeysetExportBatches(ctx, dumpingContractsRequest, s.dumpingContracts.ListExportBatch, func(item analysis.DumpingContract) int64 { return item.ID }, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, s.dumpingContracts.GetDumpingContracts, yield)
 	}
 	reader, err := excel.GenerateDumpingContractBatchesExcelStream(ctx, source)
 	if err != nil {
@@ -1088,11 +1126,8 @@ func (s *Service) handleMinimalDumpingContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	minimalDumpingContractsRequest := unload.Request
-	minimalDumpingContractsRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
-
 	source := func(ctx context.Context, yield func([]analysis.MinimalDumpingContract) error) error {
-		return streamLimitedKeysetExportBatches(ctx, minimalDumpingContractsRequest, s.minimalDumpingContracts.ListExportBatch, func(item analysis.MinimalDumpingContract) int64 { return item.ID }, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, s.minimalDumpingContracts.GetMinimalDumpingContracts, yield)
 	}
 	reader, err := excel.GenerateMinimalDumpingContractBatchesExcelStream(ctx, source)
 	if err != nil {
@@ -1113,15 +1148,12 @@ func (s *Service) handleFrequentCobidders(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	baseRequest := unload.Request
-	baseRequest.SortCriteria = []string{} // Clear sort criteria to avoid table alias conflicts
-
-	participantCount := baseRequest.ParticipantCount
+	participantCount := unload.Request.ParticipantCount
 	if participantCount == 0 {
 		participantCount = 2
 	}
 	source := func(ctx context.Context, yield func([]analysis.FrequentCobidder) error) error {
-		return streamLimitedKeysetExportBatches(ctx, baseRequest, s.frequentCobidders.ListExportBatch, func(item analysis.FrequentCobidder) int64 { return item.ID }, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, s.frequentCobidders.GetFrequentCobidders, yield)
 	}
 	reader, err := excel.GenerateFrequentCobidderBatchesExcelStream(ctx, participantCount, source)
 	if err != nil {
@@ -1139,42 +1171,22 @@ func (s *Service) handleAnomalousPrices(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	// Build params from unload request
-	params := serviceanomalousprices.GetParams{
-		Page:  1,
-		Limit: unloadMaxExportRows,
-	}
-
-	if unload.Request.Year != 0 {
-		year := int(unload.Request.Year)
-		params.Year = &year
-	}
-
-	// Handle search by SearchText fields
-	switch {
-	case unload.Request.SearchText.Customer != "":
-		params.Search = &unload.Request.SearchText.Customer
-		variant := "CUSTOMER"
-		params.SearchVariant = &variant
-	case unload.Request.SearchText.Supplier != "":
-		params.Search = &unload.Request.SearchText.Supplier
-		variant := "SUPPLIER"
-		params.SearchVariant = &variant
-	case unload.Request.SearchText.ID != "":
-		params.Search = &unload.Request.SearchText.ID
-		variant := "ID"
-		params.SearchVariant = &variant
-	}
-
-	for _, regionID := range unload.Request.Regions.ToInt32s() {
-		params.Regions = append(params.Regions, int(regionID))
-	}
-
 	source := func(ctx context.Context, yield func([]serviceanomalousprices.AnomalousPrice) error) error {
-		return streamKeysetExportBatches(ctx, export.GetIndicatorFilter{},
-			func(ctx context.Context, _ export.GetIndicatorFilter, afterID int64, limit int32) ([]serviceanomalousprices.AnomalousPrice, error) {
-				return s.anomalousPrices.ListExportBatch(ctx, params, afterID, limit)
-			}, func(item serviceanomalousprices.AnomalousPrice) int64 { return item.ID }, limitBatchSourceRows(unloadMaxExportRows, yield))
+		if !unload.Request.IsFetchAll {
+			prices, _, err := s.anomalousPrices.GetAnomalousPricesForExport(
+				ctx,
+				anomalousExportParams(unload.Request),
+			)
+			if err != nil || len(prices) == 0 {
+				return err
+			}
+			return yield(prices)
+		}
+		return streamSortedOffsetExportBatches(ctx, unload.Request,
+			func(ctx context.Context, filter export.GetIndicatorFilter) ([]serviceanomalousprices.AnomalousPrice, int, error) {
+				params := anomalousExportParams(filter)
+				return s.anomalousPrices.GetAnomalousPricesForExport(ctx, params)
+			}, yield)
 	}
 	reader, err := excel.GenerateAnomalousPriceBatchesExcelStream(ctx, source)
 	if err != nil {
@@ -1188,15 +1200,59 @@ func (s *Service) handleAnomalousPrices(
 	return reader, fileName, nil
 }
 
+func anomalousExportParams(filter export.GetIndicatorFilter) serviceanomalousprices.GetParams {
+	limit := filter.Limit
+	if limit <= 0 {
+		limit = allIndicatorsExportBatchSize
+	}
+	params := serviceanomalousprices.GetParams{
+		Page:           int(filter.Offset/limit) + 1,
+		Limit:          int(limit),
+		Years:          append([]int32(nil), filter.Years...),
+		Months:         append([]int32(nil), filter.Months...),
+		TradeMethods:   append([]string(nil), filter.TradeMethods...),
+		CustomerSearch: filter.SearchText.Customer,
+		CustomerBIN:    filter.SearchText.CustomerBIN,
+		SupplierSearch: filter.SearchText.Supplier,
+		SupplierBIN:    filter.SearchText.SupplierBIN,
+		IDSearch:       filter.SearchText.ID,
+		ContractID:     filter.SearchText.ContractID,
+		Regions:        make([]int, 0, len(filter.Regions)),
+		MinDeviation:   filter.MinDeviation,
+		MaxDeviation:   filter.MaxDeviation,
+	}
+	if len(params.Years) == 0 && filter.Year != 0 {
+		year := int(filter.Year)
+		params.Year = &year
+	}
+	for _, regionID := range filter.Regions.ToInt32s() {
+		params.Regions = append(params.Regions, int(regionID))
+	}
+	if filter.DeviationType != 0 {
+		deviationType := int(filter.DeviationType)
+		params.DeviationType = &deviationType
+	}
+	if filter.TruCode != "" {
+		params.TruCode = &filter.TruCode
+	}
+	if filter.Sort != nil && filter.Sort.GetIndicator() == shared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES {
+		sortField := filter.Sort.GetSortField()
+		params.SortField = &sortField
+		sortOrder := "ASC"
+		if filter.Sort.GetSortOrder() == shared.SortOrder_SORT_ORDER_DESC {
+			sortOrder = "DESC"
+		}
+		params.SortOrder = &sortOrder
+	}
+	return params
+}
+
 func (s *Service) handleContractFragmentation(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	request := unload.Request
-	request.SortCriteria = []string{}
-
 	source := func(ctx context.Context, yield func([]analysis.ContractFragmentation) error) error {
-		return streamLimitedKeysetExportBatches(ctx, request, s.contractFragmentation.ListExportBatch, func(item analysis.ContractFragmentation) int64 { return item.ID }, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, s.contractFragmentation.GetContractFragmentations, yield)
 	}
 	reader, err := excel.GenerateContractFragmentationBatchesExcelStream(ctx, source)
 	if err != nil {
@@ -1214,32 +1270,28 @@ func (s *Service) handleSuspiciousContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	idSearch := unload.Request.SearchText.TenderID
-	if idSearch == "" {
-		idSearch = unload.Request.SearchText.ContractID
-	}
-	if idSearch == "" {
-		idSearch = unload.Request.SearchText.ID
-	}
-	filter := suspicious_contracts.ListFilter{
-		Years: unload.Request.Years, Months: unload.Request.Months,
-		RegionIDs: unload.Request.Regions.ToInt32s(), TradeMethods: unload.Request.TradeMethods,
-		CustomerName: unload.Request.SearchText.Customer, CustomerBIN: unload.Request.SearchText.CustomerBIN,
-		SupplierName: unload.Request.SearchText.Supplier, SupplierBIN: unload.Request.SearchText.SupplierBIN,
-		TenderID: idSearch,
-	}
-	if len(filter.Years) == 0 && unload.Request.Year > 0 {
-		filter.Years = []int32{unload.Request.Year}
-	}
-	allowedRegionIDs := make([]int64, 0, len(unload.Request.Regions))
-	for _, regionID := range unload.Request.Regions.ToInt32s() {
-		allowedRegionIDs = append(allowedRegionIDs, int64(regionID))
-	}
+	filter := suspiciousExportFilter(unload.Request)
 	source := func(ctx context.Context, yield func([]suspicious_contracts.Contract) error) error {
-		return streamKeysetExportBatches(ctx, unload.Request,
-			func(ctx context.Context, _ export.GetIndicatorFilter, afterID int64, limit int32) ([]suspicious_contracts.Contract, error) {
-				return s.suspiciousContracts.ListExportBatch(ctx, filter, allowedRegionIDs, afterID, limit)
-			}, func(item suspicious_contracts.Contract) int64 { return item.ContractID }, limitBatchSourceRows(unloadMaxExportRows, yield))
+		filter.PageSize = 100
+		limitedYield := limitBatchSourceRows(unloadMaxExportRows, yield)
+		for filter.Page = 1; ; filter.Page++ {
+			items, _, _, _, err := s.suspiciousContracts.ListContracts(ctx, filter)
+			if err != nil {
+				return err
+			}
+			if len(items) == 0 {
+				return nil
+			}
+			if err = limitedYield(items); err != nil {
+				if errors.Is(err, errExportRowLimitReached) {
+					return nil
+				}
+				return err
+			}
+			if len(items) < filter.PageSize {
+				return nil
+			}
+		}
 	}
 	reader, err := excel.GenerateSuspiciousContractBatchesExcelStream(ctx, source)
 	if err != nil {
@@ -1251,4 +1303,195 @@ func (s *Service) handleSuspiciousContracts(
 		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
 	return reader, fileName, nil
+}
+
+func suspiciousExportFilter(request export.GetIndicatorFilter) suspicious_contracts.ListFilter {
+	filter := suspicious_contracts.ListFilter{
+		Years: request.Years, Months: request.Months,
+		RegionIDs: request.Regions.ToInt32s(), TradeMethods: request.TradeMethods,
+		CustomerName: request.SearchText.Customer, CustomerBIN: request.SearchText.CustomerBIN,
+		SupplierName: request.SearchText.Supplier, SupplierBIN: request.SearchText.SupplierBIN,
+		ContractID: parseOptionalInt64(firstStringValue(request.SearchText.ContractID, request.SearchText.ID)),
+		TenderID:   request.SearchText.TenderID,
+		MinScore:   floatToInt(request.MinRiskScore), MaxScore: floatToInt(request.MaxRiskScore),
+	}
+	filter.SortBy, filter.SortOrder = suspiciousExportSort(request.SortCriteria)
+	if len(filter.Years) == 0 && request.Year > 0 {
+		filter.Years = []int32{request.Year}
+	}
+	filter.AllowedRegionIDs = make([]int64, 0, len(request.Regions))
+	for _, regionID := range request.Regions.ToInt32s() {
+		filter.AllowedRegionIDs = append(filter.AllowedRegionIDs, int64(regionID))
+	}
+	return filter
+}
+
+func suspiciousExportSort(criteria []string) (string, string) {
+	if len(criteria) == 0 {
+		return "score", "desc"
+	}
+	criterion := criteria[0]
+	sortBy := "score"
+	switch {
+	case strings.Contains(criterion, "lastUpdateDate"):
+		sortBy = "lastUpdateDate"
+	case strings.Contains(criterion, "contractSum"):
+		sortBy = "contractSum"
+	}
+	if strings.Contains(strings.ToUpper(criterion), " ASC") {
+		return sortBy, "asc"
+	}
+	return sortBy, "desc"
+}
+
+func firstStringValue(values ...string) string {
+	for _, value := range values {
+		if value = strings.TrimSpace(value); value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func floatToInt(value *float64) *int {
+	if value == nil {
+		return nil
+	}
+	converted := int(*value)
+	return &converted
+}
+
+func (s *Service) handleSeasonalYearEndSpikes(ctx context.Context, unload export.Unload) (*io.PipeReader, string, error) {
+	if s.riskIndicators == nil {
+		return nil, "", errors.New("risk indicator export source is not configured")
+	}
+	filter := riskExportFilter(unload.Request, "seasonal")
+	source := func(ctx context.Context, yield func([]indicatormodel.SeasonalYearEndSpikeRecord) error) error {
+		return streamPagedRiskExport(ctx, filter, s.riskIndicators.ListSeasonal, yield)
+	}
+	reader, err := excel.GenerateSeasonalYearEndSpikeBatchesExcelStream(ctx, source)
+	if err != nil {
+		return nil, "", fmt.Errorf("generate seasonal year-end spike export: %w", err)
+	}
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	return reader, fileName, err
+}
+
+func (s *Service) handleDuplicatePlanCosts(ctx context.Context, unload export.Unload) (*io.PipeReader, string, error) {
+	if s.riskIndicators == nil {
+		return nil, "", errors.New("risk indicator export source is not configured")
+	}
+	filter := riskExportFilter(unload.Request, "duplicate")
+	source := func(ctx context.Context, yield func([]indicatormodel.DuplicatePlanCost) error) error {
+		return streamPagedRiskExport(ctx, filter, s.riskIndicators.ListDuplicate, yield)
+	}
+	reader, err := excel.GenerateDuplicatePlanCostBatchesExcelStream(ctx, source)
+	if err != nil {
+		return nil, "", fmt.Errorf("generate duplicate plan cost export: %w", err)
+	}
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	return reader, fileName, err
+}
+
+func (s *Service) handleUnitQuantityAnomalies(ctx context.Context, unload export.Unload) (*io.PipeReader, string, error) {
+	if s.riskIndicators == nil {
+		return nil, "", errors.New("risk indicator export source is not configured")
+	}
+	filter := riskExportFilter(unload.Request, "unit")
+	source := func(ctx context.Context, yield func([]indicatormodel.UnitQuantityAnomaly) error) error {
+		return streamPagedRiskExport(ctx, filter, s.riskIndicators.ListUnitQuantity, yield)
+	}
+	reader, err := excel.GenerateUnitQuantityAnomalyBatchesExcelStream(ctx, source)
+	if err != nil {
+		return nil, "", fmt.Errorf("generate unit quantity anomaly export: %w", err)
+	}
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	return reader, fileName, err
+}
+
+func riskExportFilter(filter export.GetIndicatorFilter, indicator string) indicatormodel.RiskListFilter {
+	idSearch := optionalString(filter.SearchText.ID)
+	years := append([]int32(nil), filter.Years...)
+	if len(years) == 0 && filter.Year > 0 {
+		years = []int32{filter.Year}
+	}
+	result := indicatormodel.RiskListFilter{
+		Years: years, Months: filter.Months, TradeMethods: filter.TradeMethods,
+		RegionIDs: filter.Regions.ToInt32s(), TruCode: optionalString(filter.TruCode),
+		CustomerSearch: optionalString(filter.SearchText.Customer), CustomerBIN: optionalString(filter.SearchText.CustomerBIN),
+		SupplierSearch: optionalString(filter.SearchText.Supplier), SupplierBIN: optionalString(filter.SearchText.SupplierBIN),
+		IDSearch: idSearch, IDSearchID: parseOptionalInt64(filter.SearchText.ID),
+		ContractID: optionalString(filter.SearchText.ContractID), TenderID: optionalString(filter.SearchText.TenderID),
+	}
+	result.SortField, result.SortAsc = riskExportSort(filter.SortCriteria, indicator)
+	return result
+}
+
+func riskExportSort(criteria []string, indicator string) (*string, *bool) {
+	if len(criteria) == 0 {
+		return nil, nil
+	}
+	parts := strings.Fields(criteria[0])
+	if len(parts) < 2 {
+		return nil, nil
+	}
+	allowed := map[string]map[string]struct{}{
+		"seasonal":  {"ID": {}, "SPIKE_MONTH": {}, "SPIKE_MONTH_SUM": {}, "AVERAGE_MONTH_SUM": {}, "SPIKE_RATIO": {}, "CONTRACT_COUNT": {}},
+		"duplicate": {"ID": {}, "REF_ENSTRU_CODE": {}, "DUPLICATE_PRICE": {}, "DUPLICATE_COUNT": {}, "DUPLICATE_SUM": {}},
+		"unit":      {"ID": {}, "REF_ENSTRU_CODE": {}, "QUANTITY": {}, "UNIT_PRICE": {}, "GROUP_AVG_UNIT_PRICE": {}, "ZSCORE": {}, "GROUP_SIZE": {}},
+	}
+	field := parts[0]
+	if _, ok := allowed[indicator][field]; !ok {
+		return nil, nil
+	}
+	ascending := strings.EqualFold(parts[1], "ASC")
+	return &field, &ascending
+}
+
+func streamPagedRiskExport[T any](
+	ctx context.Context,
+	filter indicatormodel.RiskListFilter,
+	fetch func(context.Context, indicatormodel.RiskListFilter) ([]T, int64, error),
+	yield func([]T) error,
+) error {
+	// ponytail: risk lists have no composite cursor; add one only if large sorted exports regress.
+	filter.Limit = allIndicatorsExportBatchSize
+	for filter.Offset = 0; filter.Offset < unloadMaxExportRows; filter.Offset += filter.Limit {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		batch, _, err := fetch(ctx, filter)
+		if err != nil {
+			return err
+		}
+		if len(batch) == 0 {
+			return nil
+		}
+		if int64(filter.Offset)+int64(len(batch)) > unloadMaxExportRows {
+			batch = batch[:unloadMaxExportRows-int(filter.Offset)]
+		}
+		if err = yield(batch); err != nil {
+			return err
+		}
+		if len(batch) < int(filter.Limit) {
+			return nil
+		}
+	}
+	return nil
+}
+
+func optionalString(value string) *string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+func parseOptionalInt64(value string) *int64 {
+	parsed, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
+	if err != nil {
+		return nil
+	}
+	return &parsed
 }

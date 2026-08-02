@@ -139,6 +139,49 @@ ClickHouse passes only if canonical outputs and source counts match, replay and
 restart tests remain exact, resource reserves hold, and a target heavy workload
 is at least twice as fast or removes a measured PostgreSQL temp/WAL limit.
 
+## Immutable anomalous-price generations
+
+The first shadow pilot loads the published anomalous-price read model with the
+company names and trade method needed by the common filters. Extract one
+consistent read-only snapshot from PostgreSQL:
+
+```bash
+PGHOST=127.0.0.1 PGDATABASE=daca PGUSER=restore_reader \
+  infra/benchmark/clickhouse/extract-anomalous-generation.sh anomalous-prices.csv
+```
+
+The generation UUID is allocated by the PostgreSQL control plane. Load and
+validate it in ClickHouse before marking it ready there. Pass the extractor's
+SHA-256 to control-plane generation creation first:
+
+```bash
+infra/benchmark/clickhouse/load-anomalous-generation.sh load \
+  "$GENERATION_ID" anomalous-prices.csv anomalous-prices.manifest.json
+infra/benchmark/clickhouse/load-anomalous-generation.sh validate \
+  "$GENERATION_ID" anomalous-prices.manifest.json
+```
+
+Loading is an atomic partition move. Repeating the same generation is a no-op,
+including after a crash between the move and metadata write. Reusing a UUID for
+different source bytes or data is rejected. The manifest records source SHA-256,
+ClickHouse content hash, and row count as JSON ready for the PostgreSQL control
+plane. Application reads must always include
+`WHERE generation_id = ...`; activation and rollback remain PostgreSQL control
+plane operations. Each year is its own immutable partition.
+
+Production operators use `infra/production/clickhouse-anomalous-generation.sh`
+with standard protected libpq (`PGHOST`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`)
+and existing ClickHouse client environment. Run
+`prepare`, then `load`, then `shadow`; use `activate` only after parity and p95
+gates pass. `rollback` immediately returns reads to PostgreSQL.
+
+Run the disposable database integration against an isolated ClickHouse:
+
+```bash
+CLICKHOUSE_PASSWORD=benchmark \
+  infra/benchmark/clickhouse/test-anomalous-generation.sh
+```
+
 ## Smoke test
 
 ```bash

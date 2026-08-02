@@ -97,7 +97,6 @@ func companyGraphResultToProto(result *homesvc.CompanyGraphResult) *pb.GetCompan
 			Percentage: e.Percentage,
 			Metadata: &pb.EdgeMetadata{
 				IndicatorId:        e.IndicatorID,
-				Status:             e.Status,
 				RiskLevel:          e.RiskLevel,
 				CustomerPercentage: e.CustomerPercentage,
 				SupplierPercentage: e.SupplierPercentage,

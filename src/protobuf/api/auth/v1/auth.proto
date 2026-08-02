@@ -90,8 +90,7 @@ message User {
 }
 
 // GetCurrentUserRequest is the request message for the current profile.
-message GetCurrentUserRequest {
-}
+message GetCurrentUserRequest {}
 
 // GetCurrentUserResponse contains the current application profile.
 message GetCurrentUserResponse {
@@ -129,8 +128,7 @@ message UpdateUserRegionsResponse {
 }
 
 // GetUsersRequest is the request message for getting all users.
-message GetUsersRequest {
-}
+message GetUsersRequest {}
 
 // GetUsersResponse contains the list of all users.
 message GetUsersResponse {

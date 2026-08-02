@@ -193,7 +193,7 @@ message IndicatorCount {
   string indicator = 1;
   // Human-readable label in Russian.
   string label = 2;
-  // Count of records with PENDING status.
+  // Count of current published signals.
   int64 count = 3;
 }
 
@@ -399,10 +399,10 @@ message NodeMetadata {
 }
 
 message EdgeMetadata {
+  reserved 2;
+  reserved "status";
   // Indicator ID for this edge (from source table).
   int64 indicator_id = 1;
-  // Status of the indicator.
-  string status = 2;
   // Risk level: "low", "medium", "high".
   string risk_level = 3;
   // Customer percentage (for partnership intensity).

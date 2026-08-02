@@ -27,7 +27,6 @@ type GraphEdge struct {
 	Weight             int64
 	Percentage         float64
 	IndicatorID        int64
-	Status             string
 	RiskLevel          string
 	CustomerPercentage float64
 	SupplierPercentage float64
@@ -162,7 +161,6 @@ func accumulateGraph(
 			Weight:             edge.Count,
 			Percentage:         percentage,
 			IndicatorID:        edge.IndicatorID,
-			Status:             statusToString(edge.Status),
 			RiskLevel:          riskLevelForPercentage(percentage),
 			CustomerPercentage: edge.CustomerPercentage,
 			SupplierPercentage: edge.SupplierPercentage,
@@ -221,32 +219,8 @@ func riskLevelForPercentage(percentage float64) string {
 	return "low"
 }
 
-// statusToString converts integer status to string.
-func statusToString(status int32) string {
-	switch status {
-	case StatusPending:
-		return "pending"
-	case StatusInProgress:
-		return "in_progress"
-	case StatusResolved:
-		return "resolved"
-	case StatusRejected:
-		return "rejected"
-	default:
-		return ""
-	}
-}
-
 // Risk level percentage thresholds.
 const (
 	riskThresholdHigh   = 80.0
 	riskThresholdMedium = 50.0
-)
-
-// Status constants matching repository.
-const (
-	StatusPending    = 1
-	StatusInProgress = 2
-	StatusResolved   = 3
-	StatusRejected   = 4
 )

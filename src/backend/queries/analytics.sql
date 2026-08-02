@@ -522,7 +522,6 @@ WITH indicator_catalog AS (
 	FROM indicators.contract_sum_increase t
 	CROSS JOIN indicator_catalog catalog
 	WHERE catalog.ordinality = 1
-		AND t.status = sqlc.arg(pending_status)::int
 		AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
@@ -530,70 +529,70 @@ WITH indicator_catalog AS (
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM indicators.super_dumping t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 2 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 2 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM indicators.minimal_dumping t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 3 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 3 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM indicators.accelerated_payments t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 4 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 4 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM indicators.anomalous_prices t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 5 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 5 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM indicators.contract_fragmentation t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 6 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 6 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM partnerships.partnership_intensity_years t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 7 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 7 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM partnerships.joint_bidders_2_active t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 8 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 8 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM indicators.seasonal_year_end_spike t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 9 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 9 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM indicators.duplicate_plan_costs t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 10 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 10 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 	UNION ALL
 	SELECT catalog.indicator, catalog.label, t.year, COUNT(*)::bigint
 	FROM indicators.unit_quantity_anomalies t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 11 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 11 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY catalog.indicator, catalog.label, t.year
 ),
@@ -678,77 +677,77 @@ indicator_counts AS (
 	SELECT t.region_id, t.year AS fin_year, catalog.indicator, COUNT(*)::bigint AS pending_count
 	FROM indicators.contract_sum_increase t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 1 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 1 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.super_dumping t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 2 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 2 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.minimal_dumping t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 3 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 3 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.accelerated_payments t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 4 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 4 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.anomalous_prices t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 5 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 5 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.contract_fragmentation t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 6 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 6 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM partnerships.partnership_intensity_years t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 7 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 7 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM partnerships.joint_bidders_2_active t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 8 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 8 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.seasonal_year_end_spike t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 9 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 9 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.duplicate_plan_costs t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 10 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 10 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 	UNION ALL
 	SELECT t.region_id, t.year, catalog.indicator, COUNT(*)::bigint
 	FROM indicators.unit_quantity_anomalies t
 	CROSS JOIN indicator_catalog catalog
-	WHERE catalog.ordinality = 11 AND t.status = sqlc.arg(pending_status)::int AND t.hidden = false
+	WHERE catalog.ordinality = 11 AND t.hidden = false
 		AND t.year >= sqlc.arg(min_year) AND t.year <= sqlc.arg(max_year)
 	GROUP BY t.region_id, t.year, catalog.indicator
 ),
@@ -978,49 +977,49 @@ WITH desired (bin, contract_sum_increase, partnership_intensity, accelerated_pay
 			0 AS anomalous_prices, 0 AS contract_fragmentation
 		FROM indicators.contract_sum_increase AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		WHERE source.hidden = false
 		UNION ALL
 		SELECT role.bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
 		FROM partnerships.partnership_intensity_years AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
 		FROM indicators.accelerated_payments AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		WHERE source.hidden = false
 		UNION ALL
 		SELECT role.bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
 		FROM indicators.super_dumping AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		WHERE source.hidden = false
 		UNION ALL
 		SELECT role.bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
 		FROM indicators.minimal_dumping AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		WHERE source.hidden = false
 		UNION ALL
 		SELECT role.bin, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
 		FROM partnerships.joint_bidders_2_active AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.participant_bin_1, source.participant_bin_2]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
 		FROM partnerships.joint_bidders_3_active AS source
 		CROSS JOIN LATERAL unnest(ARRAY[
 			source.participant_bin_1, source.participant_bin_2, source.participant_bin_3
 		]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
 		FROM indicators.anomalous_prices AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		WHERE source.hidden = false
 		UNION ALL
 		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
 		FROM indicators.contract_fragmentation AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false
+		WHERE source.hidden = false
 	) AS all_indicators
 	GROUP BY bin
 	HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
@@ -1155,49 +1154,49 @@ WITH desired (bin, year, contract_sum_increase, partnership_intensity, accelerat
 			0 AS anomalous_prices, 0 AS contract_fragmentation
 		FROM indicators.contract_sum_increase AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, source.year, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
 		FROM partnerships.partnership_intensity_years AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, source.year, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
 		FROM indicators.accelerated_payments AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, source.year, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
 		FROM indicators.super_dumping AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, source.year, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
 		FROM indicators.minimal_dumping AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, source.year, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
 		FROM partnerships.joint_bidders_2_active AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.participant_bin_1, source.participant_bin_2]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, source.year, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
 		FROM partnerships.joint_bidders_3_active AS source
 		CROSS JOIN LATERAL unnest(ARRAY[
 			source.participant_bin_1, source.participant_bin_2, source.participant_bin_3
 		]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, source.year, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
 		FROM indicators.anomalous_prices AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
 		SELECT role.bin, source.year, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
 		FROM indicators.contract_fragmentation AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
-		WHERE source.status = sqlc.arg(pending_status)::int AND source.hidden = false AND source.year > 0
+		WHERE source.hidden = false AND source.year > 0
 	) AS all_indicators
 	GROUP BY bin, year
 	HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +

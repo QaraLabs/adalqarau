@@ -21,6 +21,7 @@ import (
 	jointbiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
 	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
 	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
+	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
@@ -66,6 +67,7 @@ type Queries interface {
 	anomalouspricesrepo.Queries
 	contractfragmentationrepo.Queries
 	suspiciouscontractsrepo.Queries
+	riskindicatorsrepo.Queries
 	unloadexcelrepo.Queries
 	telegramrepo.Queries
 }
@@ -162,6 +164,7 @@ func BuildService(
 		func(tx pgx.Tx) unloadexcelrepo.AllIndicatorsQueries { return deps.QueriesForTx(tx) },
 	)
 	return unloadExcelSvc.WithWorkerID(deps.WorkerID).
+		WithRiskIndicatorExports(riskindicatorsrepo.NewRepository(deps.Queries)).
 		WithAllIndicatorsSnapshot(
 			func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
 				return snapshotRepository.Open(ctx, deadline)

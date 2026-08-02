@@ -69,22 +69,12 @@ func validateCreateUnloadRequest(
 		return nil, human_error.BadRequest(err, "Ошибка валидации данных выгрузки")
 	}
 
-	if req.GetIndicator() == pb.Indicator_INDICATOR_UNSPECIFIED {
+	if unloadSortIndicator(req.GetIndicator()) == shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED {
 		return nil, human_error.BadRequest(nil, "недопустимый индикатор")
-	}
-	if isUnsupportedRiskIndicatorExport(req.GetIndicator()) {
-		return nil, human_error.BadRequest(
-			nil,
-			"Выгрузка для этого индикатора пока не поддерживается",
-		)
 	}
 	if req.GetRequest() == nil {
 		return nil, human_error.BadRequest(nil, "Не указаны параметры выгрузки")
 	}
-	if len(req.GetRequest().GetCommonFilters().GetYears()) == 0 {
-		return nil, human_error.BadRequest(nil, "Необходимо указать год выгрузки")
-	}
-
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
 		logger.Error(ctx, "Failed to get context info", logger.WithError(err))
@@ -120,13 +110,32 @@ func buildCreateUnloadFilter(
 	commonFilters := req.GetRequest().GetCommonFilters()
 	if commonFilters.GetSearch() != nil {
 		searchText = export.SortOption{
-			Customer: commonFilters.GetSearch().GetCustomer(),
-			Supplier: commonFilters.GetSearch().GetSupplier(),
-			ID:       commonFilters.GetSearch().GetId(),
+			Customer:    commonFilters.GetSearch().GetCustomer(),
+			CustomerBIN: commonFilters.GetSearch().GetCustomerBin(),
+			Supplier:    commonFilters.GetSearch().GetSupplier(),
+			SupplierBIN: commonFilters.GetSearch().GetSupplierBin(),
+			ID:          commonFilters.GetSearch().GetId(),
+			ContractID:  commonFilters.GetSearch().GetContractId(),
+			TenderID:    commonFilters.GetSearch().GetTenderId(),
 		}
 	}
+	requestedRegions := make([]int32, 0, len(commonFilters.GetRegions()))
+	for _, requestedRegion := range commonFilters.GetRegions() {
+		requestedRegions = append(requestedRegions, int32(requestedRegion))
+	}
+	resolvedRegionIDs, err := regions.ResolveRequestedInt32s(requestedRegions)
+	if err != nil {
+		return export.GetIndicatorFilter{}, human_error.AccessDenied(err, "Нет доступа к запрошенным регионам")
+	}
+	resolvedRegions := make(region.Regions, 0, len(resolvedRegionIDs))
+	for _, regionID := range resolvedRegionIDs {
+		resolvedRegions = append(resolvedRegions, region.FromInt32(int32(regionID)))
+	}
 	pagination := req.GetRequest().GetPagination()
-	year := commonFilters.GetYears()[0]
+	var year int32
+	if len(commonFilters.GetYears()) > 0 {
+		year = commonFilters.GetYears()[0]
+	}
 	tradeMethod := ""
 	if len(commonFilters.GetTradeMethods()) > 0 {
 		tradeMethod = commonFilters.GetTradeMethods()[0]
@@ -138,9 +147,9 @@ func buildCreateUnloadFilter(
 		pagination.GetLimit(),
 		sortCriteria,
 		searchText,
-		regions,
+		resolvedRegions,
 		year,
-		shared.SortIndicator(req.GetIndicator()),
+		unloadSortIndicator(req.GetIndicator()),
 		tradeMethod,
 		0,
 	)
@@ -155,26 +164,50 @@ func buildCreateUnloadFilter(
 		filter.Offset = (filter.Page - 1) * filter.Limit
 	}
 	filter.TruCode = req.GetRequest().GetTruCode()
+	filter.Years = append([]int32(nil), commonFilters.GetYears()...)
+	filter.Months = append([]int32(nil), commonFilters.GetMonths()...)
+	filter.TradeMethods = append([]string(nil), commonFilters.GetTradeMethods()...)
 	filter.ParticipantCount = req.GetRequest().GetParticipantCount()
 	filter.FilterBINs = append([]string(nil), req.GetRequest().GetParticipantBins()...)
 	filter.MinimumJointTenderCount = req.GetRequest().GetMinimumJointTenderCount()
 	filter.DeviationType = int32(req.GetRequest().GetDeviationType())
 	filter.MinDeviation = req.GetRequest().MinDeviation
 	filter.MaxDeviation = req.GetRequest().MaxDeviation
+	filter.MinRiskScore = req.GetRequest().MinRiskScore
+	filter.MaxRiskScore = req.GetRequest().MaxRiskScore
+	filter.Sort = req.GetRequest().GetSort()
 	return filter, nil
 }
 
-func isUnsupportedRiskIndicatorExport(indicator pb.Indicator) bool {
-	if int32(indicator) == 14 {
-		return true
-	}
-
+func unloadSortIndicator(indicator pb.Indicator) shared.SortIndicator {
 	switch indicator {
-	case pb.Indicator_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		pb.Indicator_INDICATOR_DUPLICATE_PLAN_COSTS,
-		pb.Indicator_INDICATOR_UNIT_QUANTITY_ANOMALIES:
-		return true
+	case pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE:
+		return shared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE
+	case pb.Indicator_INDICATOR_PARTNERSHIP_INTENSITY:
+		return shared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY
+	case pb.Indicator_INDICATOR_ACCELERATED_PAYMENTS:
+		return shared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS
+	case pb.Indicator_INDICATOR_SUPER_DUMPING:
+		return shared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING
+	case pb.Indicator_INDICATOR_MINIMAL_DUMPING:
+		return shared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING
+	case pb.Indicator_INDICATOR_JOINT_BIDDERS:
+		return shared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS
+	case pb.Indicator_INDICATOR_ANOMALOUS_PRICES:
+		return shared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES
+	case pb.Indicator_INDICATOR_CONTRACT_FRAGMENTATION:
+		return shared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION
+	case pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS:
+		return shared.SortIndicator_SORT_INDICATOR_SUSPICIOUS_CONTRACTS
+	case pb.Indicator_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+		return shared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
+	case pb.Indicator_INDICATOR_DUPLICATE_PLAN_COSTS:
+		return shared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS
+	case pb.Indicator_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		return shared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES
+	case pb.Indicator_INDICATOR_ALL:
+		return shared.SortIndicator_SORT_INDICATOR_ALL
 	default:
-		return false
+		return shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED
 	}
 }

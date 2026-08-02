@@ -7,6 +7,9 @@ trap 'rm -rf "$snapshot_dir"' EXIT
 
 find "$script_dir" -maxdepth 1 -name '*.sh' -print0 | xargs -0 -n1 bash -n
 
+grep -q 'PARTITION BY (generation_id, year)' "$script_dir/generation.sql"
+grep -q "validate_partition" "$script_dir/load-anomalous-generation.sh"
+
 cp "$script_dir"/fixture/* "$snapshot_dir/"
 
 "$script_dir/manifest.sh" create "$snapshot_dir"

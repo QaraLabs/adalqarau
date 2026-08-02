@@ -5,6 +5,14 @@ database:
   port: ${DB_PORT}
   db_name: "${DB_NAME}"
 
+clickhouse:
+  pilot_enabled: "${CLICKHOUSE_PILOT_ENABLED}"
+  endpoint: "${CLICKHOUSE_ENDPOINT}"
+  database: "${CLICKHOUSE_DATABASE}"
+  user: "${CLICKHOUSE_USER}"
+  password: "${CLICKHOUSE_PASSWORD}"
+  query_timeout: "${CLICKHOUSE_QUERY_TIMEOUT}"
+
 minio:
   bucket: "${MINIO_BUCKET}"
   endpoint: "${MINIO_ENDPOINT}"

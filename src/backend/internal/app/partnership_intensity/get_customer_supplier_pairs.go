@@ -2,6 +2,7 @@ package partnershipintensity
 
 import (
 	"context"
+	"errors"
 
 	"connectrpc.com/connect"
 
@@ -10,6 +11,7 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetPartnershipIntensities(
@@ -17,6 +19,9 @@ func (impl *Implementation) GetPartnershipIntensities(
 	req *connect.Request[pb.GetPartnershipIntensitiesRequest],
 ) (*connect.Response[pb.GetPartnershipIntensitiesResponse], error) {
 	const op = "partnership_intensity.Implementation.GetPartnershipIntensities"
+	if err := validatePartnershipFilters(req.Msg.GetCommonFilters()); err != nil {
+		return nil, human_error.BadRequest(err, "Эти фильтры недоступны для годового показателя партнёрства")
+	}
 
 	response, err := handlers.ProcessGetContracts(
 		ctx,
@@ -42,4 +47,15 @@ func (impl *Implementation) GetPartnershipIntensities(
 	}
 
 	return connect.NewResponse(response), nil
+}
+
+func validatePartnershipFilters(filters *pbshared.CommonFilters) error {
+	if len(filters.GetMonths()) > 0 || len(filters.GetTradeMethods()) > 0 {
+		return errors.New("month and trade method filters require a segmented partnership read model")
+	}
+	search := filters.GetSearch()
+	if search.GetContractId() != "" || search.GetTenderId() != "" {
+		return errors.New("contract and tender filters are not represented by annual partnership rows")
+	}
+	return nil
 }

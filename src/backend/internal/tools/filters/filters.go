@@ -55,7 +55,6 @@ func RepackGetIndicatorFilter(
 		Regions:         regions,
 		Year:            year,
 		FaktTradeMethod: faktTradeMethod,
-		Status:          status,
 	}, nil
 }
 
@@ -177,7 +176,7 @@ func SelectDefaultSortCriteria(indicator pbshared.SortIndicator) []export.SortCr
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES: {
 			{
-				SortField: "ap.enstru_deviation_pct",
+				SortField: "DEVIATION_PERCENTAGE",
 				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
 				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 			},

@@ -30,6 +30,7 @@ func (r *Repository) ListExportBatch(
 		SupplierSearch:    params.SupplierSearch,
 		SupplierBinSearch: params.SupplierBinSearch,
 		IDSearch:          params.IDSearch,
+		TenderIDSearch:    params.TenderIDSearch,
 		LimitCount:        limit,
 	})
 	if err != nil {
@@ -79,6 +80,7 @@ func (r *Repository) List(
 				SupplierSearch:    params.SupplierSearch,
 				SupplierBinSearch: params.SupplierBinSearch,
 				IDSearch:          params.IDSearch,
+				TenderIDSearch:    params.TenderIDSearch,
 			},
 		)
 		if err != nil {
@@ -105,6 +107,7 @@ func buildMinimalDumpingContractsParams(
 		"supplier_bin":       "supplier_bin",
 		"dumping_percentage": "dumping_percentage",
 		"total_planned_sum":  "total_planned_sum",
+		"total_contract_sum": "total_contract_sum",
 	})
 
 	years := append([]int32{}, filter.Years...)
@@ -125,6 +128,7 @@ func buildMinimalDumpingContractsParams(
 		SupplierSearch:    optionalSearch(filter.SearchText.Supplier),
 		SupplierBinSearch: optionalSearch(filter.SearchText.SupplierBIN),
 		IDSearch:          optionalSearch(filter.SearchText.ContractID, filter.SearchText.ID),
+		TenderIDSearch:    optionalSearch(filter.SearchText.TenderID),
 		SortField:         sortField,
 		SortAsc:           sortAsc,
 		OffsetCount:       filter.Offset,
@@ -226,6 +230,7 @@ func (r *Repository) Count(
 		TradeMethodNames: params.TradeMethodNames, CustomerSearch: params.CustomerSearch,
 		CustomerBinSearch: params.CustomerBinSearch, SupplierSearch: params.SupplierSearch,
 		SupplierBinSearch: params.SupplierBinSearch, IDSearch: params.IDSearch,
+		TenderIDSearch: params.TenderIDSearch,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)

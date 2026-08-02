@@ -49,6 +49,22 @@ FROM indicators.seasonal_year_end_spike
 WHERE hidden = false
 ORDER BY year DESC;
 
+-- name: ListRiskIndicatorTradeMethods :many
+SELECT DISTINCT available.fakt_trade_name
+FROM (
+    SELECT 'seasonal_year_end_spike'::text AS indicator, fakt_trade_name
+    FROM indicators.seasonal_year_end_spike WHERE hidden = false
+    UNION ALL
+    SELECT 'duplicate_plan_costs'::text AS indicator, fakt_trade_name
+    FROM indicators.duplicate_plan_costs WHERE hidden = false
+    UNION ALL
+    SELECT 'unit_quantity_anomalies'::text AS indicator, fakt_trade_name
+    FROM indicators.unit_quantity_anomalies WHERE hidden = false
+) available
+WHERE available.indicator = sqlc.arg('indicator')::text
+    AND TRIM(available.fakt_trade_name) <> ''
+ORDER BY available.fakt_trade_name;
+
 -- name: ListSeasonalYearEndSpikes :many
 SELECT
     s.id,
@@ -91,6 +107,7 @@ LEFT JOIN LATERAL (
 ) supplier_company ON true
 WHERE s.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR s.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR 12 = ANY(sqlc.arg('month_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR s.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR s.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('customer_search')::text IS NULL OR s.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR customer_company.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
@@ -99,6 +116,13 @@ WHERE s.hidden = false
     AND (sqlc.narg('contract_id_search')::text IS NULL OR EXISTS (
         SELECT 1 FROM jsonb_array_elements(COALESCE(s.evidence, '[]'::jsonb)) item
         WHERE item->>'contract_id' = sqlc.narg('contract_id_search')
+    ))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(s.evidence, '[]'::jsonb)) item
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = item->>'contract_id'
+        WHERE CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+            OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%'
     ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN s.id END ASC,
@@ -124,6 +148,7 @@ SELECT COUNT(*)
 FROM indicators.seasonal_year_end_spike s
 WHERE s.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR s.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR 12 = ANY(sqlc.arg('month_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR s.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR s.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('customer_search')::text IS NULL OR s.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company co WHERE co.bin = s.customer_bin AND co.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
@@ -132,6 +157,13 @@ WHERE s.hidden = false
     AND (sqlc.narg('contract_id_search')::text IS NULL OR EXISTS (
         SELECT 1 FROM jsonb_array_elements(COALESCE(s.evidence, '[]'::jsonb)) item
         WHERE item->>'contract_id' = sqlc.narg('contract_id_search')
+    ))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(s.evidence, '[]'::jsonb)) item
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = item->>'contract_id'
+        WHERE CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+            OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%'
     ));
 
 -- name: ProcessSeasonalYearEndSpike :one
@@ -354,6 +386,12 @@ LEFT JOIN LATERAL (
 ) supplier_company ON true
 WHERE d.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR d.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(d.evidence, '[]'::jsonb)) item
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = item->>'contract_id'
+        WHERE EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg('month_ids')::int[])
+    ))
     AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR d.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR d.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR d.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
@@ -363,6 +401,13 @@ WHERE d.hidden = false
     AND (sqlc.narg('contract_id_search')::text IS NULL OR EXISTS (
         SELECT 1 FROM jsonb_array_elements(COALESCE(d.evidence, '[]'::jsonb)) item
         WHERE item->>'contract_id' = sqlc.narg('contract_id_search')
+    ))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(d.evidence, '[]'::jsonb)) item
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = item->>'contract_id'
+        WHERE CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+            OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%'
     ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN d.id END ASC,
@@ -386,6 +431,12 @@ SELECT COUNT(*)
 FROM indicators.duplicate_plan_costs d
 WHERE d.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR d.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(d.evidence, '[]'::jsonb)) item
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = item->>'contract_id'
+        WHERE EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg('month_ids')::int[])
+    ))
     AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR d.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR d.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR d.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
@@ -395,6 +446,13 @@ WHERE d.hidden = false
     AND (sqlc.narg('contract_id_search')::text IS NULL OR EXISTS (
         SELECT 1 FROM jsonb_array_elements(COALESCE(d.evidence, '[]'::jsonb)) item
         WHERE item->>'contract_id' = sqlc.narg('contract_id_search')
+    ))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(d.evidence, '[]'::jsonb)) item
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = item->>'contract_id'
+        WHERE CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+            OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%'
     ));
 
 -- name: ProcessDuplicatePlanCosts :one
@@ -650,6 +708,11 @@ LEFT JOIN LATERAL (
 ) supplier_company ON true
 WHERE q.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR q.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
+        SELECT 1 FROM contracts c
+        WHERE c.id = q.contract_id
+            AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg('month_ids')::int[])
+    ))
     AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR q.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR q.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR q.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
@@ -666,6 +729,12 @@ WHERE q.hidden = false
         OR CAST(q.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
     )
     AND (sqlc.narg('contract_id_search')::text IS NULL OR CAST(q.contract_id AS TEXT) = sqlc.narg('contract_id_search'))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c
+        WHERE c.id = q.contract_id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN q.id END ASC,
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN q.id END DESC,
@@ -691,6 +760,11 @@ SELECT COUNT(*)
 FROM indicators.unit_quantity_anomalies q
 WHERE q.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR q.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
+        SELECT 1 FROM contracts c
+        WHERE c.id = q.contract_id
+            AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg('month_ids')::int[])
+    ))
     AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR q.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR q.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR q.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
@@ -706,7 +780,13 @@ WHERE q.hidden = false
         OR CAST(q.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
         OR CAST(q.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
     )
-    AND (sqlc.narg('contract_id_search')::text IS NULL OR CAST(q.contract_id AS TEXT) = sqlc.narg('contract_id_search'));
+    AND (sqlc.narg('contract_id_search')::text IS NULL OR CAST(q.contract_id AS TEXT) = sqlc.narg('contract_id_search'))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c
+        WHERE c.id = q.contract_id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ));
 
 -- name: GetUnitQuantityAnomalyForComparison :one
 SELECT

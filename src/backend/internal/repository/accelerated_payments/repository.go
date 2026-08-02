@@ -36,6 +36,7 @@ func (r *Repository) List(ctx context.Context, filter export.GetIndicatorFilter)
 			YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds, TradeMethodNames: params.TradeMethodNames,
 			CustomerSearch: params.CustomerSearch, CustomerBinSearch: params.CustomerBinSearch,
 			SupplierSearch: params.SupplierSearch, SupplierBinSearch: params.SupplierBinSearch, IDSearch: params.IDSearch,
+			TenderIDSearch: params.TenderIDSearch,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list all problematic contracts: %w", err)
@@ -59,7 +60,7 @@ func (r *Repository) List(ctx context.Context, filter export.GetIndicatorFilter)
 
 func (r *Repository) ListExportBatch(ctx context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32) ([]analysis.ProblematicContract, error) {
 	p := buildParams(filter)
-	rows, err := r.queries.ListProblematicContractsExportBatch(ctx, db.ListProblematicContractsExportBatchParams{AfterID: afterID, YearIds: p.YearIds, MonthIds: p.MonthIds, RegionIds: p.RegionIds, TradeMethodNames: p.TradeMethodNames, CustomerSearch: p.CustomerSearch, CustomerBinSearch: p.CustomerBinSearch, SupplierSearch: p.SupplierSearch, SupplierBinSearch: p.SupplierBinSearch, IDSearch: p.IDSearch, LimitCount: limit})
+	rows, err := r.queries.ListProblematicContractsExportBatch(ctx, db.ListProblematicContractsExportBatchParams{AfterID: afterID, YearIds: p.YearIds, MonthIds: p.MonthIds, RegionIds: p.RegionIds, TradeMethodNames: p.TradeMethodNames, CustomerSearch: p.CustomerSearch, CustomerBinSearch: p.CustomerBinSearch, SupplierSearch: p.SupplierSearch, SupplierBinSearch: p.SupplierBinSearch, IDSearch: p.IDSearch, TenderIDSearch: p.TenderIDSearch, LimitCount: limit})
 	if err != nil {
 		return nil, fmt.Errorf("list problematic contracts export batch: %w", err)
 	}
@@ -72,7 +73,7 @@ func (r *Repository) ListExportBatch(ctx context.Context, filter export.GetIndic
 
 func (r *Repository) Count(ctx context.Context, filter export.GetIndicatorFilter) (int64, error) {
 	p := buildParams(filter)
-	n, err := r.queries.CountProblematicContracts(ctx, db.CountProblematicContractsParams{YearIds: p.YearIds, MonthIds: p.MonthIds, RegionIds: p.RegionIds, TradeMethodNames: p.TradeMethodNames, CustomerSearch: p.CustomerSearch, CustomerBinSearch: p.CustomerBinSearch, SupplierSearch: p.SupplierSearch, SupplierBinSearch: p.SupplierBinSearch, IDSearch: p.IDSearch})
+	n, err := r.queries.CountProblematicContracts(ctx, db.CountProblematicContractsParams{YearIds: p.YearIds, MonthIds: p.MonthIds, RegionIds: p.RegionIds, TradeMethodNames: p.TradeMethodNames, CustomerSearch: p.CustomerSearch, CustomerBinSearch: p.CustomerBinSearch, SupplierSearch: p.SupplierSearch, SupplierBinSearch: p.SupplierBinSearch, IDSearch: p.IDSearch, TenderIDSearch: p.TenderIDSearch})
 	if err != nil {
 		return 0, fmt.Errorf("count problematic contracts: %w", err)
 	}
@@ -118,7 +119,10 @@ func (r *Repository) LastUpdatedAt(ctx context.Context) (*time.Time, error) {
 }
 
 func buildParams(filter export.GetIndicatorFilter) db.GetProblematicContractsParams {
-	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{"id": "id", "pay_sum": "pay_sum", "customer_bin": "customer_bin", "supplier_bin": "supplier_bin"})
+	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
+		"id": "id", "contract_number_sys": "contract_number_sys", "crdate": "crdate",
+		"pay_date": "pay_date", "pay_sum": "pay_sum", "customer_bin": "customer_bin", "supplier_bin": "supplier_bin",
+	})
 	years := append([]int32{}, filter.Years...)
 	tradeMethods := append([]string{}, filter.TradeMethods...)
 	if len(years) == 0 && filter.Year > 0 {
@@ -127,7 +131,7 @@ func buildParams(filter export.GetIndicatorFilter) db.GetProblematicContractsPar
 	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
 		tradeMethods = []string{filter.FaktTradeMethod}
 	}
-	return db.GetProblematicContractsParams{YearIds: years, MonthIds: append([]int32{}, filter.Months...), RegionIds: append([]int32{}, filter.Regions.ToInt32s()...), TradeMethodNames: tradeMethods, CustomerSearch: optionalSearch(filter.SearchText.Customer), CustomerBinSearch: optionalSearch(filter.SearchText.CustomerBIN), SupplierSearch: optionalSearch(filter.SearchText.Supplier), SupplierBinSearch: optionalSearch(filter.SearchText.SupplierBIN), IDSearch: optionalSearch(filter.SearchText.ContractID, filter.SearchText.ID), SortField: sortField, SortAsc: sortAsc, OffsetCount: filter.Offset, LimitCount: filter.Limit}
+	return db.GetProblematicContractsParams{YearIds: years, MonthIds: append([]int32{}, filter.Months...), RegionIds: append([]int32{}, filter.Regions.ToInt32s()...), TradeMethodNames: tradeMethods, CustomerSearch: optionalSearch(filter.SearchText.Customer), CustomerBinSearch: optionalSearch(filter.SearchText.CustomerBIN), SupplierSearch: optionalSearch(filter.SearchText.Supplier), SupplierBinSearch: optionalSearch(filter.SearchText.SupplierBIN), IDSearch: optionalSearch(filter.SearchText.ContractID, filter.SearchText.ID), TenderIDSearch: optionalSearch(filter.SearchText.TenderID), SortField: sortField, SortAsc: sortAsc, OffsetCount: filter.Offset, LimitCount: filter.Limit}
 }
 func optionalSearch(values ...string) *string {
 	for _, value := range values {

@@ -53,7 +53,7 @@ func (r *Repository) ListExportBatch(
 		AfterID: afterID, YearIds: params.YearIds, MonthIds: params.MonthIds,
 		RegionIds: params.RegionIds, TradeMethodNames: params.TradeMethodNames, TruCode: params.TruCode,
 		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
-		IDSearch: params.IDSearch, LimitCount: limit,
+		IDSearch: params.IDSearch, TenderIDSearch: params.TenderIDSearch, LimitCount: limit,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list contract fragmentations export batch: %w", err)
@@ -89,6 +89,7 @@ func (r *Repository) List(
 				CustomerSearch:   params.CustomerSearch,
 				SupplierSearch:   params.SupplierSearch,
 				IDSearch:         params.IDSearch,
+				TenderIDSearch:   params.TenderIDSearch,
 			},
 		)
 		if err != nil {
@@ -124,7 +125,7 @@ func (r *Repository) Count(
 		YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
 		TradeMethodNames: params.TradeMethodNames, TruCode: params.TruCode,
 		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
-		IDSearch: params.IDSearch,
+		IDSearch: params.IDSearch, TenderIDSearch: params.TenderIDSearch,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)
@@ -341,6 +342,7 @@ func buildContractFragmentationsParams(
 		CustomerSearch: optionalSearch(filter.SearchText.CustomerBIN, filter.SearchText.Customer),
 		SupplierSearch: optionalSearch(filter.SearchText.SupplierBIN, filter.SearchText.Supplier),
 		IDSearch:       optionalSearch(filter.SearchText.ContractID, filter.SearchText.ID),
+		TenderIDSearch: optionalSearch(filter.SearchText.TenderID),
 		SortField:      sortField, SortAsc: sortAsc, OffsetCount: filter.Offset, LimitCount: filter.Limit,
 	}
 }

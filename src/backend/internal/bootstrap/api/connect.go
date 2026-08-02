@@ -143,7 +143,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	})
 
 	// Apply HTTP middleware chain
-	handler := connectHTTPHandler(*deps.Config, deps.Queries, mux)
+	handler := connectHTTPHandler(*deps.Config, mux)
 
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
@@ -169,7 +169,6 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 
 func connectHTTPHandler(
 	cfg config.Config,
-	queries middleware.PublicHTTPCacheQueries,
 	next http.Handler,
 ) http.Handler {
 	corsConfig := middleware.ConfigFromEnv(&cfg)
@@ -179,7 +178,7 @@ func connectHTTPHandler(
 				middleware.RequestIDHTTPMiddleware(
 					middleware.ServerTimingHTTPMiddleware(
 						httpSLOClassifier(_nonUnaryLatencyInventory),
-					)(middleware.PublicHTTPCacheMiddleware(queries)(next)),
+					)(next),
 				),
 			),
 		),

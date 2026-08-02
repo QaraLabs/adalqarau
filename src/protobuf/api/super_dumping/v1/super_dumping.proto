@@ -23,7 +23,6 @@ service SuperDumpingService {
   rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
     option (google.api.http) = {get: "/v1/super_dumping/filter_options"};
   }
-
 }
 
 message GetSuperDumpingContractsRequest {
@@ -54,7 +53,6 @@ message SuperDumpingContract {
   shared.v1.Customer customer = 6 [(google.api.field_behavior) = REQUIRED];
   shared.v1.Supplier supplier = 7 [(google.api.field_behavior) = REQUIRED];
 }
-
 
 message GetFilterOptionsRequest {}
 

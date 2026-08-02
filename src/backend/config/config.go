@@ -14,6 +14,15 @@ type ConfigApi struct {
 	Token   string `yaml:"token"`
 }
 
+type ConfigClickhouse struct {
+	Database     string `yaml:"database"`
+	Endpoint     string `yaml:"endpoint"`
+	Password     string `yaml:"password"`
+	PilotEnabled string `yaml:"pilot_enabled"`
+	QueryTimeout string `yaml:"query_timeout"`
+	User         string `yaml:"user"`
+}
+
 type ConfigCronJobsCleanupExpiredCache struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -259,6 +268,7 @@ type ConfigTelegram struct {
 type Config struct {
 	Api                                 ConfigApi                 `yaml:"api"`
 	AuthSecretKey                       string                    `yaml:"auth_secret_key"`
+	Clickhouse                          ConfigClickhouse          `yaml:"clickhouse"`
 	Cron                                ConfigCron                `yaml:"cron"`
 	Database                            ConfigDatabase            `yaml:"database"`
 	E2e                                 ConfigE2e                 `yaml:"e2e"`

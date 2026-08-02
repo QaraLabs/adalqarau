@@ -65,6 +65,13 @@ WHERE cf.hidden = false
             FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
             WHERE contract ->> 'id' ILIKE sqlc.narg('id_search') || '%'
         ))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = contract->>'id'
+        WHERE CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+            OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%'
+    ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.id END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.id END DESC NULLS LAST,
@@ -135,6 +142,13 @@ WHERE cf.hidden = false
             FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
             WHERE contract ->> 'id' ILIKE sqlc.narg('id_search') || '%'
         ))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = contract->>'id'
+        WHERE CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+            OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%'
+    ))
 ORDER BY cf.id ASC;
 
 -- name: CountContractFragmentations :one
@@ -172,7 +186,14 @@ WHERE cf.hidden = false
             SELECT 1
             FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
             WHERE contract ->> 'id' ILIKE sqlc.narg('id_search') || '%'
-        ));
+        ))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = contract->>'id'
+        WHERE CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+            OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%'
+    ));
 
 -- name: GetMaxContractID :one
 SELECT COALESCE(MAX(id), 0)::bigint
@@ -608,5 +629,12 @@ WHERE cf.id > sqlc.arg('after_id')
             FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
             WHERE contract ->> 'id' ILIKE sqlc.narg('id_search') || '%'
         ))
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(cf.contracts, '[]'::jsonb)) AS contract
+        INNER JOIN contracts c ON CAST(c.id AS TEXT) = contract->>'id'
+        WHERE CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+            OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%'
+    ))
 ORDER BY cf.id ASC
 LIMIT sqlc.arg('limit_count');

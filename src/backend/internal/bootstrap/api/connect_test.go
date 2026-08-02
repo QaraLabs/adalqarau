@@ -1,49 +1,20 @@
 package api
 
 import (
-	"context"
-	"encoding/base64"
 	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
 )
 
-type connectCacheQueriesStub struct {
-	response []byte
-}
-
-func (queries *connectCacheQueriesStub) GetIndicatorResponseCache(
-	context.Context,
-	string,
-) (db.IndicatorResponseCache, error) {
-	return db.IndicatorResponseCache{Response: queries.response}, nil
-}
-
-func (*connectCacheQueriesStub) UpsertIndicatorResponseCache(
-	context.Context,
-	db.UpsertIndicatorResponseCacheParams,
-) error {
-	return nil
-}
-
-func TestConnectHTTPHandlerClassifiesRealCacheHitsWithoutReplayingCookies(t *testing.T) {
-	queries := &connectCacheQueriesStub{response: []byte(
-		`{"statusCode":200,"header":{` +
-			`"Server-Timing":["app;dur=999.000"],` +
-			`"Set-Cookie":["stale-session=1"],` +
-			`"X-AdalQarau-SLO-Class":["stale"]},` +
-			`"body":"` + base64.StdEncoding.EncodeToString([]byte("cached")) + `"}`,
-	)}
-	handler := connectHTTPHandler(config.Config{}, queries, http.HandlerFunc(
-		func(http.ResponseWriter, *http.Request) {
-			t.Fatal("cache hit reached the downstream handler")
+func TestConnectHTTPHandlerProtectedRequestAlwaysReachesAuth(t *testing.T) {
+	handler := connectHTTPHandler(config.Config{}, http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "unauthenticated", http.StatusUnauthorized)
 		},
 	))
 
@@ -53,23 +24,11 @@ func TestConnectHTTPHandlerClassifiesRealCacheHitsWithoutReplayingCookies(t *tes
 		httptest.NewRequest(http.MethodGet, "/v1/contract_sum_increase", nil),
 	)
 
-	if response.Body.String() != "cached" {
-		t.Fatalf("body = %q, want cached", response.Body.String())
+	if response.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want %d", response.Code, http.StatusUnauthorized)
 	}
-	if got := response.Header().Get(middleware.CacheStatusHeader); got != "hit" {
-		t.Fatalf("cache status = %q, want hit", got)
-	}
-	if got := response.Header().Get(middleware.SLOClassHeader); got != "interactive" {
-		t.Fatalf("SLO class = %q, want interactive", got)
-	}
-	if got := response.Header().Values("Set-Cookie"); len(got) != 0 {
-		t.Fatalf("Set-Cookie = %v, want none", got)
-	}
-	timing := response.Header().Get(middleware.ServerTimingHeader)
-	if !regexp.MustCompile(
-		`^http;dur=[0-9]+\.[0-9]{3};desc="interactive,cache_hit"$`,
-	).MatchString(timing) {
-		t.Fatalf("Server-Timing = %q, want fresh cache-hit timing", timing)
+	if got := response.Header().Get(middleware.CacheStatusHeader); got != "" {
+		t.Fatalf("cache status = %q, want empty", got)
 	}
 }
 

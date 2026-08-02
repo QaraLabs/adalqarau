@@ -13,7 +13,6 @@ import (
 
 const (
 	defaultAnalyticsMaxParticipants = int64(10)
-	analyticsPendingStatus          = int32(1)
 	analyticsStatementTimeout       = "45min"
 	analyticsWorkMem                = "256MB"
 	analyticsJIT                    = "off"
@@ -266,7 +265,6 @@ func (r *Repository) makeIndicatorsByYearRefresher(
 				MaxYear:         maxYear,
 				IndicatorIds:    indicatorIDs,
 				IndicatorLabels: indicatorLabels,
-				PendingStatus:   analyticsPendingStatus,
 			},
 		); err != nil {
 			return fmt.Errorf("refresh indicators by year: %w", err)
@@ -290,7 +288,6 @@ func (r *Repository) makeIndicatorsByRegionRefresher(
 				RegionNameFallback: analyticsRegionNameFallback,
 				IndicatorIds:       indicatorIDs,
 				IndicatorLabels:    indicatorLabels,
-				PendingStatus:      analyticsPendingStatus,
 			},
 		); err != nil {
 			return fmt.Errorf("refresh indicators by region: %w", err)
@@ -320,7 +317,7 @@ func (r *Repository) makePartnershipByTradeMethodRefresher(
 }
 
 func (r *Repository) makeCompanyIndicatorCountsRefresher(ctx context.Context) error {
-	if err := r.queries.RefreshAnalyticsCompanyIndicatorCounts(ctx, analyticsPendingStatus); err != nil {
+	if err := r.queries.RefreshAnalyticsCompanyIndicatorCounts(ctx); err != nil {
 		return fmt.Errorf("refresh company indicator counts: %w", err)
 	}
 
@@ -328,7 +325,7 @@ func (r *Repository) makeCompanyIndicatorCountsRefresher(ctx context.Context) er
 }
 
 func (r *Repository) makeCompanyIndicatorYearlyCountsRefresher(ctx context.Context) error {
-	if err := r.queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx, analyticsPendingStatus); err != nil {
+	if err := r.queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx); err != nil {
 		return fmt.Errorf("refresh company indicator yearly counts: %w", err)
 	}
 

@@ -39,9 +39,18 @@ WHERE cd.hidden = false
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c WHERE c.id = cd.id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.id END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.id END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'first_id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.first_id END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'first_id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.first_id END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'last_id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.last_id END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'last_id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.last_id END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'customer_bin' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.customer_bin END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'customer_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.customer_bin END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.supplier_bin END ASC NULLS LAST,
@@ -81,6 +90,11 @@ WHERE cd.hidden = false
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c WHERE c.id = cd.id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ))
 ORDER BY cd.id ASC;
 
 -- name: ListContractDiffsExportBatch :many
@@ -113,6 +127,11 @@ WHERE cd.id > sqlc.arg('after_id')
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
         OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c WHERE c.id = cd.id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ))
 ORDER BY cd.id ASC
 LIMIT sqlc.arg('limit_count');
 
@@ -133,7 +152,12 @@ WHERE cd.hidden = false
         OR EXISTS (SELECT 1 FROM company co WHERE co.bin = cd.supplier_bin AND co.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('supplier_bin_search')::text IS NULL OR cd.supplier_bin ILIKE '%' || sqlc.narg('supplier_bin_search') || '%')
     AND (sqlc.narg('id_search')::text IS NULL
-        OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%');
+        OR CAST(cd.id AS TEXT) ILIKE sqlc.narg('id_search') || '%')
+    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+        SELECT 1 FROM contracts c WHERE c.id = cd.id
+            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+    ));
 
 -- name: GetContractDiffByRootID :one
 SELECT

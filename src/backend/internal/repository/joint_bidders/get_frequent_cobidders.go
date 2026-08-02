@@ -46,7 +46,7 @@ func (r *Repository) ListExportBatch(
 			MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
 			CustomerSearch: params.CustomerSearch,
 			SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID,
-			IDSearchText: params.IDSearchText, LimitCount: limit,
+			IDSearchText: params.IDSearchText, TenderIDSearch: params.TenderIDSearch, LimitCount: limit,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list joint bidder triples export batch: %w", err)
@@ -65,7 +65,7 @@ func (r *Repository) ListExportBatch(
 		MinimumJointTenderCount: params.MinimumJointTenderCount,
 		FilterBins:              params.FilterBins, CustomerSearch: params.CustomerSearch,
 		SupplierSearch: params.SupplierSearch, IDSearchID: params.IDSearchID,
-		IDSearchText: params.IDSearchText, LimitCount: limit,
+		IDSearchText: params.IDSearchText, TenderIDSearch: params.TenderIDSearch, LimitCount: limit,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list joint bidder pairs export batch: %w", err)
@@ -138,6 +138,7 @@ func (r *Repository) getFrequentCobiddersPairs(
 			MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
 			CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
 			IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText,
+			TenderIDSearch: params.TenderIDSearch,
 		})
 		if err != nil {
 			return nil, 0, fmt.Errorf("%s: list pairs: %w", op, err)
@@ -175,6 +176,7 @@ func (r *Repository) countJointBiddersPairs(
 		MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
 		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
 		IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText,
+		TenderIDSearch: params.TenderIDSearch,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: count pairs: %w", op, err)
@@ -197,6 +199,7 @@ func (r *Repository) getFrequentCobiddersTriples(
 			MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
 			CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
 			IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText,
+			TenderIDSearch: params.TenderIDSearch,
 		})
 		if err != nil {
 			return nil, 0, fmt.Errorf("%s: list triples: %w", op, err)
@@ -234,6 +237,7 @@ func (r *Repository) countJointBiddersTriples(
 		MinimumJointTenderCount: params.MinimumJointTenderCount, FilterBins: params.FilterBins,
 		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
 		IDSearchID: params.IDSearchID, IDSearchText: params.IDSearchText,
+		TenderIDSearch: params.TenderIDSearch,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("%s: count triples: %w", op, err)
@@ -244,7 +248,7 @@ func (r *Repository) countJointBiddersTriples(
 
 func buildJointBiddersPairsParams(filter export.GetIndicatorFilter) db.GetJointBiddersPairsParams {
 	sortField, sortAsc := selectJointBiddersSort(filter.SortCriteria)
-	idSearchID, idSearchText := parseIDSearch(firstNonEmpty(filter.SearchText.ID, filter.SearchText.ContractID, filter.SearchText.TenderID))
+	idSearchID, idSearchText := parseIDSearch(firstNonEmpty(filter.SearchText.ID, filter.SearchText.ContractID))
 	years := filter.Years
 	if len(years) == 0 && filter.Year > 0 {
 		years = []int32{filter.Year}
@@ -258,6 +262,7 @@ func buildJointBiddersPairsParams(filter export.GetIndicatorFilter) db.GetJointB
 		SupplierSearch: lo.EmptyableToPtr(firstNonEmpty(filter.SearchText.Supplier, filter.SearchText.SupplierBIN)),
 		IDSearchID:     idSearchID,
 		IDSearchText:   idSearchText,
+		TenderIDSearch: lo.EmptyableToPtr(strings.TrimSpace(filter.SearchText.TenderID)),
 		SortField:      sortField,
 		SortAsc:        sortAsc,
 		LimitCount:     filter.Limit,
@@ -269,7 +274,7 @@ func buildJointBiddersTriplesParams(
 	filter export.GetIndicatorFilter,
 ) db.GetJointBiddersTriplesParams {
 	sortField, sortAsc := selectJointBiddersSort(filter.SortCriteria)
-	idSearchID, idSearchText := parseIDSearch(firstNonEmpty(filter.SearchText.ID, filter.SearchText.ContractID, filter.SearchText.TenderID))
+	idSearchID, idSearchText := parseIDSearch(firstNonEmpty(filter.SearchText.ID, filter.SearchText.ContractID))
 	years := filter.Years
 	if len(years) == 0 && filter.Year > 0 {
 		years = []int32{filter.Year}
@@ -283,6 +288,7 @@ func buildJointBiddersTriplesParams(
 		SupplierSearch: lo.EmptyableToPtr(firstNonEmpty(filter.SearchText.Supplier, filter.SearchText.SupplierBIN)),
 		IDSearchID:     idSearchID,
 		IDSearchText:   idSearchText,
+		TenderIDSearch: lo.EmptyableToPtr(strings.TrimSpace(filter.SearchText.TenderID)),
 		SortField:      sortField,
 		SortAsc:        sortAsc,
 		LimitCount:     filter.Limit,

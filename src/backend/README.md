@@ -130,21 +130,14 @@ Re-run the capacity attestation after the commit, execute `SELECT partnerships.a
 
 The deployment workflow executes the required pre-start gate: no backend runtime container or runtime database session may remain, no `building` generation may exist, `partnerships.attest_joint_bidders_capacity()` must return true, and filesystem available bytes must be at least `min_free_space_bytes + packet_fixed_overhead_bytes + 100000 * packet_wal_bytes_per_output_row`. Abort without starting the candidate when the nonblocking maintenance flock cannot be acquired, runtime drain exceeds 180 seconds, the migrator exceeds its explicit 10-minute overall, 5-minute statement, 30-second DDL lock, 10-second connect, or 10-second unlock timeout, any capacity predicate is false, or the filesystem threshold is missed. The migration deliberately leaves the requested generation idle; only a successful attestation records `capacity_attested_at`, which must be at least `requested_at` before the scheduler can create the building run.
 
-Use these executable post-start checks with `psql -v ON_ERROR_STOP=1`. Every boolean assertion must return `t`; a false result pages the deploy owner and stops manual generation requests. Record the final grouped arity-backfill report even when it is empty.
+Use these executable post-start checks with `psql -v ON_ERROR_STOP=1`. Every boolean assertion must return `t`; a false result pages the deploy owner and stops manual generation requests.
 
 ```sql
-SELECT MAX(version_id)=20260731113000 FROM goose_db_version WHERE is_applied;
+SELECT bool_and(is_applied) FROM goose_db_version;
 SELECT capacity_attested_at>=requested_at AND requested_generation>=published_generation
 FROM partnerships.joint_bidders_recalculation_request WHERE singleton;
 SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_2_identity identity JOIN partnerships.joint_bidders_2_years live USING(id) WHERE identity.created_at>live.created_at)
    AND NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_3_identity identity JOIN partnerships.joint_bidders_3_years live USING(id) WHERE identity.created_at>live.created_at);
-SELECT NOT EXISTS(SELECT 1 FROM indicator_events WHERE indicator=7 AND (joint_bidder_arity IS NULL OR joint_bidder_arity NOT IN(2,3)))
-   AND NOT EXISTS(SELECT 1 FROM indicator_events event
-     JOIN partnerships.joint_bidders_2_identity pair ON event.joint_bidder_arity=2 AND pair.id=event.indicator_id
-     JOIN partnerships.joint_bidders_3_identity triple ON event.joint_bidder_arity=3 AND triple.id=event.indicator_id);
-SELECT resolution,COUNT(*) FROM partnerships.joint_bidders_event_arity_backfill_report GROUP BY resolution ORDER BY resolution;
-SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_2_workflow workflow LEFT JOIN partnerships.joint_bidders_2_identity identity USING(id) WHERE identity.id IS NULL)
-   AND NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_3_workflow workflow LEFT JOIN partnerships.joint_bidders_3_identity identity USING(id) WHERE identity.id IS NULL);
 SELECT COUNT(*)<=1 FROM partnerships.joint_bidders_recalculation_runs WHERE status='building';
 SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_pair_finalize_batches WHERE aggregate_key_count+output_key_count>50000)
    AND NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_triple_finalize_batches WHERE row_count>50000);
@@ -154,7 +147,7 @@ SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_recalculation_runs ru
    OR run.generation=(SELECT MAX(generation) FROM partnerships.joint_bidders_recalculation_runs terminal WHERE terminal.status IN('published','failed','aborted') AND terminal.generation<run.generation)));
 ```
 
-Run `CleanupRetainedJointBiddersRecalculations` after publication. It keeps the active generation, the immediately previous terminal generation, and every terminal generation still inside its exact seven-day forensic hold. It deletes only older, expired terminal generations. Identity and workflow rows are never deleted, so removed signals and their `indicator_events` continue to resolve.
+Run `CleanupRetainedJointBiddersRecalculations` after publication. It keeps the active generation, the immediately previous terminal generation, and every terminal generation still inside its exact seven-day forensic hold. It deletes only older, expired terminal generations. Identity rows remain stable across generations.
 
 At +5 minutes alert on a missing healthy candidate, any old-runtime session, or no attested request. At +1 hour alert on `status='failed'`, a packet-capacity rejection, no `updated_at` movement for 20 minutes, temp files above the configured packet temp gate, or WAL growth above the configured packet WAL gate. At +4 hours alert if snapshot/pair/triple packet counters have not advanced since +1 hour or disk headroom is below the pre-start threshold. At +24 hours alert if the requested generation is neither published nor actively advancing, analytics generation trails the published generation, retention cleanup has not completed, or any identity/workflow/history assertion above is false. Record the exact run ID and use only `abort_joint_bidders_recalculation` for forward recovery. A failed run is never reactivated: abort it, attest capacity again, and start the newly requested generation. Never restart the old image after migration begins.
 

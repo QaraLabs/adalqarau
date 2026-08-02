@@ -65,6 +65,7 @@ jobs:
             backend:
               - "src/backend/**"
               - "src/protobuf/**"
+              - "infra/stage/**"
               - "justfile"
               - ".github/scripts/**"
               - ".github/workflows/backend-docker*.yml"
@@ -78,6 +79,7 @@ jobs:
               - "src/backend/**"
               - "src/frontend/**"
               - "src/protobuf/**"
+              - "infra/stage/**"
               - "justfile"
               - ".github/scripts/**"
               - ".github/workflows/backend-docker*.yml"

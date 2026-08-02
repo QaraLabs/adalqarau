@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	clickhouseadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/clickhouse"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
@@ -37,6 +38,7 @@ import (
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
+	clickhousecontrol "github.com/QaraLabs/adalqarau/src/backend/internal/repository/clickhousecontrol"
 	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
@@ -110,6 +112,7 @@ type Queries interface {
 	anomalouspricesrepo.Queries
 	authrepo.Queries
 	companyindicatorsrepo.Queries
+	clickhousecontrol.Queries
 	contractrepo.Queries
 	contractfragmentationrepo.Queries
 	contractdiffrepo.Queries
@@ -121,9 +124,7 @@ type Queries interface {
 	serviceconfigrepo.Queries
 	superdumpingrepo.Queries
 	telegramrepo.Queries
-	GetIndicatorResponseCache(context.Context, string) (db.IndicatorResponseCache, error)
 	IsUnloadCreationNotificationQueueIndexReady(context.Context) (bool, error)
-	UpsertIndicatorResponseCache(context.Context, db.UpsertIndicatorResponseCacheParams) error
 }
 
 type Dependencies struct {
@@ -265,6 +266,17 @@ func SetupDependencies(
 	if err != nil {
 		return nil, fmt.Errorf("%s: export spool budget: %w", op, err)
 	}
+	clickHouseSettings, err := cfg.ClickHouseSettings()
+	if err != nil {
+		return nil, fmt.Errorf("%s: ClickHouse settings: %w", op, err)
+	}
+	var clickHouse *clickhouseadapter.Client
+	if clickHouseSettings.Endpoint != "" {
+		clickHouse, err = clickhouseadapter.New(clickHouseSettings)
+		if err != nil {
+			return nil, fmt.Errorf("%s: create ClickHouse client: %w", op, err)
+		}
+	}
 
 	kvStore := postgreskv.NewClient(queries)
 	var e2eLeaseManager *e2elifecycle.Manager
@@ -289,6 +301,7 @@ func SetupDependencies(
 		e2eLeaseManager,
 		spoolBudget,
 		snapshotDeadline,
+		clickHouse,
 	)
 	servers := setupServiceServers(services)
 
@@ -508,6 +521,7 @@ func setupServices(
 	e2eLeaseManager *e2elifecycle.Manager,
 	spoolBudget *excel.SpoolBudget,
 	snapshotDeadline time.Duration,
+	clickHouse *clickhouseadapter.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
@@ -597,6 +611,9 @@ func setupServices(
 		repos.CustomerSupplier,
 
 		cacheSvc)
+	if clickHouse != nil {
+		anomalousPricesSvc.WithClickHousePilot(clickhousecontrol.New(queries), clickHouse)
+	}
 
 	suspiciousContractsSvc := suspiciouscontracts.NewService(
 		repos.SuspiciousContracts,

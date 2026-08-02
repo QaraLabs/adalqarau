@@ -183,14 +183,14 @@ func e2eUser(id int32, username, provider string, googleSub, googleEmail *string
 	return newUser(id, username, provider, googleSub, googleEmail, regionIDs, name, roleIDs, telegramID)
 }
 func e2ePrincipalFromAppUserIDRow(row db.GetE2ECredentialByAppUserIDRow) authmodel.E2EPrincipal {
-	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, PasswordHash: row.PasswordHash, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
+	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
 }
 func e2ePrincipalFromUsernameRow(row db.GetE2ECredentialByUsernameRow) authmodel.E2EPrincipal {
-	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, PasswordHash: row.PasswordHash, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
+	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
 }
 func e2ePrincipalFromAuthulaUserIDRow(row db.GetE2ECredentialByAuthulaUserIDRow) authmodel.E2EPrincipal {
-	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, PasswordHash: row.PasswordHash, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
+	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
 }
 func e2ePrincipalFromSessionRow(row db.GetE2ESessionPrincipalRow) authmodel.E2EPrincipal {
-	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, PasswordHash: row.PasswordHash, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
+	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
 }

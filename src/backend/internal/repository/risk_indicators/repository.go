@@ -57,13 +57,21 @@ func (r *Repository) ListYears(ctx context.Context, indicator string) ([]int32, 
 	return years, nil
 }
 
+func (r *Repository) ListTradeMethods(ctx context.Context, indicator string) ([]string, error) {
+	methods, err := r.queries.ListRiskIndicatorTradeMethods(ctx, indicator)
+	if err != nil {
+		return nil, fmt.Errorf("list %s trade methods: %w", indicator, err)
+	}
+	return methods, nil
+}
+
 func (r *Repository) ListSeasonal(ctx context.Context, f indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error) {
-	params := db.ListSeasonalYearEndSpikesParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
+	params := db.ListSeasonalYearEndSpikesParams{YearIds: f.Years, MonthIds: f.Months, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, TenderIDSearch: f.TenderID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
 	rows, err := r.queries.ListSeasonalYearEndSpikes(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list seasonal year-end spikes: %w", err)
 	}
-	count, err := r.queries.CountSeasonalYearEndSpikes(ctx, db.CountSeasonalYearEndSpikesParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID})
+	count, err := r.queries.CountSeasonalYearEndSpikes(ctx, db.CountSeasonalYearEndSpikesParams{YearIds: f.Years, MonthIds: f.Months, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, TenderIDSearch: f.TenderID})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count seasonal year-end spikes: %w", err)
 	}
@@ -75,12 +83,12 @@ func (r *Repository) ListSeasonal(ctx context.Context, f indicatormodel.RiskList
 }
 
 func (r *Repository) ListDuplicate(ctx context.Context, f indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error) {
-	params := db.ListDuplicatePlanCostsParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
+	params := db.ListDuplicatePlanCostsParams{YearIds: f.Years, MonthIds: f.Months, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, TenderIDSearch: f.TenderID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
 	rows, err := r.queries.ListDuplicatePlanCosts(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list duplicate plan costs: %w", err)
 	}
-	count, err := r.queries.CountDuplicatePlanCosts(ctx, db.CountDuplicatePlanCostsParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID})
+	count, err := r.queries.CountDuplicatePlanCosts(ctx, db.CountDuplicatePlanCostsParams{YearIds: f.Years, MonthIds: f.Months, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, TenderIDSearch: f.TenderID})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count duplicate plan costs: %w", err)
 	}
@@ -92,12 +100,12 @@ func (r *Repository) ListDuplicate(ctx context.Context, f indicatormodel.RiskLis
 }
 
 func (r *Repository) ListUnitQuantity(ctx context.Context, f indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error) {
-	params := db.ListUnitQuantityAnomaliesParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearchID: f.IDSearchID, IDSearchText: f.IDSearch, ContractIDSearch: f.ContractID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
+	params := db.ListUnitQuantityAnomaliesParams{YearIds: f.Years, MonthIds: f.Months, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearchID: f.IDSearchID, IDSearchText: f.IDSearch, ContractIDSearch: f.ContractID, TenderIDSearch: f.TenderID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
 	rows, err := r.queries.ListUnitQuantityAnomalies(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list unit quantity anomalies: %w", err)
 	}
-	count, err := r.queries.CountUnitQuantityAnomalies(ctx, db.CountUnitQuantityAnomaliesParams{YearIds: f.Years, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearchID: f.IDSearchID, IDSearchText: f.IDSearch, ContractIDSearch: f.ContractID})
+	count, err := r.queries.CountUnitQuantityAnomalies(ctx, db.CountUnitQuantityAnomaliesParams{YearIds: f.Years, MonthIds: f.Months, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, TruCode: f.TruCode, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearchID: f.IDSearchID, IDSearchText: f.IDSearch, ContractIDSearch: f.ContractID, TenderIDSearch: f.TenderID})
 	if err != nil {
 		return nil, 0, fmt.Errorf("count unit quantity anomalies: %w", err)
 	}

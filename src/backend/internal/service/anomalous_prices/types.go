@@ -57,8 +57,12 @@ type GetParams struct {
 	Years                     []int32
 	Months                    []int32
 	TradeMethods              []string
-	Search                    *string
-	SearchVariant             *string
+	CustomerSearch            string
+	CustomerBIN               string
+	SupplierSearch            string
+	SupplierBIN               string
+	IDSearch                  string
+	ContractID                string
 	DeviationType             *int
 	SortField                 *string
 	SortOrder                 *string

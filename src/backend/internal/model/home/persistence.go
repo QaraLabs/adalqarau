@@ -77,7 +77,7 @@ type CompanyGraphEdge struct {
 	SourceBIN, TargetBIN                                  string
 	Count                                                 int64
 	CustomerPercentage, SupplierPercentage, MaxPercentage float64
-	RegionID, Status                                      int32
+	RegionID                                              int32
 	IndicatorID                                           int64
 }
 type CompanyGraphFilter struct {

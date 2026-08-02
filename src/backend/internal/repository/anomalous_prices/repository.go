@@ -22,10 +22,6 @@ import (
 const (
 	defaultDeviationSortField = "DEVIATION_PERCENTAGE"
 
-	searchVariantCustomer = "CUSTOMER"
-	searchVariantSupplier = "SUPPLIER"
-	searchVariantID       = "ID"
-
 	priceSourceGoszakup             = "goszakup"
 	priceSourceEnstru               = "enstru"
 	anomalousPriceIndicator         = "ANOMALOUS_PRICES"
@@ -113,8 +109,10 @@ func (s *Repository) getAnomalousPricesRows(
 		YearIds: queryParams.YearIds, MonthIds: queryParams.MonthIds,
 		RegionIds: queryParams.RegionIds, TradeMethodNames: queryParams.TradeMethodNames,
 		DeviationType: queryParams.DeviationType, CustomerSearch: queryParams.CustomerSearch,
-		SupplierSearch: queryParams.SupplierSearch, IDSearchID: queryParams.IDSearchID,
-		IDSearchText: queryParams.IDSearchText, TruCode: queryParams.TruCode,
+		CustomerBinSearch: queryParams.CustomerBinSearch,
+		SupplierSearch:    queryParams.SupplierSearch, SupplierBinSearch: queryParams.SupplierBinSearch,
+		IDSearchID: queryParams.IDSearchID, IDSearchText: queryParams.IDSearchText,
+		ContractIDSearch: queryParams.ContractIDSearch, TruCode: queryParams.TruCode,
 		MinDeviation: queryParams.MinDeviation, MaxDeviation: queryParams.MaxDeviation,
 		GoszakupSource: priceSourceGoszakup, EnstruSource: priceSourceEnstru,
 	})
@@ -341,17 +339,12 @@ func buildQueryParams(params serviceanomalousprices.GetParams) db.GetAnomalousPr
 		queryParams.YearIds = []int32{int32(*params.Year)}
 	}
 
-	search := strings.TrimSpace(lo.FromPtr(params.Search))
-	if search == "" {
-		return queryParams
-	}
-
-	switch lo.FromPtr(params.SearchVariant) {
-	case searchVariantCustomer:
-		queryParams.CustomerSearch = lo.EmptyableToPtr(search)
-	case searchVariantSupplier:
-		queryParams.SupplierSearch = lo.EmptyableToPtr(search)
-	case searchVariantID:
+	queryParams.CustomerSearch = lo.EmptyableToPtr(strings.TrimSpace(params.CustomerSearch))
+	queryParams.CustomerBinSearch = lo.EmptyableToPtr(strings.TrimSpace(params.CustomerBIN))
+	queryParams.SupplierSearch = lo.EmptyableToPtr(strings.TrimSpace(params.SupplierSearch))
+	queryParams.SupplierBinSearch = lo.EmptyableToPtr(strings.TrimSpace(params.SupplierBIN))
+	queryParams.ContractIDSearch = lo.EmptyableToPtr(strings.TrimSpace(params.ContractID))
+	if search := strings.TrimSpace(params.IDSearch); search != "" {
 		if id, err := strconv.ParseInt(search, 10, 64); err == nil {
 			queryParams.IDSearchID = lo.ToPtr(id)
 		} else {

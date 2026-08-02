@@ -285,31 +285,31 @@ CREATE TABLE contract_payments (contract_id bigint, pay_date timestamptz, pay_su
 CREATE TABLE indicators.contract_sum_increase (
  id bigint PRIMARY KEY, last_id bigint, first_id bigint, contract_sum_diff_percent numeric,
  fakt_trade_name text, customer_bin text, supplier_bin text, contract_count int,
- first_contract_sum numeric, last_contract_sum numeric, status int, reason text,
- assigned_to text, last_contract_date timestamptz, hidden bool, year int, region_id int, trade_method_id int
+ first_contract_sum numeric, last_contract_sum numeric, last_contract_date timestamptz,
+ hidden bool, year int, region_id int, trade_method_id int
 );
 CREATE TABLE indicators.accelerated_payments (
  id bigint PRIMARY KEY, contract_number_sys text, crdate timestamptz, pay_date timestamptz,
  pay_sum double precision, act_types text[], customer_bin text, supplier_bin text,
- fakt_trade_name text, status int, reason text, assigned_to text, hidden bool,
+ fakt_trade_name text, hidden bool,
  year int, region_id int, trade_method_id int
 );
 CREATE TABLE indicators.super_dumping (
  id bigint PRIMARY KEY, dumping_percentage double precision, total_planned_sum double precision,
  total_contract_sum double precision, fakt_trade_name text, customer_bin text, supplier_bin text,
- region_id int, year int, status int, reason text, assigned_to text, last_contract_date timestamptz,
+ region_id int, year int, last_contract_date timestamptz,
  hidden bool, trade_method_id int
 );
 CREATE TABLE indicators.minimal_dumping (
  id bigint PRIMARY KEY, dumping_percentage double precision, total_planned_sum double precision,
  total_contract_sum double precision, fakt_trade_name text, customer_bin text, supplier_bin text,
- region_id int, year int, status int, reason text, assigned_to text, created_at timestamptz,
+ region_id int, year int, created_at timestamptz,
  last_contract_date timestamptz, hidden bool, trade_method_id int
 );
 CREATE TABLE partnerships.partnership_intensity_years (
  id bigint PRIMARY KEY, customer_bin text, supplier_bin text, count int,
- customer_percentage double precision, supplier_percentage double precision, status int,
- reason text, assigned_to text, hidden bool, year int, region_id int
+ customer_percentage double precision, supplier_percentage double precision,
+ hidden bool, year int, region_id int
 );
 INSERT INTO company VALUES ('customer', 'Customer'), ('supplier', 'Supplier');
 INSERT INTO contracts
@@ -317,19 +317,19 @@ SELECT id, id::text, now(), now(), id, id, id, 0, 2024, 'customer', 'supplier', 
 FROM generate_series(1, 4005) id;
 INSERT INTO contract_payments SELECT id, '2024-01-01'::timestamptz, id FROM generate_series(1, 4005) id;
 INSERT INTO indicators.contract_sum_increase
-SELECT id, id, id, 1, 'method', 'customer', 'supplier', 2, 1, 2, 1, NULL, NULL, now(), false, 2024, 1, NULL
+SELECT id, id, id, 1, 'method', 'customer', 'supplier', 2, 1, 2, now(), false, 2024, 1, NULL
 FROM generate_series(1, 4005) id;
 INSERT INTO indicators.accelerated_payments
-SELECT id, id::text, now(), now(), id, ARRAY['act'], 'customer', 'supplier', 'method', 1, NULL, NULL, false, 2024, 1, NULL
+SELECT id, id::text, now(), now(), id, ARRAY['act'], 'customer', 'supplier', 'method', false, 2024, 1, NULL
 FROM generate_series(1, 4005) id;
 INSERT INTO indicators.super_dumping
-SELECT id, 1, 2, 1, 'method', 'customer', 'supplier', 1, 2024, 1, NULL, NULL, now(), false, NULL
+SELECT id, 1, 2, 1, 'method', 'customer', 'supplier', 1, 2024, now(), false, NULL
 FROM generate_series(1, 4005) id;
 INSERT INTO indicators.minimal_dumping
-SELECT id, 1, 2, 1, 'method', 'customer', 'supplier', 1, 2024, 1, NULL, NULL, now(), now(), false, NULL
+SELECT id, 1, 2, 1, 'method', 'customer', 'supplier', 1, 2024, now(), now(), false, NULL
 FROM generate_series(1, 4005) id;
 INSERT INTO partnerships.partnership_intensity_years
-SELECT id, 'customer', 'supplier', 5, 0.8, 0.9, 1, NULL, NULL, false, 2024, 1
+SELECT id, 'customer', 'supplier', 5, 0.8, 0.9, false, 2024, 1
 FROM generate_series(1, 4005) id;
 `
 	_, err := pool.Exec(t.Context(), schema)

@@ -73,7 +73,6 @@ func (r *Repository) ensureIndicatorWeights(
 			db.EnsureSuspiciousIndicatorWeightParams{
 				IndicatorID: indicatorID,
 				BaseWeight:  weight,
-				Phase:       "PRECISION",
 			},
 		); err != nil {
 			return fmt.Errorf("ensure indicator weight %s: %w", indicatorID, err)

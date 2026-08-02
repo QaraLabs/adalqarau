@@ -68,11 +68,11 @@ func newAnalyticsRefreshParams() analyticsRefreshParams {
 		participant:       db.RefreshAnalyticsParticipantDistributionParams{MaxParticipants: 10, DirectProcurementMethods: []string{"direct purchase"}},
 		byYear: db.RefreshAnalyticsIndicatorsByYearParams{
 			MinYear: 2020, MaxYear: 2022, IndicatorIds: indicatorIDs,
-			IndicatorLabels: indicatorLabels, PendingStatus: analyticsPendingStatus,
+			IndicatorLabels: indicatorLabels,
 		},
 		byRegion: db.RefreshAnalyticsIndicatorsByRegionParams{
 			MinYear: 2020, MaxYear: 2022, RegionNameFallback: "unknown", IndicatorIds: indicatorIDs,
-			IndicatorLabels: indicatorLabels, PendingStatus: analyticsPendingStatus,
+			IndicatorLabels: indicatorLabels,
 		},
 		partnership: db.RefreshAnalyticsPartnershipByTradeMethodParams{MinYear: 2020, MaxYear: 2022},
 	}
@@ -82,8 +82,8 @@ func refreshAllAnalytics(ctx context.Context, queries *db.Queries, params analyt
 	refreshes := []func() error{
 		func() error { return queries.RefreshAnalyticsMarketStats(ctx, params.market) },
 		func() error { return queries.RefreshAnalyticsRegionalTrends(ctx, params.regional) },
-		func() error { return queries.RefreshAnalyticsCompanyIndicatorCounts(ctx, analyticsPendingStatus) },
-		func() error { return queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx, analyticsPendingStatus) },
+		func() error { return queries.RefreshAnalyticsCompanyIndicatorCounts(ctx) },
+		func() error { return queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx) },
 		func() error { return queries.RefreshAnalyticsTenderCompetition(ctx, params.tenderCompetition) },
 		func() error { return queries.RefreshAnalyticsParticipantDistribution(ctx, params.participant) },
 		func() error { return queries.RefreshAnalyticsIndicatorsByYear(ctx, params.byYear) },
@@ -159,9 +159,9 @@ func TestAnalyticsDifferentialRefresh_PostgreSQL(t *testing.T) {
 		require.NoError(t, txErr)
 		t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
 		_, txErr = tx.Exec(ctx, `INSERT INTO indicators.anomalous_prices
-			(customer_bin, supplier_bin, status, hidden, year) VALUES ('C000', 'atomic-s', 1, false, 2022)`)
+			(customer_bin, supplier_bin, hidden, year) VALUES ('C000', 'atomic-s', false, 2022)`)
 		require.NoError(t, txErr)
-		require.NoError(t, db.New(tx).RefreshAnalyticsCompanyIndicatorCounts(ctx, analyticsPendingStatus))
+		require.NoError(t, db.New(tx).RefreshAnalyticsCompanyIndicatorCounts(ctx))
 
 		var duringCount int
 		require.NoError(t, pool.QueryRow(ctx, `SELECT total_count FROM analytics_company_indicator_counts WHERE bin = 'C000'`).Scan(&duringCount))
@@ -321,25 +321,25 @@ func createAnalyticsIntegrationSchema(t testing.TB, pool *pgxpool.Pool) {
 		"minimal_dumping", "anomalous_prices", "contract_fragmentation",
 	} {
 		statements = append(statements, fmt.Sprintf(`CREATE TABLE indicators.%s (
-			customer_bin text NOT NULL, supplier_bin text NOT NULL, status int NOT NULL,
+			customer_bin text NOT NULL, supplier_bin text NOT NULL,
 			hidden boolean NOT NULL, year int NOT NULL, region_id int NOT NULL DEFAULT 1)`, table))
 	}
 	for _, table := range []string{"seasonal_year_end_spike", "duplicate_plan_costs", "unit_quantity_anomalies"} {
 		statements = append(statements, fmt.Sprintf(`CREATE TABLE indicators.%s (
-			status int NOT NULL, hidden boolean NOT NULL, year int NOT NULL,
+			hidden boolean NOT NULL, year int NOT NULL,
 			region_id int NOT NULL DEFAULT 1)`, table))
 	}
 	statements = append(statements,
 		`CREATE TABLE partnerships.partnership_intensity_years (
-			customer_bin text NOT NULL, supplier_bin text NOT NULL, status int NOT NULL,
+			customer_bin text NOT NULL, supplier_bin text NOT NULL,
 			hidden boolean NOT NULL, year int NOT NULL, region_id int NOT NULL DEFAULT 1)`,
 		`CREATE TABLE partnerships.joint_bidders_2_years (
 			participant_bin_1 text NOT NULL, participant_bin_2 text NOT NULL,
-			status int NOT NULL, hidden boolean NOT NULL, year int NOT NULL,
+			hidden boolean NOT NULL, year int NOT NULL,
 			region_id int NOT NULL DEFAULT 1)`,
 		`CREATE TABLE partnerships.joint_bidders_3_years (
 			participant_bin_1 text NOT NULL, participant_bin_2 text NOT NULL,
-			participant_bin_3 text NOT NULL, status int NOT NULL, hidden boolean NOT NULL, year int NOT NULL)`,
+			participant_bin_3 text NOT NULL, hidden boolean NOT NULL, year int NOT NULL)`,
 		`CREATE VIEW partnerships.joint_bidders_2_active AS SELECT * FROM partnerships.joint_bidders_2_years`,
 		`CREATE VIEW partnerships.joint_bidders_3_active AS SELECT * FROM partnerships.joint_bidders_3_years`,
 	)
@@ -379,37 +379,38 @@ func seedAnalyticsIntegrationData(t testing.TB, pool *pgxpool.Pool) {
 	_, err = pool.Exec(ctx, `INSERT INTO regions SELECT g, ARRAY['Region ' || g::text] FROM generate_series(1, 4) AS g`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO indicators.anomalous_prices
+		(customer_bin, supplier_bin, hidden, year)
 		SELECT 'C' || lpad((g % 100)::text, 3, '0'), 'S' || lpad((g % 80)::text, 3, '0'),
-			1, false, 2020 + (g % 3) FROM generate_series(1, 20000) AS g`)
+			false, 2020 + (g % 3) FROM generate_series(1, 20000) AS g`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO indicators.contract_sum_increase
-		(customer_bin, supplier_bin, status, hidden, year) VALUES
-		('special', 'supplier', 1, false, 2021), ('ignored', 'ignored-s', 2, false, 2021),
-		('hidden', 'hidden-s', 1, true, 2021)`)
+		(customer_bin, supplier_bin, hidden, year) VALUES
+		('special', 'supplier', false, 2021), ('published', 'published-s', false, 2021),
+		('hidden', 'hidden-s', true, 2021)`)
 	require.NoError(t, err)
 	for _, table := range []string{"accelerated_payments", "super_dumping", "minimal_dumping", "contract_fragmentation"} {
 		_, err = pool.Exec(ctx, fmt.Sprintf(`INSERT INTO indicators.%s
-			(customer_bin, supplier_bin, status, hidden, year, region_id)
-			VALUES ('special', '%s-supplier', 1, false, 2022, 1)`, table, table))
+			(customer_bin, supplier_bin, hidden, year, region_id)
+			VALUES ('special', '%s-supplier', false, 2022, 1)`, table, table))
 		require.NoError(t, err)
 	}
 	_, err = pool.Exec(ctx, `INSERT INTO indicators.anomalous_prices
-		(customer_bin, supplier_bin, status, hidden, year, region_id)
-		VALUES ('special', 'anomalous-supplier', 1, false, 2022, 1)`)
+		(customer_bin, supplier_bin, hidden, year, region_id)
+		VALUES ('special', 'anomalous-supplier', false, 2022, 1)`)
 	require.NoError(t, err)
 	for _, table := range []string{"seasonal_year_end_spike", "duplicate_plan_costs", "unit_quantity_anomalies"} {
 		_, err = pool.Exec(ctx, fmt.Sprintf(`INSERT INTO indicators.%s
-			(status, hidden, year, region_id) VALUES (1, false, 2022, 1)`, table))
+			(hidden, year, region_id) VALUES (false, 2022, 1)`, table))
 		require.NoError(t, err)
 	}
 	_, err = pool.Exec(ctx, `INSERT INTO partnerships.partnership_intensity_years
-		(customer_bin, supplier_bin, status, hidden, year) VALUES ('special', 'partner', 1, false, 2022)`)
+		(customer_bin, supplier_bin, hidden, year) VALUES ('special', 'partner', false, 2022)`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO partnerships.joint_bidders_2_years
-		(participant_bin_1, participant_bin_2, status, hidden, year) VALUES ('special', 'bidder', 1, false, 2022)`)
+		(participant_bin_1, participant_bin_2, hidden, year) VALUES ('special', 'bidder', false, 2022)`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO partnerships.joint_bidders_3_years VALUES
-		('special', 'triple-2', 'triple-3', 1, false, 2022)`)
+		('special', 'triple-2', 'triple-3', false, 2022)`)
 	require.NoError(t, err)
 
 	_, err = pool.Exec(ctx, `INSERT INTO analytics_market_stats VALUES
@@ -499,18 +500,18 @@ func assertCompanyRoleExpansionParity(t *testing.T, pool *pgxpool.Pool, queries 
 	beforeYearly := projectionTableState(t, pool, "analytics_company_indicator_yearly_counts")
 
 	_, err := pool.Exec(ctx, `INSERT INTO indicators.contract_sum_increase
-		(customer_bin, supplier_bin, status, hidden, year) VALUES ('', '', 1, false, 2022)`)
+		(customer_bin, supplier_bin, hidden, year) VALUES ('', '', false, 2022)`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO partnerships.joint_bidders_2_years
-		(participant_bin_1, participant_bin_2, status, hidden, year)
-		VALUES ('same-pair', 'same-pair', 1, false, 2022)`)
+		(participant_bin_1, participant_bin_2, hidden, year)
+		VALUES ('same-pair', 'same-pair', false, 2022)`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO partnerships.joint_bidders_3_years
-		(participant_bin_1, participant_bin_2, participant_bin_3, status, hidden, year)
-		VALUES ('same-triple', 'same-triple', 'same-triple', 1, false, 2022)`)
+		(participant_bin_1, participant_bin_2, participant_bin_3, hidden, year)
+		VALUES ('same-triple', 'same-triple', 'same-triple', false, 2022)`)
 	require.NoError(t, err)
-	require.NoError(t, queries.RefreshAnalyticsCompanyIndicatorCounts(ctx, analyticsPendingStatus))
-	require.NoError(t, queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx, analyticsPendingStatus))
+	require.NoError(t, queries.RefreshAnalyticsCompanyIndicatorCounts(ctx))
+	require.NoError(t, queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx))
 
 	for _, check := range []struct {
 		table       string
@@ -538,14 +539,14 @@ func assertCompanyRoleExpansionParity(t *testing.T, pool *pgxpool.Pool, queries 
 	_, err = pool.Exec(ctx, `ALTER TABLE indicators.contract_sum_increase ALTER COLUMN supplier_bin DROP NOT NULL`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO indicators.contract_sum_increase
-		(customer_bin, supplier_bin, status, hidden, year) VALUES ('null-peer', NULL, 1, false, 2022)`)
+		(customer_bin, supplier_bin, hidden, year) VALUES ('null-peer', NULL, false, 2022)`)
 	require.NoError(t, err)
 	countsWithEdges := projectionTableState(t, pool, "analytics_company_indicator_counts")
 	yearlyWithEdges := projectionTableState(t, pool, "analytics_company_indicator_yearly_counts")
-	err = queries.RefreshAnalyticsCompanyIndicatorCounts(ctx, analyticsPendingStatus)
+	err = queries.RefreshAnalyticsCompanyIndicatorCounts(ctx)
 	require.ErrorContains(t, err, `null value in column "bin"`)
 	assert.Equal(t, countsWithEdges, projectionTableState(t, pool, "analytics_company_indicator_counts"))
-	err = queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx, analyticsPendingStatus)
+	err = queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx)
 	require.ErrorContains(t, err, `null value in column "bin"`)
 	assert.Equal(t, yearlyWithEdges, projectionTableState(t, pool, "analytics_company_indicator_yearly_counts"))
 
@@ -560,8 +561,8 @@ func assertCompanyRoleExpansionParity(t *testing.T, pool *pgxpool.Pool, queries 
 	_, err = pool.Exec(ctx, `DELETE FROM partnerships.joint_bidders_3_years
 		WHERE participant_bin_1 = 'same-triple' AND participant_bin_2 = 'same-triple' AND participant_bin_3 = 'same-triple'`)
 	require.NoError(t, err)
-	require.NoError(t, queries.RefreshAnalyticsCompanyIndicatorCounts(ctx, analyticsPendingStatus))
-	require.NoError(t, queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx, analyticsPendingStatus))
+	require.NoError(t, queries.RefreshAnalyticsCompanyIndicatorCounts(ctx))
+	require.NoError(t, queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx))
 	assert.Equal(t, beforeCounts, projectionTableState(t, pool, "analytics_company_indicator_counts"))
 	assert.Equal(t, beforeYearly, projectionTableState(t, pool, "analytics_company_indicator_yearly_counts"))
 }

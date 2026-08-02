@@ -42,7 +42,7 @@ func (r *Repository) GetPartnershipGraphEdges(
 			SourceBIN: row.SourceBin, TargetBIN: row.TargetBin, Count: row.EdgeCount,
 			CustomerPercentage: row.CustomerPercentage * percentageDivisor,
 			SupplierPercentage: row.SupplierPercentage * percentageDivisor,
-			RegionID:           row.RegionID, Status: row.Status, IndicatorID: row.IndicatorID,
+			RegionID:           row.RegionID, IndicatorID: row.IndicatorID,
 		})
 	}
 	return edges, nil
@@ -75,7 +75,7 @@ func (r *Repository) GetJointBiddersGraphEdges(
 			SourceBIN: row.SourceBin, TargetBIN: row.TargetBin, Count: row.EdgeCount,
 			CustomerPercentage: row.CustomerPercentage,
 			SupplierPercentage: row.SupplierPercentage,
-			RegionID:           row.RegionID, Status: row.Status, IndicatorID: row.IndicatorID,
+			RegionID:           row.RegionID, IndicatorID: row.IndicatorID,
 		})
 	}
 	return edges, nil

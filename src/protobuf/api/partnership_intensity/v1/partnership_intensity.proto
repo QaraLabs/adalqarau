@@ -29,7 +29,6 @@ service PartnershipIntensityService {
   rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
     option (google.api.http) = {get: "/v1/partnership_intensity/filter_options"};
   }
-
 }
 
 message GetFilterOptionsRequest {}

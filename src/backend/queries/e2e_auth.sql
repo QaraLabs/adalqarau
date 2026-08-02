@@ -10,7 +10,6 @@ SELECT
     u.role_ids,
     u.telegram_id,
     c.authula_user_id,
-    c.password_hash,
     c.enabled,
     c.credential_version
 FROM e2e_test_credentials c
@@ -29,7 +28,6 @@ SELECT
     u.role_ids,
     u.telegram_id,
     c.authula_user_id,
-    c.password_hash,
     c.enabled,
     c.credential_version
 FROM e2e_test_credentials c
@@ -48,7 +46,6 @@ SELECT
     u.role_ids,
     u.telegram_id,
     c.authula_user_id,
-    c.password_hash,
     c.enabled,
     c.credential_version
 FROM e2e_test_credentials c
@@ -67,7 +64,6 @@ SELECT
     u.role_ids,
     u.telegram_id,
     c.authula_user_id,
-    c.password_hash,
     c.enabled,
     c.credential_version,
     s.authula_session_id,
@@ -251,7 +247,6 @@ SELECT
     u.role_ids,
     u.telegram_id,
     c.authula_user_id,
-    c.password_hash,
     c.enabled,
     c.credential_version
 FROM e2e_test_credentials c
@@ -270,7 +265,6 @@ SELECT
     u.role_ids,
     u.telegram_id,
     c.authula_user_id,
-    c.password_hash,
     c.enabled,
     c.credential_version
 FROM e2e_test_credentials c
@@ -305,20 +299,17 @@ RETURNING id;
 INSERT INTO e2e_test_credentials (
     app_user_id,
     authula_user_id,
-    password_hash,
     enabled
 )
 VALUES (
     sqlc.arg('app_user_id'),
     sqlc.arg('authula_user_id'),
-    sqlc.arg('password_hash'),
     TRUE
 );
 
 -- name: RotateE2ETestCredentialDisabled :exec
 UPDATE e2e_test_credentials
 SET enabled = FALSE,
-    password_hash = sqlc.arg('password_hash'),
     credential_version = credential_version + 1,
     updated_at = NOW()
 WHERE app_user_id = sqlc.arg('app_user_id');

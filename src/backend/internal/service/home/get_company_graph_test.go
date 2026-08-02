@@ -12,15 +12,14 @@ func TestBuildGraphResultAggregatesNodesAndProjectsEdges(t *testing.T) {
 	t.Parallel()
 
 	result := buildGraphResult([]homemodel.CompanyGraphEdge{
-		{SourceBIN: "a", TargetBIN: "b", Count: 2, RegionID: 1, CustomerPercentage: 49.9, SupplierPercentage: 50, Status: StatusPending, IndicatorID: 10},
-		{SourceBIN: "a", TargetBIN: "c", Count: 3, RegionID: 2, CustomerPercentage: 80, SupplierPercentage: 10, Status: StatusResolved, IndicatorID: 11},
+		{SourceBIN: "a", TargetBIN: "b", Count: 2, RegionID: 1, CustomerPercentage: 49.9, SupplierPercentage: 50, IndicatorID: 10},
+		{SourceBIN: "a", TargetBIN: "c", Count: 3, RegionID: 2, CustomerPercentage: 80, SupplierPercentage: 10, IndicatorID: 11},
 		{SourceBIN: "b", TargetBIN: "a", Count: 4, RegionID: 3, CustomerPercentage: 20, SupplierPercentage: 30},
 	}, CompanyGraphParams{MaxEdges: 3, UserRegionIDs: []int32{1, 2}})
 
 	require.Len(t, result.Edges, 3)
 	assert.Equal(t, "medium", result.Edges[0].RiskLevel)
 	assert.Equal(t, "high", result.Edges[1].RiskLevel)
-	assert.Equal(t, "pending", result.Edges[0].Status)
 	assert.True(t, result.Metadata.Truncated)
 	assert.Equal(t, []int32{1, 2}, result.Metadata.UserRegionIDs)
 

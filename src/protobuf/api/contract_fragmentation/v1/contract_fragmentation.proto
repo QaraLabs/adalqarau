@@ -25,7 +25,6 @@ service ContractFragmentationService {
   rpc GetFilterOptions(GetFilterOptionsRequest) returns (GetFilterOptionsResponse) {
     option (google.api.http) = {get: "/v1/contract_fragmentation/filter_options"};
   }
-
 }
 
 message GetContractFragmentationsRequest {
@@ -84,7 +83,6 @@ message ContractFragmentationPayment {
   string pay_date = 1 [(google.api.field_behavior) = REQUIRED];
   double pay_sum = 2 [(google.api.field_behavior) = REQUIRED];
 }
-
 
 message GetFilterOptionsRequest {}
 
