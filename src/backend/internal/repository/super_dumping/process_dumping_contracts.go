@@ -9,12 +9,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func (r *Repository) DeleteResponseCache(ctx context.Context) error {
-	if err := r.queries.DeleteIndicatorResponseCacheByIndicator(ctx, "super_dumping"); err != nil {
-		return fmt.Errorf("delete super dumping response cache: %w", err)
-	}
-	return nil
-}
 func (r *Repository) AvailableYears(ctx context.Context) ([]int32, error) {
 	years, err := r.queries.GetAvailableYearsSuperDumping(ctx)
 	if err != nil {

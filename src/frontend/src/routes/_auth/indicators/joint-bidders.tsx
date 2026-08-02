@@ -169,6 +169,8 @@ function JointBiddersPage() {
   const filterBins = filterBinsParam
     ? filterBinsParam.split(",").filter(Boolean)
     : [];
+  const effectiveParticipantCount =
+    filterBins.length >= 2 ? filterBins.length : participantCount;
 
   type RouteSearch = ReturnType<typeof Route.useSearch>;
   function update(updates: Partial<RouteSearch>, resetPage = true) {
@@ -197,8 +199,7 @@ function JointBiddersPage() {
             search: searchOptions,
           },
           filterBins: filterBins.length > 0 ? filterBins : undefined,
-          participantCount:
-            filterBins.length >= 2 ? filterBins.length : participantCount,
+          participantCount: effectiveParticipantCount,
           minimumJointTenderCount,
           sort: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
         }
@@ -275,7 +276,7 @@ function JointBiddersPage() {
           row.original.participantBin2,
         ),
     },
-    ...(participantCount >= 3
+    ...(effectiveParticipantCount >= 3
       ? [
           {
             id: "participant3",
@@ -292,7 +293,7 @@ function JointBiddersPage() {
           } satisfies ColumnDef<(typeof items)[number]>,
         ]
       : []),
-    ...(participantCount >= 4
+    ...(effectiveParticipantCount >= 4
       ? [
           {
             id: "participant4",
@@ -385,6 +386,25 @@ function JointBiddersPage() {
         </span>
       ),
     },
+    ...(effectiveParticipantCount >= 3
+      ? [
+          {
+            accessorKey: "participant3Percentage",
+            header: copy.participantPercent(3),
+            meta: {
+              headerClassName: "text-right whitespace-nowrap",
+              cellClassName: "table-cell-nowrap text-right",
+            },
+            cell: ({ row }) => (
+              <span className="text-xs text-muted-foreground">
+                {row.original.participant3Percentage != null
+                  ? `${row.original.participant3Percentage.toFixed(1)}%`
+                  : "—"}
+              </span>
+            ),
+          } satisfies ColumnDef<(typeof items)[number]>,
+        ]
+      : []),
   ];
 
   const countToggle = (
@@ -470,8 +490,7 @@ function JointBiddersPage() {
       unloadIndicator={Indicator.JOINT_BIDDERS}
       sort={sort}
       unloadRequest={{
-        participantCount:
-          filterBins.length >= 2 ? filterBins.length : participantCount,
+        participantCount: effectiveParticipantCount,
         participantBins: filterBins,
         minimumJointTenderCount,
       }}

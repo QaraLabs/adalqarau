@@ -101,6 +101,8 @@ export default defineConfig({
     ? "./e2e/latency-global-teardown.ts"
     : "./e2e/global-teardown.ts",
   testDir: "./e2e",
+  testMatch: "**/*.spec.ts",
+  testIgnore: isLatencySLOInvocation ? [] : ["**/search-performance.spec.ts"],
   timeout: 120_000,
   expect: {
     timeout: 20_000,

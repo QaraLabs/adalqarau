@@ -29,7 +29,6 @@ type Repository interface {
 	Count(ctx context.Context, filter export.GetIndicatorFilter) (int64, error)
 	AvailableYears(ctx context.Context) ([]int32, error)
 	AvailableTradeMethods(ctx context.Context) ([]string, error)
-	DeleteResponseCache(ctx context.Context) error
 	Process(ctx context.Context, paymentDays int, sumThreshold float64) (deleted, upserted int64, err error)
 	LastUpdatedAt(ctx context.Context) (*time.Time, error)
 }

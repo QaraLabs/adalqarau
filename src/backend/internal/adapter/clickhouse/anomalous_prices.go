@@ -2,8 +2,10 @@ package clickhouse
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -81,8 +83,16 @@ type Client struct {
 	password   string
 }
 
-type anomalousPriceEnvelope struct {
-	Kind    uint8  `json:"kind"`
+type anomalousPricesIndexResponse struct {
+	Total string `json:"total"`
+	ID    int64  `json:"id"`
+}
+
+type anomalousPricesCountResponse struct {
+	Total string `json:"total"`
+}
+
+type anomalousPricesPayloadResponse struct {
 	Payload string `json:"payload"`
 }
 
@@ -128,10 +138,50 @@ func (c *Client) ListGeneration(
 	params anomalousprices.GetParams,
 ) ([]anomalousprices.AnomalousPrice, int, error) {
 	queryParams := c.queryParams(generationID, params)
-	query := anomalousPricesQuery(params)
+	body, err := c.query(ctx, queryParams, anomalousPricesQuery(params))
+	if err != nil {
+		return nil, 0, err
+	}
+	ids, total, err := decodeAnomalousPricesIndex(bytes.NewReader(body))
+	if err != nil {
+		return nil, 0, err
+	}
+	if len(ids) == 0 {
+		if params.Page <= 1 {
+			return []anomalousprices.AnomalousPrice{}, 0, nil
+		}
+		body, err = c.query(ctx, queryParams, anomalousPricesCountQuery())
+		if err != nil {
+			return nil, 0, err
+		}
+		total, err = decodeAnomalousPricesCount(bytes.NewReader(body))
+		return []anomalousprices.AnomalousPrice{}, total, err
+	}
+
+	queryParams.Set("param_ids", int64Array(ids))
+	body, err = c.query(ctx, queryParams, anomalousPricesHydrationQuery())
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := decodeAnomalousPricesPayload(bytes.NewReader(body))
+	if err != nil {
+		return nil, 0, err
+	}
+	items := make([]anomalousprices.AnomalousPrice, 0, len(ids))
+	for _, id := range ids {
+		row, ok := rows[id]
+		if !ok {
+			return nil, 0, fmt.Errorf("hydrate ClickHouse anomalous price %d: row not found", id)
+		}
+		items = append(items, row.model())
+	}
+	return items, total, nil
+}
+
+func (c *Client) query(ctx context.Context, queryParams url.Values, query string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.queryURL(queryParams), strings.NewReader(query))
 	if err != nil {
-		return nil, 0, fmt.Errorf("create ClickHouse request: %w", err)
+		return nil, fmt.Errorf("create ClickHouse request: %w", err)
 	}
 	req.Header.Set("Content-Type", "text/plain; charset=utf-8")
 	if c.user != "" {
@@ -140,17 +190,26 @@ func (c *Client) ListGeneration(
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, 0, fmt.Errorf("query ClickHouse: %w", err)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, fmt.Errorf("query ClickHouse: %w", ctxErr)
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, fmt.Errorf("query ClickHouse: %w", context.DeadlineExceeded)
+		}
+		return nil, errors.New("query ClickHouse request failed")
 	}
 	defer func() {
 		_ = resp.Body.Close()
 	}()
 	if resp.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-		return nil, 0, fmt.Errorf("query ClickHouse: status %d", resp.StatusCode)
+		return nil, fmt.Errorf("query ClickHouse: status %d", resp.StatusCode)
 	}
-
-	return decodeAnomalousPrices(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return nil, fmt.Errorf("read ClickHouse response: %w", err)
+	}
+	return body, nil
 }
 
 func (c *Client) queryURL(params url.Values) string {
@@ -193,26 +252,35 @@ func (c *Client) queryParams(generationID string, params anomalousprices.GetPara
 
 func anomalousPricesQuery(params anomalousprices.GetParams) string {
 	orderBy := anomalousPricesOrder(params.SortField, params.SortOrder)
-	return `WITH filtered AS (SELECT * ` + anomalousPricesFilter + `)
-SELECT kind, payload
-FROM (
-  SELECT 0 AS kind,
-    row_number() OVER (ORDER BY ` + orderBy + `) AS position,
-    toJSONString(` + anomalousPriceTuple + `) AS payload
-  FROM filtered
-  ORDER BY ` + orderBy + `
-  LIMIT {limit:UInt32} OFFSET {offset:UInt64}
-  UNION ALL
-  SELECT 1 AS kind, toUInt64(0) AS position, toString(count()) AS payload
-  FROM filtered
-)
-ORDER BY kind, position`
+	return `SELECT
+  toString(count() OVER ()) AS total,
+  id
+` + anomalousPricesFilter + `
+ORDER BY ` + orderBy + `
+LIMIT {limit:UInt32} OFFSET {offset:UInt64}`
+}
+
+func anomalousPricesHydrationQuery() string {
+	return `SELECT toJSONString(` + anomalousPriceTuple + `) AS payload
+FROM anomalous_prices_generations
+PREWHERE generation_id = {generation_id:UUID}
+  AND id IN {ids:Array(Int64)}
+  AND (empty({years:Array(Int32)}) OR year IN {years:Array(Int32)})`
+}
+
+func anomalousPricesCountQuery() string {
+	return `SELECT toString(count()) AS total ` + anomalousPricesFilter
 }
 
 func anomalousPricesOrder(sortField *string, sortOrder *string) string {
 	field := `multiIf(compared_to_source = 'goszakup', goszakup_deviation_pct,
     compared_to_source = 'enstru', enstru_deviation_pct,
     coalesce(goszakup_deviation_pct, enstru_deviation_pct))`
+	if sortField == nil || *sortField == "DEVIATION_PERCENTAGE" {
+		if sortOrder == nil || *sortOrder != "ASC" {
+			return "deviation_sort_is_null ASC, deviation_sort ASC, id ASC"
+		}
+	}
 	if sortField != nil {
 		fields := map[string]string{
 			"DEVIATION_PERCENTAGE":          field,
@@ -234,34 +302,58 @@ func anomalousPricesOrder(sortField *string, sortOrder *string) string {
 	return field + " " + direction + " NULLS LAST, id ASC"
 }
 
-func decodeAnomalousPrices(reader io.Reader) ([]anomalousprices.AnomalousPrice, int, error) {
+func decodeAnomalousPricesIndex(reader io.Reader) ([]int64, int, error) {
+	var ids []int64
+	total := 0
 	scanner := bufio.NewScanner(reader)
-	scanner.Buffer(make([]byte, 64*1024), 1024*1024)
-	var items []anomalousprices.AnomalousPrice
-	var total int
 	for scanner.Scan() {
-		var envelope anomalousPriceEnvelope
-		if err := json.Unmarshal(scanner.Bytes(), &envelope); err != nil {
-			return nil, 0, fmt.Errorf("decode ClickHouse envelope: %w", err)
+		var response anomalousPricesIndexResponse
+		if err := json.Unmarshal(scanner.Bytes(), &response); err != nil {
+			return nil, 0, fmt.Errorf("decode ClickHouse response: %w", err)
 		}
-		if envelope.Kind == 1 {
-			parsed, err := strconv.Atoi(envelope.Payload)
-			if err != nil {
-				return nil, 0, fmt.Errorf("decode ClickHouse count: %w", err)
-			}
-			total = parsed
-			continue
+		rowTotal, err := strconv.Atoi(response.Total)
+		if err != nil {
+			return nil, 0, fmt.Errorf("decode ClickHouse count: %w", err)
 		}
-		var row anomalousPriceRow
-		if err := json.Unmarshal([]byte(envelope.Payload), &row); err != nil {
-			return nil, 0, fmt.Errorf("decode ClickHouse anomalous price: %w", err)
-		}
-		items = append(items, row.model())
+		total = rowTotal
+		ids = append(ids, response.ID)
 	}
 	if err := scanner.Err(); err != nil {
-		return nil, 0, fmt.Errorf("read ClickHouse response: %w", err)
+		return nil, 0, fmt.Errorf("decode ClickHouse response: %w", err)
 	}
-	return items, total, nil
+	return ids, total, nil
+}
+
+func decodeAnomalousPricesPayload(reader io.Reader) (map[int64]anomalousPriceRow, error) {
+	rows := make(map[int64]anomalousPriceRow)
+	scanner := bufio.NewScanner(reader)
+	for scanner.Scan() {
+		var response anomalousPricesPayloadResponse
+		if err := json.Unmarshal(scanner.Bytes(), &response); err != nil {
+			return nil, fmt.Errorf("decode ClickHouse payload response: %w", err)
+		}
+		var row anomalousPriceRow
+		if err := json.Unmarshal([]byte(response.Payload), &row); err != nil {
+			return nil, fmt.Errorf("decode ClickHouse anomalous price: %w", err)
+		}
+		rows[row.ID] = row
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("decode ClickHouse payload response: %w", err)
+	}
+	return rows, nil
+}
+
+func decodeAnomalousPricesCount(reader io.Reader) (int, error) {
+	var response anomalousPricesCountResponse
+	if err := json.NewDecoder(reader).Decode(&response); err != nil {
+		return 0, fmt.Errorf("decode ClickHouse count response: %w", err)
+	}
+	total, err := strconv.Atoi(response.Total)
+	if err != nil {
+		return 0, fmt.Errorf("decode ClickHouse count: %w", err)
+	}
+	return total, nil
 }
 
 func (r anomalousPriceRow) model() anomalousprices.AnomalousPrice {
@@ -325,6 +417,14 @@ func intArray(values []int) string {
 	items := make([]string, 0, len(values))
 	for _, value := range values {
 		items = append(items, strconv.Itoa(value))
+	}
+	return "[" + strings.Join(items, ",") + "]"
+}
+
+func int64Array(values []int64) string {
+	items := make([]string, 0, len(values))
+	for _, value := range values {
+		items = append(items, strconv.FormatInt(value, 10))
 	}
 	return "[" + strings.Join(items, ",") + "]"
 }

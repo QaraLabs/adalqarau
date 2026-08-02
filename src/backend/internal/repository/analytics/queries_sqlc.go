@@ -7,7 +7,6 @@ import (
 )
 
 type Queries interface {
-	DeleteIndicatorResponseCacheByIndicators(ctx context.Context, indicators []string) error
 	GuardAnalyticsAgainstJointBiddersRecalculation(ctx context.Context) (bool, error)
 	HasAnyAnalyticsData(ctx context.Context) (*bool, error)
 	RefreshAnalyticsCompanyIndicatorCounts(ctx context.Context) error

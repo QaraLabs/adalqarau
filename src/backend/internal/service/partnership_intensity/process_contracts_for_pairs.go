@@ -42,13 +42,5 @@ func (s *Service) ProcessContractsForPairs(ctx context.Context) error {
 		return fmt.Errorf("process customer supplier pairs: %w", processErr)
 	}
 
-	s.invalidateIndicatorResponseCache(ctx)
-
 	return nil
-}
-
-func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if err := s.repository.DeleteResponseCache(ctx); err != nil {
-		logger.Warn(ctx, "Failed to invalidate indicator response cache", slog.String("indicator", "partnership_intensity"), logger.WithError(err))
-	}
 }

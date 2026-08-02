@@ -14,7 +14,6 @@ import (
 
 type Queries interface {
 	CountProblematicContracts(context.Context, db.CountProblematicContractsParams) (int64, error)
-	DeleteIndicatorResponseCacheByIndicator(context.Context, string) error
 	GetAcceleratedPaymentsLastUpdatedAt(context.Context) (pgtype.Timestamptz, error)
 	GetAvailableTradeMethodsAcceleratedPayments(context.Context) ([]string, error)
 	GetAvailableYearsAcceleratedPayments(context.Context) ([]int32, error)
@@ -92,9 +91,6 @@ func (r *Repository) AvailableTradeMethods(ctx context.Context) ([]string, error
 		return nil, fmt.Errorf("list trade methods: %w", e)
 	}
 	return v, nil
-}
-func (r *Repository) DeleteResponseCache(ctx context.Context) error {
-	return r.queries.DeleteIndicatorResponseCacheByIndicator(ctx, "accelerated_payments")
 }
 func (r *Repository) Process(ctx context.Context, paymentDays int, sumThreshold float64) (int64, int64, error) {
 	row, e := r.queries.ProcessProblematicContracts(ctx, db.ProcessProblematicContractsParams{ContractStatusID: 390, ContractYearTypeID: 1, ContractTypeID: 1, SubjectTypeCustomer: 2, SubjectTypeSupplier: 3, PaymentDays: int32(paymentDays), SumThreshold: sumThreshold})

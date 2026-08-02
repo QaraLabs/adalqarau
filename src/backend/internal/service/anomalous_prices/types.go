@@ -51,24 +51,23 @@ type PriceComparison struct {
 }
 
 type GetParams struct {
-	Page                      int
-	Limit                     int
-	Year                      *int
-	Years                     []int32
-	Months                    []int32
-	TradeMethods              []string
-	CustomerSearch            string
-	CustomerBIN               string
-	SupplierSearch            string
-	SupplierBIN               string
-	IDSearch                  string
-	ContractID                string
-	DeviationType             *int
-	SortField                 *string
-	SortOrder                 *string
-	TruCode                   *string
-	Regions                   []int
-	ExtremeDeviationThreshold *float64
-	MinDeviation              *float64
-	MaxDeviation              *float64
+	Page           int
+	Limit          int
+	Year           *int
+	Years          []int32
+	Months         []int32
+	TradeMethods   []string
+	CustomerSearch string
+	CustomerBIN    string
+	SupplierSearch string
+	SupplierBIN    string
+	IDSearch       string
+	ContractID     string
+	DeviationType  *int
+	SortField      *string
+	SortOrder      *string
+	TruCode        *string
+	Regions        []int
+	MinDeviation   *float64
+	MaxDeviation   *float64
 }

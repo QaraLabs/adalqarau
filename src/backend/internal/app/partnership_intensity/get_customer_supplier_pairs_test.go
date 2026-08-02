@@ -1,12 +1,45 @@
 package partnershipintensity
 
 import (
+	"context"
 	"testing"
 
+	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
+
+type filterOptionsRepository struct {
+	service.Repository
+	years []int32
+}
+
+func (r filterOptionsRepository) GetAvailableYears(context.Context) ([]int32, error) {
+	return r.years, nil
+}
+
+func TestGetFilterOptionsReturnsAvailableYears(t *testing.T) {
+	repository := filterOptionsRepository{years: []int32{2026, 2025}}
+	implementation := NewCustomerSupplierPairServiceServer(
+		service.NewCustomerSupplierPairService(repository, nil, nil, nil),
+	)
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 1, Username: "test", Regions: region.Regions{region.Astana},
+	})
+
+	response, err := implementation.GetFilterOptions(
+		ctx,
+		connect.NewRequest(&pb.GetFilterOptionsRequest{}),
+	)
+
+	require.NoError(t, err)
+	require.Equal(t, []int32{2026, 2025}, response.Msg.GetOptions().GetYears())
+}
 
 func TestValidatePartnershipFilters(t *testing.T) {
 	tests := []struct {

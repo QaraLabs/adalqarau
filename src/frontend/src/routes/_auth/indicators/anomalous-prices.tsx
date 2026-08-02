@@ -1,13 +1,7 @@
 import type { AnomalousPrice } from "@proto/anomalous_prices/v1/anomalous_prices_pb";
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  EyeOff,
-  FileText,
-  Files,
-  LoaderCircle,
-} from "lucide-react";
+import { FileText, Files, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
@@ -123,18 +117,6 @@ function isOverpricedPrice(actualPrice: number, medianPrice: number) {
   return actualPrice >= medianPrice;
 }
 
-function searchBoolean(value: unknown) {
-  return value === true || value === "true" ? true : undefined;
-}
-
-function normalizeExtremeThreshold(value: unknown) {
-  const parsed = z.coerce.number().safeParse(value);
-  if (!parsed.success || !Number.isFinite(parsed.data) || parsed.data <= 0) {
-    return undefined;
-  }
-  return parsed.data;
-}
-
 export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
   validateSearch: z.object({
     page: z.number().optional().catch(undefined),
@@ -147,11 +129,6 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
     sort: z.string().optional(),
     truCode: z.string().optional(),
     deviationType: z.number().optional().catch(undefined),
-    hideExtreme: z.preprocess(searchBoolean, z.boolean().optional()),
-    extremeThreshold: z.preprocess(
-      normalizeExtremeThreshold,
-      z.number().optional(),
-    ),
     minDeviation: z.number().optional().catch(undefined),
     maxDeviation: z.number().optional().catch(undefined),
   }),
@@ -159,8 +136,6 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
 });
 
 const PAGE_SIZE = 20;
-const DEFAULT_EXTREME_DEVIATION_THRESHOLD = 10000;
-
 function getComparisonCopy() {
   return {
     button: m.anomalous_comparison_button(),
@@ -177,15 +152,6 @@ function getComparisonCopy() {
     supplier: m.public_indicators_supplier(),
     emptyMedian: m.anomalous_comparison_empty_median(),
     quantityHint: m.anomalous_comparison_quantity_hint(),
-  };
-}
-
-function getExtremeCopy() {
-  return {
-    description: m.anomalous_extreme_description(),
-    hideButton: m.anomalous_extreme_hide_button(),
-    showButton: m.anomalous_extreme_show_button(),
-    threshold: m.anomalous_extreme_threshold(),
   };
 }
 
@@ -551,8 +517,6 @@ type AnomalousPricesFiltersProps = {
   copy: ReturnType<typeof useIndicatorCopy>;
   deviationType: number;
   truCode: string;
-  hideExtreme?: boolean;
-  extremeThreshold?: number;
   minDeviation?: number;
   maxDeviation?: number;
   onUpdate: (updates: Partial<AnomalousPricesSearch>) => void;
@@ -562,34 +526,34 @@ function AnomalousPricesFilters({
   copy,
   deviationType,
   truCode,
-  hideExtreme,
-  extremeThreshold,
   minDeviation,
   maxDeviation,
   onUpdate,
 }: AnomalousPricesFiltersProps) {
-  const extremeCopy = getExtremeCopy();
   const [truCodeInput, setTruCodeInput] = useState(truCode);
-  const [extremeThresholdInput, setExtremeThresholdInput] = useState(
-    (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD).toString(),
+  const [minDeviationInput, setMinDeviationInput] = useState(
+    minDeviation?.toString() ?? "",
+  );
+  const [maxDeviationInput, setMaxDeviationInput] = useState(
+    maxDeviation?.toString() ?? "",
   );
 
   useEffect(() => {
-    setExtremeThresholdInput(
-      (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD).toString(),
-    );
-  }, [extremeThreshold]);
+    setMinDeviationInput(minDeviation?.toString() ?? "");
+  }, [minDeviation]);
+  useEffect(() => {
+    setMaxDeviationInput(maxDeviation?.toString() ?? "");
+  }, [maxDeviation]);
 
-  const commitExtremeThreshold = () => {
-    const value = normalizeExtremeThreshold(extremeThresholdInput);
-    const next = value ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD;
-    setExtremeThresholdInput(next.toString());
+  function commitDeviation(key: "minDeviation" | "maxDeviation", raw: string) {
+    const value = raw === "" ? undefined : Number(raw);
     onUpdate({
-      extremeThreshold:
-        next === DEFAULT_EXTREME_DEVIATION_THRESHOLD ? undefined : next,
-      hideExtreme: true,
+      [key]:
+        value != null && Number.isFinite(value) && value >= 0
+          ? value
+          : undefined,
     });
-  };
+  }
 
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -648,74 +612,26 @@ function AnomalousPricesFilters({
         className="w-32"
         type="number"
         min={0}
-        value={minDeviation ?? ""}
+        value={minDeviationInput}
         placeholder={m.anomalous_min_deviation()}
-        onChange={(event) =>
-          onUpdate({
-            minDeviation: event.target.value
-              ? Number(event.target.value)
-              : undefined,
-          })
-        }
+        onChange={(event) => setMinDeviationInput(event.target.value)}
+        onBlur={() => commitDeviation("minDeviation", minDeviationInput)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
       />
       <Input
         className="w-32"
         type="number"
         min={0}
-        value={maxDeviation ?? ""}
+        value={maxDeviationInput}
         placeholder={m.anomalous_max_deviation()}
-        onChange={(event) =>
-          onUpdate({
-            maxDeviation: event.target.value
-              ? Number(event.target.value)
-              : undefined,
-          })
-        }
-      />
-      <Button
-        type="button"
-        variant={hideExtreme ? "secondary" : "outline"}
-        className="h-9 gap-2"
-        aria-pressed={hideExtreme ? "true" : "false"}
-        onClick={() => {
-          if (hideExtreme) {
-            onUpdate({ hideExtreme: undefined, extremeThreshold: undefined });
-            return;
-          }
-          setExtremeThresholdInput(
-            (
-              extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD
-            ).toString(),
-          );
-          onUpdate({ hideExtreme: true });
+        onChange={(event) => setMaxDeviationInput(event.target.value)}
+        onBlur={() => commitDeviation("maxDeviation", maxDeviationInput)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
         }}
-      >
-        <EyeOff className="h-4 w-4" />
-        {hideExtreme ? extremeCopy.showButton : extremeCopy.hideButton}
-      </Button>
-      {hideExtreme && (
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-muted-foreground">
-            {extremeCopy.threshold}
-          </label>
-          <Input
-            className="h-9 w-36"
-            inputMode="numeric"
-            min={1}
-            step={1}
-            type="number"
-            value={extremeThresholdInput}
-            onChange={(event) => setExtremeThresholdInput(event.target.value)}
-            onBlur={commitExtremeThreshold}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                event.currentTarget.blur();
-              }
-            }}
-          />
-        </div>
-      )}
+      />
     </div>
   );
 }
@@ -723,7 +639,6 @@ function AnomalousPricesFilters({
 function AnomalousPricesPage() {
   const locale = getLocale();
   const copy = useIndicatorCopy();
-  const extremeCopy = getExtremeCopy();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -736,8 +651,6 @@ function AnomalousPricesPage() {
     sort = "",
     truCode = "",
     deviationType = DeviationType.UNSPECIFIED,
-    hideExtreme,
-    extremeThreshold,
     minDeviation,
     maxDeviation,
   } = Route.useSearch();
@@ -755,9 +668,6 @@ function AnomalousPricesPage() {
     useAnomalousPricesFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const activeExtremeThreshold = hideExtreme
-    ? (extremeThreshold ?? DEFAULT_EXTREME_DEVIATION_THRESHOLD)
-    : undefined;
   const { data, isLoading, isFetching } = useAnomalousPrices(
     selectedYear
       ? {
@@ -771,7 +681,6 @@ function AnomalousPricesPage() {
           },
           truCode: truCode || undefined,
           deviationType: deviationType || undefined,
-          extremeDeviationThreshold: activeExtremeThreshold,
           minDeviation,
           maxDeviation,
           sort: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
@@ -815,8 +724,6 @@ function AnomalousPricesPage() {
           copy={copy}
           deviationType={deviationType}
           truCode={truCode}
-          hideExtreme={hideExtreme}
-          extremeThreshold={extremeThreshold}
           minDeviation={minDeviation}
           maxDeviation={maxDeviation}
           onUpdate={update}
@@ -837,14 +744,6 @@ function AnomalousPricesPage() {
       }}
     >
       <div className="space-y-3">
-        <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-100">
-          <div className="flex gap-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <div>
-              <p className="leading-5">{extremeCopy.description}</p>
-            </div>
-          </div>
-        </div>
         <DataTable
           columns={columns}
           data={items}

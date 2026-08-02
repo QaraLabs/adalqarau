@@ -24,7 +24,17 @@ CREATE TABLE IF NOT EXISTS anomalous_prices_generations
     goszakup_deviation_pct Nullable(Decimal(38, 9)),
     compared_unit_code String,
     compared_to_source Nullable(String),
-    compared_to Nullable(String)
+    compared_to Nullable(String),
+    deviation_sort_is_null UInt8 MATERIALIZED isNull(multiIf(
+        compared_to_source = 'goszakup', goszakup_deviation_pct,
+        compared_to_source = 'enstru', enstru_deviation_pct,
+        coalesce(goszakup_deviation_pct, enstru_deviation_pct)
+    )),
+    deviation_sort Decimal(38, 9) MATERIALIZED -coalesce(multiIf(
+        compared_to_source = 'goszakup', goszakup_deviation_pct,
+        compared_to_source = 'enstru', enstru_deviation_pct,
+        coalesce(goszakup_deviation_pct, enstru_deviation_pct)
+    ), toDecimal128(0, 9))
 )
 ENGINE = MergeTree
 PARTITION BY (generation_id, year)
@@ -32,6 +42,27 @@ ORDER BY (generation_id, region_id, year, ref_enstru_code, id);
 
 ALTER TABLE anomalous_prices_generations
     ADD COLUMN IF NOT EXISTS source_sha256 FixedString(64) AFTER generation_id;
+
+ALTER TABLE anomalous_prices_generations
+    ADD COLUMN IF NOT EXISTS deviation_sort_is_null UInt8 MATERIALIZED isNull(multiIf(
+        compared_to_source = 'goszakup', goszakup_deviation_pct,
+        compared_to_source = 'enstru', enstru_deviation_pct,
+        coalesce(goszakup_deviation_pct, enstru_deviation_pct)
+    ));
+
+ALTER TABLE anomalous_prices_generations
+    ADD COLUMN IF NOT EXISTS deviation_sort Decimal(38, 9) MATERIALIZED -coalesce(multiIf(
+        compared_to_source = 'goszakup', goszakup_deviation_pct,
+        compared_to_source = 'enstru', enstru_deviation_pct,
+        coalesce(goszakup_deviation_pct, enstru_deviation_pct)
+    ), toDecimal128(0, 9));
+
+ALTER TABLE anomalous_prices_generations
+    ADD PROJECTION IF NOT EXISTS anomalous_prices_by_deviation
+    (
+        SELECT *
+        ORDER BY (generation_id, deviation_sort_is_null, deviation_sort, id)
+    );
 
 CREATE TABLE IF NOT EXISTS generation_partitions
 (

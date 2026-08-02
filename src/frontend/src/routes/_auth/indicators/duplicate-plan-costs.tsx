@@ -73,7 +73,7 @@ function DuplicatePlanCostsPage() {
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
   const { data: filterOptionsData, isPending: yearsPending } =
-    useRiskIndicatorFilterOptions();
+    useRiskIndicatorFilterOptions(SortIndicator.DUPLICATE_PLAN_COSTS);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
   const { data, isLoading, isFetching } = useDuplicatePlanCosts(

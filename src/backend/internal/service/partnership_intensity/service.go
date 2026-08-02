@@ -26,10 +26,10 @@ type ConfigRepository interface {
 type Repository interface {
 	List(context.Context, export.GetIndicatorFilter) ([]analysis.CustomerSupplierPair, int64, error)
 	ListExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.CustomerSupplierPair, error)
+	GetAvailableYears(context.Context) ([]int32, error)
 	GetPartnershipContracts(context.Context, string, string, int32, []int32, int32, int32) ([]contract.Contract, int64, error)
 	GetLastUpdatedAt(context.Context) (*time.Time, error)
 	Process(context.Context, float64, int) error
-	DeleteResponseCache(context.Context) error
 }
 
 type Service struct {

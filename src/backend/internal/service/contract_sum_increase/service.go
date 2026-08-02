@@ -22,7 +22,6 @@ type Repository interface {
 	AvailableYears(context.Context) ([]int32, error)
 	AvailableTradeMethods(context.Context) ([]string, error)
 	LastUpdatedAt(context.Context) (*time.Time, error)
-	DeleteResponseCache(context.Context) error
 }
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"

@@ -38,10 +38,6 @@ func NewRepository(queries Queries) *Repository {
 	return &Repository{queries: queries}
 }
 
-func (r *Repository) DeleteResponseCache(ctx context.Context) error {
-	return r.queries.DeleteIndicatorResponseCacheByIndicator(ctx, "contract_fragmentation")
-}
-
 func (r *Repository) ListExportBatch(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,

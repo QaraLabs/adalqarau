@@ -9,7 +9,6 @@ import (
 
 type Queries interface {
 	CountMinimalDumpingContracts(ctx context.Context, arg db.CountMinimalDumpingContractsParams) (int64, error)
-	DeleteIndicatorResponseCacheByIndicator(ctx context.Context, indicator string) error
 	GetAvailableTradeMethodsMinimalDumping(ctx context.Context) ([]string, error)
 	GetAvailableYearsMinimalDumping(ctx context.Context) ([]int32, error)
 	GetIndicatorAnalyticsLastUpdatedAt(ctx context.Context, indicator string) (pgtype.Timestamptz, error)

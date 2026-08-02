@@ -93,16 +93,18 @@ export function useSeasonalYearEndSpikes(req: RiskIndicatorFilters | null) {
 
 export const getRiskIndicatorFilterOptionsFn = createServerFn({
   method: "GET",
-}).handler(async () => {
-  const client = createGoClient(RiskIndicatorsService);
-  return client.getFilterOptions({});
-});
+})
+  .inputValidator((indicator: SortIndicator) => indicator)
+  .handler(async ({ data: indicator }) => {
+    const client = createGoClient(RiskIndicatorsService);
+    return client.getFilterOptions({ indicator });
+  });
 
-export function useRiskIndicatorFilterOptions() {
+export function useRiskIndicatorFilterOptions(indicator: SortIndicator) {
   const getFilterOptions = useServerFn(getRiskIndicatorFilterOptionsFn);
   return useQuery({
-    queryKey: privateKey(QK, "filter-options"),
-    queryFn: () => getFilterOptions(),
+    queryKey: privateKey(QK, "filter-options", indicator),
+    queryFn: () => getFilterOptions({ data: indicator }),
     staleTime: Infinity,
   });
 }

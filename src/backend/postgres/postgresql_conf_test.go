@@ -57,7 +57,7 @@ func TestPostgreSQL18LoadsStorageTuningContextsWithoutPendingRestart(t *testing.
 	}
 	container, err := postgrescontainer.Run(
 		ctx,
-		"postgres:18.4-alpine",
+		"postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a",
 		postgrescontainer.WithConfigFile(configPath),
 		postgrescontainer.BasicWaitStrategies(),
 	)

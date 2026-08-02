@@ -232,3 +232,12 @@ func (r *Repository) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 
 	return sqlcutil.TimestamptzPtr(lastUpdatedAt), nil
 }
+
+func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	years, err := r.queries.ListPartnershipIntensityYears(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list partnership intensity years: %w", err)
+	}
+
+	return years, nil
+}

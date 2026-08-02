@@ -52,10 +52,10 @@ syntax to PostgreSQL unchanged and breaks fail-closed generation registration.
 
 ## PostgreSQL query evidence
 
-PostgreSQL uses the distinct local `adalqarau-postgres:18-pg-cron-v1` image with
-registry pulls disabled so the official image cannot replace its pg_cron-enabled
-filesystem. Rollback rebuilds the checked-in database Dockerfile when that image
-is absent and never removes or recreates the data volume. Deployments install
+PostgreSQL uses an official PostgreSQL 18.4 image pinned by immutable digest.
+The deployment pulls that exact digest before replacing the database container;
+pre-migration rollback retains the backed-up compose image and configuration,
+and never removes or recreates the data volume. Deployments install
 `postgresql.conf` without replacing the inode behind its read-only bind mount,
 call `pg_reload_conf()`, and
 verify every managed setting. A controlled database restart occurs when reload

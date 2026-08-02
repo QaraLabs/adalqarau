@@ -25,7 +25,7 @@ env:
   MAINTENANCE_LOCK: /run/lock/adalqarau-docker-maintenance.lock
   MAINTENANCE_READY: /home/vm/adalqarau/.adalqarau-docker-cleanup-ready
   POSTGRES_MIGRATION_RESERVE_BYTES_V1: "68719476736"
-  POSTGRES_IMAGE: adalqarau-postgres:18-pg-cron-v1
+  POSTGRES_IMAGE: postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a
   VERSION: ${{ inputs.version }}
 
 jobs:
@@ -143,15 +143,11 @@ jobs:
           sed -E -i "s|(^[[:space:]]+image:[[:space:]]+)${{ env.IMAGE }}:[^ #]+|\1${CANDIDATE_IMAGE}|" "$CANDIDATE_COMPOSE"
           cp "$COMPOSE_FILE_PATH" "$ROLLBACK_COMPOSE"
           sed -E -i "s|(^[[:space:]]+image:[[:space:]]+)${{ env.IMAGE }}:[^ #]+|\1${ROLLBACK_IMAGE}|" "$ROLLBACK_COMPOSE"
-          "${{ env.REPO_DIR }}/.github/scripts/pin-postgres-compose-image.sh" \
-            "$ROLLBACK_COMPOSE" "${{ env.POSTGRES_IMAGE }}"
-          if ! grep -Fq "image: ${{ env.POSTGRES_IMAGE }}" "$CANDIDATE_COMPOSE" \
-            || ! grep -Fq 'pull_policy: never' "$CANDIDATE_COMPOSE"; then
-            echo "::error::Candidate compose does not pin the custom pg_cron PostgreSQL image"
+          if ! grep -Fq "image: ${{ env.POSTGRES_IMAGE }}" "$CANDIDATE_COMPOSE"; then
+            echo "::error::Candidate compose does not pin the official PostgreSQL digest"
             exit 1
           fi
-          "${{ env.REPO_DIR }}/.github/scripts/ensure-postgres-image.sh" \
-            "${{ env.POSTGRES_IMAGE }}" "${{ env.REPO_DIR }}/infra/stage/postgres"
+          docker pull "${{ env.POSTGRES_IMAGE }}"
           printf '%s\n' "$CANDIDATE_COMPOSE" > "$BACKUP_DIR/candidate-compose"
           printf '%s\n' "$ROLLBACK_COMPOSE" > "$BACKUP_DIR/rollback-compose"
           touch "$BACKUP_DIR/prepared"
@@ -222,6 +218,8 @@ jobs:
           exec 9>"${{ env.MAINTENANCE_LOCK }}"
           flock -w 1800 9
           touch "$BACKUP_DIR/postgres-touched"
+          touch "$BACKUP_DIR/compose-touched"
+          cp "$COMPOSE_CANDIDATE" "${{ env.INFRA_DIR }}/docker-compose.yml"
           "${{ env.REPO_DIR }}/.github/scripts/activate-postgres-config.sh" \
             "${{ env.REPO_DIR }}/infra/stage/postgres" \
             "${{ env.INFRA_DIR }}/postgres" \
@@ -467,8 +465,7 @@ jobs:
                 "${{ env.INFRA_DIR }}/postgres" \
                 "$COMPOSE_FILE_PATH" \
                 "${{ env.INFRA_DIR }}" \
-                restore \
-                "${{ env.POSTGRES_IMAGE }}" || RESTORE_FAILED=1
+                restore || RESTORE_FAILED=1
             else
               echo "::error::Cannot reactivate an absent previous PostgreSQL configuration"
               RESTORE_FAILED=1

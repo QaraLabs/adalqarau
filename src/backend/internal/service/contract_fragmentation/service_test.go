@@ -50,12 +50,11 @@ func (m *configMock) GetBusinessConfig(context.Context) (serviceconfig.BusinessC
 
 type fragmentationQueriesMock struct {
 	contractfragmentationrepo.Queries
-	maxID           int64
-	lastIDs         map[string]int64
-	processCalls    int
-	processParams   db.ProcessContractFragmentationsParams
-	upserts         []db.UpsertLastProcessedIDParams
-	invalidateCalls int
+	maxID         int64
+	lastIDs       map[string]int64
+	processCalls  int
+	processParams db.ProcessContractFragmentationsParams
+	upserts       []db.UpsertLastProcessedIDParams
 }
 
 func (m *fragmentationQueriesMock) GetMaxContractID(context.Context) (int64, error) {
@@ -81,11 +80,6 @@ func (m *fragmentationQueriesMock) UpsertLastProcessedID(
 	params db.UpsertLastProcessedIDParams,
 ) error {
 	m.upserts = append(m.upserts, params)
-	return nil
-}
-
-func (m *fragmentationQueriesMock) DeleteIndicatorResponseCacheByIndicator(context.Context, string) error {
-	m.invalidateCalls++
 	return nil
 }
 
@@ -115,7 +109,6 @@ func TestService_ProcessContractFragmentationsSkipsCompletedDailyRun(t *testing.
 	require.NoError(t, service.ProcessContractFragmentations(t.Context()))
 	assert.Zero(t, queries.processCalls)
 	assert.Empty(t, queries.upserts)
-	assert.Zero(t, queries.invalidateCalls)
 }
 
 func TestService_ProcessContractFragmentationsFullRunCommitsBothCheckpoints(t *testing.T) {
@@ -140,7 +133,6 @@ func TestService_ProcessContractFragmentationsFullRunCommitsBothCheckpoints(t *t
 	assert.Equal(t, "contract_fragmentation", queries.upserts[0].EntityType)
 	assert.Equal(t, int64(12), *queries.upserts[0].LastProcessedID)
 	assert.Equal(t, "contract_fragmentation_full", queries.upserts[1].EntityType)
-	assert.Equal(t, 1, queries.invalidateCalls)
 }
 
 func TestService_EnrichContractFragmentations_Empty(t *testing.T) {

@@ -28,7 +28,6 @@ type Repository interface {
 	Count(context.Context, export.GetIndicatorFilter) (int64, error)
 	AvailableYears(context.Context) ([]int32, error)
 	AvailableTradeMethods(context.Context) ([]string, error)
-	DeleteResponseCache(context.Context) error
 	Process(context.Context, float64, float64) (int64, int64, error)
 	LastUpdatedAt(context.Context) (*time.Time, error)
 }

@@ -28,7 +28,6 @@ type Repository interface {
 	AvailableTradeMethods(context.Context) ([]string, error)
 	LastUpdatedAt(context.Context) (*time.Time, error)
 	Process(context.Context, float64, float64) error
-	DeleteResponseCache(context.Context) error
 }
 
 type Service struct {

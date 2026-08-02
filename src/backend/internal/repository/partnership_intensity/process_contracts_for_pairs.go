@@ -9,13 +9,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func (r *Repository) DeleteResponseCache(ctx context.Context) error {
-	if err := r.queries.DeleteIndicatorResponseCacheByIndicator(ctx, "partnership_intensity"); err != nil {
-		return fmt.Errorf("delete partnership intensity response cache: %w", err)
-	}
-	return nil
-}
-
 func (r *Repository) Process(
 	ctx context.Context,
 	threshold float64,

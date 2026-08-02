@@ -51,16 +51,14 @@ enum DeviationType {
 }
 
 message GetAnomalousPricesRequest {
-  reserved 1 to 3, 5, 8, 9;
-  reserved "search_text", "year", "sort_criteria", "status", "regions", "hide_extreme_deviations";
+  reserved 1 to 3, 5, 8 to 10;
+  reserved "search_text", "year", "sort_criteria", "status", "regions", "hide_extreme_deviations", "extreme_deviation_threshold";
   // Pagination parameters (page and limit).
   shared.v1.PaginationRequest pagination = 4 [(google.api.field_behavior) = OPTIONAL];
   // Filter by deviation type (overpriced, underpriced, or all).
   DeviationType deviation_type = 6 [(google.api.field_behavior) = OPTIONAL];
   // Filter by TRU code (goods/works/services code).
   string tru_code = 7 [(google.api.field_behavior) = OPTIONAL];
-  // Excludes rows whose selected deviation is above this percentage.
-  optional double extreme_deviation_threshold = 10 [(google.api.field_behavior) = OPTIONAL];
   // Common filters. Tender ID is not applied because anomalous-price rows have no tender relation.
   shared.v1.CommonFilters common_filters = 11 [(google.api.field_behavior) = OPTIONAL];
   // Minimum absolute deviation percentage.

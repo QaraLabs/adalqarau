@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { authenticatePage, isAdmin } from "./support/auth";
 
-const adminIndicators = [
+const publishedRiskIndicators = [
   {
     path: "/indicators/seasonal-year-end-spike",
     title: "Сезонный всплеск в конце года",
@@ -21,7 +21,7 @@ async function requireAdmin(
   request: Parameters<typeof authenticatePage>[1],
 ) {
   const session = await authenticatePage(page, request);
-  expect(isAdmin(session), "Testing indicators require admin credentials").toBe(
+  expect(isAdmin(session), "Operational checks require admin credentials").toBe(
     true,
   );
 }
@@ -33,27 +33,45 @@ test("ordinary sign-in remains Google-only", async ({ page }) => {
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });
 
-for (const indicator of adminIndicators) {
-  test(`${indicator.title} renders in Russian for admins`, async ({
+for (const indicator of publishedRiskIndicators) {
+  test(`${indicator.title} renders in Russian without a testing badge`, async ({
     page,
     request,
   }) => {
-    await requireAdmin(page, request);
+    await authenticatePage(page, request);
 
     await page.goto(indicator.path, { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", { name: indicator.title }),
     ).toBeVisible();
-    await expect(page.getByText("Тестирование").first()).toBeVisible();
+    await expect(page.getByTestId("testing-feature-badge")).toHaveCount(0);
     await expect(page.getByText("Искать по полю").first()).toBeVisible();
+    await expect(
+      page.locator("tbody tr").first().locator("td").nth(1),
+    ).toBeVisible({ timeout: 20_000 });
   });
 }
+
+test("scheduler and worker health are visible without recovery mutations", async ({
+  page,
+  request,
+}) => {
+  await requireAdmin(page, request);
+  await page.goto("/admin", { waitUntil: "domcontentloaded" });
+  await page.getByRole("tab", { name: "Операции" }).click();
+
+  await expect(page.getByText("Heartbeat процессов")).toBeVisible();
+  await expect(page.getByText("cron_scheduler")).toBeVisible();
+  await expect(page.getByText("sync_worker")).toBeVisible();
+  await expect(page.getByText("Работает")).toHaveCount(2);
+  await expect(page.getByText(/sync_contracts|process_/).first()).toBeVisible();
+});
 
 test("unit-price anomaly explains its calculation in Russian", async ({
   page,
   request,
 }) => {
-  await requireAdmin(page, request);
+  await authenticatePage(page, request);
 
   await page.goto("/indicators/unit-quantity-anomalies", {
     waitUntil: "domcontentloaded",
@@ -69,12 +87,12 @@ test("unit-price anomaly explains its calculation in Russian", async ({
   await expect(page.getByText("Group average", { exact: true })).toBeHidden();
 });
 
-for (const indicator of adminIndicators) {
+for (const indicator of publishedRiskIndicators) {
   test(`${indicator.title} ID sorting controls update the request`, async ({
     page,
     request,
   }) => {
-    await requireAdmin(page, request);
+    await authenticatePage(page, request);
 
     await page.goto(indicator.path, { waitUntil: "domcontentloaded" });
     const idSort = page.locator("thead").getByRole("button", { name: /^ID/ });

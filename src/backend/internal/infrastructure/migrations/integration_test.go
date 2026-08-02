@@ -153,6 +153,16 @@ func assertAnalystWorkflowRemoved(t *testing.T, ctx context.Context, database *s
 	if pgCronExtensions != 0 {
 		t.Fatalf("pg_cron extensions=%d, want 0", pgCronExtensions)
 	}
+	var responseCacheTables int
+	if err := database.QueryRowContext(ctx, `
+		SELECT count(*) FROM information_schema.tables
+		WHERE table_schema = 'public' AND table_name = 'indicator_response_cache'
+	`).Scan(&responseCacheTables); err != nil {
+		t.Fatalf("inspect indicator response cache table: %v", err)
+	}
+	if responseCacheTables != 0 {
+		t.Fatalf("indicator response cache tables=%d, want 0", responseCacheTables)
+	}
 }
 
 func TestFutureMigrationAfterBaseline(t *testing.T) {

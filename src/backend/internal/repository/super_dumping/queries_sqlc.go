@@ -9,7 +9,6 @@ import (
 
 type Queries interface {
 	CountDumpingContracts(ctx context.Context, arg db.CountDumpingContractsParams) (int64, error)
-	DeleteIndicatorResponseCacheByIndicator(ctx context.Context, indicator string) error
 	GetAvailableTradeMethodsSuperDumping(ctx context.Context) ([]string, error)
 	GetAvailableYearsSuperDumping(ctx context.Context) ([]int32, error)
 	GetDumpingContracts(ctx context.Context, arg db.GetDumpingContractsParams) ([]db.GetDumpingContractsRow, error)

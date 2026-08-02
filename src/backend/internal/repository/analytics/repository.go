@@ -95,12 +95,6 @@ func (r *Repository) RefreshAll(ctx context.Context, cfg serviceconfig.BusinessC
 	if err = txRepository.refreshAll(ctx, minYear, maxYear, cfg); err != nil {
 		return err
 	}
-	if err = queries.DeleteIndicatorResponseCacheByIndicators(
-		ctx,
-		[]string{"analytics", "home", "visualization"},
-	); err != nil {
-		return fmt.Errorf("invalidate analytics response cache: %w", err)
-	}
 	if err = tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit analytics refresh transaction: %w", err)
 	}

@@ -1,3 +1,9 @@
+-- name: ListPartnershipIntensityYears :many
+SELECT DISTINCT year
+FROM partnerships.partnership_intensity_years
+WHERE hidden = false
+ORDER BY year DESC;
+
 -- name: ListPartnershipIntensities :many
 SELECT
     csp.id,

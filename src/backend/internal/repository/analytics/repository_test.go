@@ -70,7 +70,6 @@ func TestService_RefreshAll_UsesOneSynchronizedTransaction(t *testing.T) {
 		assert.Less(t, strings.Index(statement, "INSERT INTO "+table), strings.Index(statement, "DELETE FROM "+table))
 	}
 	assert.Empty(t, baseDB.execCalls)
-	assert.Equal(t, 1, countSQL(statements, "DELETE FROM indicator_response_cache"))
 
 	byYearCall := findExecCall(transactions, "INSERT INTO analytics_indicators_by_year")
 	require.NotNil(t, byYearCall)
@@ -114,29 +113,7 @@ func TestService_RefreshAll_RollsBackEntirePublicationOnFailure(t *testing.T) {
 	require.Len(t, transactions, 1)
 	assert.True(t, transactions[0].rollbackCalled)
 	assert.False(t, transactions[0].commitCalled)
-	assert.Equal(t, 0, countSQL(transactions[0].execStatements, "DELETE FROM indicator_response_cache"))
 	assert.Empty(t, baseDB.execCalls)
-}
-
-func TestService_RefreshAll_RollsBackAggregatesWhenCacheInvalidationFails(t *testing.T) {
-	t.Parallel()
-
-	tx := &mockTx{
-		jointBiddersReady: true,
-		execFunc: func(_ context.Context, sql string, _ ...interface{}) (pgconn.CommandTag, error) {
-			if strings.Contains(sql, "DELETE FROM indicator_response_cache") {
-				return pgconn.CommandTag{}, errors.New("cache unavailable")
-			}
-			return pgconn.CommandTag{}, nil
-		},
-	}
-	pool := &mockPool{beginFunc: func(context.Context) (pgx.Tx, error) { return tx, nil }}
-	svc := NewRepository(db.New(&baseQueryDB{}), pool, func(pgx.Tx) Queries { return db.New(tx) })
-
-	err := svc.RefreshAll(t.Context(), serviceconfig.DefaultBusinessConfig())
-	require.ErrorContains(t, err, "invalidate analytics response cache")
-	assert.True(t, tx.rollbackCalled)
-	assert.False(t, tx.commitCalled)
 }
 
 func TestService_RefreshAll_RejectsBuildingJointBidderRunInsideTransaction(t *testing.T) {
@@ -171,16 +148,6 @@ func findSQL(statements []string, needle string) string {
 		}
 	}
 	return ""
-}
-
-func countSQL(statements []string, needle string) int {
-	count := 0
-	for _, statement := range statements {
-		if strings.Contains(statement, needle) {
-			count++
-		}
-	}
-	return count
 }
 
 type mockPool struct {

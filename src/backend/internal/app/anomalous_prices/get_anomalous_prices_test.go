@@ -8,23 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestBuildParamsKeepsExtremeDeviationThreshold(t *testing.T) {
-	t.Parallel()
-
-	threshold := 1234.0
-	params := buildParams(&pb.GetAnomalousPricesRequest{
-		ExtremeDeviationThreshold: &threshold,
-	})
-
-	if params.ExtremeDeviationThreshold == nil {
-		t.Fatal("expected extreme deviation threshold")
-	}
-
-	if got := *params.ExtremeDeviationThreshold; got != threshold {
-		t.Fatalf("threshold = %v, want %v", got, threshold)
-	}
-}
-
 func TestBuildParamsCombinesCommonSearchFilters(t *testing.T) {
 	t.Parallel()
 

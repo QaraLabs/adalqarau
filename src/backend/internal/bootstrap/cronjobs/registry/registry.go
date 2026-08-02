@@ -57,7 +57,6 @@ type Queries interface {
 	syncpipelinerepo.Queries
 	unloadexcelbootstrap.Queries
 	DeleteExpiredCacheBatch(context.Context, int32) (int64, error)
-	DeleteExpiredIndicatorResponseCacheBatch(context.Context, int32) (int64, error)
 }
 
 type Dependencies struct {
@@ -111,17 +110,8 @@ func cleanupExpiredCache(ctx context.Context, _ *config.Config, deps Dependencie
 		return fmt.Errorf("cleanup generic cache: %w", err)
 	}
 
-	indicatorDeleted, err := cleanupExpiredRows(
-		ctx,
-		deps.Queries.DeleteExpiredIndicatorResponseCacheBatch,
-	)
-	if err != nil {
-		return fmt.Errorf("cleanup indicator response cache: %w", err)
-	}
-
 	logger.Info(ctx, "Expired cache cleanup completed",
-		slog.Int64("generic_deleted", genericDeleted),
-		slog.Int64("indicator_deleted", indicatorDeleted))
+		slog.Int64("generic_deleted", genericDeleted))
 	return nil
 }
 

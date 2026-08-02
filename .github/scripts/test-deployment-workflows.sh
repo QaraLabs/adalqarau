@@ -7,20 +7,18 @@ PREVIEW="$ROOT/.github/workflows/backend-docker-preview.yml"
 CI="$ROOT/.github/workflows/ci.yml"
 COMPOSE="$ROOT/infra/stage/docker-compose.yml"
 LOCAL_COMPOSE="$ROOT/src/backend/docker-compose.yaml"
-POSTGRES_IMAGE='adalqarau-postgres:18-pg-cron-v1'
-POSTGRES_DOCKERFILE="$ROOT/infra/stage/postgres/Dockerfile"
+POSTGRES_IMAGE='postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a'
 POSTGRES_INIT="$ROOT/infra/stage/postgres/init/01-create-authula-db.sql"
 CLICKHOUSE_IMAGE='clickhouse/clickhouse-server:25.8-alpine@sha256:f40cd6034fb8c54dce6a85338750fbad79f387e2705e1991a85f2e7086b5b9ea'
 
-grep -Eq '^FROM postgres:18\.4@sha256:[0-9a-f]{64}$' "$POSTGRES_DOCKERFILE"
-grep -Fq 'postgresql-18-cron' "$POSTGRES_DOCKERFILE"
+test ! -e "$ROOT/infra/stage/postgres/Dockerfile"
 cmp "$POSTGRES_INIT" "$ROOT/src/backend/postgres/init/01-create-authula-db.sql"
 grep -Fq './postgres/init:/docker-entrypoint-initdb.d:ro' "$COMPOSE"
 
 for required in \
   'postgres-migration-preflight.sh' \
-  'POSTGRES_IMAGE: adalqarau-postgres:18-pg-cron-v1' \
-  'ensure-postgres-image.sh' \
+  "POSTGRES_IMAGE: $POSTGRES_IMAGE" \
+  'docker pull "${{ env.POSTGRES_IMAGE }}"' \
   'docker-compose.rollback.yml' \
   '.adalqarau-15m-peak-wal-delta-bytes' \
   'POSTGRES_MIGRATION_RESERVE_BYTES_V1: "68719476736"' \
@@ -35,7 +33,8 @@ done
 service_block() {
   local compose_file=$1 service=$2
   awk -v heading="  ${service}:" '
-    $0 == heading { inside=1 }
+    $0 == "services:" { in_services=1; next }
+    in_services && $0 == heading { inside=1 }
     inside && $0 != heading && $0 ~ /^  [[:alnum:]_-]+:$/ { exit }
     inside { print }
   ' "$compose_file"
@@ -83,17 +82,14 @@ fi
   exit 1
 }
 for compose_file in "$COMPOSE" "$LOCAL_COMPOSE"; do
-  grep -Fq "image: $POSTGRES_IMAGE" "$compose_file"
-  grep -Fq 'pull_policy: never' "$compose_file"
-  if grep -Eq '^[[:space:]]+image:[[:space:]]+(docker\.io/library/)?postgres:' "$compose_file"; then
-    echo "compose file can replace the custom pg_cron image with official PostgreSQL: $compose_file" >&2
+  block=$(service_block "$compose_file" db)
+  grep -Fq "image: $POSTGRES_IMAGE" <<<"$block"
+  if grep -Eq '^[[:space:]]+(build:|pull_policy: never)' <<<"$block"; then
+    echo "PostgreSQL service still depends on a local build or forbids pulling its pinned digest: $compose_file" >&2
     exit 1
   fi
 done
-if grep -Eq 'docker (compose .* )?pull .*postgres|docker compose .*pull db' "$PROD" "$PREVIEW"; then
-  echo "deployment workflow pulls PostgreSQL" >&2
-  exit 1
-fi
+grep -Fq 'docker pull "${{ env.POSTGRES_IMAGE }}"' "$PREVIEW"
 for required in \
   'Disable preview deployment for migration-bearing changes' \
   'PREVIEW_DEPLOY_ALLOWED=false' \
@@ -141,7 +137,6 @@ if ! ((migration_recovery_line < pre_migration_restore_line)); then
 fi
 sed -n "${migration_recovery_line},${pre_migration_restore_line}p" "$PROD" | grep -Fq 'exit 0'
 
-"$ROOT/.github/scripts/test-ensure-postgres-image.sh"
 "$ROOT/infra/production/test-clickhouse-anomalous-generation.sh"
 
 echo "Deployment workflow fixtures passed"

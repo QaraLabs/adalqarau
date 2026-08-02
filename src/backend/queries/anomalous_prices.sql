@@ -237,64 +237,6 @@ WHERE ap.hidden = false
         ) <= sqlc.narg('max_deviation')::numeric
     );
 
--- name: CountDefaultAnomalousPrices :one
-SELECT COUNT(*)
-FROM indicators.anomalous_prices
-WHERE hidden = false
-    AND year = sqlc.arg('year')
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR region_id = ANY(sqlc.arg('region_ids')::int[]))
-    AND (sqlc.narg('extreme_deviation_threshold')::numeric IS NULL OR COALESCE(
-        CASE compared_to_source
-            WHEN sqlc.arg('goszakup_source')::text THEN goszakup_deviation_pct
-            WHEN sqlc.arg('enstru_source')::text THEN enstru_deviation_pct
-            ELSE COALESCE(goszakup_deviation_pct, enstru_deviation_pct)
-        END,
-        0
-    ) <= sqlc.narg('extreme_deviation_threshold')::numeric);
-
--- name: ListDefaultAnomalousPrices :many
-SELECT
-    ap.id,
-    ap.contract_id,
-    ap.contract_plan_id,
-    ap.ref_enstru_code,
-    ap.ref_enstru_name,
-    ap.ref_units_code,
-    ap.actual_price,
-    ap.compared_price,
-    ap.enstru_median_price,
-    ap.enstru_deviation_pct,
-    ap.goszakup_median_price,
-    ap.goszakup_deviation_pct,
-    ap.compared_unit_code,
-    ap.compared_to_source,
-    ap.compared_to,
-    ap.customer_bin,
-    ap.supplier_bin,
-    ap.region_id,
-    ap.year
-FROM indicators.anomalous_prices ap
-WHERE ap.hidden = false
-    AND ap.year = sqlc.arg('year')
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR ap.region_id = ANY(sqlc.arg('region_ids')::int[]))
-    AND (sqlc.narg('extreme_deviation_threshold')::numeric IS NULL OR COALESCE(
-        CASE ap.compared_to_source
-            WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
-            WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
-            ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
-        END,
-        0
-    ) <= sqlc.narg('extreme_deviation_threshold')::numeric)
-ORDER BY
-    CASE ap.compared_to_source
-        WHEN sqlc.arg('goszakup_source')::text THEN ap.goszakup_deviation_pct
-        WHEN sqlc.arg('enstru_source')::text THEN ap.enstru_deviation_pct
-        ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
-    END DESC NULLS LAST,
-    ap.id ASC
-LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
-
 -- name: ListAnomalousPricesYears :many
 SELECT DISTINCT fin_year
 FROM contracts
@@ -302,10 +244,26 @@ WHERE fin_year IS NOT NULL
 ORDER BY fin_year DESC;
 
 -- name: ListAvailableAnomalousPriceYears :many
-SELECT DISTINCT year
-FROM indicators.anomalous_prices
-WHERE hidden = false
-ORDER BY year DESC;
+SELECT candidate.year::integer
+FROM generate_series(
+    (
+        SELECT min(year)
+        FROM indicators.anomalous_prices
+        WHERE hidden = false
+    ),
+    (
+        SELECT max(year)
+        FROM indicators.anomalous_prices
+        WHERE hidden = false
+    )
+) AS candidate(year)
+WHERE EXISTS (
+    SELECT 1
+    FROM indicators.anomalous_prices ap
+    WHERE ap.hidden = false
+      AND ap.year = candidate.year
+)
+ORDER BY candidate.year DESC;
 
 -- name: SetAnomalousPricesStatementTimeout :exec
 SELECT set_config('statement_timeout', sqlc.arg('value')::text, true);

@@ -26,7 +26,6 @@ func TestProcessAnomalousPricesForYearUsesConfigAndInvalidatesAfterSuccess(t *te
 	assert.Equal(t, 123_456.0, repository.minPrice)
 	require.NotNil(t, repository.year)
 	assert.Equal(t, year, *repository.year)
-	assert.Equal(t, 1, repository.cacheDeletes)
 }
 
 func TestProcessAnomalousPricesForYearDoesNotInvalidateAfterFailure(t *testing.T) {
@@ -37,7 +36,6 @@ func TestProcessAnomalousPricesForYearDoesNotInvalidateAfterFailure(t *testing.T
 
 	err := service.ProcessAnomalousPricesForYear(t.Context(), nil)
 	require.ErrorContains(t, err, "processing failed")
-	assert.Zero(t, repository.cacheDeletes)
 }
 
 type configProviderStub struct {
@@ -49,11 +47,10 @@ func (s configProviderStub) GetBusinessConfig(context.Context) (serviceconfig.Bu
 }
 
 type repositoryStub struct {
-	threshold    float64
-	minPrice     float64
-	year         *int
-	processErr   error
-	cacheDeletes int
+	threshold  float64
+	minPrice   float64
+	year       *int
+	processErr error
 }
 
 func (*repositoryStub) List(context.Context, GetParams) ([]AnomalousPrice, int, error) {
@@ -73,11 +70,6 @@ func (s *repositoryStub) Process(_ context.Context, threshold, minPrice float64,
 	s.minPrice = minPrice
 	s.year = year
 	return s.processErr
-}
-
-func (s *repositoryStub) DeleteResponseCache(context.Context) error {
-	s.cacheDeletes++
-	return nil
 }
 
 func (*repositoryStub) AvailableYears(context.Context) ([]int32, error)         { return nil, nil }

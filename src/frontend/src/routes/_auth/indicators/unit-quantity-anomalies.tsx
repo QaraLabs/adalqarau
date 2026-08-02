@@ -69,7 +69,7 @@ function UnitQuantityAnomaliesPage() {
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
   const { data: filterOptionsData, isPending: yearsPending } =
-    useRiskIndicatorFilterOptions();
+    useRiskIndicatorFilterOptions(SortIndicator.UNIT_QUANTITY_ANOMALIES);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
   const { data, isLoading, isFetching } = useUnitQuantityAnomalies(

@@ -266,10 +266,6 @@ func (s *Repository) processOnce(
 	return nil
 }
 
-func (s *Repository) DeleteResponseCache(ctx context.Context) error {
-	return s.queries.DeleteIndicatorResponseCacheByIndicator(ctx, "anomalous_prices")
-}
-
 func (s *Repository) AvailableYears(ctx context.Context) ([]int32, error) {
 	years, err := s.queries.ListAvailableAnomalousPriceYears(ctx)
 	if err != nil {

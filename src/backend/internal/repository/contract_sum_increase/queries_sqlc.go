@@ -9,7 +9,6 @@ import (
 
 type Queries interface {
 	CountContractDiffs(ctx context.Context, arg db.CountContractDiffsParams) (int64, error)
-	DeleteIndicatorResponseCacheByIndicator(ctx context.Context, indicator string) error
 	GetAvailableTradeMethodsContractSumIncrease(ctx context.Context) ([]string, error)
 	GetAvailableYearsContractSumIncrease(ctx context.Context) ([]int32, error)
 	GetCompanyByBIN(ctx context.Context, bin string) (db.GetCompanyByBINRow, error)

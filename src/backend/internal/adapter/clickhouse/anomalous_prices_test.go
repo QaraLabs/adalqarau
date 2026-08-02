@@ -2,6 +2,7 @@ package clickhouse
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -22,10 +23,12 @@ func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }
 
-func TestAnomalousPricesUsesPinnedGenerationAndOneQuery(t *testing.T) {
+func TestAnomalousPricesUsesPinnedGenerationAndHydratesInPageOrder(t *testing.T) {
 	var gotRequest *http.Request
 	var gotBody string
+	requests := 0
 	transport := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		requests++
 		gotRequest = req.Clone(req.Context())
 		body, err := io.ReadAll(req.Body)
 		require.NoError(t, err)
@@ -35,8 +38,11 @@ func TestAnomalousPricesUsesPinnedGenerationAndOneQuery(t *testing.T) {
 		require.NoError(t, err)
 		var response strings.Builder
 		encoder := json.NewEncoder(&response)
-		require.NoError(t, encoder.Encode(anomalousPriceEnvelope{Kind: 0, Payload: string(row)}))
-		require.NoError(t, encoder.Encode(anomalousPriceEnvelope{Kind: 1, Payload: "41"}))
+		if requests == 1 {
+			require.NoError(t, encoder.Encode(anomalousPricesIndexResponse{Total: "41", ID: 7}))
+		} else {
+			require.NoError(t, encoder.Encode(anomalousPricesPayloadResponse{Payload: string(row)}))
+		}
 		return httpResponse(response.String()), nil
 	})
 
@@ -61,6 +67,7 @@ func TestAnomalousPricesUsesPinnedGenerationAndOneQuery(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "reader", user)
 	require.Equal(t, "secret", password)
+	require.Equal(t, 2, requests)
 }
 
 func TestAnomalousPricesDoesNotInterpolateFiltersOrSort(t *testing.T) {
@@ -72,7 +79,7 @@ func TestAnomalousPricesDoesNotInterpolateFiltersOrSort(t *testing.T) {
 		require.NoError(t, err)
 		gotBody = string(body)
 		gotQueryValues = req.URL.Query()
-		return httpResponse(`{"kind":1,"payload":"0"}` + "\n"), nil
+		return httpResponse(""), nil
 	})
 
 	client, err := New(config.ClickHouseSettings{
@@ -97,6 +104,56 @@ func TestAnomalousPricesDoesNotInterpolateFiltersOrSort(t *testing.T) {
 	require.Equal(t, malicious, gotQueryValues.Get("param_customer_search"))
 	require.Contains(t, gotQueryValues.Get("param_trade_methods"), "DROP TABLE")
 	require.False(t, strings.Contains(gotBody, "DROP TABLE"))
+}
+
+func TestAnomalousPricesDefaultOrderUsesProjectionKey(t *testing.T) {
+	require.Equal(t, "deviation_sort_is_null ASC, deviation_sort ASC, id ASC", anomalousPricesOrder(nil, nil))
+	sortField, sortOrder := "DEVIATION_PERCENTAGE", "DESC"
+	require.Equal(t, "deviation_sort_is_null ASC, deviation_sort ASC, id ASC", anomalousPricesOrder(&sortField, &sortOrder))
+}
+
+func TestAnomalousPricesDoesNotExposeFilterValuesInTransportErrors(t *testing.T) {
+	const sensitive = "sensitive-customer-search"
+	transport := roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return nil, errors.New("request failed for URL containing " + sensitive)
+	})
+
+	client, err := New(config.ClickHouseSettings{
+		Endpoint: "http://clickhouse.test:8123", Database: "analytics", QueryTimeout: time.Second,
+	})
+	require.NoError(t, err)
+	client.httpClient.Transport = transport
+	_, _, err = client.ListGeneration(t.Context(),
+		"018f2ee4-8ca7-7c80-9f2b-715337bf03c8",
+		anomalousprices.GetParams{CustomerSearch: sensitive, Page: 1, Limit: 20},
+	)
+	require.Error(t, err)
+	require.NotContains(t, err.Error(), sensitive)
+}
+
+func TestAnomalousPricesEmptyLaterPageUsesCountFallback(t *testing.T) {
+	requests := 0
+	transport := roundTripFunc(func(*http.Request) (*http.Response, error) {
+		requests++
+		if requests == 1 {
+			return httpResponse(""), nil
+		}
+		return httpResponse(`{"total":"41"}` + "\n"), nil
+	})
+
+	client, err := New(config.ClickHouseSettings{
+		Endpoint: "http://clickhouse.test:8123", Database: "analytics", QueryTimeout: time.Second,
+	})
+	require.NoError(t, err)
+	client.httpClient.Transport = transport
+	items, total, err := client.ListGeneration(t.Context(),
+		"018f2ee4-8ca7-7c80-9f2b-715337bf03c8",
+		anomalousprices.GetParams{Page: 3, Limit: 20},
+	)
+	require.NoError(t, err)
+	require.Empty(t, items)
+	require.Equal(t, 41, total)
+	require.Equal(t, 2, requests)
 }
 
 func TestAnomalousPricesIntegration(t *testing.T) {

@@ -1264,16 +1264,13 @@ run AS MATERIALIZED (
  UPDATE partnerships.joint_bidders_recalculation_runs target SET status='published',published_at=NOW(),retained_until=NOW()+INTERVAL '7 days',updated_at=NOW()
  FROM final_ready WHERE target.id=final_ready.id AND (EXISTS(SELECT 1 FROM request_updated) OR
    (SELECT published_generation FROM partnerships.joint_bidders_recalculation_request WHERE singleton)=final_ready.generation) RETURNING target.id
-), cache_deleted AS (
- DELETE FROM indicator_response_cache cache USING published WHERE cache.indicator='joint_bidders' RETURNING cache.cache_key
 )
 SELECT EXISTS(SELECT 1 FROM published) AS published,
  COALESCE(EXISTS(SELECT 1 FROM packet_validated) OR EXISTS(SELECT 1 FROM progress_seed) OR EXISTS(SELECT 1 FROM progress_updated),false)::boolean AS progressed,
  (SELECT COUNT(*) FROM hidden_pairs)::integer AS hidden_pairs,
  (SELECT COUNT(*) FROM upserted_pairs)::integer AS upserted_pairs,
  (SELECT COUNT(*) FROM hidden_triples)::integer AS hidden_triples,
- (SELECT COUNT(*) FROM upserted_triples)::integer AS upserted_triples,
- (SELECT COUNT(*) FROM cache_deleted)::integer AS invalidated_cache_entries;
+ (SELECT COUNT(*) FROM upserted_triples)::integer AS upserted_triples;
 
 -- name: CleanupRetainedJointBiddersRecalculations :exec
 WITH lock_acquired AS MATERIALIZED (SELECT pg_advisory_xact_lock(4724891851170)),

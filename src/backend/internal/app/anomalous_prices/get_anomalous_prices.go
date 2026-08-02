@@ -84,13 +84,6 @@ func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
 		Page:  1,
 		Limit: defaultLimit,
 	}
-	if req.ExtremeDeviationThreshold != nil {
-		threshold := req.GetExtremeDeviationThreshold()
-		if threshold > 0 {
-			params.ExtremeDeviationThreshold = &threshold
-		}
-	}
-
 	if pagination := req.GetPagination(); pagination != nil {
 		if pagination.GetPage() > 0 {
 			params.Page = int(pagination.GetPage())

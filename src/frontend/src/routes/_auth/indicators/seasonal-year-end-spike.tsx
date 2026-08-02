@@ -67,7 +67,7 @@ function SeasonalYearEndSpikePage() {
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
   const { data: filterOptionsData, isPending: yearsPending } =
-    useRiskIndicatorFilterOptions();
+    useRiskIndicatorFilterOptions(SortIndicator.SEASONAL_YEAR_END_SPIKE);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
   const { data, isLoading, isFetching } = useSeasonalYearEndSpikes(

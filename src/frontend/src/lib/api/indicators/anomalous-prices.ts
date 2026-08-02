@@ -20,7 +20,6 @@ export type AnomalousPricesFilters = {
   commonFilters?: CommonFiltersInput;
   truCode?: string;
   deviationType?: number;
-  extremeDeviationThreshold?: number;
   minDeviation?: number;
   maxDeviation?: number;
   sort?: SortCriteriaInput;

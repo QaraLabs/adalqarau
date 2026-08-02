@@ -9,7 +9,6 @@ import (
 
 type Queries interface {
 	CountContractFragmentations(ctx context.Context, arg db.CountContractFragmentationsParams) (int64, error)
-	DeleteIndicatorResponseCacheByIndicator(ctx context.Context, indicator string) error
 	GetAvailableTradeMethodsContractFragmentation(ctx context.Context) ([]string, error)
 	GetAvailableYearsContractFragmentation(ctx context.Context) ([]int32, error)
 	GetContractFragmentationLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)

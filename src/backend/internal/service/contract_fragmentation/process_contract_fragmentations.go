@@ -42,7 +42,6 @@ func (s *Service) ProcessContractFragmentations(ctx context.Context) error {
 	if err = s.commitFragmentationCheckpoints(ctx, plan); err != nil {
 		return err
 	}
-	s.invalidateIndicatorResponseCache(ctx)
 	return nil
 }
 
@@ -126,16 +125,4 @@ func logSkippedFragmentationRun(ctx context.Context, plan fragmentationRunPlan) 
 		"max_contract_id", plan.maxID,
 		"last_full_run", plan.lastFull,
 	)
-}
-
-func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if s.repository == nil {
-		return
-	}
-	if err := s.repository.DeleteResponseCache(ctx); err != nil {
-		logger.Warn(ctx, "Failed to invalidate indicator response cache",
-			slog.String("indicator", "contract_fragmentation"),
-			logger.WithError(err),
-		)
-	}
 }

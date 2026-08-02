@@ -30,7 +30,8 @@ touch "$ROOT/project/compose.yml"
   -e POSTGRES_DB=postgres \
   -v "$REPOSITORY_ROOT/src/backend/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro,Z" \
   -v "$REPOSITORY_ROOT/infra/stage/postgres/init:/docker-entrypoint-initdb.d:ro,Z" \
-  postgres:18.4-alpine -c config_file=/etc/postgresql/postgresql.conf >/dev/null
+  postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a \
+  -c config_file=/etc/postgresql/postgresql.conf >/dev/null
 for _ in $(seq 1 60); do
   "$CONTAINER_CLI" exec "$CONTAINER" pg_isready -U postgres -d postgres >/dev/null 2>&1 && break
   sleep 1
@@ -89,12 +90,12 @@ fi
 SECURITY_TEST_OUTPUT="$ROOT/e2e-security-tests.json"
 if ! E2E_SECURITY_TEST_DATABASE_URL="postgres://postgres:fixture-password@127.0.0.1:${POSTGRES_PORT}/postgres?sslmode=disable" \
   go test -C "$REPOSITORY_ROOT/src/backend" -json -count=1 -timeout=2m \
-    ./internal/infrastructure/migrations -run '^TestE2ESecurityMigrationRecoveryAndOwnership$' \
+    ./internal/infrastructure/migrations -run '^TestE2ESecurityMigrationSuiteOwnership$' \
     >"$SECURITY_TEST_OUTPUT"; then
   cat "$SECURITY_TEST_OUTPUT"
   exit 1
 fi
-if ! grep -Eq '"Action":"pass".*"Test":"TestE2ESecurityMigrationRecoveryAndOwnership"' "$SECURITY_TEST_OUTPUT"; then
+if ! grep -Eq '"Action":"pass".*"Test":"TestE2ESecurityMigrationSuiteOwnership"' "$SECURITY_TEST_OUTPUT"; then
   cat "$SECURITY_TEST_OUTPUT"
   echo "required E2E lifecycle security test did not pass" >&2
   exit 1

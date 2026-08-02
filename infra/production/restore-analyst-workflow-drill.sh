@@ -70,11 +70,10 @@ network_created=true
   -e POSTGRES_PASSWORD="$password" \
   -e POSTGRES_DB=postgres \
   --volume "$archive_dir:/archive:ro" \
-  adalqarau-postgres:18-pg-cron-v1 \
-  -c shared_preload_libraries=pg_cron \
+  postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a \
+  -c shared_preload_libraries=pg_stat_statements \
   -c max_wal_size=8GB \
-  -c maintenance_work_mem=512MB \
-  -c "cron.database_name=$app_db" >/dev/null
+  -c maintenance_work_mem=512MB >/dev/null
 container_started=true
 
 for _ in $(seq 1 60); do

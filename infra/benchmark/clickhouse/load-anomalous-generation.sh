@@ -42,6 +42,15 @@ create_schema() {
   "$clickhouse_client" "${clickhouse_args[@]}" --database "$database" --multiquery <"$script_dir/generation.sql"
 }
 
+materialize_projection() {
+  local base_rows projection_rows
+  base_rows=$(ch "SELECT coalesce(sum(rows), 0) FROM system.parts WHERE database = currentDatabase() AND table = '$table' AND active")
+  projection_rows=$(ch "SELECT coalesce(sum(rows), 0) FROM system.projection_parts WHERE database = currentDatabase() AND table = '$table' AND name = 'anomalous_prices_by_deviation' AND active")
+  if [[ $base_rows -ne $projection_rows ]]; then
+    ch "ALTER TABLE $table MATERIALIZE PROJECTION anomalous_prices_by_deviation SETTINGS mutations_sync = 2"
+  fi
+}
+
 partition_stats() {
   local source_table=$1 generation_id=$2 year=$3
   ch "SELECT count(), $hash_expression FROM $source_table WHERE generation_id = toUUID('$generation_id') AND year = $year"
@@ -110,6 +119,7 @@ case "$command" in
     install -d -m 0700 "$lock_dir"
     exec 9>"$lock_dir/$database-$module.lock"
     flock -w "$lock_timeout" 9
+    materialize_projection
 
     source_hash=$(sha256sum "$source_csv" | cut -d' ' -f1)
     conflicting_sources=$(ch "SELECT count() FROM generation_partitions FINAL WHERE module = '$module' AND generation_id = toUUID('$generation_id') AND source_sha256 != '$source_hash'")

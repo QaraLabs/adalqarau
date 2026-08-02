@@ -9,7 +9,6 @@ import (
 
 type Queries interface {
 	CountAnomalousPrices(ctx context.Context, arg db.CountAnomalousPricesParams) (int64, error)
-	DeleteIndicatorResponseCacheByIndicator(ctx context.Context, indicator string) error
 	GetAnomalousPriceComparison(ctx context.Context, arg db.GetAnomalousPriceComparisonParams) (db.GetAnomalousPriceComparisonRow, error)
 	GetAnomalousPrices(ctx context.Context, arg db.GetAnomalousPricesParams) ([]db.GetAnomalousPricesRow, error)
 	GetAnomalousPricesLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)

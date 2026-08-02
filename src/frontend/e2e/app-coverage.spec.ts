@@ -7,6 +7,7 @@ import { readE2EEnv } from "./support/env";
 type RouteCoverage = {
   path: string;
   expectedText: string[];
+  nonEmptyTable?: boolean;
 };
 
 const publicRoutes: RouteCoverage[] = [
@@ -31,6 +32,7 @@ const authenticatedRoutes: RouteCoverage[] = [
   {
     path: "/suspicious-contracts",
     expectedText: ["Подозрительные договоры", "Поиск"],
+    nonEmptyTable: true,
   },
   {
     path: "/unloads",
@@ -39,6 +41,7 @@ const authenticatedRoutes: RouteCoverage[] = [
   {
     path: "/indicators/company-search",
     expectedText: ["Поиск компаний", "Топ компаний"],
+    nonEmptyTable: true,
   },
   {
     path: "/faq",
@@ -90,6 +93,14 @@ async function expectNoAppError(page: Page) {
   await expect(page.getByRole("button", { name: "Show Error" })).toBeHidden();
 }
 
+async function expectNonEmptyTable(page: Page) {
+  await expect(
+    page.locator("tbody tr").first().locator("td").nth(1),
+  ).toBeVisible({
+    timeout: 20_000,
+  });
+}
+
 async function expectRoute(page: Page, route: RouteCoverage) {
   await page.goto(route.path, { waitUntil: "domcontentloaded" });
   const env = readE2EEnv();
@@ -106,6 +117,7 @@ async function expectRoute(page: Page, route: RouteCoverage) {
   for (const text of route.expectedText) {
     await expect(page.getByText(new RegExp(text)).first()).toBeVisible();
   }
+  if (route.nonEmptyTable) await expectNonEmptyTable(page);
 }
 
 function hasRole(
@@ -143,8 +155,62 @@ for (const route of indicatorRoutes) {
     await expectRoute(page, route);
     await expect(page.getByText("Искать по полю").first()).toBeVisible();
     await expect(page.getByText("Значение для поиска").first()).toBeVisible();
+    await expectNonEmptyTable(page);
+    await expect(
+      page.getByRole("button", { name: /решено|отменить решение|назначить/i }),
+    ).toHaveCount(0);
   });
 }
+
+test("indicator filters round-trip in the URL and keep export context", async ({
+  page,
+  request,
+}) => {
+  await authenticatePage(page, request);
+  await page.goto("/indicators/accelerated-payments", {
+    waitUntil: "domcontentloaded",
+  });
+  await expectNonEmptyTable(page);
+  const indicatorID = (
+    await page.locator("tbody tr").first().locator("td").first().innerText()
+  ).trim();
+  expect(indicatorID).toMatch(/^\d+$/);
+
+  await page.goto("/indicators/accelerated-payments?page=2&searchVariant=id", {
+    waitUntil: "domcontentloaded",
+  });
+  await page.getByPlaceholder("Введите ID записи").fill(indicatorID);
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("searchText"))
+    .toBe(indicatorID);
+  expect(new URL(page.url()).searchParams.get("page")).toBeNull();
+
+  const activeFilters = page.getByLabel("Применённые фильтры");
+  await expect(activeFilters).toContainText(indicatorID);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByPlaceholder("Введите ID записи")).toHaveValue(
+    indicatorID,
+  );
+  await expectNonEmptyTable(page);
+
+  await page.getByRole("button", { name: "Выгрузка" }).click();
+  await expect(page.getByRole("dialog")).toContainText(`id:${indicatorID}`);
+  await expect(page.getByRole("dialog")).toContainText("Текущая страница (1)");
+  await page.getByRole("button", { name: "Отмена" }).click();
+
+  await page.getByRole("button", { name: "Сбросить все" }).click();
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("searchText"))
+    .toBeNull();
+  await expect(activeFilters).toHaveCount(0);
+});
+
+test("anonymous users cannot open read-only analytics", async ({ page }) => {
+  await page.goto("/indicators/accelerated-payments", {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(page).toHaveURL(/\/login/);
+});
 
 test("home redirects to the read-only overview", async ({ page, request }) => {
   await authenticatePage(page, request);

@@ -3,7 +3,6 @@ package anomalousprices
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"reflect"
 	"time"
 
@@ -27,7 +26,6 @@ type Repository interface {
 	ListExportBatch(context.Context, GetParams, int64, int32) ([]AnomalousPrice, error)
 	Comparison(context.Context, int64) (PriceComparison, error)
 	Process(context.Context, float64, float64, *int) error
-	DeleteResponseCache(context.Context) error
 	AvailableYears(context.Context) ([]int32, error)
 	ListAnomalousPricesYears(context.Context) ([]int, error)
 	LastUpdatedAt(context.Context) (*time.Time, error)
@@ -100,17 +98,7 @@ func (s *Service) ProcessAnomalousPricesForYear(ctx context.Context, year *int) 
 		return err
 	}
 
-	s.invalidateIndicatorResponseCache(ctx)
 	return nil
-}
-
-func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if err := s.repository.DeleteResponseCache(ctx); err != nil {
-		logger.Warn(ctx, "Failed to invalidate indicator response cache",
-			slog.String("indicator", "anomalous_prices"),
-			logger.WithError(err),
-		)
-	}
 }
 
 func (s *Service) GetAnomalousPrices(

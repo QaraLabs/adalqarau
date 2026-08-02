@@ -81,7 +81,12 @@ const representativeProcedures = new Set([
   "/home.v1.HomeService/GetIndicatorsSummary",
   "/joint_bidders.v1.JointBiddersService/GetJointBidders",
   "/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts",
+  "/partnership_intensity.v1.PartnershipIntensityService/GetFilterOptions",
   "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities",
+  "/risk_indicators.v1.RiskIndicatorsService/GetFilterOptions",
+  "/risk_indicators.v1.RiskIndicatorsService/ListDuplicatePlanCosts",
+  "/risk_indicators.v1.RiskIndicatorsService/ListSeasonalYearEndSpikes",
+  "/risk_indicators.v1.RiskIndicatorsService/ListUnitQuantityAnomalies",
   "/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts",
   "/suspicious_contracts.v1.SuspiciousContractsService/GetIndicatorWeights",
   "/suspicious_contracts.v1.SuspiciousContractsService/GetSuspiciousContracts",
@@ -1144,6 +1149,63 @@ authenticatedTest(
       },
       timings,
     );
+  },
+);
+
+authenticatedTest(
+  "published risk lists and filter options meet the acceptance latency bound",
+  async ({ timings, transport }) => {
+    const sloEnv = requireLatencySLOEnv();
+    authenticatedTest.skip(
+      sloEnv.latencySLOMode !== "acceptance",
+      "Published risk-list latency runs only in acceptance mode",
+    );
+    authenticatedTest.setTimeout(latencyTestTimeout(7));
+    const indicators = createClient(RiskIndicatorsService, transport);
+    const partnership = createClient(PartnershipIntensityService, transport);
+    const listRequest = { pagination: { page: 1, limit: 20 } };
+
+    const filterOptions = [
+      SortIndicator.SEASONAL_YEAR_END_SPIKE,
+      SortIndicator.DUPLICATE_PLAN_COSTS,
+      SortIndicator.UNIT_QUANTITY_ANOMALIES,
+    ] as const;
+    for (const indicator of filterOptions) {
+      const response = await expectCompletesWithin(
+        `risk_indicators.getFilterOptions.${SortIndicator[indicator]}`,
+        () => indicators.getFilterOptions({ indicator }),
+        timings,
+      );
+      expect(response.options?.years.length).toBeGreaterThan(0);
+    }
+
+    const seasonal = await expectCompletesWithin(
+      "risk_indicators.listSeasonalYearEndSpikes",
+      () => indicators.listSeasonalYearEndSpikes(listRequest),
+      timings,
+    );
+    expect(seasonal.seasonalYearEndSpikes.length).toBeGreaterThan(0);
+
+    const duplicate = await expectCompletesWithin(
+      "risk_indicators.listDuplicatePlanCosts",
+      () => indicators.listDuplicatePlanCosts(listRequest),
+      timings,
+    );
+    expect(duplicate.duplicatePlanCosts.length).toBeGreaterThan(0);
+
+    const unit = await expectCompletesWithin(
+      "risk_indicators.listUnitQuantityAnomalies",
+      () => indicators.listUnitQuantityAnomalies(listRequest),
+      timings,
+    );
+    expect(unit.unitQuantityAnomalies.length).toBeGreaterThan(0);
+
+    const partnershipOptions = await expectCompletesWithin(
+      "partnership_intensity.getFilterOptions",
+      () => partnership.getFilterOptions({}),
+      timings,
+    );
+    expect(partnershipOptions.options?.years.length).toBeGreaterThan(0);
   },
 );
 

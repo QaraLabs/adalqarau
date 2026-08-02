@@ -272,10 +272,6 @@ func (r *Repository) AvailableTradeMethods(ctx context.Context) ([]string, error
 	return values, nil
 }
 
-func (r *Repository) DeleteResponseCache(ctx context.Context) error {
-	return r.queries.DeleteIndicatorResponseCacheByIndicator(ctx, "minimal_dumping")
-}
-
 func (r *Repository) Process(ctx context.Context, percentageThreshold, sumThreshold float64) (int64, int64, error) {
 	result, err := r.queries.ProcessMinimalDumpingContracts(ctx, db.ProcessMinimalDumpingContractsParams{
 		PercentageThreshold: percentageThreshold, SumThreshold: sumThreshold,

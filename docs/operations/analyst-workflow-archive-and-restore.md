@@ -60,7 +60,7 @@ these commands at production or an existing database.
 1. Review `roles.sql`. Role password hashes remain sensitive, and the drill
    refuses to load it without explicit confirmation.
 2. Run the one-shot drill. It verifies the archive, starts a uniquely named
-   PostgreSQL 18 container with the production `pg_cron` extension on an
+   PostgreSQL 18 container with production `pg_stat_statements` support on an
    internal Docker network with no published ports, restores roles and both
    databases, compares the migration head, row counts, and exact sequence state,
    then removes the container:
@@ -71,7 +71,7 @@ these commands at production or an existing database.
      /secure/archive/adalqarau-workflow-YYYYMMDD
    ```
 
-   Do not create the application or Authula databases first. The custom dumps
+   Do not create the application or Authula databases first. The dumps
    contain their original names and `pg_restore --create` creates them inside
    the fresh isolated cluster.
 

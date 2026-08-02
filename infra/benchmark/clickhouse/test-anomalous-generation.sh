@@ -57,5 +57,10 @@ row_count=$("$clickhouse_client" "${clickhouse_args[@]}" --database "$database" 
   echo "idempotent replay duplicated rows: $row_count" >&2
   exit 1
 }
+projection_rows=$("$clickhouse_client" "${clickhouse_args[@]}" --database "$database" --query "SELECT coalesce(sum(rows), 0) FROM system.projection_parts WHERE database = currentDatabase() AND table = 'anomalous_prices_generations' AND name = 'anomalous_prices_by_deviation' AND active")
+[[ $projection_rows -eq $row_count ]] || {
+  echo "anomalous price projection is incomplete: $projection_rows/$row_count" >&2
+  exit 1
+}
 
 echo "anomalous generation integration passed"

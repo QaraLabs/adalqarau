@@ -45,6 +45,10 @@ func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	return s.repository.GetLastUpdatedAt(ctx)
 }
 
+func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	return s.repository.GetAvailableYears(ctx)
+}
+
 func (s *Service) EnrichCustomerSupplierPairs(
 	ctx context.Context,
 	pairs []analysis.CustomerSupplierPair,

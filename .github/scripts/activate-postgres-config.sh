@@ -6,7 +6,6 @@ INSTALLED_POSTGRES_DIR=${2:?installed PostgreSQL directory is required}
 COMPOSE_FILE=${3:?compose file is required}
 PROJECT_DIRECTORY=${4:?compose project directory is required}
 VERIFICATION_MODE=${5:-managed}
-POSTGRES_IMAGE=${6:-adalqarau-postgres:18-pg-cron-v1}
 if [ "$VERIFICATION_MODE" != "managed" ] && [ "$VERIFICATION_MODE" != "restore" ]; then
   echo "verification mode must be managed or restore" >&2
   exit 1
@@ -34,7 +33,8 @@ if [ -f "$INSTALLED_POSTGRES_DIR/postgresql.conf" ]; then
 else
   cp "$SOURCE_POSTGRES_DIR/postgresql.conf" "$INSTALLED_POSTGRES_DIR/postgresql.conf"
 fi
-for entry in Dockerfile init; do
+rm -f "$INSTALLED_POSTGRES_DIR/Dockerfile"
+for entry in init; do
   rm -rf "$INSTALLED_POSTGRES_DIR/$entry"
   if [ -e "$SOURCE_POSTGRES_DIR/$entry" ]; then
     cp -a "$SOURCE_POSTGRES_DIR/$entry" "$INSTALLED_POSTGRES_DIR/$entry"
@@ -62,26 +62,16 @@ wait_for_database() {
 }
 
 if [ "$VERIFICATION_MODE" = "restore" ]; then
-  read -r COMPOSE_POSTGRES_IMAGE COMPOSE_PULL_POLICY < <(
-    awk '
-      $0 == "services:" { in_services=1; next }
-      !in_services { next }
-      $0 == "  db:" { in_db=1; next }
-      in_db && /^  [^ ]/ { exit }
-      in_db && $1 == "image:" { image=$2 }
-      in_db && $1 == "pull_policy:" { pull_policy=$2 }
-      END { print image, pull_policy }
-    ' "$COMPOSE_FILE"
-  )
-  if [ "$COMPOSE_POSTGRES_IMAGE" != "$POSTGRES_IMAGE" ] || [ "$COMPOSE_PULL_POLICY" != "never" ]; then
-    echo "rollback compose must pin the custom PostgreSQL image with pull_policy never" >&2
-    exit 1
-  fi
-  "$(dirname "${BASH_SOURCE[0]}")/ensure-postgres-image.sh" "$POSTGRES_IMAGE" "$SOURCE_POSTGRES_DIR"
   echo "Restoring PostgreSQL configuration before starting the database"
   compose up -d --no-deps --no-build db
   compose restart db
   wait_for_database
+fi
+
+if [ "$VERIFICATION_MODE" = "managed" ]; then
+  compose up -d --no-deps --no-build db
+  wait_for_database
+  DB_CONTAINER=$(compose ps -a -q db)
 fi
 
 psql_in_container() {

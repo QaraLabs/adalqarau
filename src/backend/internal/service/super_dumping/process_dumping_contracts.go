@@ -42,13 +42,5 @@ func (s *Service) ProcessDumpingContracts(ctx context.Context) error {
 		return fmt.Errorf("process dumping contracts: %w", processErr)
 	}
 
-	s.invalidateIndicatorResponseCache(ctx)
-
 	return nil
-}
-
-func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if err := s.repository.DeleteResponseCache(ctx); err != nil {
-		logger.Warn(ctx, "Failed to invalidate indicator response cache", slog.String("indicator", "super_dumping"), logger.WithError(err))
-	}
 }

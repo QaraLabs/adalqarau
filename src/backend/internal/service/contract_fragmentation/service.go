@@ -23,7 +23,6 @@ type Repository interface {
 	UpdateLastProcessedID(context.Context, string, int64) error
 	MaxContractID(context.Context) (int64, error)
 	Process(context.Context, int, float64, float64) error
-	DeleteResponseCache(context.Context) error
 }
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"

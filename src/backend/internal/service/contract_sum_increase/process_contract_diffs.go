@@ -42,19 +42,5 @@ func (s *Service) ProcessContractDiffs(ctx context.Context) error {
 		return fmt.Errorf("process contract diffs: %w", processErr)
 	}
 
-	s.invalidateIndicatorResponseCache(ctx)
-
 	return nil
-}
-
-func (s *Service) invalidateIndicatorResponseCache(ctx context.Context) {
-	if s.repository == nil {
-		return
-	}
-	if err := s.repository.DeleteResponseCache(ctx); err != nil {
-		logger.Warn(ctx, "Failed to invalidate indicator response cache",
-			slog.String("indicator", "contract_sum_increase"),
-			logger.WithError(err),
-		)
-	}
 }

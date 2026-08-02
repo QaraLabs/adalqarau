@@ -5,7 +5,6 @@ import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
-import { TestingFeatureBadge } from "@/components/testing-feature-badge";
 import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
@@ -182,12 +181,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   return (
     <IndicatorLayout
       label={label}
-      title={
-        <span className="flex flex-wrap items-center gap-2">
-          {label}
-          <TestingFeatureBadge />
-        </span>
-      }
+      title={label}
       description={description}
       totalCount={totalCount}
       searchVariant={searchVariant}
