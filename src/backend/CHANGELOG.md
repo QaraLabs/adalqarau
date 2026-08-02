@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.4.0...backend-v2.5.0) (2026-08-02)
+
+
+### Features
+
+* **backend:** ship read-only analytics data plane ([d7e2093](https://github.com/QaraLabs/adalqarau/commit/d7e2093c831cd4007d76f2b045763f4a8ca6d407))
+
 ## [2.4.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.3.1...backend-v2.4.0) (2026-08-01)
 
 
