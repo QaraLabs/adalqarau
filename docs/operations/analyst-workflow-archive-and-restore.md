@@ -29,7 +29,8 @@ role dump and analyst comments are sensitive.
 
 The archive contains complete application and Authula custom-format dumps,
 roles, sequence state, normalized workflow CSV files, export-object metadata,
-database row counts, migration head, and `SHA256SUMS`. An `INCOMPLETE` marker
+critical source/control row counts, exact counts for every Authula table,
+migration head, and `SHA256SUMS`. An `INCOMPLETE` marker
 means the run failed and must not authorize a destructive migration.
 
 Copy the completed directory to the external backup target, verify its hashes
@@ -47,40 +48,51 @@ mc stat --no-color backup-alias/BUCKET/OBJECT_KEY
 
 Record missing objects and reconcile them before proceeding. Do not use
 `mc mirror --remove`, lifecycle changes, or any cleanup command during this
-check. A signed URL in the database is not proof that its object still exists.
+check. The current schema does not persist object size or ETag, so record both
+from the stat result. A signed URL in the database is not proof that its object
+still exists.
 
 ## Restore drill on isolated PostgreSQL 18
 
-Use a fresh, network-isolated PostgreSQL 18 instance. Never point these commands
-at production or an existing database.
+Use a fresh local PostgreSQL 18 instance isolated from production. Never point
+these commands at production or an existing database.
 
-1. Verify `SHA256SUMS` again and create empty application and Authula databases.
-2. Review `roles.sql`, then restore required roles with an administrative
-   connection. Role password hashes remain sensitive:
-
-   ```bash
-   psql --set=ON_ERROR_STOP=1 \
-     --dbname='postgresql://admin@isolated/postgres' --file=roles.sql
-   ```
-3. Restore both databases:
+1. Review `roles.sql`. Role password hashes remain sensitive, and the drill
+   refuses to load it without explicit confirmation.
+2. Run the one-shot drill. It verifies the archive, starts a uniquely named
+   PostgreSQL 18 container with the production `pg_cron` extension on an
+   internal Docker network with no published ports, restores roles and both
+   databases, compares the migration head, row counts, and exact sequence state,
+   then removes the container:
 
    ```bash
-   pg_restore --exit-on-error --clean --if-exists --create \
-     --dbname='postgresql://admin@isolated/postgres' application.dump
-   pg_restore --exit-on-error --clean --if-exists --create \
-     --dbname='postgresql://admin@isolated/postgres' authula.dump
+   CONFIRM_ROLES_REVIEWED=YES \
+     infra/production/restore-analyst-workflow-drill.sh \
+     /secure/archive/adalqarau-workflow-YYYYMMDD
    ```
 
-4. Compare the restored migration head and every count in `row_counts.csv`.
-   Compare `sequence_state.csv` with `pg_sequences`; sequence `last_value` must
-   not move backwards.
-5. Start one isolated API instance with workers disabled. Verify an existing
+   Do not create the application or Authula databases first. The custom dumps
+   contain their original names and `pg_restore --create` creates them inside
+   the fresh isolated cluster.
+
+   By default the verified container and its anonymous data volume are removed.
+   To retain the verified database for a local benchmark, set
+   `KEEP_RESTORE_CONTAINER=YES`. The drill keeps it on the internal Docker
+   network without publishing a port and prints the container name plus the
+   exact cleanup command. Run snapshot extraction with `docker exec`; a failed
+   or incomplete restore is always removed.
+3. Start one isolated API instance with workers disabled. Verify an existing
    Google principal, the provisioned E2E Authula principal, users and roles,
    indicator list/count, and export metadata. Object checks remain read-only
    against the backup alias.
-6. Save the drill date, PostgreSQL version, archive SHA-256, count comparison,
+4. Save the drill date, PostgreSQL version, archive SHA-256, count comparison,
    login results, object inventory result, and operator approval in the change
    record.
+
+The archive stores export-object metadata, not object bytes. Read-only object
+existence checks are sufficient for the workflow-removal gate because that
+migration does not modify object storage. Back up the objects separately if
+recovery from an object-store loss is also required.
 
 The destructive migration remains blocked if a hash differs, a dump cannot be
 listed or restored, any required row count differs, an existing principal

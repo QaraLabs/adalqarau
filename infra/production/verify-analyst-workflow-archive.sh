@@ -18,7 +18,7 @@ done
 mode=$(stat -c %a "$archive_dir")
 (( (8#$mode & 8#077) == 0 )) || fail "archive directory grants group or other permissions"
 
-for file in SHA256SUMS metadata.txt row_counts.csv application.dump authula.dump roles.sql \
+for file in SHA256SUMS metadata.txt row_counts.csv authula_row_counts.csv application.dump authula.dump roles.sql \
   workflow_state.csv indicator_events.csv indicator_feedback.csv suspicious_contract_verdicts.csv \
   suspicious_contract_verdict_history.csv indicator_weight_history.csv indicator_weights.csv \
   sequence_state.csv export_objects.csv; do

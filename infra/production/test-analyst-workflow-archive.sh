@@ -6,6 +6,8 @@ archive_script="$script_dir/archive-analyst-workflow.sh"
 verify_script="$script_dir/verify-analyst-workflow-archive.sh"
 
 bash -n "$archive_script" "$verify_script"
+grep -q "UNION ALL SELECT 'contracts', count(\*) FROM public.contracts" "$archive_script"
+grep -q 'authula_row_counts.csv' "$archive_script"
 
 test_root=$(mktemp -d)
 trap 'rm -rf "$test_root"' EXIT
@@ -27,7 +29,7 @@ fi
 
 fixture="$test_root/fixture"
 mkdir -m 0700 "$fixture"
-files=(metadata.txt row_counts.csv application.dump authula.dump roles.sql workflow_state.csv
+files=(metadata.txt row_counts.csv authula_row_counts.csv application.dump authula.dump roles.sql workflow_state.csv
   indicator_events.csv indicator_feedback.csv suspicious_contract_verdicts.csv
   suspicious_contract_verdict_history.csv indicator_weight_history.csv indicator_weights.csv
   sequence_state.csv export_objects.csv)

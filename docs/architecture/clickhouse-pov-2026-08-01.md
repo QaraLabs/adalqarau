@@ -2,9 +2,12 @@
 
 ## Result
 
-The synthetic smoke test passed, but the ClickHouse adoption gate did not.
-There was no production-sized sanitized snapshot and no PostgreSQL comparison,
-so these results do not justify changing production reads or storage.
+The production-sized read proof of value passed for four target workloads, but
+the full adoption gate remains open. No production reads or storage were
+changed. Market stats, company counts, anomalous lists, and ordered exports were
+materially faster with byte-identical output; participant distribution improved
+only modestly, and joint-bidder generation exceeded the ClickHouse memory
+reserve.
 
 ## Environment
 
@@ -80,12 +83,47 @@ docker inspect adalqarau-clickhouse-pov-20260801 --format '{{.Name}} {{.Config.I
 docker rm -v adalqarau-clickhouse-pov-20260801
 ```
 
-## Required next gate
+## Production-sized comparison
 
-Create an access-controlled, sanitized, immutable snapshot of the approved
-contract, participant, company/reference, and published indicator columns.
-Load the same snapshot into isolated PostgreSQL and ClickHouse instances, then
-run the agreed query suite with warm/cold repetitions, output checksums, peak
-memory, disk usage, and p95 timings. ClickHouse is eligible only if results
-match and at least one target workload is at least 2x faster or removes a
-measured PostgreSQL resource limit.
+The benchmark used a protected 7.3 GiB pseudonymized snapshot extracted from a
+verified local PostgreSQL 18 restore. It contained 15,425,267 contracts,
+31,307,457 plans, 30,355,826 tender participants, 17,923,591 published
+indicator-company signals, and 4,421,711 published anomalous-price rows. A
+single repeatable-read transaction generated 397,807 deterministic BIN
+pseudonyms; auth, users, workflow, contacts, addresses, and free descriptions
+were excluded.
+
+Both databases ran with 4 CPUs, 4 GiB memory, no swap, and loopback-only ports.
+The runner used one restart-cold candidate and 20 warm samples for read
+workloads. Times are wall-clock milliseconds, including client formatting and
+transfer. Canonical output was byte-identical for all five read workloads.
+
+| Workload | PostgreSQL p50 / p95 | ClickHouse p50 / p95 | p50 speedup |
+| --- | ---: | ---: | ---: |
+| Market stats | 59,868 / 69,417 | 664 / 1,003 | 90.16× |
+| Participant distribution | 6,658 / 6,688 | 4,775 / 5,037 | 1.39× |
+| Company indicator counts | 4,187 / 4,281 | 1,081 / 1,134 | 3.87× |
+| Anomalous list/count | 2,808 / 2,874 | 268 / 287 | 10.48× |
+| Ordered export, 1M rows | 3,969 / 4,202 | 663 / 869 | 5.99× |
+
+The comparable read tables occupied 12.95 GB in PostgreSQL including indexes
+and 2.06 GB compressed in ClickHouse. The joint-bidder stretch-case took
+1,077,595 ms cold and 1,090,957 ms warm in PostgreSQL and produced at least
+73 GiB of temporary I/O in one cold run. ClickHouse exceeded its 4 GiB
+container reserve during aggregation; grace-hash join, external group-by, and a
+disk-backed membership staging attempt did not complete within the same limit.
+
+The result proves value for selected read modules, but does not yet authorize
+production routing. Before moving one module, implement and verify immutable
+`generation_id` loading, partition hashes, repeat/out-of-order replay,
+kill/restart continuation, API p95, and PostgreSQL rollback routing. Treat
+joint-bidder generation as a separate design problem rather than a prerequisite
+for the first read-module pilot.
+
+The reproducible local harness for this gate lives in
+[`infra/benchmark/clickhouse`](../../infra/benchmark/clickhouse/README.md). It
+creates no production routing or application dependency. Its extractor uses one
+read-only repeatable-read PostgreSQL snapshot, emits only approved analytical
+columns with deterministic BIN pseudonyms, and excludes authentication,
+workflow, contact, address, and free-text description data. Production
+extraction is an explicit operator action and is never run by repository tests.

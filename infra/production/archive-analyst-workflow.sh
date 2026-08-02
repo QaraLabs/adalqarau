@@ -78,9 +78,29 @@ BEGIN
     'public.indicator_feedback',
     'public.indicator_weight_history',
     'public.indicator_weights',
+    'public.acts',
+    'public.archival_contract_sync_tasks',
+    'public.company',
+    'public.contract_payments',
+    'public.contract_plans',
+    'public.contract_sync_chunks',
+    'public.contract_sync_runs',
+    'public.contracts',
+    'public.enstru_price_data',
+    'public.goose_db_version',
+    'public.ref_enstru_registry',
+    'public.ref_trade_methods',
+    'public.regions',
+    'public.scheduled_runs',
+    'public.service_config',
     'public.suspicious_contract_verdict_history',
     'public.suspicious_contract_verdicts',
-    'public.unload_requests'
+    'public.suspicious_recalculation_state',
+    'public.tender_participant_sync_queue',
+    'public.tender_participants',
+    'public.unload_requests',
+    'public.user_roles',
+    'public.users'
   ] LOOP
     IF to_regclass(relation_name) IS NULL THEN
       RAISE EXCEPTION 'required archive relation % is missing', relation_name;
@@ -173,6 +193,27 @@ COPY (
     UNION ALL SELECT 'suspicious_contract_verdict_history', count(*) FROM public.suspicious_contract_verdict_history
     UNION ALL SELECT 'indicator_weight_history', count(*) FROM public.indicator_weight_history
     UNION ALL SELECT 'indicator_weights', count(*) FROM public.indicator_weights
+    UNION ALL SELECT 'acts', count(*) FROM public.acts
+    UNION ALL SELECT 'archival_contract_sync_tasks', count(*) FROM public.archival_contract_sync_tasks
+    UNION ALL SELECT 'company', count(*) FROM public.company
+    UNION ALL SELECT 'contract_payments', count(*) FROM public.contract_payments
+    UNION ALL SELECT 'contract_plans', count(*) FROM public.contract_plans
+    UNION ALL SELECT 'contract_sync_chunks', count(*) FROM public.contract_sync_chunks
+    UNION ALL SELECT 'contract_sync_runs', count(*) FROM public.contract_sync_runs
+    UNION ALL SELECT 'contracts', count(*) FROM public.contracts
+    UNION ALL SELECT 'enstru_price_data', count(*) FROM public.enstru_price_data
+    UNION ALL SELECT 'goose_db_version', count(*) FROM public.goose_db_version
+    UNION ALL SELECT 'ref_enstru_registry', count(*) FROM public.ref_enstru_registry
+    UNION ALL SELECT 'ref_trade_methods', count(*) FROM public.ref_trade_methods
+    UNION ALL SELECT 'regions', count(*) FROM public.regions
+    UNION ALL SELECT 'scheduled_runs', count(*) FROM public.scheduled_runs
+    UNION ALL SELECT 'service_config', count(*) FROM public.service_config
+    UNION ALL SELECT 'suspicious_recalculation_state', count(*) FROM public.suspicious_recalculation_state
+    UNION ALL SELECT 'tender_participant_sync_queue', count(*) FROM public.tender_participant_sync_queue
+    UNION ALL SELECT 'tender_participants', count(*) FROM public.tender_participants
+    UNION ALL SELECT 'unload_requests', count(*) FROM public.unload_requests
+    UNION ALL SELECT 'user_roles', count(*) FROM public.user_roles
+    UNION ALL SELECT 'users', count(*) FROM public.users
     UNION ALL SELECT 'export_objects', count(*) FROM (
       SELECT publication_key FROM public.unload_requests WHERE publication_bucket IS NOT NULL AND publication_key IS NOT NULL
       UNION ALL
@@ -181,6 +222,33 @@ COPY (
   ) counts
   ORDER BY dataset
 ) TO STDOUT WITH (FORMAT csv, HEADER true);
+\o
+
+COMMIT;
+SQL
+
+psql --dbname="$AUTHULA_DATABASE_URL" --no-psqlrc --set=ON_ERROR_STOP=1 \
+  --set=counts_file="$archive_dir/authula_row_counts.csv" <<'SQL'
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+
+\pset format csv
+\o :counts_file
+SELECT string_agg(
+  format(
+    'SELECT %L AS dataset, count(*)::bigint AS row_count FROM %I.%I',
+    n.nspname || '.' || c.relname,
+    n.nspname,
+    c.relname
+  ),
+  E'\nUNION ALL\n'
+) || E'\nORDER BY dataset;'
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind = 'r'
+  AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+  AND n.nspname !~ '^pg_toast'
+  AND n.nspname !~ '^pg_temp_'
+\gexec
 \o
 
 COMMIT;
@@ -202,7 +270,7 @@ migration_head=$(psql --dbname="$APP_DATABASE_URL" --no-psqlrc --tuples-only --n
   sha256sum application.dump authula.dump roles.sql workflow_state.csv indicator_events.csv \
     indicator_feedback.csv suspicious_contract_verdicts.csv suspicious_contract_verdict_history.csv \
     indicator_weight_history.csv indicator_weights.csv sequence_state.csv export_objects.csv \
-    row_counts.csv metadata.txt >SHA256SUMS
+    row_counts.csv authula_row_counts.csv metadata.txt >SHA256SUMS
 )
 
 rm "$archive_dir/INCOMPLETE"
