@@ -17,10 +17,11 @@ printf '{"generation_id":"018f47d2-5b6c-4a8d-9e0f-123456789abc","partitions":[],
 
 cat >"$stub_dir/psql" <<'EOF'
 #!/usr/bin/env bash
-printf 'psql %s\n' "$*" >>"$TEST_LOG"
-if [[ "$*" == *'SELECT count(*) FROM changed'* ]]; then
+sql=$(cat)
+printf 'psql %s %s\n' "$*" "$sql" >>"$TEST_LOG"
+if [[ "$sql" == *'SELECT count(*) FROM changed'* ]]; then
   echo 1
-elif [[ "$*" == *'SELECT count(*) FROM clickhouse_generations'* ]]; then
+elif [[ "$sql" == *'SELECT count(*) FROM clickhouse_generations'* ]]; then
   echo "${TEST_SOURCE_MATCH:-1}"
 fi
 EOF

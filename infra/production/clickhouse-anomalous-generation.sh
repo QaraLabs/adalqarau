@@ -24,8 +24,17 @@ valid_uuid() {
 }
 
 pg() {
-  PGOPTIONS='-c default_transaction_read_only=off' "$psql_client" \
-    -X -q --set=ON_ERROR_STOP=1 "$@"
+  local arg sql
+  local -a args=()
+  for arg in "$@"; do
+    case "$arg" in
+      --command=*) sql=${arg#--command=} ;;
+      *) args+=("$arg") ;;
+    esac
+  done
+  [[ -n ${sql+x} ]] || fail "internal error: SQL command is required"
+  printf '%s\n' "$sql" | PGOPTIONS='-c default_transaction_read_only=off' "$psql_client" \
+    -X -q --set=ON_ERROR_STOP=1 "${args[@]}"
 }
 
 case "$command" in
