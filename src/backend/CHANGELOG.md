@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.0...backend-v2.5.1) (2026-08-02)
+
+
+### Bug Fixes
+
+* **backend:** preserve generation operator variable binding ([a934201](https://github.com/QaraLabs/adalqarau/commit/a93420166379a31e1b747c3927800dcbd7d23534))
+
 ## [2.5.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.4.0...backend-v2.5.0) (2026-08-02)
 
 
