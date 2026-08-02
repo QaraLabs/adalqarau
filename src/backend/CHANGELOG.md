@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.2...backend-v2.5.3) (2026-08-02)
+
+
+### Bug Fixes
+
+* **backend:** fix errors with indicators ([5ed4e80](https://github.com/QaraLabs/adalqarau/commit/5ed4e80c7cbc27358c317088ce3eb3501b7db1f5))
+
 ## [2.5.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.1...backend-v2.5.2) (2026-08-02)
 
 
