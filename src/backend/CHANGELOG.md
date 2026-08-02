@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.5.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.1...backend-v2.5.2) (2026-08-02)
+
+
+### Bug Fixes
+
+* **backend:** accept numeric contract payment sums ([062fb9f](https://github.com/QaraLabs/adalqarau/commit/062fb9f7ec7b680d99eb1d664427d12f9fd07a5c))
+* **backend:** allow deploy after workflow removal ([4026ce9](https://github.com/QaraLabs/adalqarau/commit/4026ce987c46b5b627cf3296b8232504b53afed4))
+
 ## [2.5.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.0...backend-v2.5.1) (2026-08-02)
 
 
