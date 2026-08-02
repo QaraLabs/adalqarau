@@ -51,6 +51,8 @@ export type GetAnomalousPricesRequest = Message<"anomalous_prices.v1.GetAnomalou
   extremeDeviationThreshold?: number | undefined;
 
   /**
+   * Common filters. Tender ID is not applied because anomalous-price rows have no tender relation.
+   *
    * @generated from field: shared.v1.CommonFilters common_filters = 11;
    */
   commonFilters?: CommonFilters | undefined;
