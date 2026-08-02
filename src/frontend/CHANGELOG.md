@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.0...frontend-v6.5.1) (2026-08-02)
+
+
+### Bug Fixes
+
+* **frontend:** align read-only analytics contracts ([b54b8e0](https://github.com/QaraLabs/adalqarau/commit/b54b8e0ce5988c5788416ab1cfd90a111d2ee4b0))
+
 ## [6.5.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.4.0...frontend-v6.5.0) (2026-08-01)
 
 
