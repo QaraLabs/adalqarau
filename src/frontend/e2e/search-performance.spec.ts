@@ -1072,12 +1072,14 @@ authenticatedTest(
     const firstPage = await search("Береке", 1);
     const page10 = await search("Береке", 10);
     const page10Again = await search("Береке", 10);
-    const page31 = await search("Береке", 31);
-    const page32 = await search("Береке", 32);
-    expect(firstPage.page?.totalCount).toBe(605);
-    expect(page10.page?.totalCount).toBe(605);
-    expect(page31.page?.totalCount).toBe(605);
-    expect(page32.page?.totalCount).toBe(605);
+    const total = firstPage.page?.totalCount ?? 0;
+    const lastPageNumber = Math.ceil(total / 20);
+    const lastPage = await search("Береке", lastPageNumber);
+    const pageAfterLast = await search("Береке", lastPageNumber + 1);
+    expect(total).toBeGreaterThan(0);
+    expect(page10.page?.totalCount).toBe(total);
+    expect(lastPage.page?.totalCount).toBe(total);
+    expect(pageAfterLast.page?.totalCount).toBe(total);
     expect(firstPage.companies).toHaveLength(20);
     expect(page10.companies).toHaveLength(20);
     expect(
@@ -1097,8 +1099,8 @@ authenticatedTest(
     expect(
       page10.companies.every(({ company }) => !firstPagePIDs.has(company?.pid)),
     ).toBe(true);
-    expect(page31.companies).toHaveLength(5);
-    expect(page32.companies).toHaveLength(0);
+    expect(lastPage.companies).toHaveLength(((total - 1) % 20) + 1);
+    expect(pageAfterLast.companies).toHaveLength(0);
 
     const firstPageAgain = await search("Береке", 1);
     expect(

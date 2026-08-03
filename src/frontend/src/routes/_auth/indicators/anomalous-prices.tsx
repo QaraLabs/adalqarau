@@ -26,14 +26,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DeviationType,
   useAnomalousPriceComparison,
   useAnomalousPrices,
   useAnomalousPricesFilterOptions,
@@ -128,7 +120,6 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
     tradeMethod: z.string().optional(),
     sort: z.string().optional(),
     truCode: z.string().optional(),
-    deviationType: z.number().optional().catch(undefined),
     minDeviation: z.number().optional().catch(undefined),
     maxDeviation: z.number().optional().catch(undefined),
   }),
@@ -474,27 +465,6 @@ function createAnomalousPriceColumns({
       },
     },
     {
-      id: "deviationType",
-      header: copy.deviationType,
-      meta: { headerClassName: "whitespace-nowrap" },
-      cell: ({ row }) => {
-        const comparison = getAnomalousPriceComparison(row.original);
-        const medianPrice = comparison?.medianPrice;
-        const isOverpriced =
-          row.original.actualPrice != null &&
-          medianPrice != null &&
-          isOverpricedPrice(row.original.actualPrice, medianPrice);
-        if (medianPrice == null) return "—";
-        return (
-          <span
-            className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${isOverpriced ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"}`}
-          >
-            {isOverpriced ? copy.overpriced : copy.underpriced}
-          </span>
-        );
-      },
-    },
-    {
       id: "comparison",
       header: copy.comparedTo,
       meta: {
@@ -515,7 +485,6 @@ type AnomalousPricesSearch = ReturnType<typeof Route.useSearch>;
 
 type AnomalousPricesFiltersProps = {
   copy: ReturnType<typeof useIndicatorCopy>;
-  deviationType: number;
   truCode: string;
   minDeviation?: number;
   maxDeviation?: number;
@@ -524,7 +493,6 @@ type AnomalousPricesFiltersProps = {
 
 function AnomalousPricesFilters({
   copy,
-  deviationType,
   truCode,
   minDeviation,
   maxDeviation,
@@ -557,32 +525,6 @@ function AnomalousPricesFilters({
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <Select
-        value={deviationType.toString()}
-        onValueChange={(value) =>
-          onUpdate({
-            deviationType:
-              value === DeviationType.UNSPECIFIED.toString()
-                ? undefined
-                : Number(value),
-          })
-        }
-      >
-        <SelectTrigger className="w-52">
-          <SelectValue placeholder={copy.deviationType} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={DeviationType.UNSPECIFIED.toString()}>
-            {copy.all}
-          </SelectItem>
-          <SelectItem value={DeviationType.OVERPRICED.toString()}>
-            {copy.overpriced}
-          </SelectItem>
-          <SelectItem value={DeviationType.UNDERPRICED.toString()}>
-            {copy.underpriced}
-          </SelectItem>
-        </SelectContent>
-      </Select>
       <div className="flex items-center gap-1">
         <Input
           className="w-52 font-mono"
@@ -650,7 +592,6 @@ function AnomalousPricesPage() {
     tradeMethod,
     sort = "",
     truCode = "",
-    deviationType = DeviationType.UNSPECIFIED,
     minDeviation,
     maxDeviation,
   } = Route.useSearch();
@@ -690,7 +631,6 @@ function AnomalousPricesPage() {
             search: searchOptions,
           },
           truCode: truCode || undefined,
-          deviationType: deviationType || undefined,
           minDeviation,
           maxDeviation,
           sort: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
@@ -732,7 +672,6 @@ function AnomalousPricesPage() {
       filters={
         <AnomalousPricesFilters
           copy={copy}
-          deviationType={deviationType}
           truCode={truCode}
           minDeviation={minDeviation}
           maxDeviation={maxDeviation}
@@ -753,7 +692,6 @@ function AnomalousPricesPage() {
       sort={sort}
       unloadRequest={{
         truCode: truCode || undefined,
-        deviationType: deviationType || undefined,
         minDeviation,
         maxDeviation,
       }}

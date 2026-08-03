@@ -21,11 +21,11 @@ SELECT
     ap.year
 FROM indicators.anomalous_prices ap
 WHERE ap.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR ap.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR ap.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR ap.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR ap.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR ap.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR ap.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (
-        cardinality(sqlc.arg('trade_method_names')::text[]) = 0
+        COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0
         OR EXISTS (
             SELECT 1 FROM contracts c
             WHERE c.id = ap.contract_id
@@ -146,11 +146,11 @@ OFFSET sqlc.arg('offset_count');
 SELECT COUNT(*)
 FROM indicators.anomalous_prices ap
 WHERE ap.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR ap.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR ap.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR ap.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR ap.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR ap.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR ap.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (
-        cardinality(sqlc.arg('trade_method_names')::text[]) = 0
+        COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0
         OR EXISTS (
             SELECT 1 FROM contracts c
             WHERE c.id = ap.contract_id
@@ -448,11 +448,11 @@ WHERE (sqlc.arg('after_id')::bigint = 0 OR
            ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
     END, '-Infinity'::numeric) = (SELECT deviation FROM cursor) AND ap.id > (SELECT id FROM cursor)))
     AND ap.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR ap.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR ap.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR ap.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR ap.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR ap.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR ap.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (
-        cardinality(sqlc.arg('trade_method_names')::text[]) = 0
+        COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0
         OR EXISTS (
             SELECT 1 FROM contracts c
             WHERE c.id = ap.contract_id

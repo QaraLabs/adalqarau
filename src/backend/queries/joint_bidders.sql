@@ -5,12 +5,12 @@ SELECT
     fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year
 FROM partnerships.joint_bidders_2_active fc
 WHERE fc.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (sqlc.arg('participant_count')::int = 0 OR sqlc.arg('participant_count')::int = 2)
     AND (sqlc.arg('minimum_joint_tender_count')::int = 0 OR fc.joint_tender_count >= sqlc.arg('minimum_joint_tender_count')::int)
-    AND (cardinality(sqlc.arg('filter_bins')::text[]) = 0 OR NOT EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('filter_bins')::text[]), 0) = 0 OR NOT EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin)
         WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2])
     ))
@@ -29,7 +29,7 @@ WHERE fc.hidden = false
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
             AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
     ))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM tender_participants tp
         INNER JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
         WHERE tp.supplier_bin = fc.participant_bin_1
@@ -59,12 +59,12 @@ SELECT
     fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year
 FROM partnerships.joint_bidders_2_active fc
 WHERE fc.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (sqlc.arg('participant_count')::int = 0 OR sqlc.arg('participant_count')::int = 2)
     AND (sqlc.arg('minimum_joint_tender_count')::int = 0 OR fc.joint_tender_count >= sqlc.arg('minimum_joint_tender_count')::int)
-    AND (cardinality(sqlc.arg('filter_bins')::text[]) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2])))
+    AND (COALESCE(cardinality(sqlc.arg('filter_bins')::text[]), 0) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2])))
     AND (sqlc.narg('customer_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('customer_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2]) AND c.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2]) AND c.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR fc.id = sqlc.narg('id_search_id'))
@@ -76,7 +76,7 @@ WHERE fc.hidden = false
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
             AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
     ))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM tender_participants tp INNER JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
         WHERE tp.supplier_bin = fc.participant_bin_1 AND EXISTS (SELECT 1 FROM tender_participants peer WHERE peer.trd_buy_id = tp.trd_buy_id AND peer.supplier_bin = fc.participant_bin_2)
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
@@ -88,12 +88,12 @@ ORDER BY fc.max_percentage DESC NULLS LAST, fc.id ASC;
 SELECT COUNT(*)
 FROM partnerships.joint_bidders_2_active fc
 WHERE fc.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (sqlc.arg('participant_count')::int = 0 OR sqlc.arg('participant_count')::int = 2)
     AND (sqlc.arg('minimum_joint_tender_count')::int = 0 OR fc.joint_tender_count >= sqlc.arg('minimum_joint_tender_count')::int)
-    AND (cardinality(sqlc.arg('filter_bins')::text[]) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2])))
+    AND (COALESCE(cardinality(sqlc.arg('filter_bins')::text[]), 0) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2])))
     AND (sqlc.narg('customer_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('customer_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2]) AND c.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2]) AND c.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR fc.id = sqlc.narg('id_search_id'))
@@ -105,7 +105,7 @@ WHERE fc.hidden = false
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
             AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
     ))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM tender_participants tp INNER JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
         WHERE tp.supplier_bin = fc.participant_bin_1 AND EXISTS (SELECT 1 FROM tender_participants peer WHERE peer.trd_buy_id = tp.trd_buy_id AND peer.supplier_bin = fc.participant_bin_2)
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
@@ -120,12 +120,12 @@ SELECT
     fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year
 FROM partnerships.joint_bidders_3_active fc
 WHERE fc.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (sqlc.arg('participant_count')::int = 0 OR sqlc.arg('participant_count')::int = 3)
     AND (sqlc.arg('minimum_joint_tender_count')::int = 0 OR fc.joint_tender_count >= sqlc.arg('minimum_joint_tender_count')::int)
-    AND (cardinality(sqlc.arg('filter_bins')::text[]) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3])))
+    AND (COALESCE(cardinality(sqlc.arg('filter_bins')::text[]), 0) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3])))
     AND (sqlc.narg('customer_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('customer_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('customer_search') || '%' OR fc.participant_bin_3 ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3]) AND c.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR fc.participant_bin_3 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3]) AND c.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR fc.id = sqlc.narg('id_search_id'))
@@ -138,7 +138,7 @@ WHERE fc.hidden = false
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
             AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
     ))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM tender_participants tp INNER JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
         WHERE tp.supplier_bin = fc.participant_bin_1
             AND EXISTS (SELECT 1 FROM tender_participants peer WHERE peer.trd_buy_id = tp.trd_buy_id AND peer.supplier_bin = fc.participant_bin_2)
@@ -179,12 +179,12 @@ SELECT
     fc.year
 FROM partnerships.joint_bidders_3_active fc
 WHERE fc.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (sqlc.arg('participant_count')::int = 0 OR sqlc.arg('participant_count')::int = 3)
     AND (sqlc.arg('minimum_joint_tender_count')::int = 0 OR fc.joint_tender_count >= sqlc.arg('minimum_joint_tender_count')::int)
-    AND (cardinality(sqlc.arg('filter_bins')::text[]) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3])))
+    AND (COALESCE(cardinality(sqlc.arg('filter_bins')::text[]), 0) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3])))
     AND (
         sqlc.narg('customer_search')::text IS NULL
         OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('customer_search') || '%'
@@ -215,7 +215,7 @@ WHERE fc.hidden = false
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
             AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
     ))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM tender_participants tp INNER JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
         WHERE tp.supplier_bin = fc.participant_bin_1
             AND EXISTS (SELECT 1 FROM tender_participants peer WHERE peer.trd_buy_id = tp.trd_buy_id AND peer.supplier_bin = fc.participant_bin_2)
@@ -229,12 +229,12 @@ ORDER BY fc.max_percentage DESC NULLS LAST, fc.id ASC;
 SELECT COUNT(*)
 FROM partnerships.joint_bidders_3_active fc
 WHERE fc.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (sqlc.arg('participant_count')::int = 0 OR sqlc.arg('participant_count')::int = 3)
     AND (sqlc.arg('minimum_joint_tender_count')::int = 0 OR fc.joint_tender_count >= sqlc.arg('minimum_joint_tender_count')::int)
-    AND (cardinality(sqlc.arg('filter_bins')::text[]) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3])))
+    AND (COALESCE(cardinality(sqlc.arg('filter_bins')::text[]), 0) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3])))
     AND (
         sqlc.narg('customer_search')::text IS NULL
         OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('customer_search') || '%'
@@ -265,7 +265,7 @@ WHERE fc.hidden = false
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
             AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
     ))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM tender_participants tp INNER JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
         WHERE tp.supplier_bin = fc.participant_bin_1
             AND EXISTS (SELECT 1 FROM tender_participants peer WHERE peer.trd_buy_id = tp.trd_buy_id AND peer.supplier_bin = fc.participant_bin_2)
@@ -303,7 +303,7 @@ FROM contracts c
 WHERE c.trd_buy_id IN (SELECT trd_buy_id FROM joint_tenders)
     AND (sqlc.arg('year')::integer = 0 OR c.fin_year = sqlc.arg('year')::integer)
     AND (
-        cardinality(sqlc.arg('region_ids')::integer[]) = 0
+        COALESCE(cardinality(sqlc.arg('region_ids')::integer[]), 0) = 0
         OR c.region_id = ANY(sqlc.arg('region_ids')::integer[])
     )
 ORDER BY c.crdate DESC NULLS LAST, c.id DESC
@@ -323,7 +323,7 @@ FROM contracts c
 WHERE c.trd_buy_id IN (SELECT trd_buy_id FROM joint_tenders)
     AND (sqlc.arg('year')::integer = 0 OR c.fin_year = sqlc.arg('year')::integer)
     AND (
-        cardinality(sqlc.arg('region_ids')::integer[]) = 0
+        COALESCE(cardinality(sqlc.arg('region_ids')::integer[]), 0) = 0
         OR c.region_id = ANY(sqlc.arg('region_ids')::integer[])
     );
 
@@ -1310,12 +1310,12 @@ WHERE (sqlc.arg('after_id')::bigint = 0 OR
         COALESCE(fc.max_percentage, '-Infinity'::numeric) < (SELECT max_percentage FROM cursor) OR
         (COALESCE(fc.max_percentage, '-Infinity'::numeric) = (SELECT max_percentage FROM cursor) AND fc.id > (SELECT id FROM cursor)))
     AND fc.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (sqlc.arg('participant_count')::int = 0 OR sqlc.arg('participant_count')::int = 2)
     AND (sqlc.arg('minimum_joint_tender_count')::int = 0 OR fc.joint_tender_count >= sqlc.arg('minimum_joint_tender_count')::int)
-    AND (cardinality(sqlc.arg('filter_bins')::text[]) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2])))
+    AND (COALESCE(cardinality(sqlc.arg('filter_bins')::text[]), 0) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2])))
     AND (sqlc.narg('customer_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('customer_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2]) AND c.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2]) AND c.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR fc.id = sqlc.narg('id_search_id'))
@@ -1327,7 +1327,7 @@ WHERE (sqlc.arg('after_id')::bigint = 0 OR
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
             AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
     ))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM tender_participants tp INNER JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
         WHERE tp.supplier_bin = fc.participant_bin_1 AND EXISTS (SELECT 1 FROM tender_participants peer WHERE peer.trd_buy_id = tp.trd_buy_id AND peer.supplier_bin = fc.participant_bin_2)
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
@@ -1352,12 +1352,12 @@ WHERE (sqlc.arg('after_id')::bigint = 0 OR
         COALESCE(fc.max_percentage, '-Infinity'::numeric) < (SELECT max_percentage FROM cursor) OR
         (COALESCE(fc.max_percentage, '-Infinity'::numeric) = (SELECT max_percentage FROM cursor) AND fc.id > (SELECT id FROM cursor)))
     AND fc.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR fc.region_id = ANY(sqlc.arg('region_ids')::int[]))
     AND (sqlc.arg('participant_count')::int = 0 OR sqlc.arg('participant_count')::int = 3)
     AND (sqlc.arg('minimum_joint_tender_count')::int = 0 OR fc.joint_tender_count >= sqlc.arg('minimum_joint_tender_count')::int)
-    AND (cardinality(sqlc.arg('filter_bins')::text[]) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3])))
+    AND (COALESCE(cardinality(sqlc.arg('filter_bins')::text[]), 0) = 0 OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.arg('filter_bins')::text[]) requested(bin) WHERE requested.bin <> ALL(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3])))
     AND (sqlc.narg('customer_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('customer_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('customer_search') || '%' OR fc.participant_bin_3 ILIKE '%' || sqlc.narg('customer_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3]) AND c.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%'))
     AND (sqlc.narg('supplier_search')::text IS NULL OR fc.participant_bin_1 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR fc.participant_bin_2 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR fc.participant_bin_3 ILIKE '%' || sqlc.narg('supplier_search') || '%' OR EXISTS (SELECT 1 FROM company c WHERE c.bin = ANY(ARRAY[fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3]) AND c.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%'))
     AND (sqlc.narg('id_search_id')::bigint IS NULL OR fc.id = sqlc.narg('id_search_id'))
@@ -1370,7 +1370,7 @@ WHERE (sqlc.arg('after_id')::bigint = 0 OR
             AND c.fin_year = fc.year AND EXTRACT(MONTH FROM c.crdate)::int = fc.month
             AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search') OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
     ))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM tender_participants tp INNER JOIN contracts c ON c.trd_buy_id = tp.trd_buy_id
         WHERE tp.supplier_bin = fc.participant_bin_1
             AND EXISTS (SELECT 1 FROM tender_participants peer WHERE peer.trd_buy_id = tp.trd_buy_id AND peer.supplier_bin = fc.participant_bin_2)

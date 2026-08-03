@@ -450,6 +450,30 @@ func TestUnitQuantityComparisonSQLContract(t *testing.T) {
 	assert.NotContains(t, comparisonSQL, "cp.price > 0")
 }
 
+func TestUnitQuantityListPagesBeforeHydration(t *testing.T) {
+	t.Parallel()
+
+	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
+	require.NoError(t, err)
+	sql := string(query)
+	start := strings.Index(sql, "-- name: ListUnitQuantityAnomalies")
+	require.NotEqual(t, -1, start)
+	end := strings.Index(sql[start:], "-- name: CountUnitQuantityAnomalies")
+	require.NotEqual(t, -1, end)
+	listSQL := sql[start : start+end]
+
+	pageIndex := strings.Index(listSQL, "selected_ids AS MATERIALIZED")
+	hydrationIndex := strings.Index(listSQL, "q.evidence_key")
+	require.Greater(t, pageIndex, -1)
+	require.Greater(t, hydrationIndex, pageIndex)
+	assert.Less(t, strings.Index(listSQL, "LIMIT sqlc.arg('limit_count')"), hydrationIndex)
+	assert.Contains(
+		t,
+		listSQL,
+		"INNER JOIN indicators.unit_quantity_anomalies q ON q.id = selected_ids.id",
+	)
+}
+
 func TestRiskIndicatorProcessingSQLContracts(t *testing.T) {
 	t.Parallel()
 

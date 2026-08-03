@@ -665,6 +665,66 @@ WHERE hidden = false
 ORDER BY year DESC;
 
 -- name: ListUnitQuantityAnomalies :many
+WITH selected_ids AS MATERIALIZED (
+    SELECT q.id
+    FROM indicators.unit_quantity_anomalies q
+    WHERE q.hidden = false
+        AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR q.year = ANY(sqlc.arg('year_ids')::int[]))
+        AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
+            SELECT 1 FROM contracts c
+            WHERE c.id = q.contract_id
+                AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg('month_ids')::int[])
+        ))
+        AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR q.region_id = ANY(sqlc.arg('region_ids')::int[]))
+        AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR q.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+        AND (sqlc.narg('tru_code')::text IS NULL OR q.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
+        AND (sqlc.narg('customer_search')::text IS NULL OR q.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR (
+            SELECT name_ru FROM company
+            WHERE bin = q.customer_bin
+            ORDER BY (year = q.year) DESC, year DESC, pid DESC LIMIT 1
+        ) ILIKE '%' || sqlc.narg('customer_search') || '%')
+        AND (sqlc.narg('supplier_search')::text IS NULL OR q.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%' OR (
+            SELECT name_ru FROM company
+            WHERE bin = q.supplier_bin
+            ORDER BY (year = q.year) DESC, year DESC, pid DESC LIMIT 1
+        ) ILIKE '%' || sqlc.narg('supplier_search') || '%')
+        AND (
+            sqlc.narg('id_search_id')::bigint IS NULL
+            OR q.id = sqlc.narg('id_search_id')
+            OR q.contract_id = sqlc.narg('id_search_id')
+        )
+        AND (
+            sqlc.narg('id_search_text')::text IS NULL
+            OR CAST(q.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
+            OR CAST(q.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
+        )
+        AND (sqlc.narg('contract_id_search')::text IS NULL OR CAST(q.contract_id AS TEXT) = sqlc.narg('contract_id_search'))
+        AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
+            SELECT 1 FROM contracts c
+            WHERE c.id = q.contract_id
+                AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
+                    OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
+        ))
+    ORDER BY
+        CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN q.id END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN q.id END DESC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'REF_ENSTRU_CODE' AND sqlc.narg('sort_asc')::boolean THEN q.ref_enstru_code END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'REF_ENSTRU_CODE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.ref_enstru_code END DESC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'QUANTITY' AND sqlc.narg('sort_asc')::boolean THEN q.quantity END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'QUANTITY' AND NOT sqlc.narg('sort_asc')::boolean THEN q.quantity END DESC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'UNIT_PRICE' AND sqlc.narg('sort_asc')::boolean THEN q.unit_price END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'UNIT_PRICE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.unit_price END DESC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_AVG_UNIT_PRICE' AND sqlc.narg('sort_asc')::boolean THEN q.group_avg_unit_price END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_AVG_UNIT_PRICE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.group_avg_unit_price END DESC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'ZSCORE' AND sqlc.narg('sort_asc')::boolean THEN q.zscore END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'ZSCORE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.zscore END DESC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_SIZE' AND sqlc.narg('sort_asc')::boolean THEN q.group_size END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_SIZE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.group_size END DESC,
+        ABS(q.zscore) DESC,
+        q.id ASC
+    LIMIT sqlc.arg('limit_count')
+    OFFSET sqlc.arg('offset_count')
+)
 SELECT
     q.id,
     q.evidence_key,
@@ -695,7 +755,8 @@ SELECT
     q.zscore,
     q.group_size,
     q.calculated_at
-FROM indicators.unit_quantity_anomalies q
+FROM selected_ids
+INNER JOIN indicators.unit_quantity_anomalies q ON q.id = selected_ids.id
 LEFT JOIN LATERAL (
     SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
     WHERE bin = q.customer_bin
@@ -706,35 +767,6 @@ LEFT JOIN LATERAL (
     WHERE bin = q.supplier_bin
     ORDER BY (year = q.year) DESC, year DESC, pid DESC LIMIT 1
 ) supplier_company ON true
-WHERE q.hidden = false
-    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR q.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
-        SELECT 1 FROM contracts c
-        WHERE c.id = q.contract_id
-            AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg('month_ids')::int[])
-    ))
-    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR q.region_id = ANY(sqlc.arg('region_ids')::int[]))
-    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR q.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
-    AND (sqlc.narg('tru_code')::text IS NULL OR q.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
-    AND (sqlc.narg('customer_search')::text IS NULL OR q.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%' OR customer_company.name_ru ILIKE '%' || sqlc.narg('customer_search') || '%')
-    AND (sqlc.narg('supplier_search')::text IS NULL OR q.supplier_bin ILIKE '%' || sqlc.narg('supplier_search') || '%' OR supplier_company.name_ru ILIKE '%' || sqlc.narg('supplier_search') || '%')
-    AND (
-        sqlc.narg('id_search_id')::bigint IS NULL
-        OR q.id = sqlc.narg('id_search_id')
-        OR q.contract_id = sqlc.narg('id_search_id')
-    )
-    AND (
-        sqlc.narg('id_search_text')::text IS NULL
-        OR CAST(q.id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
-        OR CAST(q.contract_id AS TEXT) ILIKE sqlc.narg('id_search_text') || '%'
-    )
-    AND (sqlc.narg('contract_id_search')::text IS NULL OR CAST(q.contract_id AS TEXT) = sqlc.narg('contract_id_search'))
-    AND (sqlc.narg('tender_id_search')::text IS NULL OR EXISTS (
-        SELECT 1 FROM contracts c
-        WHERE c.id = q.contract_id
-            AND (CAST(c.trd_buy_id AS TEXT) = sqlc.narg('tender_id_search')
-                OR c.trd_buy_number_anno ILIKE sqlc.narg('tender_id_search') || '%')
-    ))
 ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND sqlc.narg('sort_asc')::boolean THEN q.id END ASC,
     CASE WHEN sqlc.narg('sort_field')::text = 'ID' AND NOT sqlc.narg('sort_asc')::boolean THEN q.id END DESC,
@@ -751,9 +783,7 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_SIZE' AND sqlc.narg('sort_asc')::boolean THEN q.group_size END ASC,
     CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_SIZE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.group_size END DESC,
     ABS(q.zscore) DESC,
-    q.id ASC
-LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
+    q.id ASC;
 
 -- name: CountUnitQuantityAnomalies :one
 SELECT COUNT(*)

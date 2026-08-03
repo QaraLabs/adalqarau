@@ -163,14 +163,15 @@ function JointBiddersPage() {
     tradeMethod,
     sort = "",
     filterBins: filterBinsParam = "",
-    participantCount = 2,
+    participantCount,
     minimumJointTenderCount,
   } = Route.useSearch();
   const filterBins = filterBinsParam
     ? filterBinsParam.split(",").filter(Boolean)
     : [];
   const effectiveParticipantCount =
-    filterBins.length >= 2 ? filterBins.length : participantCount;
+    participantCount ?? (filterBins.length > 0 ? filterBins.length : 2);
+  const displayedParticipantCount = participantCount ?? effectiveParticipantCount;
 
   type RouteSearch = ReturnType<typeof Route.useSearch>;
   function update(updates: Partial<RouteSearch>, resetPage = true) {
@@ -425,7 +426,7 @@ function JointBiddersPage() {
           <Button
             key={n}
             size="sm"
-            variant={participantCount === n ? "default" : "outline"}
+            variant={displayedParticipantCount === n ? "default" : "outline"}
             className="h-7 w-8 text-xs"
             onClick={() => update({ participantCount: n })}
           >

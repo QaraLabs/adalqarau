@@ -26,13 +26,13 @@ SELECT
     cf.month_sums
 FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
         WHERE requested.month BETWEEN cf.month_start AND cf.month_end
     ))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL
         OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
@@ -103,13 +103,13 @@ SELECT
     cf.month_sums
 FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
         WHERE requested.month BETWEEN cf.month_start AND cf.month_end
     ))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL
         OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
@@ -148,13 +148,13 @@ ORDER BY cf.id ASC;
 SELECT COUNT(*)
 FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
         WHERE requested.month BETWEEN cf.month_start AND cf.month_end
     ))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL
         OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
@@ -591,13 +591,13 @@ SELECT
 FROM indicators.contract_fragmentation cf
 WHERE cf.id > sqlc.arg('after_id')
     AND cf.hidden = false
-    AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
-    AND (cardinality(sqlc.arg('month_ids')::int[]) = 0 OR EXISTS (
+    AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
         WHERE requested.month BETWEEN cf.month_start AND cf.month_end
     ))
-    AND (cardinality(sqlc.arg('region_ids')::int[]) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
-    AND (cardinality(sqlc.arg('trade_method_names')::text[]) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR cf.region_id = ANY(sqlc.arg('region_ids')::int[]))
+    AND (COALESCE(cardinality(sqlc.arg('trade_method_names')::text[]), 0) = 0 OR cf.fakt_trade_name = ANY(sqlc.arg('trade_method_names')::text[]))
     AND (sqlc.narg('tru_code')::text IS NULL OR cf.ref_enstru_code ILIKE sqlc.narg('tru_code') || '%')
     AND (sqlc.narg('customer_search')::text IS NULL
         OR cf.customer_bin ILIKE '%' || sqlc.narg('customer_search') || '%'

@@ -155,7 +155,7 @@ WHERE customer_bin = sqlc.arg('customer_bin')::text
     AND id = root_id
     AND parent_id = 0
     AND fin_year = sqlc.arg('year')::int
-    AND region_id = ANY(sqlc.arg('region_ids')::int[])
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR region_id = ANY(sqlc.arg('region_ids')::int[]))
 ORDER BY crdate DESC NULLS LAST, id DESC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
@@ -168,7 +168,7 @@ WHERE customer_bin = sqlc.arg('customer_bin')::text
     AND id = root_id
     AND parent_id = 0
     AND fin_year = sqlc.arg('year')::int
-    AND region_id = ANY(sqlc.arg('region_ids')::int[]);
+    AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR region_id = ANY(sqlc.arg('region_ids')::int[]));
 
 -- name: ProcessPartnershipIntensityBasePairsByYear :exec
 INSERT INTO partnerships.partnership_intensity_years (

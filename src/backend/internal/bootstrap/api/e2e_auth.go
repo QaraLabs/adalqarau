@@ -202,6 +202,7 @@ func (h *e2eSignInHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		h.releaseLoginAttempt(r.Context(), clientHash)
+		slog.Error("E2E sign-in failed", slog.Any("error", err))
 		writeE2EAuthJSON(w, http.StatusInternalServerError, map[string]any{"message": "sign-in failed"})
 		logE2ELoginAudit(r, h.settings.PrincipalID, "session_error")
 		return
