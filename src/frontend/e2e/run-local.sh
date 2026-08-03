@@ -22,6 +22,11 @@ fi
 
 export E2E_RUN_ID
 E2E_RUN_ID=$(< /proc/sys/kernel/random/uuid)
+export E2E_REMOTE_MUTATIONS
+E2E_REMOTE_MUTATIONS=$(grep -E '^E2E_REMOTE_MUTATIONS=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
+if [ -z "$E2E_REMOTE_MUTATIONS" ]; then
+  E2E_REMOTE_MUTATIONS=1
+fi
 
 node --experimental-strip-types --no-warnings -e \
   'import("./e2e/support/env.ts").then(({ requireE2ESuiteEnv }) => requireE2ESuiteEnv())'
