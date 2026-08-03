@@ -20,3 +20,4 @@ Thumbs.db
 .direnv/
 .local-data/
 /src/frontend/.latency-snapshot-attestation.json
+/src/frontend/.env.e2e.local

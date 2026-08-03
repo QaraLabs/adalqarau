@@ -292,6 +292,11 @@ frontend-test:
 frontend-e2e:
     cd "{{FRONTEND_DIR}}" && pnpm test:e2e
 
+# Run the complete local browser suite
+[group('combined')]
+e2e *args:
+    just frontend-e2e {{args}}
+
 # Run the read-only API latency guardrail against an immutable dev/replica fixture
 [group('frontend')]
 api-latency-slo environment snapshot api_base_url suspicious_region_id suspicious_trade_method samples="30" warmups="5":

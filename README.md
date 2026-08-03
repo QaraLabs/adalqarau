@@ -230,10 +230,17 @@ pnpm build
 root. See [`src/frontend/e2e/README.md`](src/frontend/e2e/README.md) for the
 ignored local auth key/session configuration and SSH/MinIO rollback contract.
 
+You can also run `just e2e` as a shorthand alias.
+
 ### Как запускать e2e
 
 Базовый путь:
 
+```bash
+just e2e
+
+```
+или старый алиас:
 ```bash
 just frontend-e2e
 ```
@@ -242,7 +249,7 @@ just frontend-e2e
 
 1. Подготовить `src/frontend/.env.e2e.local` (`cp src/frontend/.env.e2e.example .env.e2e.local`).
 2. Проверить локальный API/инфраструктуру и provision E2E principal.
-3. Запустить `just frontend-e2e`.
+3. Запустить `just e2e`.
 4. suite сама делает rollback: завершает run, очищает run-owned MinIO/выгрузки и сессию.
 
 Для ручной проверки latency-guard:
