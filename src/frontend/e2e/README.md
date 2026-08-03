@@ -14,6 +14,8 @@ If your API endpoint is exposed only through `ssh -L 7000:localhost:7000 aq`, us
 just e2e-aq
 ```
 
+`e2e-aq` explicitly sets the remote host to `aq` so stale local `E2E_REMOTE_HOST` values from older runs are ignored; other e2e lifecycle values come from `.env.e2e.local`.
+
 or directly
 
 ```bash

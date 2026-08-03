@@ -296,6 +296,7 @@ frontend-e2e:
 [group('frontend')]
 frontend-e2e-aq:
     cd "{{FRONTEND_DIR}}" && \
+    E2E_REMOTE_HOST=aq \
     E2E_BACKEND_COMMAND="ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=20 -N -L 7000:localhost:7000 aq" \
     pnpm test:e2e
 
