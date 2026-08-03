@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.3...backend-v2.5.4) (2026-08-03)
+
+
+### Bug Fixes
+
+* **backend:** speed up fragmentation filter options ([d055fdf](https://github.com/QaraLabs/adalqarau/commit/d055fdf11b7ba0e8d32979cf6f5363ee232fbe8d))
+
 ## [2.5.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.2...backend-v2.5.3) (2026-08-02)
 
 
