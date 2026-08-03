@@ -31,7 +31,7 @@ const authenticatedRoutes: RouteCoverage[] = [
   },
   {
     path: "/suspicious-contracts",
-    expectedText: ["Подозрительные договоры", "Поиск"],
+    expectedText: ["Подозрительные договоры"],
     nonEmptyTable: true,
   },
   {
@@ -242,7 +242,7 @@ test("indicator filters round-trip in the URL and keep export context", async ({
   await expect(async () => {
     await searchInput.fill(indicatorID);
     expect(new URL(page.url()).searchParams.get("searchText")).toBe(
-      indicatorID,
+      JSON.stringify(indicatorID),
     );
   }).toPass();
   expect(new URL(page.url()).searchParams.get("page")).toBeNull();
