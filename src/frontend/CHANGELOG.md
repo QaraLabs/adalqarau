@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.5...frontend-v6.5.6) (2026-08-03)
+
+
+### Tests
+
+* **frontend:** verify encoded filter parameters ([59c0e43](https://github.com/QaraLabs/adalqarau/commit/59c0e432c5a8ca81b7d655b50f833c595b9660fa))
+
 ## [6.5.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.4...frontend-v6.5.5) (2026-08-03)
 
 
