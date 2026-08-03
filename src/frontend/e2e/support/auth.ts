@@ -16,11 +16,15 @@ export type AuthSession = {
   user: Record<string, unknown>;
 };
 
-function enumNumber(value: unknown, values: Record<string, string | number>) {
+export function enumNumber(
+  value: unknown,
+  values: Record<string, string | number>,
+) {
   if (typeof value === "number" && Number.isInteger(value)) return value;
   if (typeof value !== "string") return undefined;
   if (/^\d+$/.test(value)) return Number(value);
-  const mapped = values[value];
+  const mapped =
+    values[value] ?? values[value.replace(/^(?:REGION|USER_ROLE)_/, "")];
   return typeof mapped === "number" ? mapped : undefined;
 }
 
@@ -195,7 +199,7 @@ export async function authenticatePage(
   }
   await page.context().addCookies([session.appSessionCookie]);
 
-  const target = isViewerOnly(session) ? "/visualization" : "/home";
+  const target = "/visualization";
   await page.goto(target, { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(new RegExp(target));
 

@@ -19,6 +19,8 @@ corruption-risk detection, analyst workflows, exports, and administration.
 
 - Inspect existing code before editing and follow local patterns.
 - Make the smallest correct change that solves the task.
+- Use GPT-5.3-Codex-Spark for routine tasks to conserve GPT-5.6 limits; reserve
+  GPT-5.6 for work that needs deeper reasoning.
 - Preserve unrelated dirty worktree changes.
 - Do not hand-edit generated files. Regenerate them through `just`.
 - Do not add dependencies unless they are necessary and consistent with the stack.

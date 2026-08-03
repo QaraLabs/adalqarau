@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { E2EEnv } from "./env";
+import { enumNumber } from "./auth";
 import { minioCleanupCommand, minioStatCommand } from "./db";
 import {
   readOptionalE2EEnv,
@@ -81,6 +82,11 @@ function validEnv(): E2EEnv {
 }
 
 describe("E2E local preflight", () => {
+  it("accepts protobuf JSON enum names", () => {
+    expect(enumNumber("USER_ROLE_ADMIN", { ADMIN: 2 })).toBe(2);
+    expect(enumNumber("REGION_ASTANA", { ASTANA: 1 })).toBe(1);
+  });
+
   it("rejects different frontend and API cookie hosts", () => {
     const env = validEnv();
     env.baseUrl = "http://localhost:3000";

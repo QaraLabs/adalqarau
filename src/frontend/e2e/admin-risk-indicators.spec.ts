@@ -42,7 +42,7 @@ for (const indicator of publishedRiskIndicators) {
 
     await page.goto(indicator.path, { waitUntil: "domcontentloaded" });
     await expect(
-      page.getByRole("heading", { name: indicator.title }),
+      page.getByRole("heading", { name: indicator.title, level: 2 }),
     ).toBeVisible();
     await expect(page.getByTestId("testing-feature-badge")).toHaveCount(0);
     await expect(page.getByText("Искать по полю").first()).toBeVisible();
@@ -58,7 +58,11 @@ test("scheduler and worker health are visible without recovery mutations", async
 }) => {
   await requireAdmin(page, request);
   await page.goto("/admin", { waitUntil: "domcontentloaded" });
-  await page.getByRole("tab", { name: "Операции" }).click();
+  const operationsTab = page.getByRole("tab", { name: "Операции" });
+  await expect(async () => {
+    await operationsTab.click();
+    await expect(operationsTab).toHaveAttribute("data-state", "active");
+  }).toPass();
 
   await expect(page.getByText("Heartbeat процессов")).toBeVisible();
   await expect(page.getByText("cron_scheduler")).toBeVisible();

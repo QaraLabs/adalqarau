@@ -115,7 +115,7 @@ async function expectRoute(page: Page, route: RouteCoverage) {
   await expectNoAppError(page);
 
   for (const text of route.expectedText) {
-    await expect(page.getByText(new RegExp(text)).first()).toBeVisible();
+    await expect(page.getByText(new RegExp(text)).last()).toBeVisible();
   }
   if (route.nonEmptyTable) await expectNonEmptyTable(page);
 }
@@ -238,10 +238,13 @@ test("indicator filters round-trip in the URL and keep export context", async ({
   await page.goto("/indicators/accelerated-payments?page=2&searchVariant=id", {
     waitUntil: "domcontentloaded",
   });
-  await page.getByPlaceholder("Введите ID записи").fill(indicatorID);
-  await expect
-    .poll(() => new URL(page.url()).searchParams.get("searchText"))
-    .toBe(indicatorID);
+  const searchInput = page.getByPlaceholder("Введите ID записи");
+  await expect(async () => {
+    await searchInput.fill(indicatorID);
+    expect(new URL(page.url()).searchParams.get("searchText")).toBe(
+      indicatorID,
+    );
+  }).toPass();
   expect(new URL(page.url()).searchParams.get("page")).toBeNull();
 
   const activeFilters = page.getByLabel("Применённые фильтры");
