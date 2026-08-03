@@ -40,6 +40,26 @@ func TestE2ESettingsEnabled(t *testing.T) {
 	}, settings.TrustedProxies)
 }
 
+func TestLoadConfigReadsE2EEnvironment(t *testing.T) {
+	t.Setenv("CONFIG_PATH", "config.yaml")
+	t.Setenv("E2E_PASSWORD_AUTH_ENABLED", "true")
+	t.Setenv("E2E_PRINCIPAL_USER_ID", "42")
+	t.Setenv("E2E_PASSWORD_AUTH_ORIGIN", "http://127.0.0.1:3000")
+	t.Setenv("E2E_TRUSTED_PROXY_CIDRS", "127.0.0.1")
+	t.Setenv("E2E_INSECURE_LOOPBACK_HTTP", "true")
+
+	cfg, err := LoadConfig()
+	require.NoError(t, err)
+
+	settings, err := cfg.E2ESettings()
+	require.NoError(t, err)
+	require.True(t, settings.Enabled)
+	require.Equal(t, int32(42), settings.PrincipalID)
+	require.Equal(t, "http://127.0.0.1:3000", settings.Origin)
+	require.True(t, settings.InsecureLoopbackHTTP)
+	require.Equal(t, []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}, settings.TrustedProxies)
+}
+
 func TestE2ESettingsRejectsUnsafeConfiguration(t *testing.T) {
 	t.Parallel()
 
