@@ -230,6 +230,27 @@ pnpm build
 root. See [`src/frontend/e2e/README.md`](src/frontend/e2e/README.md) for the
 ignored local auth key/session configuration and SSH/MinIO rollback contract.
 
+### Как запускать e2e
+
+Базовый путь:
+
+```bash
+just frontend-e2e
+```
+
+Порядок:
+
+1. Подготовить `src/frontend/.env.e2e.local` (`cp src/frontend/.env.e2e.example .env.e2e.local`).
+2. Проверить локальный API/инфраструктуру и provision E2E principal.
+3. Запустить `just frontend-e2e`.
+4. suite сама делает rollback: завершает run, очищает run-owned MinIO/выгрузки и сессию.
+
+Для ручной проверки latency-guard:
+
+```bash
+just api-latency-slo dev <fixture> http://127.0.0.1:7000 <trade-method-id> "snapshot trade method"
+```
+
 ## Protobuf
 
 Shared API contracts live under `src/protobuf/api`. Backend generation writes
@@ -299,3 +320,15 @@ just lint      # backend, SQL, protobuf, and frontend linting
 just build     # backend and frontend builds
 just release   # generate, format, lint, and test
 ```
+
+### Deploy flow (production)
+
+`trunk` → release-please:
+
+1. `git push origin trunk`
+2. `gh run list --branch trunk --limit 5` → ждём PR из `release-please`
+3. `gh pr list --state open --json number,title,headRefName,baseRefName,url`
+4. merge релизных PR (frontend/backend), затем `gh run watch <run-id> --exit-status`
+5. подтвердить прогон:
+   - frontend: `release-frontend`
+   - backend: `[backend] Docker Build`
