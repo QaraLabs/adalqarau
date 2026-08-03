@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.4...frontend-v6.5.5) (2026-08-03)
+
+
+### Tests
+
+* **frontend:** align production e2e assertions ([da36836](https://github.com/QaraLabs/adalqarau/commit/da36836232a09b65b78b97c6d6156c65a34af329))
+
 ## [6.5.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.3...frontend-v6.5.4) (2026-08-03)
 
 
