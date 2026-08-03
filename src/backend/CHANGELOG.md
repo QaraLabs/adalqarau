@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.8](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.7...backend-v2.5.8) (2026-08-03)
+
+
+### Bug Fixes
+
+* restore indicator pages after filter regressions ([edc28a0](https://github.com/QaraLabs/adalqarau/commit/edc28a0bd499dcef04c0022fc2731a3b5f02e7f3))
+
 ## [2.5.7](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.6...backend-v2.5.7) (2026-08-03)
 
 
