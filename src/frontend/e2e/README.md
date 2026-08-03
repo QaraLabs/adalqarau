@@ -13,6 +13,12 @@ rolls back run-owned state, removes exact run-owned MinIO objects, invalidates
 the E2E session, and closes the run. There is no direct live-site mode; frontend
 and API URLs must both use a loopback hostname.
 
+Full-suite mode requires `E2E_REMOTE_MUTATIONS=1` and
+`E2E_REMOTE_MINIO_ALIAS` pointing to the dedicated cleanup identity.
+
+For read-only latency checks use `just api-latency-slo` instead of `just e2e`; that
+path intentionally sets `E2E_REMOTE_MUTATIONS=0` and does not require an alias.
+
 ## Dedicated principal
 
 The E2E identity is a singleton app principal with provider `e2e`, a fixed
