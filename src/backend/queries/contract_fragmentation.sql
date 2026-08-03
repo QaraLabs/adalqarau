@@ -1,16 +1,9 @@
 -- name: GetAvailableYearsContractFragmentation :many
-SELECT DISTINCT year
-FROM indicators.contract_fragmentation
-WHERE hidden = false
-ORDER BY year DESC;
-
--- name: GetAvailableTradeMethodsContractFragmentation :many
-SELECT DISTINCT fakt_trade_name
-FROM indicators.contract_fragmentation
-WHERE hidden = false
-    AND fakt_trade_name IS NOT NULL
-    AND fakt_trade_name <> ''
-ORDER BY fakt_trade_name;
+SELECT fin_year
+FROM analytics_indicators_by_year
+WHERE indicator = sqlc.arg('indicator')
+    AND pending_count > 0
+ORDER BY fin_year DESC;
 
 -- name: GetContractFragmentations :many
 SELECT

@@ -173,7 +173,10 @@ func (r *Repository) AvailableYears(ctx context.Context) ([]int32, error) {
 		return nil, errors.New(errMissingQueries)
 	}
 
-	years, err := r.queries.GetAvailableYearsContractFragmentation(ctx)
+	years, err := r.queries.GetAvailableYearsContractFragmentation(
+		ctx,
+		contractFragmentationIndicator,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -181,19 +184,8 @@ func (r *Repository) AvailableYears(ctx context.Context) ([]int32, error) {
 	return years, nil
 }
 
-func (r *Repository) AvailableTradeMethods(ctx context.Context) ([]string, error) {
-	const op = "contract_fragmentation.Service.getAvailableFaktTradeMethods"
-
-	if r.queries == nil {
-		return nil, errors.New(errMissingQueries)
-	}
-
-	methods, err := r.queries.GetAvailableTradeMethodsContractFragmentation(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return methods, nil
+func (r *Repository) AvailableTradeMethods(_ context.Context) ([]string, error) {
+	return fragmentationFaktTradeNames(), nil
 }
 
 func (r *Repository) LastUpdatedAt(ctx context.Context) (*time.Time, error) {

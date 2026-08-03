@@ -1,6 +1,10 @@
 package contractfragmentation
 
 import (
+	"context"
+	"errors"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -69,4 +73,68 @@ func TestBuildContractFragmentationsParamsEmptyArraysMeanAll(t *testing.T) {
 	assert.Nil(t, params.TenderIDSearch)
 	assert.Nil(t, params.SortField)
 	assert.Nil(t, params.SortAsc)
+}
+
+func TestAvailableTradeMethodsUsesProcessorMethods(t *testing.T) {
+	t.Parallel()
+
+	repository := NewRepository(nil)
+
+	methods, err := repository.AvailableTradeMethods(context.Background())
+
+	require.NoError(t, err)
+	assert.Equal(t, fragmentationFaktTradeNames(), methods)
+}
+
+func TestAvailableYearsUsesAnalyticsProjection(t *testing.T) {
+	t.Parallel()
+
+	query, err := os.ReadFile("../../../queries/contract_fragmentation.sql")
+	require.NoError(t, err)
+
+	filterOptionsQuery := strings.SplitN(string(query), "-- name: GetContractFragmentations", 2)[0]
+	assert.Contains(t, filterOptionsQuery, "FROM analytics_indicators_by_year")
+	assert.Contains(t, filterOptionsQuery, "WHERE indicator = sqlc.arg('indicator')")
+	assert.Contains(t, filterOptionsQuery, "AND pending_count > 0")
+	assert.NotContains(t, filterOptionsQuery, "indicators.contract_fragmentation")
+}
+
+func TestAvailableYearsUsesContractFragmentationIndicator(t *testing.T) {
+	t.Parallel()
+
+	queries := &contractFragmentationQueriesStub{years: []int32{2026, 2025}}
+	repository := NewRepository(queries)
+
+	years, err := repository.AvailableYears(context.Background())
+
+	require.NoError(t, err)
+	assert.Equal(t, []int32{2026, 2025}, years)
+	assert.Equal(t, contractFragmentationIndicator, queries.indicator)
+}
+
+func TestAvailableYearsPropagatesQueryError(t *testing.T) {
+	t.Parallel()
+
+	wantErr := errors.New("query unavailable")
+	repository := NewRepository(&contractFragmentationQueriesStub{err: wantErr})
+
+	_, err := repository.AvailableYears(context.Background())
+
+	require.ErrorIs(t, err, wantErr)
+}
+
+type contractFragmentationQueriesStub struct {
+	Queries
+
+	indicator string
+	years     []int32
+	err       error
+}
+
+func (s *contractFragmentationQueriesStub) GetAvailableYearsContractFragmentation(
+	_ context.Context,
+	indicator string,
+) ([]int32, error) {
+	s.indicator = indicator
+	return s.years, s.err
 }
