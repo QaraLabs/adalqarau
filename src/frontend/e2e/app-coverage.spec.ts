@@ -187,8 +187,11 @@ for (const route of authenticatedRoutes) {
         .locator('a[href*="/indicators/company-search"]')
         .first();
       const companyHref = await companyLink.getAttribute("href");
-      const companyBin = companyHref
+      const companyBinParameter = companyHref
         ? new URL(companyHref, page.url()).searchParams.get("bin")
+        : null;
+      const companyBin = companyBinParameter
+        ? String(JSON.parse(companyBinParameter))
         : null;
       expect(companyBin).toMatch(/^\d{12}$/);
 
@@ -197,10 +200,17 @@ for (const route of authenticatedRoutes) {
       await expect(trigger).toBeFocused();
 
       await trigger.click();
-      await drawer.locator(`a[href*="bin=${companyBin}"]`).first().click();
-      await expect(page).toHaveURL(
-        new RegExp(`/indicators/company-search\\?[^#]*bin=${companyBin}`),
-      );
+      await drawer
+        .locator('a[href*="/indicators/company-search"]')
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/indicators\/company-search\?/);
+      await expect
+        .poll(() => {
+          const parameter = new URL(page.url()).searchParams.get("bin");
+          return parameter ? String(JSON.parse(parameter)) : null;
+        })
+        .toBe(companyBin);
     }
   });
 }
@@ -245,7 +255,7 @@ test("indicator filters round-trip in the URL and keep export context", async ({
       JSON.stringify(indicatorID),
     );
   }).toPass();
-  expect(new URL(page.url()).searchParams.get("page")).toBeNull();
+  expect(new URL(page.url()).searchParams.get("page")).toBe("1");
 
   const activeFilters = page.getByLabel("Применённые фильтры");
   await expect(activeFilters).toContainText(indicatorID);
