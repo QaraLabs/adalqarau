@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.7](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.6...backend-v2.5.7) (2026-08-03)
+
+
+### Bug Fixes
+
+* **backend:** preserve timezone in operational timestamps ([7d6f63a](https://github.com/QaraLabs/adalqarau/commit/7d6f63a150dd21b01f289d44d6e032427f0ff5dc))
+
 ## [2.5.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.5...backend-v2.5.6) (2026-08-03)
 
 
