@@ -315,17 +315,19 @@ func buildContractFragmentationsParams(
 		"contract_count": "contract_count",
 	})
 
-	years := filter.Years
+	years := append([]int32{}, filter.Years...)
 	if len(years) == 0 && filter.Year > 0 {
 		years = []int32{filter.Year}
 	}
-	tradeMethods := filter.TradeMethods
+	tradeMethods := append([]string{}, filter.TradeMethods...)
 	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
 		tradeMethods = []string{filter.FaktTradeMethod}
 	}
+	months := append([]int32{}, filter.Months...)
+	regionIDs := append([]int32{}, filter.Regions.ToInt32s()...)
 
 	return db.GetContractFragmentationsParams{
-		YearIds: years, MonthIds: filter.Months, RegionIds: filter.Regions.ToInt32s(),
+		YearIds: years, MonthIds: months, RegionIds: regionIDs,
 		TradeMethodNames: tradeMethods, TruCode: optionalSearch(filter.TruCode),
 		CustomerSearch: optionalSearch(filter.SearchText.CustomerBIN, filter.SearchText.Customer),
 		SupplierSearch: optionalSearch(filter.SearchText.SupplierBIN, filter.SearchText.Supplier),
