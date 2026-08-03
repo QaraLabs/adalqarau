@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.5...backend-v2.5.6) (2026-08-03)
+
+
+### Bug Fixes
+
+* **backend:** restore contract fragmentation results ([ea62df7](https://github.com/QaraLabs/adalqarau/commit/ea62df7e6351e4de323254b58f86f3f86dc9de15))
+
 ## [2.5.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.4...backend-v2.5.5) (2026-08-03)
 
 
