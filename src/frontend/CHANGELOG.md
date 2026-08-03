@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.8](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.7...frontend-v6.5.8) (2026-08-03)
+
+
+### Bug Fixes
+
+* **frontend:** default remote mutations for local e2e harness ([9ffea65](https://github.com/QaraLabs/adalqarau/commit/9ffea65684fbf87d6dea0d91871dc38cc7e1b9f7))
+
 ## [6.5.7](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.6...frontend-v6.5.7) (2026-08-03)
 
 
