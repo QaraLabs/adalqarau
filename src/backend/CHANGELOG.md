@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.4...backend-v2.5.5) (2026-08-03)
+
+
+### Bug Fixes
+
+* **backend:** honor e2e auth environment ([5969751](https://github.com/QaraLabs/adalqarau/commit/596975153d9cafc4fd8b3176c1ef95f7e3585341))
+
 ## [2.5.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.3...backend-v2.5.4) (2026-08-03)
 
 
