@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.2...frontend-v6.5.3) (2026-08-03)
+
+
+### Bug Fixes
+
+* **frontend:** restore indicator states and risk details ([24e7547](https://github.com/QaraLabs/adalqarau/commit/24e754783dae7c78f19a3eb8c1d97f35d7f1091a))
+
 ## [6.5.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.1...frontend-v6.5.2) (2026-08-02)
 
 
