@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.7](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.6...frontend-v6.5.7) (2026-08-03)
+
+
+### Bug Fixes
+
+* restore indicator pages after filter regressions ([edc28a0](https://github.com/QaraLabs/adalqarau/commit/edc28a0bd499dcef04c0022fc2731a3b5f02e7f3))
+
 ## [6.5.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.5...frontend-v6.5.6) (2026-08-03)
 
 
