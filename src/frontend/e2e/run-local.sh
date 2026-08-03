@@ -27,6 +27,12 @@ E2E_REMOTE_MUTATIONS=$(grep -E '^E2E_REMOTE_MUTATIONS=' .env.e2e.local | cut -d=
 if [ -z "$E2E_REMOTE_MUTATIONS" ]; then
   E2E_REMOTE_MUTATIONS=1
 fi
+export E2E_REMOTE_MINIO_ALIAS
+E2E_REMOTE_MINIO_ALIAS=$(grep -E '^E2E_REMOTE_MINIO_ALIAS=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
+if [ -z "$E2E_REMOTE_MINIO_ALIAS" ]; then
+  echo "Missing E2E_REMOTE_MINIO_ALIAS in src/frontend/.env.e2e.local. Copy src/frontend/.env.e2e.local.template and set E2E_REMOTE_MINIO_ALIAS to the cleanup alias (for example: e2e-cleanup)." >&2
+  exit 1
+fi
 
 node --experimental-strip-types --no-warnings -e \
   'import("./e2e/support/env.ts").then(({ requireE2ESuiteEnv }) => requireE2ESuiteEnv())'
