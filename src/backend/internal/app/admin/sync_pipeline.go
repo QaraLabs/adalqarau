@@ -12,8 +12,6 @@ import (
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-const syncTimeLayout = "2006-01-02 15:04:05"
-
 func (impl *Implementation) ListSyncRuns(
 	ctx context.Context,
 	req *connect.Request[pb.ListSyncRunsRequest],
@@ -273,7 +271,7 @@ func formatSyncTime(value time.Time) string {
 	if value.IsZero() {
 		return ""
 	}
-	return value.Format(syncTimeLayout)
+	return value.UTC().Format(time.RFC3339)
 }
 
 func formatOptionalSyncTime(value *time.Time) string {
