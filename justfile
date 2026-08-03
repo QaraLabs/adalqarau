@@ -292,10 +292,21 @@ frontend-test:
 frontend-e2e:
     cd "{{FRONTEND_DIR}}" && pnpm test:e2e
 
+# Run the complete suite through an explicit SSH tunnel to aq.
+[group('frontend')]
+frontend-e2e-aq:
+    cd "{{FRONTEND_DIR}}" && \
+    E2E_BACKEND_COMMAND="ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=20 -N -L 7000:localhost:7000 aq" \
+    pnpm test:e2e
+
 # Run the complete local browser suite
 [group('combined')]
 e2e *args:
     just frontend-e2e {{args}}
+
+[group('combined')]
+e2e-aq *args:
+    just frontend-e2e-aq {{args}}
 
 # Run the read-only API latency guardrail against an immutable dev/replica fixture
 [group('frontend')]

@@ -1,10 +1,23 @@
 # Local E2E
 
-The browser suite runs the frontend on loopback and, by default, opens an SSH
-tunnel to the deployed API. The complete suite has one entry point:
+The browser suite runs the frontend on loopback and can run against a loopback API
+proxy from SSH or an already-provisioned local loopback endpoint. The complete suite has
+one entry point from repo root:
 
 ```bash
 just frontend-e2e
+```
+
+If your API endpoint is exposed only through `ssh -L 7000:localhost:7000 aq`, use:
+
+```bash
+just e2e-aq
+```
+
+or directly
+
+```bash
+just frontend-e2e-aq
 ```
 
 The command generates a fresh UUID for the run, installs the Playwright browser
@@ -18,6 +31,9 @@ Full-suite mode requires `E2E_REMOTE_MUTATIONS=1` and
 
 For read-only latency checks use `just api-latency-slo` instead of `just e2e`; that
 path intentionally sets `E2E_REMOTE_MUTATIONS=0` and does not require an alias.
+
+Use `src/frontend/.env.e2e.local.template` as the baseline, copy it to
+`src/frontend/.env.e2e.local`, and keep `.env.e2e.local` at mode `0600`.
 
 ## Dedicated principal
 

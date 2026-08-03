@@ -229,6 +229,8 @@ pnpm build
 `just frontend-e2e` runs the same complete browser suite from the repository
 root. See [`src/frontend/e2e/README.md`](src/frontend/e2e/README.md) for the
 ignored local auth key/session configuration and SSH/MinIO rollback contract.
+If API access is only available through an SSH tunnel from `aq`, use
+`just e2e-aq` (or `just frontend-e2e-aq`).
 
 You can also run `just e2e` as a shorthand alias.
 
@@ -238,8 +240,15 @@ You can also run `just e2e` as a shorthand alias.
 
 ```bash
 just e2e
+just e2e-aq
 
 ```
+или ручной запуск:
+
+```bash
+just frontend-e2e-aq
+```
+
 или старый алиас:
 ```bash
 just frontend-e2e
@@ -247,7 +256,8 @@ just frontend-e2e
 
 Порядок:
 
-1. Подготовить `src/frontend/.env.e2e.local` (`cp src/frontend/.env.e2e.example .env.e2e.local`).
+1. Подготовить `src/frontend/.env.e2e.local` из шаблона:
+   `cp src/frontend/.env.e2e.local.template src/frontend/.env.e2e.local`.
 2. Проверить локальный API/инфраструктуру и provision E2E principal.
 3. Запустить `just e2e`.
 4. suite сама делает rollback: завершает run, очищает run-owned MinIO/выгрузки и сессию.
