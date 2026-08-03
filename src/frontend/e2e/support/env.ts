@@ -438,6 +438,8 @@ export function requireLatencySLOEnv(): RequiredLatencySLOEnv {
 export function validateRequiredLatencySLOEnv(
   env: E2EEnv,
 ): RequiredLatencySLOEnv {
+  const generatingAttestation =
+    process.env.E2E_LATENCY_SLO_GENERATE_ATTESTATION === "1";
   if (!env.latencySLOEnvironment) {
     throw new Error(
       "Latency SLO tests require E2E_LATENCY_SLO_SAFE_ENV=dev or replica; production tunnels are forbidden.",
@@ -458,7 +460,10 @@ export function validateRequiredLatencySLOEnv(
       "Latency SLO tests require E2E_LATENCY_SLO_MODE=characterization or acceptance.",
     );
   }
-  if (!env.latencySLOExpectedResults) {
+  if (generatingAttestation && env.latencySLOMode !== "acceptance") {
+    throw new Error("Snapshot attestation generation requires acceptance mode");
+  }
+  if (!env.latencySLOExpectedResults && !generatingAttestation) {
     throw new Error(
       "Latency SLO tests require snapshot-attested E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON totals and identity hashes.",
     );
@@ -536,7 +541,8 @@ export function validateRequiredLatencySLOEnv(
   return {
     ...auth,
     latencySLOEnvironment: env.latencySLOEnvironment,
-    latencySLOExpectedResults: env.latencySLOExpectedResults,
+    latencySLOExpectedResults:
+      env.latencySLOExpectedResults ?? ({} as LatencyExpectedResults),
     latencySLOBaseURL: env.latencySLOBaseURL,
     latencySLOCompanyBin: env.latencySLOCompanyBin,
     latencySLOCompanyName: env.latencySLOCompanyName,

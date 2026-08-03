@@ -151,6 +151,13 @@ warm-up and sampled executions contribute P50/P95/P99 evidence. No local result
 is a production SLO claim without a representative snapshot and declared
 concurrency policy.
 
+Set `E2E_LATENCY_SLO_GENERATE_ATTESTATION=1` for the first acceptance run of a
+new immutable snapshot. The read-only workloads write their totals and ordered
+identity SHA-256 values to the ignored
+`src/frontend/.latency-snapshot-attestation.json` file with mode `0600`; use its
+`expectedResults` object as `E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON` for later
+runs.
+
 ## Authentication protections
 
 `POST /api/auth/e2e/sign-in` is registered only when the server feature is

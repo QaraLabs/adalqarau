@@ -29,20 +29,10 @@ type ParticipantWithLocalizedName =
     supplierNameKk?: string | null;
   };
 
-export function riskToneFromScore(score: number) {
-  if (score >= 80) return "high";
-  if (score >= 60) return "medium";
-  return "low";
-}
-
 function riskToneFromLevel(riskLevel: string) {
   const key = riskKeys[riskLevel] ?? riskKeys[riskLevel?.toLowerCase()];
   if (key === "critical") return "high";
   return key ?? "default";
-}
-
-export function formatPrecision(precision: number) {
-  return `${Math.round(precision * 100)}%`;
 }
 
 export function getRiskInfo(riskLevel: string, copy: SuspiciousContractsCopy) {
@@ -55,7 +45,7 @@ export function getRiskInfo(riskLevel: string, copy: SuspiciousContractsCopy) {
 
 export function getActiveFactors(contract: SuspiciousContract) {
   return [...contract.factorBreakdowns]
-    .filter((factor) => factor.value > 0 || factor.contribution > 0)
+    .filter((factor) => factor.contribution > 0)
     .sort((a, b) => b.contribution - a.contribution);
 }
 

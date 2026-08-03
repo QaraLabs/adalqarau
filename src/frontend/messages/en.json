@@ -385,6 +385,7 @@
   "suspicious_contracts_risk_score": "Risk score",
   "suspicious_contracts_contract_sum": "Contract amount",
   "suspicious_contracts_procurement_participants": "Procurement participants",
+  "suspicious_contracts_no_participant_data": "Participant data is unavailable",
   "suspicious_contracts_check": "Check",
   "suspicious_contracts_last_change": "Last change: {name} · {value}",
   "suspicious_contracts_analyst": "analyst",

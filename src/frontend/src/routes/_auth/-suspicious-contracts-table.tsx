@@ -1,6 +1,11 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  PanelRightOpen,
+} from "lucide-react";
 import { LoadingRows } from "@/components/data-state";
 import { RiskBadge } from "@/components/risk-badge";
 import { Button } from "@/components/ui/button";
@@ -26,7 +31,6 @@ import {
   getActiveFactors,
   getFactorLabel,
   getRiskInfo,
-  riskToneFromScore,
   supplierName,
 } from "./-suspicious-contracts.view-model";
 
@@ -199,9 +203,7 @@ export function SuspiciousContractsTable({
         const riskInfo = getRiskInfo(contract.riskLevel, copy);
         return (
           <div className="flex items-center gap-1.5">
-            <RiskBadge tone={riskToneFromScore(contract.score)}>
-              {contract.score}
-            </RiskBadge>
+            <RiskBadge tone={riskInfo.tone}>{contract.score}</RiskBadge>
             <span className="hidden text-xs text-muted-foreground md:block">
               {riskInfo.label}
             </span>
@@ -286,6 +288,34 @@ export function SuspiciousContractsTable({
       },
       cell: ({ row }) =>
         formatRelativeTime(timestampToDate(row.original.lastUpdateDate)),
+    },
+    {
+      id: "details",
+      header: () => <span className="sr-only">{copy.contractDetails}</span>,
+      meta: {
+        headerClassName: "w-12",
+        cellClassName: "w-12",
+      },
+      cell: ({ row }) => {
+        const contract = row.original;
+        const label = `${copy.contractDetails}: ${contract.contractNumber || String(contract.contractId)}`;
+        return (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            title={label}
+            data-contract-details-trigger={String(contract.contractId)}
+            onClick={(event) => {
+              event.stopPropagation();
+              selectContract(contract.contractId);
+            }}
+          >
+            <PanelRightOpen />
+          </Button>
+        );
+      },
     },
   ];
 

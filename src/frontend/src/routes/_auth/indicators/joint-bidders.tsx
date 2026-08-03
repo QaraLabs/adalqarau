@@ -183,11 +183,21 @@ function JointBiddersPage() {
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: filterOptionsData, isPending: yearsPending } =
-    useJointBiddersFilterOptions();
+  const {
+    data: filterOptionsData,
+    isPending: yearsPending,
+    isError: filterOptionsError,
+    refetch: refetchFilterOptions,
+  } = useJointBiddersFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const { data, isLoading, isFetching } = useJointBidders(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError: listError,
+    refetch: refetchList,
+  } = useJointBidders(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
@@ -487,6 +497,11 @@ function JointBiddersPage() {
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
+      isError={filterOptionsError || listError}
+      onRetry={() => {
+        if (filterOptionsError) void refetchFilterOptions();
+        if (listError) void refetchList();
+      }}
       unloadIndicator={Indicator.JOINT_BIDDERS}
       sort={sort}
       unloadRequest={{

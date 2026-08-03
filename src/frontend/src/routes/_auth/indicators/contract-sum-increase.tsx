@@ -71,11 +71,21 @@ function ContractSumIncreasePage() {
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: filterOptionsData, isPending: yearsPending } =
-    useContractSumIncreaseFilterOptions();
+  const {
+    data: filterOptionsData,
+    isPending: yearsPending,
+    isError: filterOptionsError,
+    refetch: refetchFilterOptions,
+  } = useContractSumIncreaseFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const { data, isLoading, isFetching } = useContractSumIncreases(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError: listError,
+    refetch: refetchList,
+  } = useContractSumIncreases(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
@@ -256,6 +266,11 @@ function ContractSumIncreasePage() {
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
+      isError={filterOptionsError || listError}
+      onRetry={() => {
+        if (filterOptionsError) void refetchFilterOptions();
+        if (listError) void refetchList();
+      }}
       unloadIndicator={Indicator.CONTRACT_SUM_INCREASE}
       sort={sort}
     >

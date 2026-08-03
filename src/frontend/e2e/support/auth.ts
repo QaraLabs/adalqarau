@@ -11,7 +11,7 @@ type AuthCookie = Awaited<
 
 export type AuthSession = {
   accessToken: string;
-  appSessionCookie: AuthCookie;
+  appSessionCookie?: AuthCookie;
   principalId: number;
   user: Record<string, unknown>;
 };
@@ -81,6 +81,7 @@ function isViewerOnlyRole(roles: readonly (number | string)[] | undefined) {
 
 export async function loginViaApi(
   request: APIRequestContext,
+  createFrontendSession = true,
 ): Promise<AuthSession> {
   const env = requireE2EAuthEnv();
 
@@ -135,21 +136,24 @@ export async function loginViaApi(
   }
   assertDedicatedIdentity(currentUserPayload.user, env.username);
 
-  const frontendSessionResponse = await request.post(
-    new URL("/api/auth/e2e/session", env.baseUrl).toString(),
-    { data: { accessToken: signIn.access_token } },
-  );
-  if (!frontendSessionResponse.ok()) {
-    throw new Error(
-      `Frontend E2E session failed with HTTP ${frontendSessionResponse.status()}`,
+  let appSessionCookie: AuthCookie | undefined;
+  if (createFrontendSession) {
+    const frontendSessionResponse = await request.post(
+      new URL("/api/auth/e2e/session", env.baseUrl).toString(),
+      { data: { accessToken: signIn.access_token } },
     );
-  }
-  const frontendStorage = await request.storageState();
-  const appSessionCookie = frontendStorage.cookies.find(
-    (candidate) => candidate.name === APP_SESSION_COOKIE,
-  );
-  if (!appSessionCookie || !appSessionCookie.httpOnly) {
-    throw new Error("Frontend E2E session returned no encrypted app session");
+    if (!frontendSessionResponse.ok()) {
+      throw new Error(
+        `Frontend E2E session failed with HTTP ${frontendSessionResponse.status()}`,
+      );
+    }
+    const frontendStorage = await request.storageState();
+    appSessionCookie = frontendStorage.cookies.find(
+      (candidate) => candidate.name === APP_SESSION_COOKIE,
+    );
+    if (!appSessionCookie || !appSessionCookie.httpOnly) {
+      throw new Error("Frontend E2E session returned no encrypted app session");
+    }
   }
 
   return {
@@ -186,6 +190,9 @@ export async function authenticatePage(
   request: APIRequestContext,
 ): Promise<AuthSession> {
   const session = await loginViaApi(request);
+  if (!session.appSessionCookie) {
+    throw new Error("Frontend authentication returned no app session cookie");
+  }
   await page.context().addCookies([session.appSessionCookie]);
 
   const target = isViewerOnly(session) ? "/visualization" : "/home";

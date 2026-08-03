@@ -385,6 +385,7 @@
   "suspicious_contracts_risk_score": "Балл риска",
   "suspicious_contracts_contract_sum": "Сумма договора",
   "suspicious_contracts_procurement_participants": "Участники закупки",
+  "suspicious_contracts_no_participant_data": "Данные об участниках отсутствуют",
   "suspicious_contracts_check": "Проверить",
   "suspicious_contracts_last_change": "Последнее изменение: {name} · {value}",
   "suspicious_contracts_analyst": "аналитик",

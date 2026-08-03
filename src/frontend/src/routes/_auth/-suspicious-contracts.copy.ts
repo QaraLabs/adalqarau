@@ -58,6 +58,7 @@ export function getSuspiciousContractsCopy() {
     riskScore: m.suspicious_contracts_risk_score(),
     contractSum: m.suspicious_contracts_contract_sum(),
     procurementParticipants: m.suspicious_contracts_procurement_participants(),
+    noParticipantData: m.suspicious_contracts_no_participant_data(),
     check: m.suspicious_contracts_check(),
     riskFactorBreakdown: m.suspicious_contracts_risk_factor_breakdown(),
     precision: (value: string) => m.suspicious_contracts_precision({ value }),

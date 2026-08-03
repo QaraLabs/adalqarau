@@ -4,8 +4,9 @@ import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { expect, test } from "@playwright/test";
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { AuthSession } from "./support/auth";
-import type { LatencyAcceptanceWorkload } from "./support/env";
 import latencyPolicy from "../../../docs/api-latency-slo-policy.json" with { type: "json" };
 import { AcceleratedPaymentsService } from "../proto/accelerated_payments/v1/accelerated_payments_pb";
 import { AdminService } from "../proto/admin/v1/admin_pb";
@@ -32,7 +33,12 @@ import { TelegramService } from "../proto/telegram/v1/telegram_pb";
 import { UnloadExcelService } from "../proto/unload_excel/v1/unload_excel_pb";
 import { VisualizationService } from "../proto/visualization/v1/visualization_pb";
 import { loginViaApi } from "./support/auth";
-import { requireLatencySLOEnv } from "./support/env";
+import {
+  latencyAcceptanceWorkloads,
+  requireLatencySLOEnv,
+} from "./support/env";
+
+type LatencyAcceptanceWorkload = (typeof latencyAcceptanceWorkloads)[number];
 
 const serverP95TargetMs = latencyPolicy.p95TargetMs;
 const registeredUnaryServiceCount = latencyPolicy.registeredUnaryServiceCount;
@@ -76,6 +82,7 @@ const representativeProcedures = new Set([
   "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicators",
   "/company_indicators.v1.CompanyIndicatorsService/GetCompanyIndicatorsSummary",
   "/company_indicators.v1.CompanyIndicatorsService/SearchCompanies",
+  "/contract_fragmentation.v1.ContractFragmentationService/GetFilterOptions",
   "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations",
   "/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases",
   "/home.v1.HomeService/GetIndicatorsSummary",
@@ -246,6 +253,84 @@ function identitySha256(identities: string[]) {
   return createHash("sha256").update(identities.join("\n")).digest("hex");
 }
 
+const snapshotAttestationResults: Partial<
+  Record<LatencyAcceptanceWorkload, { identitySha256: string; total: number }>
+> = {};
+const snapshotAttestationArtifact = fileURLToPath(
+  new URL("../.latency-snapshot-attestation.json", import.meta.url),
+);
+let loadedAttestationSnapshot: string | undefined;
+
+function loadSnapshotAttestation(snapshot: string) {
+  if (loadedAttestationSnapshot === snapshot) return;
+  loadedAttestationSnapshot = snapshot;
+  for (const workload of latencyAcceptanceWorkloads) {
+    delete snapshotAttestationResults[workload];
+  }
+  if (!fs.existsSync(snapshotAttestationArtifact)) return;
+
+  const existing = JSON.parse(
+    fs.readFileSync(snapshotAttestationArtifact, "utf8"),
+  ) as {
+    expectedResults?: Record<
+      string,
+      { identitySha256?: string; total?: number }
+    >;
+    snapshot?: string;
+  };
+  if (existing.snapshot !== snapshot) return;
+  for (const workload of latencyAcceptanceWorkloads) {
+    const result = existing.expectedResults?.[workload];
+    const identitySha256 = result?.identitySha256;
+    const total = result?.total;
+    if (
+      typeof total === "number" &&
+      Number.isSafeInteger(total) &&
+      total > 0 &&
+      typeof identitySha256 === "string" &&
+      /^[0-9a-f]{64}$/.test(identitySha256)
+    ) {
+      snapshotAttestationResults[workload] = {
+        identitySha256,
+        total,
+      };
+    }
+  }
+}
+
+function attestSnapshotWorkload(
+  workload: LatencyAcceptanceWorkload,
+  total: number,
+  identities: string[],
+) {
+  if (process.env.E2E_LATENCY_SLO_GENERATE_ATTESTATION !== "1") return false;
+  const snapshot = requireLatencySLOEnv().latencySLOSnapshot;
+  loadSnapshotAttestation(snapshot);
+  expect(total, `${workload} attestation total`).toBeGreaterThan(0);
+  const result = {
+    identitySha256: identitySha256(identities),
+    total,
+  };
+  const previous = snapshotAttestationResults[workload];
+  if (previous)
+    expect(result, `${workload} stable attestation`).toEqual(previous);
+  snapshotAttestationResults[workload] = result;
+  fs.writeFileSync(
+    snapshotAttestationArtifact,
+    `${JSON.stringify(
+      {
+        expectedResults: snapshotAttestationResults,
+        snapshot,
+      },
+      null,
+      2,
+    )}\n`,
+    { mode: 0o600 },
+  );
+  fs.chmodSync(snapshotAttestationArtifact, 0o600);
+  return true;
+}
+
 function percentile(samples: number[], quantile: number) {
   const sorted = [...samples].sort((left, right) => left - right);
   const index = Math.ceil(quantile * sorted.length) - 1;
@@ -307,7 +392,7 @@ type AuthenticatedApiFixtures = {
 
 const authenticatedTest = test.extend<AuthenticatedApiFixtures>({
   session: async ({ request }, provide) => {
-    await provide(await loginViaApi(request));
+    await provide(await loginViaApi(request, false));
   },
   timings: async ({ request: _request }, provide) => {
     await provide({ samples: [] });
@@ -315,6 +400,15 @@ const authenticatedTest = test.extend<AuthenticatedApiFixtures>({
   transport: async ({ session, timings }, provide) => {
     await provide(createAuthenticatedTransport(session, timings));
   },
+});
+
+authenticatedTest.afterAll(() => {
+  if (process.env.E2E_LATENCY_SLO_GENERATE_ATTESTATION !== "1") return;
+  loadSnapshotAttestation(requireLatencySLOEnv().latencySLOSnapshot);
+  expect(Object.keys(snapshotAttestationResults)).toHaveLength(
+    latencyAcceptanceWorkloads.length,
+  );
+  fs.chmodSync(snapshotAttestationArtifact, 0o600);
 });
 
 test("coverage-only RPC inventory is complete and emits server timings", async ({
@@ -523,10 +617,6 @@ function buildIndicatorServiceMatrix(
 ): ServiceProbe[] {
   const accelerated = createClient(AcceleratedPaymentsService, transport);
   const anomalous = createClient(AnomalousPricesService, transport);
-  const contractFragmentation = createClient(
-    ContractFragmentationService,
-    transport,
-  );
   const contractSumIncrease = createClient(
     ContractSumIncreaseService,
     transport,
@@ -575,14 +665,6 @@ function buildIndicatorServiceMatrix(
       run: () =>
         anomalous.getAnomalousPrices({
           ...anomalousIndicatorRequest,
-        }),
-    },
-    {
-      name: "contract_fragmentation.list",
-      run: () =>
-        contractFragmentation.getContractFragmentations({
-          ...baseIndicatorRequest,
-          truCode: "",
         }),
     },
     {
@@ -643,6 +725,34 @@ function timestampMillis(timestamp: ProtoTimestamp | undefined) {
   if (!timestamp) throw new Error("expected timestamp");
   return Number(timestamp.seconds) * 1_000 + timestamp.nanos / 1_000_000;
 }
+
+authenticatedTest(
+  "contract fragmentation uses its latest published year within the duration bound",
+  async ({ timings, transport }) => {
+    authenticatedTest.setTimeout(latencyTestTimeout(2));
+    const fragmentation = createClient(ContractFragmentationService, transport);
+
+    const options = await expectCompletesWithin(
+      "contract_fragmentation.getFilterOptions",
+      () => fragmentation.getFilterOptions({}),
+      timings,
+    );
+    expect(options.options?.years.length).toBeGreaterThan(0);
+    const latestYear = Math.max(...(options.options?.years ?? []));
+
+    const result = await expectCompletesWithin(
+      "contract_fragmentation.getContractFragmentations.latestYear",
+      () =>
+        fragmentation.getContractFragmentations({
+          pagination: { page: 1, limit: 20 },
+          commonFilters: { years: [latestYear] },
+        }),
+      timings,
+    );
+    expect(result.page?.totalCount).toBeGreaterThan(0);
+    expect(result.contractFragmentations.length).toBeGreaterThan(0);
+  },
+);
 
 authenticatedTest(
   "home APIs return structured payloads within the duration bound",
@@ -1028,13 +1138,14 @@ authenticatedTest(
           ({ company }) =>
             `${company?.bin ?? ""}:${company?.pid.toString() ?? ""}`,
         );
-        expect(response.page?.totalCount, `${label} frozen total`).toBe(
-          expected.total,
-        );
-        expect(
-          identitySha256(identities),
-          `${label} frozen ordered identities`,
-        ).toBe(expected.identitySha256);
+        const total = response.page?.totalCount ?? 0;
+        if (!attestSnapshotWorkload(label, total, identities)) {
+          expect(total, `${label} frozen total`).toBe(expected.total);
+          expect(
+            identitySha256(identities),
+            `${label} frozen ordered identities`,
+          ).toBe(expected.identitySha256);
+        }
         return response;
       };
     };
@@ -1136,15 +1247,21 @@ authenticatedTest(
           sloEnv.latencySLOUnitAnomalyMinGroupSize,
         );
         expect(comparison.positions.length).toBeGreaterThan(0);
-        expect(comparison.page?.totalCount).toBe(expected.total);
-        expect(
-          identitySha256(
-            comparison.positions.map(
-              ({ contractId, contractPlanId }) =>
-                `${contractId.toString()}:${contractPlanId.toString()}`,
-            ),
-          ),
-        ).toBe(expected.identitySha256);
+        const total = comparison.page?.totalCount ?? 0;
+        const identities = comparison.positions.map(
+          ({ contractId, contractPlanId }) =>
+            `${contractId.toString()}:${contractPlanId.toString()}`,
+        );
+        if (
+          !attestSnapshotWorkload(
+            "unit_quantity.comparison.unrestricted.page1",
+            total,
+            identities,
+          )
+        ) {
+          expect(total).toBe(expected.total);
+          expect(identitySha256(identities)).toBe(expected.identitySha256);
+        }
         return comparison;
       },
       timings,
@@ -1245,7 +1362,7 @@ authenticatedTest(
 authenticatedTest(
   "indicator service matrix returns structured payloads within the duration bound",
   async ({ timings, transport }) => {
-    authenticatedTest.setTimeout(latencyTestTimeout(8));
+    authenticatedTest.setTimeout(latencyTestTimeout(7));
     for (const probe of buildIndicatorServiceMatrix(transport)) {
       const response = await expectCompletesWithin(
         `indicators.${probe.name}`,

@@ -159,6 +159,19 @@ describe("latency SLO preflight", () => {
     );
   });
 
+  it("allows an attestation run to generate frozen acceptance results", () => {
+    const env = validLatencyEnv();
+    env.latencySLOExpectedResults = undefined;
+    vi.stubEnv("E2E_LATENCY_SLO_GENERATE_ATTESTATION", "1");
+    try {
+      expect(
+        validateRequiredLatencySLOEnv(env).latencySLOExpectedResults,
+      ).toEqual({});
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("rejects missing snapshot-specific severe fixtures", () => {
     const env = validLatencyEnv();
     env.latencySLOUnitAnomalyID = undefined;

@@ -82,11 +82,21 @@ function ContractFragmentationPage() {
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: filterOptionsData, isPending: yearsPending } =
-    useContractFragmentationFilterOptions();
+  const {
+    data: filterOptionsData,
+    isPending: yearsPending,
+    isError: filterOptionsError,
+    refetch: refetchFilterOptions,
+  } = useContractFragmentationFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const { data, isLoading, isFetching } = useContractFragmentations(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError: listError,
+    refetch: refetchList,
+  } = useContractFragmentations(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
@@ -307,6 +317,11 @@ function ContractFragmentationPage() {
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
+      isError={filterOptionsError || listError}
+      onRetry={() => {
+        if (filterOptionsError) void refetchFilterOptions();
+        if (listError) void refetchList();
+      }}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
       sort={sort}
       unloadRequest={{ truCode: truCode || undefined }}

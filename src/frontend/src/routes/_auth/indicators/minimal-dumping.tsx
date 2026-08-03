@@ -69,11 +69,21 @@ function MinimalDumpingPage() {
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: filterOptionsData, isPending: yearsPending } =
-    useMinimalDumpingFilterOptions();
+  const {
+    data: filterOptionsData,
+    isPending: yearsPending,
+    isError: filterOptionsError,
+    refetch: refetchFilterOptions,
+  } = useMinimalDumpingFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const { data, isLoading, isFetching } = useMinimalDumpingContracts(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError: listError,
+    refetch: refetchList,
+  } = useMinimalDumpingContracts(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
@@ -254,6 +264,11 @@ function MinimalDumpingPage() {
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
+      isError={filterOptionsError || listError}
+      onRetry={() => {
+        if (filterOptionsError) void refetchFilterOptions();
+        if (listError) void refetchList();
+      }}
       unloadIndicator={Indicator.MINIMAL_DUMPING}
       sort={sort}
     >

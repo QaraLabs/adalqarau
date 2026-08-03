@@ -57,6 +57,8 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   items: TItem[];
   isLoading: boolean;
   isFetching?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   metricColumns: (ctx: {
     sort: string;
     updateSort: (sort: string) => void;
@@ -92,6 +94,8 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   items,
   isLoading,
   isFetching,
+  isError,
+  onRetry,
   metricColumns,
   getEvidence,
   renderEvidence,
@@ -206,6 +210,8 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
       onPageChange={onPageChange}
       isLoading={isLoading}
       isFetching={isFetching}
+      isError={isError}
+      onRetry={onRetry}
       filters={filters}
     >
       <DataTable

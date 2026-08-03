@@ -1,0 +1,179 @@
+import type * as ReactRouter from "@tanstack/react-router";
+import type { MouseEventHandler, ReactNode } from "react";
+import { create } from "@bufbuild/protobuf";
+import { SuspiciousContractSchema } from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
+import { useState } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
+import { render } from "vitest-browser-react";
+import { userEvent } from "vitest/browser";
+import { setLocale } from "@/paraglide/runtime.js";
+import { SuspiciousContractsDetailSheet } from "./-suspicious-contracts-detail-sheet";
+import { SuspiciousContractsTable } from "./-suspicious-contracts-table";
+import { getSuspiciousContractsCopy } from "./-suspicious-contracts.copy";
+
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...(await importOriginal<typeof ReactRouter>()),
+  Link: ({
+    children,
+    to,
+    search,
+    className,
+    onClick,
+  }: {
+    children: ReactNode;
+    to: string;
+    search?: { bin?: string };
+    className?: string;
+    onClick?: MouseEventHandler<HTMLAnchorElement>;
+  }) => (
+    <a
+      href={`${to}${search?.bin ? `?bin=${search.bin}` : ""}`}
+      className={className}
+      onClick={onClick}
+    >
+      {children}
+    </a>
+  ),
+}));
+
+const contract = create(SuspiciousContractSchema, {
+  contractId: 42n,
+  contractNumber: "AQ-42",
+  customerBin: "111111111111",
+  customerName: "Заказчик",
+  supplierBin: "222222222222",
+  supplierName: "Поставщик",
+  contractSum: 1_000_000,
+  score: 10,
+  riskLevel: "HIGH",
+  factorBreakdowns: [
+    {
+      factor: "low_competition",
+      weight: 0.5,
+      value: 2,
+      contribution: 25,
+      precision: 0,
+    },
+    {
+      factor: "price_deviation",
+      weight: 0.5,
+      value: 5,
+      contribution: 0,
+      precision: 0.8,
+    },
+  ],
+});
+
+beforeEach(() => {
+  setLocale("ru", { reload: false });
+});
+
+function Harness() {
+  const copy = getSuspiciousContractsCopy();
+  const [selectedId, setSelectedId] = useState<bigint | null>(null);
+
+  return (
+    <div className="w-[390px]">
+      <SuspiciousContractsTable
+        view={{
+          copy,
+          locale: "ru",
+          items: [contract],
+          isLoading: false,
+          selectedId,
+          sortBy: "score",
+          sortOrder: "desc",
+          formattedTotal: "1",
+          page: 1,
+          totalPages: 1,
+        }}
+        actions={{
+          toggleSort: () => undefined,
+          changePage: () => undefined,
+          selectContract: setSelectedId,
+        }}
+      />
+      <SuspiciousContractsDetailSheet
+        view={{
+          copy,
+          locale: "ru",
+          selectedId,
+          contract: selectedId ? contract : undefined,
+        }}
+        actions={{ close: () => setSelectedId(null) }}
+      />
+    </div>
+  );
+}
+
+test("opens an accessible flat contract detail and restores focus", async () => {
+  const screen = await render(<Harness />);
+  const trigger = screen.getByRole("button", {
+    name: "Детали договора: AQ-42",
+  });
+
+  await trigger.click();
+
+  const dialog = screen.getByRole("dialog", { name: "Детали договора" });
+  await expect.element(dialog).toBeVisible();
+  await expect
+    .element(dialog.getByText("Высокий", { exact: true }))
+    .toHaveAttribute("data-risk-tone", "high");
+  await expect.element(dialog.getByText("Низкая конкуренция")).toBeVisible();
+  await expect
+    .element(dialog.getByText("Отклонение цены"))
+    .not.toBeInTheDocument();
+  await expect
+    .element(dialog.getByText("Данные об участниках отсутствуют"))
+    .toBeVisible();
+  await expect
+    .element(dialog.getByRole("link", { name: /Заказчик/ }))
+    .toHaveAttribute("href", "/indicators/company-search?bin=111111111111");
+  expect(
+    dialog.element().querySelectorAll('[role="progressbar"]'),
+  ).toHaveLength(1);
+  expect(dialog.element().textContent).not.toContain("Точность");
+  expect(dialog.element().textContent).not.toContain("Активных факторов");
+  expect(dialog.element().textContent).not.toContain("Участники закупки · 0");
+
+  await userEvent.keyboard("{Escape}");
+
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(trigger).toHaveFocus();
+});
+
+test("shows participant count and company link when participant data exists", async () => {
+  const participantContract = create(SuspiciousContractSchema, {
+    contractId: 43n,
+    contractNumber: "AQ-43",
+    score: 60,
+    riskLevel: "MEDIUM",
+    participants: [
+      {
+        supplierBin: "333333333333",
+        supplierName: "Участник",
+        supplierPid: 3n,
+      },
+    ],
+  });
+  const copy = getSuspiciousContractsCopy();
+  const screen = await render(
+    <SuspiciousContractsDetailSheet
+      view={{
+        copy,
+        locale: "ru",
+        selectedId: participantContract.contractId,
+        contract: participantContract,
+      }}
+      actions={{ close: () => undefined }}
+    />,
+  );
+
+  await expect.element(screen.getByText("Участники закупки · 1")).toBeVisible();
+  await expect
+    .element(screen.getByRole("link", { name: /Участник/ }))
+    .toHaveAttribute("href", "/indicators/company-search?bin=333333333333");
+  await expect
+    .element(screen.getByText("Данные об участниках отсутствуют"))
+    .not.toBeInTheDocument();
+});

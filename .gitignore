@@ -19,3 +19,4 @@ Thumbs.db
 .pi-subagents/
 .direnv/
 .local-data/
+/src/frontend/.latency-snapshot-attestation.json

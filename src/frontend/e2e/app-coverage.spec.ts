@@ -141,8 +141,67 @@ for (const route of authenticatedRoutes) {
     page,
     request,
   }) => {
+    if (route.path === "/suspicious-contracts") {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
     await authenticatePage(page, request);
     await expectRoute(page, route);
+
+    if (route.path === "/suspicious-contracts") {
+      const trigger = page
+        .getByRole("button", { name: /Детали договора:/ })
+        .first();
+      await trigger.click();
+
+      const drawer = page.getByRole("dialog");
+      await expect(drawer).toBeVisible();
+      await expect(
+        drawer.getByText("Оценка риска", { exact: true }),
+      ).toBeVisible();
+      await expect(drawer.getByRole("progressbar")).toHaveCount(1);
+      await expect(
+        drawer.getByText("Номер договора", { exact: true }),
+      ).toBeVisible();
+      await expect(drawer.getByText("Заказчик", { exact: true })).toBeVisible();
+      await expect(
+        drawer.getByText("Поставщик", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        drawer.getByText("Разбивка факторов риска", { exact: true }),
+      ).toBeVisible();
+      await expect(drawer.getByText(/вклад: \+\d/i).first()).toBeVisible();
+      await expect(drawer.getByText(/Участники закупки/)).toBeVisible();
+      await expect(drawer.getByText(/Точность\s+0%/)).toHaveCount(0);
+      await expect(
+        drawer.getByRole("button", {
+          name: /решено|отменить решение|назначить/i,
+        }),
+      ).toHaveCount(0);
+      expect(
+        await drawer.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth,
+        ),
+      ).toBe(true);
+
+      const companyLink = drawer
+        .locator('a[href*="/indicators/company-search"]')
+        .first();
+      const companyHref = await companyLink.getAttribute("href");
+      const companyBin = companyHref
+        ? new URL(companyHref, page.url()).searchParams.get("bin")
+        : null;
+      expect(companyBin).toMatch(/^\d{12}$/);
+
+      await page.keyboard.press("Escape");
+      await expect(drawer).toBeHidden();
+      await expect(trigger).toBeFocused();
+
+      await trigger.click();
+      await drawer.locator(`a[href*="bin=${companyBin}"]`).first().click();
+      await expect(page).toHaveURL(
+        new RegExp(`/indicators/company-search\\?[^#]*bin=${companyBin}`),
+      );
+    }
   });
 }
 

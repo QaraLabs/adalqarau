@@ -72,11 +72,21 @@ function DuplicatePlanCostsPage() {
 
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
-  const { data: filterOptionsData, isPending: yearsPending } =
-    useRiskIndicatorFilterOptions(SortIndicator.DUPLICATE_PLAN_COSTS);
+  const {
+    data: filterOptionsData,
+    isPending: yearsPending,
+    isError: filterOptionsError,
+    refetch: refetchFilterOptions,
+  } = useRiskIndicatorFilterOptions(SortIndicator.DUPLICATE_PLAN_COSTS);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const { data, isLoading, isFetching } = useDuplicatePlanCosts(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError: listError,
+    refetch: refetchList,
+  } = useDuplicatePlanCosts(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
@@ -120,6 +130,11 @@ function DuplicatePlanCostsPage() {
       items={items}
       isLoading={isPageLoading}
       isFetching={isFetching}
+      isError={filterOptionsError || listError}
+      onRetry={() => {
+        if (filterOptionsError) void refetchFilterOptions();
+        if (listError) void refetchList();
+      }}
       metricColumns={({ sort, updateSort }) => [
         sortableMetricColumn<DuplicatePlanCost>(
           "REF_ENSTRU_CODE",

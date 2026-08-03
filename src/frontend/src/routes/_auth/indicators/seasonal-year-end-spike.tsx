@@ -66,11 +66,21 @@ function SeasonalYearEndSpikePage() {
 
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
-  const { data: filterOptionsData, isPending: yearsPending } =
-    useRiskIndicatorFilterOptions(SortIndicator.SEASONAL_YEAR_END_SPIKE);
+  const {
+    data: filterOptionsData,
+    isPending: yearsPending,
+    isError: filterOptionsError,
+    refetch: refetchFilterOptions,
+  } = useRiskIndicatorFilterOptions(SortIndicator.SEASONAL_YEAR_END_SPIKE);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const { data, isLoading, isFetching } = useSeasonalYearEndSpikes(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError: listError,
+    refetch: refetchList,
+  } = useSeasonalYearEndSpikes(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
@@ -112,6 +122,11 @@ function SeasonalYearEndSpikePage() {
       items={items}
       isLoading={isPageLoading}
       isFetching={isFetching}
+      isError={filterOptionsError || listError}
+      onRetry={() => {
+        if (filterOptionsError) void refetchFilterOptions();
+        if (listError) void refetchList();
+      }}
       metricColumns={({ sort, updateSort }) => [
         sortableMetricColumn<SeasonalYearEndSpike>(
           "SPIKE_MONTH_SUM",

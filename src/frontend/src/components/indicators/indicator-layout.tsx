@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { LoadingRows } from "@/components/data-state";
+import { ErrorState, LoadingRows } from "@/components/data-state";
 import { ActiveFilters, FilterField } from "@/components/filter-layout";
 import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +51,8 @@ interface IndicatorLayoutProps {
   onPageChange: (p: number) => void;
   isLoading: boolean;
   isFetching?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   filters?: ReactNode;
   filterRows?: ReactNode;
   unloadIndicator?: number;
@@ -96,6 +98,8 @@ interface IndicatorFiltersProps {
 interface IndicatorContentProps {
   isLoading: boolean;
   isFetching?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   className?: string;
   children: ReactNode;
 }
@@ -256,6 +260,8 @@ function IndicatorFilters({ children }: IndicatorFiltersProps) {
 function IndicatorContent({
   isLoading,
   isFetching = false,
+  isError = false,
+  onRetry,
   className,
   children,
 }: IndicatorContentProps) {
@@ -268,6 +274,15 @@ function IndicatorContent({
       ) : null}
       {isLoading ? (
         <LoadingRows />
+      ) : isError ? (
+        <div className="space-y-3">
+          <ErrorState title={m.contract_history_error()} />
+          {onRetry ? (
+            <Button type="button" variant="outline" onClick={onRetry}>
+              {m.common_retry()}
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <div
           className={cn(
@@ -348,6 +363,8 @@ export function IndicatorLayout({
   onPageChange,
   isLoading,
   isFetching = false,
+  isError = false,
+  onRetry,
   filters,
   filterRows,
   unloadIndicator,
@@ -404,7 +421,7 @@ export function IndicatorLayout({
           unloadIndicator != null ? (
             <CreateUnloadButton
               indicator={unloadIndicator}
-              disabled={isLoading}
+              disabled={isLoading || isError}
               page={page}
               year={year ?? getLatestAvailableYear(years)}
               searchText={
@@ -543,17 +560,21 @@ export function IndicatorLayout({
       <IndicatorContent
         isLoading={isLoading}
         isFetching={isFetching}
+        isError={isError}
+        onRetry={onRetry}
         className={contentClassName}
       >
         {children}
       </IndicatorContent>
 
-      <IndicatorPagination
-        page={page}
-        totalPages={totalPages}
-        totalCount={totalCount}
-        onPageChange={onPageChange}
-      />
+      {isError ? null : (
+        <IndicatorPagination
+          page={page}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          onPageChange={onPageChange}
+        />
+      )}
     </IndicatorLayoutRoot>
   );
 }

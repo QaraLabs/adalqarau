@@ -69,11 +69,21 @@ function AcceleratedPaymentsPage() {
   const searchOptions: SearchFilterInput | undefined =
     buildIndicatorSearchOptions(searchText, searchVariant);
 
-  const { data: filterOptionsData, isPending: yearsPending } =
-    useAcceleratedPaymentsFilterOptions();
+  const {
+    data: filterOptionsData,
+    isPending: yearsPending,
+    isError: filterOptionsError,
+    refetch: refetchFilterOptions,
+  } = useAcceleratedPaymentsFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
   const selectedYear = year ?? getLatestAvailableYear(years);
-  const { data, isLoading, isFetching } = useAcceleratedPayments(
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError: listError,
+    refetch: refetchList,
+  } = useAcceleratedPayments(
     selectedYear
       ? {
           pagination: { page, limit: PAGE_SIZE },
@@ -265,6 +275,11 @@ function AcceleratedPaymentsPage() {
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
+      isError={filterOptionsError || listError}
+      onRetry={() => {
+        if (filterOptionsError) void refetchFilterOptions();
+        if (listError) void refetchList();
+      }}
       unloadIndicator={Indicator.ACCELERATED_PAYMENTS}
       sort={sort}
     >
