@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.3...frontend-v6.5.4) (2026-08-03)
+
+
+### Bug Fixes
+
+* **frontend:** repair production e2e harness ([77782e0](https://github.com/QaraLabs/adalqarau/commit/77782e0d9ffacdd3fffbbcb313894f80d4711685))
+
 ## [6.5.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.2...frontend-v6.5.3) (2026-08-03)
 
 
