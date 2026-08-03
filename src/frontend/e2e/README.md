@@ -14,6 +14,44 @@ If your API endpoint is exposed only through `ssh -L 7000:localhost:7000 aq`, us
 just e2e-aq
 ```
 
+For one-command recovery and setup from `.env.e2e.local`, run:
+
+```bash
+just e2e-aq-setup    # auto status + rotate if principal was unavailable
+```
+
+Then run:
+
+```bash
+just e2e-aq
+```
+
+If the run fails with:
+
+```text
+ERROR:  e2e suite owner principal is unavailable
+```
+
+recover the principal lifecycle using the same immutable ID from
+`E2E_EXPECTED_PRINCIPAL_ID`:
+
+```bash
+./bin/adalqarau-e2e-principal status --principal-id <id>
+read -rs E2E_PASSWORD
+printf '%s' "$E2E_PASSWORD" | ./bin/adalqarau-e2e-principal rotate --principal-id <id> --password-stdin
+```
+
+`e2e-principal` now auto-switches to `E2E_REMOTE_HOST`/`E2E_PRINCIPAL_REMOTE_HOST` when
+local DB vars are not configured, so this also works on laptops that only have
+frontend e2e env:
+
+```bash
+E2E_PRINCIPAL_REMOTE_HOST=aq ./bin/adalqarau-e2e-principal status --principal-id <id>
+read -rs E2E_PASSWORD
+printf '%s' "$E2E_PASSWORD" | E2E_PRINCIPAL_REMOTE_HOST=aq ./bin/adalqarau-e2e-principal rotate --principal-id <id> --password-stdin
+unset E2E_PASSWORD
+```
+
 `e2e-aq` explicitly sets the remote host to `aq` so stale local `E2E_REMOTE_HOST` values from older runs are ignored; other e2e lifecycle values come from `.env.e2e.local`.
 
 or directly
@@ -30,6 +68,7 @@ and API URLs must both use a loopback hostname.
 
 Full-suite mode requires `E2E_REMOTE_MUTATIONS=1` and
 `E2E_REMOTE_MINIO_ALIAS` pointing to the dedicated cleanup identity.
+Read-only mode (`E2E_REMOTE_MUTATIONS=0`) does not require alias.
 
 For read-only latency checks use `just api-latency-slo` instead of `just e2e`; that
 path intentionally sets `E2E_REMOTE_MUTATIONS=0` and does not require an alias.
@@ -51,7 +90,7 @@ are accepted only on stdin and must contain 32–64 bytes:
 
 ```bash
 read -rs E2E_PASSWORD
-printf '%s' "$E2E_PASSWORD" | ./src/backend/bin/adalqarau-e2e-principal provision \
+printf '%s' "$E2E_PASSWORD" | ./bin/adalqarau-e2e-principal provision \
   --username e2e.test --password-stdin
 unset E2E_PASSWORD
 ```
@@ -65,12 +104,12 @@ Credential lifecycle commands are:
 
 ```bash
 read -rs E2E_PASSWORD
-printf '%s' "$E2E_PASSWORD" | ./src/backend/bin/adalqarau-e2e-principal rotate \
+printf '%s' "$E2E_PASSWORD" | ./bin/adalqarau-e2e-principal rotate \
   --principal-id 123 --password-stdin
 unset E2E_PASSWORD
 
-./src/backend/bin/adalqarau-e2e-principal status --principal-id 123
-./src/backend/bin/adalqarau-e2e-principal disable --principal-id 123
+./bin/adalqarau-e2e-principal status --principal-id 123
+./bin/adalqarau-e2e-principal disable --principal-id 123
 ```
 
 Rotation and disable operations share the login advisory lock, revoke Authula
@@ -111,7 +150,7 @@ required harness keys are:
 - `E2E_PASSWORD`
 - `E2E_EXPECTED_PRINCIPAL_ID`
 - `E2E_REMOTE_MUTATIONS`
-- `E2E_REMOTE_MINIO_ALIAS`
+- `E2E_REMOTE_MINIO_ALIAS` (optional when `E2E_REMOTE_MUTATIONS=0`)
 
 The runner refuses to start if `.dev.vars` exists, does not source the secret
 file into the process environment, and passes an allowlist of non-secret

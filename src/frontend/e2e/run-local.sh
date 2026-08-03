@@ -23,15 +23,60 @@ fi
 export E2E_RUN_ID
 E2E_RUN_ID=$(< /proc/sys/kernel/random/uuid)
 export E2E_REMOTE_MUTATIONS
-E2E_REMOTE_MUTATIONS=$(grep -E '^E2E_REMOTE_MUTATIONS=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
+if [[ -n "${E2E_REMOTE_MUTATIONS:-}" ]]; then
+  E2E_REMOTE_MUTATIONS=$(printf '%s' "$E2E_REMOTE_MUTATIONS")
+else
+  E2E_REMOTE_MUTATIONS=$(grep -E '^E2E_REMOTE_MUTATIONS=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
+fi
 if [ -z "$E2E_REMOTE_MUTATIONS" ]; then
   E2E_REMOTE_MUTATIONS=1
 fi
 export E2E_REMOTE_MINIO_ALIAS
-E2E_REMOTE_MINIO_ALIAS=$(grep -E '^E2E_REMOTE_MINIO_ALIAS=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
-if [ -z "$E2E_REMOTE_MINIO_ALIAS" ]; then
+if [[ -n "${E2E_REMOTE_MINIO_ALIAS:-}" ]]; then
+  E2E_REMOTE_MINIO_ALIAS=$(printf '%s' "$E2E_REMOTE_MINIO_ALIAS")
+else
+  E2E_REMOTE_MINIO_ALIAS=$(grep -E '^E2E_REMOTE_MINIO_ALIAS=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
+fi
+
+if [[ "$E2E_REMOTE_MUTATIONS" == "1" && -z "$E2E_REMOTE_MINIO_ALIAS" ]]; then
   echo "Missing E2E_REMOTE_MINIO_ALIAS in src/frontend/.env.e2e.local. Copy src/frontend/.env.e2e.local.template and set E2E_REMOTE_MINIO_ALIAS to the cleanup alias (for example: e2e-cleanup)." >&2
   exit 1
+fi
+if [[ "$E2E_REMOTE_MINIO_ALIAS" == "<"*">" ]]; then
+  E2E_REMOTE_MINIO_ALIAS=
+fi
+
+export E2E_REMOTE_DB_CONTAINER
+if [[ -n "${E2E_REMOTE_DB_CONTAINER:-}" ]]; then
+  E2E_REMOTE_DB_CONTAINER=$(printf '%s' "$E2E_REMOTE_DB_CONTAINER")
+else
+  E2E_REMOTE_DB_CONTAINER=$(grep -E '^E2E_REMOTE_DB_CONTAINER=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
+fi
+
+if [[ -z "${E2E_REMOTE_DB_CONTAINER}" ]]; then
+  E2E_REMOTE_DB_CONTAINER=daca-prod-db
+fi
+if [[ "$E2E_REMOTE_DB_CONTAINER" == "<"*">" ]]; then
+  E2E_REMOTE_DB_CONTAINER=daca-prod-db
+fi
+
+export E2E_REMOTE_MINIO_CONTAINER
+if [[ -n "${E2E_REMOTE_MINIO_CONTAINER:-}" ]]; then
+  E2E_REMOTE_MINIO_CONTAINER=$(printf '%s' "$E2E_REMOTE_MINIO_CONTAINER")
+else
+  E2E_REMOTE_MINIO_CONTAINER=$(grep -E '^E2E_REMOTE_MINIO_CONTAINER=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
+fi
+
+if [[ -z "${E2E_REMOTE_MINIO_CONTAINER}" ]]; then
+  E2E_REMOTE_MINIO_CONTAINER=daca-prod-minio
+fi
+if [[ "$E2E_REMOTE_MINIO_CONTAINER" == "<"*">" ]]; then
+  E2E_REMOTE_MINIO_CONTAINER=daca-prod-minio
+fi
+
+export E2E_REMOTE_HOST
+if [[ -z "${E2E_REMOTE_HOST:-}" ]]; then
+  E2E_REMOTE_HOST=$(grep -E '^E2E_REMOTE_HOST=' .env.e2e.local | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
 fi
 
 node --experimental-strip-types --no-warnings -e \

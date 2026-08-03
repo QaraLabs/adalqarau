@@ -297,8 +297,85 @@ frontend-e2e:
 frontend-e2e-aq:
     cd "{{FRONTEND_DIR}}" && \
     E2E_REMOTE_HOST=aq \
+    E2E_REMOTE_DB_CONTAINER="${E2E_REMOTE_DB_CONTAINER:-daca-prod-db}" \
+    E2E_REMOTE_MINIO_CONTAINER="${E2E_REMOTE_MINIO_CONTAINER:-daca-prod-minio}" \
     E2E_BACKEND_COMMAND="ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=20 -N -L 7000:localhost:7000 aq" \
     pnpm test:e2e
+
+[group('frontend')]
+e2e-principal-status principal_id='':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    env_file="src/frontend/.env.e2e.local"
+    if [ ! -f "$env_file" ]; then
+      echo "Missing $env_file. Copy src/frontend/.env.e2e.local.template and fill credentials." >&2
+      exit 1
+    fi
+    principal_id="{{principal_id}}"
+    read_env_value() {
+      local key=$1
+      awk -F= -v k="$key" '$1==k {sub(/\r/,""); print $2; exit}' "$env_file"
+    }
+    if [ -z "$principal_id" ]; then
+      principal_id="$(read_env_value E2E_EXPECTED_PRINCIPAL_ID)"
+    fi
+    if [ -z "$principal_id" ]; then
+      echo "E2E_EXPECTED_PRINCIPAL_ID not found. Set principal_id explicitly." >&2
+      exit 1
+    fi
+    ./bin/adalqarau-e2e-principal status --principal-id "$principal_id"
+
+[group('frontend')]
+e2e-principal-rotate principal_id='':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    env_file="src/frontend/.env.e2e.local"
+    if [ ! -f "$env_file" ]; then
+      echo "Missing $env_file. Copy src/frontend/.env.e2e.local.template and fill credentials." >&2
+      exit 1
+    fi
+    principal_id="{{principal_id}}"
+    read_env_value() {
+      local key=$1
+      awk -F= -v k="$key" '$1==k {sub(/\r/,""); print $2; exit}' "$env_file"
+    }
+    if [ -z "$principal_id" ]; then
+      principal_id="$(read_env_value E2E_EXPECTED_PRINCIPAL_ID)"
+    fi
+    if [ -z "$principal_id" ]; then
+      echo "E2E_EXPECTED_PRINCIPAL_ID not found. Set principal_id explicitly." >&2
+      exit 1
+    fi
+    if [ -n "${E2E_PASSWORD:-}" ]; then
+      password="$E2E_PASSWORD"
+    else
+      password="$(read_env_value E2E_PASSWORD)"
+      if [ -z "$password" ]; then
+        echo "No E2E_PASSWORD. Set environment E2E_PASSWORD or fill src/frontend/.env.e2e.local." >&2
+        exit 1
+      fi
+    fi
+    printf '%s' "$password" | E2E_PRINCIPAL_REMOTE_HOST=aq ./bin/adalqarau-e2e-principal rotate --principal-id "$principal_id" --password-stdin
+
+[group('frontend')]
+e2e-aq-setup principal_id='':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    set +e
+    status_output="$(just e2e-principal-status {{principal_id}} 2>&1)"
+    status_code=$?
+    set -e
+    if [ "$status_code" -ne 0 ]; then
+      if printf '%s\n' "$status_output" | grep -q "e2e suite owner principal is unavailable"; then
+        printf '%s\n' "$status_output"
+        just e2e-principal-rotate {{principal_id}}
+      else
+        printf '%s\n' "$status_output" >&2
+        exit "$status_code"
+      fi
+    else
+      printf '%s\n' "$status_output"
+    fi
 
 # Run the complete local browser suite
 [group('combined')]
@@ -307,6 +384,7 @@ e2e *args:
 
 [group('combined')]
 e2e-aq *args:
+    just e2e-aq-setup
     just frontend-e2e-aq {{args}}
 
 # Run the read-only API latency guardrail against an immutable dev/replica fixture

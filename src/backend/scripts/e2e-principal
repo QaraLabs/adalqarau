@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage:
+  e2e-principal status --principal-id <id>
+  e2e-principal rotate --principal-id <id> --password-stdin
+  e2e-principal provision --username <name> --password-stdin
+  e2e-principal disable --principal-id <id>
+
+Options:
+  --remote-host <host>  Run command on remote host via SSH.
+  --remote-root <path>  Remote repository root (default: ~/adalqarau).
+  --config-path <path>   Override config path (default: config/config.yaml).
+EOF
+}
+
+remote_host="${E2E_PRINCIPAL_REMOTE_HOST:-${E2E_REMOTE_HOST:-}}"
+remote_root="${E2E_PRINCIPAL_REMOTE_ROOT:-~/adalqarau}"
+config_path="${CONFIG_PATH:-config/config.yaml}"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+candidate_e2e_env="$repo_root/src/frontend/.env.e2e.local"
+candidate_remote_host=""
+if [[ -f "$candidate_e2e_env" ]]; then
+  candidate_remote_host=$(grep -E '^E2E_REMOTE_HOST=' "$candidate_e2e_env" | cut -d= -f2- | tr -d "\"'" | tr -d '\r' | xargs)
+fi
+
+operation_args=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --remote-host)
+      remote_host="${2:-}"
+      shift 2
+      ;;
+    --remote-root)
+      remote_root="${2:-}"
+      shift 2
+      ;;
+    --config-path)
+      config_path="${2:-}"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      operation_args+=("$@")
+      break
+      ;;
+    *)
+      operation_args+=("$1")
+      shift
+      ;;
+  esac
+done
+
+if [[ ${#operation_args[@]} -eq 0 ]]; then
+  usage >&2
+  exit 1
+fi
+
+case "${operation_args[0]:-}" in
+  status|rotate|provision|disable)
+    :
+    ;;
+  *)
+    echo "Unsupported operation: ${operation_args[0]}" >&2
+    usage >&2
+    exit 1
+    ;;
+esac
+
+backend_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+binary="$backend_dir/bin/adalqarau-e2e-principal"
+
+if [[ ! -x "$binary" ]]; then
+  echo "adalqarau-e2e-principal binary is missing: $binary" >&2
+  exit 1
+fi
+
+if [[ -n "${DB_HOST:-}" && -n "${DB_USER:-}" && -n "${DB_PASSWORD:-}" && -n "${DB_NAME:-}" ]]; then
+  :
+else
+  if [[ -z "${remote_host}" ]]; then
+    remote_host="${candidate_remote_host}"
+  fi
+fi
+
+if [[ -n "${remote_host}" ]]; then
+  if ! command -v ssh >/dev/null 2>&1; then
+    echo "ssh is required for --remote-host" >&2
+    exit 1
+  fi
+
+  ssh \
+    "$remote_host" \
+    'bash -lc' \
+    'set -euo pipefail
+cd "$1"
+export CONFIG_PATH="$2"
+./bin/adalqarau-e2e-principal "${@:3}"' \
+    "$remote_root/src/backend" \
+    "$config_path" \
+    "${operation_args[@]}"
+  exit $?
+fi
+
+if [[ -z "${DB_HOST:-}" || -z "${DB_USER:-}" || -z "${DB_PASSWORD:-}" || -z "${DB_NAME:-}" ]]; then
+  echo "Missing app DB environment variables. Set DB_HOST DB_USER DB_PASSWORD DB_NAME (for example from src/backend/.env), or rerun with --remote-host." >&2
+  echo "Example: E2E_PRINCIPAL_REMOTE_HOST=aq e2e-principal status --principal-id 1526" >&2
+  if [[ -n "${remote_host:-}" ]]; then
+    echo "Auto-running against remote host: ${remote_host}" >&2
+    exec "$0" --remote-host "$remote_host" "${operation_args[@]}"
+  fi
+  exit 1
+fi
+
+cd "$backend_dir"
+export CONFIG_PATH="${config_path}"
+exec "$binary" "${operation_args[@]}"
