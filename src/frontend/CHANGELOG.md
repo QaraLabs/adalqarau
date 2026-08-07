@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.5.9](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.8...frontend-v6.5.9) (2026-08-07)
+
+
+### Bug Fixes
+
+* **e2e:** make e2e-aq target hardcode remote host only ([3c9cf94](https://github.com/QaraLabs/adalqarau/commit/3c9cf94c19b46c61472076a3329c6828bc0364f0))
+* **frontend:** show joint bidder contract counts ([85ae61c](https://github.com/QaraLabs/adalqarau/commit/85ae61c4190cefb36583063db275c8867e36e344))
+
+
+### Documentation
+
+* **e2e:** clarify suite vs latency command requirements ([9d107b9](https://github.com/QaraLabs/adalqarau/commit/9d107b9cc4188422fa137b9c878a9ab620083ceb))
+
+
+### Miscellaneous Chores
+
+* add reproducible e2e launcher variants ([3691056](https://github.com/QaraLabs/adalqarau/commit/3691056fc9f975724d2ef3f6507b0abfecc44c23))
+* fail fast when e2e minio cleanup alias missing ([462d3b3](https://github.com/QaraLabs/adalqarau/commit/462d3b3ecbcc9fd6ee23c8daf716cb6098d9e2eb))
+
 ## [6.5.8](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.7...frontend-v6.5.8) (2026-08-03)
 
 
