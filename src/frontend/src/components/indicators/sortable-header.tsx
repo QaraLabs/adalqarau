@@ -38,7 +38,7 @@ export function SortableHeader({
   return (
     <button
       className={cn(
-        "flex items-center gap-1 hover:text-foreground transition-colors",
+        "flex w-full items-center gap-1 transition-colors hover:text-foreground",
         className,
       )}
       onClick={handleClick}

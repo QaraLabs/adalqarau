@@ -56,9 +56,11 @@ const MAX_BINS = 4;
 function JointBidderContractsDialog({
   bins,
   year,
+  count,
 }: {
   bins: string[];
   year: number;
+  count: number;
 }) {
   const copy = useIndicatorCopy();
   const [open, setOpen] = useState(false);
@@ -75,6 +77,7 @@ function JointBidderContractsDialog({
   return (
     <RelatedContractsDialog
       title={copy.jointBidderContracts}
+      count={count}
       contracts={data?.contracts ?? []}
       open={open}
       onOpenChange={setOpen}
@@ -171,7 +174,8 @@ function JointBiddersPage() {
     : [];
   const effectiveParticipantCount =
     participantCount ?? (filterBins.length > 0 ? filterBins.length : 2);
-  const displayedParticipantCount = participantCount ?? effectiveParticipantCount;
+  const displayedParticipantCount =
+    participantCount ?? effectiveParticipantCount;
 
   type RouteSearch = ReturnType<typeof Route.useSearch>;
   function update(updates: Partial<RouteSearch>, resetPage = true) {
@@ -346,6 +350,7 @@ function JointBiddersPage() {
             row.original.participantBin4,
           ].filter((bin): bin is string => !!bin)}
           year={selectedYear ?? row.original.year ?? 0}
+          count={row.original.jointTenderCount}
         />
       ),
     },
