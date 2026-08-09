@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.6.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.9...frontend-v6.6.0) (2026-08-09)
+
+
+### Features
+
+* **frontend:** explain dumping growth risk factor ([f539614](https://github.com/QaraLabs/adalqarau/commit/f5396141a4592703d587b8667a59dd4e9972d8b8))
+
+
+### Bug Fixes
+
+* **frontend:** restore published indicator exports ([e609184](https://github.com/QaraLabs/adalqarau/commit/e609184acf829b76f7a7a51fe3da3c49c781206e))
+
 ## [6.5.9](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.8...frontend-v6.5.9) (2026-08-07)
 
 
