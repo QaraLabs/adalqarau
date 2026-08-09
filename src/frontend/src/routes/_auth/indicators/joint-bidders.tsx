@@ -421,6 +421,42 @@ function JointBiddersPage() {
           } satisfies ColumnDef<(typeof items)[number]>,
         ]
       : []),
+    {
+      id: "collusionEvidence",
+      header: m.joint_bidders_collusion_header(),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "table-cell-nowrap text-right",
+      },
+      cell: ({ row }) => {
+        const winners = row.original.collusionDistinctWinnerCount;
+        if (winners == null)
+          return <span className="text-muted-foreground">—</span>;
+        const market =
+          row.original.collusionMarketTenderCount != null &&
+          row.original.collusionMarketSupplierCount != null
+            ? m.joint_bidders_collusion_market({
+                tenders: row.original.collusionMarketTenderCount,
+                suppliers: row.original.collusionMarketSupplierCount,
+              })
+            : m.joint_bidders_collusion_market_unavailable();
+        return (
+          <Badge
+            variant="outline"
+            title={m.joint_bidders_collusion_evidence({
+              winners,
+              switches: row.original.collusionWinnerSwitchCount ?? 0,
+              customers: row.original.collusionDistinctCustomerCount ?? 0,
+              market,
+            })}
+          >
+            {row.original.collusionSingleCustomer
+              ? m.joint_bidders_collusion_single_customer()
+              : m.joint_bidders_collusion_detected()}
+          </Badge>
+        );
+      },
+    },
   ];
 
   const countToggle = (

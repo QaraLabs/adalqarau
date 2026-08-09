@@ -45,7 +45,11 @@ export function getRiskInfo(riskLevel: string, copy: SuspiciousContractsCopy) {
 
 export function getActiveFactors(contract: SuspiciousContract) {
   return [...contract.factorBreakdowns]
-    .filter((factor) => factor.contribution > 0)
+    .filter(
+      (factor) =>
+        factor.contribution > 0 ||
+        (factor.weight === 0 && factor.value === 100),
+    )
     .sort((a, b) => b.contribution - a.contribution);
 }
 

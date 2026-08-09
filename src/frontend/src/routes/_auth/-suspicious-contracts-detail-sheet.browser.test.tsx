@@ -52,7 +52,10 @@ const contract = create(SuspiciousContractSchema, {
   contractSum: 1_000_000,
   score: 10,
   riskLevel: "HIGH",
-  topReasons: ["Демпинг 22.5%, рост суммы 28.8% через 14 дн."],
+  topReasons: [
+    "Демпинг 22.5%, рост суммы 28.8% через 14 дн.",
+    "Оплата без сведений об акте",
+  ],
   factorBreakdowns: [
     {
       factor: "low_competition",
@@ -74,6 +77,13 @@ const contract = create(SuspiciousContractSchema, {
       value: 5,
       contribution: 0,
       precision: 0.8,
+    },
+    {
+      factor: "payment_without_act",
+      weight: 0,
+      value: 100,
+      contribution: 0,
+      precision: 0,
     },
   ],
 });
@@ -136,6 +146,10 @@ test("opens an accessible flat contract detail and restores focus", async () => 
   await expect.element(dialog.getByText("Низкая конкуренция")).toBeVisible();
   await expect
     .element(dialog.getByText("Демпинг и раннее увеличение суммы"))
+    .toBeVisible();
+  await expect.element(dialog.getByText("Оплата без акта")).toBeVisible();
+  await expect
+    .element(dialog.getByText("Оплата без сведений об акте"))
     .toBeVisible();
   await expect
     .element(dialog.getByText("Демпинг 22.5%, рост суммы 28.8% через 14 дн."))

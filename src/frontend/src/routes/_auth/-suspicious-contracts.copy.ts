@@ -105,6 +105,18 @@ export function getSuspiciousContractsCopy() {
       link_concentration: m.suspicious_contracts_factor_link_concentration(),
       dumping_early_sum_increase:
         m.suspicious_contracts_factor_dumping_early_sum_increase(),
+      direct_award_concentration:
+        m.suspicious_contracts_factor_direct_award_concentration(),
+      repeated_need: m.suspicious_contracts_factor_repeated_need(),
+      multi_supplier_fragmentation:
+        m.suspicious_contracts_factor_multi_supplier_fragmentation(),
+      payment_without_act: m.suspicious_contracts_factor_payment_without_act(),
+      shared_supplier_contacts:
+        m.suspicious_contracts_factor_shared_supplier_contacts(),
+      anomalous_prepayment:
+        m.suspicious_contracts_factor_anomalous_prepayment(),
+      collusive_competition:
+        m.suspicious_contracts_factor_collusive_competition(),
       single_bidder: m.suspicious_contracts_factor_single_bidder(),
       direct_award: m.suspicious_contracts_factor_direct_award(),
       short_deadline: m.suspicious_contracts_factor_short_deadline(),
