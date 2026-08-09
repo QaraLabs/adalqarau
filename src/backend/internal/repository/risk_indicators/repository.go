@@ -165,6 +165,70 @@ func (r *Repository) ProcessUnitQuantity(ctx context.Context, input indicatormod
 	return int32(row.ProcessedCount), nil
 }
 
+func (r *Repository) ProcessDirectAwardConcentration(ctx context.Context) (int32, error) {
+	row, err := r.queries.ProcessDirectAwardConcentration(ctx, indicatormodel.DirectAwardTradeMethods())
+	if err != nil {
+		return 0, fmt.Errorf("process direct-award concentration: %w", err)
+	}
+	return int32(row.ProcessedCount), nil
+}
+
+func (r *Repository) ProcessRepeatedNeeds(ctx context.Context) (int32, error) {
+	row, err := r.queries.ProcessRepeatedNeeds(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("process repeated needs: %w", err)
+	}
+	return int32(row.ProcessedCount), nil
+}
+
+func (r *Repository) ProcessMultiSupplierFragmentation(ctx context.Context, input indicatormodel.MultiSupplierFragmentationProcessInput) (int32, error) {
+	row, err := r.queries.ProcessMultiSupplierFragmentation(ctx, db.ProcessMultiSupplierFragmentationParams{
+		TradeNames: indicatormodel.DirectAwardTradeMethods(),
+		MinSum:     input.MinSum,
+		MaxSum:     input.MaxSum,
+		MonthRange: input.MonthRange,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("process multi-supplier fragmentation: %w", err)
+	}
+	return int32(row.ProcessedCount), nil
+}
+
+func (r *Repository) ProcessPaymentWithoutAct(ctx context.Context, input indicatormodel.PaymentWithoutActProcessInput) (int32, error) {
+	row, err := r.queries.ProcessPaymentWithoutAct(ctx, db.ProcessPaymentWithoutActParams{
+		MinCellContracts:     input.MinCellContracts,
+		ActCoverageThreshold: input.ActCoverageThreshold,
+		MinimumContractSum:   input.MinimumContractSum,
+		EarlyPaymentDays:     input.EarlyPaymentDays,
+		PaidShareThreshold:   input.PaidShareThreshold,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("process payments without acts: %w", err)
+	}
+	return int32(row.ProcessedCount), nil
+}
+
+func (r *Repository) ProcessSharedSupplierContacts(ctx context.Context) (int32, error) {
+	row, err := r.queries.ProcessSharedSupplierContacts(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("process shared supplier contacts: %w", err)
+	}
+	return int32(row.ProcessedCount), nil
+}
+
+func (r *Repository) ProcessAnomalousPrepayments(ctx context.Context, input indicatormodel.AnomalousPrepaymentProcessInput) (int32, error) {
+	row, err := r.queries.ProcessAnomalousPrepayments(ctx, db.ProcessAnomalousPrepaymentsParams{
+		MinGroupSize:           input.MinGroupSize,
+		MinimumPrepayment:      input.MinimumPrepayment,
+		EarlyPaymentDays:       input.EarlyPaymentDays,
+		MinimumRobustDeviation: input.MinimumRobustDeviation,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("process anomalous prepayments: %w", err)
+	}
+	return int32(row.ProcessedCount), nil
+}
+
 func (r *Repository) LastUpdated(ctx context.Context, indicator string) (*time.Time, error) {
 	var value pgtype.Timestamptz
 	var err error
@@ -175,6 +239,18 @@ func (r *Repository) LastUpdated(ctx context.Context, indicator string) (*time.T
 		value, err = r.queries.GetDuplicatePlanCostsLastUpdated(ctx)
 	case indicatormodel.KeyUnitQuantityAnomalies:
 		value, err = r.queries.GetUnitQuantityAnomaliesLastUpdated(ctx)
+	case indicatormodel.KeyDirectAwardConcentration:
+		value, err = r.queries.GetDirectAwardConcentrationLastUpdated(ctx)
+	case indicatormodel.KeyRepeatedNeed:
+		value, err = r.queries.GetRepeatedNeedLastUpdated(ctx)
+	case indicatormodel.KeyMultiSupplierFragmentation:
+		value, err = r.queries.GetMultiSupplierFragmentationLastUpdated(ctx)
+	case indicatormodel.KeyPaymentWithoutAct:
+		value, err = r.queries.GetPaymentWithoutActLastUpdated(ctx)
+	case indicatormodel.KeySharedSupplierContacts:
+		value, err = r.queries.GetSharedSupplierContactsLastUpdated(ctx)
+	case indicatormodel.KeyAnomalousPrepayment:
+		value, err = r.queries.GetAnomalousPrepaymentLastUpdated(ctx)
 	default:
 		return nil, fmt.Errorf("unsupported risk indicator %q", indicator)
 	}

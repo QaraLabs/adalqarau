@@ -3,6 +3,8 @@ package jointbidders
 import (
 	"context"
 	"errors"
+	"fmt"
+	"reflect"
 	"testing"
 	"time"
 
@@ -12,16 +14,18 @@ import (
 type processQueriesStub struct {
 	Queries
 
-	start      func(db.StartOrResumeJointBiddersRecalculationParams) (db.StartOrResumeJointBiddersRecalculationRow, error)
-	prepare    func(int64) (db.PrepareJointBiddersMembershipSnapshotRow, error)
-	preflight  func(int64) (db.PreflightJointBiddersRecalculationRow, error)
-	packetGate func(int64) (db.CheckJointBiddersPacketCapacityRow, error)
-	list       func(db.ListIncompleteJointBiddersBatchesParams) ([]db.ListIncompleteJointBiddersBatchesRow, error)
-	pair       func(db.ProcessJointBiddersPairBatchParams) (db.ProcessJointBiddersPairBatchRow, error)
-	triple     func(db.ProcessJointBiddersTripleBatchParams) (db.ProcessJointBiddersTripleBatchRow, error)
-	publish    func(int64) (db.PublishJointBiddersRecalculationRow, error)
-	cleanup    func() error
-	markFail   func(db.MarkJointBiddersRecalculationFailedParams) (bool, error)
+	start            func(db.StartOrResumeJointBiddersRecalculationParams) (db.StartOrResumeJointBiddersRecalculationRow, error)
+	prepare          func(int64) (db.PrepareJointBiddersMembershipSnapshotRow, error)
+	preflight        func(int64) (db.PreflightJointBiddersRecalculationRow, error)
+	packetGate       func(int64) (db.CheckJointBiddersPacketCapacityRow, error)
+	list             func(db.ListIncompleteJointBiddersBatchesParams) ([]db.ListIncompleteJointBiddersBatchesRow, error)
+	pair             func(db.ProcessJointBiddersPairBatchParams) (db.ProcessJointBiddersPairBatchRow, error)
+	triple           func(db.ProcessJointBiddersTripleBatchParams) (db.ProcessJointBiddersTripleBatchRow, error)
+	collusion        func(db.ProcessJointBiddersCollusionParams) (db.ProcessJointBiddersCollusionRow, error)
+	publishCollusion func(int64) (int32, error)
+	publish          func(int64) (db.PublishJointBiddersRecalculationRow, error)
+	cleanup          func() error
+	markFail         func(db.MarkJointBiddersRecalculationFailedParams) (bool, error)
 }
 
 func (s *processQueriesStub) StartOrResumeJointBiddersRecalculation(
@@ -71,6 +75,17 @@ func (s *processQueriesStub) ProcessJointBiddersTripleBatch(
 	arg db.ProcessJointBiddersTripleBatchParams,
 ) (db.ProcessJointBiddersTripleBatchRow, error) {
 	return s.triple(arg)
+}
+
+func (s *processQueriesStub) ProcessJointBiddersCollusion(
+	_ context.Context,
+	arg db.ProcessJointBiddersCollusionParams,
+) (db.ProcessJointBiddersCollusionRow, error) {
+	return s.collusion(arg)
+}
+
+func (s *processQueriesStub) PublishJointBiddersCollusion(_ context.Context, runID int64) (int32, error) {
+	return s.publishCollusion(runID)
 }
 
 func (s *processQueriesStub) PublishJointBiddersRecalculation(
@@ -214,6 +229,42 @@ func TestProcessFrequentCobiddersWindowLeavesGenerationResumable(t *testing.T) {
 	}
 }
 
+func TestProcessFrequentCobiddersPublishesCollusionEvidenceBeforeRun(t *testing.T) {
+	t.Parallel()
+
+	const runID int64 = 122
+	queries := readyProcessQueries(t, runID)
+	queries.start = func(db.StartOrResumeJointBiddersRecalculationParams) (db.StartOrResumeJointBiddersRecalculationRow, error) {
+		return db.StartOrResumeJointBiddersRecalculationRow{ID: runID, ThroughYear: 2026, ShouldRun: true}, nil
+	}
+	queries.list = func(db.ListIncompleteJointBiddersBatchesParams) ([]db.ListIncompleteJointBiddersBatchesRow, error) {
+		return nil, nil
+	}
+	queries.publish = func(int64) (db.PublishJointBiddersRecalculationRow, error) {
+		return db.PublishJointBiddersRecalculationRow{Published: true}, nil
+	}
+	var calls []string
+	queries.collusion = func(arg db.ProcessJointBiddersCollusionParams) (db.ProcessJointBiddersCollusionRow, error) {
+		calls = append(calls, fmt.Sprintf("process-%d", arg.ParticipantCount))
+		return db.ProcessJointBiddersCollusionRow{Completed: true}, nil
+	}
+	queries.publishCollusion = func(gotRunID int64) (int32, error) {
+		if gotRunID != runID {
+			t.Fatalf("collusion publish run ID = %d, want %d", gotRunID, runID)
+		}
+		calls = append(calls, "publish")
+		return 0, nil
+	}
+
+	if published, err := NewRepository(queries).Process(t.Context(), time.Time{}); err != nil || !published {
+		t.Fatalf("process result = %t, %v", published, err)
+	}
+	want := []string{"process-2", "process-3", "publish"}
+	if !reflect.DeepEqual(calls, want) {
+		t.Fatalf("collusion lifecycle calls = %v, want %v", calls, want)
+	}
+}
+
 func TestProcessFrequentCobiddersCancellationLeavesSnapshotResumable(t *testing.T) {
 	t.Parallel()
 
@@ -245,6 +296,10 @@ func TestProcessFrequentCobiddersCancellationLeavesSnapshotResumable(t *testing.
 func readyProcessQueries(t *testing.T, runID int64) *processQueriesStub {
 	t.Helper()
 	return &processQueriesStub{
+		collusion: func(db.ProcessJointBiddersCollusionParams) (db.ProcessJointBiddersCollusionRow, error) {
+			return db.ProcessJointBiddersCollusionRow{Completed: true}, nil
+		},
+		publishCollusion: func(int64) (int32, error) { return 0, nil },
 		prepare: func(gotRunID int64) (db.PrepareJointBiddersMembershipSnapshotRow, error) {
 			if gotRunID != runID {
 				t.Fatalf("prepare run ID = %d, want %d", gotRunID, runID)

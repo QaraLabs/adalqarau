@@ -72,6 +72,12 @@ type recalcCandidate struct {
 	dumpingPercent     float64
 	sumIncreasePercent float64
 	firstIncreaseDays  int
+	roadmapSignals     []byte
+}
+
+type roadmapSignal struct {
+	Factor string `json:"factor"`
+	Reason string `json:"reason"`
 }
 
 func (r *Repository) ListFilterOptions(ctx context.Context) ([]int32, []string, error) {
@@ -229,6 +235,7 @@ func mapPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithPartnershi
 		dumpingPercent:     row.DumpingPercentage,
 		sumIncreasePercent: row.SumIncreasePercentage,
 		firstIncreaseDays:  int(row.FirstIncreaseDays),
+		roadmapSignals:     row.RoadmapSignals,
 	}
 }
 
@@ -242,6 +249,7 @@ func mapNonPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithoutPart
 		dumpingPercent:     row.DumpingPercentage,
 		sumIncreasePercent: row.SumIncreasePercentage,
 		firstIncreaseDays:  int(row.FirstIncreaseDays),
+		roadmapSignals:     row.RoadmapSignals,
 	}
 }
 
@@ -252,6 +260,10 @@ func persistCandidateScore(
 	cfg config.ConfigSuspiciousContracts,
 	weightRecords map[string]indicatorWeightRecord,
 ) error {
+	var roadmapSignals []roadmapSignal
+	if err := json.Unmarshal(candidate.roadmapSignals, &roadmapSignals); err != nil {
+		return fmt.Errorf("failed to decode roadmap signals: %w", err)
+	}
 	score, riskLevel, breakdown, topReasons := calculateScore(
 		cfg,
 		weightRecords,
@@ -264,6 +276,7 @@ func persistCandidateScore(
 		candidate.dumpingPercent,
 		candidate.sumIncreasePercent,
 		candidate.firstIncreaseDays,
+		roadmapSignals...,
 	)
 	breakdownJSON, err := json.Marshal(breakdown)
 	if err != nil {
@@ -621,6 +634,7 @@ func calculateScore(
 	dumpingPercent float64,
 	sumIncreasePercent float64,
 	firstIncreaseDays int,
+	roadmapSignals ...roadmapSignal,
 ) (int, string, []suspicious_contracts.FactorBreakdown, []string) {
 	weights := map[string]float64{}
 	precisions := map[string]float64{}
@@ -669,6 +683,12 @@ func calculateScore(
 				firstIncreaseDays,
 			),
 		},
+	}
+	for _, signal := range roadmapSignals {
+		factors = append(factors, scoreFactor{
+			name: signal.Factor, value: contributionHighScoreValue,
+			available: signal.Factor != "", reason: signal.Reason,
+		})
 	}
 
 	availableWeight := 0.0
@@ -722,6 +742,15 @@ func calculateScore(
 	top := make([]string, 0, topReasonsLimit)
 	for _, f := range factors {
 		if !f.available || f.contribution <= 0 {
+			continue
+		}
+		top = append(top, f.reason)
+		if len(top) == topReasonsLimit {
+			break
+		}
+	}
+	for _, f := range factors {
+		if !f.available || f.contribution > 0 || f.reason == "" || slices.Contains(top, f.reason) {
 			continue
 		}
 		top = append(top, f.reason)

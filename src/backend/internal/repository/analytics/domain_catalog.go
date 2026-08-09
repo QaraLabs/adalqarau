@@ -8,9 +8,6 @@ const (
 
 	directProcurementFailedMethod         = "Из одного источника по несостоявшимся закупкам"
 	directProcurementFailedNonStateMethod = "Из одного источника по несостоявшимся закупкам не ГЗ"
-	directProcurementDirectMethod         = "Из одного источника путем прямого заключения договора"
-	directProcurementDirectNonStateMethod = "Из одного источника путем прямого заключения договора (не ГЗ)"
-	directProcurementStudentMealsMethod   = "Из одного источника путем прямого заключения договора по питанию обучающихся"
 
 	analyticsRegionNameFallback = "Unknown"
 )
@@ -27,11 +24,9 @@ func directProcurementPatterns() []string {
 }
 
 func directProcurementMethods() []string {
-	return []string{
+	methods := []string{
 		directProcurementFailedMethod,
 		directProcurementFailedNonStateMethod,
-		directProcurementDirectMethod,
-		directProcurementDirectNonStateMethod,
-		directProcurementStudentMealsMethod,
 	}
+	return append(methods, indicatormodel.DirectAwardTradeMethods()...)
 }

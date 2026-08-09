@@ -123,6 +123,27 @@ func TestCalculateScore_DumpingEarlySumIncreaseReason(t *testing.T) {
 	t.Fatal("composition factor is missing")
 }
 
+func TestCalculateScore_RoadmapEvidenceDoesNotChangeScore(t *testing.T) {
+	cfg := testConfig()
+	score, _, breakdown, reasons := calculateScore(
+		cfg, testWeightRecords(cfg), 0, 0, 0, 10, -1, 0, 0, 0, 0,
+		roadmapSignal{Factor: "payment_without_act", Reason: "Оплата без сведений об акте"},
+	)
+
+	if score != 0 || len(reasons) != 1 || reasons[0] != "Оплата без сведений об акте" {
+		t.Fatalf("unexpected score or evidence: score=%d reasons=%v", score, reasons)
+	}
+	for _, factor := range breakdown {
+		if factor.Factor == "payment_without_act" {
+			if factor.Value != 100 || factor.Contribution != 0 {
+				t.Fatalf("unexpected roadmap factor: %+v", factor)
+			}
+			return
+		}
+	}
+	t.Fatal("roadmap factor is missing")
+}
+
 func testConfig() config.ConfigSuspiciousContracts {
 	return config.ConfigSuspiciousContracts{
 		FinalStatusIds: []int{290, 310, 340},

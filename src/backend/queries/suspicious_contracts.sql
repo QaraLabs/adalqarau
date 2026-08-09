@@ -13,7 +13,8 @@ WITH candidate_contracts AS (
         c.fin_year,
         COALESCE(composition.dumping_percentage, 0)::double precision AS dumping_percentage,
         COALESCE(composition.sum_increase_percentage, 0)::double precision AS sum_increase_percentage,
-        COALESCE(composition.first_increase_days, 0)::int AS first_increase_days
+        COALESCE(composition.first_increase_days, 0)::int AS first_increase_days,
+        convert_to(COALESCE(roadmap.signals, '[]'::jsonb)::text, 'UTF8') AS roadmap_signals
     FROM contracts c
     LEFT JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
     LEFT JOIN LATERAL (
@@ -52,6 +53,9 @@ WITH candidate_contracts AS (
             AND first_increase.crdate <= c.crdate + INTERVAL '120 days'
         LIMIT 1
     ) composition ON true
+    LEFT JOIN LATERAL (
+        SELECT indicators.contract_roadmap_signals(c.id, c.trd_buy_id, c.supplier_bin) AS signals
+    ) roadmap ON true
     WHERE c.id = c.root_id
         AND (
             CASE
@@ -68,12 +72,24 @@ WITH candidate_contracts AS (
                 AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
                     @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
             )
+            OR EXISTS (
+                SELECT 1
+                FROM jsonb_array_elements(COALESCE(roadmap.signals, '[]'::jsonb)) signal
+                WHERE NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
+                    @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('factor', signal ->> 'factor'))
+            )
         )
     ORDER BY
         (
             composition.dumping_percentage IS NOT NULL
             AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
                 @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
+        ) DESC,
+        EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(roadmap.signals, '[]'::jsonb)) signal
+            WHERE NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
+                @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('factor', signal ->> 'factor'))
         ) DESC,
         COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) DESC
     LIMIT sqlc.arg(limit_count)::int
@@ -124,7 +140,8 @@ SELECT
     )::double precision AS concentration,
     cc.dumping_percentage,
     cc.sum_increase_percentage,
-    cc.first_increase_days
+    cc.first_increase_days,
+    cc.roadmap_signals
 FROM candidate_contracts cc
 LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
 LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin
@@ -261,7 +278,8 @@ WITH candidate_contracts AS (
         c.fin_year,
         COALESCE(composition.dumping_percentage, 0)::double precision AS dumping_percentage,
         COALESCE(composition.sum_increase_percentage, 0)::double precision AS sum_increase_percentage,
-        COALESCE(composition.first_increase_days, 0)::int AS first_increase_days
+        COALESCE(composition.first_increase_days, 0)::int AS first_increase_days,
+        convert_to(COALESCE(roadmap.signals, '[]'::jsonb)::text, 'UTF8') AS roadmap_signals
     FROM contracts c
     LEFT JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
     LEFT JOIN LATERAL (
@@ -300,6 +318,9 @@ WITH candidate_contracts AS (
             AND first_increase.crdate <= c.crdate + INTERVAL '120 days'
         LIMIT 1
     ) composition ON true
+    LEFT JOIN LATERAL (
+        SELECT indicators.contract_roadmap_signals(c.id, c.trd_buy_id, c.supplier_bin) AS signals
+    ) roadmap ON true
     WHERE c.id = c.root_id
         AND CASE
             WHEN sqlc.arg(use_preventive)::bool
@@ -314,12 +335,24 @@ WITH candidate_contracts AS (
                 AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
                     @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
             )
+            OR EXISTS (
+                SELECT 1
+                FROM jsonb_array_elements(COALESCE(roadmap.signals, '[]'::jsonb)) signal
+                WHERE NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
+                    @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('factor', signal ->> 'factor'))
+            )
         )
     ORDER BY
         (
             composition.dumping_percentage IS NOT NULL
             AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
                 @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
+        ) DESC,
+        EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(roadmap.signals, '[]'::jsonb)) signal
+            WHERE NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
+                @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('factor', signal ->> 'factor'))
         ) DESC,
         COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) DESC
     LIMIT sqlc.arg(limit_count)::int
@@ -346,7 +379,8 @@ SELECT cc.id, cc.contract_number, cc.trd_buy_id, cc.customer_bin, cc.supplier_bi
     0::double precision AS concentration,
     cc.dumping_percentage,
     cc.sum_increase_percentage,
-    cc.first_increase_days
+    cc.first_increase_days,
+    cc.roadmap_signals
 FROM candidate_contracts cc
 LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
 LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin

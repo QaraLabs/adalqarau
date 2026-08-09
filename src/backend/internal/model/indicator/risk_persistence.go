@@ -122,3 +122,24 @@ type UnitQuantityProcessInput struct {
 	MinGroupSize    int32
 	ZscoreThreshold float64
 }
+
+type MultiSupplierFragmentationProcessInput struct {
+	MonthRange int32
+	MinSum     float64
+	MaxSum     float64
+}
+
+type PaymentWithoutActProcessInput struct {
+	MinCellContracts     int64
+	ActCoverageThreshold float64
+	MinimumContractSum   float64
+	EarlyPaymentDays     int32
+	PaidShareThreshold   float64
+}
+
+type AnomalousPrepaymentProcessInput struct {
+	MinGroupSize           int64
+	MinimumPrepayment      float64
+	EarlyPaymentDays       int32
+	MinimumRobustDeviation float64
+}

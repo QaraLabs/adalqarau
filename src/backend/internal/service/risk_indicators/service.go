@@ -48,6 +48,12 @@ type Repository interface {
 	ProcessSeasonal(context.Context, indicatormodel.SeasonalProcessInput) (int32, error)
 	ProcessDuplicate(context.Context, int32) (int32, error)
 	ProcessUnitQuantity(context.Context, indicatormodel.UnitQuantityProcessInput) (int32, error)
+	ProcessDirectAwardConcentration(context.Context) (int32, error)
+	ProcessRepeatedNeeds(context.Context) (int32, error)
+	ProcessMultiSupplierFragmentation(context.Context, indicatormodel.MultiSupplierFragmentationProcessInput) (int32, error)
+	ProcessPaymentWithoutAct(context.Context, indicatormodel.PaymentWithoutActProcessInput) (int32, error)
+	ProcessSharedSupplierContacts(context.Context) (int32, error)
+	ProcessAnomalousPrepayments(context.Context, indicatormodel.AnomalousPrepaymentProcessInput) (int32, error)
 	LastUpdated(context.Context, string) (*time.Time, error)
 }
 
@@ -317,6 +323,30 @@ func (s *Service) ProcessActiveIndicators(ctx context.Context) ([]ProcessResult,
 			indicator: IndicatorUnitQuantityAnomalies,
 			process:   s.processUnitQuantityAnomalies,
 		},
+		{
+			indicator: indicatormodel.DirectAwardConcentration,
+			process:   s.processDirectAwardConcentration,
+		},
+		{
+			indicator: indicatormodel.RepeatedNeed,
+			process:   s.processRepeatedNeeds,
+		},
+		{
+			indicator: indicatormodel.MultiSupplierFragmentation,
+			process:   s.processMultiSupplierFragmentation,
+		},
+		{
+			indicator: indicatormodel.PaymentWithoutAct,
+			process:   s.processPaymentWithoutAct,
+		},
+		{
+			indicator: indicatormodel.SharedSupplierContacts,
+			process:   s.processSharedSupplierContacts,
+		},
+		{
+			indicator: indicatormodel.AnomalousPrepayment,
+			process:   s.processAnomalousPrepayments,
+		},
 	}
 
 	results := make([]ProcessResult, 0, len(processors))
@@ -384,6 +414,94 @@ func (s *Service) processUnitQuantityAnomalies(ctx context.Context) (int32, *tim
 		return 0, nil, fmt.Errorf("risk_indicators.Service.processUnitQuantityAnomalies: %w", err)
 	}
 	lastUpdated, err := s.GetUnitQuantityAnomaliesLastUpdated(ctx)
+	if err != nil {
+		return 0, nil, err
+	}
+	return count, timeToProto(lastUpdated), nil
+}
+
+func (s *Service) processDirectAwardConcentration(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
+	count, err := s.repository.ProcessDirectAwardConcentration(ctx)
+	if err != nil {
+		return 0, nil, fmt.Errorf("risk_indicators.Service.processDirectAwardConcentration: %w", err)
+	}
+	lastUpdated, err := s.repository.LastUpdated(ctx, indicatormodel.KeyDirectAwardConcentration)
+	if err != nil {
+		return 0, nil, err
+	}
+	return count, timeToProto(lastUpdated), nil
+}
+
+func (s *Service) processRepeatedNeeds(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
+	count, err := s.repository.ProcessRepeatedNeeds(ctx)
+	if err != nil {
+		return 0, nil, fmt.Errorf("risk_indicators.Service.processRepeatedNeeds: %w", err)
+	}
+	lastUpdated, err := s.repository.LastUpdated(ctx, indicatormodel.KeyRepeatedNeed)
+	if err != nil {
+		return 0, nil, err
+	}
+	return count, timeToProto(lastUpdated), nil
+}
+
+func (s *Service) processMultiSupplierFragmentation(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
+	input := indicatormodel.MultiSupplierFragmentationProcessInput{
+		MonthRange: int32(s.configInt(ctx, modelconfig.KeyContractFragmentationMonthRange, modelconfig.DefaultContractFragmentationMonthRange)),
+		MinSum:     s.configFloat(ctx, modelconfig.KeyContractFragmentationMinSum, modelconfig.DefaultContractFragmentationMinSum),
+		MaxSum:     s.configFloat(ctx, modelconfig.KeyContractFragmentationMaxSum, modelconfig.DefaultContractFragmentationMaxSum),
+	}
+	count, err := s.repository.ProcessMultiSupplierFragmentation(ctx, input)
+	if err != nil {
+		return 0, nil, fmt.Errorf("risk_indicators.Service.processMultiSupplierFragmentation: %w", err)
+	}
+	lastUpdated, err := s.repository.LastUpdated(ctx, indicatormodel.KeyMultiSupplierFragmentation)
+	if err != nil {
+		return 0, nil, err
+	}
+	return count, timeToProto(lastUpdated), nil
+}
+
+func (s *Service) processPaymentWithoutAct(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
+	count, err := s.repository.ProcessPaymentWithoutAct(ctx, indicatormodel.PaymentWithoutActProcessInput{
+		MinCellContracts:     indicatormodel.PaymentWithoutActMinCellContracts,
+		ActCoverageThreshold: indicatormodel.PaymentWithoutActCoverageThreshold,
+		MinimumContractSum:   indicatormodel.PaymentWithoutActMinimumContractSum,
+		EarlyPaymentDays:     indicatormodel.PaymentWithoutActEarlyPaymentDays,
+		PaidShareThreshold:   indicatormodel.PaymentWithoutActPaidShareThreshold,
+	})
+	if err != nil {
+		return 0, nil, fmt.Errorf("risk_indicators.Service.processPaymentWithoutAct: %w", err)
+	}
+	lastUpdated, err := s.repository.LastUpdated(ctx, indicatormodel.KeyPaymentWithoutAct)
+	if err != nil {
+		return 0, nil, err
+	}
+	return count, timeToProto(lastUpdated), nil
+}
+
+func (s *Service) processSharedSupplierContacts(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
+	count, err := s.repository.ProcessSharedSupplierContacts(ctx)
+	if err != nil {
+		return 0, nil, fmt.Errorf("risk_indicators.Service.processSharedSupplierContacts: %w", err)
+	}
+	lastUpdated, err := s.repository.LastUpdated(ctx, indicatormodel.KeySharedSupplierContacts)
+	if err != nil {
+		return 0, nil, err
+	}
+	return count, timeToProto(lastUpdated), nil
+}
+
+func (s *Service) processAnomalousPrepayments(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
+	count, err := s.repository.ProcessAnomalousPrepayments(ctx, indicatormodel.AnomalousPrepaymentProcessInput{
+		MinGroupSize:           indicatormodel.AnomalousPrepaymentMinGroupSize,
+		MinimumPrepayment:      indicatormodel.AnomalousPrepaymentMinimumPercentage,
+		EarlyPaymentDays:       indicatormodel.AnomalousPrepaymentEarlyPaymentDays,
+		MinimumRobustDeviation: indicatormodel.AnomalousPrepaymentMinimumRobustScore,
+	})
+	if err != nil {
+		return 0, nil, fmt.Errorf("risk_indicators.Service.processAnomalousPrepayments: %w", err)
+	}
+	lastUpdated, err := s.repository.LastUpdated(ctx, indicatormodel.KeyAnomalousPrepayment)
 	if err != nil {
 		return 0, nil, err
 	}

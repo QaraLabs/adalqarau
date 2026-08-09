@@ -30,7 +30,9 @@ type Queries interface {
 	PrepareJointBiddersMembershipSnapshot(ctx context.Context, runID int64) (db.PrepareJointBiddersMembershipSnapshotRow, error)
 	PreflightJointBiddersRecalculation(ctx context.Context, runID int64) (db.PreflightJointBiddersRecalculationRow, error)
 	ProcessJointBiddersPairBatch(ctx context.Context, arg db.ProcessJointBiddersPairBatchParams) (db.ProcessJointBiddersPairBatchRow, error)
+	ProcessJointBiddersCollusion(ctx context.Context, arg db.ProcessJointBiddersCollusionParams) (db.ProcessJointBiddersCollusionRow, error)
 	ProcessJointBiddersTripleBatch(ctx context.Context, arg db.ProcessJointBiddersTripleBatchParams) (db.ProcessJointBiddersTripleBatchRow, error)
+	PublishJointBiddersCollusion(ctx context.Context, runID int64) (int32, error)
 	PublishJointBiddersRecalculation(ctx context.Context, runID int64) (db.PublishJointBiddersRecalculationRow, error)
 	StartOrResumeJointBiddersRecalculation(ctx context.Context, arg db.StartOrResumeJointBiddersRecalculationParams) (db.StartOrResumeJointBiddersRecalculationRow, error)
 }

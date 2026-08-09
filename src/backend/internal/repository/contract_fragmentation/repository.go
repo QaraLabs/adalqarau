@@ -13,6 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -23,11 +24,7 @@ const (
 )
 
 func fragmentationFaktTradeNames() []string {
-	return []string{
-		"Из одного источника путем прямого заключения договора",
-		"Из одного источника путем прямого заключения договора (не ГЗ)",
-		"Из одного источника путем прямого заключения договора по питанию обучающихся",
-	}
+	return indicatormodel.DirectAwardTradeMethods()
 }
 
 type Repository struct {

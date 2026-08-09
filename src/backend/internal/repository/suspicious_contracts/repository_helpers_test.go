@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,7 @@ func TestCandidateMappersMatch(t *testing.T) {
 		LastUpdateDate:   pgtype.Timestamptz{Time: updatedAt, Valid: true},
 		ParticipantCount: 6, SiblingsCount: 7, Concentration: 8,
 		DumpingPercentage: 20, SumIncreasePercentage: 15, FirstIncreaseDays: 120,
+		RoadmapSignals: []byte(`[{"factor":"repeated_need","reason":"reason"}]`),
 	}
 	withoutPartnership := db.ListSuspiciousRecalcCandidatesWithoutPartnershipRow{
 		ID: 1, ContractNumber: "C-1", TrdBuyID: 2, CustomerBin: "customer",
@@ -28,11 +30,12 @@ func TestCandidateMappersMatch(t *testing.T) {
 		LastUpdateDate:   pgtype.Timestamptz{Time: updatedAt, Valid: true},
 		ParticipantCount: 6, SiblingsCount: 7, Concentration: 8,
 		DumpingPercentage: 20, SumIncreasePercentage: 15, FirstIncreaseDays: 120,
+		RoadmapSignals: []byte(`[{"factor":"repeated_need","reason":"reason"}]`),
 	}
 
 	gotWith := mapPartnershipCandidate(withPartnership)
 	gotWithout := mapNonPartnershipCandidate(withoutPartnership)
-	if gotWith != gotWithout {
+	if !reflect.DeepEqual(gotWith, gotWithout) {
 		t.Fatalf("candidate mappings differ: with=%+v without=%+v", gotWith, gotWithout)
 	}
 }

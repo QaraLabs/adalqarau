@@ -23,14 +23,21 @@ type FrequentCobidder struct {
 	Participant2 company.Company `json:"participant_2"`
 
 	// Optional participants 3 and 4 (for 3-4 BIN filter, computed dynamically).
-	ParticipantBIN3        *string          `json:"participant_bin_3,omitempty"`
-	ParticipantBIN4        *string          `json:"participant_bin_4,omitempty"`
-	Participant3           *company.Company `json:"participant_3,omitempty"`
-	Participant4           *company.Company `json:"participant_4,omitempty"`
-	Participant3Total      *int             `json:"participant_3_total,omitempty"`
-	Participant4Total      *int             `json:"participant_4_total,omitempty"`
-	Participant3Percentage *float64         `json:"participant_3_percentage,omitempty"`
-	Participant4Percentage *float64         `json:"participant_4_percentage,omitempty"`
+	ParticipantBIN3                *string          `json:"participant_bin_3,omitempty"`
+	ParticipantBIN4                *string          `json:"participant_bin_4,omitempty"`
+	Participant3                   *company.Company `json:"participant_3,omitempty"`
+	Participant4                   *company.Company `json:"participant_4,omitempty"`
+	Participant3Total              *int             `json:"participant_3_total,omitempty"`
+	Participant4Total              *int             `json:"participant_4_total,omitempty"`
+	Participant3Percentage         *float64         `json:"participant_3_percentage,omitempty"`
+	Participant4Percentage         *float64         `json:"participant_4_percentage,omitempty"`
+	CollusionDistinctWinnerCount   *int32           `json:"collusion_distinct_winner_count,omitempty"`
+	CollusionWinnerSwitchCount     *int32           `json:"collusion_winner_switch_count,omitempty"`
+	CollusionDistinctCustomerCount *int32           `json:"collusion_distinct_customer_count,omitempty"`
+	CollusionSingleCustomer        *bool            `json:"collusion_single_customer,omitempty"`
+	CollusionMarketENSTRUFamily    *string          `json:"collusion_market_enstru_family,omitempty"`
+	CollusionMarketTenderCount     *int32           `json:"collusion_market_tender_count,omitempty"`
+	CollusionMarketSupplierCount   *int32           `json:"collusion_market_supplier_count,omitempty"`
 }
 
 // FrequentCobidders is a slice of FrequentCobidder.
@@ -75,6 +82,13 @@ func (f *FrequentCobidder) ToProto() *pb.JointBidder {
 	if f.Participant4Percentage != nil {
 		result.Participant_4Percentage = f.Participant4Percentage
 	}
+	result.CollusionDistinctWinnerCount = f.CollusionDistinctWinnerCount
+	result.CollusionWinnerSwitchCount = f.CollusionWinnerSwitchCount
+	result.CollusionDistinctCustomerCount = f.CollusionDistinctCustomerCount
+	result.CollusionSingleCustomer = f.CollusionSingleCustomer
+	result.CollusionMarketEnstruFamily = f.CollusionMarketENSTRUFamily
+	result.CollusionMarketTenderCount = f.CollusionMarketTenderCount
+	result.CollusionMarketSupplierCount = f.CollusionMarketSupplierCount
 	return result
 }
 

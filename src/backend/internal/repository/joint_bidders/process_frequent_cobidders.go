@@ -80,6 +80,21 @@ func (r *Repository) Process(ctx context.Context, windowEnd time.Time) (bool, er
 		}
 	}
 
+	for _, participantCount := range []int16{_pairCombinationSize, _tripleCombinationSize} {
+		if jointBiddersWindowElapsed(windowEnd) {
+			return false, nil
+		}
+		if _, err = r.queries.ProcessJointBiddersCollusion(ctx, db.ProcessJointBiddersCollusionParams{
+			RunID:            run.ID,
+			ParticipantCount: participantCount,
+		}); err != nil {
+			return false, fmt.Errorf("%s: process collusion participant count %d: %w", op, participantCount, err)
+		}
+	}
+	if _, err = r.queries.PublishJointBiddersCollusion(ctx, run.ID); err != nil {
+		return false, fmt.Errorf("%s: publish collusion evidence: %w", op, err)
+	}
+
 	var publication db.PublishJointBiddersRecalculationRow
 	for {
 		if jointBiddersWindowElapsed(windowEnd) {

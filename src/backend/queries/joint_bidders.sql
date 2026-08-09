@@ -2,8 +2,20 @@
 SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.joint_tender_count,
     fc.participant_1_total, fc.participant_2_total, fc.participant_1_percentage,
-    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year
+    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year,
+    collusion.distinct_winner_count AS collusion_distinct_winner_count,
+    collusion.winner_switch_count AS collusion_winner_switch_count,
+    collusion.distinct_customer_count AS collusion_distinct_customer_count,
+    collusion.single_customer AS collusion_single_customer,
+    collusion.market_enstru_family AS collusion_market_enstru_family,
+    collusion.market_tender_count AS collusion_market_tender_count,
+    collusion.market_supplier_count AS collusion_market_supplier_count
 FROM partnerships.joint_bidders_2_active fc
+LEFT JOIN partnerships.joint_bidders_collusion_active collusion
+  ON collusion.participant_count = 2
+ AND collusion.participant_bin_1 = fc.participant_bin_1
+ AND collusion.participant_bin_2 = fc.participant_bin_2
+ AND collusion.participant_bin_3 = ''
 WHERE fc.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
@@ -56,8 +68,20 @@ LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count');
 SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.joint_tender_count,
     fc.participant_1_total, fc.participant_2_total, fc.participant_1_percentage,
-    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year
+    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year,
+    collusion.distinct_winner_count AS collusion_distinct_winner_count,
+    collusion.winner_switch_count AS collusion_winner_switch_count,
+    collusion.distinct_customer_count AS collusion_distinct_customer_count,
+    collusion.single_customer AS collusion_single_customer,
+    collusion.market_enstru_family AS collusion_market_enstru_family,
+    collusion.market_tender_count AS collusion_market_tender_count,
+    collusion.market_supplier_count AS collusion_market_supplier_count
 FROM partnerships.joint_bidders_2_active fc
+LEFT JOIN partnerships.joint_bidders_collusion_active collusion
+  ON collusion.participant_count = 2
+ AND collusion.participant_bin_1 = fc.participant_bin_1
+ AND collusion.participant_bin_2 = fc.participant_bin_2
+ AND collusion.participant_bin_3 = ''
 WHERE fc.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
@@ -117,8 +141,20 @@ SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3,
     fc.joint_tender_count, fc.participant_1_total, fc.participant_2_total,
     fc.participant_3_total, fc.participant_1_percentage, fc.participant_2_percentage,
-    fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year
+    fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year,
+    collusion.distinct_winner_count AS collusion_distinct_winner_count,
+    collusion.winner_switch_count AS collusion_winner_switch_count,
+    collusion.distinct_customer_count AS collusion_distinct_customer_count,
+    collusion.single_customer AS collusion_single_customer,
+    collusion.market_enstru_family AS collusion_market_enstru_family,
+    collusion.market_tender_count AS collusion_market_tender_count,
+    collusion.market_supplier_count AS collusion_market_supplier_count
 FROM partnerships.joint_bidders_3_active fc
+LEFT JOIN partnerships.joint_bidders_collusion_active collusion
+  ON collusion.participant_count = 3
+ AND collusion.participant_bin_1 = fc.participant_bin_1
+ AND collusion.participant_bin_2 = fc.participant_bin_2
+ AND collusion.participant_bin_3 = fc.participant_bin_3
 WHERE fc.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
@@ -176,8 +212,20 @@ SELECT
     fc.participant_3_percentage,
     fc.max_percentage,
     fc.region_id,
-    fc.year
+    fc.year,
+    collusion.distinct_winner_count AS collusion_distinct_winner_count,
+    collusion.winner_switch_count AS collusion_winner_switch_count,
+    collusion.distinct_customer_count AS collusion_distinct_customer_count,
+    collusion.single_customer AS collusion_single_customer,
+    collusion.market_enstru_family AS collusion_market_enstru_family,
+    collusion.market_tender_count AS collusion_market_tender_count,
+    collusion.market_supplier_count AS collusion_market_supplier_count
 FROM partnerships.joint_bidders_3_active fc
+LEFT JOIN partnerships.joint_bidders_collusion_active collusion
+  ON collusion.participant_count = 3
+ AND collusion.participant_bin_1 = fc.participant_bin_1
+ AND collusion.participant_bin_2 = fc.participant_bin_2
+ AND collusion.participant_bin_3 = fc.participant_bin_3
 WHERE fc.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR fc.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR fc.month = ANY(sqlc.arg('month_ids')::int[]))
@@ -359,7 +407,7 @@ request AS MATERIALIZED (
     FOR UPDATE OF request
 ),
 active_run AS MATERIALIZED (
-    SELECT r.id, r.through_year, true AS should_run, false AS analytics_pending
+    SELECT r.id, r.through_year, r.through_month, true AS should_run, false AS analytics_pending
     FROM partnerships.joint_bidders_recalculation_runs r
     CROSS JOIN lock_acquired
     WHERE r.status = 'building'
@@ -368,27 +416,322 @@ active_run AS MATERIALIZED (
 ),
 inserted_run AS (
     INSERT INTO partnerships.joint_bidders_recalculation_runs (
-        generation, target_threshold, through_year
+        generation, target_threshold, through_year, through_month
     )
     SELECT request.requested_generation,
            sqlc.arg('target_threshold')::numeric,
            sqlc.arg('through_year')::integer
+               - CASE WHEN EXTRACT(MONTH FROM CURRENT_DATE)::integer = 1 THEN 1 ELSE 0 END,
+           CASE WHEN EXTRACT(MONTH FROM CURRENT_DATE)::integer = 1 THEN 12
+                ELSE EXTRACT(MONTH FROM CURRENT_DATE)::integer - 1 END
     FROM request
     WHERE request.requested_generation > request.published_generation
       AND request.capacity_attested_at >= request.requested_at
       AND NOT EXISTS (SELECT 1 FROM active_run)
     ON CONFLICT (generation) DO NOTHING
-    RETURNING id, through_year, true AS should_run, false AS analytics_pending
+    RETURNING id, through_year, through_month, true AS should_run, false AS analytics_pending
 )
-SELECT id, through_year, should_run, analytics_pending FROM active_run
+SELECT id, through_year, through_month, should_run, analytics_pending FROM active_run
 UNION ALL
-SELECT id, through_year, should_run, analytics_pending FROM inserted_run
+SELECT id, through_year, through_month, should_run, analytics_pending FROM inserted_run
 UNION ALL
-SELECT 0::bigint, sqlc.arg('through_year')::integer, false,
+SELECT 0::bigint, sqlc.arg('through_year')::integer,
+       CASE WHEN EXTRACT(MONTH FROM CURRENT_DATE)::integer = 1 THEN 12
+            ELSE EXTRACT(MONTH FROM CURRENT_DATE)::integer - 1 END,
+       false,
        request.published_generation > request.analytics_generation
 FROM request
 WHERE NOT EXISTS (SELECT 1 FROM active_run) AND NOT EXISTS (SELECT 1 FROM inserted_run)
 LIMIT 1;
+
+-- name: ProcessJointBiddersCollusion :one
+WITH run_input AS MATERIALIZED (
+    SELECT r.id,
+           r.through_year,
+           NULLIF(r.through_month, 0) AS through_month
+    FROM partnerships.joint_bidders_recalculation_runs r
+    WHERE r.id = sqlc.arg('run_id')::bigint
+      AND r.status = 'building'
+    FOR UPDATE
+), period AS MATERIALIZED (
+    SELECT run_input.id AS run_id,
+           (make_date(run_input.through_year, COALESCE(run_input.through_month, 12), 1)
+               + INTERVAL '1 month' - INTERVAL '1 day')::date AS period_end,
+           (make_date(run_input.through_year, COALESCE(run_input.through_month, 12), 1)
+               - INTERVAL '11 months')::date AS period_start
+    FROM run_input
+), eligible_tenders AS MATERIALIZED (
+    SELECT contract.trd_buy_id,
+           MAX(contract.region_id)::integer AS tender_region_id,
+           MIN(contract.crdate) AS tender_date
+    FROM contracts contract
+    CROSS JOIN period
+    WHERE contract.id = contract.root_id
+      AND contract.parent_id = 0
+      AND contract.crdate >= period.period_start
+      AND contract.crdate < period.period_end + 1
+    GROUP BY contract.trd_buy_id
+), memberships AS MATERIALIZED (
+    SELECT DISTINCT snapshot.trd_buy_id, snapshot.supplier_bin
+    FROM partnerships.joint_bidders_tender_membership_snapshot snapshot
+    CROSS JOIN period
+    JOIN eligible_tenders ON eligible_tenders.trd_buy_id = snapshot.trd_buy_id
+    WHERE snapshot.run_id = period.run_id
+), supplier_totals AS MATERIALIZED (
+    SELECT supplier_bin, COUNT(*)::integer AS total_tenders
+    FROM memberships
+    GROUP BY supplier_bin
+), pair_counts AS MATERIALIZED (
+    SELECT first_member.supplier_bin AS bin_1,
+           second_member.supplier_bin AS bin_2,
+           COUNT(*)::integer AS joint_tender_count
+    FROM memberships first_member
+    JOIN memberships second_member
+      ON second_member.trd_buy_id = first_member.trd_buy_id
+     AND second_member.supplier_bin > first_member.supplier_bin
+    GROUP BY first_member.supplier_bin, second_member.supplier_bin
+), qualified_pairs AS MATERIALIZED (
+    SELECT pair_counts.*, first_total.total_tenders AS total_1, second_total.total_tenders AS total_2
+    FROM pair_counts
+    JOIN supplier_totals first_total ON first_total.supplier_bin = pair_counts.bin_1
+    JOIN supplier_totals second_total ON second_total.supplier_bin = pair_counts.bin_2
+    WHERE pair_counts.joint_tender_count >= 5
+      AND pair_counts.joint_tender_count::numeric / first_total.total_tenders >= 0.70
+      AND pair_counts.joint_tender_count::numeric / second_total.total_tenders >= 0.70
+), triple_keys AS MATERIALIZED (
+    SELECT first_pair.bin_1,
+           first_pair.bin_2,
+           second_pair.bin_2 AS bin_3
+    FROM qualified_pairs first_pair
+    JOIN qualified_pairs second_pair
+      ON second_pair.bin_1 = first_pair.bin_1
+     AND second_pair.bin_2 > first_pair.bin_2
+    JOIN qualified_pairs third_pair
+      ON third_pair.bin_1 = first_pair.bin_2
+     AND third_pair.bin_2 = second_pair.bin_2
+), groups AS MATERIALIZED (
+    SELECT 2::smallint AS participant_count, pair.bin_1, pair.bin_2, ''::text AS bin_3,
+           pair.joint_tender_count, pair.total_1, pair.total_2, NULL::integer AS total_3
+    FROM qualified_pairs pair
+    WHERE sqlc.arg('participant_count')::smallint = 2
+    UNION ALL
+    SELECT 3::smallint, triple.bin_1, triple.bin_2, triple.bin_3,
+           COUNT(*)::integer,
+           first_total.total_tenders, second_total.total_tenders, third_total.total_tenders
+    FROM triple_keys triple
+    JOIN memberships first_member ON first_member.supplier_bin = triple.bin_1
+    JOIN memberships second_member
+      ON second_member.trd_buy_id = first_member.trd_buy_id
+     AND second_member.supplier_bin = triple.bin_2
+    JOIN memberships third_member
+      ON third_member.trd_buy_id = first_member.trd_buy_id
+     AND third_member.supplier_bin = triple.bin_3
+    JOIN supplier_totals first_total ON first_total.supplier_bin = triple.bin_1
+    JOIN supplier_totals second_total ON second_total.supplier_bin = triple.bin_2
+    JOIN supplier_totals third_total ON third_total.supplier_bin = triple.bin_3
+    WHERE sqlc.arg('participant_count')::smallint = 3
+    GROUP BY triple.bin_1, triple.bin_2, triple.bin_3,
+             first_total.total_tenders, second_total.total_tenders, third_total.total_tenders
+    HAVING COUNT(*) >= 5
+       AND COUNT(*)::numeric / first_total.total_tenders >= 0.70
+       AND COUNT(*)::numeric / second_total.total_tenders >= 0.70
+       AND COUNT(*)::numeric / third_total.total_tenders >= 0.70
+), period_tenders AS MATERIALIZED (
+    SELECT eligible_tenders.*
+    FROM eligible_tenders
+), group_tenders AS MATERIALIZED (
+    SELECT groups.*, first_member.trd_buy_id, period_tenders.tender_date
+    FROM groups
+    JOIN memberships first_member ON first_member.supplier_bin = groups.bin_1
+    JOIN memberships second_member
+      ON second_member.trd_buy_id = first_member.trd_buy_id
+     AND second_member.supplier_bin = groups.bin_2
+    LEFT JOIN memberships third_member
+      ON third_member.trd_buy_id = first_member.trd_buy_id
+     AND third_member.supplier_bin = groups.bin_3
+    JOIN period_tenders ON period_tenders.trd_buy_id = first_member.trd_buy_id
+    WHERE groups.participant_count = 2 OR third_member.supplier_bin IS NOT NULL
+), root_winners AS MATERIALIZED (
+    SELECT DISTINCT contract.trd_buy_id, contract.supplier_bin, contract.customer_bin
+    FROM contracts contract
+    JOIN period_tenders tender ON tender.trd_buy_id = contract.trd_buy_id
+    WHERE contract.id = contract.root_id
+      AND contract.parent_id = 0
+), tender_families AS MATERIALIZED (
+    SELECT DISTINCT contract.trd_buy_id, LEFT(plan.ref_enstru_code, 4) AS enstru_family
+    FROM contracts contract
+    JOIN contract_plans plan ON plan.contract_id = contract.id
+    JOIN period_tenders tender ON tender.trd_buy_id = contract.trd_buy_id
+    WHERE contract.id = contract.root_id
+      AND contract.parent_id = 0
+      AND plan.ref_enstru_code IS NOT NULL
+      AND LEFT(plan.ref_enstru_code, 4) <> ''
+), winner_rows AS MATERIALIZED (
+    SELECT group_tenders.participant_count, group_tenders.bin_1, group_tenders.bin_2, group_tenders.bin_3,
+           group_tenders.trd_buy_id, winner.supplier_bin, winner.customer_bin,
+           CASE winner.supplier_bin
+               WHEN group_tenders.bin_1 THEN 1
+               WHEN group_tenders.bin_2 THEN 2
+               WHEN group_tenders.bin_3 THEN 4
+           END::integer AS winner_mask
+    FROM group_tenders
+    JOIN root_winners winner ON winner.trd_buy_id = group_tenders.trd_buy_id
+    WHERE winner.supplier_bin IN (group_tenders.bin_1, group_tenders.bin_2, group_tenders.bin_3)
+), tender_winner_masks AS MATERIALIZED (
+    SELECT group_tenders.participant_count, group_tenders.bin_1, group_tenders.bin_2, group_tenders.bin_3,
+           group_tenders.trd_buy_id, MAX(group_tenders.tender_date) AS tender_date,
+           COALESCE(SUM(DISTINCT winner_rows.winner_mask), 0)::integer AS winner_mask
+    FROM group_tenders
+    LEFT JOIN winner_rows USING (participant_count, bin_1, bin_2, bin_3, trd_buy_id)
+    GROUP BY group_tenders.participant_count, group_tenders.bin_1, group_tenders.bin_2,
+             group_tenders.bin_3, group_tenders.trd_buy_id
+), winner_sequence AS MATERIALIZED (
+    SELECT masks.*,
+           LAG(masks.winner_mask) OVER (
+               PARTITION BY masks.participant_count, masks.bin_1, masks.bin_2, masks.bin_3
+               ORDER BY masks.tender_date NULLS LAST, masks.trd_buy_id
+           ) AS previous_winner_mask
+    FROM tender_winner_masks masks
+), evidence AS MATERIALIZED (
+    SELECT groups.participant_count, groups.bin_1, groups.bin_2, groups.bin_3,
+           winner_counts.distinct_winner_count, switches.winner_switch_count,
+           winner_counts.distinct_customer_count, winner_counts.single_customer,
+           tenders.joint_tender_ids
+    FROM groups
+    JOIN (
+        SELECT participant_count, bin_1, bin_2, bin_3,
+               COUNT(DISTINCT supplier_bin)::integer AS distinct_winner_count,
+               COUNT(DISTINCT customer_bin)::integer AS distinct_customer_count,
+               COUNT(DISTINCT customer_bin) = 1 AS single_customer
+        FROM winner_rows
+        GROUP BY participant_count, bin_1, bin_2, bin_3
+    ) winner_counts USING (participant_count, bin_1, bin_2, bin_3)
+    JOIN (
+        SELECT participant_count, bin_1, bin_2, bin_3,
+               COUNT(*) FILTER (
+                   WHERE previous_winner_mask > 0
+                     AND winner_mask > 0
+                     AND previous_winner_mask <> winner_mask
+               )::integer AS winner_switch_count
+        FROM winner_sequence
+        GROUP BY participant_count, bin_1, bin_2, bin_3
+    ) switches USING (participant_count, bin_1, bin_2, bin_3)
+    JOIN (
+        SELECT participant_count, bin_1, bin_2, bin_3,
+               ARRAY_AGG(DISTINCT trd_buy_id ORDER BY trd_buy_id) AS joint_tender_ids
+        FROM group_tenders
+        GROUP BY participant_count, bin_1, bin_2, bin_3
+    ) tenders USING (participant_count, bin_1, bin_2, bin_3)
+), market_counts AS MATERIALIZED (
+    SELECT group_tenders.participant_count, group_tenders.bin_1, group_tenders.bin_2, group_tenders.bin_3,
+           period_tenders.tender_region_id, families.enstru_family,
+           COUNT(DISTINCT group_tenders.trd_buy_id)::integer AS joint_family_tenders
+    FROM group_tenders
+    JOIN period_tenders ON period_tenders.trd_buy_id = group_tenders.trd_buy_id
+    JOIN tender_families families ON families.trd_buy_id = group_tenders.trd_buy_id
+    GROUP BY group_tenders.participant_count, group_tenders.bin_1, group_tenders.bin_2,
+             group_tenders.bin_3, period_tenders.tender_region_id, families.enstru_family
+), dominant_market AS MATERIALIZED (
+    SELECT ranked.*
+    FROM (
+        SELECT market_counts.*,
+               ROW_NUMBER() OVER (
+                   PARTITION BY participant_count, bin_1, bin_2, bin_3
+                   ORDER BY joint_family_tenders DESC, tender_region_id, enstru_family
+               ) AS rank
+        FROM market_counts
+    ) ranked
+    WHERE ranked.rank = 1
+), market_evidence AS MATERIALIZED (
+    SELECT dominant_market.participant_count, dominant_market.bin_1, dominant_market.bin_2, dominant_market.bin_3,
+           dominant_market.enstru_family,
+           COUNT(DISTINCT market_tender.trd_buy_id)::integer AS market_tender_count,
+           COUNT(DISTINCT market_membership.supplier_bin)::integer AS market_supplier_count
+    FROM dominant_market
+    JOIN period_tenders market_tender ON market_tender.tender_region_id = dominant_market.tender_region_id
+    JOIN tender_families market_family
+      ON market_family.trd_buy_id = market_tender.trd_buy_id
+     AND market_family.enstru_family = dominant_market.enstru_family
+    JOIN memberships market_membership ON market_membership.trd_buy_id = market_tender.trd_buy_id
+    GROUP BY dominant_market.participant_count, dominant_market.bin_1, dominant_market.bin_2,
+             dominant_market.bin_3, dominant_market.enstru_family
+), inserted AS (
+    INSERT INTO partnerships.joint_bidders_collusion_shadow (
+        run_id, participant_count, participant_bin_1, participant_bin_2, participant_bin_3,
+        period_start, period_end, joint_tender_count,
+        participant_1_total, participant_2_total, participant_3_total,
+        participant_1_percentage, participant_2_percentage, participant_3_percentage,
+        distinct_winner_count, winner_switch_count, distinct_customer_count, single_customer,
+        joint_tender_ids,
+        market_enstru_family, market_tender_count, market_supplier_count
+    )
+    SELECT period.run_id, groups.participant_count, groups.bin_1, groups.bin_2, groups.bin_3,
+           period.period_start, period.period_end, groups.joint_tender_count,
+           groups.total_1, groups.total_2, groups.total_3,
+           groups.joint_tender_count::numeric / groups.total_1,
+           groups.joint_tender_count::numeric / groups.total_2,
+           CASE WHEN groups.total_3 IS NULL THEN NULL ELSE groups.joint_tender_count::numeric / groups.total_3 END,
+           evidence.distinct_winner_count, evidence.winner_switch_count,
+           evidence.distinct_customer_count, evidence.single_customer,
+           evidence.joint_tender_ids,
+           market_evidence.enstru_family, market_evidence.market_tender_count, market_evidence.market_supplier_count
+    FROM groups
+    CROSS JOIN period
+    JOIN evidence USING (participant_count, bin_1, bin_2, bin_3)
+    LEFT JOIN market_evidence USING (participant_count, bin_1, bin_2, bin_3)
+    WHERE evidence.distinct_winner_count >= 2
+    ON CONFLICT (run_id, participant_count, participant_bin_1, participant_bin_2, participant_bin_3)
+    DO UPDATE SET period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end,
+        joint_tender_count = EXCLUDED.joint_tender_count,
+        participant_1_total = EXCLUDED.participant_1_total, participant_2_total = EXCLUDED.participant_2_total,
+        participant_3_total = EXCLUDED.participant_3_total,
+        participant_1_percentage = EXCLUDED.participant_1_percentage, participant_2_percentage = EXCLUDED.participant_2_percentage,
+        participant_3_percentage = EXCLUDED.participant_3_percentage,
+        distinct_winner_count = EXCLUDED.distinct_winner_count, winner_switch_count = EXCLUDED.winner_switch_count,
+        distinct_customer_count = EXCLUDED.distinct_customer_count, single_customer = EXCLUDED.single_customer,
+        joint_tender_ids = EXCLUDED.joint_tender_ids,
+        market_enstru_family = EXCLUDED.market_enstru_family, market_tender_count = EXCLUDED.market_tender_count,
+        market_supplier_count = EXCLUDED.market_supplier_count
+    RETURNING 1
+)
+SELECT COUNT(*)::integer AS processed_candidates, true AS completed FROM inserted;
+
+-- name: PublishJointBiddersCollusion :one
+WITH run AS MATERIALIZED (
+    SELECT id, generation
+    FROM partnerships.joint_bidders_recalculation_runs
+    WHERE id = sqlc.arg('run_id')::bigint AND status = 'building'
+    FOR UPDATE
+), inserted AS (
+    INSERT INTO partnerships.joint_bidders_collusion_years (
+        generation, participant_count, participant_bin_1, participant_bin_2, participant_bin_3,
+        period_start, period_end, joint_tender_count, participant_1_total, participant_2_total,
+        participant_3_total, participant_1_percentage, participant_2_percentage, participant_3_percentage,
+        distinct_winner_count, winner_switch_count, distinct_customer_count, single_customer,
+        joint_tender_ids,
+        market_enstru_family, market_tender_count, market_supplier_count
+    )
+    SELECT run.generation, shadow.participant_count, shadow.participant_bin_1, shadow.participant_bin_2,
+           shadow.participant_bin_3, shadow.period_start, shadow.period_end, shadow.joint_tender_count,
+           shadow.participant_1_total, shadow.participant_2_total, shadow.participant_3_total,
+           shadow.participant_1_percentage, shadow.participant_2_percentage, shadow.participant_3_percentage,
+           shadow.distinct_winner_count, shadow.winner_switch_count, shadow.distinct_customer_count,
+           shadow.single_customer, shadow.joint_tender_ids, shadow.market_enstru_family,
+           shadow.market_tender_count, shadow.market_supplier_count
+    FROM run JOIN partnerships.joint_bidders_collusion_shadow shadow ON shadow.run_id = run.id
+    ON CONFLICT (generation, participant_count, participant_bin_1, participant_bin_2, participant_bin_3)
+    DO UPDATE SET period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end,
+        joint_tender_count = EXCLUDED.joint_tender_count, participant_1_total = EXCLUDED.participant_1_total,
+        participant_2_total = EXCLUDED.participant_2_total, participant_3_total = EXCLUDED.participant_3_total,
+        participant_1_percentage = EXCLUDED.participant_1_percentage, participant_2_percentage = EXCLUDED.participant_2_percentage,
+        participant_3_percentage = EXCLUDED.participant_3_percentage, distinct_winner_count = EXCLUDED.distinct_winner_count,
+        winner_switch_count = EXCLUDED.winner_switch_count, distinct_customer_count = EXCLUDED.distinct_customer_count,
+        single_customer = EXCLUDED.single_customer, joint_tender_ids = EXCLUDED.joint_tender_ids,
+        market_enstru_family = EXCLUDED.market_enstru_family,
+        market_tender_count = EXCLUDED.market_tender_count, market_supplier_count = EXCLUDED.market_supplier_count
+    RETURNING 1
+)
+SELECT COUNT(*)::integer AS published_count FROM inserted;
 
 -- name: PrepareJointBiddersMembershipSnapshot :one
 WITH lock_acquired AS MATERIALIZED (SELECT pg_advisory_xact_lock(4724891851170)),
@@ -1291,9 +1634,13 @@ nonactive_terminal AS MATERIALIZED (
 ), removed_triples AS (
  DELETE FROM partnerships.joint_bidders_3_years live USING obsolete
  WHERE live.generation=obsolete.generation AND live.generation>0 RETURNING live.id
+), removed_collusion AS (
+ DELETE FROM partnerships.joint_bidders_collusion_years live USING obsolete
+ WHERE live.generation=obsolete.generation AND live.generation>0 RETURNING live.generation
 )
 DELETE FROM partnerships.joint_bidders_recalculation_runs run USING obsolete
-WHERE run.id=obsolete.id AND (SELECT COUNT(*) FROM removed_pairs)>=0 AND (SELECT COUNT(*) FROM removed_triples)>=0;
+WHERE run.id=obsolete.id AND (SELECT COUNT(*) FROM removed_pairs)>=0
+ AND (SELECT COUNT(*) FROM removed_triples)>=0 AND (SELECT COUNT(*) FROM removed_collusion)>=0;
 
 -- name: ListJointBiddersPairsExportBatch :many
 WITH cursor AS (
@@ -1304,8 +1651,20 @@ WITH cursor AS (
 SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.joint_tender_count,
     fc.participant_1_total, fc.participant_2_total, fc.participant_1_percentage,
-    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year
+    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year,
+    collusion.distinct_winner_count AS collusion_distinct_winner_count,
+    collusion.winner_switch_count AS collusion_winner_switch_count,
+    collusion.distinct_customer_count AS collusion_distinct_customer_count,
+    collusion.single_customer AS collusion_single_customer,
+    collusion.market_enstru_family AS collusion_market_enstru_family,
+    collusion.market_tender_count AS collusion_market_tender_count,
+    collusion.market_supplier_count AS collusion_market_supplier_count
 FROM partnerships.joint_bidders_2_active fc
+LEFT JOIN partnerships.joint_bidders_collusion_active collusion
+  ON collusion.participant_count = 2
+ AND collusion.participant_bin_1 = fc.participant_bin_1
+ AND collusion.participant_bin_2 = fc.participant_bin_2
+ AND collusion.participant_bin_3 = ''
 WHERE (sqlc.arg('after_id')::bigint = 0 OR
         COALESCE(fc.max_percentage, '-Infinity'::numeric) < (SELECT max_percentage FROM cursor) OR
         (COALESCE(fc.max_percentage, '-Infinity'::numeric) = (SELECT max_percentage FROM cursor) AND fc.id > (SELECT id FROM cursor)))
@@ -1346,8 +1705,20 @@ SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3,
     fc.joint_tender_count, fc.participant_1_total, fc.participant_2_total,
     fc.participant_3_total, fc.participant_1_percentage, fc.participant_2_percentage,
-    fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year
+    fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year,
+    collusion.distinct_winner_count AS collusion_distinct_winner_count,
+    collusion.winner_switch_count AS collusion_winner_switch_count,
+    collusion.distinct_customer_count AS collusion_distinct_customer_count,
+    collusion.single_customer AS collusion_single_customer,
+    collusion.market_enstru_family AS collusion_market_enstru_family,
+    collusion.market_tender_count AS collusion_market_tender_count,
+    collusion.market_supplier_count AS collusion_market_supplier_count
 FROM partnerships.joint_bidders_3_active fc
+LEFT JOIN partnerships.joint_bidders_collusion_active collusion
+  ON collusion.participant_count = 3
+ AND collusion.participant_bin_1 = fc.participant_bin_1
+ AND collusion.participant_bin_2 = fc.participant_bin_2
+ AND collusion.participant_bin_3 = fc.participant_bin_3
 WHERE (sqlc.arg('after_id')::bigint = 0 OR
         COALESCE(fc.max_percentage, '-Infinity'::numeric) < (SELECT max_percentage FROM cursor) OR
         (COALESCE(fc.max_percentage, '-Infinity'::numeric) = (SELECT max_percentage FROM cursor) AND fc.id > (SELECT id FROM cursor)))
