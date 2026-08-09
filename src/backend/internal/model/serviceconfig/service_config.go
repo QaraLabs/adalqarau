@@ -51,7 +51,7 @@ const (
 // Default configuration values.
 const (
 	DefaultContractDiffPercentageThreshold   = 15.0
-	DefaultDumpingPercentageThreshold        = 30.0
+	DefaultDumpingPercentageThreshold        = 20.0
 	DefaultMinimalDumpingPercentageThreshold = 5.0
 	DefaultFrequentCobiddersThreshold        = 70.0
 	DefaultFetchContractsBatchSize           = 30

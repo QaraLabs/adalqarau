@@ -47,6 +47,9 @@ const (
 	contributionHighScoreValue   = 100
 	contributionMediumScoreValue = 70
 	contributionLowScoreValue    = 40
+	dumpingCompositionThreshold  = 20.0
+	sumIncreaseThreshold         = 15.0
+	firstIncreaseMaxDays         = 120
 	recalculationLookbackDays    = 30
 	recalculationBatchLimit      = 10000
 	suspiciousCronEntityType     = "suspicious_contracts"
@@ -54,18 +57,21 @@ const (
 )
 
 type recalcCandidate struct {
-	contractID     int64
-	contractNumber string
-	trdBuyID       int64
-	customerBIN    string
-	supplierBIN    string
-	contractSum    float64
-	faktSum        float64
-	statusID       int64
-	lastUpdateDate time.Time
-	participants   int
-	siblingsCount  int
-	concentration  float64
+	contractID         int64
+	contractNumber     string
+	trdBuyID           int64
+	customerBIN        string
+	supplierBIN        string
+	contractSum        float64
+	faktSum            float64
+	statusID           int64
+	lastUpdateDate     time.Time
+	participants       int
+	siblingsCount      int
+	concentration      float64
+	dumpingPercent     float64
+	sumIncreasePercent float64
+	firstIncreaseDays  int
 }
 
 func (r *Repository) ListFilterOptions(ctx context.Context) ([]int32, []string, error) {
@@ -220,6 +226,9 @@ func mapPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithPartnershi
 		contractSum: row.ContractSum, faktSum: row.FaktSum, statusID: row.StatusID,
 		lastUpdateDate: row.LastUpdateDate.Time, participants: int(row.ParticipantCount),
 		siblingsCount: int(row.SiblingsCount), concentration: row.Concentration,
+		dumpingPercent:     row.DumpingPercentage,
+		sumIncreasePercent: row.SumIncreasePercentage,
+		firstIncreaseDays:  int(row.FirstIncreaseDays),
 	}
 }
 
@@ -230,6 +239,9 @@ func mapNonPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithoutPart
 		contractSum: row.ContractSum, faktSum: row.FaktSum, statusID: row.StatusID,
 		lastUpdateDate: row.LastUpdateDate.Time, participants: int(row.ParticipantCount),
 		siblingsCount: int(row.SiblingsCount), concentration: row.Concentration,
+		dumpingPercent:     row.DumpingPercentage,
+		sumIncreasePercent: row.SumIncreasePercentage,
+		firstIncreaseDays:  int(row.FirstIncreaseDays),
 	}
 }
 
@@ -249,6 +261,9 @@ func persistCandidateScore(
 		candidate.participants,
 		candidate.siblingsCount,
 		candidate.concentration,
+		candidate.dumpingPercent,
+		candidate.sumIncreasePercent,
+		candidate.firstIncreaseDays,
 	)
 	breakdownJSON, err := json.Marshal(breakdown)
 	if err != nil {
@@ -603,6 +618,9 @@ func calculateScore(
 	participants int,
 	siblingsCount int,
 	concentration float64,
+	dumpingPercent float64,
+	sumIncreasePercent float64,
+	firstIncreaseDays int,
 ) (int, string, []suspicious_contracts.FactorBreakdown, []string) {
 	weights := map[string]float64{}
 	precisions := map[string]float64{}
@@ -610,6 +628,11 @@ func calculateScore(
 		weights[indicatorID] = record.LearnedWeight
 		precisions[indicatorID] = record.Precision
 	}
+	compositionValue := dumpingEarlySumIncreaseValue(
+		dumpingPercent,
+		sumIncreasePercent,
+		firstIncreaseDays,
+	)
 
 	factors := []scoreFactor{
 		{
@@ -635,6 +658,16 @@ func calculateScore(
 			value:     concentrationValue(concentration),
 			available: concentration > 0,
 			reason:    concentrationReason(concentration),
+		},
+		{
+			name:      "dumping_early_sum_increase",
+			value:     compositionValue,
+			available: compositionValue > 0,
+			reason: dumpingEarlySumIncreaseReason(
+				dumpingPercent,
+				sumIncreasePercent,
+				firstIncreaseDays,
+			),
 		},
 	}
 
@@ -806,6 +839,32 @@ func concentrationReason(concentration float64) string {
 		return "Высокая концентрация связей не выявлена"
 	}
 	return fmt.Sprintf("Высокая концентрация связки заказчик-поставщик: %.1f%%", concentration)
+}
+
+func dumpingEarlySumIncreaseValue(
+	dumpingPercent float64,
+	sumIncreasePercent float64,
+	firstIncreaseDays int,
+) int {
+	if dumpingPercent < dumpingCompositionThreshold ||
+		sumIncreasePercent < sumIncreaseThreshold ||
+		firstIncreaseDays < 0 || firstIncreaseDays > firstIncreaseMaxDays {
+		return scoreMin
+	}
+	return contributionHighScoreValue
+}
+
+func dumpingEarlySumIncreaseReason(
+	dumpingPercent float64,
+	sumIncreasePercent float64,
+	firstIncreaseDays int,
+) string {
+	return fmt.Sprintf(
+		"Демпинг %.1f%%, рост суммы %.1f%% через %d дн.",
+		dumpingPercent,
+		sumIncreasePercent,
+		firstIncreaseDays,
+	)
 }
 
 func round2(v float64) float64 {

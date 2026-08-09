@@ -224,11 +224,11 @@ type ConfigSuspiciousContractsScoreThresholds struct {
 }
 
 type ConfigSuspiciousContractsScoreWeights struct {
-	FragmentationRisk int `yaml:"fragmentation_risk"`
-	HistoricalIssues  int `yaml:"historical_issues"`
-	LinkConcentration int `yaml:"link_concentration"`
-	LowCompetition    int `yaml:"low_competition"`
-	PriceDeviation    int `yaml:"price_deviation"`
+	DumpingEarlySumIncrease int `yaml:"dumping_early_sum_increase"`
+	FragmentationRisk       int `yaml:"fragmentation_risk"`
+	LinkConcentration       int `yaml:"link_concentration"`
+	LowCompetition          int `yaml:"low_competition"`
+	PriceDeviation          int `yaml:"price_deviation"`
 }
 
 type ConfigSuspiciousContractsScore struct {

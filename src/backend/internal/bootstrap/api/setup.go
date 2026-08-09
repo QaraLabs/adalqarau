@@ -456,11 +456,11 @@ func ensureSuspiciousIndicatorWeightsReady(
 
 func suspiciousIndicatorWeightDefaults(cfg config.ConfigSuspiciousContracts) map[string]int {
 	return map[string]int{
-		"fragmentation_risk": cfg.Score.Weights.FragmentationRisk,
-		"historical_issues":  cfg.Score.Weights.HistoricalIssues,
-		"link_concentration": cfg.Score.Weights.LinkConcentration,
-		"low_competition":    cfg.Score.Weights.LowCompetition,
-		"price_deviation":    cfg.Score.Weights.PriceDeviation,
+		"fragmentation_risk":         cfg.Score.Weights.FragmentationRisk,
+		"dumping_early_sum_increase": cfg.Score.Weights.DumpingEarlySumIncrease,
+		"link_concentration":         cfg.Score.Weights.LinkConcentration,
+		"low_competition":            cfg.Score.Weights.LowCompetition,
+		"price_deviation":            cfg.Score.Weights.PriceDeviation,
 	}
 }
 

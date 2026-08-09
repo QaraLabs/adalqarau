@@ -20,12 +20,14 @@ func TestCandidateMappersMatch(t *testing.T) {
 		SupplierBin: "supplier", ContractSum: 3, FaktSum: 4, StatusID: 5,
 		LastUpdateDate:   pgtype.Timestamptz{Time: updatedAt, Valid: true},
 		ParticipantCount: 6, SiblingsCount: 7, Concentration: 8,
+		DumpingPercentage: 20, SumIncreasePercentage: 15, FirstIncreaseDays: 120,
 	}
 	withoutPartnership := db.ListSuspiciousRecalcCandidatesWithoutPartnershipRow{
 		ID: 1, ContractNumber: "C-1", TrdBuyID: 2, CustomerBin: "customer",
 		SupplierBin: "supplier", ContractSum: 3, FaktSum: 4, StatusID: 5,
 		LastUpdateDate:   pgtype.Timestamptz{Time: updatedAt, Valid: true},
 		ParticipantCount: 6, SiblingsCount: 7, Concentration: 8,
+		DumpingPercentage: 20, SumIncreasePercentage: 15, FirstIncreaseDays: 120,
 	}
 
 	gotWith := mapPartnershipCandidate(withPartnership)
@@ -145,10 +147,27 @@ func TestSuspiciousContractHydrationIsBoundedBeforeAggregation(t *testing.T) {
 		"participants_overflow",
 		"ORDER BY sch.calculated_at DESC, sch.id DESC",
 		"LIMIT sqlc.arg(limit_count)::int",
+		"sd.dumping_percentage >= 20",
+		"csi.contract_sum_diff_percent >= 15",
+		"first_increase.crdate <= c.crdate + INTERVAL '120 days'",
+		"dumping_early_sum_increase",
 	} {
 		if !strings.Contains(text, required) {
 			t.Fatalf("suspicious contracts query is missing bound %q", required)
 		}
+	}
+}
+
+func TestContractSumIncreaseIncludesExactThreshold(t *testing.T) {
+	query, err := os.ReadFile("../../../queries/contract_sum_increase.sql")
+	if err != nil {
+		t.Fatalf("read contract sum increase query: %v", err)
+	}
+	if !strings.Contains(
+		string(query),
+		"END >= sqlc.arg('percentage_threshold')::numeric",
+	) {
+		t.Fatal("contract sum increase query excludes the exact threshold")
 	}
 }
 

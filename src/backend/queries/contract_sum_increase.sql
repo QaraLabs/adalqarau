@@ -224,7 +224,7 @@ WITH valid_diffs AS (
         AND CASE WHEN root.contract_sum != 0
             THEN ((leaf.contract_sum - root.contract_sum) / root.contract_sum) * 100
             ELSE 0
-        END > sqlc.arg('percentage_threshold')::numeric
+        END >= sqlc.arg('percentage_threshold')::numeric
 ),
 root_contracts AS (
     SELECT DISTINCT first_id AS root_id

@@ -140,7 +140,7 @@ func TestSuspiciousIndicatorWeightReadinessRequiresEveryTimestampedRow(t *testin
 	}
 	indicatorIDs := []string{
 		"fragmentation_risk",
-		"historical_issues",
+		"dumping_early_sum_increase",
 		"link_concentration",
 		"low_competition",
 		"price_deviation",

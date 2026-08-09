@@ -123,20 +123,20 @@ func (r *Repository) loadIndicatorWeightsReadOnly(
 
 func defaultIndicatorWeights(cfg config.ConfigSuspiciousContracts) map[string]float64 {
 	return map[string]float64{
-		"fragmentation_risk": float64(cfg.Score.Weights.FragmentationRisk) / 100,
-		"historical_issues":  float64(cfg.Score.Weights.HistoricalIssues) / 100,
-		"link_concentration": float64(cfg.Score.Weights.LinkConcentration) / 100,
-		"low_competition":    float64(cfg.Score.Weights.LowCompetition) / 100,
-		"price_deviation":    float64(cfg.Score.Weights.PriceDeviation) / 100,
+		"fragmentation_risk":         float64(cfg.Score.Weights.FragmentationRisk) / 100,
+		"dumping_early_sum_increase": float64(cfg.Score.Weights.DumpingEarlySumIncrease) / 100,
+		"link_concentration":         float64(cfg.Score.Weights.LinkConcentration) / 100,
+		"low_competition":            float64(cfg.Score.Weights.LowCompetition) / 100,
+		"price_deviation":            float64(cfg.Score.Weights.PriceDeviation) / 100,
 	}
 }
 
 func indicatorLabels() map[string]string {
 	return map[string]string{
-		"fragmentation_risk": "Риск фрагментации",
-		"historical_issues":  "Исторические нарушения",
-		"link_concentration": "Концентрация связей",
-		"low_competition":    "Низкая конкуренция",
-		"price_deviation":    "Отклонение цены",
+		"fragmentation_risk":         "Риск фрагментации",
+		"dumping_early_sum_increase": "Демпинг и раннее увеличение суммы",
+		"link_concentration":         "Концентрация связей",
+		"low_competition":            "Низкая конкуренция",
+		"price_deviation":            "Отклонение цены",
 	}
 }

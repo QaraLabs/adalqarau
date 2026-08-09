@@ -162,7 +162,7 @@ cron:
   fetch_contracts_batch_size: 100
   save_contracts_batch_size: 100
   contract_diff_percentage_threshold: 15.0
-  dumping_percentage_threshold: 30.0
+  dumping_percentage_threshold: 20.0
   minimal_dumping_percentage_threshold: 5.0
   indicator_sum_threshold: 10000000.0
   anomalous_price_min_price: 100000.0
@@ -186,7 +186,7 @@ suspicious_contracts:
       price_deviation: 20
       fragmentation_risk: 20
       link_concentration: 20
-      historical_issues: 15
+      dumping_early_sum_increase: 15
     thresholds:
       high: 80
       medium: 60

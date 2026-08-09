@@ -9,9 +9,49 @@ WITH candidate_contracts AS (
         COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
         COALESCE(c.fakt_sum, 0)::double precision AS fakt_sum,
         COALESCE(c.ref_contract_status_id, 0) AS status_id,
-        COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
-        c.fin_year
+        COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW())::timestamptz AS last_update_date,
+        c.fin_year,
+        COALESCE(composition.dumping_percentage, 0)::double precision AS dumping_percentage,
+        COALESCE(composition.sum_increase_percentage, 0)::double precision AS sum_increase_percentage,
+        COALESCE(composition.first_increase_days, 0)::int AS first_increase_days
     FROM contracts c
+    LEFT JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    LEFT JOIN LATERAL (
+        SELECT MAX(COALESCE(child.last_update_date, child.crdate)) AS last_update_date
+        FROM contracts child
+        WHERE child.root_id = c.id
+    ) chain ON true
+    LEFT JOIN LATERAL (
+        SELECT
+            sd.dumping_percentage::double precision AS dumping_percentage,
+            increase.contract_sum_diff_percent::double precision AS sum_increase_percentage,
+            (first_increase.crdate::date - c.crdate::date)::int AS first_increase_days
+        FROM indicators.super_dumping sd
+        CROSS JOIN LATERAL (
+            SELECT csi.contract_sum_diff_percent
+            FROM indicators.contract_sum_increase csi
+            WHERE csi.first_id = c.id
+                AND csi.hidden = false
+                AND csi.contract_sum_diff_percent >= 15
+            ORDER BY csi.last_contract_date DESC, csi.last_id DESC
+            LIMIT 1
+        ) increase
+        CROSS JOIN LATERAL (
+            SELECT child.crdate
+            FROM contracts child
+            WHERE child.root_id = c.id
+                AND child.id <> c.id
+                AND child.contract_sum > c.contract_sum
+                AND child.crdate >= c.crdate
+            ORDER BY child.crdate, child.id
+            LIMIT 1
+        ) first_increase
+        WHERE sd.id = c.id
+            AND sd.hidden = false
+            AND sd.dumping_percentage >= 20
+            AND first_increase.crdate <= c.crdate + INTERVAL '120 days'
+        LIMIT 1
+    ) composition ON true
     WHERE c.id = c.root_id
         AND (
             CASE
@@ -20,9 +60,22 @@ WITH candidate_contracts AS (
                 ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
             END
         )
-        AND COALESCE(c.last_update_date, c.crdate, NOW()) >=
-            NOW() - make_interval(days => sqlc.arg(lookback_days)::int)
-    ORDER BY COALESCE(c.last_update_date, c.crdate, NOW()) DESC
+        AND (
+            COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) >=
+                NOW() - make_interval(days => sqlc.arg(lookback_days)::int)
+            OR (
+                composition.dumping_percentage IS NOT NULL
+                AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
+                    @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
+            )
+        )
+    ORDER BY
+        (
+            composition.dumping_percentage IS NOT NULL
+            AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
+                @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
+        ) DESC,
+        COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) DESC
     LIMIT sqlc.arg(limit_count)::int
 ),
 participants AS (
@@ -68,7 +121,10 @@ SELECT
             COALESCE(csp.supplier_percentage, 0)::double precision
         ),
         0
-    )::double precision AS concentration
+    )::double precision AS concentration,
+    cc.dumping_percentage,
+    cc.sum_increase_percentage,
+    cc.first_increase_days
 FROM candidate_contracts cc
 LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
 LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin
@@ -201,18 +257,71 @@ WITH candidate_contracts AS (
         COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
         COALESCE(c.fakt_sum, 0)::double precision AS fakt_sum,
         COALESCE(c.ref_contract_status_id, 0) AS status_id,
-        COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
-        c.fin_year
+        COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW())::timestamptz AS last_update_date,
+        c.fin_year,
+        COALESCE(composition.dumping_percentage, 0)::double precision AS dumping_percentage,
+        COALESCE(composition.sum_increase_percentage, 0)::double precision AS sum_increase_percentage,
+        COALESCE(composition.first_increase_days, 0)::int AS first_increase_days
     FROM contracts c
+    LEFT JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    LEFT JOIN LATERAL (
+        SELECT MAX(COALESCE(child.last_update_date, child.crdate)) AS last_update_date
+        FROM contracts child
+        WHERE child.root_id = c.id
+    ) chain ON true
+    LEFT JOIN LATERAL (
+        SELECT
+            sd.dumping_percentage::double precision AS dumping_percentage,
+            increase.contract_sum_diff_percent::double precision AS sum_increase_percentage,
+            (first_increase.crdate::date - c.crdate::date)::int AS first_increase_days
+        FROM indicators.super_dumping sd
+        CROSS JOIN LATERAL (
+            SELECT csi.contract_sum_diff_percent
+            FROM indicators.contract_sum_increase csi
+            WHERE csi.first_id = c.id
+                AND csi.hidden = false
+                AND csi.contract_sum_diff_percent >= 15
+            ORDER BY csi.last_contract_date DESC, csi.last_id DESC
+            LIMIT 1
+        ) increase
+        CROSS JOIN LATERAL (
+            SELECT child.crdate
+            FROM contracts child
+            WHERE child.root_id = c.id
+                AND child.id <> c.id
+                AND child.contract_sum > c.contract_sum
+                AND child.crdate >= c.crdate
+            ORDER BY child.crdate, child.id
+            LIMIT 1
+        ) first_increase
+        WHERE sd.id = c.id
+            AND sd.hidden = false
+            AND sd.dumping_percentage >= 20
+            AND first_increase.crdate <= c.crdate + INTERVAL '120 days'
+        LIMIT 1
+    ) composition ON true
     WHERE c.id = c.root_id
         AND CASE
             WHEN sqlc.arg(use_preventive)::bool
                 THEN c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
             ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
         END
-        AND COALESCE(c.last_update_date, c.crdate, NOW()) >=
-            NOW() - make_interval(days => sqlc.arg(lookback_days)::int)
-    ORDER BY COALESCE(c.last_update_date, c.crdate, NOW()) DESC
+        AND (
+            COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) >=
+                NOW() - make_interval(days => sqlc.arg(lookback_days)::int)
+            OR (
+                composition.dumping_percentage IS NOT NULL
+                AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
+                    @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
+            )
+        )
+    ORDER BY
+        (
+            composition.dumping_percentage IS NOT NULL
+            AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
+                @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
+        ) DESC,
+        COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) DESC
     LIMIT sqlc.arg(limit_count)::int
 ), participants AS (
     SELECT tp.trd_buy_id, COUNT(*)::int AS participant_count
@@ -234,7 +343,10 @@ SELECT cc.id, cc.contract_number, cc.trd_buy_id, cc.customer_bin, cc.supplier_bi
     cc.contract_sum, cc.fakt_sum, cc.status_id, cc.last_update_date,
     COALESCE(tp.participant_count, 0)::int AS participant_count,
     COALESCE(ps.siblings_count, 0)::int AS siblings_count,
-    0::double precision AS concentration
+    0::double precision AS concentration,
+    cc.dumping_percentage,
+    cc.sum_increase_percentage,
+    cc.first_increase_days
 FROM candidate_contracts cc
 LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
 LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin

@@ -9,7 +9,9 @@ import (
 func TestCalculateScore_AllFactorsZero(t *testing.T) {
 	cfg := testConfig()
 
-	score, risk, _, reasons := calculateScore(cfg, testWeightRecords(cfg), 0, 0, 0, 10, 0, 0)
+	score, risk, _, reasons := calculateScore(
+		cfg, testWeightRecords(cfg), 0, 0, 0, 10, 0, 0, 0, 0, 0,
+	)
 	if score != 0 {
 		t.Fatalf("expected score 0, got %d", score)
 	}
@@ -24,7 +26,9 @@ func TestCalculateScore_AllFactorsZero(t *testing.T) {
 func TestCalculateScore_OneFactorAvailableNormalization(t *testing.T) {
 	cfg := testConfig()
 
-	score, risk, breakdown, _ := calculateScore(cfg, testWeightRecords(cfg), 0, 0, 10, 1, -1, 0)
+	score, risk, breakdown, _ := calculateScore(
+		cfg, testWeightRecords(cfg), 0, 0, 10, 1, -1, 0, 0, 0, 0,
+	)
 	if score != 100 {
 		t.Fatalf("expected score 100 with one factor available, got %d", score)
 	}
@@ -56,6 +60,9 @@ func TestCalculateScore_AllFactorsHigh(t *testing.T) {
 		1,
 		10,
 		95,
+		20,
+		15,
+		120,
 	)
 	if score != 100 {
 		t.Fatalf("expected score 100, got %d", score)
@@ -68,17 +75,65 @@ func TestCalculateScore_AllFactorsHigh(t *testing.T) {
 	}
 }
 
+func TestDumpingEarlySumIncreaseValue_Boundaries(t *testing.T) {
+	tests := []struct {
+		name            string
+		dumpingPercent  float64
+		increasePercent float64
+		days            int
+		want            int
+	}{
+		{name: "exact thresholds", dumpingPercent: 20, increasePercent: 15, days: 120, want: 100},
+		{name: "dumping below", dumpingPercent: 19.99, increasePercent: 15, days: 120},
+		{name: "increase below", dumpingPercent: 20, increasePercent: 14.99, days: 120},
+		{name: "increase too late", dumpingPercent: 20, increasePercent: 15, days: 121},
+		{name: "increase before root", dumpingPercent: 20, increasePercent: 15, days: -1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := dumpingEarlySumIncreaseValue(
+				tt.dumpingPercent,
+				tt.increasePercent,
+				tt.days,
+			)
+			if got != tt.want {
+				t.Fatalf("value = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCalculateScore_DumpingEarlySumIncreaseReason(t *testing.T) {
+	cfg := testConfig()
+	_, _, breakdown, reasons := calculateScore(
+		cfg, testWeightRecords(cfg), 0, 0, 0, 10, -1, 0, 22.47, 28.81, 14,
+	)
+
+	if len(reasons) == 0 || reasons[0] != "Демпинг 22.5%, рост суммы 28.8% через 14 дн." {
+		t.Fatalf("unexpected reasons: %v", reasons)
+	}
+	for _, factor := range breakdown {
+		if factor.Factor == "dumping_early_sum_increase" {
+			if factor.Value != 100 || factor.Contribution != 100 {
+				t.Fatalf("unexpected composition factor: %+v", factor)
+			}
+			return
+		}
+	}
+	t.Fatal("composition factor is missing")
+}
+
 func testConfig() config.ConfigSuspiciousContracts {
 	return config.ConfigSuspiciousContracts{
 		FinalStatusIds: []int{290, 310, 340},
 		StaleAfter:     "2h",
 		Score: config.ConfigSuspiciousContractsScore{
 			Weights: config.ConfigSuspiciousContractsScoreWeights{
-				LowCompetition:    25,
-				PriceDeviation:    20,
-				FragmentationRisk: 20,
-				LinkConcentration: 20,
-				HistoricalIssues:  15,
+				LowCompetition:          25,
+				PriceDeviation:          20,
+				FragmentationRisk:       20,
+				LinkConcentration:       20,
+				DumpingEarlySumIncrease: 15,
 			},
 			Thresholds: config.ConfigSuspiciousContractsScoreThresholds{
 				High:   80,
