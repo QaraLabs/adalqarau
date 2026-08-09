@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.6.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.8...backend-v2.6.0) (2026-08-09)
+
+
+### Features
+
+* **backend:** detect dumping followed by early contract growth ([6e48511](https://github.com/QaraLabs/adalqarau/commit/6e485114bdcbc6367a5ca8ae316cdf660490b1f2))
+
+
+### Bug Fixes
+
+* **frontend:** restore published indicator exports ([e609184](https://github.com/QaraLabs/adalqarau/commit/e609184acf829b76f7a7a51fe3da3c49c781206e))
+
 ## [2.5.8](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.7...backend-v2.5.8) (2026-08-03)
 
 
