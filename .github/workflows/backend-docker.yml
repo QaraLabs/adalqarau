@@ -123,7 +123,20 @@ jobs:
             echo "::error::Could not determine the currently running backend image"
             exit 1
           fi
-          docker tag "$PREVIOUS_IMAGE_ID" "$ROLLBACK_IMAGE"
+          ROLLBACK_SOURCE="local image"
+          if docker image inspect "$PREVIOUS_IMAGE_ID" >/dev/null 2>&1; then
+            docker tag "$PREVIOUS_IMAGE_ID" "$ROLLBACK_IMAGE"
+          else
+            docker pull "$PREVIOUS_IMAGE_REF" >/dev/null || true
+            RESTORED_IMAGE_ID=$(docker image inspect --format '{{.Id}}' "$PREVIOUS_IMAGE_REF" 2>/dev/null || true)
+            if [ "$RESTORED_IMAGE_ID" = "$PREVIOUS_IMAGE_ID" ]; then
+              docker tag "$PREVIOUS_IMAGE_ID" "$ROLLBACK_IMAGE"
+              ROLLBACK_SOURCE="restored image tag"
+            else
+              docker commit --pause=false daca-prod-adalqarau "$ROLLBACK_IMAGE" >/dev/null
+              ROLLBACK_SOURCE="running container snapshot"
+            fi
+          fi
           printf '%s\n' "$PREVIOUS_IMAGE_ID" > "$BACKUP_DIR/previous-image-id"
           printf '%s\n' "$PREVIOUS_IMAGE_REF" > "$BACKUP_DIR/previous-image-ref"
           printf '%s\n' "$ROLLBACK_IMAGE" > "$BACKUP_DIR/rollback-image-ref"
@@ -163,6 +176,7 @@ jobs:
             echo "- Candidate image: \`$CANDIDATE_IMAGE\`"
             echo "- Previous image ref: \`$PREVIOUS_IMAGE_REF\`"
             echo "- Previous running image ID: \`$PREVIOUS_IMAGE_ID\`"
+            echo "- Rollback source: \`$ROLLBACK_SOURCE\`"
             echo "- Database migrations are forward-only; automated workload rollback does not reverse schema changes."
           } >> "$GITHUB_STEP_SUMMARY"
 

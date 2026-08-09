@@ -20,6 +20,9 @@ for required in \
   "POSTGRES_IMAGE: $POSTGRES_IMAGE" \
   'docker pull "${{ env.POSTGRES_IMAGE }}"' \
   'docker-compose.rollback.yml' \
+  'docker pull "$PREVIOUS_IMAGE_REF"' \
+  'docker commit --pause=false daca-prod-adalqarau "$ROLLBACK_IMAGE"' \
+  'ROLLBACK_SOURCE="running container snapshot"' \
   '.adalqarau-15m-peak-wal-delta-bytes' \
   'POSTGRES_MIGRATION_RESERVE_BYTES_V1: "68719476736"' \
   'CONFIGURED_RESERVE_BYTES="${{ env.POSTGRES_MIGRATION_RESERVE_BYTES_V1 }}"' \
