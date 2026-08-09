@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.7.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.6.0...frontend-v6.7.0) (2026-08-09)
+
+
+### Features
+
+* **frontend:** show roadmap corruption evidence ([d1b3cc1](https://github.com/QaraLabs/adalqarau/commit/d1b3cc100201e587ed3dd57c4445ec16a5f42f57))
+* **protobuf:** expose collusion evidence ([1c09624](https://github.com/QaraLabs/adalqarau/commit/1c096242807adaf4b82e6fdb526d2e6d621742f2))
+
 ## [6.6.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.5.9...frontend-v6.6.0) (2026-08-09)
 
 
