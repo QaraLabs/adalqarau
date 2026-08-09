@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.6.1...backend-v2.7.0) (2026-08-09)
+
+
+### Features
+
+* **backend:** materialize roadmap corruption signals ([6838a08](https://github.com/QaraLabs/adalqarau/commit/6838a0896f7575859f5955d735aaabd5aa5750f7))
+
 ## [2.6.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.6.0...backend-v2.6.1) (2026-08-09)
 
 
