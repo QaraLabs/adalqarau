@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { AuthSession } from "./support/auth";
-import latencyPolicy from "../../../docs/api-latency-slo-policy.json" with { type: "json" };
+import latencyPolicy from "../../../testdata/api-latency-slo-policy.json" with { type: "json" };
 import { AcceleratedPaymentsService } from "../proto/accelerated_payments/v1/accelerated_payments_pb";
 import { AdminService } from "../proto/admin/v1/admin_pb";
 import {
@@ -1163,6 +1163,9 @@ authenticatedTest(
       SortIndicator.JOINT_BIDDERS,
       SortIndicator.ANOMALOUS_PRICES,
       SortIndicator.CONTRACT_FRAGMENTATION,
+      SortIndicator.SEASONAL_YEAR_END_SPIKE,
+      SortIndicator.DUPLICATE_PLAN_COSTS,
+      SortIndicator.UNIT_QUANTITY_ANOMALIES,
     ];
 
     const exact = await workload(

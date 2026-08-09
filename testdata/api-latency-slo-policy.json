@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "p95TargetMs": 1000,
+  "registeredUnaryServiceCount": 17,
+  "registeredUnaryRpcCount": 72,
+  "classes": {
+    "interactive": 69,
+    "jobStart": 1,
+    "longCompletionExcluded": 2
+  },
+  "auth": {
+    "optionalProcedureCount": 0,
+    "protectedProcedureCount": 72,
+    "optionalProcedures": []
+  },
+  "jobStartProcedures": [
+    "/unload_excel.v1.UnloadExcelService/CreateUnload"
+  ],
+  "longCompletionExclusions": {
+    "/admin.v1.AdminService/ClearAllExports": "synchronously deletes all export objects and database rows; completion latency is excluded",
+    "/company_indicators.v1.CompanyIndicatorsService/GenerateCompanyReport": "synchronously generates and stores a DOCX report; completion latency is guarded separately"
+  },
+  "infrastructure": [
+    {
+      "surface": "/api/auth/*",
+      "class": "interactive",
+      "targetMs": 1000,
+      "scope": "Authula-owned synchronous HTTP"
+    },
+    {
+      "surface": "/grpc.health.v1.Health/*",
+      "class": "interactive",
+      "targetMs": 1000,
+      "scope": "Connect health service"
+    },
+    {
+      "surface": "/grpc.reflection.v1.ServerReflection/*",
+      "class": "long_completion_excluded",
+      "targetMs": 0,
+      "scope": "streaming infrastructure; completion percentile is not meaningful"
+    },
+    {
+      "surface": "/grpc.reflection.v1alpha.ServerReflection/*",
+      "class": "long_completion_excluded",
+      "targetMs": 0,
+      "scope": "streaming infrastructure; completion percentile is not meaningful"
+    },
+    {
+      "surface": "/short_hash",
+      "class": "interactive",
+      "targetMs": 1000,
+      "scope": "synchronous HTTP infrastructure"
+    },
+    {
+      "surface": "/health",
+      "class": "interactive",
+      "targetMs": 1000,
+      "scope": "synchronous HTTP infrastructure"
+    }
+  ]
+}

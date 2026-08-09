@@ -67,6 +67,24 @@ export const INDICATOR_CONFIG = [
     labelKey: "contract_fragmentation" as const,
     icon: Scissors,
   },
+  {
+    key: "seasonalYearEndSpike" as const,
+    sortIndicator: SortIndicator.SEASONAL_YEAR_END_SPIKE,
+    labelKey: "seasonal_year_end_spike" as const,
+    icon: CalendarClock,
+  },
+  {
+    key: "duplicatePlanCosts" as const,
+    sortIndicator: SortIndicator.DUPLICATE_PLAN_COSTS,
+    labelKey: "duplicate_plan_costs" as const,
+    icon: Copy,
+  },
+  {
+    key: "unitQuantityAnomalies" as const,
+    sortIndicator: SortIndicator.UNIT_QUANTITY_ANOMALIES,
+    labelKey: "unit_quantity_anomalies" as const,
+    icon: Ruler,
+  },
 ] as const;
 
 export type IndicatorKey = (typeof INDICATOR_CONFIG)[number]["key"];

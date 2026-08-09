@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/indicators/risk-indicators";
 import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
+import { Indicator } from "@/lib/api/unloads";
 import {
   getLatestAvailableYear,
   getSortedYearsDesc,
@@ -116,6 +117,7 @@ function SeasonalYearEndSpikePage() {
       onRegionChange={(v) => update({ region: v })}
       tradeMethods={filterOptionsData?.options?.tradeMethods}
       tradeMethod={tradeMethod}
+      unloadIndicator={Indicator.SEASONAL_YEAR_END_SPIKE}
       onTradeMethodChange={(v) => update({ tradeMethod: v })}
       totalCount={pagination?.totalCount ?? (isPageLoading ? undefined : 0)}
       totalPages={pagination?.totalPages ?? 1}

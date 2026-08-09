@@ -13,7 +13,7 @@ func TestOptionalAuthProceduresMatchSharedLatencyPolicy(t *testing.T) {
 		"..",
 		"..",
 		"..",
-		"docs",
+		"testdata",
 		"api-latency-slo-policy.json",
 	))
 	if err != nil {

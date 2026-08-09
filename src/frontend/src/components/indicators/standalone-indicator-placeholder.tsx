@@ -7,6 +7,7 @@ import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
+import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -52,6 +53,8 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   region?: number;
   tradeMethods?: string[];
   tradeMethod?: string;
+  unloadIndicator: number;
+  unloadRequest?: UnloadRequestInput;
   totalCount?: number | bigint;
   totalPages: number;
   items: TItem[];
@@ -89,6 +92,8 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   region,
   tradeMethods,
   tradeMethod,
+  unloadIndicator,
+  unloadRequest,
   totalCount,
   totalPages,
   items,
@@ -204,6 +209,8 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
       tradeMethods={tradeMethods}
       tradeMethod={tradeMethod}
       onTradeMethodChange={onTradeMethodChange}
+      unloadIndicator={unloadIndicator}
+      unloadRequest={unloadRequest}
       sort={sort}
       page={page}
       totalPages={totalPages}
