@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.6.0...backend-v2.6.1) (2026-08-09)
+
+
+### Bug Fixes
+
+* **backend:** preserve indicator weight during migration ([3af7f5a](https://github.com/QaraLabs/adalqarau/commit/3af7f5a413b0644e7b25c723e6065b8f3d07cf02))
+
 ## [2.6.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.8...backend-v2.6.0) (2026-08-09)
 
 
