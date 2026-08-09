@@ -101,6 +101,20 @@ message JointBidder {
   optional double participant_3_percentage = 24 [(google.api.field_behavior) = OPTIONAL];
   // Percentage of participant 4's tenders that are joint.
   optional double participant_4_percentage = 25 [(google.api.field_behavior) = OPTIONAL];
+  // Number of distinct root-only winners among the group.
+  optional int32 collusion_distinct_winner_count = 26 [(google.api.field_behavior) = OPTIONAL];
+  // Number of winner changes between consecutive joint tenders.
+  optional int32 collusion_winner_switch_count = 27 [(google.api.field_behavior) = OPTIONAL];
+  // Number of distinct customers for root-only winning contracts.
+  optional int32 collusion_distinct_customer_count = 28 [(google.api.field_behavior) = OPTIONAL];
+  // Whether all root-only winning contracts belong to one customer.
+  optional bool collusion_single_customer = 29 [(google.api.field_behavior) = OPTIONAL];
+  // Dominant four-digit ENSTRU family in the joint-tender market.
+  optional string collusion_market_enstru_family = 30 [(google.api.field_behavior) = OPTIONAL];
+  // Distinct tenders in the matching market scope.
+  optional int32 collusion_market_tender_count = 31 [(google.api.field_behavior) = OPTIONAL];
+  // Distinct suppliers in the matching market scope.
+  optional int32 collusion_market_supplier_count = 32 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetJointBidderContractsRequest {
