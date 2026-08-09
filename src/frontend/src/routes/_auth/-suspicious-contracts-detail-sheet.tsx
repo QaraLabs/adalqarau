@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
+import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
 import { RiskBadge, RiskProgress } from "@/components/risk-badge";
 import {
   Sheet,
@@ -65,6 +66,9 @@ export function SuspiciousContractsDetailSheet({
 
   const riskInfo = getRiskInfo(selectedContract.riskLevel, copy);
   const activeFactors = getActiveFactors(selectedContract);
+  const hasDumpingEarlyIncrease = activeFactors.some(
+    (factor) => factor.factor === "dumping_early_sum_increase",
+  );
 
   return (
     <Sheet
@@ -107,6 +111,29 @@ export function SuspiciousContractsDetailSheet({
             </div>
             <RiskProgress value={selectedContract.score} />
           </section>
+
+          {selectedContract.topReasons.length > 0 ? (
+            <section
+              aria-labelledby="reasons-title"
+              className="flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 id="reasons-title" className="text-sm font-medium">
+                  {copy.mainRisks}
+                </h3>
+                {hasDumpingEarlyIncrease ? (
+                  <ContractSumIncreaseHistoryDialog
+                    rootContractId={selectedContract.contractId}
+                  />
+                ) : null}
+              </div>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                {selectedContract.topReasons.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section
             aria-labelledby="contract-info-title"

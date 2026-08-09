@@ -432,7 +432,7 @@
   "suspicious_contracts_factor_price_deviation": "Price deviation",
   "suspicious_contracts_factor_fragmentation_risk": "Fragmentation risk",
   "suspicious_contracts_factor_link_concentration": "Link concentration",
-  "suspicious_contracts_factor_historical_issues": "Historical issues",
+  "suspicious_contracts_factor_dumping_early_sum_increase": "Dumping followed by an early contract increase",
   "suspicious_contracts_factor_single_bidder": "Single bidder",
   "suspicious_contracts_factor_direct_award": "Direct award",
   "suspicious_contracts_factor_short_deadline": "Short deadline",

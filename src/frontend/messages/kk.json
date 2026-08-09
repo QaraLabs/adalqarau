@@ -432,7 +432,7 @@
   "suspicious_contracts_factor_price_deviation": "Баға ауытқуы",
   "suspicious_contracts_factor_fragmentation_risk": "Бөлшектеу тәуекелі",
   "suspicious_contracts_factor_link_concentration": "Байланыстар шоғырлануы",
-  "suspicious_contracts_factor_historical_issues": "Тарихи бұзушылықтар",
+  "suspicious_contracts_factor_dumping_early_sum_increase": "Демпинг және шарт сомасының ерте өсуі",
   "suspicious_contracts_factor_single_bidder": "Жалғыз қатысушы",
   "suspicious_contracts_factor_direct_award": "Тікелей жасасу",
   "suspicious_contracts_factor_short_deadline": "Қысқа мерзім",

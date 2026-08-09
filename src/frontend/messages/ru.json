@@ -432,7 +432,7 @@
   "suspicious_contracts_factor_price_deviation": "Отклонение цены",
   "suspicious_contracts_factor_fragmentation_risk": "Риск фрагментации",
   "suspicious_contracts_factor_link_concentration": "Концентрация связей",
-  "suspicious_contracts_factor_historical_issues": "Исторические нарушения",
+  "suspicious_contracts_factor_dumping_early_sum_increase": "Демпинг и раннее увеличение суммы",
   "suspicious_contracts_factor_single_bidder": "Единственный участник",
   "suspicious_contracts_factor_direct_award": "Прямое заключение",
   "suspicious_contracts_factor_short_deadline": "Сжатые сроки",

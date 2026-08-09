@@ -36,6 +36,12 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ),
 }));
 
+vi.mock("@/components/indicators/contract-sum-increase-history-dialog", () => ({
+  ContractSumIncreaseHistoryDialog: () => (
+    <button type="button" aria-label="История изменений договора" />
+  ),
+}));
+
 const contract = create(SuspiciousContractSchema, {
   contractId: 42n,
   contractNumber: "AQ-42",
@@ -46,12 +52,20 @@ const contract = create(SuspiciousContractSchema, {
   contractSum: 1_000_000,
   score: 10,
   riskLevel: "HIGH",
+  topReasons: ["Демпинг 22.5%, рост суммы 28.8% через 14 дн."],
   factorBreakdowns: [
     {
       factor: "low_competition",
       weight: 0.5,
       value: 2,
       contribution: 25,
+      precision: 0,
+    },
+    {
+      factor: "dumping_early_sum_increase",
+      weight: 0.15,
+      value: 100,
+      contribution: 15,
       precision: 0,
     },
     {
@@ -120,6 +134,15 @@ test("opens an accessible flat contract detail and restores focus", async () => 
     .element(dialog.getByText("Высокий", { exact: true }))
     .toHaveAttribute("data-risk-tone", "high");
   await expect.element(dialog.getByText("Низкая конкуренция")).toBeVisible();
+  await expect
+    .element(dialog.getByText("Демпинг и раннее увеличение суммы"))
+    .toBeVisible();
+  await expect
+    .element(dialog.getByText("Демпинг 22.5%, рост суммы 28.8% через 14 дн."))
+    .toBeVisible();
+  await expect
+    .element(dialog.getByRole("button", { name: "История изменений договора" }))
+    .toBeVisible();
   await expect
     .element(dialog.getByText("Отклонение цены"))
     .not.toBeInTheDocument();

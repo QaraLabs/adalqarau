@@ -103,7 +103,8 @@ export function getSuspiciousContractsCopy() {
       price_deviation: m.suspicious_contracts_factor_price_deviation(),
       fragmentation_risk: m.suspicious_contracts_factor_fragmentation_risk(),
       link_concentration: m.suspicious_contracts_factor_link_concentration(),
-      historical_issues: m.suspicious_contracts_factor_historical_issues(),
+      dumping_early_sum_increase:
+        m.suspicious_contracts_factor_dumping_early_sum_increase(),
       single_bidder: m.suspicious_contracts_factor_single_bidder(),
       direct_award: m.suspicious_contracts_factor_direct_award(),
       short_deadline: m.suspicious_contracts_factor_short_deadline(),
