@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.1...backend-v2.7.2) (2026-08-10)
+
+
+### Bug Fixes
+
+* **backend:** report joint bidder packet progress ([c6c06b3](https://github.com/QaraLabs/adalqarau/commit/c6c06b32c525b96a76b2e55f6b5fabd387897459))
+
 ## [2.7.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.0...backend-v2.7.1) (2026-08-10)
 
 
