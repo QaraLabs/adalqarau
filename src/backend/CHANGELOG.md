@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.7.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.0...backend-v2.7.1) (2026-08-10)
+
+
+### Bug Fixes
+
+* **backend:** allow roadmap recalculation to finish ([f6026c5](https://github.com/QaraLabs/adalqarau/commit/f6026c55e1dc6332c127815a00ee67a841a06b7a))
+* **company-search:** include published indicator counts ([c41ecad](https://github.com/QaraLabs/adalqarau/commit/c41ecad9aaf77ced856cceaa179f124e6014f97a))
+
 ## [2.7.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.6.1...backend-v2.7.0) (2026-08-09)
 
 
