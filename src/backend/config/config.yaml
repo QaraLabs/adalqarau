@@ -135,7 +135,7 @@ cron:
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
-      timeout: "3h"
+      timeout: "6h"
 
     cleanup_expired_cache:
       enabled: true
