@@ -953,7 +953,7 @@ WHERE NOT EXISTS (
 );
 
 -- name: RefreshAnalyticsCompanyIndicatorCounts :exec
-WITH desired (bin, contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs, joint_bidders_triples, anomalous_prices, contract_fragmentation, total_count, updated_at) AS (
+WITH desired (bin, contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs, joint_bidders_triples, anomalous_prices, contract_fragmentation, seasonal_year_end_spike, duplicate_plan_costs, unit_quantity_anomalies, total_count, updated_at) AS (
 	SELECT
 		bin,
 		SUM(contract_sum_increase)::int,
@@ -966,65 +966,86 @@ WITH desired (bin, contract_sum_increase, partnership_intensity, accelerated_pay
 		SUM(joint_bidders_triples)::int,
 		SUM(anomalous_prices)::int,
 		SUM(contract_fragmentation)::int,
+		SUM(seasonal_year_end_spike)::int,
+		SUM(duplicate_plan_costs)::int,
+		SUM(unit_quantity_anomalies)::int,
 		(SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
 			SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
-			SUM(anomalous_prices) + SUM(contract_fragmentation))::int,
+			SUM(anomalous_prices) + SUM(contract_fragmentation) + SUM(seasonal_year_end_spike) +
+			SUM(duplicate_plan_costs) + SUM(unit_quantity_anomalies))::int,
 		NOW()
 	FROM (
 		SELECT role.bin, 1 AS contract_sum_increase, 0 AS partnership_intensity,
 			0 AS accelerated_payments, 0 AS super_dumping, 0 AS minimal_dumping,
 			0 AS joint_bidders, 0 AS joint_bidders_pairs, 0 AS joint_bidders_triples,
-			0 AS anomalous_prices, 0 AS contract_fragmentation
+			0 AS anomalous_prices, 0 AS contract_fragmentation,
+			0 AS seasonal_year_end_spike, 0 AS duplicate_plan_costs, 0 AS unit_quantity_anomalies
 		FROM indicators.contract_sum_increase AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
 		WHERE source.hidden = false
 		UNION ALL
-		SELECT role.bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
+		SELECT role.bin, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 		FROM partnerships.partnership_intensity_years AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
 		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
-		SELECT role.bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
+		SELECT role.bin, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 		FROM indicators.accelerated_payments AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
 		WHERE source.hidden = false
 		UNION ALL
-		SELECT role.bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0
+		SELECT role.bin, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
 		FROM indicators.super_dumping AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
 		WHERE source.hidden = false
 		UNION ALL
-		SELECT role.bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
+		SELECT role.bin, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0
 		FROM indicators.minimal_dumping AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
 		WHERE source.hidden = false
 		UNION ALL
-		SELECT role.bin, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0
+		SELECT role.bin, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0
 		FROM partnerships.joint_bidders_2_active AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.participant_bin_1, source.participant_bin_2]) AS role(bin)
 		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
-		SELECT role.bin, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0
+		SELECT role.bin, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0
 		FROM partnerships.joint_bidders_3_active AS source
 		CROSS JOIN LATERAL unnest(ARRAY[
 			source.participant_bin_1, source.participant_bin_2, source.participant_bin_3
 		]) AS role(bin)
 		WHERE source.hidden = false AND source.year > 0
 		UNION ALL
-		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
+		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0
 		FROM indicators.anomalous_prices AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
 		WHERE source.hidden = false
 		UNION ALL
-		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0
 		FROM indicators.contract_fragmentation AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0
+		FROM indicators.seasonal_year_end_spike AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
+		FROM indicators.duplicate_plan_costs AS source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
+		WHERE source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+		FROM indicators.unit_quantity_anomalies AS source
 		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) AS role(bin)
 		WHERE source.hidden = false
 	) AS all_indicators
 	GROUP BY bin
 	HAVING (SUM(contract_sum_increase) + SUM(partnership_intensity) + SUM(accelerated_payments) +
 			SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
-			SUM(anomalous_prices) + SUM(contract_fragmentation)) > 0
+			SUM(anomalous_prices) + SUM(contract_fragmentation) + SUM(seasonal_year_end_spike) +
+			SUM(duplicate_plan_costs) + SUM(unit_quantity_anomalies)) > 0
 ),
 updated AS (
 	UPDATE analytics_company_indicator_counts AS existing
@@ -1039,6 +1060,9 @@ updated AS (
 		joint_bidders_triples = desired.joint_bidders_triples,
 		anomalous_prices = desired.anomalous_prices,
 		contract_fragmentation = desired.contract_fragmentation,
+		seasonal_year_end_spike = desired.seasonal_year_end_spike,
+		duplicate_plan_costs = desired.duplicate_plan_costs,
+		unit_quantity_anomalies = desired.unit_quantity_anomalies,
 		total_count = desired.total_count,
 		updated_at = desired.updated_at
 	FROM desired
@@ -1054,6 +1078,9 @@ updated AS (
 		OR existing.joint_bidders_triples IS DISTINCT FROM desired.joint_bidders_triples
 		OR existing.anomalous_prices IS DISTINCT FROM desired.anomalous_prices
 		OR existing.contract_fragmentation IS DISTINCT FROM desired.contract_fragmentation
+		OR existing.seasonal_year_end_spike IS DISTINCT FROM desired.seasonal_year_end_spike
+		OR existing.duplicate_plan_costs IS DISTINCT FROM desired.duplicate_plan_costs
+		OR existing.unit_quantity_anomalies IS DISTINCT FROM desired.unit_quantity_anomalies
 		OR existing.total_count IS DISTINCT FROM desired.total_count
 		)
 	RETURNING existing.bin
@@ -1071,6 +1098,9 @@ inserted AS (
 		joint_bidders_triples,
 		anomalous_prices,
 		contract_fragmentation,
+		seasonal_year_end_spike,
+		duplicate_plan_costs,
+		unit_quantity_anomalies,
 		total_count,
 		updated_at
 	)
@@ -1086,6 +1116,9 @@ inserted AS (
 		joint_bidders_triples,
 		anomalous_prices,
 		contract_fragmentation,
+		seasonal_year_end_spike,
+		duplicate_plan_costs,
+		unit_quantity_anomalies,
 		total_count,
 		updated_at
 	FROM desired
@@ -1105,6 +1138,9 @@ inserted AS (
 		joint_bidders_triples = EXCLUDED.joint_bidders_triples,
 		anomalous_prices = EXCLUDED.anomalous_prices,
 		contract_fragmentation = EXCLUDED.contract_fragmentation,
+		seasonal_year_end_spike = EXCLUDED.seasonal_year_end_spike,
+		duplicate_plan_costs = EXCLUDED.duplicate_plan_costs,
+		unit_quantity_anomalies = EXCLUDED.unit_quantity_anomalies,
 		total_count = EXCLUDED.total_count,
 		updated_at = EXCLUDED.updated_at
 	WHERE
@@ -1118,6 +1154,9 @@ inserted AS (
 		OR analytics_company_indicator_counts.joint_bidders_triples IS DISTINCT FROM EXCLUDED.joint_bidders_triples
 		OR analytics_company_indicator_counts.anomalous_prices IS DISTINCT FROM EXCLUDED.anomalous_prices
 		OR analytics_company_indicator_counts.contract_fragmentation IS DISTINCT FROM EXCLUDED.contract_fragmentation
+		OR analytics_company_indicator_counts.seasonal_year_end_spike IS DISTINCT FROM EXCLUDED.seasonal_year_end_spike
+		OR analytics_company_indicator_counts.duplicate_plan_costs IS DISTINCT FROM EXCLUDED.duplicate_plan_costs
+		OR analytics_company_indicator_counts.unit_quantity_anomalies IS DISTINCT FROM EXCLUDED.unit_quantity_anomalies
 		OR analytics_company_indicator_counts.total_count IS DISTINCT FROM EXCLUDED.total_count
 	RETURNING bin
 )

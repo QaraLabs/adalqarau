@@ -49,6 +49,9 @@ func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
 	}
 	for _, indicator := range otherIndicators {
 		for _, excluded := range [][]pbshared.SortIndicator{

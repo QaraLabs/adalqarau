@@ -345,6 +345,9 @@ CREATE TABLE IF NOT EXISTS analytics_company_indicator_counts (
     joint_bidders_triples INT NOT NULL DEFAULT 0,
     anomalous_prices INT NOT NULL DEFAULT 0,
     contract_fragmentation INT NOT NULL DEFAULT 0,
+    seasonal_year_end_spike INT NOT NULL DEFAULT 0,
+    duplicate_plan_costs INT NOT NULL DEFAULT 0,
+    unit_quantity_anomalies INT NOT NULL DEFAULT 0,
     total_count INT NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );

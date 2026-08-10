@@ -55,6 +55,9 @@ func (r *Repository) SearchCompanies(
 				ExcludeJointBidders:          exclusions.excludeJointBidders,
 				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
 				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+				ExcludeSeasonalYearEndSpike:  exclusions.excludeSeasonalYearEndSpike,
+				ExcludeDuplicatePlanCosts:    exclusions.excludeDuplicatePlanCosts,
+				ExcludeUnitQuantityAnomalies: exclusions.excludeUnitQuantityAnomalies,
 				Bin:                          query,
 			},
 		)
@@ -83,6 +86,9 @@ func (r *Repository) SearchCompanies(
 				ExcludeJointBidders:          exclusions.excludeJointBidders,
 				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
 				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+				ExcludeSeasonalYearEndSpike:  exclusions.excludeSeasonalYearEndSpike,
+				ExcludeDuplicatePlanCosts:    exclusions.excludeDuplicatePlanCosts,
+				ExcludeUnitQuantityAnomalies: exclusions.excludeUnitQuantityAnomalies,
 				BinPrefix:                    escapeLikePrefix(query),
 			},
 		)
@@ -111,6 +117,9 @@ func (r *Repository) SearchCompanies(
 				ExcludeJointBidders:          exclusions.excludeJointBidders,
 				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
 				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+				ExcludeSeasonalYearEndSpike:  exclusions.excludeSeasonalYearEndSpike,
+				ExcludeDuplicatePlanCosts:    exclusions.excludeDuplicatePlanCosts,
+				ExcludeUnitQuantityAnomalies: exclusions.excludeUnitQuantityAnomalies,
 				Query:                        query,
 				LikeQuery:                    escapeLikeContains(query),
 				UseLiteralMatch:              hasLikeMetacharacters(query),
@@ -198,6 +207,9 @@ func (r *Repository) searchTopCompanies(
 				ExcludeJointBidders:          exclusions.excludeJointBidders,
 				ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
 				ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+				ExcludeSeasonalYearEndSpike:  exclusions.excludeSeasonalYearEndSpike,
+				ExcludeDuplicatePlanCosts:    exclusions.excludeDuplicatePlanCosts,
+				ExcludeUnitQuantityAnomalies: exclusions.excludeUnitQuantityAnomalies,
 				OffsetCount:                  offsetCount,
 				LimitCount:                   limitCount,
 			},
@@ -225,6 +237,9 @@ func (r *Repository) searchTopCompanies(
 			ExcludeJointBidders:          exclusions.excludeJointBidders,
 			ExcludeAnomalousPrices:       exclusions.excludeAnomalousPrices,
 			ExcludeContractFragmentation: exclusions.excludeContractFragmentation,
+			ExcludeSeasonalYearEndSpike:  exclusions.excludeSeasonalYearEndSpike,
+			ExcludeDuplicatePlanCosts:    exclusions.excludeDuplicatePlanCosts,
+			ExcludeUnitQuantityAnomalies: exclusions.excludeUnitQuantityAnomalies,
 			OffsetCount:                  offsetCount,
 			LimitCount:                   limitCount,
 		},
@@ -244,6 +259,9 @@ type companyIndicatorExclusions struct {
 	excludeJointBidders          bool
 	excludeAnomalousPrices       bool
 	excludeContractFragmentation bool
+	excludeSeasonalYearEndSpike  bool
+	excludeDuplicatePlanCosts    bool
+	excludeUnitQuantityAnomalies bool
 }
 
 func buildCompanyIndicatorExclusions(
@@ -268,6 +286,12 @@ func buildCompanyIndicatorExclusions(
 			exclusions.excludeAnomalousPrices = true
 		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
 			exclusions.excludeContractFragmentation = true
+		case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+			exclusions.excludeSeasonalYearEndSpike = true
+		case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+			exclusions.excludeDuplicatePlanCosts = true
+		case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+			exclusions.excludeUnitQuantityAnomalies = true
 		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 			pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		}
@@ -402,6 +426,9 @@ func companyFromSearchExactBinRow(
 		JointBidders:          row.JointBidders,
 		AnomalousPrices:       row.AnomalousPrices,
 		ContractFragmentation: row.ContractFragmentation,
+		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:    row.DuplicatePlanCosts,
+		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
 		TotalCount:            row.TotalCount,
 	}
 }
@@ -426,6 +453,9 @@ func companyFromSearchBinPrefixRow(
 		JointBidders:          row.JointBidders,
 		AnomalousPrices:       row.AnomalousPrices,
 		ContractFragmentation: row.ContractFragmentation,
+		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:    row.DuplicatePlanCosts,
+		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
 		TotalCount:            row.TotalCount,
 	}
 }
@@ -450,6 +480,9 @@ func companyFromSearchNameRow(
 		JointBidders:          row.JointBidders,
 		AnomalousPrices:       row.AnomalousPrices,
 		ContractFragmentation: row.ContractFragmentation,
+		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:    row.DuplicatePlanCosts,
+		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
 		TotalCount:            row.TotalCount,
 	}
 }
@@ -474,6 +507,9 @@ func companyFromTopCountNoExclusionsRow(
 		JointBidders:          row.JointBidders,
 		AnomalousPrices:       row.AnomalousPrices,
 		ContractFragmentation: row.ContractFragmentation,
+		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:    row.DuplicatePlanCosts,
+		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
 		TotalCount:            row.TotalCount,
 	}
 }
@@ -498,6 +534,9 @@ func companyFromTopCountWithoutContractSumIncreaseRow(
 		JointBidders:          row.JointBidders,
 		AnomalousPrices:       row.AnomalousPrices,
 		ContractFragmentation: row.ContractFragmentation,
+		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:    row.DuplicatePlanCosts,
+		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
 		TotalCount:            row.TotalCount,
 	}
 }
@@ -522,6 +561,9 @@ func companyFromTopCountRow(
 		JointBidders:          row.JointBidders,
 		AnomalousPrices:       row.AnomalousPrices,
 		ContractFragmentation: row.ContractFragmentation,
+		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:    row.DuplicatePlanCosts,
+		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
 		TotalCount:            row.TotalCount,
 	}
 }
@@ -546,6 +588,9 @@ func companyFromTopRiskRow(
 		JointBidders:          row.JointBidders,
 		AnomalousPrices:       row.AnomalousPrices,
 		ContractFragmentation: row.ContractFragmentation,
+		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:    row.DuplicatePlanCosts,
+		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
 		TotalCount:            row.TotalCount,
 	}
 }

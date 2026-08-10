@@ -53,11 +53,10 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		return nil, fmt.Errorf("%s: yearly cache: %w", op, err)
 	}
 
-	activeAggregate, activeYearly, err := r.getActiveStandaloneIndicatorCounts(ctx, bin)
+	_, activeYearly, err := r.getActiveStandaloneIndicatorCounts(ctx, bin)
 	if err != nil {
 		return nil, fmt.Errorf("%s: active standalone counts: %w", op, err)
 	}
-	aggregate.addActiveStandalone(activeAggregate)
 	yearly = mergeActiveStandaloneYearlyCounts(yearly, activeYearly)
 
 	selected := companyIndicatorCountsRow{}
@@ -191,6 +190,9 @@ func companyIndicatorCountsRowFromAggregate(
 		JointBiddersTriples:   row.JointBiddersTriples,
 		AnomalousPrices:       row.AnomalousPrices,
 		ContractFragmentation: row.ContractFragmentation,
+		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:    row.DuplicatePlanCosts,
+		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
 		TotalCount:            row.TotalCount,
 	}
 }

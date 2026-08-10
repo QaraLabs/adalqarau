@@ -277,7 +277,11 @@ func createAnalyticsIntegrationSchema(t testing.TB, pool *pgxpool.Pool) {
 			super_dumping int NOT NULL DEFAULT 0, minimal_dumping int NOT NULL DEFAULT 0,
 			joint_bidders int NOT NULL DEFAULT 0, joint_bidders_pairs int NOT NULL DEFAULT 0,
 			joint_bidders_triples int NOT NULL DEFAULT 0, anomalous_prices int NOT NULL DEFAULT 0,
-			contract_fragmentation int NOT NULL DEFAULT 0, total_count int NOT NULL DEFAULT 0,
+			contract_fragmentation int NOT NULL DEFAULT 0,
+			seasonal_year_end_spike int NOT NULL DEFAULT 0,
+			duplicate_plan_costs int NOT NULL DEFAULT 0,
+			unit_quantity_anomalies int NOT NULL DEFAULT 0,
+			total_count int NOT NULL DEFAULT 0,
 			updated_at timestamptz
 		)`,
 		`CREATE TABLE analytics_company_indicator_yearly_counts (
@@ -326,6 +330,7 @@ func createAnalyticsIntegrationSchema(t testing.TB, pool *pgxpool.Pool) {
 	}
 	for _, table := range []string{"seasonal_year_end_spike", "duplicate_plan_costs", "unit_quantity_anomalies"} {
 		statements = append(statements, fmt.Sprintf(`CREATE TABLE indicators.%s (
+			customer_bin text NOT NULL, supplier_bin text NOT NULL,
 			hidden boolean NOT NULL, year int NOT NULL,
 			region_id int NOT NULL DEFAULT 1)`, table))
 	}
@@ -400,7 +405,8 @@ func seedAnalyticsIntegrationData(t testing.TB, pool *pgxpool.Pool) {
 	require.NoError(t, err)
 	for _, table := range []string{"seasonal_year_end_spike", "duplicate_plan_costs", "unit_quantity_anomalies"} {
 		_, err = pool.Exec(ctx, fmt.Sprintf(`INSERT INTO indicators.%s
-			(hidden, year, region_id) VALUES (false, 2022, 1)`, table))
+			(customer_bin, supplier_bin, hidden, year, region_id)
+			VALUES ('special', '%s-supplier', false, 2022, 1)`, table, table))
 		require.NoError(t, err)
 	}
 	_, err = pool.Exec(ctx, `INSERT INTO partnerships.partnership_intensity_years
@@ -471,19 +477,19 @@ func assertProjectionParityAndStaleDeletion(t *testing.T, pool *pgxpool.Pool) {
 	var specialTotal, specialYearTotal int
 	require.NoError(t, pool.QueryRow(ctx, `SELECT total_count FROM analytics_company_indicator_counts WHERE bin = 'special'`).Scan(&specialTotal))
 	require.NoError(t, pool.QueryRow(ctx, `SELECT SUM(total_count) FROM analytics_company_indicator_yearly_counts WHERE bin = 'special'`).Scan(&specialYearTotal))
-	assert.Equal(t, 9, specialTotal)
-	assert.Equal(t, specialTotal, specialYearTotal)
+	assert.Equal(t, 12, specialTotal)
+	assert.Equal(t, 9, specialYearTotal)
 
 	expectedFingerprints := map[string]string{
 		"analytics_market_stats":                    "ee82d5156deaa1eb1528c28e745efca5",
 		"analytics_regional_trends":                 "f2325dfa571ed31ddd42683c081e9f58",
 		"analytics_tender_competition":              "b287a099890e98d9ebba338a4ab6eac2",
 		"analytics_participant_distribution":        "999c3f4638e72b56227d4f09899731ec",
-		"analytics_indicators_by_year":              "7260227110c05fc0c5cd187e9b252c92",
-		"analytics_indicators_by_region":            "1c2277458965af1408333253b9151af8",
+		"analytics_indicators_by_year":              "9afdb062224b6c4fead8300fcddfd4e7",
+		"analytics_indicators_by_region":            "7964f2da1e9b4d33edb2844b0a7d4ca6",
 		"analytics_partnership_by_trade_method":     "202a54c45fd7cd4cf39166ec2328f999",
-		"analytics_company_indicator_counts":        "2a3cddbdc465468c5ab7a3abe18cab2f",
-		"analytics_company_indicator_yearly_counts": "0f6dd7740ade6436828346b537fc56b5",
+		"analytics_company_indicator_counts":        "7eb42a6b6cdbf3f3fdebfe3fbbf94bf9",
+		"analytics_company_indicator_yearly_counts": "a8f8644b6256dc7e379fe2013546f1e0",
 	}
 	for table, expected := range expectedFingerprints {
 		var nullTimestamps int

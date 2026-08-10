@@ -85,6 +85,9 @@ func (s *Service) SearchCompanies(
 				JointBidders:          c.JointBidders,
 				AnomalousPrices:       c.AnomalousPrices,
 				ContractFragmentation: c.ContractFragmentation,
+				SeasonalYearEndSpike:  c.SeasonalYearEndSpike,
+				DuplicatePlanCosts:    c.DuplicatePlanCosts,
+				UnitQuantityAnomalies: c.UnitQuantityAnomalies,
 			},
 		})
 	}
@@ -170,6 +173,9 @@ func excludedCompanyIndicators(included []pbshared.SortIndicator) []pbshared.Sor
 		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
 	}
 	excluded := make([]pbshared.SortIndicator, 0, len(all))
 	for _, indicator := range all {

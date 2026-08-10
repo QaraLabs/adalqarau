@@ -470,4 +470,10 @@ message IndicatorCounts {
   int32 anomalous_prices = 7 [(google.api.field_behavior) = REQUIRED];
   // Count in contract fragmentation indicator.
   int32 contract_fragmentation = 8 [(google.api.field_behavior) = REQUIRED];
+  // Count in seasonal year-end spike indicator.
+  int32 seasonal_year_end_spike = 9 [(google.api.field_behavior) = REQUIRED];
+  // Count in duplicate plan costs indicator.
+  int32 duplicate_plan_costs = 10 [(google.api.field_behavior) = REQUIRED];
+  // Count in unit quantity anomalies indicator.
+  int32 unit_quantity_anomalies = 11 [(google.api.field_behavior) = REQUIRED];
 }
