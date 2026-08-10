@@ -22,6 +22,13 @@ func readSchemaFile(t *testing.T, path string) string {
 	return string(b)
 }
 
+func TestJointBidderPairPacketsReportCursorProgress(t *testing.T) {
+	t.Parallel()
+
+	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "joint_bidders.sql"))
+	assert.Contains(t, query, "COALESCE((SELECT COUNT(*) FROM packets_inserted),0)")
+}
+
 func TestBaselineContainsFinalDatabaseContracts(t *testing.T) {
 	t.Parallel()
 

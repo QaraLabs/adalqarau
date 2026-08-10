@@ -1141,7 +1141,7 @@ input AS MATERIALIZED (
 )
 SELECT 0::integer removed_count,COALESCE((SELECT COUNT(*) FROM pair_inserted),0)::integer upserted_count,
  COALESCE(EXISTS(SELECT 1 FROM completed) OR EXISTS(SELECT 1 FROM partnerships.joint_bidders_recalculation_batches batch WHERE batch.run_id=sqlc.arg('run_id')::bigint AND batch.combination_size=2 AND batch.year=sqlc.arg('year')::integer AND batch.month=sqlc.arg('month')::integer),false)::boolean completed,
- GREATEST(COALESCE((SELECT SUM(candidate_count) FROM packet_values),0),COALESCE((SELECT aggregate_count FROM finalize_value),0),CASE WHEN EXISTS(SELECT 1 FROM progress_seed) OR EXISTS(SELECT 1 FROM scope_advanced) THEN 1 ELSE 0 END)::integer processed_candidates;
+ GREATEST(COALESCE((SELECT SUM(candidate_count) FROM packet_values),0),COALESCE((SELECT aggregate_count FROM finalize_value),0),COALESCE((SELECT COUNT(*) FROM packets_inserted),0),CASE WHEN EXISTS(SELECT 1 FROM progress_seed) OR EXISTS(SELECT 1 FROM scope_advanced) THEN 1 ELSE 0 END)::integer processed_candidates;
 
 -- name: ProcessJointBiddersTripleBatch :one
 WITH lock_acquired AS MATERIALIZED (SELECT pg_advisory_xact_lock(4724891851170)),
