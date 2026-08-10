@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.7.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.7.0...frontend-v6.7.1) (2026-08-10)
+
+
+### Bug Fixes
+
+* **company-search:** include published indicator counts ([c41ecad](https://github.com/QaraLabs/adalqarau/commit/c41ecad9aaf77ced856cceaa179f124e6014f97a))
+
 ## [6.7.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.6.0...frontend-v6.7.0) (2026-08-09)
 
 
