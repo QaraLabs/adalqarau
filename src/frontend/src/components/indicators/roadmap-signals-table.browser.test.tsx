@@ -30,7 +30,9 @@ test("shows human evidence, localized metrics, and contract deep links", async (
   );
 
   await expect.element(screen.getByText("Customer")).toBeVisible();
-  await expect.element(screen.getByText("Supplier", { exact: true })).toBeVisible();
+  await expect
+    .element(screen.getByText("Supplier", { exact: true }))
+    .toBeVisible();
   await expect
     .element(screen.getByText("Supplier received 75% of direct awards"))
     .toBeVisible();

@@ -138,6 +138,30 @@ function NewIndicatorsHelp() {
       title: m.indicator_unit_quantity_anomalies(),
       description: m.faq_unit_quantity_anomalies_description(),
     },
+    {
+      title: m.suspicious_contracts_factor_direct_award_concentration(),
+      description: m.faq_direct_award_concentration_description(),
+    },
+    {
+      title: m.suspicious_contracts_factor_repeated_need(),
+      description: m.faq_repeated_need_description(),
+    },
+    {
+      title: m.suspicious_contracts_factor_multi_supplier_fragmentation(),
+      description: m.faq_multi_supplier_fragmentation_description(),
+    },
+    {
+      title: m.suspicious_contracts_factor_payment_without_act(),
+      description: m.faq_payment_without_act_description(),
+    },
+    {
+      title: m.suspicious_contracts_factor_shared_supplier_contacts(),
+      description: m.faq_shared_supplier_contacts_description(),
+    },
+    {
+      title: m.suspicious_contracts_factor_anomalous_prepayment(),
+      description: m.faq_anomalous_prepayment_description(),
+    },
   ];
 
   return (

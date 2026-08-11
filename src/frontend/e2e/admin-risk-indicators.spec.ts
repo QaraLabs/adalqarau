@@ -151,15 +151,32 @@ test("admin company search filters include protected indicators", async ({
     waitUntil: "domcontentloaded",
   });
 
+  for (const { label } of roadmapIndicatorsTabs) {
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+  }
+
   await page.getByRole("button", { name: "Снять все" }).click();
   await page
-    .getByRole("button", { name: adminRiskIndicators[0].title })
+    .getByRole("button", { name: roadmapIndicatorsTabs[0].label })
     .click();
 
   await expect
     .poll(() => new URL(page.url()).searchParams.get("indicators"))
-    .toBe(adminRiskIndicators[0].key);
+    .toBe("directAwardConcentration");
   await expect(page.getByLabel("Применённые фильтры")).toContainText("1");
+});
+
+test("help documents every new admin indicator", async ({ page }) => {
+  await page.goto("/faq", { waitUntil: "domcontentloaded" });
+
+  for (const indicator of adminRiskIndicators) {
+    await expect(
+      page.getByRole("heading", { name: indicator.title }),
+    ).toBeVisible();
+  }
+  for (const { label } of roadmapIndicatorsTabs) {
+    await expect(page.getByRole("heading", { name: label })).toBeVisible();
+  }
 });
 
 test("admin roadmap signals page renders and switches localized tabs", async ({
@@ -173,7 +190,7 @@ test("admin roadmap signals page renders and switches localized tabs", async ({
 
   await expect(
     page.getByRole("heading", {
-      name: "Сигналы риска из roadmap",
+      name: "Новые индикаторы риска",
       level: 2,
     }),
   ).toBeVisible();
