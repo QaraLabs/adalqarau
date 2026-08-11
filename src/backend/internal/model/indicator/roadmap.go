@@ -9,6 +9,23 @@ const (
 	AnomalousPrepayment        = "ANOMALOUS_PREPAYMENT"
 )
 
+type RoadmapSignal struct {
+	Indicator       string             `json:"indicator"`
+	ID              int64              `json:"id"`
+	Customer        *CompanyIdentity   `json:"customer"`
+	Suppliers       []CompanyIdentity  `json:"suppliers"`
+	Year            int32              `json:"year"`
+	RegionID        int32              `json:"region_id"`
+	ContractIDs     []int64            `json:"contract_ids"`
+	ContractPlanIDs []int64            `json:"contract_plan_ids"`
+	RefEnstruCode   string             `json:"ref_enstru_code"`
+	RefEnstruName   string             `json:"ref_enstru_name"`
+	RefUnitsCode    string             `json:"ref_units_code"`
+	AmountMetrics   map[string]float64 `json:"amount_metrics"`
+	ShareMetrics    map[string]float64 `json:"share_metrics"`
+	CountMetrics    map[string]int64   `json:"count_metrics"`
+}
+
 const (
 	KeyDirectAwardConcentration   = "direct_award_concentration"
 	KeyRepeatedNeed               = "repeated_need"

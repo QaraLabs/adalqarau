@@ -98,20 +98,56 @@ func Catalog() []Definition {
 		{
 			Indicator: SeasonalYearEndSpike, Label: "Сезонный всплеск в конце года",
 			Route: "/indicators/seasonal-year-end-spike", JobName: KeySeasonalYearEndSpike,
-			Access: AccessPublic, Dashboard: true, Task: true,
+			FeatureFlag: KeySeasonalYearEndSpike, Access: AccessAdminFeature, Dashboard: true, Task: true,
 			LegacyEvent: LegacyEventSeasonalYearEndSpike,
 		},
 		{
 			Indicator: DuplicatePlanCosts, Label: "Дублирование затрат в планах",
 			Route: "/indicators/duplicate-plan-costs", JobName: KeyDuplicatePlanCosts,
-			Access: AccessPublic, Dashboard: true, Task: true,
+			FeatureFlag: KeyDuplicatePlanCosts, Access: AccessAdminFeature, Dashboard: true, Task: true,
 			LegacyEvent: LegacyEventDuplicatePlanCosts,
 		},
 		{
 			Indicator: UnitQuantityAnomalies, Label: "Аномалии цены за единицу ТРУ",
 			Route: "/indicators/unit-quantity-anomalies", JobName: KeyUnitQuantityAnomalies,
-			Access: AccessPublic, Dashboard: true, Task: true,
+			FeatureFlag: KeyUnitQuantityAnomalies, Access: AccessAdminFeature, Dashboard: true, Task: true,
 			LegacyEvent: LegacyEventUnitQuantityAnomalies,
+		},
+		{
+			Indicator: DirectAwardConcentration, Label: "Концентрация прямых договоров",
+			Route: "/indicators/roadmap-signals", JobName: KeyDirectAwardConcentration,
+			FeatureFlag: KeyDirectAwardConcentration,
+			Access:      AccessAdminFeature, Dashboard: true,
+		},
+		{
+			Indicator: RepeatedNeed, Label: "Повторная потребность",
+			Route: "/indicators/roadmap-signals", JobName: KeyRepeatedNeed,
+			FeatureFlag: KeyRepeatedNeed,
+			Access:      AccessAdminFeature, Dashboard: true,
+		},
+		{
+			Indicator: MultiSupplierFragmentation, Label: "Дробление между поставщиками",
+			Route: "/indicators/roadmap-signals", JobName: KeyMultiSupplierFragmentation,
+			FeatureFlag: KeyMultiSupplierFragmentation,
+			Access:      AccessAdminFeature, Dashboard: true,
+		},
+		{
+			Indicator: PaymentWithoutAct, Label: "Оплата без акта",
+			Route: "/indicators/roadmap-signals", JobName: KeyPaymentWithoutAct,
+			FeatureFlag: KeyPaymentWithoutAct,
+			Access:      AccessAdminFeature, Dashboard: true,
+		},
+		{
+			Indicator: SharedSupplierContacts, Label: "Общие контакты поставщиков",
+			Route: "/indicators/roadmap-signals", JobName: KeySharedSupplierContacts,
+			FeatureFlag: KeySharedSupplierContacts,
+			Access:      AccessAdminFeature, Dashboard: true,
+		},
+		{
+			Indicator: AnomalousPrepayment, Label: "Аномальная предоплата",
+			Route: "/indicators/roadmap-signals", JobName: KeyAnomalousPrepayment,
+			FeatureFlag: KeyAnomalousPrepayment,
+			Access:      AccessAdminFeature, Dashboard: true,
 		},
 	}
 }

@@ -46,6 +46,12 @@ func reportIndicatorsInOrder() []pbshared.SortIndicator {
 		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
 		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
 	}
 }
 
@@ -443,10 +449,46 @@ func regionsScopeKey(regions []int32) string {
 }
 
 func (s *Service) effectiveReportIndicators(
-	_ context.Context,
+	ctx context.Context,
 	requested []pbshared.SortIndicator,
 ) ([]pbshared.SortIndicator, string, error) {
-	return requested, "public", nil
+	roles, ok := context_info.GetRoles(ctx)
+	if ok && roles.IsAdmin() {
+		accessible, err := s.repo.AccessibleAdminGatedIndicators(ctx)
+		if err != nil {
+			return nil, "", err
+		}
+		effective := make([]pbshared.SortIndicator, 0, len(requested))
+		for _, indicator := range requested {
+			if !isAdminOnlyReportIndicator(indicator) || accessible[indicator] {
+				effective = append(effective, indicator)
+			}
+		}
+		scope := "public"
+		for _, indicator := range effective {
+			if isAdminOnlyReportIndicator(indicator) {
+				scope = "admin"
+				break
+			}
+		}
+		return effective, scope, nil
+	}
+	effective := make([]pbshared.SortIndicator, 0, len(requested))
+	for _, indicator := range requested {
+		if !isAdminOnlyReportIndicator(indicator) {
+			effective = append(effective, indicator)
+		}
+	}
+	return effective, "public", nil
+}
+
+func isAdminOnlyReportIndicator(indicator pbshared.SortIndicator) bool {
+	for _, protected := range adminOnlyCompanyIndicators() {
+		if indicator == protected {
+			return true
+		}
+	}
+	return false
 }
 
 func indicatorsScopeKey(indicators []pbshared.SortIndicator) string {
@@ -693,19 +735,25 @@ func indicatorCountFromSummary(
 
 func indicatorSummaryLabels() map[pbshared.SortIndicator]string {
 	return map[pbshared.SortIndicator]string{
-		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:             "",
-		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:           "Супер демпинг",
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:         "Минимальный демпинг",
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:   "Увеличение суммы контракта",
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:  "Фрагментация контрактов",
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:   "Интенсивность партнерства",
-		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:    "Ускоренные оплаты",
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:           "Совместные участники",
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:        "Аномальные цены",
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE: "Сезонный всплеск оплат в конце года",
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:    "Дублирующиеся стоимости планов",
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES: "Аномалии количества и цены за единицу",
-		pbshared.SortIndicator_SORT_INDICATOR_ALL:                     "",
+		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:                  "",
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:                "Супер демпинг",
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:              "Минимальный демпинг",
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:        "Увеличение суммы контракта",
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:       "Фрагментация контрактов",
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:        "Интенсивность партнерства",
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:         "Ускоренные оплаты",
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:                "Совместные участники",
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:             "Аномальные цены",
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:      "Сезонный всплеск оплат в конце года",
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:         "Дублирующиеся стоимости планов",
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:      "Аномалии количества и цены за единицу",
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:   "Концентрация прямых договоров",
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:                "Повторная потребность",
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: "Дробление между поставщиками",
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:          "Оплата без акта",
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:     "Общие контакты поставщиков",
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:         "Аномальная предоплата",
+		pbshared.SortIndicator_SORT_INDICATOR_ALL:                          "",
 	}
 }
 
@@ -737,6 +785,24 @@ func indicatorSummaryCounters() map[pbshared.SortIndicator]func(*pb.IndicatorSum
 				summary,
 				pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
 			)
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION: func(summary *pb.IndicatorSummary) int32 {
+			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION)
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED: func(summary *pb.IndicatorSummary) int32 {
+			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED)
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: func(summary *pb.IndicatorSummary) int32 {
+			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION)
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT: func(summary *pb.IndicatorSummary) int32 {
+			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT)
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS: func(summary *pb.IndicatorSummary) int32 {
+			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS)
+		},
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT: func(summary *pb.IndicatorSummary) int32 {
+			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT)
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_ALL: func(*pb.IndicatorSummary) int32 { return 0 },
 	}
@@ -829,6 +895,18 @@ func indicatorLabel(indicator pbshared.SortIndicator) string {
 		return "Дублирующиеся стоимости планов"
 	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
 		return "Аномалии количества и цены за единицу"
+	case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
+		return "Концентрация прямых договоров"
+	case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
+		return "Повторная потребность"
+	case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
+		return "Дробление между поставщиками"
+	case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
+		return "Оплата без акта"
+	case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
+		return "Общие контакты поставщиков"
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+		return "Аномальная предоплата"
 	case pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return "Все индикаторы"
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:

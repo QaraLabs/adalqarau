@@ -19,6 +19,14 @@ service RiskIndicatorsService {
     option (google.api.http) = {get: "/v1/risk_indicators/access-flags"};
   }
 
+  // ListRoadmapSignals returns one enabled admin-only roadmap indicator.
+  rpc ListRoadmapSignals(ListRoadmapSignalsRequest) returns (ListRoadmapSignalsResponse) {
+    option (google.api.http) = {
+      post: "/v1/risk_indicators/roadmap_signals"
+      body: "*"
+    };
+  }
+
   // ListSeasonalYearEndSpikes returns seasonal year-end spending spikes.
   rpc ListSeasonalYearEndSpikes(ListSeasonalYearEndSpikesRequest) returns (ListSeasonalYearEndSpikesResponse) {
     option (google.api.http) = {
@@ -73,6 +81,42 @@ message IndicatorAccessFlag {
 
 message ListIndicatorAccessFlagsResponse {
   repeated IndicatorAccessFlag flags = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListRoadmapSignalsRequest {
+  // Roadmap indicator key.
+  string indicator = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PaginationRequest pagination = 2 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Supported fields are ID, YEAR, AMOUNT, SHARE, and COUNT.
+  string sort_field = 4 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortOrder sort_order = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Prefix filter for the TRU classifier code.
+  string tru_code = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListRoadmapSignalsResponse {
+  repeated RoadmapSignal signals = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RoadmapSignal is a safe common projection of roadmap indicator evidence.
+message RoadmapSignal {
+  string indicator = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 id = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 3 [(google.api.field_behavior) = OPTIONAL];
+  repeated shared.v1.Supplier suppliers = 4 [(google.api.field_behavior) = OPTIONAL];
+  int32 year = 5 [(google.api.field_behavior) = OPTIONAL];
+  int32 region_id = 6 [(google.api.field_behavior) = OPTIONAL];
+  repeated int64 contract_ids = 7 [(google.api.field_behavior) = OPTIONAL];
+  repeated int64 contract_plan_ids = 8 [(google.api.field_behavior) = OPTIONAL];
+  string ref_enstru_code = 9 [(google.api.field_behavior) = OPTIONAL];
+  string ref_enstru_name = 10 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 11 [(google.api.field_behavior) = OPTIONAL];
+  map<string, double> amount_metrics = 12 [(google.api.field_behavior) = OPTIONAL];
+  map<string, double> share_metrics = 13 [(google.api.field_behavior) = OPTIONAL];
+  map<string, int64> count_metrics = 14 [(google.api.field_behavior) = OPTIONAL];
+  string evidence = 15 [(google.api.field_behavior) = REQUIRED];
 }
 
 message ListSeasonalYearEndSpikesRequest {

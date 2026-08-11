@@ -124,9 +124,8 @@ type UnitQuantityProcessInput struct {
 }
 
 type MultiSupplierFragmentationProcessInput struct {
-	MonthRange int32
-	MinSum     float64
-	MaxSum     float64
+	MinSum float64
+	MaxSum float64
 }
 
 type PaymentWithoutActProcessInput struct {

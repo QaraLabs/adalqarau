@@ -121,9 +121,43 @@ func (r *Repository) indicatorFetchers(ctx context.Context) ([]indicatorFetcher,
 			label:     "unit quantity anomalies",
 			fetch:     r.getUnitQuantityAnomaliesAppearances,
 		},
+		{indicator: pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION, label: "direct award concentration", fetch: r.getDirectAwardConcentrationAppearances},
+		{indicator: pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED, label: "repeated need", fetch: r.getRepeatedNeedAppearances},
+		{indicator: pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION, label: "multi supplier fragmentation", fetch: r.getMultiSupplierFragmentationAppearances},
+		{indicator: pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT, label: "payment without act", fetch: r.getPaymentWithoutActAppearances},
+		{indicator: pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS, label: "shared supplier contacts", fetch: r.getSharedSupplierContactsAppearances},
+		{indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT, label: "anomalous prepayment", fetch: r.getAnomalousPrepaymentAppearances},
 	}
+	roles, ok := context_info.GetRoles(ctx)
+	if ok && roles.IsAdmin() {
+		accessible, err := r.AccessibleAdminGatedIndicators(ctx)
+		if err != nil {
+			return nil, err
+		}
+		filtered := fetchers[:0]
+		for _, fetcher := range fetchers {
+			if !isAdminOnlyCompanyIndicator(fetcher.indicator) || accessible[fetcher.indicator] {
+				filtered = append(filtered, fetcher)
+			}
+		}
+		return filtered, nil
+	}
+	public := fetchers[:0]
+	for _, fetcher := range fetchers {
+		if !isAdminOnlyCompanyIndicator(fetcher.indicator) {
+			public = append(public, fetcher)
+		}
+	}
+	return public, nil
+}
 
-	return fetchers, nil
+func isAdminOnlyCompanyIndicator(indicator pbshared.SortIndicator) bool {
+	for _, gated := range reportAdminGatedIndicators() {
+		if indicator == gated {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *Repository) AccessibleAdminGatedIndicators(
@@ -175,6 +209,12 @@ func reportAdminGatedIndicators() []pbshared.SortIndicator {
 		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
 		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
 	}
 }
 
@@ -195,6 +235,18 @@ func adminGatedIndicatorKey(indicator pbshared.SortIndicator) string {
 		return "duplicate_plan_costs"
 	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
 		return "unit_quantity_anomalies"
+	case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
+		return directAwardConcentrationKey
+	case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
+		return repeatedNeedKey
+	case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
+		return multiSupplierFragmentationKey
+	case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
+		return paymentWithoutActKey
+	case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
+		return sharedSupplierContactsKey
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+		return anomalousPrepaymentKey
 	default:
 		return ""
 	}

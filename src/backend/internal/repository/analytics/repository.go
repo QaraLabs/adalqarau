@@ -263,6 +263,15 @@ func (r *Repository) makeIndicatorsByYearRefresher(
 		); err != nil {
 			return fmt.Errorf("refresh indicators by year: %w", err)
 		}
+		if err := r.queries.RefreshRoadmapAnalyticsIndicatorsByYear(
+			ctx,
+			db.RefreshRoadmapAnalyticsIndicatorsByYearParams{
+				MinYear: minYear, MaxYear: maxYear,
+				IndicatorIds: indicatorIDs, IndicatorLabels: indicatorLabels,
+			},
+		); err != nil {
+			return fmt.Errorf("refresh roadmap indicators by year: %w", err)
+		}
 
 		return nil
 	}
@@ -285,6 +294,16 @@ func (r *Repository) makeIndicatorsByRegionRefresher(
 			},
 		); err != nil {
 			return fmt.Errorf("refresh indicators by region: %w", err)
+		}
+		if err := r.queries.RefreshRoadmapAnalyticsIndicatorsByRegion(
+			ctx,
+			db.RefreshRoadmapAnalyticsIndicatorsByRegionParams{
+				MinYear: minYear, MaxYear: maxYear,
+				RegionNameFallback: analyticsRegionNameFallback,
+				IndicatorIds:       indicatorIDs, IndicatorLabels: indicatorLabels,
+			},
+		); err != nil {
+			return fmt.Errorf("refresh roadmap indicators by region: %w", err)
 		}
 
 		return nil
@@ -313,6 +332,9 @@ func (r *Repository) makePartnershipByTradeMethodRefresher(
 func (r *Repository) makeCompanyIndicatorCountsRefresher(ctx context.Context) error {
 	if err := r.queries.RefreshAnalyticsCompanyIndicatorCounts(ctx); err != nil {
 		return fmt.Errorf("refresh company indicator counts: %w", err)
+	}
+	if err := r.queries.RefreshRoadmapCompanyIndicatorCounts(ctx); err != nil {
+		return fmt.Errorf("refresh roadmap company indicator counts: %w", err)
 	}
 
 	return nil

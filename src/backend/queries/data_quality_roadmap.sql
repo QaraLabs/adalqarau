@@ -52,9 +52,6 @@ WITH acts_presence AS MATERIALIZED (
             'coverage_act_contract_count', mc.coverage_act_contract_count
         ) AS evidence
     FROM contracts c
-    INNER JOIN indicators.accelerated_payments ap
-        ON ap.id = c.id
-        AND ap.hidden = false
     INNER JOIN payments p ON p.contract_id = c.id
     INNER JOIN method_coverage mc
         ON mc.fin_year = c.fin_year
@@ -62,7 +59,6 @@ WITH acts_presence AS MATERIALIZED (
     WHERE c.id = c.root_id
         AND c.parent_id = 0
         AND c.contract_sum >= sqlc.arg('minimum_contract_sum')::numeric
-        AND COALESCE(cardinality(ap.act_types), 0) = 0
         AND NOT EXISTS (
             SELECT 1
             FROM acts a
@@ -175,30 +171,81 @@ WITH supplier_bins AS MATERIALIZED (
     FROM supplier_bins s
     INNER JOIN company co ON co.bin = s.supplier_bin
     WHERE LENGTH(REGEXP_REPLACE(co.phone, '[^0-9]', '', 'g')) IN (10, 11)
+    UNION ALL
+    SELECT
+        co.bin AS supplier_bin,
+        'domain'::text AS contact_type,
+        LOWER(SPLIT_PART(SPLIT_PART(REGEXP_REPLACE(
+            REGEXP_REPLACE(TRIM(domain_source), '^[a-z][a-z0-9+.-]*://', '', 'i'),
+            '^www\.', '', 'i'
+        ), '/', 1), ':', 1)) AS normalized_contact
+    FROM supplier_bins s
+    INNER JOIN company co ON co.bin = s.supplier_bin
+    CROSS JOIN LATERAL (VALUES
+        (co.website),
+        (SPLIT_PART(co.email, '@', 2))
+    ) AS domains(domain_source)
+    WHERE TRIM(domain_source) <> ''
+    UNION ALL
+    SELECT DISTINCT
+        c.supplier_bin,
+        'address'::text AS contact_type,
+        LOWER(REGEXP_REPLACE(TRIM(c.supplier_legal_address), '\s+', ' ', 'g'))
+            AS normalized_contact
+    FROM contracts c
+    WHERE TRIM(c.supplier_bin) <> ''
+        AND TRIM(c.supplier_legal_address) <> ''
 ), contact_groups AS MATERIALIZED (
     SELECT
         contact_type,
+        normalized_contact,
         ARRAY_AGG(DISTINCT supplier_bin ORDER BY supplier_bin) AS supplier_bins
     FROM contacts
     GROUP BY contact_type, normalized_contact
     HAVING COUNT(DISTINCT supplier_bin) BETWEEN 2 AND 10
-), group_shapes AS MATERIALIZED (
+), valid_pairs AS MATERIALIZED (
     SELECT DISTINCT
+        cg.contact_type,
+        cg.normalized_contact,
+        member.supplier_bin,
+        related.related_supplier_bin
+    FROM contact_groups cg
+    CROSS JOIN LATERAL UNNEST(cg.supplier_bins) AS member(supplier_bin)
+    CROSS JOIN LATERAL UNNEST(cg.supplier_bins) AS related(related_supplier_bin)
+    WHERE member.supplier_bin <> related.related_supplier_bin
+        AND (
+            cg.contact_type <> 'address'
+            OR EXISTS (
+                SELECT 1
+                FROM tender_participants a
+                INNER JOIN tender_participants b ON b.trd_buy_id = a.trd_buy_id
+                WHERE a.supplier_bin = member.supplier_bin
+                    AND b.supplier_bin = related.related_supplier_bin
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM contracts a
+                INNER JOIN contracts b ON b.customer_bin = a.customer_bin
+                WHERE a.supplier_bin = member.supplier_bin
+                    AND b.supplier_bin = related.related_supplier_bin
+                    AND TRIM(a.customer_bin) <> ''
+            )
+        )
+), group_shapes AS MATERIALIZED (
+    SELECT
         contact_type,
-        supplier_bins,
-        CARDINALITY(supplier_bins)::integer AS group_size
-    FROM contact_groups
+        normalized_contact,
+        supplier_bin,
+        ARRAY_AGG(related_supplier_bin ORDER BY related_supplier_bin) AS related_supplier_bins,
+        COUNT(*)::integer + 1 AS group_size
+    FROM valid_pairs
+    GROUP BY contact_type, normalized_contact, supplier_bin
 ), valid AS MATERIALIZED (
     SELECT
         md5(CONCAT_WS('|', 'shared_supplier_contacts', gs.contact_type,
-            ARRAY_TO_STRING(gs.supplier_bins, '|'), member.supplier_bin)) AS evidence_key,
-        member.supplier_bin,
-        TO_JSONB(ARRAY(
-            SELECT related_bin
-            FROM UNNEST(gs.supplier_bins) AS related(related_bin)
-            WHERE related_bin <> member.supplier_bin
-            ORDER BY related_bin
-        )) AS related_supplier_bins,
+            md5(gs.normalized_contact), gs.supplier_bin)) AS evidence_key,
+        gs.supplier_bin,
+        TO_JSONB(gs.related_supplier_bins) AS related_supplier_bins,
         gs.contact_type,
         gs.group_size,
         jsonb_build_object(
@@ -206,7 +253,6 @@ WITH supplier_bins AS MATERIALIZED (
             'group_size', gs.group_size
         ) AS evidence
     FROM group_shapes gs
-    CROSS JOIN LATERAL UNNEST(gs.supplier_bins) AS member(supplier_bin)
 ), hidden AS (
     UPDATE indicators.shared_supplier_contacts d
     SET hidden = true

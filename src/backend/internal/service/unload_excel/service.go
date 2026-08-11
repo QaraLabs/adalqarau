@@ -95,9 +95,11 @@ type E2ERunLeaseManager interface {
 }
 
 type RiskIndicatorExportSource interface {
+	CheckAccessFlags(context.Context, []int32) ([]indicatormodel.AccessFlag, error)
 	ListSeasonal(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error)
 	ListDuplicate(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error)
 	ListUnitQuantity(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error)
+	ListRoadmapExport(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapExportRow, error)
 }
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"

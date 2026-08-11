@@ -864,6 +864,90 @@ WHERE NOT EXISTS (
 	WHERE desired.region_id = existing.region_id AND desired.indicator = existing.indicator AND desired.fin_year = existing.fin_year
 );
 
+-- name: RefreshRoadmapAnalyticsIndicatorsByYear :exec
+WITH catalog AS (
+	SELECT ids.indicator, labels.label, ids.ordinality
+	FROM unnest(sqlc.arg(indicator_ids)::text[]) WITH ORDINALITY ids(indicator, ordinality)
+	JOIN unnest(sqlc.arg(indicator_labels)::text[]) WITH ORDINALITY labels(label, ordinality)
+		USING (ordinality)
+	WHERE ids.ordinality BETWEEN 12 AND 17
+), counts AS (
+	SELECT 12::bigint ordinality, dac.fin_year, COUNT(*)::bigint pending_count FROM indicators.direct_award_concentration dac
+	WHERE dac.hidden = false AND dac.fin_year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY dac.fin_year
+	UNION ALL SELECT 13, rn.year, COUNT(*) FROM indicators.repeated_need rn
+	WHERE rn.hidden = false AND rn.year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY rn.year
+	UNION ALL SELECT 14, msf.year, COUNT(*) FROM indicators.multi_supplier_fragmentation msf
+	WHERE msf.hidden = false AND msf.year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY msf.year
+	UNION ALL SELECT 15, pwa.fin_year, COUNT(*) FROM indicators.payment_without_act pwa
+	WHERE pwa.hidden = false AND pwa.fin_year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY pwa.fin_year
+	UNION ALL SELECT 16, ssc_contract.fin_year, COUNT(DISTINCT ssc.id)
+	FROM indicators.shared_supplier_contacts ssc JOIN contracts ssc_contract
+		ON ssc_contract.supplier_bin = ssc.supplier_bin AND ssc_contract.id = ssc_contract.root_id AND ssc_contract.parent_id = 0
+	WHERE ssc.hidden = false AND ssc_contract.fin_year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY ssc_contract.fin_year
+	UNION ALL SELECT 17, ap.fin_year, COUNT(*) FROM indicators.anomalous_prepayment ap
+	WHERE ap.hidden = false AND ap.fin_year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY ap.fin_year
+), desired AS (
+	SELECT catalog.indicator, catalog.label, counts.fin_year, counts.pending_count
+	FROM counts JOIN catalog USING (ordinality)
+), upserted AS (
+	INSERT INTO analytics_indicators_by_year (indicator, label, fin_year, pending_count, updated_at)
+	SELECT indicator, label, fin_year, pending_count, NOW() FROM desired
+	ON CONFLICT (indicator, fin_year) DO UPDATE SET label = EXCLUDED.label,
+		pending_count = EXCLUDED.pending_count, updated_at = EXCLUDED.updated_at
+	RETURNING indicator
+)
+DELETE FROM analytics_indicators_by_year existing
+WHERE existing.indicator IN (SELECT indicator FROM catalog)
+	AND NOT EXISTS (SELECT 1 FROM desired WHERE desired.indicator = existing.indicator AND desired.fin_year = existing.fin_year);
+
+-- name: RefreshRoadmapAnalyticsIndicatorsByRegion :exec
+WITH catalog AS (
+	SELECT ids.indicator, labels.label, ids.ordinality
+	FROM unnest(sqlc.arg(indicator_ids)::text[]) WITH ORDINALITY ids(indicator, ordinality)
+	JOIN unnest(sqlc.arg(indicator_labels)::text[]) WITH ORDINALITY labels(label, ordinality)
+		USING (ordinality)
+	WHERE ids.ordinality BETWEEN 12 AND 17
+), counts AS (
+	SELECT 12::bigint ordinality, dac_contract.region_id, dac.fin_year, COUNT(DISTINCT dac.id)::bigint pending_count
+	FROM indicators.direct_award_concentration dac JOIN contracts dac_contract ON dac_contract.id = ANY(dac.contract_ids)
+	WHERE dac.hidden = false AND dac.fin_year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year)
+	GROUP BY dac_contract.region_id, dac.fin_year
+	UNION ALL
+	SELECT 13, rn_contract.region_id, rn.year AS fin_year, COUNT(DISTINCT rn.id)::bigint pending_count
+	FROM indicators.repeated_need rn JOIN contracts rn_contract ON rn_contract.id = rn.anchor_contract_id
+	WHERE rn.hidden = false AND rn.year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year)
+	GROUP BY rn_contract.region_id, rn.year
+	UNION ALL SELECT 14, msf.region_id, msf.year, COUNT(*) FROM indicators.multi_supplier_fragmentation msf
+	WHERE msf.hidden = false AND msf.year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY msf.region_id, msf.year
+	UNION ALL SELECT 15, pwa.region_id, pwa.fin_year, COUNT(*) FROM indicators.payment_without_act pwa
+	WHERE pwa.hidden = false AND pwa.fin_year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY pwa.region_id, pwa.fin_year
+	UNION ALL SELECT 16, ssc_contract.region_id, ssc_contract.fin_year, COUNT(DISTINCT ssc.id)
+	FROM indicators.shared_supplier_contacts ssc JOIN contracts ssc_contract
+		ON ssc_contract.supplier_bin = ssc.supplier_bin AND ssc_contract.id = ssc_contract.root_id AND ssc_contract.parent_id = 0
+	WHERE ssc.hidden = false AND ssc_contract.fin_year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year)
+	GROUP BY ssc_contract.region_id, ssc_contract.fin_year
+	UNION ALL SELECT 17, ap.region_id, ap.fin_year, COUNT(*) FROM indicators.anomalous_prepayment ap
+	WHERE ap.hidden = false AND ap.fin_year BETWEEN sqlc.arg(min_year) AND sqlc.arg(max_year) GROUP BY ap.region_id, ap.fin_year
+), desired AS (
+	SELECT counts.region_id, COALESCE(regions.values[1], sqlc.arg(region_name_fallback)::text) region_name,
+		catalog.indicator, catalog.label, counts.fin_year, counts.pending_count
+	FROM counts JOIN catalog USING (ordinality) LEFT JOIN regions USING (region_id)
+), upserted AS (
+	INSERT INTO analytics_indicators_by_region (
+		region_id, region_name, indicator, label, fin_year, pending_count,
+		total_contracts, contracts_10m_count, direct_contracts_count, items_100k_count,
+		unique_pairs_count, updated_at
+	)
+	SELECT region_id, region_name, indicator, label, fin_year, pending_count, 0, 0, 0, 0, 0, NOW() FROM desired
+	ON CONFLICT (region_id, indicator, fin_year) DO UPDATE SET region_name = EXCLUDED.region_name,
+		label = EXCLUDED.label, pending_count = EXCLUDED.pending_count, updated_at = EXCLUDED.updated_at
+	RETURNING indicator
+)
+DELETE FROM analytics_indicators_by_region existing
+WHERE existing.indicator IN (SELECT indicator FROM catalog)
+	AND NOT EXISTS (SELECT 1 FROM desired WHERE desired.region_id = existing.region_id
+		AND desired.indicator = existing.indicator AND desired.fin_year = existing.fin_year);
+
 -- name: RefreshAnalyticsPartnershipByTradeMethod :exec
 WITH pair_methods AS (
 	SELECT DISTINCT
@@ -1063,7 +1147,10 @@ updated AS (
 		seasonal_year_end_spike = desired.seasonal_year_end_spike,
 		duplicate_plan_costs = desired.duplicate_plan_costs,
 		unit_quantity_anomalies = desired.unit_quantity_anomalies,
-		total_count = desired.total_count,
+		total_count = desired.total_count + existing.direct_award_concentration
+			+ existing.repeated_need + existing.multi_supplier_fragmentation
+			+ existing.payment_without_act + existing.shared_supplier_contacts
+			+ existing.anomalous_prepayment,
 		updated_at = desired.updated_at
 	FROM desired
 	WHERE existing.bin = desired.bin
@@ -1081,7 +1168,7 @@ updated AS (
 		OR existing.seasonal_year_end_spike IS DISTINCT FROM desired.seasonal_year_end_spike
 		OR existing.duplicate_plan_costs IS DISTINCT FROM desired.duplicate_plan_costs
 		OR existing.unit_quantity_anomalies IS DISTINCT FROM desired.unit_quantity_anomalies
-		OR existing.total_count IS DISTINCT FROM desired.total_count
+		OR existing.total_count IS DISTINCT FROM desired.total_count + existing.direct_award_concentration + existing.repeated_need + existing.multi_supplier_fragmentation + existing.payment_without_act + existing.shared_supplier_contacts + existing.anomalous_prepayment
 		)
 	RETURNING existing.bin
 ),
@@ -1141,7 +1228,13 @@ inserted AS (
 		seasonal_year_end_spike = EXCLUDED.seasonal_year_end_spike,
 		duplicate_plan_costs = EXCLUDED.duplicate_plan_costs,
 		unit_quantity_anomalies = EXCLUDED.unit_quantity_anomalies,
-		total_count = EXCLUDED.total_count,
+		total_count = EXCLUDED.total_count
+			+ analytics_company_indicator_counts.direct_award_concentration
+			+ analytics_company_indicator_counts.repeated_need
+			+ analytics_company_indicator_counts.multi_supplier_fragmentation
+			+ analytics_company_indicator_counts.payment_without_act
+			+ analytics_company_indicator_counts.shared_supplier_contacts
+			+ analytics_company_indicator_counts.anomalous_prepayment,
 		updated_at = EXCLUDED.updated_at
 	WHERE
 		analytics_company_indicator_counts.contract_sum_increase IS DISTINCT FROM EXCLUDED.contract_sum_increase
@@ -1166,6 +1259,111 @@ WHERE NOT EXISTS (
 	FROM desired
 	WHERE desired.bin = existing.bin
 );
+
+-- name: RefreshRoadmapCompanyIndicatorCounts :exec
+WITH desired AS (
+	SELECT bin, SUM(direct_award_concentration)::int AS direct_award_concentration,
+		SUM(repeated_need)::int AS repeated_need,
+		SUM(multi_supplier_fragmentation)::int AS multi_supplier_fragmentation,
+		SUM(payment_without_act)::int AS payment_without_act,
+		SUM(shared_supplier_contacts)::int AS shared_supplier_contacts,
+		SUM(anomalous_prepayment)::int AS anomalous_prepayment
+	FROM (
+		SELECT role.bin, 1 AS direct_award_concentration, 0 AS repeated_need,
+			0 AS multi_supplier_fragmentation, 0 AS payment_without_act,
+			0 AS shared_supplier_contacts, 0 AS anomalous_prepayment
+		FROM indicators.direct_award_concentration source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) role(bin)
+		WHERE source.hidden = false
+		UNION ALL
+		SELECT participant.bin, 0, 1, 0, 0, 0, 0
+		FROM indicators.repeated_need source
+		CROSS JOIN LATERAL (
+			SELECT DISTINCT bin
+			FROM (
+				SELECT source.customer_bin AS bin
+				UNION ALL
+				SELECT contract.customer_bin FROM unnest(source.contract_ids) contract_id
+				JOIN contracts contract ON contract.id = contract_id
+					AND contract.id = contract.root_id AND contract.parent_id = 0
+				UNION ALL
+				SELECT contract.supplier_bin FROM unnest(source.contract_ids) contract_id
+				JOIN contracts contract ON contract.id = contract_id
+					AND contract.id = contract.root_id AND contract.parent_id = 0
+			) participants
+			WHERE bin <> ''
+		) participant
+		WHERE source.hidden = false
+		UNION ALL
+		SELECT participant.bin, 0, 0, 1, 0, 0, 0
+		FROM indicators.multi_supplier_fragmentation source
+		CROSS JOIN LATERAL (
+			SELECT DISTINCT bin
+			FROM (
+				SELECT source.customer_bin AS bin
+				UNION ALL
+				SELECT contract.customer_bin FROM unnest(source.contract_ids) contract_id
+				JOIN contracts contract ON contract.id = contract_id
+					AND contract.id = contract.root_id AND contract.parent_id = 0
+				UNION ALL
+				SELECT contract.supplier_bin FROM unnest(source.contract_ids) contract_id
+				JOIN contracts contract ON contract.id = contract_id
+					AND contract.id = contract.root_id AND contract.parent_id = 0
+			) participants
+			WHERE bin <> ''
+		) participant
+		WHERE source.hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 1, 0, 0 FROM indicators.payment_without_act source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) role(bin)
+		WHERE source.hidden = false
+		UNION ALL SELECT supplier_bin, 0, 0, 0, 0, 1, 0 FROM indicators.shared_supplier_contacts WHERE hidden = false
+		UNION ALL
+		SELECT role.bin, 0, 0, 0, 0, 0, 1 FROM indicators.anomalous_prepayment source
+		CROSS JOIN LATERAL unnest(ARRAY[source.customer_bin, source.supplier_bin]) role(bin)
+		WHERE source.hidden = false
+	) source
+	GROUP BY bin
+), upserted AS (
+	INSERT INTO analytics_company_indicator_counts (
+	bin, direct_award_concentration, repeated_need, multi_supplier_fragmentation,
+	payment_without_act, shared_supplier_contacts, anomalous_prepayment, total_count, updated_at
+)
+SELECT bin, direct_award_concentration, repeated_need, multi_supplier_fragmentation,
+	payment_without_act, shared_supplier_contacts, anomalous_prepayment,
+	direct_award_concentration + repeated_need + multi_supplier_fragmentation
+		+ payment_without_act + shared_supplier_contacts + anomalous_prepayment, NOW()
+FROM desired
+ON CONFLICT (bin) DO UPDATE SET
+	direct_award_concentration = EXCLUDED.direct_award_concentration,
+	repeated_need = EXCLUDED.repeated_need,
+	multi_supplier_fragmentation = EXCLUDED.multi_supplier_fragmentation,
+	payment_without_act = EXCLUDED.payment_without_act,
+	shared_supplier_contacts = EXCLUDED.shared_supplier_contacts,
+	anomalous_prepayment = EXCLUDED.anomalous_prepayment,
+	total_count = analytics_company_indicator_counts.total_count
+		- analytics_company_indicator_counts.direct_award_concentration
+		- analytics_company_indicator_counts.repeated_need
+		- analytics_company_indicator_counts.multi_supplier_fragmentation
+		- analytics_company_indicator_counts.payment_without_act
+		- analytics_company_indicator_counts.shared_supplier_contacts
+		- analytics_company_indicator_counts.anomalous_prepayment
+		+ EXCLUDED.direct_award_concentration + EXCLUDED.repeated_need
+		+ EXCLUDED.multi_supplier_fragmentation + EXCLUDED.payment_without_act
+		+ EXCLUDED.shared_supplier_contacts + EXCLUDED.anomalous_prepayment,
+	updated_at = EXCLUDED.updated_at
+	RETURNING bin
+)
+UPDATE analytics_company_indicator_counts existing
+SET total_count = total_count - direct_award_concentration - repeated_need
+		- multi_supplier_fragmentation - payment_without_act - shared_supplier_contacts
+		- anomalous_prepayment,
+	direct_award_concentration = 0, repeated_need = 0, multi_supplier_fragmentation = 0,
+	payment_without_act = 0, shared_supplier_contacts = 0, anomalous_prepayment = 0,
+	updated_at = NOW()
+WHERE NOT EXISTS (SELECT 1 FROM desired WHERE desired.bin = existing.bin)
+	AND (direct_award_concentration + repeated_need + multi_supplier_fragmentation
+		+ payment_without_act + shared_supplier_contacts + anomalous_prepayment) > 0;
 
 -- name: RefreshAnalyticsCompanyIndicatorYearlyCounts :exec
 WITH desired (bin, year, contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs, joint_bidders_triples, anomalous_prices, contract_fragmentation, total_count, updated_at) AS (

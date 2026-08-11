@@ -48,6 +48,18 @@ SET lease_expires_at = NOW() + make_interval(secs => sqlc.arg('lease_seconds')::
 WHERE id = sqlc.arg('id') AND status = 'running'
     AND lease_owner = sqlc.arg('lease_owner') AND lease_expires_at >= NOW();
 
+-- name: DeferScheduledRun :execrows
+UPDATE scheduled_runs
+SET status = 'pending',
+    attempts = CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END,
+    lease_owner = NULL,
+    lease_expires_at = NULL,
+    heartbeat_at = NOW(),
+    available_at = NOW() + make_interval(secs => sqlc.arg('delay_seconds')::int),
+    last_error = NULL
+WHERE id = sqlc.arg('id') AND status = 'running'
+    AND lease_owner = sqlc.arg('lease_owner');
+
 -- name: PermanentlyFailScheduledRun :execrows
 UPDATE scheduled_runs
 SET status = 'failed', attempts = max_attempts, lease_owner = NULL,

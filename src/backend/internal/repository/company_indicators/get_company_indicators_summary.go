@@ -10,25 +10,32 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/jackc/pgx/v5"
 )
 
 type companyIndicatorCountsRow struct {
-	Year                  int32
-	ContractSumIncrease   int32
-	PartnershipIntensity  int32
-	AcceleratedPayments   int32
-	SuperDumping          int32
-	MinimalDumping        int32
-	JointBidders          int32
-	JointBiddersPairs     int32
-	JointBiddersTriples   int32
-	AnomalousPrices       int32
-	ContractFragmentation int32
-	SeasonalYearEndSpike  int32
-	DuplicatePlanCosts    int32
-	UnitQuantityAnomalies int32
-	TotalCount            int32
+	Year                       int32
+	ContractSumIncrease        int32
+	PartnershipIntensity       int32
+	AcceleratedPayments        int32
+	SuperDumping               int32
+	MinimalDumping             int32
+	JointBidders               int32
+	JointBiddersPairs          int32
+	JointBiddersTriples        int32
+	AnomalousPrices            int32
+	ContractFragmentation      int32
+	SeasonalYearEndSpike       int32
+	DuplicatePlanCosts         int32
+	UnitQuantityAnomalies      int32
+	DirectAwardConcentration   int32
+	RepeatedNeed               int32
+	MultiSupplierFragmentation int32
+	PaymentWithoutAct          int32
+	SharedSupplierContacts     int32
+	AnomalousPrepayment        int32
+	TotalCount                 int32
 }
 
 func (r *Repository) GetCompanyIndicatorsSummary(
@@ -38,9 +45,13 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 ) (*company_indicators.IndicatorSummary, error) {
 	const op = "company_indicators.Repository.GetCompanyIndicatorsSummary"
 
-	cacheKey := companyIndicatorsSummaryCacheKey(bin, year)
-	if summary := r.cachedCompanyIndicatorsSummary(cacheKey); summary != nil {
-		return summary, nil
+	roles, hasRoles := context_info.GetRoles(ctx)
+	isAdmin := hasRoles && roles.IsAdmin()
+	cacheKey := companyIndicatorsSummaryCacheKey(bin, year, isAdmin)
+	if !isAdmin {
+		if summary := r.cachedCompanyIndicatorsSummary(cacheKey); summary != nil {
+			return summary, nil
+		}
 	}
 
 	aggregate, err := r.getCompanyIndicatorAggregateCounts(ctx, bin)
@@ -58,6 +69,21 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		return nil, fmt.Errorf("%s: active standalone counts: %w", op, err)
 	}
 	yearly = mergeActiveStandaloneYearlyCounts(yearly, activeYearly)
+	if !isAdmin {
+		stripAdminOnlyCompanyIndicatorCounts(&aggregate)
+		for index := range yearly {
+			stripAdminOnlyCompanyIndicatorCounts(&yearly[index])
+		}
+	} else {
+		accessible, accessErr := r.AccessibleAdminGatedIndicators(ctx)
+		if accessErr != nil {
+			return nil, fmt.Errorf("%s: access flags: %w", op, accessErr)
+		}
+		stripDisabledCompanyIndicatorCounts(&aggregate, accessible)
+		for index := range yearly {
+			stripDisabledCompanyIndicatorCounts(&yearly[index], accessible)
+		}
+	}
 
 	selected := companyIndicatorCountsRow{}
 	if year != 0 {
@@ -104,16 +130,77 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 			yearly,
 		),
 	}
-	r.setCompanyIndicatorsSummaryCache(cacheKey, summary)
+	if !isAdmin {
+		r.setCompanyIndicatorsSummaryCache(cacheKey, summary)
+	}
 
 	return summary, nil
+}
+
+func stripDisabledCompanyIndicatorCounts(
+	row *companyIndicatorCountsRow,
+	accessible map[pbshared.SortIndicator]bool,
+) {
+	for _, indicator := range reportAdminGatedIndicators() {
+		if accessible[indicator] {
+			continue
+		}
+		switch indicator {
+		case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+			row.TotalCount -= row.SeasonalYearEndSpike
+			row.SeasonalYearEndSpike = 0
+		case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+			row.TotalCount -= row.DuplicatePlanCosts
+			row.DuplicatePlanCosts = 0
+		case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+			row.TotalCount -= row.UnitQuantityAnomalies
+			row.UnitQuantityAnomalies = 0
+		case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
+			row.TotalCount -= row.DirectAwardConcentration
+			row.DirectAwardConcentration = 0
+		case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
+			row.TotalCount -= row.RepeatedNeed
+			row.RepeatedNeed = 0
+		case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
+			row.TotalCount -= row.MultiSupplierFragmentation
+			row.MultiSupplierFragmentation = 0
+		case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
+			row.TotalCount -= row.PaymentWithoutAct
+			row.PaymentWithoutAct = 0
+		case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
+			row.TotalCount -= row.SharedSupplierContacts
+			row.SharedSupplierContacts = 0
+		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+			row.TotalCount -= row.AnomalousPrepayment
+			row.AnomalousPrepayment = 0
+		default:
+		}
+	}
 }
 
 func companyIndicatorsSummaryCacheKey(
 	bin string,
 	year int32,
+	isAdmin bool,
 ) string {
-	return fmt.Sprintf("%s:%d", bin, year)
+	return fmt.Sprintf("%s:%d:%t", bin, year, isAdmin)
+}
+
+func stripAdminOnlyCompanyIndicatorCounts(row *companyIndicatorCountsRow) {
+	protected := row.SeasonalYearEndSpike + row.DuplicatePlanCosts +
+		row.UnitQuantityAnomalies + row.DirectAwardConcentration + row.RepeatedNeed +
+		row.MultiSupplierFragmentation + row.PaymentWithoutAct +
+		row.SharedSupplierContacts + row.AnomalousPrepayment
+	row.TotalCount -= protected
+	row.SeasonalYearEndSpike = 0
+	row.DuplicatePlanCosts = 0
+	row.UnitQuantityAnomalies = 0
+	row.DirectAwardConcentration = 0
+	row.RepeatedNeed = 0
+	row.MultiSupplierFragmentation = 0
+	row.PaymentWithoutAct = 0
+	row.SharedSupplierContacts = 0
+	row.AnomalousPrepayment = 0
 }
 
 func (r *Repository) cachedCompanyIndicatorsSummary(
@@ -180,20 +267,26 @@ func companyIndicatorCountsRowFromAggregate(
 	row db.GetCompanyIndicatorAggregateCountsRow,
 ) companyIndicatorCountsRow {
 	return companyIndicatorCountsRow{
-		ContractSumIncrease:   row.ContractSumIncrease,
-		PartnershipIntensity:  row.PartnershipIntensity,
-		AcceleratedPayments:   row.AcceleratedPayments,
-		SuperDumping:          row.SuperDumping,
-		MinimalDumping:        row.MinimalDumping,
-		JointBidders:          row.JointBidders,
-		JointBiddersPairs:     row.JointBiddersPairs,
-		JointBiddersTriples:   row.JointBiddersTriples,
-		AnomalousPrices:       row.AnomalousPrices,
-		ContractFragmentation: row.ContractFragmentation,
-		SeasonalYearEndSpike:  row.SeasonalYearEndSpike,
-		DuplicatePlanCosts:    row.DuplicatePlanCosts,
-		UnitQuantityAnomalies: row.UnitQuantityAnomalies,
-		TotalCount:            row.TotalCount,
+		ContractSumIncrease:        row.ContractSumIncrease,
+		PartnershipIntensity:       row.PartnershipIntensity,
+		AcceleratedPayments:        row.AcceleratedPayments,
+		SuperDumping:               row.SuperDumping,
+		MinimalDumping:             row.MinimalDumping,
+		JointBidders:               row.JointBidders,
+		JointBiddersPairs:          row.JointBiddersPairs,
+		JointBiddersTriples:        row.JointBiddersTriples,
+		AnomalousPrices:            row.AnomalousPrices,
+		ContractFragmentation:      row.ContractFragmentation,
+		SeasonalYearEndSpike:       row.SeasonalYearEndSpike,
+		DuplicatePlanCosts:         row.DuplicatePlanCosts,
+		UnitQuantityAnomalies:      row.UnitQuantityAnomalies,
+		DirectAwardConcentration:   row.DirectAwardConcentration,
+		RepeatedNeed:               row.RepeatedNeed,
+		MultiSupplierFragmentation: row.MultiSupplierFragmentation,
+		PaymentWithoutAct:          row.PaymentWithoutAct,
+		SharedSupplierContacts:     row.SharedSupplierContacts,
+		AnomalousPrepayment:        row.AnomalousPrepayment,
+		TotalCount:                 row.TotalCount,
 	}
 }
 
@@ -348,6 +441,24 @@ func buildIndicatorSummaryStats(
 			func(row companyIndicatorCountsRow) int32 { return row.UnitQuantityAnomalies },
 			nil,
 		),
+		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+			aggregate.DirectAwardConcentration, selected.DirectAwardConcentration, yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.DirectAwardConcentration }, nil),
+		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+			aggregate.RepeatedNeed, selected.RepeatedNeed, yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.RepeatedNeed }, nil),
+		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+			aggregate.MultiSupplierFragmentation, selected.MultiSupplierFragmentation, yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.MultiSupplierFragmentation }, nil),
+		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+			aggregate.PaymentWithoutAct, selected.PaymentWithoutAct, yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.PaymentWithoutAct }, nil),
+		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+			aggregate.SharedSupplierContacts, selected.SharedSupplierContacts, yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.SharedSupplierContacts }, nil),
+		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
+			aggregate.AnomalousPrepayment, selected.AnomalousPrepayment, yearly,
+			func(row companyIndicatorCountsRow) int32 { return row.AnomalousPrepayment }, nil),
 	}
 }
 

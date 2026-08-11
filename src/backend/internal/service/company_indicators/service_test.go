@@ -27,6 +27,24 @@ type MockRepository struct {
 	searchCompanies             func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit, offset uint64) (*company_indicators.SearchCompaniesResult, error)
 }
 
+func (*MockRepository) AccessibleAdminGatedIndicators(context.Context) (map[pbshared.SortIndicator]bool, error) {
+	accessible := make(map[pbshared.SortIndicator]bool)
+	for _, indicator := range []pbshared.SortIndicator{
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
+	} {
+		accessible[indicator] = true
+	}
+	return accessible, nil
+}
+
 func (m *MockRepository) GetCompanyIndicators(
 	ctx context.Context,
 	bin string,

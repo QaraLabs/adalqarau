@@ -34,16 +34,22 @@ func testVisualizationAccess(
 	return visualizationAccess{ViewerAccess: indicatormodel.ViewerAccess{
 		IsAdmin: true,
 		AccessibleFeatures: map[string]bool{
-			indicatormodel.KeySeasonalYearEndSpike:  true,
-			indicatormodel.KeyDuplicatePlanCosts:    true,
-			indicatormodel.KeyUnitQuantityAnomalies: unitQuantityAccessible,
+			indicatormodel.KeySeasonalYearEndSpike:       true,
+			indicatormodel.KeyDuplicatePlanCosts:         true,
+			indicatormodel.KeyUnitQuantityAnomalies:      unitQuantityAccessible,
+			indicatormodel.KeyDirectAwardConcentration:   true,
+			indicatormodel.KeyRepeatedNeed:               true,
+			indicatormodel.KeyMultiSupplierFragmentation: true,
+			indicatormodel.KeyPaymentWithoutAct:          true,
+			indicatormodel.KeySharedSupplierContacts:     true,
+			indicatormodel.KeyAnomalousPrepayment:        true,
 		},
 		Regions:      regions,
 		RegionsKnown: true,
 	}}
 }
 
-func TestFilterIndicatorYearsIncludesPublishedIndicators(t *testing.T) {
+func TestFilterIndicatorYearsRequiresFeatureAccess(t *testing.T) {
 	values := []homesvc.IndicatorYearData{
 		{Indicator: "CONTRACT_SUM_INCREASE"},
 		{Indicator: "SEASONAL_YEAR_END_SPIKE"},
@@ -54,11 +60,10 @@ func TestFilterIndicatorYearsIncludesPublishedIndicators(t *testing.T) {
 
 	filtered := filterIndicatorYears(values, access.canViewNational)
 
-	require.Len(t, filtered, 4)
+	require.Len(t, filtered, 3)
 	assert.Equal(t, "CONTRACT_SUM_INCREASE", filtered[0].Indicator)
 	assert.Equal(t, "SEASONAL_YEAR_END_SPIKE", filtered[1].Indicator)
 	assert.Equal(t, "DUPLICATE_PLAN_COSTS", filtered[2].Indicator)
-	assert.Equal(t, "UNIT_QUANTITY_ANOMALIES", filtered[3].Indicator)
 }
 
 func TestScopedAdminCannotViewNationalProtectedCounts(t *testing.T) {
@@ -70,9 +75,8 @@ func TestScopedAdminCannotViewNationalProtectedCounts(t *testing.T) {
 
 	filtered := filterIndicatorYears(values, access.canViewNational)
 
-	require.Len(t, filtered, 2)
+	require.Len(t, filtered, 1)
 	assert.Equal(t, "CONTRACT_SUM_INCREASE", filtered[0].Indicator)
-	assert.Equal(t, "SEASONAL_YEAR_END_SPIKE", filtered[1].Indicator)
 }
 
 func TestFilterRegionIndicatorsRestrictsProtectedCountsToAllowedRegions(t *testing.T) {
@@ -97,7 +101,7 @@ func TestFilterRegionIndicatorsRestrictsProtectedCountsToAllowedRegions(t *testi
 	filtered := filterRegionIndicators(values, access)
 
 	require.Len(t, filtered[0].Indicators, 2)
-	require.Len(t, filtered[1].Indicators, 2)
+	require.Len(t, filtered[1].Indicators, 1)
 	assert.Equal(t, "CONTRACT_SUM_INCREASE", filtered[1].Indicators[0].Indicator)
 }
 
@@ -105,7 +109,7 @@ func TestScopedAdminCannotViewProtectedRegionalTrendOutsideScope(t *testing.T) {
 	access := testVisualizationAccess(region.Regions{region.Astana}, true)
 
 	assert.True(t, access.canViewInRegion("SEASONAL_YEAR_END_SPIKE", int32(region.Astana)))
-	assert.True(t, access.canViewInRegion("SEASONAL_YEAR_END_SPIKE", int32(region.Almaty)))
+	assert.False(t, access.canViewInRegion("SEASONAL_YEAR_END_SPIKE", int32(region.Almaty)))
 	assert.True(t, access.canViewInRegion("CONTRACT_SUM_INCREASE", int32(region.Almaty)))
 }
 

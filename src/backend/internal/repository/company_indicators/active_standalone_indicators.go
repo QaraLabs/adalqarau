@@ -7,12 +7,19 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 const (
-	seasonalYearEndSpikeKey  = "seasonal_year_end_spike"
-	duplicatePlanCostsKey    = "duplicate_plan_costs"
-	unitQuantityAnomaliesKey = "unit_quantity_anomalies"
+	seasonalYearEndSpikeKey       = "seasonal_year_end_spike"
+	duplicatePlanCostsKey         = "duplicate_plan_costs"
+	unitQuantityAnomaliesKey      = "unit_quantity_anomalies"
+	directAwardConcentrationKey   = "direct_award_concentration"
+	repeatedNeedKey               = "repeated_need"
+	multiSupplierFragmentationKey = "multi_supplier_fragmentation"
+	paymentWithoutActKey          = "payment_without_act"
+	sharedSupplierContactsKey     = "shared_supplier_contacts"
+	anomalousPrepaymentKey        = "anomalous_prepayment"
 )
 
 func (r *Repository) getActiveStandaloneIndicatorCounts(
@@ -21,6 +28,23 @@ func (r *Repository) getActiveStandaloneIndicatorCounts(
 ) (companyIndicatorCountsRow, map[int32]companyIndicatorCountsRow, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneIndicatorCounts"
 
+	accessibleIndicators := []string{}
+	roles, ok := context_info.GetRoles(ctx)
+	if ok && roles.IsAdmin() {
+		accessible, err := r.accessibleAdminGatedIndicators(ctx)
+		if err != nil {
+			return companyIndicatorCountsRow{}, nil, fmt.Errorf("%s: access flags: %w", op, err)
+		}
+		for _, indicator := range []string{
+			seasonalYearEndSpikeKey, duplicatePlanCostsKey, unitQuantityAnomaliesKey,
+			directAwardConcentrationKey, repeatedNeedKey, multiSupplierFragmentationKey,
+			paymentWithoutActKey, sharedSupplierContactsKey, anomalousPrepaymentKey,
+		} {
+			if accessible[indicator] {
+				accessibleIndicators = append(accessibleIndicators, indicator)
+			}
+		}
+	}
 	rows, err := r.queries.ListActiveStandaloneIndicatorCounts(
 		ctx,
 		db.ListActiveStandaloneIndicatorCountsParams{
@@ -28,11 +52,7 @@ func (r *Repository) getActiveStandaloneIndicatorCounts(
 			DuplicateIndicator:    duplicatePlanCostsKey,
 			UnitQuantityIndicator: unitQuantityAnomaliesKey,
 			Bin:                   bin,
-			AccessibleIndicators: []string{
-				seasonalYearEndSpikeKey,
-				duplicatePlanCostsKey,
-				unitQuantityAnomaliesKey,
-			},
+			AccessibleIndicators:  accessibleIndicators,
 		},
 	)
 	if err != nil {
@@ -59,6 +79,18 @@ func addActiveStandaloneCount(row *companyIndicatorCountsRow, indicator string, 
 		row.DuplicatePlanCosts += count
 	case unitQuantityAnomaliesKey:
 		row.UnitQuantityAnomalies += count
+	case directAwardConcentrationKey:
+		row.DirectAwardConcentration += count
+	case repeatedNeedKey:
+		row.RepeatedNeed += count
+	case multiSupplierFragmentationKey:
+		row.MultiSupplierFragmentation += count
+	case paymentWithoutActKey:
+		row.PaymentWithoutAct += count
+	case sharedSupplierContactsKey:
+		row.SharedSupplierContacts += count
+	case anomalousPrepaymentKey:
+		row.AnomalousPrepayment += count
 	default:
 		return
 	}
@@ -84,6 +116,45 @@ func (r *Repository) getUnitQuantityAnomaliesAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	return r.getActiveStandaloneAppearances(ctx, bin, year, limit, offset,
 		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES)
+}
+
+func (r *Repository) getRoadmapAppearances(ctx context.Context, bin string, year int32,
+	limit, offset uint64, indicator pbshared.SortIndicator,
+) ([]company_indicators.IndicatorAppearance, error) {
+	rows, err := r.queries.ListRoadmapCompanyAppearances(ctx, db.ListRoadmapCompanyAppearancesParams{
+		Indicator: adminGatedIndicatorKey(indicator), Bin: bin, Year: year,
+		LimitCount: int64(limit), OffsetCount: int64(offset),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list roadmap company appearances: %w", err)
+	}
+	items := make([]company_indicators.IndicatorAppearance, 0, len(rows))
+	for _, row := range rows {
+		role, counterparty := companyRoleAndCounterparty(bin, row.CustomerBin, row.SupplierBin)
+		items = append(items, company_indicators.IndicatorAppearance{ID: row.ID,
+			IndicatorType: indicator, Role: role, CounterpartyBIN: counterparty,
+			Year: row.Year, CreatedAt: row.CalculatedAt})
+	}
+	return items, nil
+}
+
+func (r *Repository) getDirectAwardConcentrationAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION)
+}
+func (r *Repository) getRepeatedNeedAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED)
+}
+func (r *Repository) getMultiSupplierFragmentationAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION)
+}
+func (r *Repository) getPaymentWithoutActAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT)
+}
+func (r *Repository) getSharedSupplierContactsAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS)
+}
+func (r *Repository) getAnomalousPrepaymentAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT)
 }
 
 func (r *Repository) getActiveStandaloneAppearances(

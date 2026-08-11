@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
 
 func TestCatalogHasExplicitStableAccessPolicy(t *testing.T) {
@@ -34,22 +36,47 @@ func TestCatalogHasExplicitStableAccessPolicy(t *testing.T) {
 		SeasonalYearEndSpike,
 		DuplicatePlanCosts,
 		UnitQuantityAnomalies,
+		DirectAwardConcentration,
+		RepeatedNeed,
+		MultiSupplierFragmentation,
+		PaymentWithoutAct,
+		SharedSupplierContacts,
+		AnomalousPrepayment,
 	}, ids)
-	assert.Empty(t, adminFeatures)
+	assert.Equal(t, map[string]string{
+		SeasonalYearEndSpike:       KeySeasonalYearEndSpike,
+		DuplicatePlanCosts:         KeyDuplicatePlanCosts,
+		UnitQuantityAnomalies:      KeyUnitQuantityAnomalies,
+		DirectAwardConcentration:   KeyDirectAwardConcentration,
+		RepeatedNeed:               KeyRepeatedNeed,
+		MultiSupplierFragmentation: KeyMultiSupplierFragmentation,
+		PaymentWithoutAct:          KeyPaymentWithoutAct,
+		SharedSupplierContacts:     KeySharedSupplierContacts,
+		AnomalousPrepayment:        KeyAnomalousPrepayment,
+	}, adminFeatures)
 }
 
-func TestViewerAccessIncludesPublishedIndicatorsAndFailsClosedForUnknown(t *testing.T) {
+func TestViewerAccessRequiresAdminFeatureAndFailsClosedForUnknown(t *testing.T) {
 	t.Parallel()
 
 	public := ViewerAccess{}
 	assert.True(t, public.CanView(ContractSumIncrease))
 	assert.False(t, public.CanView("FUTURE_UNCLASSIFIED_INDICATOR"))
-	assert.True(t, public.CanView(SeasonalYearEndSpike))
-	assert.True(t, public.CanView(DuplicatePlanCosts))
-	assert.True(t, public.CanView(UnitQuantityAnomalies))
-	assert.True(t, public.CanViewNational(SeasonalYearEndSpike))
-	assert.True(t, public.CanViewRegion(SeasonalYearEndSpike, 1))
-	assert.True(t, public.CanViewAssignedScope(SeasonalYearEndSpike))
+	assert.False(t, public.CanView(SeasonalYearEndSpike))
+	assert.False(t, public.CanView(DirectAwardConcentration))
+
+	admin := ViewerAccess{
+		IsAdmin: true,
+		AccessibleFeatures: map[string]bool{
+			KeySeasonalYearEndSpike:     true,
+			KeyDirectAwardConcentration: true,
+		},
+		Regions:      region.Regions{region.Unspecified},
+		RegionsKnown: true,
+	}
+	assert.True(t, admin.CanViewNational(SeasonalYearEndSpike))
+	assert.True(t, admin.CanViewRegion(DirectAwardConcentration, 1))
+	assert.True(t, admin.CanViewAssignedScope(DirectAwardConcentration))
 	assert.False(t, public.CanViewNational("FUTURE_UNCLASSIFIED_INDICATOR"))
 }
 
@@ -85,14 +112,14 @@ func TestLegacyEventCatalogUsesExportNumberingAndFailsClosed(t *testing.T) {
 	}
 }
 
-func TestViewerAccessLegacyEventIDsIncludePublishedIndicators(t *testing.T) {
+func TestViewerAccessLegacyEventIDsExcludeAdminIndicators(t *testing.T) {
 	t.Parallel()
 
-	publicIDs := []int32{1, 5, 6, 3, 8, 9, 2, 7, 11, 12, 13}
+	publicIDs := []int32{1, 5, 6, 3, 8, 9, 2, 7}
 	assert.Equal(t, publicIDs, (ViewerAccess{}).LegacyEventIDs())
 }
 
-func TestViewerAccessTaskIndicatorIDsIncludePublishedIndicators(t *testing.T) {
+func TestViewerAccessTaskIndicatorIDsExcludeAdminIndicators(t *testing.T) {
 	t.Parallel()
 
 	publicIDs := []string{
@@ -104,9 +131,6 @@ func TestViewerAccessTaskIndicatorIDsIncludePublishedIndicators(t *testing.T) {
 		ContractFragmentation,
 		PartnershipIntensity,
 		JointBidders,
-		SeasonalYearEndSpike,
-		DuplicatePlanCosts,
-		UnitQuantityAnomalies,
 	}
 	assert.Equal(t, publicIDs, (ViewerAccess{}).TaskIndicatorIDs())
 

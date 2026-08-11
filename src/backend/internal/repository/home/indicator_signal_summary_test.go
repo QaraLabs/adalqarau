@@ -23,6 +23,12 @@ var _expectedIndicatorSignalQueryIDs = []string{
 	"SEASONAL_YEAR_END_SPIKE",
 	"DUPLICATE_PLAN_COSTS",
 	"UNIT_QUANTITY_ANOMALIES",
+	"DIRECT_AWARD_CONCENTRATION",
+	"REPEATED_NEED",
+	"MULTI_SUPPLIER_FRAGMENTATION",
+	"PAYMENT_WITHOUT_ACT",
+	"SHARED_SUPPLIER_CONTACTS",
+	"ANOMALOUS_PREPAYMENT",
 }
 
 type indicatorSignalQueriesStub struct {
@@ -76,5 +82,5 @@ func TestIndicatorSignalSummariesUseStableCatalogOrderAndRegionParameters(t *tes
 	for index, summary := range visualization {
 		assert.Equal(t, int64(index+1), summary.Total)
 	}
-	assert.Len(t, home, 9)
+	assert.Len(t, home, 15)
 }

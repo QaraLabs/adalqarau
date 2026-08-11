@@ -5,6 +5,7 @@ WITH plan_items AS MATERIALIZED (
         c.customer_bin,
         c.supplier_bin,
         c.fin_year,
+        c.fakt_trade_name,
         LEFT(TRIM(cp.ref_enstru_code), 4) AS ref_enstru_prefix,
         COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) AS plan_amount,
         c.fakt_trade_name = ANY(sqlc.arg('direct_award_methods')::text[]) AS is_direct
@@ -71,7 +72,7 @@ valid AS (
         ON sc.customer_bin = s.customer_bin
         AND sc.fin_year = s.fin_year
         AND sc.ref_enstru_prefix = s.ref_enstru_prefix
-    WHERE c.direct_contract_count >= 3
+    WHERE s.supplier_contract_count >= 3
         AND c.category_direct_amount >= 10000000
         AND c.category_direct_amount / NULLIF(c.category_total_amount, 0) >= 0.7
         AND s.direct_amount / NULLIF(c.category_direct_amount, 0) >= 0.6
@@ -83,6 +84,8 @@ evidence AS (
         ARRAY_AGG(DISTINCT p.contract_id ORDER BY p.contract_id) AS contract_ids,
         jsonb_build_object(
             'contract_ids', jsonb_agg(DISTINCT p.contract_id ORDER BY p.contract_id),
+            'ref_enstru_prefix', v.ref_enstru_prefix,
+            'methods', jsonb_agg(DISTINCT p.fakt_trade_name ORDER BY p.fakt_trade_name),
             'direct_amount', v.direct_amount,
             'category_direct_amount', v.category_direct_amount,
             'category_total_amount', v.category_total_amount,
@@ -96,7 +99,7 @@ evidence AS (
         AND p.fin_year = v.fin_year
         AND p.ref_enstru_prefix = v.ref_enstru_prefix
         AND p.is_direct
-    GROUP BY v.evidence_key, v.direct_amount, v.category_direct_amount,
+    GROUP BY v.evidence_key, v.ref_enstru_prefix, v.direct_amount, v.category_direct_amount,
         v.category_total_amount, v.supplier_share, v.strict_direct_share
 ),
 hidden AS (
@@ -218,6 +221,7 @@ valid AS (
         ON p.customer_bin = a.customer_bin
         AND p.ref_enstru_code = a.ref_enstru_code
         AND p.ref_units_code = a.ref_units_code
+        AND p.fin_year = a.fin_year
         AND p.normalized_description = a.normalized_description
         AND p.quantity IS NOT DISTINCT FROM a.quantity
         AND p.allocated_sum = a.allocated_sum
@@ -267,6 +271,7 @@ WITH plan_items AS MATERIALIZED (
     SELECT
         cp.contract_id,
         cp.ref_enstru_code,
+        COALESCE(cp.ref_units_code, '') AS ref_units_code,
         NULLIF(TRIM(cp.desc_ru), '') AS ref_enstru_desc,
         NULLIF(TRIM(cp.extra_desc_ru), '') AS ref_enstru_extra_desc,
         LOWER(REGEXP_REPLACE(TRIM(CONCAT_WS(' ', cp.desc_ru, cp.extra_desc_ru)), '\s+', ' ', 'g')) AS normalized_description,
@@ -284,16 +289,6 @@ WITH plan_items AS MATERIALIZED (
         AND TRIM(cp.ref_enstru_code) <> ''
         AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count, 0) > 0
 ),
-plan_totals AS (
-    SELECT contract_id, SUM(plan_amount) AS total_plan_amount
-    FROM plan_items
-    GROUP BY contract_id
-),
-payments AS (
-    SELECT contract_id, pay_date, pay_sum
-    FROM contract_payments
-    WHERE pay_date IS NOT NULL AND pay_sum > 0
-),
 base AS MATERIALIZED (
     SELECT
         c.customer_bin,
@@ -302,22 +297,19 @@ base AS MATERIALIZED (
         EXTRACT(YEAR FROM c.crdate)::integer AS year,
         c.fakt_trade_name,
         pi.ref_enstru_code,
+        pi.ref_units_code,
         pi.ref_enstru_name,
         pi.ref_enstru_desc,
         pi.ref_enstru_extra_desc,
         pi.normalized_description,
-        EXTRACT(MONTH FROM p.pay_date)::integer AS month,
         c.id AS contract_id,
         c.contract_number_sys,
         c.crdate,
         c.contract_sum,
         c.fakt_sum,
-        p.pay_date::date AS pay_date,
-        p.pay_sum * (pi.plan_amount / pt.total_plan_amount) AS amount
+        SUM(pi.plan_amount) AS amount
     FROM contracts c
-    INNER JOIN payments p ON p.contract_id = c.id
     INNER JOIN plan_items pi ON pi.contract_id = c.id
-    INNER JOIN plan_totals pt ON pt.contract_id = c.id
     WHERE c.id = c.root_id
         AND c.parent_id = 0
         AND c.ref_contract_year_type_id = 1
@@ -327,146 +319,102 @@ base AS MATERIALIZED (
             c.contract_sum BETWEEN sqlc.arg('min_sum') AND sqlc.arg('max_sum')
             OR c.fakt_sum BETWEEN sqlc.arg('min_sum') AND sqlc.arg('max_sum')
         )
-        AND pt.total_plan_amount > 0
+    GROUP BY c.customer_bin, c.supplier_bin, c.region_id, c.crdate,
+        c.fakt_trade_name, pi.ref_enstru_code, pi.ref_units_code, pi.ref_enstru_name,
+        pi.ref_enstru_desc, pi.ref_enstru_extra_desc, pi.normalized_description,
+        c.id, c.contract_number_sys, c.contract_sum, c.fakt_sum
 ),
-monthly AS (
-    SELECT
-        customer_bin, region_id, year, fakt_trade_name, ref_enstru_code,
-        normalized_description, month, SUM(amount) AS month_sum
+anchor_windows AS MATERIALIZED (
+    SELECT DISTINCT
+        customer_bin,
+        region_id,
+        year,
+        fakt_trade_name,
+        ref_enstru_code,
+        ref_units_code,
+        normalized_description,
+        crdate::date - INTERVAL '29 days' AS window_start,
+        crdate::date AS window_end
     FROM base
-    WHERE month BETWEEN 1 AND 12
-    GROUP BY customer_bin, region_id, year, fakt_trade_name, ref_enstru_code,
-        normalized_description, month
 ),
-monthly_ranges AS (
+window_rows AS MATERIALIZED (
     SELECT
-        customer_bin, region_id, year, fakt_trade_name, ref_enstru_code,
-        normalized_description, month, month_sum,
-        ((month - 1) / sqlc.arg('month_range')::integer) * sqlc.arg('month_range')::integer + 1 AS month_start,
-        LEAST(
-            ((month - 1) / sqlc.arg('month_range')::integer) * sqlc.arg('month_range')::integer
-                + sqlc.arg('month_range')::integer,
-            12
-        ) AS month_end
-    FROM monthly
-),
-aggregated AS (
-    SELECT
-        customer_bin, region_id, year, fakt_trade_name, ref_enstru_code,
-        normalized_description, month_start, month_end,
-        SUM(month_sum) AS total_sum,
-        AVG(month_sum) AS avg_month_sum,
-        COUNT(*)::integer AS months_count,
-        jsonb_object_agg(month, month_sum ORDER BY month) AS month_sums
-    FROM monthly_ranges
-    GROUP BY customer_bin, region_id, year, fakt_trade_name, ref_enstru_code,
-        normalized_description, month_start, month_end
-),
-contract_groups AS (
-    SELECT
-        customer_bin, region_id, year, fakt_trade_name, ref_enstru_code,
-        normalized_description, month_start, month_end,
-        COUNT(DISTINCT contract_id)::integer AS contract_count,
-        COUNT(DISTINCT NULLIF(supplier_bin, ''))::integer AS supplier_count
-    FROM (
-        SELECT
-            b.customer_bin, b.supplier_bin, b.region_id, b.year, b.fakt_trade_name,
-            b.ref_enstru_code, b.normalized_description, b.contract_id, b.month,
-            ((b.month - 1) / sqlc.arg('month_range')::integer) * sqlc.arg('month_range')::integer + 1 AS month_start,
-            LEAST(
-                ((b.month - 1) / sqlc.arg('month_range')::integer) * sqlc.arg('month_range')::integer
-                    + sqlc.arg('month_range')::integer,
-                12
-            ) AS month_end
-        FROM base b
-        WHERE b.month BETWEEN 1 AND 12
-    ) grouped
-    GROUP BY customer_bin, region_id, year, fakt_trade_name, ref_enstru_code,
-        normalized_description, month_start, month_end
-),
-contract_rows AS (
-    SELECT
-        b.customer_bin, b.region_id, b.year, b.fakt_trade_name, b.ref_enstru_code,
-        b.normalized_description,
-        ((b.month - 1) / sqlc.arg('month_range')::integer) * sqlc.arg('month_range')::integer + 1 AS month_start,
-        LEAST(
-            ((b.month - 1) / sqlc.arg('month_range')::integer) * sqlc.arg('month_range')::integer
-                + sqlc.arg('month_range')::integer,
-            12
-        ) AS month_end,
-        b.contract_id,
-        MAX(b.supplier_bin) AS supplier_bin,
-        MAX(b.contract_number_sys) AS contract_number_sys,
-        MAX(b.crdate) AS crdate,
-        MAX(b.contract_sum) AS contract_sum,
-        MAX(b.fakt_sum) AS fakt_sum,
-        SUM(b.amount) AS pay_sum
-    FROM base b
-    WHERE b.month BETWEEN 1 AND 12
-    GROUP BY b.customer_bin, b.region_id, b.year, b.fakt_trade_name, b.ref_enstru_code,
-        b.normalized_description, month_start, month_end, b.contract_id
-),
-contract_evidence AS (
-    SELECT
-        b.customer_bin, b.region_id, b.year, b.fakt_trade_name, b.ref_enstru_code,
-        b.normalized_description,
-        b.month_start,
-        b.month_end,
-        ARRAY_AGG(b.contract_id ORDER BY b.contract_id) AS contract_ids,
-        jsonb_agg(
-            jsonb_build_object(
-                'id', b.contract_id,
-                'contract_number_sys', COALESCE(b.contract_number_sys, ''),
-                'supplier_bin', b.supplier_bin,
-                'contract_date', COALESCE(b.crdate::text, ''),
-                'contract_sum', COALESCE(b.contract_sum, 0),
-                'fakt_sum', COALESCE(b.fakt_sum, 0),
-                'pay_sum', COALESCE(b.pay_sum, 0)
-            )
-            ORDER BY b.contract_id
-        ) AS contracts
-    FROM contract_rows b
-    GROUP BY b.customer_bin, b.region_id, b.year, b.fakt_trade_name, b.ref_enstru_code,
-        b.normalized_description, b.month_start, b.month_end
+        anchor.customer_bin,
+        anchor.region_id,
+        anchor.year,
+        anchor.fakt_trade_name,
+        anchor.ref_enstru_code,
+        anchor.ref_units_code,
+        anchor.normalized_description,
+        anchor.window_start,
+        anchor.window_end,
+        member.supplier_bin,
+        member.ref_enstru_name,
+        member.ref_enstru_desc,
+        member.ref_enstru_extra_desc,
+        member.contract_id,
+        member.contract_number_sys,
+        member.crdate,
+        member.contract_sum,
+        member.fakt_sum,
+        member.amount
+    FROM anchor_windows anchor
+    INNER JOIN base member
+        ON member.customer_bin = anchor.customer_bin
+        AND member.region_id = anchor.region_id
+        AND member.fakt_trade_name = anchor.fakt_trade_name
+        AND member.ref_enstru_code = anchor.ref_enstru_code
+        AND member.ref_units_code = anchor.ref_units_code
+        AND member.normalized_description = anchor.normalized_description
+        AND member.crdate >= anchor.window_start
+        AND member.crdate < anchor.window_end + INTERVAL '1 day'
 ),
 valid AS (
     SELECT
-        md5(CONCAT_WS('|', a.customer_bin, a.region_id, a.year, a.fakt_trade_name,
-            a.ref_enstru_code, a.normalized_description, a.month_start, a.month_end)) AS evidence_key,
-        a.customer_bin, a.region_id, a.year, a.fakt_trade_name, a.ref_enstru_code,
-        a.normalized_description, a.month_start, a.month_end, a.total_sum,
-        a.avg_month_sum, a.months_count, a.month_sums,
-        cg.contract_count, cg.supplier_count, ce.contract_ids, ce.contracts,
-        en.ref_enstru_name, en.ref_enstru_desc, en.ref_enstru_extra_desc
-    FROM aggregated a
-    INNER JOIN contract_groups cg
-        ON cg.customer_bin = a.customer_bin
-        AND cg.region_id = a.region_id
-        AND cg.year = a.year
-        AND cg.fakt_trade_name = a.fakt_trade_name
-        AND cg.ref_enstru_code = a.ref_enstru_code
-        AND cg.normalized_description = a.normalized_description
-        AND cg.month_start = a.month_start
-        AND cg.month_end = a.month_end
-    INNER JOIN contract_evidence ce
-        ON ce.customer_bin = a.customer_bin
-        AND ce.region_id = a.region_id
-        AND ce.year = a.year
-        AND ce.fakt_trade_name = a.fakt_trade_name
-        AND ce.ref_enstru_code = a.ref_enstru_code
-        AND ce.normalized_description = a.normalized_description
-        AND ce.month_start = a.month_start
-        AND ce.month_end = a.month_end
-    LEFT JOIN LATERAL (
-        SELECT DISTINCT ON (ref_enstru_code)
-            ref_enstru_name, ref_enstru_desc, ref_enstru_extra_desc
-        FROM plan_items
-        WHERE ref_enstru_code = a.ref_enstru_code
-            AND ref_enstru_name <> ''
-        ORDER BY ref_enstru_code, LENGTH(ref_enstru_name) DESC
-    ) en ON true
-    WHERE a.total_sum >= sqlc.arg('min_sum')
-        AND (cg.contract_count >= 3 OR cg.supplier_count >= 2)
+        md5(CONCAT_WS('|', customer_bin, region_id, year, fakt_trade_name,
+            ref_enstru_code, ref_units_code, normalized_description, window_end)) AS evidence_key,
+        customer_bin,
+        region_id,
+        year,
+        fakt_trade_name,
+        ref_enstru_code,
+        ref_units_code,
+        normalized_description,
+        EXTRACT(MONTH FROM window_start)::integer AS month_start,
+        EXTRACT(MONTH FROM window_end)::integer AS month_end,
+        SUM(amount) AS total_sum,
+        AVG(amount) AS avg_month_sum,
+        COUNT(DISTINCT DATE_TRUNC('month', crdate))::integer AS months_count,
+        jsonb_build_object(
+            'window_start', MIN(window_start)::date,
+            'window_end', MAX(window_end)::date,
+            'window_days', 30
+        ) AS month_sums,
+        COUNT(DISTINCT contract_id)::integer AS contract_count,
+        COUNT(DISTINCT NULLIF(supplier_bin, ''))::integer AS supplier_count,
+        ARRAY_AGG(DISTINCT contract_id ORDER BY contract_id) AS contract_ids,
+        jsonb_agg(DISTINCT
+            jsonb_build_object(
+                'id', contract_id,
+                'contract_number_sys', COALESCE(contract_number_sys, ''),
+                'supplier_bin', supplier_bin,
+                'contract_date', COALESCE(crdate::text, ''),
+                'contract_sum', COALESCE(contract_sum, 0),
+                'fakt_sum', COALESCE(fakt_sum, 0),
+                'plan_sum', COALESCE(amount, 0)
+            )
+        ) AS contracts,
+        MAX(ref_enstru_name) AS ref_enstru_name,
+        MAX(ref_enstru_desc) AS ref_enstru_desc,
+        MAX(ref_enstru_extra_desc) AS ref_enstru_extra_desc
+    FROM window_rows
+    GROUP BY customer_bin, region_id, year, fakt_trade_name, ref_enstru_code,
+        ref_units_code, normalized_description, window_start, window_end
+    HAVING SUM(amount) >= sqlc.arg('min_sum')
+        AND (
+            COUNT(DISTINCT contract_id) >= 3
+            OR COUNT(DISTINCT NULLIF(supplier_bin, '')) >= 2
+        )
 ),
 hidden AS (
     UPDATE indicators.multi_supplier_fragmentation d
@@ -477,7 +425,7 @@ hidden AS (
 ),
 inserted AS (
     INSERT INTO indicators.multi_supplier_fragmentation (
-        evidence_key, evidence, contract_ids, customer_bin, ref_enstru_code, ref_enstru_name,
+        evidence_key, evidence, contract_ids, customer_bin, ref_enstru_code, ref_units_code, ref_enstru_name,
         ref_enstru_desc, ref_enstru_extra_desc, normalized_description,
         fakt_trade_name, region_id, year, month_start, month_end, total_sum,
         avg_month_sum, months_count, contract_count, supplier_count, month_sums,
@@ -487,7 +435,7 @@ inserted AS (
         v.evidence_key,
         jsonb_build_object('contracts', COALESCE(v.contracts, '[]'::jsonb), 'normalized_description', v.normalized_description),
         COALESCE(v.contract_ids, '{}'::bigint[]),
-        v.customer_bin, v.ref_enstru_code, v.ref_enstru_name, v.ref_enstru_desc,
+        v.customer_bin, v.ref_enstru_code, v.ref_units_code, v.ref_enstru_name, v.ref_enstru_desc,
         v.ref_enstru_extra_desc, v.normalized_description, v.fakt_trade_name,
         v.region_id, v.year, v.month_start, v.month_end, v.total_sum, v.avg_month_sum,
         v.months_count, v.contract_count, v.supplier_count, v.month_sums, false, NOW()
@@ -495,6 +443,7 @@ inserted AS (
     ON CONFLICT (evidence_key) DO UPDATE SET
         evidence = EXCLUDED.evidence,
         contract_ids = EXCLUDED.contract_ids,
+        ref_units_code = EXCLUDED.ref_units_code,
         ref_enstru_name = EXCLUDED.ref_enstru_name,
         ref_enstru_desc = EXCLUDED.ref_enstru_desc,
         ref_enstru_extra_desc = EXCLUDED.ref_enstru_extra_desc,

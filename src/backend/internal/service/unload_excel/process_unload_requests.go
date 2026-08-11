@@ -18,6 +18,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
@@ -253,6 +254,25 @@ func (s *Service) generateExcelFile(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
+	if key := protectedExportIndicatorKey(unload.Indicator); key != "" {
+		if s.riskIndicators == nil {
+			return nil, "", fmt.Errorf("protected export access source is not configured")
+		}
+		flags, accessErr := s.riskIndicators.CheckAccessFlags(ctx, []int32{int32(auth.UserRoleAdmin)})
+		if accessErr != nil {
+			return nil, "", fmt.Errorf("check protected export access: %w", accessErr)
+		}
+		allowed := false
+		for _, flag := range flags {
+			if flag.Indicator == key && flag.Enabled && flag.Accessible {
+				allowed = true
+				break
+			}
+		}
+		if !allowed {
+			return nil, "", fmt.Errorf("protected export indicator %q is disabled", key)
+		}
+	}
 	if _, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey); err != nil {
 		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
@@ -289,6 +309,18 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handleDuplicatePlanCosts(ctx, unload)
 	case export.IndicatorUnitQuantityAnomalies:
 		reader, fileName, err = s.handleUnitQuantityAnomalies(ctx, unload)
+	case export.IndicatorDirectAwardConcentration:
+		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "direct_award_concentration")
+	case export.IndicatorRepeatedNeed:
+		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "repeated_need")
+	case export.IndicatorMultiSupplierFragmentation:
+		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "multi_supplier_fragmentation")
+	case export.IndicatorPaymentWithoutAct:
+		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "payment_without_act")
+	case export.IndicatorSharedSupplierContacts:
+		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "shared_supplier_contacts")
+	case export.IndicatorAnomalousPrepayment:
+		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "anomalous_prepayment")
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:
@@ -1404,6 +1436,35 @@ func (s *Service) handleUnitQuantityAnomalies(ctx context.Context, unload export
 	reader, err := excel.GenerateUnitQuantityAnomalyBatchesExcelStream(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate unit quantity anomaly export: %w", err)
+	}
+	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
+	return reader, fileName, err
+}
+
+func (s *Service) handleRoadmapIndicator(ctx context.Context, unload export.Unload, indicator string) (*io.PipeReader, string, error) {
+	if s.riskIndicators == nil {
+		return nil, "", errors.New("risk indicator export source is not configured")
+	}
+	filter := riskExportFilter(unload.Request, "")
+	source := func(ctx context.Context, yield func([]indicatormodel.RoadmapExportRow) error) error {
+		filter.Limit = allIndicatorsExportBatchSize
+		for filter.Offset = 0; filter.Offset < unloadMaxExportRows; filter.Offset += filter.Limit {
+			rows, err := s.riskIndicators.ListRoadmapExport(ctx, indicator, filter)
+			if err != nil {
+				return err
+			}
+			if len(rows) == 0 {
+				return nil
+			}
+			if err = yield(rows); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	reader, err := excel.GenerateRoadmapIndicatorBatchesExcelStream(ctx, source)
+	if err != nil {
+		return nil, "", fmt.Errorf("generate roadmap indicator export: %w", err)
 	}
 	fileName, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey)
 	return reader, fileName, err

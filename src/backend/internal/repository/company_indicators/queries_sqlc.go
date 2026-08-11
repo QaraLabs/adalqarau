@@ -25,6 +25,7 @@ type Queries interface {
 	GetLiveCompanyRiskSummary(ctx context.Context, arg db.GetLiveCompanyRiskSummaryParams) (db.GetLiveCompanyRiskSummaryRow, error)
 	ListAccessibleAdminGatedIndicators(ctx context.Context, arg db.ListAccessibleAdminGatedIndicatorsParams) ([]string, error)
 	ListActiveStandaloneIndicatorCounts(ctx context.Context, arg db.ListActiveStandaloneIndicatorCountsParams) ([]db.ListActiveStandaloneIndicatorCountsRow, error)
+	ListRoadmapCompanyAppearances(ctx context.Context, arg db.ListRoadmapCompanyAppearancesParams) ([]db.ListRoadmapCompanyAppearancesRow, error)
 	ListCachedCompanyRiskTrend(ctx context.Context, bin string) ([]db.ListCachedCompanyRiskTrendRow, error)
 	ListCompanyIndicatorYearlyCounts(ctx context.Context, bin string) ([]db.ListCompanyIndicatorYearlyCountsRow, error)
 	ListCompanyFilterYears(ctx context.Context) ([]int32, error)

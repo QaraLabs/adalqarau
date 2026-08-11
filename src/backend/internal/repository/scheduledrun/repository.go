@@ -27,6 +27,7 @@ type Queries interface {
 	ClaimScheduledRun(context.Context, db.ClaimScheduledRunParams) (db.ClaimScheduledRunRow, error)
 	EnqueueScheduledRun(context.Context, db.EnqueueScheduledRunParams) error
 	ExtendScheduledRunLease(context.Context, db.ExtendScheduledRunLeaseParams) (int64, error)
+	DeferScheduledRun(context.Context, db.DeferScheduledRunParams) (int64, error)
 	FinishScheduledRun(context.Context, db.FinishScheduledRunParams) (int64, error)
 	GetOperationalProcessHeartbeat(context.Context, string) (pgtype.Timestamptz, error)
 	PermanentlyFailScheduledRun(context.Context, db.PermanentlyFailScheduledRunParams) (int64, error)
@@ -134,6 +135,28 @@ func (r *Repository) ExtendLease(
 	}
 	if rowsAffected != 1 {
 		return errors.New("extend scheduled run lease: lease lost")
+	}
+	return nil
+}
+
+func (r *Repository) Defer(
+	ctx context.Context,
+	run Run,
+	deferDelay time.Duration,
+) error {
+	rowsAffected, err := r.queries.DeferScheduledRun(
+		ctx,
+		db.DeferScheduledRunParams{
+			ID:           run.ID,
+			LeaseOwner:   &run.LeaseOwner,
+			DelaySeconds: int32(deferDelay.Seconds()),
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("defer scheduled run lease: %w", err)
+	}
+	if rowsAffected != 1 {
+		return errors.New("defer scheduled run: lease lost")
 	}
 	return nil
 }

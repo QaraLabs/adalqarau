@@ -312,6 +312,18 @@ func (s *Service) calculateTotalCount(
 		return summary.DuplicatePlanCostsCount
 	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
 		return summary.UnitQuantityAnomaliesCount
+	case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+		for _, stat := range summary.IndicatorStats {
+			if stat.IndicatorType == *indicatorType {
+				return stat.SelectedYearCount
+			}
+		}
+		return 0
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return summary.TotalCount

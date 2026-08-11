@@ -41,11 +41,18 @@ func TestGetIndicatorsSummaryEnforcesRoleFlagAndAssignedRegionScope(t *testing.T
 		indicatormodel.AcceleratedPayments,
 		indicatormodel.AnomalousPrices,
 		indicatormodel.ContractFragmentation,
+	}
+	protectedIDs := []string{
 		indicatormodel.SeasonalYearEndSpike,
 		indicatormodel.DuplicatePlanCosts,
 		indicatormodel.UnitQuantityAnomalies,
+		indicatormodel.DirectAwardConcentration,
+		indicatormodel.RepeatedNeed,
+		indicatormodel.MultiSupplierFragmentation,
+		indicatormodel.PaymentWithoutAct,
+		indicatormodel.SharedSupplierContacts,
+		indicatormodel.AnomalousPrepayment,
 	}
-	protectedIDs := []string{}
 	tests := []struct {
 		name            string
 		roles           auth.UserRoles
@@ -173,6 +180,12 @@ func homeSummaryFixture() []homerepo.IndicatorSummary {
 		indicatormodel.SeasonalYearEndSpike,
 		indicatormodel.DuplicatePlanCosts,
 		indicatormodel.UnitQuantityAnomalies,
+		indicatormodel.DirectAwardConcentration,
+		indicatormodel.RepeatedNeed,
+		indicatormodel.MultiSupplierFragmentation,
+		indicatormodel.PaymentWithoutAct,
+		indicatormodel.SharedSupplierContacts,
+		indicatormodel.AnomalousPrepayment,
 		"FUTURE_UNCLASSIFIED_INDICATOR",
 	}
 	result := make([]homerepo.IndicatorSummary, 0, len(ids))
@@ -188,8 +201,14 @@ func homeSummaryFixture() []homerepo.IndicatorSummary {
 
 func allHomeProtectedFeatures() map[string]bool {
 	return map[string]bool{
-		indicatormodel.KeySeasonalYearEndSpike:  true,
-		indicatormodel.KeyDuplicatePlanCosts:    true,
-		indicatormodel.KeyUnitQuantityAnomalies: true,
+		indicatormodel.KeySeasonalYearEndSpike:       true,
+		indicatormodel.KeyDuplicatePlanCosts:         true,
+		indicatormodel.KeyUnitQuantityAnomalies:      true,
+		indicatormodel.KeyDirectAwardConcentration:   true,
+		indicatormodel.KeyRepeatedNeed:               true,
+		indicatormodel.KeyMultiSupplierFragmentation: true,
+		indicatormodel.KeyPaymentWithoutAct:          true,
+		indicatormodel.KeySharedSupplierContacts:     true,
+		indicatormodel.KeyAnomalousPrepayment:        true,
 	}
 }

@@ -20,6 +20,10 @@ type createUnloadServiceStub struct {
 	created []export.Unload
 }
 
+func (*createUnloadServiceStub) CanExportIndicator(context.Context, export.Indicator) (bool, error) {
+	return true, nil
+}
+
 func testExportRequest(page, limit, year int32) *pb.Request {
 	return &pb.Request{
 		Pagination:    &pbshared.PaginationRequest{Page: page, Limit: limit},

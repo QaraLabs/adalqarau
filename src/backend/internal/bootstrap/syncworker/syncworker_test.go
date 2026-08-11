@@ -6,6 +6,10 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/QaraLabs/adalqarau/src/backend/config"
+	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 )
 
 type fakeUnloadProcessor struct {
@@ -161,4 +165,166 @@ func TestScheduledRunBackoffIsBounded(t *testing.T) {
 			t.Fatalf("attempt %d backoff = %s, want %s", tt.attempt, got, tt.want)
 		}
 	}
+}
+
+func TestRunScheduledRunOnceSkipsWhenLockUnavailable(t *testing.T) {
+	t.Parallel()
+
+	cfg := &config.Config{}
+	repo := &fakeScheduledRunRepository{
+		claimResult: scheduledrun.Run{
+			ID:      101,
+			JobName: "process_joint_bidders",
+		},
+	}
+	lockManager := &fakeScheduledRunLockManager{
+		tryResult: false,
+	}
+
+	processed, err := runScheduledRunOnce(
+		context.Background(),
+		cfg,
+		repo,
+		cronjobs.Dependencies{},
+		lockManager,
+		"worker-1",
+	)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if processed != 0 {
+		t.Fatalf("expected no processed rows, got %d", processed)
+	}
+	if repo.claimCalls.Load() != 1 {
+		t.Fatalf("expected 1 claim call, got %d", repo.claimCalls.Load())
+	}
+	if repo.completeCalls.Load() != 0 {
+		t.Fatalf("expected 0 complete calls, got %d", repo.completeCalls.Load())
+	}
+	if repo.failCalls.Load() != 0 {
+		t.Fatalf("expected 0 fail calls, got %d", repo.failCalls.Load())
+	}
+	if repo.deferCalls.Load() != 1 {
+		t.Fatalf("expected 1 defer call, got %d", repo.deferCalls.Load())
+	}
+}
+
+func TestRunScheduledRunOnceDefersWhenLockErrors(t *testing.T) {
+	t.Parallel()
+
+	lockErr := errors.New("advisory lock failure")
+	cfg := &config.Config{}
+	repo := &fakeScheduledRunRepository{
+		claimResult: scheduledrun.Run{
+			ID:      102,
+			JobName: "process_joint_bidders",
+		},
+	}
+	lockManager := &fakeScheduledRunLockManager{
+		tryErr: lockErr,
+	}
+
+	processed, err := runScheduledRunOnce(
+		context.Background(),
+		cfg,
+		repo,
+		cronjobs.Dependencies{},
+		lockManager,
+		"worker-1",
+	)
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+	if !errors.Is(err, lockErr) {
+		t.Fatalf("expected lock error to be returned, got %v", err)
+	}
+	if processed != 0 {
+		t.Fatalf("expected no processed rows, got %d", processed)
+	}
+	if repo.claimCalls.Load() != 1 {
+		t.Fatalf("expected 1 claim call, got %d", repo.claimCalls.Load())
+	}
+	if repo.completeCalls.Load() != 0 {
+		t.Fatalf("expected 0 complete calls, got %d", repo.completeCalls.Load())
+	}
+	if repo.failCalls.Load() != 0 {
+		t.Fatalf("expected 0 fail calls, got %d", repo.failCalls.Load())
+	}
+	if repo.deferCalls.Load() != 1 {
+		t.Fatalf("expected 1 defer call, got %d", repo.deferCalls.Load())
+	}
+}
+
+type fakeScheduledRunRepository struct {
+	claimResult   scheduledrun.Run
+	claimErr      error
+	completeErr   error
+	failErr       error
+	claimCalls    atomic.Int32
+	completeCalls atomic.Int32
+	failCalls     atomic.Int32
+	extendCalls   atomic.Int32
+	deferCalls    atomic.Int32
+}
+
+func (r *fakeScheduledRunRepository) Claim(_ context.Context, _ string, _ time.Duration) (scheduledrun.Run, bool, error) {
+	r.claimCalls.Add(1)
+	if r.claimErr != nil {
+		return scheduledrun.Run{}, false, r.claimErr
+	}
+	return r.claimResult, true, nil
+}
+
+func (r *fakeScheduledRunRepository) Complete(_ context.Context, _ scheduledrun.Run) error {
+	r.completeCalls.Add(1)
+	return r.completeErr
+}
+
+func (r *fakeScheduledRunRepository) ExtendLease(_ context.Context, _ scheduledrun.Run, _ time.Duration) error {
+	r.extendCalls.Add(1)
+	return nil
+}
+
+func (r *fakeScheduledRunRepository) Fail(_ context.Context, _ scheduledrun.Run, _ error, _ time.Duration) error {
+	r.failCalls.Add(1)
+	return r.failErr
+}
+
+func (r *fakeScheduledRunRepository) FailPermanent(_ context.Context, _ scheduledrun.Run, _ error) error {
+	r.failCalls.Add(1)
+	return r.failErr
+}
+
+func (r *fakeScheduledRunRepository) Defer(_ context.Context, _ scheduledrun.Run, _ time.Duration) error {
+	r.deferCalls.Add(1)
+	return nil
+}
+
+type fakeScheduledRunLock struct {
+	releaseCalls atomic.Int32
+	releaseErr   error
+}
+
+func (l *fakeScheduledRunLock) Release(_ context.Context) error {
+	l.releaseCalls.Add(1)
+	return l.releaseErr
+}
+
+type fakeScheduledRunLockManager struct {
+	tryResult  bool
+	tryErr     error
+	releaseErr error
+}
+
+func (m *fakeScheduledRunLockManager) TryAcquireJobLock(_ context.Context, _ string) (advisoryJobLock, bool, error) {
+	if m.tryErr != nil {
+		return nil, false, m.tryErr
+	}
+	if !m.tryResult {
+		return nil, false, nil
+	}
+	lock := &fakeScheduledRunLock{
+		releaseErr: m.releaseErr,
+	}
+	return lock, true, nil
 }

@@ -176,8 +176,8 @@ func (r *Repository) GetProtectedIndicatorsByYear(
 	allowedIndicatorIDs []string,
 ) ([]IndicatorYearData, error) {
 	definitions := indicatormodel.Catalog()
-	indicatorIDs := make([]string, 0, 3)
-	indicatorLabels := make([]string, 0, 3)
+	indicatorIDs := make([]string, 0, 9)
+	indicatorLabels := make([]string, 0, 9)
 	for _, definition := range definitions {
 		if definition.Access == indicatormodel.AccessAdminFeature {
 			indicatorIDs = append(indicatorIDs, definition.Indicator)

@@ -180,24 +180,30 @@ type ContractFragmentationAppearance struct {
 
 // CompanyWithIndicatorCounts represents a company with its indicator counts for search results.
 type CompanyWithIndicatorCounts struct {
-	BIN                   string
-	NameRu                string
-	FullNameRu            string
-	NameKk                string
-	FullNameKk            string
-	PID                   int64
-	RiskScore             int32
-	RiskLevel             string
-	TotalCount            int32
-	ContractSumIncrease   int32
-	PartnershipIntensity  int32
-	AcceleratedPayments   int32
-	SuperDumping          int32
-	MinimalDumping        int32
-	JointBidders          int32
-	AnomalousPrices       int32
-	ContractFragmentation int32
-	SeasonalYearEndSpike  int32
-	DuplicatePlanCosts    int32
-	UnitQuantityAnomalies int32
+	BIN                        string
+	NameRu                     string
+	FullNameRu                 string
+	NameKk                     string
+	FullNameKk                 string
+	PID                        int64
+	RiskScore                  int32
+	RiskLevel                  string
+	TotalCount                 int32
+	ContractSumIncrease        int32
+	PartnershipIntensity       int32
+	AcceleratedPayments        int32
+	SuperDumping               int32
+	MinimalDumping             int32
+	JointBidders               int32
+	AnomalousPrices            int32
+	ContractFragmentation      int32
+	SeasonalYearEndSpike       int32
+	DuplicatePlanCosts         int32
+	UnitQuantityAnomalies      int32
+	DirectAwardConcentration   int32
+	RepeatedNeed               int32
+	MultiSupplierFragmentation int32
+	PaymentWithoutAct          int32
+	SharedSupplierContacts     int32
+	AnomalousPrepayment        int32
 }

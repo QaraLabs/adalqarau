@@ -194,6 +194,12 @@ SELECT
 	seasonal_year_end_spike,
 	duplicate_plan_costs,
 	unit_quantity_anomalies,
+	direct_award_concentration,
+	repeated_need,
+	multi_supplier_fragmentation,
+	payment_without_act,
+	shared_supplier_contacts,
+	anomalous_prepayment,
 	total_count
 FROM analytics_company_indicator_counts
 WHERE bin = sqlc.arg(bin)::text;
@@ -404,7 +410,13 @@ WITH matched_companies AS MATERIALIZED (
 		COALESCE(ic.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 		COALESCE(ic.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 		COALESCE(ic.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
-		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END)::int AS total_count
+		COALESCE(ic.direct_award_concentration, 0)::int AS direct_award_concentration,
+		COALESCE(ic.repeated_need, 0)::int AS repeated_need,
+		COALESCE(ic.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+		COALESCE(ic.payment_without_act, 0)::int AS payment_without_act,
+		COALESCE(ic.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+		COALESCE(ic.anomalous_prepayment, 0)::int AS anomalous_prepayment,
+		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END)::int AS total_count
 	FROM company c
 	INNER JOIN analytics_company_indicator_counts ic ON ic.bin = c.bin
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
@@ -443,6 +455,12 @@ SELECT
 	COALESCE(p.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 	COALESCE(p.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 	COALESCE(p.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+	COALESCE(p.direct_award_concentration, 0)::int AS direct_award_concentration,
+	COALESCE(p.repeated_need, 0)::int AS repeated_need,
+	COALESCE(p.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+	COALESCE(p.payment_without_act, 0)::int AS payment_without_act,
+	COALESCE(p.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+	COALESCE(p.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 	COALESCE(p.total_count, 0)::int AS total_count,
 	t.result_count,
 	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
@@ -481,11 +499,17 @@ WITH matched_company_ids AS MATERIALIZED (
 		COALESCE(ic.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 		COALESCE(ic.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 		COALESCE(ic.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
-		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END)::int AS total_count
+		COALESCE(ic.direct_award_concentration, 0)::int AS direct_award_concentration,
+		COALESCE(ic.repeated_need, 0)::int AS repeated_need,
+		COALESCE(ic.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+		COALESCE(ic.payment_without_act, 0)::int AS payment_without_act,
+		COALESCE(ic.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+		COALESCE(ic.anomalous_prepayment, 0)::int AS anomalous_prepayment,
+		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END)::int AS total_count
 	FROM matched_company_ids c
 	INNER JOIN analytics_company_indicator_counts ic ON ic.bin = c.bin
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = c.bin
-	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
+	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
 ), total AS (
 	SELECT COUNT(*)::int AS result_count
 	FROM matched_companies
@@ -519,6 +543,12 @@ SELECT
 	COALESCE(p.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 	COALESCE(p.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 	COALESCE(p.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+	COALESCE(p.direct_award_concentration, 0)::int AS direct_award_concentration,
+	COALESCE(p.repeated_need, 0)::int AS repeated_need,
+	COALESCE(p.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+	COALESCE(p.payment_without_act, 0)::int AS payment_without_act,
+	COALESCE(p.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+	COALESCE(p.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 	COALESCE(p.total_count, 0)::int AS total_count,
 	t.result_count,
 	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
@@ -573,11 +603,17 @@ WITH matched_company_ids AS MATERIALIZED (
 		COALESCE(ic.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 		COALESCE(ic.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 		COALESCE(ic.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
-		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END)::int AS total_count
+		COALESCE(ic.direct_award_concentration, 0)::int AS direct_award_concentration,
+		COALESCE(ic.repeated_need, 0)::int AS repeated_need,
+		COALESCE(ic.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+		COALESCE(ic.payment_without_act, 0)::int AS payment_without_act,
+		COALESCE(ic.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+		COALESCE(ic.anomalous_prepayment, 0)::int AS anomalous_prepayment,
+		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END)::int AS total_count
 	FROM matched_company_ids c
 	INNER JOIN analytics_company_indicator_counts ic ON ic.bin = c.bin
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = c.bin
-	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
+	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
 ), total AS (
 	SELECT COUNT(*)::int AS result_count
 	FROM matched_companies
@@ -611,6 +647,12 @@ SELECT
 	COALESCE(p.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 	COALESCE(p.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 	COALESCE(p.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+	COALESCE(p.direct_award_concentration, 0)::int AS direct_award_concentration,
+	COALESCE(p.repeated_need, 0)::int AS repeated_need,
+	COALESCE(p.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+	COALESCE(p.payment_without_act, 0)::int AS payment_without_act,
+	COALESCE(p.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+	COALESCE(p.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 	COALESCE(p.total_count, 0)::int AS total_count,
 	t.result_count,
 	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
@@ -652,6 +694,12 @@ WITH total AS MATERIALIZED (
 		COALESCE(ic.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 		COALESCE(ic.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 		COALESCE(ic.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+		COALESCE(ic.direct_award_concentration, 0)::int AS direct_award_concentration,
+		COALESCE(ic.repeated_need, 0)::int AS repeated_need,
+		COALESCE(ic.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+		COALESCE(ic.payment_without_act, 0)::int AS payment_without_act,
+		COALESCE(ic.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+		COALESCE(ic.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 		ic.total_count::int AS total_count
 	FROM analytics_company_indicator_counts ic
 	INNER JOIN company c ON c.bin = ic.bin
@@ -681,6 +729,12 @@ SELECT
 	COALESCE(p.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 	COALESCE(p.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 	COALESCE(p.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+	COALESCE(p.direct_award_concentration, 0)::int AS direct_award_concentration,
+	COALESCE(p.repeated_need, 0)::int AS repeated_need,
+	COALESCE(p.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+	COALESCE(p.payment_without_act, 0)::int AS payment_without_act,
+	COALESCE(p.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+	COALESCE(p.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 	COALESCE(p.total_count, 0)::int AS total_count,
 	t.cnt AS result_count,
 	(p.bin IS NOT NULL)::boolean AS has_row
@@ -727,6 +781,12 @@ WITH total AS MATERIALIZED (
 		COALESCE(ic.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 		COALESCE(ic.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 		COALESCE(ic.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+		COALESCE(ic.direct_award_concentration, 0)::int AS direct_award_concentration,
+		COALESCE(ic.repeated_need, 0)::int AS repeated_need,
+		COALESCE(ic.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+		COALESCE(ic.payment_without_act, 0)::int AS payment_without_act,
+		COALESCE(ic.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+		COALESCE(ic.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 		(
 			COALESCE(ic.partnership_intensity, 0)
 			+ COALESCE(ic.accelerated_payments, 0)
@@ -738,6 +798,12 @@ WITH total AS MATERIALIZED (
 			+ COALESCE(ic.seasonal_year_end_spike, 0)
 			+ COALESCE(ic.duplicate_plan_costs, 0)
 			+ COALESCE(ic.unit_quantity_anomalies, 0)
+			+ COALESCE(ic.direct_award_concentration, 0)
+			+ COALESCE(ic.repeated_need, 0)
+			+ COALESCE(ic.multi_supplier_fragmentation, 0)
+			+ COALESCE(ic.payment_without_act, 0)
+			+ COALESCE(ic.shared_supplier_contacts, 0)
+			+ COALESCE(ic.anomalous_prepayment, 0)
 		)::int AS total_count
 	FROM analytics_company_indicator_counts ic
 	INNER JOIN company c ON c.bin = ic.bin
@@ -753,6 +819,12 @@ WITH total AS MATERIALIZED (
 		+ COALESCE(ic.seasonal_year_end_spike, 0)
 		+ COALESCE(ic.duplicate_plan_costs, 0)
 		+ COALESCE(ic.unit_quantity_anomalies, 0)
+			+ COALESCE(ic.direct_award_concentration, 0)
+			+ COALESCE(ic.repeated_need, 0)
+			+ COALESCE(ic.multi_supplier_fragmentation, 0)
+			+ COALESCE(ic.payment_without_act, 0)
+			+ COALESCE(ic.shared_supplier_contacts, 0)
+			+ COALESCE(ic.anomalous_prepayment, 0)
 	) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
 	ORDER BY total_count DESC, COALESCE(cr.risk_score, 0) DESC, COALESCE(c.name_ru, ''), ic.bin, c.pid
 	LIMIT sqlc.arg(limit_count)::bigint
@@ -778,6 +850,12 @@ SELECT
 	COALESCE(p.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 	COALESCE(p.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 	COALESCE(p.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+	COALESCE(p.direct_award_concentration, 0)::int AS direct_award_concentration,
+	COALESCE(p.repeated_need, 0)::int AS repeated_need,
+	COALESCE(p.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+	COALESCE(p.payment_without_act, 0)::int AS payment_without_act,
+	COALESCE(p.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+	COALESCE(p.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 	COALESCE(p.total_count, 0)::int AS total_count,
 	t.cnt AS result_count,
 	(p.bin IS NOT NULL)::boolean AS has_row
@@ -801,10 +879,16 @@ WITH eligible_bins AS MATERIALIZED (
 		COALESCE(ic.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 		COALESCE(ic.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 		COALESCE(ic.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
-		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END)::int AS total_count
+		COALESCE(ic.direct_award_concentration, 0)::int AS direct_award_concentration,
+		COALESCE(ic.repeated_need, 0)::int AS repeated_need,
+		COALESCE(ic.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+		COALESCE(ic.payment_without_act, 0)::int AS payment_without_act,
+		COALESCE(ic.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+		COALESCE(ic.anomalous_prepayment, 0)::int AS anomalous_prepayment,
+		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END)::int AS total_count
 	FROM analytics_company_indicator_counts ic
 	LEFT JOIN mv_company_risk cr ON cr.company_bin = ic.bin
-	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
+	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
 ), eligible_ids AS MATERIALIZED (
 	SELECT bins.*, c.pid, COALESCE(c.name_ru, '') AS name_ru
 	FROM eligible_bins bins
@@ -843,6 +927,12 @@ SELECT
 	COALESCE(p.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 	COALESCE(p.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 	COALESCE(p.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+	COALESCE(p.direct_award_concentration, 0)::int AS direct_award_concentration,
+	COALESCE(p.repeated_need, 0)::int AS repeated_need,
+	COALESCE(p.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+	COALESCE(p.payment_without_act, 0)::int AS payment_without_act,
+	COALESCE(p.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+	COALESCE(p.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 	COALESCE(p.total_count, 0)::int AS total_count,
 	t.cnt AS result_count,
 	CASE WHEN p.bin IS NULL THEN FALSE ELSE TRUE END::boolean AS has_row
@@ -866,9 +956,15 @@ WITH eligible_bins AS NOT MATERIALIZED (
 		COALESCE(ic.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 		COALESCE(ic.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 		COALESCE(ic.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
-		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END)::int AS total_count
+		COALESCE(ic.direct_award_concentration, 0)::int AS direct_award_concentration,
+		COALESCE(ic.repeated_need, 0)::int AS repeated_need,
+		COALESCE(ic.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+		COALESCE(ic.payment_without_act, 0)::int AS payment_without_act,
+		COALESCE(ic.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+		COALESCE(ic.anomalous_prepayment, 0)::int AS anomalous_prepayment,
+		(CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END)::int AS total_count
 	FROM analytics_company_indicator_counts ic
-	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
+	WHERE (CASE WHEN sqlc.arg(exclude_contract_sum_increase)::bool THEN 0 ELSE COALESCE(ic.contract_sum_increase, 0) END + CASE WHEN sqlc.arg(exclude_partnership_intensity)::bool THEN 0 ELSE COALESCE(ic.partnership_intensity, 0) END + CASE WHEN sqlc.arg(exclude_accelerated_payments)::bool THEN 0 ELSE COALESCE(ic.accelerated_payments, 0) END + CASE WHEN sqlc.arg(exclude_super_dumping)::bool THEN 0 ELSE COALESCE(ic.super_dumping, 0) END + CASE WHEN sqlc.arg(exclude_minimal_dumping)::bool THEN 0 ELSE COALESCE(ic.minimal_dumping, 0) END + CASE WHEN sqlc.arg(exclude_joint_bidders)::bool THEN 0 ELSE COALESCE(ic.joint_bidders, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prices)::bool THEN 0 ELSE COALESCE(ic.anomalous_prices, 0) END + CASE WHEN sqlc.arg(exclude_contract_fragmentation)::bool THEN 0 ELSE COALESCE(ic.contract_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_seasonal_year_end_spike)::bool THEN 0 ELSE COALESCE(ic.seasonal_year_end_spike, 0) END + CASE WHEN sqlc.arg(exclude_duplicate_plan_costs)::bool THEN 0 ELSE COALESCE(ic.duplicate_plan_costs, 0) END + CASE WHEN sqlc.arg(exclude_unit_quantity_anomalies)::bool THEN 0 ELSE COALESCE(ic.unit_quantity_anomalies, 0) END + CASE WHEN sqlc.arg(exclude_direct_award_concentration)::bool THEN 0 ELSE COALESCE(ic.direct_award_concentration, 0) END + CASE WHEN sqlc.arg(exclude_repeated_need)::bool THEN 0 ELSE COALESCE(ic.repeated_need, 0) END + CASE WHEN sqlc.arg(exclude_multi_supplier_fragmentation)::bool THEN 0 ELSE COALESCE(ic.multi_supplier_fragmentation, 0) END + CASE WHEN sqlc.arg(exclude_payment_without_act)::bool THEN 0 ELSE COALESCE(ic.payment_without_act, 0) END + CASE WHEN sqlc.arg(exclude_shared_supplier_contacts)::bool THEN 0 ELSE COALESCE(ic.shared_supplier_contacts, 0) END + CASE WHEN sqlc.arg(exclude_anomalous_prepayment)::bool THEN 0 ELSE COALESCE(ic.anomalous_prepayment, 0) END) >= GREATEST(sqlc.arg(minimum_signal_count)::int, 1)
 ), total AS MATERIALIZED (
 	SELECT
 		COUNT(*)::int AS cnt,
@@ -946,6 +1042,12 @@ SELECT
 	COALESCE(p.seasonal_year_end_spike, 0)::int AS seasonal_year_end_spike,
 	COALESCE(p.duplicate_plan_costs, 0)::int AS duplicate_plan_costs,
 	COALESCE(p.unit_quantity_anomalies, 0)::int AS unit_quantity_anomalies,
+	COALESCE(p.direct_award_concentration, 0)::int AS direct_award_concentration,
+	COALESCE(p.repeated_need, 0)::int AS repeated_need,
+	COALESCE(p.multi_supplier_fragmentation, 0)::int AS multi_supplier_fragmentation,
+	COALESCE(p.payment_without_act, 0)::int AS payment_without_act,
+	COALESCE(p.shared_supplier_contacts, 0)::int AS shared_supplier_contacts,
+	COALESCE(p.anomalous_prepayment, 0)::int AS anomalous_prepayment,
 	COALESCE(p.total_count, 0)::int AS total_count,
 	t.cnt AS result_count,
 	(p.bin IS NOT NULL)::boolean AS has_row
@@ -970,9 +1072,76 @@ FROM (
     FROM indicators.unit_quantity_anomalies unit_quantity
     WHERE unit_quantity.hidden = false
         AND (unit_quantity.customer_bin = sqlc.arg('bin') OR unit_quantity.supplier_bin = sqlc.arg('bin'))
+	UNION ALL SELECT 'direct_award_concentration', fin_year
+	FROM indicators.direct_award_concentration WHERE hidden = false
+		AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
+	UNION ALL SELECT 'repeated_need', year FROM indicators.repeated_need
+	WHERE hidden = false AND (customer_bin = sqlc.arg('bin') OR EXISTS (
+		SELECT 1 FROM unnest(contract_ids) contract_id JOIN contracts contract
+			ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
+		WHERE contract.customer_bin = sqlc.arg('bin') OR contract.supplier_bin = sqlc.arg('bin')
+	))
+	UNION ALL SELECT 'multi_supplier_fragmentation', year FROM indicators.multi_supplier_fragmentation
+	WHERE hidden = false AND (customer_bin = sqlc.arg('bin') OR EXISTS (
+		SELECT 1 FROM unnest(contract_ids) contract_id JOIN contracts contract
+			ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
+		WHERE contract.customer_bin = sqlc.arg('bin') OR contract.supplier_bin = sqlc.arg('bin')
+	))
+	UNION ALL SELECT 'payment_without_act', fin_year FROM indicators.payment_without_act
+	WHERE hidden = false AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
+	UNION ALL SELECT 'shared_supplier_contacts', 0 FROM indicators.shared_supplier_contacts
+	WHERE hidden = false AND supplier_bin = sqlc.arg('bin')
+	UNION ALL SELECT 'anomalous_prepayment', fin_year FROM indicators.anomalous_prepayment
+	WHERE hidden = false AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
 ) active_indicators
 WHERE active_indicators.indicator = ANY(sqlc.arg('accessible_indicators')::text[])
 GROUP BY active_indicators.indicator, active_indicators.year;
+
+-- name: ListRoadmapCompanyAppearances :many
+WITH rows AS (
+	SELECT 'direct_award_concentration'::text indicator, id, customer_bin, supplier_bin, NULL::text participant_bin,
+		fin_year AS year, calculated_at FROM indicators.direct_award_concentration WHERE hidden = false
+	UNION ALL SELECT 'repeated_need', source.id, source.customer_bin,
+		CASE WHEN participant.bin <> source.customer_bin THEN participant.bin ELSE '' END,
+		participant.bin, source.year, source.calculated_at
+	FROM indicators.repeated_need source
+	CROSS JOIN LATERAL (
+		SELECT DISTINCT bin FROM (
+			SELECT source.customer_bin AS bin
+			UNION ALL SELECT contract.customer_bin FROM unnest(source.contract_ids) contract_id
+			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
+			UNION ALL SELECT contract.supplier_bin FROM unnest(source.contract_ids) contract_id
+			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
+		) participants WHERE bin <> ''
+	) participant WHERE source.hidden = false
+	UNION ALL SELECT 'multi_supplier_fragmentation', source.id, source.customer_bin,
+		CASE WHEN participant.bin <> source.customer_bin THEN participant.bin ELSE '' END,
+		participant.bin, source.year, source.calculated_at
+	FROM indicators.multi_supplier_fragmentation source
+	CROSS JOIN LATERAL (
+		SELECT DISTINCT bin FROM (
+			SELECT source.customer_bin AS bin
+			UNION ALL SELECT contract.customer_bin FROM unnest(source.contract_ids) contract_id
+			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
+			UNION ALL SELECT contract.supplier_bin FROM unnest(source.contract_ids) contract_id
+			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
+		) participants WHERE bin <> ''
+	) participant WHERE source.hidden = false
+	UNION ALL SELECT 'payment_without_act', id, customer_bin, supplier_bin, NULL::text, fin_year, calculated_at
+	FROM indicators.payment_without_act WHERE hidden = false
+	UNION ALL SELECT 'shared_supplier_contacts', id, ''::text, supplier_bin, NULL::text, 0::int, calculated_at
+	FROM indicators.shared_supplier_contacts WHERE hidden = false
+	UNION ALL SELECT 'anomalous_prepayment', id, customer_bin, supplier_bin, NULL::text, fin_year, calculated_at
+	FROM indicators.anomalous_prepayment WHERE hidden = false
+)
+SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at
+FROM rows
+WHERE indicator = sqlc.arg(indicator)::text
+	AND (customer_bin = sqlc.arg(bin)::text OR supplier_bin = sqlc.arg(bin)::text
+		OR participant_bin = sqlc.arg(bin)::text)
+	AND (year = sqlc.arg(year)::int OR year = 0)
+ORDER BY calculated_at DESC, id
+LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0) OFFSET sqlc.arg(offset_count)::bigint;
 
 -- name: ListSeasonalYearEndSpikeAppearances :many
 SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at

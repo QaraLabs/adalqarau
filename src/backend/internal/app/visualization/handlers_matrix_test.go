@@ -29,12 +29,19 @@ var _publicVisualizationIndicatorIDs = []string{
 	"CONTRACT_FRAGMENTATION",
 	"PARTNERSHIP_INTENSITY",
 	"JOINT_BIDDERS",
+}
+
+var _protectedVisualizationIndicatorIDs = []string{
 	"SEASONAL_YEAR_END_SPIKE",
 	"DUPLICATE_PLAN_COSTS",
 	"UNIT_QUANTITY_ANOMALIES",
+	"DIRECT_AWARD_CONCENTRATION",
+	"REPEATED_NEED",
+	"MULTI_SUPPLIER_FRAGMENTATION",
+	"PAYMENT_WITHOUT_ACT",
+	"SHARED_SUPPLIER_CONTACTS",
+	"ANOMALOUS_PREPAYMENT",
 }
-
-var _protectedVisualizationIndicatorIDs = []string{}
 
 type visualizationAccessStub struct {
 	accessible map[string]bool
@@ -107,7 +114,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantAstana:              allIDs,
 			wantAlmaty:              allIDs,
 			wantAccessChecks:        4,
-			wantProtectedYearChecks: 0,
+			wantProtectedYearChecks: 1,
 		},
 		{
 			name:                    "explicit full region list grants national access",
@@ -118,7 +125,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			wantAstana:              allIDs,
 			wantAlmaty:              allIDs,
 			wantAccessChecks:        4,
-			wantProtectedYearChecks: 0,
+			wantProtectedYearChecks: 1,
 		},
 		{
 			name:             "unrestricted admin without flags",
@@ -389,9 +396,15 @@ func fixtureRegionIndicators() []homerepo.RegionIndicatorData {
 
 func allProtectedVisualizationFlags() map[string]bool {
 	return map[string]bool{
-		"seasonal_year_end_spike": true,
-		"duplicate_plan_costs":    true,
-		"unit_quantity_anomalies": true,
+		"seasonal_year_end_spike":      true,
+		"duplicate_plan_costs":         true,
+		"unit_quantity_anomalies":      true,
+		"direct_award_concentration":   true,
+		"repeated_need":                true,
+		"multi_supplier_fragmentation": true,
+		"payment_without_act":          true,
+		"shared_supplier_contacts":     true,
+		"anomalous_prepayment":         true,
 	}
 }
 

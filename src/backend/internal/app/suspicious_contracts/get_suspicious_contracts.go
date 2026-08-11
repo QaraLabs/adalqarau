@@ -72,7 +72,7 @@ func (impl *Implementation) GetSuspiciousContracts(
 
 	respItems := make([]*pb.SuspiciousContract, 0, len(items))
 	for _, item := range items {
-		respItems = append(respItems, toProtoContract(item))
+		respItems = append(respItems, toProtoContract(item, ctxInfo.Roles.IsAdmin()))
 	}
 
 	meta := &pb.SuspiciousContractsMeta{

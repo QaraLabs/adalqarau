@@ -44,6 +44,7 @@ type Repository interface {
 	ListSeasonal(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error)
 	ListDuplicate(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error)
 	ListUnitQuantity(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error)
+	ListRoadmapSignals(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapSignal, int64, error)
 	GetUnitQuantityComparison(context.Context, int64, int32, int32, []int32) (indicatormodel.UnitQuantityAnomaly, []indicatormodel.UnitQuantityComparisonPosition, int64, error)
 	ProcessSeasonal(context.Context, indicatormodel.SeasonalProcessInput) (int32, error)
 	ProcessDuplicate(context.Context, int32) (int32, error)
@@ -170,6 +171,50 @@ func (s *Service) ListTradeMethods(ctx context.Context, indicator string) ([]str
 		return nil, err
 	}
 	return s.repository.ListTradeMethods(ctx, indicator)
+}
+
+func (s *Service) ListRoadmapSignals(
+	ctx context.Context,
+	indicator string,
+	filter ListFilter,
+) ([]*pb.RoadmapSignal, int, error) {
+	const op = "risk_indicators.Service.ListRoadmapSignals"
+	if !isRoadmapIndicator(indicator) {
+		return nil, 0, human_error.BadRequest(nil, "Недопустимый индикатор")
+	}
+	if err := s.ensureIndicatorAccess(ctx, indicator); err != nil {
+		return nil, 0, err
+	}
+	rows, count, err := s.repository.ListRoadmapSignals(
+		ctx,
+		indicator,
+		repositoryFilter(filter, map[string]string{
+			"ID": "ID", "YEAR": "YEAR", "AMOUNT": "AMOUNT",
+			"SHARE": "SHARE", "COUNT": "COUNT",
+		}),
+	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	items := make([]*pb.RoadmapSignal, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, roadmapSignalToProto(row))
+	}
+	return items, int(count), nil
+}
+
+func isRoadmapIndicator(indicator string) bool {
+	switch indicator {
+	case indicatormodel.KeyDirectAwardConcentration,
+		indicatormodel.KeyRepeatedNeed,
+		indicatormodel.KeyMultiSupplierFragmentation,
+		indicatormodel.KeyPaymentWithoutAct,
+		indicatormodel.KeySharedSupplierContacts,
+		indicatormodel.KeyAnomalousPrepayment:
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Service) ListSeasonalYearEndSpikes(ctx context.Context, filter ListFilter) ([]*pb.SeasonalYearEndSpike, int, *timestamppb.Timestamp, error) {
@@ -446,9 +491,8 @@ func (s *Service) processRepeatedNeeds(ctx context.Context) (int32, *timestamppb
 
 func (s *Service) processMultiSupplierFragmentation(ctx context.Context) (int32, *timestamppb.Timestamp, error) {
 	input := indicatormodel.MultiSupplierFragmentationProcessInput{
-		MonthRange: int32(s.configInt(ctx, modelconfig.KeyContractFragmentationMonthRange, modelconfig.DefaultContractFragmentationMonthRange)),
-		MinSum:     s.configFloat(ctx, modelconfig.KeyContractFragmentationMinSum, modelconfig.DefaultContractFragmentationMinSum),
-		MaxSum:     s.configFloat(ctx, modelconfig.KeyContractFragmentationMaxSum, modelconfig.DefaultContractFragmentationMaxSum),
+		MinSum: s.configFloat(ctx, modelconfig.KeyContractFragmentationMinSum, modelconfig.DefaultContractFragmentationMinSum),
+		MaxSum: s.configFloat(ctx, modelconfig.KeyContractFragmentationMaxSum, modelconfig.DefaultContractFragmentationMaxSum),
 	}
 	count, err := s.repository.ProcessMultiSupplierFragmentation(ctx, input)
 	if err != nil {
@@ -626,6 +670,76 @@ func companyIdentityToCustomer(value indicatormodel.CompanyIdentity) *pbshared.C
 }
 func companyIdentityToSupplier(value indicatormodel.CompanyIdentity) *pbshared.Supplier {
 	return supplier(value.BIN, value.Name, value.FullName, value.NameKK, value.FullNameKK)
+}
+
+func roadmapSignalToProto(value indicatormodel.RoadmapSignal) *pb.RoadmapSignal {
+	suppliers := make([]*pbshared.Supplier, 0, len(value.Suppliers))
+	for _, item := range value.Suppliers {
+		suppliers = append(suppliers, companyIdentityToSupplier(item))
+	}
+	result := &pb.RoadmapSignal{
+		Indicator:       value.Indicator,
+		Id:              value.ID,
+		Suppliers:       suppliers,
+		Year:            value.Year,
+		RegionId:        value.RegionID,
+		ContractIds:     value.ContractIDs,
+		ContractPlanIds: value.ContractPlanIDs,
+		RefEnstruCode:   value.RefEnstruCode,
+		RefEnstruName:   value.RefEnstruName,
+		RefUnitsCode:    value.RefUnitsCode,
+		AmountMetrics:   value.AmountMetrics,
+		ShareMetrics:    value.ShareMetrics,
+		CountMetrics:    value.CountMetrics,
+		Evidence:        roadmapEvidence(value),
+	}
+	if value.Customer != nil {
+		result.Customer = companyIdentityToCustomer(*value.Customer)
+	}
+	return result
+}
+
+func roadmapEvidence(value indicatormodel.RoadmapSignal) string {
+	switch value.Indicator {
+	case indicatormodel.KeyDirectAwardConcentration:
+		return fmt.Sprintf(
+			"Доля поставщика %.1f%%; его договоров: %d; прямых договоров категории: %d",
+			value.ShareMetrics["supplier_share"]*100,
+			value.CountMetrics["supplier_contract_count"],
+			value.CountMetrics["direct_contract_count"],
+		)
+	case indicatormodel.KeyRepeatedNeed:
+		return fmt.Sprintf(
+			"Повторная потребность: %d договоров у %d поставщиков",
+			value.CountMetrics["contract_count"],
+			value.CountMetrics["supplier_count"],
+		)
+	case indicatormodel.KeyMultiSupplierFragmentation:
+		return fmt.Sprintf(
+			"Закупка раздроблена на %d договоров между %d поставщиками",
+			value.CountMetrics["contract_count"],
+			value.CountMetrics["supplier_count"],
+		)
+	case indicatormodel.KeyPaymentWithoutAct:
+		return fmt.Sprintf(
+			"Оплачено %.1f%% суммы договора при покрытии актами %.1f%%",
+			value.ShareMetrics["paid_share"]*100,
+			value.ShareMetrics["act_coverage"]*100,
+		)
+	case indicatormodel.KeySharedSupplierContacts:
+		return fmt.Sprintf(
+			"Общий контакт обнаружен у %d поставщиков",
+			value.CountMetrics["supplier_count"],
+		)
+	case indicatormodel.KeyAnomalousPrepayment:
+		return fmt.Sprintf(
+			"Предоплата %.1f%% при медиане группы %.1f%%",
+			value.ShareMetrics["prepayment_percentage"],
+			value.ShareMetrics["group_median_prepayment"],
+		)
+	default:
+		return "Обнаружен риск-индикатор"
+	}
 }
 
 type seasonalPaymentEvidence struct {

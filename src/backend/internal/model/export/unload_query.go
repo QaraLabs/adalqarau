@@ -120,6 +120,13 @@ const (
 	IndicatorSeasonalYearEndSpike
 	IndicatorDuplicatePlanCosts
 	IndicatorUnitQuantityAnomalies
+	IndicatorDeprecatedPrepaymentMultiplier
+	IndicatorDirectAwardConcentration
+	IndicatorRepeatedNeed
+	IndicatorMultiSupplierFragmentation
+	IndicatorPaymentWithoutAct
+	IndicatorSharedSupplierContacts
+	IndicatorAnomalousPrepayment
 )
 
 // GetIndicatorName returns the Russian name of the indicator.
@@ -149,6 +156,18 @@ func (i Indicator) GetIndicatorName() string {
 		return "Дублирующиеся суммы планов"
 	case IndicatorUnitQuantityAnomalies:
 		return "Аномалии количества и цены за единицу"
+	case IndicatorDirectAwardConcentration:
+		return "Концентрация прямых договоров"
+	case IndicatorRepeatedNeed:
+		return "Повторная потребность"
+	case IndicatorMultiSupplierFragmentation:
+		return "Дробление между поставщиками"
+	case IndicatorPaymentWithoutAct:
+		return "Оплата без акта"
+	case IndicatorSharedSupplierContacts:
+		return "Общие контакты поставщиков"
+	case IndicatorAnomalousPrepayment:
+		return "Аномальная предоплата"
 	case IndicatorAllIndicators:
 		return "Все индикаторы"
 	case IndicatorUnknown:

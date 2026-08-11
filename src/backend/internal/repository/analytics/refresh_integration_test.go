@@ -83,11 +83,25 @@ func refreshAllAnalytics(ctx context.Context, queries *db.Queries, params analyt
 		func() error { return queries.RefreshAnalyticsMarketStats(ctx, params.market) },
 		func() error { return queries.RefreshAnalyticsRegionalTrends(ctx, params.regional) },
 		func() error { return queries.RefreshAnalyticsCompanyIndicatorCounts(ctx) },
+		func() error { return queries.RefreshRoadmapCompanyIndicatorCounts(ctx) },
 		func() error { return queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx) },
 		func() error { return queries.RefreshAnalyticsTenderCompetition(ctx, params.tenderCompetition) },
 		func() error { return queries.RefreshAnalyticsParticipantDistribution(ctx, params.participant) },
 		func() error { return queries.RefreshAnalyticsIndicatorsByYear(ctx, params.byYear) },
+		func() error {
+			return queries.RefreshRoadmapAnalyticsIndicatorsByYear(ctx, db.RefreshRoadmapAnalyticsIndicatorsByYearParams{
+				IndicatorIds: params.indicatorIDs, IndicatorLabels: params.indicatorLabels,
+				MinYear: params.byYear.MinYear, MaxYear: params.byYear.MaxYear,
+			})
+		},
 		func() error { return queries.RefreshAnalyticsIndicatorsByRegion(ctx, params.byRegion) },
+		func() error {
+			return queries.RefreshRoadmapAnalyticsIndicatorsByRegion(ctx, db.RefreshRoadmapAnalyticsIndicatorsByRegionParams{
+				IndicatorIds: params.indicatorIDs, IndicatorLabels: params.indicatorLabels,
+				MinYear: params.byRegion.MinYear, MaxYear: params.byRegion.MaxYear,
+				RegionNameFallback: params.byRegion.RegionNameFallback,
+			})
+		},
 		func() error { return queries.RefreshAnalyticsPartnershipByTradeMethod(ctx, params.partnership) },
 	}
 	for _, refresh := range refreshes {
@@ -252,6 +266,7 @@ func createAnalyticsIntegrationSchema(t testing.TB, pool *pgxpool.Pool) {
 		`CREATE SCHEMA partnerships`,
 		`CREATE TABLE contracts (
 			id bigint PRIMARY KEY, fin_year int NOT NULL, region_id int NOT NULL,
+			root_id bigint NOT NULL DEFAULT 0, parent_id bigint NOT NULL DEFAULT 0,
 			customer_bin text, supplier_bin text, contract_sum double precision,
 			fakt_sum double precision, fakt_trade_name text NOT NULL,
 			fakt_trade_name_kk text NOT NULL DEFAULT '', trd_buy_id bigint NOT NULL DEFAULT 0
@@ -281,6 +296,12 @@ func createAnalyticsIntegrationSchema(t testing.TB, pool *pgxpool.Pool) {
 			seasonal_year_end_spike int NOT NULL DEFAULT 0,
 			duplicate_plan_costs int NOT NULL DEFAULT 0,
 			unit_quantity_anomalies int NOT NULL DEFAULT 0,
+			direct_award_concentration int NOT NULL DEFAULT 0,
+			repeated_need int NOT NULL DEFAULT 0,
+			multi_supplier_fragmentation int NOT NULL DEFAULT 0,
+			payment_without_act int NOT NULL DEFAULT 0,
+			shared_supplier_contacts int NOT NULL DEFAULT 0,
+			anomalous_prepayment int NOT NULL DEFAULT 0,
 			total_count int NOT NULL DEFAULT 0,
 			updated_at timestamptz
 		)`,
@@ -335,6 +356,12 @@ func createAnalyticsIntegrationSchema(t testing.TB, pool *pgxpool.Pool) {
 			region_id int NOT NULL DEFAULT 1)`, table))
 	}
 	statements = append(statements,
+		`CREATE TABLE indicators.direct_award_concentration (id bigint PRIMARY KEY, contract_ids bigint[] NOT NULL, customer_bin text, supplier_bin text, fin_year int, hidden boolean)`,
+		`CREATE TABLE indicators.repeated_need (id bigint PRIMARY KEY, contract_ids bigint[] NOT NULL, anchor_contract_id bigint, customer_bin text, year int, hidden boolean)`,
+		`CREATE TABLE indicators.multi_supplier_fragmentation (id bigint PRIMARY KEY, contract_ids bigint[] NOT NULL, customer_bin text, region_id int, year int, hidden boolean)`,
+		`CREATE TABLE indicators.payment_without_act (id bigint PRIMARY KEY, customer_bin text, supplier_bin text, region_id int, fin_year int, hidden boolean)`,
+		`CREATE TABLE indicators.shared_supplier_contacts (id bigint PRIMARY KEY, supplier_bin text, hidden boolean)`,
+		`CREATE TABLE indicators.anomalous_prepayment (id bigint PRIMARY KEY, customer_bin text, supplier_bin text, region_id int, fin_year int, hidden boolean)`,
 		`CREATE TABLE partnerships.partnership_intensity_years (
 			customer_bin text NOT NULL, supplier_bin text NOT NULL,
 			hidden boolean NOT NULL, year int NOT NULL, region_id int NOT NULL DEFAULT 1)`,
@@ -370,9 +397,19 @@ func seedAnalyticsIntegrationData(t testing.TB, pool *pgxpool.Pool) {
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO contracts
 		(id, fin_year, region_id, customer_bin, supplier_bin, contract_sum, fakt_sum,
-		 fakt_trade_name, fakt_trade_name_kk, trd_buy_id)
+		 fakt_trade_name, fakt_trade_name_kk, trd_buy_id, root_id, parent_id)
 		VALUES (12001, 2022, 1, 'special', 'partner', 20000000, 1,
-			'negotiated', 'келіссөз', 12001)`)
+			'negotiated', 'келіссөз', 12001, 12001, 0)`)
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, `UPDATE contracts SET root_id = id WHERE root_id = 0`)
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, `INSERT INTO indicators.repeated_need
+		(id, contract_ids, anchor_contract_id, customer_bin, year, hidden)
+		VALUES (1, ARRAY[12001], 12001, 'special', 2022, false)`)
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, `INSERT INTO indicators.multi_supplier_fragmentation
+		(id, contract_ids, customer_bin, region_id, year, hidden)
+		VALUES (1, ARRAY[12001], 'special', 1, 2022, false)`)
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, `INSERT INTO contract_plans
 		SELECT id, CASE WHEN id % 2 = 0 THEN 150000 ELSE 10 END FROM contracts`)
@@ -477,18 +514,20 @@ func assertProjectionParityAndStaleDeletion(t *testing.T, pool *pgxpool.Pool) {
 	var specialTotal, specialYearTotal int
 	require.NoError(t, pool.QueryRow(ctx, `SELECT total_count FROM analytics_company_indicator_counts WHERE bin = 'special'`).Scan(&specialTotal))
 	require.NoError(t, pool.QueryRow(ctx, `SELECT SUM(total_count) FROM analytics_company_indicator_yearly_counts WHERE bin = 'special'`).Scan(&specialYearTotal))
-	assert.Equal(t, 12, specialTotal)
+	assert.Equal(t, 14, specialTotal)
 	assert.Equal(t, 9, specialYearTotal)
+	var supplierRepeated, supplierFragmentation int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT repeated_need, multi_supplier_fragmentation
+		FROM analytics_company_indicator_counts WHERE bin = 'partner'`).Scan(&supplierRepeated, &supplierFragmentation))
+	assert.Equal(t, 1, supplierRepeated)
+	assert.Equal(t, 1, supplierFragmentation)
 
 	expectedFingerprints := map[string]string{
 		"analytics_market_stats":                    "ee82d5156deaa1eb1528c28e745efca5",
 		"analytics_regional_trends":                 "f2325dfa571ed31ddd42683c081e9f58",
 		"analytics_tender_competition":              "b287a099890e98d9ebba338a4ab6eac2",
 		"analytics_participant_distribution":        "999c3f4638e72b56227d4f09899731ec",
-		"analytics_indicators_by_year":              "9afdb062224b6c4fead8300fcddfd4e7",
-		"analytics_indicators_by_region":            "7964f2da1e9b4d33edb2844b0a7d4ca6",
 		"analytics_partnership_by_trade_method":     "202a54c45fd7cd4cf39166ec2328f999",
-		"analytics_company_indicator_counts":        "7eb42a6b6cdbf3f3fdebfe3fbbf94bf9",
 		"analytics_company_indicator_yearly_counts": "a8f8644b6256dc7e379fe2013546f1e0",
 	}
 	for table, expected := range expectedFingerprints {

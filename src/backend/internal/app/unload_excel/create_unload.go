@@ -40,6 +40,13 @@ func (impl *Implementation) CreateUnload(
 
 	var unload export.Unload
 	unload.FromProto(req.Msg, filter)
+	allowed, err := impl.svc.CanExportIndicator(ctx, unload.Indicator)
+	if err != nil {
+		return nil, human_error.Internal(err, "Не удалось проверить доступ к индикатору")
+	}
+	if !allowed {
+		return nil, human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRequired)
+	}
 	unload.OwnerUserID = contextInfo.UserID
 	if contextInfo.IsE2E {
 		unload.CreatedByUserID = contextInfo.UserID
@@ -87,8 +94,16 @@ func validateCreateUnloadRequest(
 			"Недостаточно прав для создания выгрузки",
 		)
 	}
+	if isAdminOnlyUnload(req.GetIndicator()) && !contextInfo.Roles.IsAdmin() {
+		return nil, human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRequired)
+	}
 
 	return contextInfo, nil
+}
+
+func isAdminOnlyUnload(indicator pb.Indicator) bool {
+	return indicator >= pb.Indicator_INDICATOR_SEASONAL_YEAR_END_SPIKE &&
+		indicator <= pb.Indicator_INDICATOR_ANOMALOUS_PREPAYMENT
 }
 
 func buildCreateUnloadFilter(
@@ -205,6 +220,18 @@ func unloadSortIndicator(indicator pb.Indicator) shared.SortIndicator {
 		return shared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS
 	case pb.Indicator_INDICATOR_UNIT_QUANTITY_ANOMALIES:
 		return shared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES
+	case pb.Indicator_INDICATOR_DIRECT_AWARD_CONCENTRATION:
+		return shared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION
+	case pb.Indicator_INDICATOR_REPEATED_NEED:
+		return shared.SortIndicator_SORT_INDICATOR_REPEATED_NEED
+	case pb.Indicator_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
+		return shared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION
+	case pb.Indicator_INDICATOR_PAYMENT_WITHOUT_ACT:
+		return shared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT
+	case pb.Indicator_INDICATOR_SHARED_SUPPLIER_CONTACTS:
+		return shared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS
+	case pb.Indicator_INDICATOR_ANOMALOUS_PREPAYMENT:
+		return shared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT
 	case pb.Indicator_INDICATOR_ALL:
 		return shared.SortIndicator_SORT_INDICATOR_ALL
 	default:

@@ -104,8 +104,8 @@ func TestRPCLatencyInventoryCoversEveryRegisteredUnaryMethod(t *testing.T) {
 			t.Fatalf("unknown latency class for %+v", policy)
 		}
 	}
-	if interactive != 69 {
-		t.Fatalf("interactive procedures = %d, want 69", interactive)
+	if interactive != 70 {
+		t.Fatalf("interactive procedures = %d, want 70", interactive)
 	}
 	if exclusions != 2 {
 		t.Fatalf("long-completion exclusions = %d, want 2", exclusions)
@@ -174,13 +174,13 @@ func TestRPCLatencyPolicyMatchesSharedFrontendArtifact(t *testing.T) {
 	if shared.RegisteredUnaryRPCCount != registeredUnaryRPCCount {
 		t.Fatalf("shared RPC count = %d, want %d", shared.RegisteredUnaryRPCCount, registeredUnaryRPCCount)
 	}
-	if shared.Classes.Interactive != 69 || shared.Classes.JobStart != 1 ||
+	if shared.Classes.Interactive != 70 || shared.Classes.JobStart != 1 ||
 		shared.Classes.LongCompletionExcluded != 2 {
 		t.Fatalf("shared class counts do not match exact backend policy: %+v", shared.Classes)
 	}
 	if shared.Auth.OptionalProcedureCount != 0 ||
 		len(shared.Auth.OptionalProcedures) != shared.Auth.OptionalProcedureCount ||
-		shared.Auth.ProtectedProcedureCount != 72 ||
+		shared.Auth.ProtectedProcedureCount != 73 ||
 		shared.Auth.ProtectedProcedureCount != registeredUnaryRPCCount-shared.Auth.OptionalProcedureCount {
 		t.Fatalf("shared auth counts do not match exact RPC inventory: %+v", shared.Auth)
 	}

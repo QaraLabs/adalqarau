@@ -38,6 +38,13 @@ func runPublishedThenAnalytics(
 	return markAnalyticsComplete()
 }
 
+func runThenAnalytics(process, refreshAnalytics func() error) error {
+	if err := process(); err != nil {
+		return err
+	}
+	return refreshAnalytics()
+}
+
 func requireJointBiddersAnalyticsRefreshEnabled(cfg *config.Config) error {
 	if !cfg.JointBiddersAnalyticsRefreshEnabled {
 		return fmt.Errorf("joint-bidder analytics refresh pipeline disabled")
@@ -50,6 +57,11 @@ func refreshJointBiddersAnalytics(ctx context.Context, cfg *config.Config, deps 
 	if err := requireJointBiddersAnalyticsRefreshEnabled(cfg); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
+	return refreshAnalytics(ctx, cfg, deps)
+}
+
+func refreshAnalytics(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+	const op = "registry.refreshAnalytics"
 
 	businessCfg, err := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries)).GetBusinessConfig(ctx)
 	if err != nil {
@@ -104,7 +116,10 @@ func analysisJobs(cfg *config.Config) []Job {
 			return processsuspiciouscontracts.RunProcessSuspiciousContractsCron(ctx, cfg, deps.TxSource, deps.Queries, func(tx pgx.Tx) processsuspiciouscontracts.Queries { return deps.QueriesForTx(tx) }, deps.E2ELifecycleManager)
 		}},
 		{Name: "process_risk_indicators", Config: cfg.Cron.Jobs.ProcessRiskIndicators, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-			return processriskindicators.RunProcessRiskIndicatorsCron(ctx, cfg, deps.Queries)
+			return runThenAnalytics(
+				func() error { return processriskindicators.RunProcessRiskIndicatorsCron(ctx, cfg, deps.Queries) },
+				func() error { return refreshAnalytics(ctx, cfg, deps) },
+			)
 		}},
 	}
 }

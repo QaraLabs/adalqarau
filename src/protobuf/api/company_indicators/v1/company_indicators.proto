@@ -476,4 +476,10 @@ message IndicatorCounts {
   int32 duplicate_plan_costs = 10 [(google.api.field_behavior) = REQUIRED];
   // Count in unit quantity anomalies indicator.
   int32 unit_quantity_anomalies = 11 [(google.api.field_behavior) = REQUIRED];
+  int32 direct_award_concentration = 12 [(google.api.field_behavior) = REQUIRED];
+  int32 repeated_need = 13 [(google.api.field_behavior) = REQUIRED];
+  int32 multi_supplier_fragmentation = 14 [(google.api.field_behavior) = REQUIRED];
+  int32 payment_without_act = 15 [(google.api.field_behavior) = REQUIRED];
+  int32 shared_supplier_contacts = 16 [(google.api.field_behavior) = REQUIRED];
+  int32 anomalous_prepayment = 17 [(google.api.field_behavior) = REQUIRED];
 }

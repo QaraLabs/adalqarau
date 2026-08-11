@@ -26,6 +26,46 @@ func TestRoadmapIndicatorQueriesKeepMaterializationBoundaries(t *testing.T) {
 	assert.Contains(t, source, "c.category_direct_amount >= 10000000")
 	assert.Contains(t, source, ">= 0.7")
 	assert.Contains(t, source, ">= 0.6")
+	assert.Contains(t, source, "s.supplier_contract_count >= 3")
+	assert.Contains(t, source, "'ref_enstru_prefix', v.ref_enstru_prefix")
+	assert.Contains(t, source, "'methods', jsonb_agg(DISTINCT p.fakt_trade_name")
 	assert.Contains(t, source, "INTERVAL '90 days'")
+	assert.Contains(t, source, "p.fin_year = a.fin_year")
+	assert.Contains(t, source, "INTERVAL '29 days'")
+	assert.Contains(t, source, "anchor_windows AS MATERIALIZED (\n    SELECT DISTINCT")
+	assert.Contains(t, source, "FROM anchor_windows anchor")
+	assert.Contains(t, source, "pi.ref_units_code")
 	assert.Contains(t, source, "COUNT(DISTINCT NULLIF(supplier_bin, ''))")
+	assert.NotContains(t, source, "sqlc.arg('month_range')")
+}
+
+func TestListRoadmapSignalsReadsOnlySelectedSafeProjection(t *testing.T) {
+	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
+	require.NoError(t, err)
+	source := string(query)
+	start := strings.Index(source, "-- name: ListRoadmapSignals :one")
+	end := strings.Index(source[start:], "-- name: ListRiskIndicatorTradeMethods")
+	require.NotEqual(t, -1, start)
+	require.NotEqual(t, -1, end)
+	sql := source[start : start+end]
+
+	for _, indicator := range []string{
+		"direct_award_concentration",
+		"repeated_need",
+		"multi_supplier_fragmentation",
+		"payment_without_act",
+		"shared_supplier_contacts",
+		"anomalous_prepayment",
+	} {
+		assert.Contains(t, sql, "sqlc.arg(indicator)::text = '"+indicator+"'")
+	}
+	assert.Contains(t, sql, "r.evidence->'suppliers'")
+	assert.Contains(t, sql, "m.evidence->'contracts'")
+	assert.Contains(t, sql, "m.ref_units_code")
+	assert.Contains(t, sql, "c.id = r.anchor_contract_id")
+	assert.Contains(t, sql, "c.id = ANY(s.contract_ids)")
+	assert.Contains(t, sql, "c.supplier_bin = ANY(s.supplier_bins)")
+	assert.Contains(t, sql, "s.indicator <> 'shared_supplier_contacts'")
+	assert.NotContains(t, sql, "email")
+	assert.NotContains(t, sql, "phone")
 }

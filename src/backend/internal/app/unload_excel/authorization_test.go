@@ -19,6 +19,10 @@ type authorizationServiceStub struct {
 	scope  export.AccessScope
 }
 
+func (*authorizationServiceStub) CanExportIndicator(context.Context, export.Indicator) (bool, error) {
+	return true, nil
+}
+
 func (*authorizationServiceStub) CreateUnload(context.Context, export.Unload) (int64, error) {
 	return 0, nil
 }

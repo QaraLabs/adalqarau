@@ -31,6 +31,41 @@ func (i *Implementation) ListIndicatorAccessFlags(
 	return connect.NewResponse(&pb.ListIndicatorAccessFlagsResponse{Flags: flags}), nil
 }
 
+func (i *Implementation) ListRoadmapSignals(
+	ctx context.Context,
+	req *connect.Request[pb.ListRoadmapSignalsRequest],
+) (*connect.Response[pb.ListRoadmapSignalsResponse], error) {
+	const op = "risk_indicators.Implementation.ListRoadmapSignals"
+
+	filter, err := buildListFilter(
+		ctx,
+		req.Msg.GetPagination(),
+		req.Msg.GetCommonFilters(),
+		nil,
+		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+	)
+	if err != nil {
+		return nil, err
+	}
+	filter.TruCode = req.Msg.GetTruCode()
+	if req.Msg.GetSortField() != "" &&
+		(req.Msg.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC ||
+			req.Msg.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_DESC) {
+		filter.SortField = req.Msg.GetSortField()
+		filter.SortAsc = req.Msg.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC
+		filter.HasSort = true
+	}
+	items, total, err := i.svc.ListRoadmapSignals(ctx, req.Msg.GetIndicator(), filter)
+	if err != nil {
+		return nil, listError(op, err)
+	}
+
+	return connect.NewResponse(&pb.ListRoadmapSignalsResponse{
+		Signals: items,
+		Page:    pageDescriptor(total, filter),
+	}), nil
+}
+
 func (i *Implementation) ListSeasonalYearEndSpikes(
 	ctx context.Context,
 	req *connect.Request[pb.ListSeasonalYearEndSpikesRequest],

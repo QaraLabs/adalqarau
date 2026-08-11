@@ -12,12 +12,16 @@ func TestDataQualityRoadmapQueriesKeepSignalQualityGates(t *testing.T) {
 
 	for _, required := range []string{
 		"-- name: ProcessPaymentWithoutAct :one",
-		"indicators.accelerated_payments",
 		"NOT EXISTS (\n            SELECT 1\n            FROM acts",
 		"sqlc.arg('act_coverage_threshold')",
 		"sqlc.arg('min_cell_contracts')",
 		"-- name: ProcessSharedSupplierContacts :one",
 		"REGEXP_REPLACE(co.phone, '[^0-9]', '', 'g')",
+		"'domain'::text AS contact_type",
+		"'address'::text AS contact_type",
+		"c.supplier_legal_address",
+		"FROM tender_participants a",
+		"INNER JOIN contracts b ON b.customer_bin = a.customer_bin",
 		"HAVING COUNT(DISTINCT supplier_bin) BETWEEN 2 AND 10",
 		"-- name: ProcessAnomalousPrepayments :one",
 		"PERCENTILE_CONT(0.5)",
@@ -29,6 +33,9 @@ func TestDataQualityRoadmapQueriesKeepSignalQualityGates(t *testing.T) {
 			t.Errorf("data-quality query is missing %q", required)
 		}
 	}
+	if strings.Contains(query, "indicators.accelerated_payments") {
+		t.Fatal("payment-without-act must not depend on accelerated payments")
+	}
 
 	if strings.Contains(query, "normalized_contact,\n        contact_type") {
 		t.Fatal("normalized contact must not be persisted as a result column")
@@ -39,18 +46,26 @@ func TestDataQualityRoadmapMigrationDefinesForwardOnlyTables(t *testing.T) {
 	migration := readDataQualityRoadmapFile(t, filepath.Join(
 		"..", "..", "migrations", "20260809220000_add_data_quality_roadmap_signals.sql",
 	))
+	semanticFix := readDataQualityRoadmapFile(t, filepath.Join(
+		"..", "..", "migrations", "20260811130000_fix_roadmap_indicator_semantics.sql",
+	))
 
 	for _, required := range []string{
 		"CREATE TABLE IF NOT EXISTS indicators.payment_without_act",
 		"CREATE TABLE IF NOT EXISTS indicators.shared_supplier_contacts",
 		"CREATE TABLE IF NOT EXISTS indicators.anomalous_prepayment",
-		"CHECK (contact_type IN ('email', 'phone'))",
 		"CHECK (group_size BETWEEN 2 AND 10)",
 		"DROP TABLE IF EXISTS indicators.anomalous_prepayment",
 	} {
 		if !strings.Contains(migration, required) {
 			t.Errorf("data-quality migration is missing %q", required)
 		}
+	}
+	if !strings.Contains(semanticFix, "CHECK (contact_type IN ('email', 'phone', 'domain', 'address'))") {
+		t.Fatal("semantic fix migration must allow domain and address contacts")
+	}
+	if !strings.Contains(semanticFix, "ADD COLUMN IF NOT EXISTS ref_units_code") {
+		t.Fatal("semantic fix migration must isolate fragmentation unit codes")
 	}
 }
 

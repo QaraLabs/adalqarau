@@ -193,3 +193,14 @@ func GenerateUnitQuantityAnomalyBatchesExcelStream(ctx context.Context, source B
 		xlsxStyleFloat, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleNumber,
 	}, nil)
 }
+
+func GenerateRoadmapIndicatorBatchesExcelStream(ctx context.Context, source BatchSource[indicatormodel.RoadmapExportRow]) (*io.PipeReader, error) {
+	return generateSingleIndicatorExcelStream(ctx, "Sheet1", 65000, []string{
+		"ID", "Ключ доказательства", "Доказательство", "БИН заказчика", "БИН поставщика",
+		"Год", "Регион", "Дата расчета",
+	}, source, func(item indicatormodel.RoadmapExportRow) []any {
+		return []any{item.ID, item.EvidenceKey, item.Evidence, item.CustomerBIN, item.SupplierBIN,
+			item.Year, item.RegionID, item.CalculatedAt}
+	}, []xlsxCellStyle{xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleText, xlsxStyleNumber, xlsxStyleNumber, xlsxStyleText}, nil)
+}

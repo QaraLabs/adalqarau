@@ -54,6 +54,18 @@ enum SortIndicator {
   SORT_INDICATOR_PAYMENT_CONTRACT_DELTA = 13;
   // Suspicious procurement contracts ranked by risk score.
   SORT_INDICATOR_SUSPICIOUS_CONTRACTS = 14;
+  // Sort by direct-award concentration signals.
+  SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION = 15;
+  // Sort by repeated-need signals.
+  SORT_INDICATOR_REPEATED_NEED = 16;
+  // Sort by multi-supplier fragmentation signals.
+  SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION = 17;
+  // Sort by payment-without-act signals.
+  SORT_INDICATOR_PAYMENT_WITHOUT_ACT = 18;
+  // Sort by shared supplier contact signals.
+  SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS = 19;
+  // Sort by anomalous prepayment signals.
+  SORT_INDICATOR_ANOMALOUS_PREPAYMENT = 20;
   // Sort by all indicators combined.
   SORT_INDICATOR_ALL = 99;
 }

@@ -348,6 +348,12 @@ CREATE TABLE IF NOT EXISTS analytics_company_indicator_counts (
     seasonal_year_end_spike INT NOT NULL DEFAULT 0,
     duplicate_plan_costs INT NOT NULL DEFAULT 0,
     unit_quantity_anomalies INT NOT NULL DEFAULT 0,
+    direct_award_concentration INT NOT NULL DEFAULT 0,
+    repeated_need INT NOT NULL DEFAULT 0,
+    multi_supplier_fragmentation INT NOT NULL DEFAULT 0,
+    payment_without_act INT NOT NULL DEFAULT 0,
+    shared_supplier_contacts INT NOT NULL DEFAULT 0,
+    anomalous_prepayment INT NOT NULL DEFAULT 0,
     total_count INT NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -1264,6 +1270,7 @@ CREATE TABLE IF NOT EXISTS indicators.multi_supplier_fragmentation (
     contract_ids BIGINT[] NOT NULL DEFAULT '{}',
     customer_bin TEXT NOT NULL DEFAULT '',
     ref_enstru_code TEXT NOT NULL DEFAULT '',
+    ref_units_code TEXT NOT NULL DEFAULT '',
     ref_enstru_name TEXT,
     ref_enstru_desc TEXT,
     ref_enstru_extra_desc TEXT,
@@ -1413,7 +1420,7 @@ CREATE TABLE IF NOT EXISTS indicators.shared_supplier_contacts (
     group_size INTEGER NOT NULL DEFAULT 0,
     hidden BOOLEAN NOT NULL DEFAULT false,
     calculated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK (contact_type IN ('email', 'phone')),
+    CHECK (contact_type IN ('email', 'phone', 'domain', 'address')),
     CHECK (group_size BETWEEN 2 AND 10)
 );
 

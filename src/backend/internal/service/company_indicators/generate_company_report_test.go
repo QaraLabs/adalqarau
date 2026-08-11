@@ -351,7 +351,7 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 	require.Len(t, cache.capturedScopes, 3)
 	assert.Equal(
 		t,
-		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
+		"2024:admin:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		}),
@@ -361,7 +361,6 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 		t,
 		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		}),
 		cache.capturedScopes[1],
 	)
@@ -369,11 +368,10 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 		t,
 		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
 			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		}),
 		cache.capturedScopes[2],
 	)
-	assert.Equal(t, adminEnabled.GetUrl(), adminDisabled.GetUrl())
+	assert.NotEqual(t, adminEnabled.GetUrl(), adminDisabled.GetUrl())
 	assert.Equal(t, adminDisabled.GetUrl(), userReport.GetUrl())
 }
 

@@ -2,6 +2,7 @@ package syncworker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -22,6 +23,7 @@ import (
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
+	cronlock "github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -38,6 +40,7 @@ const (
 	unloadLoopInterval       = 5 * time.Second
 	scheduledRunLease        = 4 * time.Hour
 	scheduledRunRetryDelay   = time.Minute
+	scheduledRunLockDelay    = 30 * time.Second
 	scheduledRunMaxBackoff   = 15 * time.Minute
 	leaseHeartbeatInterval   = 30 * time.Second
 	workerProcessName        = "sync_worker"
@@ -117,12 +120,13 @@ func run(
 	}
 	go workerHeartbeatLoop(ctx, runs, workerID)
 	go runUnloadRequestsLoop(ctx, unloadLoopInterval, unloadSvc)
-	cronDeps, _ := cronprocess.Dependencies(pool, e2eLifecyclePool)
+	cronDeps, lockManager := cronprocess.Dependencies(pool, e2eLifecyclePool)
 	go runScheduledRunsLoop(
 		ctx,
 		cfg,
 		runs,
 		cronDeps,
+		scheduledRunLockAdapter{lockManager},
 		workerID,
 	)
 
@@ -160,38 +164,107 @@ func run(
 func runScheduledRunsLoop(
 	ctx context.Context,
 	cfg *config.Config,
-	runs *scheduledrunrepo.Repository,
+	runs scheduledRunRepository,
 	deps cronjobs.Dependencies,
+	lockManager scheduledRunLock,
 	workerID string,
 ) {
-	// ponytail: one cron run at a time; claim concurrently when measured queue lag requires it.
 	runSyncPipelineLoop(ctx, workerLoopInterval, "scheduled_runs", func(ctx context.Context) (int, error) {
-		run, claimed, err := runs.Claim(ctx, workerID, scheduledRunLease)
-		if err != nil || !claimed {
-			return 0, err
-		}
-
-		job, err := cronjobs.Find(cfg, run.JobName)
-		if err != nil {
-			return 1, runs.FailPermanent(ctx, run, err)
-		}
-
-		jobCtx, cancel := context.WithTimeout(ctx, cronprocess.JobTimeout(job.Config))
-		leaseDone := make(chan struct{})
-		go extendLeaseLoop(jobCtx, runs, run, leaseDone)
-		runErr := job.Handler(jobCtx, cfg, deps)
-		cancel()
-		<-leaseDone
-		if runErr != nil {
-			return 1, runs.Fail(ctx, run, runErr, scheduledRunBackoff(run.Attempts))
-		}
-		return 1, runs.Complete(ctx, run)
+		return runScheduledRunOnce(ctx, cfg, runs, deps, lockManager, workerID)
 	})
+}
+
+type advisoryJobLock interface {
+	Release(context.Context) error
+}
+
+type scheduledRunLockAdapter struct {
+	*cronlock.AdvisoryLockManager
+}
+
+func (a scheduledRunLockAdapter) TryAcquireJobLock(
+	ctx context.Context,
+	jobName string,
+) (advisoryJobLock, bool, error) {
+	lock, acquired, err := a.AdvisoryLockManager.TryAcquireJobLock(ctx, jobName)
+	if err != nil || !acquired {
+		return nil, acquired, err
+	}
+	return lock, acquired, nil
+}
+
+type scheduledRunLock interface {
+	TryAcquireJobLock(context.Context, string) (advisoryJobLock, bool, error)
+}
+
+type scheduledRunRepository interface {
+	Claim(context.Context, string, time.Duration) (scheduledrunrepo.Run, bool, error)
+	Complete(context.Context, scheduledrunrepo.Run) error
+	ExtendLease(context.Context, scheduledrunrepo.Run, time.Duration) error
+	FailPermanent(context.Context, scheduledrunrepo.Run, error) error
+	Fail(context.Context, scheduledrunrepo.Run, error, time.Duration) error
+	Defer(context.Context, scheduledrunrepo.Run, time.Duration) error
+}
+
+func runScheduledRunOnce(
+	ctx context.Context,
+	cfg *config.Config,
+	runs scheduledRunRepository,
+	deps cronjobs.Dependencies,
+	lockManager scheduledRunLock,
+	workerID string,
+) (int, error) {
+	run, claimed, err := runs.Claim(ctx, workerID, scheduledRunLease)
+	if err != nil || !claimed {
+		return 0, err
+	}
+
+	lock, acquired, err := lockManager.TryAcquireJobLock(ctx, run.JobName)
+	if err != nil {
+		deferErr := runs.Defer(ctx, run, scheduledRunLockDelay)
+		if deferErr != nil {
+			return 0, fmt.Errorf(
+				"acquire scheduled run lock: %w",
+				errors.Join(err, deferErr),
+			)
+		}
+		return 0, fmt.Errorf("acquire scheduled run lock: %w", err)
+	}
+	if !acquired {
+		logger.Debug(ctx, "Scheduled run lock not acquired; skipping duplicate cron execution",
+			slog.String("job", run.JobName),
+			slog.Int64("run_id", run.ID),
+			slog.String("worker", workerID))
+		return 0, runs.Defer(ctx, run, scheduledRunLockDelay)
+	}
+	defer func() {
+		if releaseErr := lock.Release(context.Background()); releaseErr != nil {
+			logger.Error(context.Background(), "Scheduled run lock release failed",
+				slog.String("job", run.JobName),
+				logger.WithError(releaseErr))
+		}
+	}()
+
+	job, err := cronjobs.Find(cfg, run.JobName)
+	if err != nil {
+		return 1, runs.FailPermanent(ctx, run, err)
+	}
+
+	jobCtx, cancel := context.WithTimeout(ctx, cronprocess.JobTimeout(job.Config))
+	leaseDone := make(chan struct{})
+	go extendLeaseLoop(jobCtx, runs, run, leaseDone)
+	runErr := job.Handler(jobCtx, cfg, deps)
+	cancel()
+	<-leaseDone
+	if runErr != nil {
+		return 1, runs.Fail(ctx, run, runErr, scheduledRunBackoff(run.Attempts))
+	}
+	return 1, runs.Complete(ctx, run)
 }
 
 func extendLeaseLoop(
 	ctx context.Context,
-	runs *scheduledrunrepo.Repository,
+	runs scheduledRunRepository,
 	run scheduledrunrepo.Run,
 	done chan<- struct{},
 ) {

@@ -16,6 +16,11 @@ func (impl *Implementation) GetJointBidders(
 	req *connect.Request[pb.GetJointBiddersRequest],
 ) (*connect.Response[pb.GetJointBiddersResponse], error) {
 	const op = "joint_bidders.Implementation.GetJointBidders"
+	ctxInfo, ctxErr := handlers.GetContextInfoSafely(ctx, op)
+	if ctxErr != nil {
+		return nil, ctxErr
+	}
+	isAdmin := ctxInfo.Roles.IsAdmin()
 
 	response, err := handlers.ProcessGetContracts(
 		ctx,
@@ -30,7 +35,11 @@ func (impl *Implementation) GetJointBidders(
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 		impl.svc.GetFrequentCobidders,
-		new(analysis.FrequentCobidder).ToProtoSlice,
+		func(items []analysis.FrequentCobidder) []*pb.JointBidder {
+			return new(analysis.FrequentCobidder).ToProtoSlice(
+				toPublicJointBiddersEvidence(items, isAdmin),
+			)
+		},
 		func(pbCobidders []*pb.JointBidder, page *pbshared.PageDescriptor) *pb.GetJointBiddersResponse {
 			return &pb.GetJointBiddersResponse{
 				JointBidders: pbCobidders,
@@ -44,4 +53,28 @@ func (impl *Implementation) GetJointBidders(
 	}
 
 	return connect.NewResponse(response), nil
+}
+
+func toPublicJointBiddersEvidence(
+	items []analysis.FrequentCobidder,
+	isAdmin bool,
+) []analysis.FrequentCobidder {
+	if isAdmin {
+		return items
+	}
+
+	result := make([]analysis.FrequentCobidder, 0, len(items))
+	for _, item := range items {
+		filtered := item
+		filtered.CollusionDistinctWinnerCount = nil
+		filtered.CollusionWinnerSwitchCount = nil
+		filtered.CollusionDistinctCustomerCount = nil
+		filtered.CollusionSingleCustomer = nil
+		filtered.CollusionMarketENSTRUFamily = nil
+		filtered.CollusionMarketTenderCount = nil
+		filtered.CollusionMarketSupplierCount = nil
+		result = append(result, filtered)
+	}
+
+	return result
 }

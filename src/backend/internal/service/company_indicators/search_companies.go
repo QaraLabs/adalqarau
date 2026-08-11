@@ -39,6 +39,21 @@ func (s *Service) SearchCompanies(
 	}
 
 	excludedIndicators := excludedCompanyIndicators(req.Msg.GetIndicators())
+	roles, hasRoles := context_info.GetRoles(ctx)
+	isAdmin := hasRoles && roles.IsAdmin()
+	if !isAdmin {
+		excludedIndicators = append(excludedIndicators, adminOnlyCompanyIndicators()...)
+	} else {
+		accessible, accessErr := s.repo.AccessibleAdminGatedIndicators(ctx)
+		if accessErr != nil {
+			return nil, connect.NewError(connect.CodeInternal, accessErr)
+		}
+		for _, indicator := range adminOnlyCompanyIndicators() {
+			if !accessible[indicator] {
+				excludedIndicators = append(excludedIndicators, indicator)
+			}
+		}
+	}
 	sortBy := int32(pb.CompanySearchSort_COMPANY_SEARCH_SORT_TOTAL_INDICATORS)
 	if req.Msg.GetSort().GetSortField() == "risk_score" {
 		sortBy = int32(pb.CompanySearchSort_COMPANY_SEARCH_SORT_RISK_SCORE)
@@ -64,6 +79,17 @@ func (s *Service) SearchCompanies(
 	// Build response
 	companies := make([]*pb.CompanyWithIndicators, 0, len(result.Companies))
 	for _, c := range result.Companies {
+		if !isAdmin {
+			c.SeasonalYearEndSpike = 0
+			c.DuplicatePlanCosts = 0
+			c.UnitQuantityAnomalies = 0
+			c.DirectAwardConcentration = 0
+			c.RepeatedNeed = 0
+			c.MultiSupplierFragmentation = 0
+			c.PaymentWithoutAct = 0
+			c.SharedSupplierContacts = 0
+			c.AnomalousPrepayment = 0
+		}
 		companies = append(companies, &pb.CompanyWithIndicators{
 			Company: &pb.CompanyInfo{
 				Bin:        c.BIN,
@@ -77,17 +103,23 @@ func (s *Service) SearchCompanies(
 			},
 			TotalIndicatorCount: c.TotalCount,
 			IndicatorCounts: &pb.IndicatorCounts{
-				ContractSumIncrease:   c.ContractSumIncrease,
-				PartnershipIntensity:  c.PartnershipIntensity,
-				AcceleratedPayments:   c.AcceleratedPayments,
-				SuperDumping:          c.SuperDumping,
-				MinimalDumping:        c.MinimalDumping,
-				JointBidders:          c.JointBidders,
-				AnomalousPrices:       c.AnomalousPrices,
-				ContractFragmentation: c.ContractFragmentation,
-				SeasonalYearEndSpike:  c.SeasonalYearEndSpike,
-				DuplicatePlanCosts:    c.DuplicatePlanCosts,
-				UnitQuantityAnomalies: c.UnitQuantityAnomalies,
+				ContractSumIncrease:        c.ContractSumIncrease,
+				PartnershipIntensity:       c.PartnershipIntensity,
+				AcceleratedPayments:        c.AcceleratedPayments,
+				SuperDumping:               c.SuperDumping,
+				MinimalDumping:             c.MinimalDumping,
+				JointBidders:               c.JointBidders,
+				AnomalousPrices:            c.AnomalousPrices,
+				ContractFragmentation:      c.ContractFragmentation,
+				SeasonalYearEndSpike:       c.SeasonalYearEndSpike,
+				DuplicatePlanCosts:         c.DuplicatePlanCosts,
+				UnitQuantityAnomalies:      c.UnitQuantityAnomalies,
+				DirectAwardConcentration:   c.DirectAwardConcentration,
+				RepeatedNeed:               c.RepeatedNeed,
+				MultiSupplierFragmentation: c.MultiSupplierFragmentation,
+				PaymentWithoutAct:          c.PaymentWithoutAct,
+				SharedSupplierContacts:     c.SharedSupplierContacts,
+				AnomalousPrepayment:        c.AnomalousPrepayment,
 			},
 		})
 	}
@@ -114,6 +146,20 @@ func (s *Service) SearchCompanies(
 	}
 
 	return connect.NewResponse(resp), nil
+}
+
+func adminOnlyCompanyIndicators() []pbshared.SortIndicator {
+	return []pbshared.SortIndicator{
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
+	}
 }
 
 func companySearchTotalPages(totalCount, limit int32) int32 {
@@ -176,6 +222,12 @@ func excludedCompanyIndicators(included []pbshared.SortIndicator) []pbshared.Sor
 		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
 		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
 		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
 	}
 	excluded := make([]pbshared.SortIndicator, 0, len(all))
 	for _, indicator := range all {

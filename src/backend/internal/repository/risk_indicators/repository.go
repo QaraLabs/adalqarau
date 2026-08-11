@@ -2,8 +2,10 @@ package riskindicators
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -65,6 +67,38 @@ func (r *Repository) ListTradeMethods(ctx context.Context, indicator string) ([]
 	return methods, nil
 }
 
+func (r *Repository) ListRoadmapSignals(
+	ctx context.Context,
+	indicator string,
+	f indicatormodel.RiskListFilter,
+) ([]indicatormodel.RoadmapSignal, int64, error) {
+	row, err := r.queries.ListRoadmapSignals(ctx, db.ListRoadmapSignalsParams{
+		Indicator:        indicator,
+		YearIds:          f.Years,
+		RegionIds:        f.RegionIDs,
+		TradeMethodNames: f.TradeMethods,
+		TruCode:          f.TruCode,
+		CustomerSearch:   riskSearch(f.CustomerBIN, f.CustomerSearch),
+		SupplierSearch:   riskSearch(f.SupplierBIN, f.SupplierSearch),
+		IDSearch:         f.IDSearch,
+		ContractIDSearch: f.ContractID,
+		MonthIds:         f.Months,
+		TenderIDSearch:   f.TenderID,
+		SortField:        f.SortField,
+		SortAsc:          f.SortAsc,
+		LimitCount:       int64(f.Limit),
+		OffsetCount:      int64(f.Offset),
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("list roadmap signals: %w", err)
+	}
+	var signals []indicatormodel.RoadmapSignal
+	if decodeErr := json.Unmarshal([]byte(row.Signals), &signals); decodeErr != nil {
+		return nil, 0, fmt.Errorf("decode roadmap signals: %w", decodeErr)
+	}
+	return signals, row.TotalCount, nil
+}
+
 func (r *Repository) ListSeasonal(ctx context.Context, f indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error) {
 	params := db.ListSeasonalYearEndSpikesParams{YearIds: f.Years, MonthIds: f.Months, RegionIds: f.RegionIDs, TradeMethodNames: f.TradeMethods, CustomerSearch: riskSearch(f.CustomerBIN, f.CustomerSearch), SupplierSearch: riskSearch(f.SupplierBIN, f.SupplierSearch), IDSearch: f.IDSearch, ContractIDSearch: f.ContractID, TenderIDSearch: f.TenderID, SortField: f.SortField, SortAsc: f.SortAsc, OffsetCount: f.Offset, LimitCount: f.Limit}
 	rows, err := r.queries.ListSeasonalYearEndSpikes(ctx, params)
@@ -114,6 +148,34 @@ func (r *Repository) ListUnitQuantity(ctx context.Context, f indicatormodel.Risk
 		items = append(items, mapUnit(row.ID, row.Evidence, row.ContractID, row.ContractPlanID, row.CustomerBin, row.CustomerName, row.CustomerFullName, row.CustomerNameKk, row.CustomerFullNameKk, row.SupplierBin, row.SupplierName, row.SupplierFullName, row.SupplierNameKk, row.SupplierFullNameKk, row.Year, row.RegionID, row.RefEnstruCode, row.RefEnstruName, row.RefUnitsCode, row.Quantity, row.Amount, row.UnitPrice, row.GroupAvgUnitPrice, row.GroupStddevUnitPrice, row.Zscore, row.GroupSize))
 	}
 	return items, count, nil
+}
+
+func (r *Repository) ListRoadmapExport(ctx context.Context, indicator string, f indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapExportRow, error) {
+	rows, _, err := r.ListRoadmapSignals(ctx, indicator, f)
+	if err != nil {
+		return nil, fmt.Errorf("list roadmap indicator export: %w", err)
+	}
+	items := make([]indicatormodel.RoadmapExportRow, 0, len(rows))
+	for _, row := range rows {
+		evidence, marshalErr := json.Marshal(row)
+		if marshalErr != nil {
+			return nil, fmt.Errorf("encode roadmap export row: %w", marshalErr)
+		}
+		customerBIN := ""
+		if row.Customer != nil {
+			customerBIN = row.Customer.BIN
+		}
+		supplierBINs := make([]string, 0, len(row.Suppliers))
+		for _, supplier := range row.Suppliers {
+			supplierBINs = append(supplierBINs, supplier.BIN)
+		}
+		items = append(items, indicatormodel.RoadmapExportRow{
+			ID: row.ID, EvidenceKey: fmt.Sprintf("%s:%d", indicator, row.ID),
+			Evidence: string(evidence), CustomerBIN: customerBIN,
+			SupplierBIN: strings.Join(supplierBINs, ", "), Year: row.Year, RegionID: row.RegionID,
+		})
+	}
+	return items, nil
 }
 
 func (r *Repository) GetUnitQuantityComparison(ctx context.Context, anomalyID int64, page, limit int32, regionIDs []int32) (indicatormodel.UnitQuantityAnomaly, []indicatormodel.UnitQuantityComparisonPosition, int64, error) {
@@ -186,7 +248,6 @@ func (r *Repository) ProcessMultiSupplierFragmentation(ctx context.Context, inpu
 		TradeNames: indicatormodel.DirectAwardTradeMethods(),
 		MinSum:     input.MinSum,
 		MaxSum:     input.MaxSum,
-		MonthRange: input.MonthRange,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("process multi-supplier fragmentation: %w", err)

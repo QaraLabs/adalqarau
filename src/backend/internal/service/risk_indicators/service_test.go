@@ -17,6 +17,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	riskrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -58,6 +59,65 @@ type unexpectedRiskIndicatorRow struct{}
 
 func (unexpectedRiskIndicatorRow) Scan(...any) error {
 	return errors.New("unexpected Scan")
+}
+
+type roadmapRiskIndicatorDB struct {
+	allowed   bool
+	listCalls int
+}
+
+func (*roadmapRiskIndicatorDB) Exec(
+	context.Context,
+	string,
+	...interface{},
+) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, errors.New("unexpected Exec")
+}
+
+func (*roadmapRiskIndicatorDB) Query(
+	context.Context,
+	string,
+	...interface{},
+) (pgx.Rows, error) {
+	return nil, errors.New("unexpected Query")
+}
+
+func (d *roadmapRiskIndicatorDB) QueryRow(
+	_ context.Context,
+	query string,
+	_ ...interface{},
+) pgx.Row {
+	if strings.Contains(query, "-- name: ListRoadmapSignals") {
+		d.listCalls++
+	}
+	return roadmapRiskIndicatorRow{query: query, allowed: d.allowed}
+}
+
+type roadmapRiskIndicatorRow struct {
+	query   string
+	allowed bool
+}
+
+func (r roadmapRiskIndicatorRow) Scan(dest ...any) error {
+	if strings.Contains(r.query, "-- name: CanAccessIndicator") {
+		value, ok := dest[0].(*bool)
+		if !ok {
+			return errors.New("unexpected access destination type")
+		}
+		*value = r.allowed
+		return nil
+	}
+	if strings.Contains(r.query, "-- name: ListRoadmapSignals") {
+		signals, signalsOK := dest[0].(*string)
+		total, totalOK := dest[1].(*int64)
+		if !signalsOK || !totalOK {
+			return errors.New("unexpected roadmap destination type")
+		}
+		*signals = "[]"
+		*total = 0
+		return nil
+	}
+	return errors.New("unexpected QueryRow")
 }
 
 type comparisonRiskIndicatorDB struct {
@@ -381,16 +441,103 @@ func TestSelectListSortReturnsSupportedField(t *testing.T) {
 	assert.False(t, *asc)
 }
 
-func TestPublishedRiskIndicatorsDoNotRequireFeatureFlags(t *testing.T) {
+func TestRoadmapEvidenceDoesNotExposeContactValue(t *testing.T) {
+	t.Parallel()
+
+	evidence := roadmapEvidence(indicatormodel.RoadmapSignal{
+		Indicator: indicatormodel.KeySharedSupplierContacts,
+		CountMetrics: map[string]int64{
+			"supplier_count": 3,
+		},
+	})
+
+	assert.Equal(t, "Общий контакт обнаружен у 3 поставщиков", evidence)
+	assert.NotContains(t, evidence, "@")
+}
+
+func TestRoadmapEvidenceUsesSupplierContractCount(t *testing.T) {
+	t.Parallel()
+
+	evidence := roadmapEvidence(indicatormodel.RoadmapSignal{
+		Indicator:    indicatormodel.KeyDirectAwardConcentration,
+		ShareMetrics: map[string]float64{"supplier_share": 0.75},
+		CountMetrics: map[string]int64{
+			"supplier_contract_count": 3,
+			"direct_contract_count":   8,
+		},
+	})
+
+	assert.Contains(t, evidence, "его договоров: 3")
+	assert.Contains(t, evidence, "прямых договоров категории: 8")
+}
+
+func TestRoadmapIndicatorWhitelist(t *testing.T) {
+	t.Parallel()
+
+	for _, indicator := range []string{
+		indicatormodel.KeyDirectAwardConcentration,
+		indicatormodel.KeyRepeatedNeed,
+		indicatormodel.KeyMultiSupplierFragmentation,
+		indicatormodel.KeyPaymentWithoutAct,
+		indicatormodel.KeySharedSupplierContacts,
+		indicatormodel.KeyAnomalousPrepayment,
+	} {
+		assert.True(t, isRoadmapIndicator(indicator))
+	}
+	assert.False(t, isRoadmapIndicator("seasonal_year_end_spike"))
+}
+
+func TestListRoadmapSignalsRequiresAdminAndEnabledFlag(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		roles     auth.UserRoles
+		allowed   bool
+		wantError bool
+		wantCalls int
+	}{
+		{name: "non admin", roles: auth.UserRoles{auth.UserRoleUser}, allowed: true, wantError: true},
+		{name: "disabled", roles: auth.UserRoles{auth.UserRoleAdmin}, wantError: true},
+		{name: "enabled", roles: auth.UserRoles{auth.UserRoleAdmin}, allowed: true, wantCalls: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			database := &roadmapRiskIndicatorDB{allowed: tt.allowed}
+			service := NewService(riskrepo.NewRepository(db.New(database)), nil)
+			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				UserID: 1, Username: "viewer", Roles: tt.roles,
+				Regions: region.Regions{region.Unspecified},
+			})
+
+			_, _, err := service.ListRoadmapSignals(
+				ctx,
+				indicatormodel.KeyDirectAwardConcentration,
+				ListFilter{Page: 1, Limit: 20},
+			)
+
+			if tt.wantError {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+			assert.Equal(t, tt.wantCalls, database.listCalls)
+		})
+	}
+}
+
+func TestPublicRiskIndicatorsDoNotRequireFeatureFlags(t *testing.T) {
 	t.Parallel()
 
 	database := &unexpectedRiskIndicatorDB{}
 	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
-	for _, indicator := range []string{
-		IndicatorSeasonalYearEndSpike,
-		IndicatorDuplicatePlanCosts,
-		IndicatorUnitQuantityAnomalies,
-	} {
+	for _, definition := range indicatormodel.Catalog() {
+		if definition.Access != indicatormodel.AccessPublic || definition.JobName == "" {
+			continue
+		}
+
+		indicator := definition.JobName
+
 		require.NoError(t, service.ensureIndicatorAccess(t.Context(), indicator))
 	}
 	assert.Zero(t, database.calls)
