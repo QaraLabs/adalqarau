@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.8.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.7.1...frontend-v6.8.0) (2026-08-11)
+
+
+### Features
+
+* **frontend:** expose roadmap indicators to admins ([7e88f82](https://github.com/QaraLabs/adalqarau/commit/7e88f8267fe6fc61f4ebce00d6e840eff3ab4ff9))
+
 ## [6.7.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.7.0...frontend-v6.7.1) (2026-08-10)
 
 
