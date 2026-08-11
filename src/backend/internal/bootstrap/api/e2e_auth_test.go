@@ -71,6 +71,7 @@ func TestE2ERequestTransport(t *testing.T) {
 		forwardedProto   string
 		tls              bool
 		insecureLoopback bool
+		origin           string
 		wantSecure       bool
 		wantAllowed      bool
 	}{
@@ -90,13 +91,18 @@ func TestE2ERequestTransport(t *testing.T) {
 			remoteAddr: "10.1.2.3:1234", forwardedProto: "http",
 		},
 		"explicit loopback HTTP": {
-			remoteAddr: "127.0.0.1:1234", insecureLoopback: true, wantAllowed: true,
+			remoteAddr: "127.0.0.1:1234", insecureLoopback: true, origin: "", wantAllowed: true,
+		},
+		"loopback tunnel": {
+			remoteAddr: "172.18.0.1:1234", insecureLoopback: true, wantAllowed: true,
 		},
 		"public H2C": {
-			remoteAddr: "198.51.100.10:1234", insecureLoopback: true,
+			remoteAddr: "198.51.100.10:1234", insecureLoopback: true, origin: "https://attacker.test",
 		},
 		"malformed peer": {
-			remoteAddr: "not-an-address", insecureLoopback: true,
+			remoteAddr:       "not-an-address",
+			insecureLoopback: false,
+			origin:           "https://attacker.test",
 		},
 	}
 
@@ -104,18 +110,64 @@ func TestE2ERequestTransport(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			request := httptest.NewRequest(http.MethodPost, e2eSignInPath, nil)
+			request.Host = "127.0.0.1:7000"
 			request.RemoteAddr = test.remoteAddr
 			request.Header.Set("X-Forwarded-Proto", test.forwardedProto)
+			if test.origin == "" {
+				test.origin = "http://127.0.0.1:3001"
+			}
+			if name == "public H2C" {
+				request.Host = "api.adalqarau.kz"
+			}
+			request.Header.Set("Origin", test.origin)
 			if test.tls {
 				request.TLS = &tls.ConnectionState{}
 			}
 			secure, allowed := e2eRequestTransport(request, config.E2EPasswordAuthSettings{
-				TrustedProxies: trusted, InsecureLoopbackHTTP: test.insecureLoopback,
+				TrustedProxies:       trusted,
+				InsecureLoopbackHTTP: test.insecureLoopback,
+				Origin:               "http://127.0.0.1:7000",
 			})
 			require.Equal(t, test.wantSecure, secure)
 			require.Equal(t, test.wantAllowed, allowed)
 		})
 	}
+}
+
+func TestE2ESignInOriginAllowed(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		origin   string
+		settings string
+		want     bool
+	}{
+		"exact origin": {
+			origin:   "https://e2e.adalqarau.test",
+			settings: "https://e2e.adalqarau.test",
+			want:     true,
+		},
+		"different origin": {
+			origin:   "https://attacker.test",
+			settings: "http://127.0.0.1:7000",
+			want:     false,
+		},
+		"same loopback hostname any port": {
+			origin:   "http://127.0.0.1:3001",
+			settings: "http://127.0.0.1:7000",
+			want:     true,
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got := e2eSignInOriginAllowed(test.origin, test.settings)
+			require.Equal(t, test.want, got)
+		})
+	}
+
+	require.False(t, e2eSignInOriginAllowed("", "http://127.0.0.1:7000"))
 }
 
 func TestDecodeE2ESignInRequestRequiresCanonicalRunID(t *testing.T) {

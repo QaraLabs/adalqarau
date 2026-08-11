@@ -824,6 +824,18 @@ func indicatorToProto(indicator string) pbshared.SortIndicator {
 		return pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS
 	case IndicatorUnitQuantityAnomalies:
 		return pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES
+	case indicatormodel.KeyDirectAwardConcentration:
+		return pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION
+	case indicatormodel.KeyRepeatedNeed:
+		return pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED
+	case indicatormodel.KeyMultiSupplierFragmentation:
+		return pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION
+	case indicatormodel.KeyPaymentWithoutAct:
+		return pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT
+	case indicatormodel.KeySharedSupplierContacts:
+		return pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS
+	case indicatormodel.KeyAnomalousPrepayment:
+		return pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT
 	default:
 		return pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED
 	}

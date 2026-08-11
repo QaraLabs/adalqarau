@@ -19,6 +19,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	riskrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -681,4 +682,20 @@ func TestDuplicatePriceUsesTotalDuplicateCost(t *testing.T) {
 
 	assert.Equal(t, 12500.0, duplicatePrice(25000, 2))
 	assert.Zero(t, duplicatePrice(25000, 0))
+}
+
+func TestRoadmapAccessFlagsMapToPublishedIndicators(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]pbshared.SortIndicator{
+		indicatormodel.KeyDirectAwardConcentration:   pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+		indicatormodel.KeyRepeatedNeed:               pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+		indicatormodel.KeyMultiSupplierFragmentation: pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+		indicatormodel.KeyPaymentWithoutAct:          pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+		indicatormodel.KeySharedSupplierContacts:     pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+		indicatormodel.KeyAnomalousPrepayment:        pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
+	}
+	for key, expected := range tests {
+		assert.Equal(t, expected, indicatorToProto(key))
+	}
 }

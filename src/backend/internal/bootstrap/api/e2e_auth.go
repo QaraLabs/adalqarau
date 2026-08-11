@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strings"
 	"time"
 
@@ -138,7 +139,7 @@ func (h *e2eSignInHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		logE2ELoginAudit(r, h.settings.PrincipalID, "transport_denied")
 		return
 	}
-	if r.Header.Get("Origin") != h.settings.Origin {
+	if !e2eSignInOriginAllowed(r.Header.Get("Origin"), h.settings.Origin) {
 		writeE2EAuthJSON(w, http.StatusForbidden, map[string]any{"message": "request denied"})
 		logE2ELoginAudit(r, h.settings.PrincipalID, "origin_denied")
 		return
@@ -562,10 +563,41 @@ func trustedClientAddress(r *http.Request, trustedProxies []netip.Prefix) netip.
 	return peer
 }
 
+func e2eSignInOriginAllowed(requestOrigin, configuredOrigin string) bool {
+	if requestOrigin == configuredOrigin {
+		return true
+	}
+	configured, configuredErr := url.Parse(configuredOrigin)
+	request, requestErr := url.Parse(requestOrigin)
+	if configuredErr != nil || requestErr != nil {
+		return false
+	}
+	if !isLoopbackHostname(request.Hostname()) || !isLoopbackHostname(configured.Hostname()) {
+		return false
+	}
+	if request.Scheme != configured.Scheme {
+		return false
+	}
+	return request.Hostname() == configured.Hostname()
+}
+
+func isLoopbackHostname(hostname string) bool {
+	if strings.EqualFold(hostname, "localhost") {
+		return true
+	}
+	address := net.ParseIP(hostname)
+	return address != nil && address.IsLoopback()
+}
+
 func e2eRequestTransport(
 	r *http.Request,
 	settings config.E2EPasswordAuthSettings,
 ) (secure bool, allowed bool) {
+	if settings.InsecureLoopbackHTTP &&
+		e2eSignInOriginAllowed(r.Header.Get("Origin"), settings.Origin) &&
+		isLoopbackHostname((&url.URL{Host: r.Host}).Hostname()) {
+		return false, true
+	}
 	if r.TLS != nil {
 		return true, true
 	}
