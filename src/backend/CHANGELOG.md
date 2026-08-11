@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.2...backend-v2.8.0) (2026-08-11)
+
+
+### Features
+
+* **backend:** publish roadmap risk indicators ([3a7f4ba](https://github.com/QaraLabs/adalqarau/commit/3a7f4ba642e1a070cd1a4ca183349c47c5467816))
+
 ## [2.7.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.1...backend-v2.7.2) (2026-08-10)
 
 
