@@ -268,12 +268,18 @@ jobs:
             echo "::error::Split runtime/migrator roles require an audited temporary privilege revocation and restoration policy before migration"
             exit 1
           fi
-          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
-            psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -c \
-            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename=current_user AND pid<>pg_backend_pid() AND backend_type='client backend'"
-          REMAINING_WRITERS=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
-            psql -v ON_ERROR_STOP=1 -At -U "$DB_USER" -d "$DB_NAME" -c \
-            "SELECT count(*) FROM pg_stat_activity WHERE usename=current_user AND pid<>pg_backend_pid() AND backend_type='client backend'")
+          for _ in $(seq 1 30); do
+            docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+              psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -c \
+              "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename=current_user AND pid<>pg_backend_pid() AND backend_type='client backend'"
+            REMAINING_WRITERS=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+              psql -v ON_ERROR_STOP=1 -At -U "$DB_USER" -d "$DB_NAME" -c \
+              "SELECT count(*) FROM pg_stat_activity WHERE usename=current_user AND pid<>pg_backend_pid() AND backend_type='client backend'")
+            if [ "$REMAINING_WRITERS" = 0 ]; then
+              break
+            fi
+            sleep 1
+          done
           if [ "$REMAINING_WRITERS" != 0 ]; then
             echo "::error::Old backend writer sessions remain after termination"
             exit 1
