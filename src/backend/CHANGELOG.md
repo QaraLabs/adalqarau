@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.0...backend-v2.8.1) (2026-08-11)
+
+
+### Bug Fixes
+
+* **backend:** expose roadmap indicator access ([5e7b62a](https://github.com/QaraLabs/adalqarau/commit/5e7b62afa400c1c2fe5414296d80df666634740e))
+
 ## [2.8.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.2...backend-v2.8.0) (2026-08-11)
 
 
