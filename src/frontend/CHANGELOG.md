@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.8.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.8.1...frontend-v6.8.2) (2026-08-11)
+
+
+### Bug Fixes
+
+* **frontend:** preserve empty indicator selection ([f39d5b5](https://github.com/QaraLabs/adalqarau/commit/f39d5b552b55a8547c7032af2b42fe2b7e861c93))
+
 ## [6.8.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.8.0...frontend-v6.8.1) (2026-08-11)
 
 
