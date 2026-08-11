@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.8.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.8.0...frontend-v6.8.1) (2026-08-11)
+
+
+### Bug Fixes
+
+* **frontend:** document roadmap indicators ([af69769](https://github.com/QaraLabs/adalqarau/commit/af69769f174e60af8212244141f25726e58645d8))
+
 ## [6.8.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.7.1...frontend-v6.8.0) (2026-08-11)
 
 
