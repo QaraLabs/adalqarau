@@ -34,6 +34,7 @@ export type SuspiciousContractsDetailViewModel = {
   copy: SuspiciousContractsCopy;
   locale: Locale;
   selectedId: bigint | null;
+  isAdmin: boolean;
   contract?: SuspiciousContract;
   historyItems?: Array<{
     score: number;
@@ -57,6 +58,7 @@ export function SuspiciousContractsDetailSheet({
     copy,
     locale,
     selectedId,
+    isAdmin,
     contract: selectedContract,
     historyItems,
   } = view;
@@ -65,7 +67,7 @@ export function SuspiciousContractsDetailSheet({
   }
 
   const riskInfo = getRiskInfo(selectedContract.riskLevel, copy);
-  const activeFactors = getActiveFactors(selectedContract);
+  const activeFactors = getActiveFactors(selectedContract, isAdmin);
   const hasDumpingEarlyIncrease = activeFactors.some(
     (factor) => factor.factor === "dumping_early_sum_increase",
   );

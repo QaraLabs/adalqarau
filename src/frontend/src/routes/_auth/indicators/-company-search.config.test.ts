@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { SortIndicator } from "@/lib/api/proto";
-import { INDICATOR_CONFIG } from "./-company-search.config";
+import {
+  getCompanySearchIndicatorConfig,
+  INDICATOR_CONFIG,
+} from "./-company-search.config";
 
 test("company search exposes every published indicator filter", () => {
   expect(INDICATOR_CONFIG.map(({ sortIndicator }) => sortIndicator)).toEqual([
@@ -15,5 +18,20 @@ test("company search exposes every published indicator filter", () => {
     SortIndicator.SEASONAL_YEAR_END_SPIKE,
     SortIndicator.DUPLICATE_PLAN_COSTS,
     SortIndicator.UNIT_QUANTITY_ANOMALIES,
+    SortIndicator.DIRECT_AWARD_CONCENTRATION,
+    SortIndicator.REPEATED_NEED,
+    SortIndicator.MULTI_SUPPLIER_FRAGMENTATION,
+    SortIndicator.PAYMENT_WITHOUT_ACT,
+    SortIndicator.SHARED_SUPPLIER_CONTACTS,
+    SortIndicator.ANOMALOUS_PREPAYMENT,
   ]);
+});
+
+test("company search hides protected indicators from non-admin users", () => {
+  expect(
+    getCompanySearchIndicatorConfig(false).some(
+      (config) => "adminOnly" in config && config.adminOnly,
+    ),
+  ).toBe(false);
+  expect(getCompanySearchIndicatorConfig(true)).toEqual(INDICATOR_CONFIG);
 });

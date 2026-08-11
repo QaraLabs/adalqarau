@@ -5,17 +5,18 @@ import { DataTable } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIndicatorLabels } from "@/lib/bindings";
 import { cn } from "@/lib/utils";
-import type { IndicatorKey } from "./-company-search.config";
+import type {
+  CompanySearchIndicatorConfig,
+  IndicatorKey,
+} from "./-company-search.config";
 import { useCompanySearchColumns } from "./-company-search-list-columns";
 import { CompanySearchEmptyState } from "./-company-search-list-filters";
-import {
-  COMPANY_SEARCH_COPY,
-  INDICATOR_CONFIG,
-} from "./-company-search.config";
+import { COMPANY_SEARCH_COPY } from "./-company-search.config";
 
 type PageInfo = { totalPages: number } | undefined;
 
 type CompanySearchResultsProps = {
+  indicatorConfig: readonly CompanySearchIndicatorConfig[];
   locale: keyof typeof COMPANY_SEARCH_COPY;
   companies: CompanyWithIndicators[];
   pageInfo: PageInfo;
@@ -32,6 +33,7 @@ type CompanySearchResultsProps = {
 };
 
 export function CompanySearchResults({
+  indicatorConfig,
   locale,
   companies,
   pageInfo,
@@ -94,34 +96,36 @@ export function CompanySearchResults({
             if (!expandedRows.has(row.index)) return null;
             return (
               <div className="grid grid-cols-2 gap-2 bg-muted/20 p-4 sm:grid-cols-4">
-                {INDICATOR_CONFIG.filter((config) =>
-                  enabled.has(config.key),
-                ).map((config) => {
-                  const label = indicatorLabels[config.labelKey];
-                  const count =
-                    row.original.indicatorCounts?.[
-                      config.key as keyof typeof row.original.indicatorCounts
-                    ] ?? 0;
-                  const numericCount = Number(count);
-                  return (
-                    <div
-                      key={config.key}
-                      className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
-                    >
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                        <config.icon />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{label}</p>
-                      </div>
-                      <Badge
-                        variant={numericCount > 0 ? "default" : "secondary"}
+                {indicatorConfig
+                  .filter((config) => enabled.has(config.key))
+                  .map((config) => {
+                    const label = indicatorLabels[config.labelKey];
+                    const count =
+                      row.original.indicatorCounts?.[
+                        config.key as keyof typeof row.original.indicatorCounts
+                      ] ?? 0;
+                    const numericCount = Number(count);
+                    return (
+                      <div
+                        key={config.key}
+                        className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
                       >
-                        {numericCount}
-                      </Badge>
-                    </div>
-                  );
-                })}
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                          <config.icon />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium">
+                            {label}
+                          </p>
+                        </div>
+                        <Badge
+                          variant={numericCount > 0 ? "default" : "secondary"}
+                        >
+                          {numericCount}
+                        </Badge>
+                      </div>
+                    );
+                  })}
               </div>
             );
           }}

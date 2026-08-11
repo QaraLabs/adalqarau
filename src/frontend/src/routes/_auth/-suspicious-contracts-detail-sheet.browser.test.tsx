@@ -79,12 +79,25 @@ const contract = create(SuspiciousContractSchema, {
       precision: 0.8,
     },
     {
-      factor: "payment_without_act",
+      factor: "direct_award_concentration",
       weight: 0,
       value: 100,
       contribution: 0,
       precision: 0,
     },
+    ...[
+      "repeated_need",
+      "multi_supplier_fragmentation",
+      "payment_without_act",
+      "shared_supplier_contacts",
+      "anomalous_prepayment",
+    ].map((factor) => ({
+      factor,
+      weight: 0,
+      value: 100,
+      contribution: 0,
+      precision: 0,
+    })),
   ],
 });
 
@@ -104,6 +117,7 @@ function Harness() {
           locale: "ru",
           items: [contract],
           isLoading: false,
+          isAdmin: false,
           selectedId,
           sortBy: "score",
           sortOrder: "desc",
@@ -121,6 +135,7 @@ function Harness() {
         view={{
           copy,
           locale: "ru",
+          isAdmin: false,
           selectedId,
           contract: selectedId ? contract : undefined,
         }}
@@ -132,6 +147,23 @@ function Harness() {
 
 test("opens an accessible flat contract detail and restores focus", async () => {
   const screen = await render(<Harness />);
+  const table = screen.getByRole("table");
+  await expect.element(table).toBeVisible();
+  await expect.element(screen.getByText("Низкая конкуренция")).toBeVisible();
+  expect(table.element().textContent).toContain("Низкая конкуренция");
+  for (const label of [
+    "Сговорная конкуренция",
+    "Демпинг и раннее увеличение суммы",
+    "Концентрация прямых договоров",
+    "Повторная потребность",
+    "Дробление между поставщиками",
+    "Оплата без акта",
+    "Общие контакты поставщиков",
+    "Аномальная предоплата",
+  ]) {
+    expect(table.element().textContent).not.toContain(label);
+  }
+
   const trigger = screen.getByRole("button", {
     name: "Детали договора: AQ-42",
   });
@@ -146,8 +178,18 @@ test("opens an accessible flat contract detail and restores focus", async () => 
   await expect.element(dialog.getByText("Низкая конкуренция")).toBeVisible();
   await expect
     .element(dialog.getByText("Демпинг и раннее увеличение суммы"))
-    .toBeVisible();
-  await expect.element(dialog.getByText("Оплата без акта")).toBeVisible();
+    .not.toBeInTheDocument();
+  for (const label of [
+    "Концентрация прямых договоров",
+    "Повторная потребность",
+    "Дробление между поставщиками",
+    "Оплата без акта",
+    "Общие контакты поставщиков",
+    "Аномальная предоплата",
+    "Сговорная конкуренция",
+  ]) {
+    await expect.element(dialog.getByText(label)).not.toBeInTheDocument();
+  }
   await expect
     .element(dialog.getByText("Оплата без сведений об акте"))
     .toBeVisible();
@@ -156,7 +198,7 @@ test("opens an accessible flat contract detail and restores focus", async () => 
     .toBeVisible();
   await expect
     .element(dialog.getByRole("button", { name: "История изменений договора" }))
-    .toBeVisible();
+    .not.toBeInTheDocument();
   await expect
     .element(dialog.getByText("Отклонение цены"))
     .not.toBeInTheDocument();
@@ -199,6 +241,7 @@ test("shows participant count and company link when participant data exists", as
       view={{
         copy,
         locale: "ru",
+        isAdmin: false,
         selectedId: participantContract.contractId,
         contract: participantContract,
       }}

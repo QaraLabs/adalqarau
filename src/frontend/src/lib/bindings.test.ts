@@ -12,6 +12,7 @@ const publishedIndicators = [
     SortIndicator.UNIT_QUANTITY_ANOMALIES,
     "/indicators/unit-quantity-anomalies",
   ],
+  [SortIndicator.DIRECT_AWARD_CONCENTRATION, "/indicators/roadmap-signals"],
 ] as const;
 
 const adminFlags = publishedIndicators.map(([indicator]) => ({
@@ -19,24 +20,23 @@ const adminFlags = publishedIndicators.map(([indicator]) => ({
   accessible: true,
 }));
 
-describe("published indicator navigation", () => {
-  it("exposes the new indicators to non-admin users", () => {
-    expect(
-      getIndicatorNav(adminFlags, false).some(
-        (item) => item.to === "/indicators/seasonal-year-end-spike",
-      ),
-    ).toBe(true);
+describe("admin indicator navigation", () => {
+  it("hides admin indicators from non-admin users", () => {
+    const navigation = getIndicatorNav(adminFlags, false);
+    for (const [, to] of publishedIndicators) {
+      expect(navigation.some((item) => item.to === to)).toBe(false);
+    }
   });
 
-  it("does not mark published indicators as admin-only or testing", () => {
+  it("exposes enabled admin indicators only to admins", () => {
     for (const [, to] of publishedIndicators) {
-      expect(getIndicatorNav(adminFlags, false)).toEqual(
+      expect(getIndicatorNav(adminFlags, true)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ to, testing: false }),
         ]),
       );
       expect(getIndicatorRouteAccess(to, adminFlags)).toEqual(
-        expect.objectContaining({ adminOnly: false, testing: false }),
+        expect.objectContaining({ adminOnly: true, testing: false }),
       );
     }
   });

@@ -75,6 +75,12 @@ const CREATE_UNLOAD_INDICATORS = [
   Indicator.SEASONAL_YEAR_END_SPIKE,
   Indicator.DUPLICATE_PLAN_COSTS,
   Indicator.UNIT_QUANTITY_ANOMALIES,
+  Indicator.DIRECT_AWARD_CONCENTRATION,
+  Indicator.REPEATED_NEED,
+  Indicator.MULTI_SUPPLIER_FRAGMENTATION,
+  Indicator.PAYMENT_WITHOUT_ACT,
+  Indicator.SHARED_SUPPLIER_CONTACTS,
+  Indicator.ANOMALOUS_PREPAYMENT,
 ] as const;
 
 const DEFAULT_UNLOAD_YEAR = new Date().getFullYear() - 1;
@@ -171,6 +177,15 @@ function buildUnloadIndicatorLabels(
     [Indicator.DUPLICATE_PLAN_COSTS]: indicatorLabels.duplicate_plan_costs,
     [Indicator.UNIT_QUANTITY_ANOMALIES]:
       indicatorLabels.unit_quantity_anomalies,
+    [Indicator.DIRECT_AWARD_CONCENTRATION]:
+      indicatorLabels.direct_award_concentration,
+    [Indicator.REPEATED_NEED]: indicatorLabels.repeated_need,
+    [Indicator.MULTI_SUPPLIER_FRAGMENTATION]:
+      indicatorLabels.multi_supplier_fragmentation,
+    [Indicator.PAYMENT_WITHOUT_ACT]: indicatorLabels.payment_without_act,
+    [Indicator.SHARED_SUPPLIER_CONTACTS]:
+      indicatorLabels.shared_supplier_contacts,
+    [Indicator.ANOMALOUS_PREPAYMENT]: indicatorLabels.anomalous_prepayment,
   };
 }
 
@@ -652,6 +667,7 @@ function CreateUnloadDialog({
   isPending,
   onOpenChange,
   onCreate,
+  isAdmin,
 }: {
   open: boolean;
   copy: UnloadsCopy;
@@ -659,6 +675,7 @@ function CreateUnloadDialog({
   isPending: boolean;
   onOpenChange: (open: boolean) => void;
   onCreate: (indicator: Indicator) => void;
+  isAdmin: boolean;
 }) {
   const [selectedIndicator, setSelectedIndicator] = useState<string>("4");
 
@@ -679,7 +696,10 @@ function CreateUnloadDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {CREATE_UNLOAD_INDICATORS.map((indicator) => (
+                {CREATE_UNLOAD_INDICATORS.filter(
+                  (indicator) =>
+                    indicator < Indicator.SEASONAL_YEAR_END_SPIKE || isAdmin,
+                ).map((indicator) => (
                   <SelectItem key={indicator} value={String(indicator)}>
                     {unloadIndicatorLabels[indicator]}
                   </SelectItem>
@@ -714,7 +734,7 @@ function UnloadsPage() {
     copy,
     indicatorLabels,
   );
-  const user = useAuth().user;
+  const { user, isAdmin } = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
     null,
@@ -816,6 +836,7 @@ function UnloadsPage() {
         onClose={() => setSelectedReport(null)}
       />
       <CreateUnloadDialog
+        isAdmin={isAdmin}
         open={createOpen}
         copy={copy}
         unloadIndicatorLabels={unloadIndicatorLabels}

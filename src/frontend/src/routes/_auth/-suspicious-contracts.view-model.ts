@@ -9,6 +9,17 @@ const intlLocales: Record<Locale, string> = {
   kk: "kk-KZ",
 };
 
+const ADMIN_ONLY_FACTORS = new Set([
+  "collusive_competition",
+  "dumping_early_sum_increase",
+  "direct_award_concentration",
+  "repeated_need",
+  "multi_supplier_fragmentation",
+  "payment_without_act",
+  "shared_supplier_contacts",
+  "anomalous_prepayment",
+]);
+
 const riskKeys: Record<string, keyof SuspiciousContractsCopy["risks"]> = {
   high: "high",
   medium: "medium",
@@ -43,8 +54,17 @@ export function getRiskInfo(riskLevel: string, copy: SuspiciousContractsCopy) {
   };
 }
 
-export function getActiveFactors(contract: SuspiciousContract) {
-  return [...contract.factorBreakdowns]
+export function getActiveFactors(
+  contract: SuspiciousContract,
+  isAdmin = false,
+) {
+  const factors = isAdmin
+    ? contract.factorBreakdowns
+    : contract.factorBreakdowns.filter(
+        (factor) => !ADMIN_ONLY_FACTORS.has(factor.factor),
+      );
+
+  return [...factors]
     .filter(
       (factor) =>
         factor.contribution > 0 ||

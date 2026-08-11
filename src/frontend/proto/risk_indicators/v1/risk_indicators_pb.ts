@@ -8,7 +8,7 @@ import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import { file_google_api_field_behavior } from "../../google/api/field_behavior_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { CommonFilters, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, SortIndicator, Supplier, UserRole } from "../../shared/v1/shared_pb";
+import type { CommonFilters, Customer, FilterOptions, PageDescriptor, PaginationRequest, SortCriteria, SortIndicator, SortOrder, Supplier, UserRole } from "../../shared/v1/shared_pb";
 import { file_shared_v1_shared } from "../../shared/v1/shared_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file risk_indicators/v1/risk_indicators.proto.
  */
 export const file_risk_indicators_v1_risk_indicators: GenFile = /*@__PURE__*/
-  fileDesc("CihyaXNrX2luZGljYXRvcnMvdjEvcmlza19pbmRpY2F0b3JzLnByb3RvEhJyaXNrX2luZGljYXRvcnMudjEiSwoXR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QSMAoJaW5kaWNhdG9yGAEgASgOMhguc2hhcmVkLnYxLlNvcnRJbmRpY2F0b3JCA+BBAiJKChhHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2USLgoHb3B0aW9ucxgBIAEoCzIYLnNoYXJlZC52MS5GaWx0ZXJPcHRpb25zQgPgQQIiIQofTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVxdWVzdCLxAQoTSW5kaWNhdG9yQWNjZXNzRmxhZxIwCglpbmRpY2F0b3IYASABKA4yGC5zaGFyZWQudjEuU29ydEluZGljYXRvckID4EECEhQKB2VuYWJsZWQYAiABKAhCA+BBAhIvCg1hbGxvd2VkX3JvbGVzGAMgAygOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQISFwoKYWNjZXNzaWJsZRgEIAEoCEID4EECEhgKC2Rlc2NyaXB0aW9uGAUgASgJQgPgQQESLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXwogTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVzcG9uc2USOwoFZmxhZ3MYASADKAsyJy5yaXNrX2luZGljYXRvcnMudjEuSW5kaWNhdG9yQWNjZXNzRmxhZ0ID4EECIuwBCiBMaXN0U2Vhc29uYWxZZWFyRW5kU3Bpa2VzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESNQoOY29tbW9uX2ZpbHRlcnMYBiABKAsyGC5zaGFyZWQudjEuQ29tbW9uRmlsdGVyc0ID4EEBEioKBHNvcnQYByABKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQFKBAgCEAZSC3NlYXJjaF90ZXh0UgR5ZWFyUg1zb3J0X2NyaXRlcmlhUgZzdGF0dXMi1AEKIUxpc3RTZWFzb25hbFllYXJFbmRTcGlrZXNSZXNwb25zZRJPChhzZWFzb25hbF95ZWFyX2VuZF9zcGlrZXMYASADKAsyKC5yaXNrX2luZGljYXRvcnMudjEuU2Vhc29uYWxZZWFyRW5kU3Bpa2VCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLmAwoUU2Vhc29uYWxZZWFyRW5kU3Bpa2USDwoCaWQYASABKANCA+BBAhIqCghjdXN0b21lchgCIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAMgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISFgoJcmVnaW9uX2lkGAQgASgFQgPgQQISEQoEeWVhchgFIAEoBUID4EECEhgKC3NwaWtlX21vbnRoGAYgASgFQgPgQQISHAoPc3Bpa2VfbW9udGhfc3VtGAcgASgBQgPgQQISHgoRYXZlcmFnZV9tb250aF9zdW0YCCABKAFCA+BBAhIYCgtzcGlrZV9yYXRpbxgJIAEoAUID4EECEhsKDnllYXJfdG90YWxfc3VtGAogASgBQgPgQQISGwoOY29udHJhY3RfY291bnQYCyABKAVCA+BBAhJICg1wbGFuX2V2aWRlbmNlGAwgAygLMi0ucmlza19pbmRpY2F0b3JzLnYxLlJpc2tJbmRpY2F0b3JQbGFuRXZpZGVuY2VCAhgBEkQKCWNvbnRyYWN0cxgRIAMoCzIsLnJpc2tfaW5kaWNhdG9ycy52MS5TZWFzb25hbENvbnRyYWN0RXZpZGVuY2VCA+BBAiIxCiNQcm9jZXNzU2Vhc29uYWxZZWFyRW5kU3Bpa2VzUmVxdWVzdEoECAEQAlIEeWVhciJRCiRQcm9jZXNzU2Vhc29uYWxZZWFyRW5kU3Bpa2VzUmVzcG9uc2VKBAgBEAJKBAgCEANSD3Byb2Nlc3NlZF9jb3VudFIMbGFzdF91cGRhdGVkIoACCh1MaXN0RHVwbGljYXRlUGxhbkNvc3RzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESFQoIdHJ1X2NvZGUYBiABKAlCA+BBARI1Cg5jb21tb25fZmlsdGVycxgHIAEoCzIYLnNoYXJlZC52MS5Db21tb25GaWx0ZXJzQgPgQQESKgoEc29ydBgIIAEoCzIXLnNoYXJlZC52MS5Tb3J0Q3JpdGVyaWFCA+BBAUoECAIQBlILc2VhcmNoX3RleHRSBHllYXJSDXNvcnRfY3JpdGVyaWFSBnN0YXR1cyLKAQoeTGlzdER1cGxpY2F0ZVBsYW5Db3N0c1Jlc3BvbnNlEkgKFGR1cGxpY2F0ZV9wbGFuX2Nvc3RzGAEgAygLMiUucmlza19pbmRpY2F0b3JzLnYxLkR1cGxpY2F0ZVBsYW5Db3N0QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAivAMKEUR1cGxpY2F0ZVBsYW5Db3N0Eg8KAmlkGAEgASgDQgPgQQISKgoIY3VzdG9tZXIYAiABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBAhIqCghzdXBwbGllchgDIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEhYKCXJlZ2lvbl9pZBgEIAEoBUID4EECEhEKBHllYXIYBSABKAVCA+BBAhIcCg9yZWZfZW5zdHJ1X2NvZGUYBiABKAlCA+BBAhIhCg9yZWZfZW5zdHJ1X25hbWUYByABKAlCA+BBAUgAiAEBEhsKDnJlZl91bml0c19jb2RlGAggASgJQgPgQQISHAoPZHVwbGljYXRlX3ByaWNlGAkgASgBQgPgQQISHAoPZHVwbGljYXRlX2NvdW50GAogASgFQgPgQQISGgoNZHVwbGljYXRlX3N1bRgLIAEoAUID4EECEkkKDXBsYW5fZXZpZGVuY2UYDCADKAsyLS5yaXNrX2luZGljYXRvcnMudjEuUmlza0luZGljYXRvclBsYW5FdmlkZW5jZUID4EECQhIKEF9yZWZfZW5zdHJ1X25hbWUiLgogUHJvY2Vzc0R1cGxpY2F0ZVBsYW5Db3N0c1JlcXVlc3RKBAgBEAJSBHllYXIiTgohUHJvY2Vzc0R1cGxpY2F0ZVBsYW5Db3N0c1Jlc3BvbnNlSgQIARACSgQIAhADUg9wcm9jZXNzZWRfY291bnRSDGxhc3RfdXBkYXRlZCLsAQogTGlzdFVuaXRRdWFudGl0eUFub21hbGllc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEjUKDmNvbW1vbl9maWx0ZXJzGAYgASgLMhguc2hhcmVkLnYxLkNvbW1vbkZpbHRlcnNCA+BBARIqCgRzb3J0GAcgASgLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBSgQIAhAGUgtzZWFyY2hfdGV4dFIEeWVhclINc29ydF9jcml0ZXJpYVIGc3RhdHVzItIBCiFMaXN0VW5pdFF1YW50aXR5QW5vbWFsaWVzUmVzcG9uc2USTQoXdW5pdF9xdWFudGl0eV9hbm9tYWxpZXMYASADKAsyJy5yaXNrX2luZGljYXRvcnMudjEuVW5pdFF1YW50aXR5QW5vbWFseUID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIucEChNVbml0UXVhbnRpdHlBbm9tYWx5Eg8KAmlkGAEgASgDQgPgQQISKgoIY3VzdG9tZXIYAiABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBAhIqCghzdXBwbGllchgDIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEhYKCXJlZ2lvbl9pZBgEIAEoBUID4EECEhEKBHllYXIYBSABKAVCA+BBAhIcCg9yZWZfZW5zdHJ1X2NvZGUYBiABKAlCA+BBAhIhCg9yZWZfZW5zdHJ1X25hbWUYByABKAlCA+BBAUgAiAEBEhsKDnJlZl91bml0c19jb2RlGAggASgJQgPgQQISSQoNcGxhbl9ldmlkZW5jZRgNIAEoCzItLnJpc2tfaW5kaWNhdG9ycy52MS5SaXNrSW5kaWNhdG9yUGxhbkV2aWRlbmNlQgPgQQISFQoIcXVhbnRpdHkYEiABKAFCA+BBAhITCgZhbW91bnQYEyABKAFCA+BBAhIXCgp1bml0X3ByaWNlGBQgASgBQgPgQQISIQoUZ3JvdXBfYXZnX3VuaXRfcHJpY2UYFSABKAFCA+BBAhIkChdncm91cF9zdGRkZXZfdW5pdF9wcmljZRgWIAEoAUID4EECEhMKBnpzY29yZRgXIAEoAUID4EECEhcKCmdyb3VwX3NpemUYGCABKAVCA+BBAkISChBfcmVmX2Vuc3RydV9uYW1lSgQICRANUg9tZWRpYW5fcXVhbnRpdHlSDXBsYW5fcXVhbnRpdHlSCHBsYW5fc3VtUhNxdWFudGl0eV9tdWx0aXBsaWVyInkKJ0dldFVuaXRRdWFudGl0eUFub21hbHlDb21wYXJpc29uUmVxdWVzdBIXCgphbm9tYWx5X2lkGAEgASgDQgPgQQISNQoKcGFnaW5hdGlvbhgCIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBIuMBCihHZXRVbml0UXVhbnRpdHlBbm9tYWx5Q29tcGFyaXNvblJlc3BvbnNlEj0KB2Fub21hbHkYASABKAsyJy5yaXNrX2luZGljYXRvcnMudjEuVW5pdFF1YW50aXR5QW5vbWFseUID4EECEkoKCXBvc2l0aW9ucxgCIAMoCzIyLnJpc2tfaW5kaWNhdG9ycy52MS5Vbml0UXVhbnRpdHlDb21wYXJpc29uUG9zaXRpb25CA+BBAhIsCgRwYWdlGAMgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIirAMKHlVuaXRRdWFudGl0eUNvbXBhcmlzb25Qb3NpdGlvbhIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEh0KEGNvbnRyYWN0X3BsYW5faWQYAiABKANCA+BBAhIqCghjdXN0b21lchgDIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAQgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISFgoJcmVnaW9uX2lkGAUgASgFQgPgQQISEQoEeWVhchgGIAEoBUID4EECEhwKD3JlZl9lbnN0cnVfY29kZRgHIAEoCUID4EECEiEKD3JlZl9lbnN0cnVfbmFtZRgIIAEoCUID4EEBSACIAQESGwoOcmVmX3VuaXRzX2NvZGUYCSABKAlCA+BBAhIVCghxdWFudGl0eRgKIAEoAUID4EECEhMKBmFtb3VudBgLIAEoAUID4EECEhcKCnVuaXRfcHJpY2UYDCABKAFCA+BBAhIXCgpzdXNwaWNpb3VzGA0gASgIQgPgQQJCEgoQX3JlZl9lbnN0cnVfbmFtZSIxCiNQcm9jZXNzVW5pdFF1YW50aXR5QW5vbWFsaWVzUmVxdWVzdEoECAEQAlIEeWVhciJRCiRQcm9jZXNzVW5pdFF1YW50aXR5QW5vbWFsaWVzUmVzcG9uc2VKBAgBEAJKBAgCEANSD3Byb2Nlc3NlZF9jb3VudFIMbGFzdF91cGRhdGVkIqwBChhTZWFzb25hbENvbnRyYWN0RXZpZGVuY2USGAoLY29udHJhY3RfaWQYASABKANCA+BBAhIgChNjb250cmFjdF9udW1iZXJfc3lzGAIgASgJQgPgQQISGAoLcGF5bWVudF9zdW0YAyABKAFCA+BBAhI6CghwYXltZW50cxgEIAMoCzIjLnJpc2tfaW5kaWNhdG9ycy52MS5TZWFzb25hbFBheW1lbnRCA+BBAiI2Cg9TZWFzb25hbFBheW1lbnQSEAoDc3VtGAEgASgBQgPgQQISEQoEZGF0ZRgCIAEoCUID4EECIt0CChlSaXNrSW5kaWNhdG9yUGxhbkV2aWRlbmNlEhgKC2NvbnRyYWN0X2lkGAEgASgDQgPgQQISHQoQY29udHJhY3RfcGxhbl9pZBgCIAEoA0ID4EECEhwKD3JlZl9lbnN0cnVfY29kZRgDIAEoCUID4EECEiEKD3JlZl9lbnN0cnVfbmFtZRgEIAEoCUID4EEBSACIAQESGwoOcmVmX3VuaXRzX2NvZGUYBSABKAlCA+BBAhIaCg1wbGFuX3F1YW50aXR5GAYgASgBQgPgQQISFwoKcGxhbl9wcmljZRgHIAEoAUID4EECEhUKCHBsYW5fc3VtGAggASgBQgPgQQISHAoKcHJlcGF5bWVudBgJIAEoAUID4EEBSAGIAQESHAoPcGxhbl9jcmVhdGVkX2F0GAogASgJQgPgQQFCEgoQX3JlZl9lbnN0cnVfbmFtZUINCgtfcHJlcGF5bWVudDKSCQoVUmlza0luZGljYXRvcnNTZXJ2aWNlEqUBChBHZXRGaWx0ZXJPcHRpb25zEisucmlza19pbmRpY2F0b3JzLnYxLkdldEZpbHRlck9wdGlvbnNSZXF1ZXN0Giwucmlza19pbmRpY2F0b3JzLnYxLkdldEZpbHRlck9wdGlvbnNSZXNwb25zZSI2gtPkkwIwEi4vdjEvcmlza19pbmRpY2F0b3JzL2ZpbHRlcl9vcHRpb25zL3tpbmRpY2F0b3J9Eq8BChhMaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3MSMy5yaXNrX2luZGljYXRvcnMudjEuTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVxdWVzdBo0LnJpc2tfaW5kaWNhdG9ycy52MS5MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXNwb25zZSIogtPkkwIiEiAvdjEvcmlza19pbmRpY2F0b3JzL2FjY2Vzcy1mbGFncxLBAQoZTGlzdFNlYXNvbmFsWWVhckVuZFNwaWtlcxI0LnJpc2tfaW5kaWNhdG9ycy52MS5MaXN0U2Vhc29uYWxZZWFyRW5kU3Bpa2VzUmVxdWVzdBo1LnJpc2tfaW5kaWNhdG9ycy52MS5MaXN0U2Vhc29uYWxZZWFyRW5kU3Bpa2VzUmVzcG9uc2UiN4LT5JMCMToBKiIsL3YxL3Jpc2tfaW5kaWNhdG9ycy9zZWFzb25hbF95ZWFyX2VuZF9zcGlrZXMStAEKFkxpc3REdXBsaWNhdGVQbGFuQ29zdHMSMS5yaXNrX2luZGljYXRvcnMudjEuTGlzdER1cGxpY2F0ZVBsYW5Db3N0c1JlcXVlc3QaMi5yaXNrX2luZGljYXRvcnMudjEuTGlzdER1cGxpY2F0ZVBsYW5Db3N0c1Jlc3BvbnNlIjOC0+STAi06ASoiKC92MS9yaXNrX2luZGljYXRvcnMvZHVwbGljYXRlX3BsYW5fY29zdHMSwAEKGUxpc3RVbml0UXVhbnRpdHlBbm9tYWxpZXMSNC5yaXNrX2luZGljYXRvcnMudjEuTGlzdFVuaXRRdWFudGl0eUFub21hbGllc1JlcXVlc3QaNS5yaXNrX2luZGljYXRvcnMudjEuTGlzdFVuaXRRdWFudGl0eUFub21hbGllc1Jlc3BvbnNlIjaC0+STAjA6ASoiKy92MS9yaXNrX2luZGljYXRvcnMvdW5pdF9xdWFudGl0eV9hbm9tYWxpZXMS4AEKIEdldFVuaXRRdWFudGl0eUFub21hbHlDb21wYXJpc29uEjsucmlza19pbmRpY2F0b3JzLnYxLkdldFVuaXRRdWFudGl0eUFub21hbHlDb21wYXJpc29uUmVxdWVzdBo8LnJpc2tfaW5kaWNhdG9ycy52MS5HZXRVbml0UXVhbnRpdHlBbm9tYWx5Q29tcGFyaXNvblJlc3BvbnNlIkGC0+STAjs6ASoiNi92MS9yaXNrX2luZGljYXRvcnMvdW5pdF9xdWFudGl0eV9hbm9tYWxpZXMvY29tcGFyaXNvbkJKWkhnaXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9yaXNrX2luZGljYXRvcnMvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CihyaXNrX2luZGljYXRvcnMvdjEvcmlza19pbmRpY2F0b3JzLnByb3RvEhJyaXNrX2luZGljYXRvcnMudjEiSwoXR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QSMAoJaW5kaWNhdG9yGAEgASgOMhguc2hhcmVkLnYxLlNvcnRJbmRpY2F0b3JCA+BBAiJKChhHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2USLgoHb3B0aW9ucxgBIAEoCzIYLnNoYXJlZC52MS5GaWx0ZXJPcHRpb25zQgPgQQIiIQofTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVxdWVzdCLxAQoTSW5kaWNhdG9yQWNjZXNzRmxhZxIwCglpbmRpY2F0b3IYASABKA4yGC5zaGFyZWQudjEuU29ydEluZGljYXRvckID4EECEhQKB2VuYWJsZWQYAiABKAhCA+BBAhIvCg1hbGxvd2VkX3JvbGVzGAMgAygOMhMuc2hhcmVkLnYxLlVzZXJSb2xlQgPgQQISFwoKYWNjZXNzaWJsZRgEIAEoCEID4EECEhgKC2Rlc2NyaXB0aW9uGAUgASgJQgPgQQESLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXwogTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVzcG9uc2USOwoFZmxhZ3MYASADKAsyJy5yaXNrX2luZGljYXRvcnMudjEuSW5kaWNhdG9yQWNjZXNzRmxhZ0ID4EECIoACChlMaXN0Um9hZG1hcFNpZ25hbHNSZXF1ZXN0EhYKCWluZGljYXRvchgBIAEoCUID4EECEjUKCnBhZ2luYXRpb24YAiABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARI1Cg5jb21tb25fZmlsdGVycxgDIAEoCzIYLnNoYXJlZC52MS5Db21tb25GaWx0ZXJzQgPgQQESFwoKc29ydF9maWVsZBgEIAEoCUID4EEBEi0KCnNvcnRfb3JkZXIYBSABKA4yFC5zaGFyZWQudjEuU29ydE9yZGVyQgPgQQESFQoIdHJ1X2NvZGUYBiABKAlCA+BBASKDAQoaTGlzdFJvYWRtYXBTaWduYWxzUmVzcG9uc2USNwoHc2lnbmFscxgBIAMoCzIhLnJpc2tfaW5kaWNhdG9ycy52MS5Sb2FkbWFwU2lnbmFsQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIvwFCg1Sb2FkbWFwU2lnbmFsEhYKCWluZGljYXRvchgBIAEoCUID4EECEg8KAmlkGAIgASgDQgPgQQISKgoIY3VzdG9tZXIYAyABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBARIrCglzdXBwbGllcnMYBCADKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBARIRCgR5ZWFyGAUgASgFQgPgQQESFgoJcmVnaW9uX2lkGAYgASgFQgPgQQESGQoMY29udHJhY3RfaWRzGAcgAygDQgPgQQESHgoRY29udHJhY3RfcGxhbl9pZHMYCCADKANCA+BBARIcCg9yZWZfZW5zdHJ1X2NvZGUYCSABKAlCA+BBARIcCg9yZWZfZW5zdHJ1X25hbWUYCiABKAlCA+BBARIbCg5yZWZfdW5pdHNfY29kZRgLIAEoCUID4EEBElEKDmFtb3VudF9tZXRyaWNzGAwgAygLMjQucmlza19pbmRpY2F0b3JzLnYxLlJvYWRtYXBTaWduYWwuQW1vdW50TWV0cmljc0VudHJ5QgPgQQESTwoNc2hhcmVfbWV0cmljcxgNIAMoCzIzLnJpc2tfaW5kaWNhdG9ycy52MS5Sb2FkbWFwU2lnbmFsLlNoYXJlTWV0cmljc0VudHJ5QgPgQQESTwoNY291bnRfbWV0cmljcxgOIAMoCzIzLnJpc2tfaW5kaWNhdG9ycy52MS5Sb2FkbWFwU2lnbmFsLkNvdW50TWV0cmljc0VudHJ5QgPgQQESFQoIZXZpZGVuY2UYDyABKAlCA+BBAho0ChJBbW91bnRNZXRyaWNzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgBOgI4ARozChFTaGFyZU1ldHJpY3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAE6AjgBGjMKEUNvdW50TWV0cmljc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoAzoCOAEi7AEKIExpc3RTZWFzb25hbFllYXJFbmRTcGlrZXNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARI1Cg5jb21tb25fZmlsdGVycxgGIAEoCzIYLnNoYXJlZC52MS5Db21tb25GaWx0ZXJzQgPgQQESKgoEc29ydBgHIAEoCzIXLnNoYXJlZC52MS5Tb3J0Q3JpdGVyaWFCA+BBAUoECAIQBlILc2VhcmNoX3RleHRSBHllYXJSDXNvcnRfY3JpdGVyaWFSBnN0YXR1cyLUAQohTGlzdFNlYXNvbmFsWWVhckVuZFNwaWtlc1Jlc3BvbnNlEk8KGHNlYXNvbmFsX3llYXJfZW5kX3NwaWtlcxgBIAMoCzIoLnJpc2tfaW5kaWNhdG9ycy52MS5TZWFzb25hbFllYXJFbmRTcGlrZUID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAhIwCgxsYXN0X3VwZGF0ZWQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIuYDChRTZWFzb25hbFllYXJFbmRTcGlrZRIPCgJpZBgBIAEoA0ID4EECEioKCGN1c3RvbWVyGAIgASgLMhMuc2hhcmVkLnYxLkN1c3RvbWVyQgPgQQISKgoIc3VwcGxpZXIYAyABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIWCglyZWdpb25faWQYBCABKAVCA+BBAhIRCgR5ZWFyGAUgASgFQgPgQQISGAoLc3Bpa2VfbW9udGgYBiABKAVCA+BBAhIcCg9zcGlrZV9tb250aF9zdW0YByABKAFCA+BBAhIeChFhdmVyYWdlX21vbnRoX3N1bRgIIAEoAUID4EECEhgKC3NwaWtlX3JhdGlvGAkgASgBQgPgQQISGwoOeWVhcl90b3RhbF9zdW0YCiABKAFCA+BBAhIbCg5jb250cmFjdF9jb3VudBgLIAEoBUID4EECEkgKDXBsYW5fZXZpZGVuY2UYDCADKAsyLS5yaXNrX2luZGljYXRvcnMudjEuUmlza0luZGljYXRvclBsYW5FdmlkZW5jZUICGAESRAoJY29udHJhY3RzGBEgAygLMiwucmlza19pbmRpY2F0b3JzLnYxLlNlYXNvbmFsQ29udHJhY3RFdmlkZW5jZUID4EECIjEKI1Byb2Nlc3NTZWFzb25hbFllYXJFbmRTcGlrZXNSZXF1ZXN0SgQIARACUgR5ZWFyIlEKJFByb2Nlc3NTZWFzb25hbFllYXJFbmRTcGlrZXNSZXNwb25zZUoECAEQAkoECAIQA1IPcHJvY2Vzc2VkX2NvdW50UgxsYXN0X3VwZGF0ZWQigAIKHUxpc3REdXBsaWNhdGVQbGFuQ29zdHNSZXF1ZXN0EjUKCnBhZ2luYXRpb24YASABKAsyHC5zaGFyZWQudjEuUGFnaW5hdGlvblJlcXVlc3RCA+BBARIVCgh0cnVfY29kZRgGIAEoCUID4EEBEjUKDmNvbW1vbl9maWx0ZXJzGAcgASgLMhguc2hhcmVkLnYxLkNvbW1vbkZpbHRlcnNCA+BBARIqCgRzb3J0GAggASgLMhcuc2hhcmVkLnYxLlNvcnRDcml0ZXJpYUID4EEBSgQIAhAGUgtzZWFyY2hfdGV4dFIEeWVhclINc29ydF9jcml0ZXJpYVIGc3RhdHVzIsoBCh5MaXN0RHVwbGljYXRlUGxhbkNvc3RzUmVzcG9uc2USSAoUZHVwbGljYXRlX3BsYW5fY29zdHMYASADKAsyJS5yaXNrX2luZGljYXRvcnMudjEuRHVwbGljYXRlUGxhbkNvc3RCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCK8AwoRRHVwbGljYXRlUGxhbkNvc3QSDwoCaWQYASABKANCA+BBAhIqCghjdXN0b21lchgCIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAMgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISFgoJcmVnaW9uX2lkGAQgASgFQgPgQQISEQoEeWVhchgFIAEoBUID4EECEhwKD3JlZl9lbnN0cnVfY29kZRgGIAEoCUID4EECEiEKD3JlZl9lbnN0cnVfbmFtZRgHIAEoCUID4EEBSACIAQESGwoOcmVmX3VuaXRzX2NvZGUYCCABKAlCA+BBAhIcCg9kdXBsaWNhdGVfcHJpY2UYCSABKAFCA+BBAhIcCg9kdXBsaWNhdGVfY291bnQYCiABKAVCA+BBAhIaCg1kdXBsaWNhdGVfc3VtGAsgASgBQgPgQQISSQoNcGxhbl9ldmlkZW5jZRgMIAMoCzItLnJpc2tfaW5kaWNhdG9ycy52MS5SaXNrSW5kaWNhdG9yUGxhbkV2aWRlbmNlQgPgQQJCEgoQX3JlZl9lbnN0cnVfbmFtZSIuCiBQcm9jZXNzRHVwbGljYXRlUGxhbkNvc3RzUmVxdWVzdEoECAEQAlIEeWVhciJOCiFQcm9jZXNzRHVwbGljYXRlUGxhbkNvc3RzUmVzcG9uc2VKBAgBEAJKBAgCEANSD3Byb2Nlc3NlZF9jb3VudFIMbGFzdF91cGRhdGVkIuwBCiBMaXN0VW5pdFF1YW50aXR5QW5vbWFsaWVzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESNQoOY29tbW9uX2ZpbHRlcnMYBiABKAsyGC5zaGFyZWQudjEuQ29tbW9uRmlsdGVyc0ID4EEBEioKBHNvcnQYByABKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQFKBAgCEAZSC3NlYXJjaF90ZXh0UgR5ZWFyUg1zb3J0X2NyaXRlcmlhUgZzdGF0dXMi0gEKIUxpc3RVbml0UXVhbnRpdHlBbm9tYWxpZXNSZXNwb25zZRJNChd1bml0X3F1YW50aXR5X2Fub21hbGllcxgBIAMoCzInLnJpc2tfaW5kaWNhdG9ycy52MS5Vbml0UXVhbnRpdHlBbm9tYWx5QgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjAKDGxhc3RfdXBkYXRlZBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi5wQKE1VuaXRRdWFudGl0eUFub21hbHkSDwoCaWQYASABKANCA+BBAhIqCghjdXN0b21lchgCIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAMgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISFgoJcmVnaW9uX2lkGAQgASgFQgPgQQISEQoEeWVhchgFIAEoBUID4EECEhwKD3JlZl9lbnN0cnVfY29kZRgGIAEoCUID4EECEiEKD3JlZl9lbnN0cnVfbmFtZRgHIAEoCUID4EEBSACIAQESGwoOcmVmX3VuaXRzX2NvZGUYCCABKAlCA+BBAhJJCg1wbGFuX2V2aWRlbmNlGA0gASgLMi0ucmlza19pbmRpY2F0b3JzLnYxLlJpc2tJbmRpY2F0b3JQbGFuRXZpZGVuY2VCA+BBAhIVCghxdWFudGl0eRgSIAEoAUID4EECEhMKBmFtb3VudBgTIAEoAUID4EECEhcKCnVuaXRfcHJpY2UYFCABKAFCA+BBAhIhChRncm91cF9hdmdfdW5pdF9wcmljZRgVIAEoAUID4EECEiQKF2dyb3VwX3N0ZGRldl91bml0X3ByaWNlGBYgASgBQgPgQQISEwoGenNjb3JlGBcgASgBQgPgQQISFwoKZ3JvdXBfc2l6ZRgYIAEoBUID4EECQhIKEF9yZWZfZW5zdHJ1X25hbWVKBAgJEA1SD21lZGlhbl9xdWFudGl0eVINcGxhbl9xdWFudGl0eVIIcGxhbl9zdW1SE3F1YW50aXR5X211bHRpcGxpZXIieQonR2V0VW5pdFF1YW50aXR5QW5vbWFseUNvbXBhcmlzb25SZXF1ZXN0EhcKCmFub21hbHlfaWQYASABKANCA+BBAhI1CgpwYWdpbmF0aW9uGAIgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQEi4wEKKEdldFVuaXRRdWFudGl0eUFub21hbHlDb21wYXJpc29uUmVzcG9uc2USPQoHYW5vbWFseRgBIAEoCzInLnJpc2tfaW5kaWNhdG9ycy52MS5Vbml0UXVhbnRpdHlBbm9tYWx5QgPgQQISSgoJcG9zaXRpb25zGAIgAygLMjIucmlza19pbmRpY2F0b3JzLnYxLlVuaXRRdWFudGl0eUNvbXBhcmlzb25Qb3NpdGlvbkID4EECEiwKBHBhZ2UYAyABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiKsAwoeVW5pdFF1YW50aXR5Q29tcGFyaXNvblBvc2l0aW9uEhgKC2NvbnRyYWN0X2lkGAEgASgDQgPgQQISHQoQY29udHJhY3RfcGxhbl9pZBgCIAEoA0ID4EECEioKCGN1c3RvbWVyGAMgASgLMhMuc2hhcmVkLnYxLkN1c3RvbWVyQgPgQQISKgoIc3VwcGxpZXIYBCABKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBAhIWCglyZWdpb25faWQYBSABKAVCA+BBAhIRCgR5ZWFyGAYgASgFQgPgQQISHAoPcmVmX2Vuc3RydV9jb2RlGAcgASgJQgPgQQISIQoPcmVmX2Vuc3RydV9uYW1lGAggASgJQgPgQQFIAIgBARIbCg5yZWZfdW5pdHNfY29kZRgJIAEoCUID4EECEhUKCHF1YW50aXR5GAogASgBQgPgQQISEwoGYW1vdW50GAsgASgBQgPgQQISFwoKdW5pdF9wcmljZRgMIAEoAUID4EECEhcKCnN1c3BpY2lvdXMYDSABKAhCA+BBAkISChBfcmVmX2Vuc3RydV9uYW1lIjEKI1Byb2Nlc3NVbml0UXVhbnRpdHlBbm9tYWxpZXNSZXF1ZXN0SgQIARACUgR5ZWFyIlEKJFByb2Nlc3NVbml0UXVhbnRpdHlBbm9tYWxpZXNSZXNwb25zZUoECAEQAkoECAIQA1IPcHJvY2Vzc2VkX2NvdW50UgxsYXN0X3VwZGF0ZWQirAEKGFNlYXNvbmFsQ29udHJhY3RFdmlkZW5jZRIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEiAKE2NvbnRyYWN0X251bWJlcl9zeXMYAiABKAlCA+BBAhIYCgtwYXltZW50X3N1bRgDIAEoAUID4EECEjoKCHBheW1lbnRzGAQgAygLMiMucmlza19pbmRpY2F0b3JzLnYxLlNlYXNvbmFsUGF5bWVudEID4EECIjYKD1NlYXNvbmFsUGF5bWVudBIQCgNzdW0YASABKAFCA+BBAhIRCgRkYXRlGAIgASgJQgPgQQIi3QIKGVJpc2tJbmRpY2F0b3JQbGFuRXZpZGVuY2USGAoLY29udHJhY3RfaWQYASABKANCA+BBAhIdChBjb250cmFjdF9wbGFuX2lkGAIgASgDQgPgQQISHAoPcmVmX2Vuc3RydV9jb2RlGAMgASgJQgPgQQISIQoPcmVmX2Vuc3RydV9uYW1lGAQgASgJQgPgQQFIAIgBARIbCg5yZWZfdW5pdHNfY29kZRgFIAEoCUID4EECEhoKDXBsYW5fcXVhbnRpdHkYBiABKAFCA+BBAhIXCgpwbGFuX3ByaWNlGAcgASgBQgPgQQISFQoIcGxhbl9zdW0YCCABKAFCA+BBAhIcCgpwcmVwYXltZW50GAkgASgBQgPgQQFIAYgBARIcCg9wbGFuX2NyZWF0ZWRfYXQYCiABKAlCA+BBAUISChBfcmVmX2Vuc3RydV9uYW1lQg0KC19wcmVwYXltZW50MrgKChVSaXNrSW5kaWNhdG9yc1NlcnZpY2USpQEKEEdldEZpbHRlck9wdGlvbnMSKy5yaXNrX2luZGljYXRvcnMudjEuR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QaLC5yaXNrX2luZGljYXRvcnMudjEuR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlIjaC0+STAjASLi92MS9yaXNrX2luZGljYXRvcnMvZmlsdGVyX29wdGlvbnMve2luZGljYXRvcn0SrwEKGExpc3RJbmRpY2F0b3JBY2Nlc3NGbGFncxIzLnJpc2tfaW5kaWNhdG9ycy52MS5MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXF1ZXN0GjQucmlza19pbmRpY2F0b3JzLnYxLkxpc3RJbmRpY2F0b3JBY2Nlc3NGbGFnc1Jlc3BvbnNlIiiC0+STAiISIC92MS9yaXNrX2luZGljYXRvcnMvYWNjZXNzLWZsYWdzEqMBChJMaXN0Um9hZG1hcFNpZ25hbHMSLS5yaXNrX2luZGljYXRvcnMudjEuTGlzdFJvYWRtYXBTaWduYWxzUmVxdWVzdBouLnJpc2tfaW5kaWNhdG9ycy52MS5MaXN0Um9hZG1hcFNpZ25hbHNSZXNwb25zZSIugtPkkwIoOgEqIiMvdjEvcmlza19pbmRpY2F0b3JzL3JvYWRtYXBfc2lnbmFscxLBAQoZTGlzdFNlYXNvbmFsWWVhckVuZFNwaWtlcxI0LnJpc2tfaW5kaWNhdG9ycy52MS5MaXN0U2Vhc29uYWxZZWFyRW5kU3Bpa2VzUmVxdWVzdBo1LnJpc2tfaW5kaWNhdG9ycy52MS5MaXN0U2Vhc29uYWxZZWFyRW5kU3Bpa2VzUmVzcG9uc2UiN4LT5JMCMToBKiIsL3YxL3Jpc2tfaW5kaWNhdG9ycy9zZWFzb25hbF95ZWFyX2VuZF9zcGlrZXMStAEKFkxpc3REdXBsaWNhdGVQbGFuQ29zdHMSMS5yaXNrX2luZGljYXRvcnMudjEuTGlzdER1cGxpY2F0ZVBsYW5Db3N0c1JlcXVlc3QaMi5yaXNrX2luZGljYXRvcnMudjEuTGlzdER1cGxpY2F0ZVBsYW5Db3N0c1Jlc3BvbnNlIjOC0+STAi06ASoiKC92MS9yaXNrX2luZGljYXRvcnMvZHVwbGljYXRlX3BsYW5fY29zdHMSwAEKGUxpc3RVbml0UXVhbnRpdHlBbm9tYWxpZXMSNC5yaXNrX2luZGljYXRvcnMudjEuTGlzdFVuaXRRdWFudGl0eUFub21hbGllc1JlcXVlc3QaNS5yaXNrX2luZGljYXRvcnMudjEuTGlzdFVuaXRRdWFudGl0eUFub21hbGllc1Jlc3BvbnNlIjaC0+STAjA6ASoiKy92MS9yaXNrX2luZGljYXRvcnMvdW5pdF9xdWFudGl0eV9hbm9tYWxpZXMS4AEKIEdldFVuaXRRdWFudGl0eUFub21hbHlDb21wYXJpc29uEjsucmlza19pbmRpY2F0b3JzLnYxLkdldFVuaXRRdWFudGl0eUFub21hbHlDb21wYXJpc29uUmVxdWVzdBo8LnJpc2tfaW5kaWNhdG9ycy52MS5HZXRVbml0UXVhbnRpdHlBbm9tYWx5Q29tcGFyaXNvblJlc3BvbnNlIkGC0+STAjs6ASoiNi92MS9yaXNrX2luZGljYXRvcnMvdW5pdF9xdWFudGl0eV9hbm9tYWxpZXMvY29tcGFyaXNvbkJKWkhnaXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9yaXNrX2luZGljYXRvcnMvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message risk_indicators.v1.GetFilterOptionsRequest
@@ -125,6 +125,165 @@ export const ListIndicatorAccessFlagsResponseSchema: GenMessage<ListIndicatorAcc
   messageDesc(file_risk_indicators_v1_risk_indicators, 4);
 
 /**
+ * @generated from message risk_indicators.v1.ListRoadmapSignalsRequest
+ */
+export type ListRoadmapSignalsRequest = Message<"risk_indicators.v1.ListRoadmapSignalsRequest"> & {
+  /**
+   * Roadmap indicator key.
+   *
+   * @generated from field: string indicator = 1;
+   */
+  indicator: string;
+
+  /**
+   * @generated from field: shared.v1.PaginationRequest pagination = 2;
+   */
+  pagination?: PaginationRequest | undefined;
+
+  /**
+   * @generated from field: shared.v1.CommonFilters common_filters = 3;
+   */
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * Supported fields are ID, YEAR, AMOUNT, SHARE, and COUNT.
+   *
+   * @generated from field: string sort_field = 4;
+   */
+  sortField: string;
+
+  /**
+   * @generated from field: shared.v1.SortOrder sort_order = 5;
+   */
+  sortOrder: SortOrder;
+
+  /**
+   * Prefix filter for the TRU classifier code.
+   *
+   * @generated from field: string tru_code = 6;
+   */
+  truCode: string;
+};
+
+/**
+ * Describes the message risk_indicators.v1.ListRoadmapSignalsRequest.
+ * Use `create(ListRoadmapSignalsRequestSchema)` to create a new message.
+ */
+export const ListRoadmapSignalsRequestSchema: GenMessage<ListRoadmapSignalsRequest> = /*@__PURE__*/
+  messageDesc(file_risk_indicators_v1_risk_indicators, 5);
+
+/**
+ * @generated from message risk_indicators.v1.ListRoadmapSignalsResponse
+ */
+export type ListRoadmapSignalsResponse = Message<"risk_indicators.v1.ListRoadmapSignalsResponse"> & {
+  /**
+   * @generated from field: repeated risk_indicators.v1.RoadmapSignal signals = 1;
+   */
+  signals: RoadmapSignal[];
+
+  /**
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor | undefined;
+};
+
+/**
+ * Describes the message risk_indicators.v1.ListRoadmapSignalsResponse.
+ * Use `create(ListRoadmapSignalsResponseSchema)` to create a new message.
+ */
+export const ListRoadmapSignalsResponseSchema: GenMessage<ListRoadmapSignalsResponse> = /*@__PURE__*/
+  messageDesc(file_risk_indicators_v1_risk_indicators, 6);
+
+/**
+ * RoadmapSignal is a safe common projection of roadmap indicator evidence.
+ *
+ * @generated from message risk_indicators.v1.RoadmapSignal
+ */
+export type RoadmapSignal = Message<"risk_indicators.v1.RoadmapSignal"> & {
+  /**
+   * @generated from field: string indicator = 1;
+   */
+  indicator: string;
+
+  /**
+   * @generated from field: int64 id = 2;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: shared.v1.Customer customer = 3;
+   */
+  customer?: Customer | undefined;
+
+  /**
+   * @generated from field: repeated shared.v1.Supplier suppliers = 4;
+   */
+  suppliers: Supplier[];
+
+  /**
+   * @generated from field: int32 year = 5;
+   */
+  year: number;
+
+  /**
+   * @generated from field: int32 region_id = 6;
+   */
+  regionId: number;
+
+  /**
+   * @generated from field: repeated int64 contract_ids = 7;
+   */
+  contractIds: bigint[];
+
+  /**
+   * @generated from field: repeated int64 contract_plan_ids = 8;
+   */
+  contractPlanIds: bigint[];
+
+  /**
+   * @generated from field: string ref_enstru_code = 9;
+   */
+  refEnstruCode: string;
+
+  /**
+   * @generated from field: string ref_enstru_name = 10;
+   */
+  refEnstruName: string;
+
+  /**
+   * @generated from field: string ref_units_code = 11;
+   */
+  refUnitsCode: string;
+
+  /**
+   * @generated from field: map<string, double> amount_metrics = 12;
+   */
+  amountMetrics: { [key: string]: number };
+
+  /**
+   * @generated from field: map<string, double> share_metrics = 13;
+   */
+  shareMetrics: { [key: string]: number };
+
+  /**
+   * @generated from field: map<string, int64> count_metrics = 14;
+   */
+  countMetrics: { [key: string]: bigint };
+
+  /**
+   * @generated from field: string evidence = 15;
+   */
+  evidence: string;
+};
+
+/**
+ * Describes the message risk_indicators.v1.RoadmapSignal.
+ * Use `create(RoadmapSignalSchema)` to create a new message.
+ */
+export const RoadmapSignalSchema: GenMessage<RoadmapSignal> = /*@__PURE__*/
+  messageDesc(file_risk_indicators_v1_risk_indicators, 7);
+
+/**
  * @generated from message risk_indicators.v1.ListSeasonalYearEndSpikesRequest
  */
 export type ListSeasonalYearEndSpikesRequest = Message<"risk_indicators.v1.ListSeasonalYearEndSpikesRequest"> & {
@@ -151,7 +310,7 @@ export type ListSeasonalYearEndSpikesRequest = Message<"risk_indicators.v1.ListS
  * Use `create(ListSeasonalYearEndSpikesRequestSchema)` to create a new message.
  */
 export const ListSeasonalYearEndSpikesRequestSchema: GenMessage<ListSeasonalYearEndSpikesRequest> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 5);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 8);
 
 /**
  * @generated from message risk_indicators.v1.ListSeasonalYearEndSpikesResponse
@@ -178,7 +337,7 @@ export type ListSeasonalYearEndSpikesResponse = Message<"risk_indicators.v1.List
  * Use `create(ListSeasonalYearEndSpikesResponseSchema)` to create a new message.
  */
 export const ListSeasonalYearEndSpikesResponseSchema: GenMessage<ListSeasonalYearEndSpikesResponse> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 6);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 9);
 
 /**
  * @generated from message risk_indicators.v1.SeasonalYearEndSpike
@@ -256,7 +415,7 @@ export type SeasonalYearEndSpike = Message<"risk_indicators.v1.SeasonalYearEndSp
  * Use `create(SeasonalYearEndSpikeSchema)` to create a new message.
  */
 export const SeasonalYearEndSpikeSchema: GenMessage<SeasonalYearEndSpike> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 7);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 10);
 
 /**
  * @generated from message risk_indicators.v1.ProcessSeasonalYearEndSpikesRequest
@@ -269,7 +428,7 @@ export type ProcessSeasonalYearEndSpikesRequest = Message<"risk_indicators.v1.Pr
  * Use `create(ProcessSeasonalYearEndSpikesRequestSchema)` to create a new message.
  */
 export const ProcessSeasonalYearEndSpikesRequestSchema: GenMessage<ProcessSeasonalYearEndSpikesRequest> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 8);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 11);
 
 /**
  * @generated from message risk_indicators.v1.ProcessSeasonalYearEndSpikesResponse
@@ -282,7 +441,7 @@ export type ProcessSeasonalYearEndSpikesResponse = Message<"risk_indicators.v1.P
  * Use `create(ProcessSeasonalYearEndSpikesResponseSchema)` to create a new message.
  */
 export const ProcessSeasonalYearEndSpikesResponseSchema: GenMessage<ProcessSeasonalYearEndSpikesResponse> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 9);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 12);
 
 /**
  * @generated from message risk_indicators.v1.ListDuplicatePlanCostsRequest
@@ -318,7 +477,7 @@ export type ListDuplicatePlanCostsRequest = Message<"risk_indicators.v1.ListDupl
  * Use `create(ListDuplicatePlanCostsRequestSchema)` to create a new message.
  */
 export const ListDuplicatePlanCostsRequestSchema: GenMessage<ListDuplicatePlanCostsRequest> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 10);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 13);
 
 /**
  * @generated from message risk_indicators.v1.ListDuplicatePlanCostsResponse
@@ -345,7 +504,7 @@ export type ListDuplicatePlanCostsResponse = Message<"risk_indicators.v1.ListDup
  * Use `create(ListDuplicatePlanCostsResponseSchema)` to create a new message.
  */
 export const ListDuplicatePlanCostsResponseSchema: GenMessage<ListDuplicatePlanCostsResponse> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 11);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 14);
 
 /**
  * @generated from message risk_indicators.v1.DuplicatePlanCost
@@ -417,7 +576,7 @@ export type DuplicatePlanCost = Message<"risk_indicators.v1.DuplicatePlanCost"> 
  * Use `create(DuplicatePlanCostSchema)` to create a new message.
  */
 export const DuplicatePlanCostSchema: GenMessage<DuplicatePlanCost> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 12);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 15);
 
 /**
  * @generated from message risk_indicators.v1.ProcessDuplicatePlanCostsRequest
@@ -430,7 +589,7 @@ export type ProcessDuplicatePlanCostsRequest = Message<"risk_indicators.v1.Proce
  * Use `create(ProcessDuplicatePlanCostsRequestSchema)` to create a new message.
  */
 export const ProcessDuplicatePlanCostsRequestSchema: GenMessage<ProcessDuplicatePlanCostsRequest> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 13);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 16);
 
 /**
  * @generated from message risk_indicators.v1.ProcessDuplicatePlanCostsResponse
@@ -443,7 +602,7 @@ export type ProcessDuplicatePlanCostsResponse = Message<"risk_indicators.v1.Proc
  * Use `create(ProcessDuplicatePlanCostsResponseSchema)` to create a new message.
  */
 export const ProcessDuplicatePlanCostsResponseSchema: GenMessage<ProcessDuplicatePlanCostsResponse> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 14);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 17);
 
 /**
  * @generated from message risk_indicators.v1.ListUnitQuantityAnomaliesRequest
@@ -472,7 +631,7 @@ export type ListUnitQuantityAnomaliesRequest = Message<"risk_indicators.v1.ListU
  * Use `create(ListUnitQuantityAnomaliesRequestSchema)` to create a new message.
  */
 export const ListUnitQuantityAnomaliesRequestSchema: GenMessage<ListUnitQuantityAnomaliesRequest> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 15);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 18);
 
 /**
  * @generated from message risk_indicators.v1.ListUnitQuantityAnomaliesResponse
@@ -499,7 +658,7 @@ export type ListUnitQuantityAnomaliesResponse = Message<"risk_indicators.v1.List
  * Use `create(ListUnitQuantityAnomaliesResponseSchema)` to create a new message.
  */
 export const ListUnitQuantityAnomaliesResponseSchema: GenMessage<ListUnitQuantityAnomaliesResponse> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 16);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 19);
 
 /**
  * @generated from message risk_indicators.v1.UnitQuantityAnomaly
@@ -607,7 +766,7 @@ export type UnitQuantityAnomaly = Message<"risk_indicators.v1.UnitQuantityAnomal
  * Use `create(UnitQuantityAnomalySchema)` to create a new message.
  */
 export const UnitQuantityAnomalySchema: GenMessage<UnitQuantityAnomaly> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 17);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 20);
 
 /**
  * @generated from message risk_indicators.v1.GetUnitQuantityAnomalyComparisonRequest
@@ -629,7 +788,7 @@ export type GetUnitQuantityAnomalyComparisonRequest = Message<"risk_indicators.v
  * Use `create(GetUnitQuantityAnomalyComparisonRequestSchema)` to create a new message.
  */
 export const GetUnitQuantityAnomalyComparisonRequestSchema: GenMessage<GetUnitQuantityAnomalyComparisonRequest> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 18);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 21);
 
 /**
  * @generated from message risk_indicators.v1.GetUnitQuantityAnomalyComparisonResponse
@@ -656,7 +815,7 @@ export type GetUnitQuantityAnomalyComparisonResponse = Message<"risk_indicators.
  * Use `create(GetUnitQuantityAnomalyComparisonResponseSchema)` to create a new message.
  */
 export const GetUnitQuantityAnomalyComparisonResponseSchema: GenMessage<GetUnitQuantityAnomalyComparisonResponse> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 19);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 22);
 
 /**
  * @generated from message risk_indicators.v1.UnitQuantityComparisonPosition
@@ -733,7 +892,7 @@ export type UnitQuantityComparisonPosition = Message<"risk_indicators.v1.UnitQua
  * Use `create(UnitQuantityComparisonPositionSchema)` to create a new message.
  */
 export const UnitQuantityComparisonPositionSchema: GenMessage<UnitQuantityComparisonPosition> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 20);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 23);
 
 /**
  * @generated from message risk_indicators.v1.ProcessUnitQuantityAnomaliesRequest
@@ -746,7 +905,7 @@ export type ProcessUnitQuantityAnomaliesRequest = Message<"risk_indicators.v1.Pr
  * Use `create(ProcessUnitQuantityAnomaliesRequestSchema)` to create a new message.
  */
 export const ProcessUnitQuantityAnomaliesRequestSchema: GenMessage<ProcessUnitQuantityAnomaliesRequest> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 21);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 24);
 
 /**
  * @generated from message risk_indicators.v1.ProcessUnitQuantityAnomaliesResponse
@@ -759,7 +918,7 @@ export type ProcessUnitQuantityAnomaliesResponse = Message<"risk_indicators.v1.P
  * Use `create(ProcessUnitQuantityAnomaliesResponseSchema)` to create a new message.
  */
 export const ProcessUnitQuantityAnomaliesResponseSchema: GenMessage<ProcessUnitQuantityAnomaliesResponse> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 22);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 25);
 
 /**
  * @generated from message risk_indicators.v1.SeasonalContractEvidence
@@ -791,7 +950,7 @@ export type SeasonalContractEvidence = Message<"risk_indicators.v1.SeasonalContr
  * Use `create(SeasonalContractEvidenceSchema)` to create a new message.
  */
 export const SeasonalContractEvidenceSchema: GenMessage<SeasonalContractEvidence> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 23);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 26);
 
 /**
  * @generated from message risk_indicators.v1.SeasonalPayment
@@ -813,7 +972,7 @@ export type SeasonalPayment = Message<"risk_indicators.v1.SeasonalPayment"> & {
  * Use `create(SeasonalPaymentSchema)` to create a new message.
  */
 export const SeasonalPaymentSchema: GenMessage<SeasonalPayment> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 24);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 27);
 
 /**
  * RiskIndicatorPlanEvidence carries source contract plan evidence.
@@ -877,7 +1036,7 @@ export type RiskIndicatorPlanEvidence = Message<"risk_indicators.v1.RiskIndicato
  * Use `create(RiskIndicatorPlanEvidenceSchema)` to create a new message.
  */
 export const RiskIndicatorPlanEvidenceSchema: GenMessage<RiskIndicatorPlanEvidence> = /*@__PURE__*/
-  messageDesc(file_risk_indicators_v1_risk_indicators, 25);
+  messageDesc(file_risk_indicators_v1_risk_indicators, 28);
 
 /**
  * RiskIndicatorsService provides standalone procurement risk indicators.
@@ -902,6 +1061,16 @@ export const RiskIndicatorsService: GenService<{
     methodKind: "unary";
     input: typeof ListIndicatorAccessFlagsRequestSchema;
     output: typeof ListIndicatorAccessFlagsResponseSchema;
+  },
+  /**
+   * ListRoadmapSignals returns one enabled admin-only roadmap indicator.
+   *
+   * @generated from rpc risk_indicators.v1.RiskIndicatorsService.ListRoadmapSignals
+   */
+  listRoadmapSignals: {
+    methodKind: "unary";
+    input: typeof ListRoadmapSignalsRequestSchema;
+    output: typeof ListRoadmapSignalsResponseSchema;
   },
   /**
    * ListSeasonalYearEndSpikes returns seasonal year-end spending spikes.

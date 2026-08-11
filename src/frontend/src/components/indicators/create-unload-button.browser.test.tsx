@@ -107,6 +107,27 @@ test("submits the current page export payload", async () => {
   );
 });
 
+test.each([
+  Indicator.SEASONAL_YEAR_END_SPIKE,
+  Indicator.DUPLICATE_PLAN_COSTS,
+  Indicator.UNIT_QUANTITY_ANOMALIES,
+])(
+  "submits protected indicator %s in the export payload",
+  async (indicator) => {
+    const screen = await render(
+      <CreateUnloadButton indicator={indicator} page={1} year={2025} />,
+    );
+
+    await screen.getByRole("button", { name: "Export" }).click();
+    await screen.getByRole("button", { name: "Confirm" }).click();
+
+    expect(mocks.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ indicator }),
+      expect.any(Object),
+    );
+  },
+);
+
 test("submits an extended export payload and clamps page count", async () => {
   const screen = await render(
     <CreateUnloadButton

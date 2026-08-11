@@ -38,6 +38,7 @@ export type SuspiciousContractsTableViewModel = {
   copy: SuspiciousContractsCopy;
   locale: Locale;
   items: SuspiciousContract[];
+  isAdmin: boolean;
   isLoading: boolean;
   selectedId: bigint | null;
   sortBy: string;
@@ -220,7 +221,7 @@ export function SuspiciousContractsTable({
       },
       cell: ({ row }) => {
         const contract = row.original;
-        const activeFactors = getActiveFactors(contract);
+        const activeFactors = getActiveFactors(contract, view.isAdmin);
         const topFactor = activeFactors[0];
         if (contract.topReasons.length === 0 && !topFactor) {
           return <span className="text-sm text-muted-foreground">—</span>;

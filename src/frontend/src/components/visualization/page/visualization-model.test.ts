@@ -43,6 +43,12 @@ describe("visualization selectors", () => {
       "SEASONAL_YEAR_END_SPIKE",
       "DUPLICATE_PLAN_COSTS",
       "UNIT_QUANTITY_ANOMALIES",
+      "DIRECT_AWARD_CONCENTRATION",
+      "REPEATED_NEED",
+      "MULTI_SUPPLIER_FRAGMENTATION",
+      "PAYMENT_WITHOUT_ACT",
+      "SHARED_SUPPLIER_CONTACTS",
+      "ANOMALOUS_PREPAYMENT",
     ]);
     expect(partnership).toEqual(["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"]);
     expect(getAllowedIndicators("all")).toEqual([...main, ...partnership]);
@@ -54,6 +60,12 @@ describe("visualization selectors", () => {
       ["SEASONAL_YEAR_END_SPIKE", 1n],
       ["DUPLICATE_PLAN_COSTS", 2n],
       ["UNIT_QUANTITY_ANOMALIES", 3n],
+      ["DIRECT_AWARD_CONCENTRATION", 4n],
+      ["REPEATED_NEED", 5n],
+      ["MULTI_SUPPLIER_FRAGMENTATION", 6n],
+      ["PAYMENT_WITHOUT_ACT", 7n],
+      ["SHARED_SUPPLIER_CONTACTS", 8n],
+      ["ANOMALOUS_PREPAYMENT", 9n],
     ].map(([indicator, count]) =>
       create(IndicatorYearDataSchema, {
         indicator: String(indicator),
@@ -108,6 +120,12 @@ describe("visualization selectors", () => {
       copy.indicators.SEASONAL_YEAR_END_SPIKE,
       copy.indicators.DUPLICATE_PLAN_COSTS,
       copy.indicators.UNIT_QUANTITY_ANOMALIES,
+      copy.indicators.DIRECT_AWARD_CONCENTRATION,
+      copy.indicators.REPEATED_NEED,
+      copy.indicators.MULTI_SUPPLIER_FRAGMENTATION,
+      copy.indicators.PAYMENT_WITHOUT_ACT,
+      copy.indicators.SHARED_SUPPLIER_CONTACTS,
+      copy.indicators.ANOMALOUS_PREPAYMENT,
     ];
 
     for (const option of [yearOption, regionOption, trendOption]) {
@@ -125,16 +143,16 @@ describe("visualization selectors", () => {
     const trendColors = (
       trendOption.series as Array<{ lineStyle: { color: string } }>
     ).map((series) => series.lineStyle.color);
-    expect(new Set(yearColors).size).toBe(3);
+    expect(new Set(yearColors).size).toBe(9);
     expect(regionColors).toEqual(yearColors);
     expect(trendColors).toEqual(yearColors);
 
     expect(
       getTopIndicatorYearStat(indicators, "main", true, 2026, copy)?.indicator,
-    ).toBe("UNIT_QUANTITY_ANOMALIES");
+    ).toBe("ANOMALOUS_PREPAYMENT");
     expect(getTopRegion(regions, "main", copy, { 1: "Astana" })).toMatchObject({
       regionId: 1,
-      total: 6,
+      total: 45,
     });
   });
 

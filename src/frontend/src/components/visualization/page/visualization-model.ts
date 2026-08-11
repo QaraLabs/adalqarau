@@ -34,7 +34,9 @@ type IndicatorRoute =
   | "/indicators/joint-bidders"
   | "/indicators/seasonal-year-end-spike"
   | "/indicators/duplicate-plan-costs"
-  | "/indicators/unit-quantity-anomalies";
+  | "/indicators/unit-quantity-anomalies"
+  | "/indicators/roadmap-signals"
+  | "/suspicious-contracts";
 
 export const CHART_COLORS = {
   blue: "#3b82f6",
@@ -79,6 +81,12 @@ const MAIN_INDICATORS = [
   "SEASONAL_YEAR_END_SPIKE",
   "DUPLICATE_PLAN_COSTS",
   "UNIT_QUANTITY_ANOMALIES",
+  "DIRECT_AWARD_CONCENTRATION",
+  "REPEATED_NEED",
+  "MULTI_SUPPLIER_FRAGMENTATION",
+  "PAYMENT_WITHOUT_ACT",
+  "SHARED_SUPPLIER_CONTACTS",
+  "ANOMALOUS_PREPAYMENT",
 ];
 
 const PARTNERSHIP_INDICATORS = ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"];
@@ -95,6 +103,12 @@ const INDICATOR_ROUTES: Record<string, IndicatorRoute> = {
   SEASONAL_YEAR_END_SPIKE: "/indicators/seasonal-year-end-spike",
   DUPLICATE_PLAN_COSTS: "/indicators/duplicate-plan-costs",
   UNIT_QUANTITY_ANOMALIES: "/indicators/unit-quantity-anomalies",
+  DIRECT_AWARD_CONCENTRATION: "/indicators/roadmap-signals",
+  REPEATED_NEED: "/indicators/roadmap-signals",
+  MULTI_SUPPLIER_FRAGMENTATION: "/indicators/roadmap-signals",
+  PAYMENT_WITHOUT_ACT: "/indicators/roadmap-signals",
+  SHARED_SUPPLIER_CONTACTS: "/indicators/roadmap-signals",
+  ANOMALOUS_PREPAYMENT: "/indicators/roadmap-signals",
 };
 
 const INDICATOR_COLORS: Record<string, string> = {
@@ -109,6 +123,12 @@ const INDICATOR_COLORS: Record<string, string> = {
   SEASONAL_YEAR_END_SPIKE: CHART_COLORS.indigo,
   DUPLICATE_PLAN_COSTS: CHART_COLORS.gray,
   UNIT_QUANTITY_ANOMALIES: CHART_COLORS.amber,
+  DIRECT_AWARD_CONCENTRATION: "#0f766e",
+  REPEATED_NEED: "#a21caf",
+  MULTI_SUPPLIER_FRAGMENTATION: "#0369a1",
+  PAYMENT_WITHOUT_ACT: "#be123c",
+  SHARED_SUPPLIER_CONTACTS: "#4d7c0f",
+  ANOMALOUS_PREPAYMENT: "#c2410c",
 };
 
 export const DEFAULT_HIDDEN_YEAR_INDICATORS = ["ANOMALOUS_PRICES"];
@@ -123,7 +143,18 @@ function parseIndicatorLabels(value: string): Record<IndicatorKey, string> {
   if (!decoded || typeof decoded !== "object") {
     throw new Error("Invalid visualization indicator labels");
   }
-  const labels = decoded as Record<string, unknown>;
+  const labels: Record<string, unknown> = {
+    ...(decoded as Record<string, unknown>),
+    DIRECT_AWARD_CONCENTRATION:
+      m.suspicious_contracts_factor_direct_award_concentration(),
+    REPEATED_NEED: m.suspicious_contracts_factor_repeated_need(),
+    MULTI_SUPPLIER_FRAGMENTATION:
+      m.suspicious_contracts_factor_multi_supplier_fragmentation(),
+    PAYMENT_WITHOUT_ACT: m.suspicious_contracts_factor_payment_without_act(),
+    SHARED_SUPPLIER_CONTACTS:
+      m.suspicious_contracts_factor_shared_supplier_contacts(),
+    ANOMALOUS_PREPAYMENT: m.suspicious_contracts_factor_anomalous_prepayment(),
+  };
   return Object.fromEntries(
     Object.keys(INDICATOR_ROUTES).map((indicator) => {
       const label = labels[indicator];

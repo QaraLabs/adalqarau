@@ -19,13 +19,14 @@ import { CompanySearchSort } from "@/lib/api/company-indicators";
 import { useIndicatorLabels } from "@/lib/bindings";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
-import type { IndicatorKey } from "./-company-search.config";
-import {
-  COMPANY_SEARCH_COPY,
-  INDICATOR_CONFIG,
+import type {
+  CompanySearchIndicatorConfig,
+  IndicatorKey,
 } from "./-company-search.config";
+import { COMPANY_SEARCH_COPY } from "./-company-search.config";
 
 type CompanySearchFiltersProps = {
+  indicatorConfig: readonly CompanySearchIndicatorConfig[];
   locale: keyof typeof COMPANY_SEARCH_COPY;
   enabled: Set<IndicatorKey>;
   minimumSignals?: number;
@@ -42,6 +43,7 @@ type CompanySearchFiltersProps = {
 };
 
 export function CompanySearchFilters({
+  indicatorConfig,
   locale,
   enabled,
   minimumSignals,
@@ -77,7 +79,7 @@ export function CompanySearchFilters({
               size="sm"
               onClick={() => {
                 onEnabledChange(
-                  new Set(INDICATOR_CONFIG.map((config) => config.key)),
+                  new Set(indicatorConfig.map((config) => config.key)),
                 );
               }}
             >
@@ -95,7 +97,7 @@ export function CompanySearchFilters({
           </div>
         </div>
         <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 2xl:grid-cols-4">
-          {INDICATOR_CONFIG.map((config) => {
+          {indicatorConfig.map((config) => {
             const isEnabled = enabled.has(config.key);
             const label = indicatorLabels[config.labelKey];
             return (
@@ -204,7 +206,7 @@ export function CompanySearchFilters({
                 },
               ]
             : []),
-          ...(enabled.size !== INDICATOR_CONFIG.length
+          ...(enabled.size !== indicatorConfig.length
             ? [
                 {
                   id: "indicators",
@@ -212,7 +214,7 @@ export function CompanySearchFilters({
                   value: String(enabled.size),
                   onRemove: () =>
                     onEnabledChange(
-                      new Set(INDICATOR_CONFIG.map((item) => item.key)),
+                      new Set(indicatorConfig.map((item) => item.key)),
                     ),
                 },
               ]
@@ -221,7 +223,7 @@ export function CompanySearchFilters({
         onClearAll={() => {
           onQueryChange("");
           onMinimumSignalsChange(undefined);
-          onEnabledChange(new Set(INDICATOR_CONFIG.map((item) => item.key)));
+          onEnabledChange(new Set(indicatorConfig.map((item) => item.key)));
         }}
       />
     </>

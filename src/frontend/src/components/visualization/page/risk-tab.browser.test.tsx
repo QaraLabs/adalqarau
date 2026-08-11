@@ -25,7 +25,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ),
 }));
 
-const publishedIndicators = [
+const adminIndicators = [
   "SEASONAL_YEAR_END_SPIKE",
   "DUPLICATE_PLAN_COSTS",
   "UNIT_QUANTITY_ANOMALIES",
@@ -34,7 +34,7 @@ const publishedIndicators = [
 const indicatorsByYear = create(GetIndicatorsByYearResponseSchema, {
   indicators: [
     "CONTRACT_SUM_INCREASE",
-    ...publishedIndicators,
+    ...adminIndicators,
     "FUTURE_UNCLASSIFIED_INDICATOR",
   ].map((indicator, index) => ({
     indicator,
@@ -102,7 +102,7 @@ test.each([
       regions,
     });
 
-    for (const indicator of publishedIndicators) {
+    for (const indicator of adminIndicators) {
       await expect
         .element(
           screen.getByRole("button", { name: copy.indicators[indicator] }),
@@ -132,7 +132,7 @@ test.each([
       regions: [Region.ASTANA],
     },
   },
-])("published rows render for $name", async ({ access }) => {
+])("protected rows are hidden for $name", async ({ access }) => {
   const { copy, screen } = await renderRiskTab(access);
 
   await expect
@@ -142,10 +142,8 @@ test.each([
       }),
     )
     .toBeInTheDocument();
-  for (const indicator of publishedIndicators) {
-    await expect
-      .element(screen.getByRole("button", { name: copy.indicators[indicator] }))
-      .toBeInTheDocument();
+  for (const indicator of adminIndicators) {
+    expect(document.body.textContent).not.toContain(copy.indicators[indicator]);
   }
   expect(document.body.textContent).not.toContain(
     "FUTURE_UNCLASSIFIED_INDICATOR",

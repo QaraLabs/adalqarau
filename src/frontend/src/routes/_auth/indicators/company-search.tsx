@@ -1,13 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/lib/auth-context";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { IndicatorKey } from "./-company-search.config";
 import { CompanyIndicatorsTab } from "./-company-indicators";
 import { CompanySearchTab } from "./-company-search-list";
 import {
   COMPANY_SEARCH_COPY,
-  INDICATOR_CONFIG,
+  getCompanySearchIndicatorConfig,
 } from "./-company-search.config";
 
 export const Route = createFileRoute("/_auth/indicators/company-search")({
@@ -27,6 +28,7 @@ type CompanySearchTabValue = "search" | "indicators";
 type CompanySearchRouteSearch = ReturnType<typeof Route.useSearch>;
 
 function CompanySearchPage() {
+  const { isAdmin } = useAuth();
   const locale = getLocale();
   const copy = COMPANY_SEARCH_COPY[locale];
   const {
@@ -75,7 +77,8 @@ function CompanySearchPage() {
     });
   }
 
-  const allIndicatorKeys = INDICATOR_CONFIG.map((config) => config.key);
+  const indicatorConfig = getCompanySearchIndicatorConfig(isAdmin);
+  const allIndicatorKeys = indicatorConfig.map((config) => config.key);
   const selectedIndicators = new Set<IndicatorKey>(
     indicators === undefined
       ? allIndicatorKeys
@@ -121,6 +124,7 @@ function CompanySearchPage() {
         </TabsList>
         <TabsContent value="search" className="mt-4">
           <CompanySearchTab
+            indicatorConfig={indicatorConfig}
             key={initialQuery ?? ""}
             onOpenIndicators={openCompanyIndicators}
             initialQuery={initialQuery}

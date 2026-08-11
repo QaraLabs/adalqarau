@@ -16,7 +16,13 @@ export type IndicatorAccessKey =
   | "SORT_INDICATOR_CONTRACT_FRAGMENTATION"
   | "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE"
   | "SORT_INDICATOR_DUPLICATE_PLAN_COSTS"
-  | "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES";
+  | "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES"
+  | "SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION"
+  | "SORT_INDICATOR_REPEATED_NEED"
+  | "SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION"
+  | "SORT_INDICATOR_PAYMENT_WITHOUT_ACT"
+  | "SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS"
+  | "SORT_INDICATOR_ANOMALOUS_PREPAYMENT";
 
 export type IndicatorAccessFlagLike = {
   indicator?: number | string;
@@ -65,6 +71,15 @@ const INDICATOR_MESSAGES: Record<string, MessageFn> = {
   seasonal_year_end_spike: m.indicator_seasonal_year_end_spike,
   duplicate_plan_costs: m.indicator_duplicate_plan_costs,
   unit_quantity_anomalies: m.indicator_unit_quantity_anomalies,
+  direct_award_concentration:
+    m.suspicious_contracts_factor_direct_award_concentration,
+  repeated_need: m.suspicious_contracts_factor_repeated_need,
+  multi_supplier_fragmentation:
+    m.suspicious_contracts_factor_multi_supplier_fragmentation,
+  payment_without_act: m.suspicious_contracts_factor_payment_without_act,
+  shared_supplier_contacts:
+    m.suspicious_contracts_factor_shared_supplier_contacts,
+  anomalous_prepayment: m.suspicious_contracts_factor_anomalous_prepayment,
   company_search: m.indicator_company_search,
 };
 
@@ -80,6 +95,17 @@ const SORT_INDICATOR_MESSAGES: Record<number, MessageFn> = {
   [SortIndicator.SEASONAL_YEAR_END_SPIKE]: m.indicator_seasonal_year_end_spike,
   [SortIndicator.DUPLICATE_PLAN_COSTS]: m.indicator_duplicate_plan_costs,
   [SortIndicator.UNIT_QUANTITY_ANOMALIES]: m.indicator_unit_quantity_anomalies,
+  [SortIndicator.DIRECT_AWARD_CONCENTRATION]:
+    m.suspicious_contracts_factor_direct_award_concentration,
+  [SortIndicator.REPEATED_NEED]: m.suspicious_contracts_factor_repeated_need,
+  [SortIndicator.MULTI_SUPPLIER_FRAGMENTATION]:
+    m.suspicious_contracts_factor_multi_supplier_fragmentation,
+  [SortIndicator.PAYMENT_WITHOUT_ACT]:
+    m.suspicious_contracts_factor_payment_without_act,
+  [SortIndicator.SHARED_SUPPLIER_CONTACTS]:
+    m.suspicious_contracts_factor_shared_supplier_contacts,
+  [SortIndicator.ANOMALOUS_PREPAYMENT]:
+    m.suspicious_contracts_factor_anomalous_prepayment,
 };
 
 const NEW_INDICATOR_MESSAGES = {
@@ -158,18 +184,28 @@ const INDICATOR_NAV_CONFIG = [
     to: "/indicators/seasonal-year-end-spike",
     accessKey: "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
     legacyVisibleWithoutMetadata: true,
+    adminOnly: true,
   },
   {
     message: NEW_INDICATOR_MESSAGES.duplicatePlanCosts,
     to: "/indicators/duplicate-plan-costs",
     accessKey: "SORT_INDICATOR_DUPLICATE_PLAN_COSTS",
     legacyVisibleWithoutMetadata: true,
+    adminOnly: true,
   },
   {
     message: NEW_INDICATOR_MESSAGES.unitQuantityAnomalies,
     to: "/indicators/unit-quantity-anomalies",
     accessKey: "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES",
     legacyVisibleWithoutMetadata: true,
+    adminOnly: true,
+  },
+  {
+    message: m.indicator_roadmap_signals,
+    to: "/indicators/roadmap-signals",
+    accessKey: "SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION",
+    legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
   },
 ] as const satisfies ReadonlyArray<{
   message: MessageFn;
@@ -192,7 +228,22 @@ const SORT_INDICATOR_ACCESS_VALUES = {
   SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE: 9,
   SORT_INDICATOR_DUPLICATE_PLAN_COSTS: 10,
   SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES: 11,
+  SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION: 15,
+  SORT_INDICATOR_REPEATED_NEED: 16,
+  SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: 17,
+  SORT_INDICATOR_PAYMENT_WITHOUT_ACT: 18,
+  SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS: 19,
+  SORT_INDICATOR_ANOMALOUS_PREPAYMENT: 20,
 } as const satisfies Record<IndicatorAccessKey, number>;
+
+const ROADMAP_VISUALIZATION_ACCESS = new Set<IndicatorAccessKey>([
+  "SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION",
+  "SORT_INDICATOR_REPEATED_NEED",
+  "SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION",
+  "SORT_INDICATOR_PAYMENT_WITHOUT_ACT",
+  "SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS",
+  "SORT_INDICATOR_ANOMALOUS_PREPAYMENT",
+]);
 
 function flagMatchesIndicator(
   flag: IndicatorAccessFlagLike,
@@ -221,7 +272,11 @@ export function getVisualizationIndicatorAccessPolicy(indicator: string) {
   const item = INDICATOR_NAV_CONFIG.find(
     (candidate) => candidate.accessKey === accessKey,
   );
-  if (!item) return undefined;
+  if (!item) {
+    return ROADMAP_VISUALIZATION_ACCESS.has(accessKey)
+      ? { accessKey, adminOnly: true }
+      : undefined;
+  }
 
   return {
     accessKey: item.accessKey,

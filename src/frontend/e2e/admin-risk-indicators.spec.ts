@@ -1,19 +1,37 @@
 import { expect, test } from "@playwright/test";
 import { authenticatePage, isAdmin } from "./support/auth";
 
-const publishedRiskIndicators = [
+const adminRiskIndicators = [
   {
+    key: "seasonalYearEndSpike",
     path: "/indicators/seasonal-year-end-spike",
     title: "Сезонный всплеск в конце года",
   },
   {
+    key: "duplicatePlanCosts",
     path: "/indicators/duplicate-plan-costs",
     title: "Дублирование затрат в планах",
   },
   {
+    key: "unitQuantityAnomalies",
     path: "/indicators/unit-quantity-anomalies",
     title: "Аномалии цены за единицу ТРУ",
   },
+];
+
+const roadmapIndicatorsTabs = [
+  {
+    label: "Концентрация прямых договоров",
+    param: "direct_award_concentration",
+  },
+  { label: "Повторная потребность", param: "repeated_need" },
+  {
+    label: "Дробление между поставщиками",
+    param: "multi_supplier_fragmentation",
+  },
+  { label: "Оплата без акта", param: "payment_without_act" },
+  { label: "Общие контакты поставщиков", param: "shared_supplier_contacts" },
+  { label: "Аномальная предоплата", param: "anomalous_prepayment" },
 ];
 
 async function requireAdmin(
@@ -33,14 +51,19 @@ test("ordinary sign-in remains Google-only", async ({ page }) => {
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });
 
-for (const indicator of publishedRiskIndicators) {
-  test(`${indicator.title} renders in Russian without a testing badge`, async ({
+for (const indicator of adminRiskIndicators) {
+  test(`admin navigation opens ${indicator.title}`, async ({
     page,
     request,
   }) => {
-    await authenticatePage(page, request);
+    await requireAdmin(page, request);
 
-    await page.goto(indicator.path, { waitUntil: "domcontentloaded" });
+    await page
+      .getByRole("listitem")
+      .filter({ hasText: indicator.title })
+      .getByRole("link")
+      .click();
+    await expect(page).toHaveURL(new RegExp(`${indicator.path}$`));
     await expect(
       page.getByRole("heading", { name: indicator.title, level: 2 }),
     ).toBeVisible();
@@ -91,7 +114,7 @@ test("unit-price anomaly explains its calculation in Russian", async ({
   await expect(page.getByText("Group average", { exact: true })).toBeHidden();
 });
 
-for (const indicator of publishedRiskIndicators) {
+for (const indicator of adminRiskIndicators) {
   test(`${indicator.title} ID sorting controls update the request`, async ({
     page,
     request,
@@ -118,3 +141,75 @@ for (const indicator of publishedRiskIndicators) {
       .toBeNull();
   });
 }
+
+test("admin company search filters include protected indicators", async ({
+  page,
+  request,
+}) => {
+  await requireAdmin(page, request);
+  await page.goto("/indicators/company-search", {
+    waitUntil: "domcontentloaded",
+  });
+
+  await page.getByRole("button", { name: "Снять все" }).click();
+  await page
+    .getByRole("button", { name: adminRiskIndicators[0].title })
+    .click();
+
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("indicators"))
+    .toBe(adminRiskIndicators[0].key);
+  await expect(page.getByLabel("Применённые фильтры")).toContainText("1");
+});
+
+test("admin roadmap signals page renders and switches localized tabs", async ({
+  page,
+  request,
+}) => {
+  await requireAdmin(page, request);
+  await page.goto("/indicators/roadmap-signals", {
+    waitUntil: "domcontentloaded",
+  });
+
+  await expect(
+    page.getByRole("heading", {
+      name: "Сигналы риска из roadmap",
+      level: 2,
+    }),
+  ).toBeVisible();
+
+  await expect(page.getByText(/нужны права администратора/)).toHaveCount(0);
+
+  await expect(page.locator("[role='tab']")).toHaveCount(6);
+
+  for (const { label } of roadmapIndicatorsTabs) {
+    await expect(page.getByRole("tab", { name: label })).toBeVisible();
+  }
+
+  await page.getByRole("tab", { name: roadmapIndicatorsTabs[1].label }).click();
+  await expect(page).toHaveURL(new RegExp(`${roadmapIndicatorsTabs[1].param}`));
+  await page.getByRole("tab", { name: roadmapIndicatorsTabs[2].label }).click();
+  await expect(page).toHaveURL(new RegExp(`${roadmapIndicatorsTabs[2].param}`));
+
+  await expect(page.getByText("Префикс кода ТРУ")).toBeVisible();
+  await expect(page.getByPlaceholder("Код ТРУ")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Выгрузка" })).toBeVisible();
+});
+
+test("protected indicator filter is preserved in its export dialog", async ({
+  page,
+  request,
+}) => {
+  await requireAdmin(page, request);
+  await page.goto(`${adminRiskIndicators[0].path}?searchVariant=id`, {
+    waitUntil: "domcontentloaded",
+  });
+  const id = (
+    await page.locator("tbody tr").first().locator("td").first().innerText()
+  ).trim();
+
+  await page.getByPlaceholder("Введите ID записи").fill(id);
+  await page.getByRole("button", { name: "Выгрузка" }).click();
+
+  await expect(page.getByRole("dialog")).toContainText(`id:${id}`);
+});

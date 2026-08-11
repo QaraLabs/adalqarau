@@ -4,15 +4,16 @@ import {
   useSearchCompanies,
 } from "@/lib/api/company-indicators";
 import { getLocale } from "@/paraglide/runtime.js";
-import type { IndicatorKey } from "./-company-search.config";
+import type {
+  CompanySearchIndicatorConfig,
+  IndicatorKey,
+} from "./-company-search.config";
 import { CompanySearchFilters } from "./-company-search-list-filters";
 import { CompanySearchResults } from "./-company-search-list-results";
-import {
-  COMPANY_SEARCH_COPY,
-  INDICATOR_CONFIG,
-} from "./-company-search.config";
+import { COMPANY_SEARCH_COPY } from "./-company-search.config";
 
 export function CompanySearchTab({
+  indicatorConfig,
   onOpenIndicators,
   initialQuery,
   page,
@@ -25,6 +26,7 @@ export function CompanySearchTab({
   onEnabledChange,
   onMinimumSignalsChange,
 }: {
+  indicatorConfig: readonly CompanySearchIndicatorConfig[];
   onOpenIndicators: (bin: string) => void;
   initialQuery?: string;
   page: number;
@@ -71,10 +73,10 @@ export function CompanySearchTab({
   const hasInput = query.trim().length > 0;
   const indicators = useMemo(
     () =>
-      INDICATOR_CONFIG.filter((config) => enabled.has(config.key)).map(
-        (config) => config.sortIndicator,
-      ),
-    [enabled],
+      indicatorConfig
+        .filter((config) => enabled.has(config.key))
+        .map((config) => config.sortIndicator),
+    [enabled, indicatorConfig],
   );
   const queryEnabled = isQueryValid && enabled.size > 0;
   const { data, isFetching, isPending } = useSearchCompanies(
@@ -123,6 +125,7 @@ export function CompanySearchTab({
       </div>
 
       <CompanySearchFilters
+        indicatorConfig={indicatorConfig}
         locale={locale}
         enabled={enabled}
         minimumSignals={minimumSignals}
@@ -142,6 +145,7 @@ export function CompanySearchTab({
 
       <div className="flex flex-col gap-3">
         <CompanySearchResults
+          indicatorConfig={indicatorConfig}
           locale={locale}
           companies={companies}
           pageInfo={pageInfo}

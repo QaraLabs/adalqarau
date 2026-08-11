@@ -51,7 +51,7 @@ export const Route = createFileRoute("/_auth/suspicious-contracts")({
 });
 
 function SuspiciousContractsPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const locale = getLocale();
   const copy = getSuspiciousContractsCopy();
   const regionLabels = useRegionLabels();
@@ -261,6 +261,7 @@ function SuspiciousContractsPage() {
           copy,
           locale,
           items: displayedItems,
+          isAdmin,
           isLoading,
           selectedId,
           sortBy,
@@ -280,6 +281,7 @@ function SuspiciousContractsPage() {
         view={{
           copy,
           locale,
+          isAdmin,
           selectedId,
           contract: selectedContract,
           historyItems: historyData?.items,
