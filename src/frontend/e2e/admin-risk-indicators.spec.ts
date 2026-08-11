@@ -59,9 +59,7 @@ for (const indicator of adminRiskIndicators) {
     await requireAdmin(page, request);
 
     await page
-      .getByRole("listitem")
-      .filter({ hasText: indicator.title })
-      .getByRole("link")
+      .getByRole("link", { name: indicator.title, exact: true })
       .click();
     await expect(page).toHaveURL(new RegExp(`${indicator.path}$`));
     await expect(
@@ -155,14 +153,18 @@ test("admin company search filters include protected indicators", async ({
     await expect(page.getByRole("button", { name: label })).toBeVisible();
   }
 
-  await page.getByRole("button", { name: "Снять все" }).click();
-  await page
-    .getByRole("button", { name: roadmapIndicatorsTabs[0].label })
-    .click();
-
-  await expect
-    .poll(() => new URL(page.url()).searchParams.get("indicators"))
-    .toBe("directAwardConcentration");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Снять все" }).click();
+    expect(new URL(page.url()).searchParams.get("indicators")).toBe("none");
+  }).toPass();
+  await expect(async () => {
+    await page
+      .getByRole("button", { name: roadmapIndicatorsTabs[0].label })
+      .click();
+    expect(new URL(page.url()).searchParams.get("indicators")).toBe(
+      "directAwardConcentration",
+    );
+  }).toPass();
   await expect(page.getByLabel("Применённые фильтры")).toContainText("1");
 });
 

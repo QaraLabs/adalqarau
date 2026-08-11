@@ -147,9 +147,11 @@ function CompanySearchPage() {
                 indicators:
                   nextEnabled.size === allIndicatorKeys.length
                     ? undefined
-                    : allIndicatorKeys
-                        .filter((key) => nextEnabled.has(key))
-                        .join(","),
+                    : nextEnabled.size === 0
+                      ? "none"
+                      : allIndicatorKeys
+                          .filter((key) => nextEnabled.has(key))
+                          .join(","),
               })
             }
           />
