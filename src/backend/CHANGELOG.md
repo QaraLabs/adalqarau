@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.1...backend-v2.8.2) (2026-08-12)
+
+
+### Bug Fixes
+
+* **backend:** bound multi-supplier materialization ([eb3203a](https://github.com/QaraLabs/adalqarau/commit/eb3203a7549000b660633a178c63ffd09b69221c))
+
 ## [2.8.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.0...backend-v2.8.1) (2026-08-11)
 
 
