@@ -267,49 +267,11 @@ SELECT
     (SELECT COUNT(*) FROM inserted)::bigint AS upserted_count;
 
 -- name: ProcessMultiSupplierFragmentation :one
-WITH plan_items AS MATERIALIZED (
+WITH eligible_contracts AS MATERIALIZED (
     SELECT
-        cp.contract_id,
-        cp.ref_enstru_code,
-        COALESCE(cp.ref_units_code, '') AS ref_units_code,
-        NULLIF(TRIM(cp.desc_ru), '') AS ref_enstru_desc,
-        NULLIF(TRIM(cp.extra_desc_ru), '') AS ref_enstru_extra_desc,
-        LOWER(REGEXP_REPLACE(TRIM(CONCAT_WS(' ', cp.desc_ru, cp.extra_desc_ru)), '\s+', ' ', 'g')) AS normalized_description,
-        CASE
-            WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL
-                AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
-            THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
-            WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL THEN TRIM(cp.desc_ru)
-            WHEN NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL THEN TRIM(cp.extra_desc_ru)
-            ELSE ''
-        END AS ref_enstru_name,
-        COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count, 0) AS plan_amount
-    FROM contract_plans cp
-    WHERE cp.ref_enstru_code IS NOT NULL
-        AND TRIM(cp.ref_enstru_code) <> ''
-        AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count, 0) > 0
-),
-base AS MATERIALIZED (
-    SELECT
-        c.customer_bin,
-        c.supplier_bin,
-        c.region_id,
-        EXTRACT(YEAR FROM c.crdate)::integer AS year,
-        c.fakt_trade_name,
-        pi.ref_enstru_code,
-        pi.ref_units_code,
-        pi.ref_enstru_name,
-        pi.ref_enstru_desc,
-        pi.ref_enstru_extra_desc,
-        pi.normalized_description,
-        c.id AS contract_id,
-        c.contract_number_sys,
-        c.crdate,
-        c.contract_sum,
-        c.fakt_sum,
-        SUM(pi.plan_amount) AS amount
+        c.id, c.customer_bin, c.supplier_bin, c.region_id, c.fakt_trade_name,
+        c.contract_number_sys, c.crdate, c.contract_sum, c.fakt_sum
     FROM contracts c
-    INNER JOIN plan_items pi ON pi.contract_id = c.id
     WHERE c.id = c.root_id
         AND c.parent_id = 0
         AND c.ref_contract_year_type_id = 1
@@ -319,23 +281,68 @@ base AS MATERIALIZED (
             c.contract_sum BETWEEN sqlc.arg('min_sum') AND sqlc.arg('max_sum')
             OR c.fakt_sum BETWEEN sqlc.arg('min_sum') AND sqlc.arg('max_sum')
         )
+),
+base AS MATERIALIZED (
+    SELECT
+        c.customer_bin,
+        c.supplier_bin,
+        c.region_id,
+        EXTRACT(YEAR FROM c.crdate)::integer AS year,
+        c.fakt_trade_name,
+        cp.ref_enstru_code,
+        COALESCE(cp.ref_units_code, '') AS ref_units_code,
+        CASE
+            WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL
+                AND NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL
+            THEN TRIM(cp.desc_ru) || ' — ' || TRIM(cp.extra_desc_ru)
+            WHEN NULLIF(TRIM(cp.desc_ru), '') IS NOT NULL THEN TRIM(cp.desc_ru)
+            WHEN NULLIF(TRIM(cp.extra_desc_ru), '') IS NOT NULL THEN TRIM(cp.extra_desc_ru)
+            ELSE ''
+        END AS ref_enstru_name,
+        NULLIF(TRIM(cp.desc_ru), '') AS ref_enstru_desc,
+        NULLIF(TRIM(cp.extra_desc_ru), '') AS ref_enstru_extra_desc,
+        LOWER(REGEXP_REPLACE(TRIM(CONCAT_WS(' ', cp.desc_ru, cp.extra_desc_ru)), '\s+', ' ', 'g')) AS normalized_description,
+        c.id AS contract_id,
+        c.contract_number_sys,
+        c.crdate,
+        c.contract_sum,
+        c.fakt_sum,
+        SUM(COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count, 0)) AS amount
+    FROM eligible_contracts c
+    INNER JOIN contract_plans cp ON cp.contract_id = c.id
+    WHERE cp.ref_enstru_code IS NOT NULL
+        AND TRIM(cp.ref_enstru_code) <> ''
+        AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count, 0) > 0
     GROUP BY c.customer_bin, c.supplier_bin, c.region_id, c.crdate,
-        c.fakt_trade_name, pi.ref_enstru_code, pi.ref_units_code, pi.ref_enstru_name,
-        pi.ref_enstru_desc, pi.ref_enstru_extra_desc, pi.normalized_description,
+        c.fakt_trade_name, cp.ref_enstru_code, cp.ref_units_code, cp.desc_ru, cp.extra_desc_ru,
         c.id, c.contract_number_sys, c.contract_sum, c.fakt_sum
+),
+candidate_groups AS MATERIALIZED (
+    SELECT
+        customer_bin, region_id, fakt_trade_name, ref_enstru_code,
+        ref_units_code, normalized_description
+    FROM base
+    GROUP BY customer_bin, region_id, fakt_trade_name, ref_enstru_code,
+        ref_units_code, normalized_description
+    HAVING COUNT(DISTINCT contract_id) >= 3
+        OR COUNT(DISTINCT NULLIF(supplier_bin, '')) >= 2
 ),
 anchor_windows AS MATERIALIZED (
     SELECT DISTINCT
-        customer_bin,
-        region_id,
-        year,
-        fakt_trade_name,
-        ref_enstru_code,
-        ref_units_code,
-        normalized_description,
-        crdate::date - INTERVAL '29 days' AS window_start,
-        crdate::date AS window_end
-    FROM base
+        b.customer_bin,
+        b.region_id,
+        b.year,
+        b.fakt_trade_name,
+        b.ref_enstru_code,
+        b.ref_units_code,
+        b.normalized_description,
+        b.crdate::date - INTERVAL '29 days' AS window_start,
+        b.crdate::date AS window_end
+    FROM base b
+    INNER JOIN candidate_groups g USING (
+        customer_bin, region_id, fakt_trade_name, ref_enstru_code,
+        ref_units_code, normalized_description
+    )
 ),
 window_rows AS MATERIALIZED (
     SELECT

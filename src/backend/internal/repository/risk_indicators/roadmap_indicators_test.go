@@ -32,9 +32,12 @@ func TestRoadmapIndicatorQueriesKeepMaterializationBoundaries(t *testing.T) {
 	assert.Contains(t, source, "INTERVAL '90 days'")
 	assert.Contains(t, source, "p.fin_year = a.fin_year")
 	assert.Contains(t, source, "INTERVAL '29 days'")
+	assert.Contains(t, source, "eligible_contracts AS MATERIALIZED")
+	assert.Contains(t, source, "FROM eligible_contracts c\n    INNER JOIN contract_plans cp")
+	assert.Contains(t, source, "candidate_groups AS MATERIALIZED")
 	assert.Contains(t, source, "anchor_windows AS MATERIALIZED (\n    SELECT DISTINCT")
 	assert.Contains(t, source, "FROM anchor_windows anchor")
-	assert.Contains(t, source, "pi.ref_units_code")
+	assert.Contains(t, source, "cp.ref_units_code")
 	assert.Contains(t, source, "COUNT(DISTINCT NULLIF(supplier_bin, ''))")
 	assert.NotContains(t, source, "sqlc.arg('month_range')")
 }
