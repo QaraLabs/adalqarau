@@ -19,7 +19,7 @@ func TestDataQualityRoadmapQueriesKeepSignalQualityGates(t *testing.T) {
 		"REGEXP_REPLACE(co.phone, '[^0-9]', '', 'g')",
 		"'domain'::text AS contact_type",
 		"'address'::text AS contact_type",
-		"c.supplier_legal_address",
+		"TRIM(supplier_legal_address) AS legal_address",
 		"FROM tender_participants a",
 		"INNER JOIN contracts b ON b.customer_bin = a.customer_bin",
 		"HAVING COUNT(DISTINCT supplier_bin) BETWEEN 2 AND 10",

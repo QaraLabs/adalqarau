@@ -77,6 +77,19 @@ func refreshAnalytics(ctx context.Context, cfg *config.Config, deps Dependencies
 	return nil
 }
 
+func refreshRiskIndicatorAnalytics(ctx context.Context, deps Dependencies) error {
+	const op = "registry.refreshRiskIndicatorAnalytics"
+
+	if err := analyticsrepo.NewRepository(
+		deps.Queries,
+		deps.TxSource,
+		func(tx pgx.Tx) analyticsrepo.Queries { return deps.QueriesForTx(tx) },
+	).RefreshRiskIndicators(ctx); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
 func analysisJobs(cfg *config.Config) []Job {
 	return []Job{
 		{Name: "process_anomalous_prices", Config: cfg.Cron.Jobs.ProcessAnomalousPrices, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
@@ -118,7 +131,7 @@ func analysisJobs(cfg *config.Config) []Job {
 		{Name: "process_risk_indicators", Config: cfg.Cron.Jobs.ProcessRiskIndicators, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
 			return runThenAnalytics(
 				func() error { return processriskindicators.RunProcessRiskIndicatorsCron(ctx, cfg, deps.Queries) },
-				func() error { return refreshAnalytics(ctx, cfg, deps) },
+				func() error { return refreshRiskIndicatorAnalytics(ctx, deps) },
 			)
 		}},
 	}

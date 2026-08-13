@@ -155,6 +155,16 @@ WITH supplier_bins AS MATERIALIZED (
     SELECT DISTINCT supplier_bin
     FROM contracts
     WHERE TRIM(supplier_bin) <> ''
+), supplier_addresses AS MATERIALIZED (
+    SELECT DISTINCT ON (supplier_bin)
+        supplier_bin,
+        TRIM(supplier_legal_address) AS legal_address
+    FROM contracts
+    WHERE supplier_bin <> ''
+        AND supplier_legal_address <> ''
+        AND id = root_id
+        AND parent_id = 0
+    ORDER BY supplier_bin, COALESCE(last_update_date, crdate) DESC, id DESC
 ), contacts AS MATERIALIZED (
     SELECT
         co.bin AS supplier_bin,
@@ -187,14 +197,11 @@ WITH supplier_bins AS MATERIALIZED (
     ) AS domains(domain_source)
     WHERE TRIM(domain_source) <> ''
     UNION ALL
-    SELECT DISTINCT
-        c.supplier_bin,
+    SELECT
+        a.supplier_bin,
         'address'::text AS contact_type,
-        LOWER(REGEXP_REPLACE(TRIM(c.supplier_legal_address), '\s+', ' ', 'g'))
-            AS normalized_contact
-    FROM contracts c
-    WHERE TRIM(c.supplier_bin) <> ''
-        AND TRIM(c.supplier_legal_address) <> ''
+        LOWER(REGEXP_REPLACE(a.legal_address, '\s+', ' ', 'g')) AS normalized_contact
+    FROM supplier_addresses a
 ), contact_groups AS MATERIALIZED (
     SELECT
         contact_type,
@@ -213,9 +220,20 @@ WITH supplier_bins AS MATERIALIZED (
     CROSS JOIN LATERAL UNNEST(cg.supplier_bins) AS member(supplier_bin)
     CROSS JOIN LATERAL UNNEST(cg.supplier_bins) AS related(related_supplier_bin)
     WHERE member.supplier_bin <> related.related_supplier_bin
+        AND cg.contact_type <> 'address'
+    UNION ALL
+    SELECT DISTINCT
+        cg.contact_type,
+        cg.normalized_contact,
+        member.supplier_bin,
+        related.related_supplier_bin
+    FROM contact_groups cg
+    CROSS JOIN LATERAL UNNEST(cg.supplier_bins) AS member(supplier_bin)
+    CROSS JOIN LATERAL UNNEST(cg.supplier_bins) AS related(related_supplier_bin)
+    WHERE member.supplier_bin <> related.related_supplier_bin
+        AND cg.contact_type = 'address'
         AND (
-            cg.contact_type <> 'address'
-            OR EXISTS (
+            EXISTS (
                 SELECT 1
                 FROM tender_participants a
                 INNER JOIN tender_participants b ON b.trd_buy_id = a.trd_buy_id

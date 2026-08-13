@@ -130,6 +130,28 @@ func TestService_RefreshAll_RejectsBuildingJointBidderRunInsideTransaction(t *te
 	assert.Equal(t, 3, len(tx.execCalls))
 }
 
+func TestService_RefreshRiskIndicators_DoesNotWaitForJointBidderPublication(t *testing.T) {
+	t.Parallel()
+
+	tx := &mockTx{jointBiddersReady: false}
+	pool := &mockPool{beginFunc: func(context.Context) (pgx.Tx, error) { return tx, nil }}
+	svc := NewRepository(db.New(&baseQueryDB{}), pool, func(pgx.Tx) Queries { return db.New(tx) })
+
+	err := svc.RefreshRiskIndicators(t.Context())
+	require.NoError(t, err)
+	assert.True(t, tx.commitCalled)
+	assert.Empty(t, tx.queryRowSQL)
+	assert.Empty(t, findSQL(tx.execStatements, "INSERT INTO analytics_market_stats"))
+	for _, table := range []string{
+		"analytics_indicators_by_year",
+		"analytics_indicators_by_region",
+		"analytics_company_indicator_counts",
+		"analytics_company_indicator_yearly_counts",
+	} {
+		assert.NotEmpty(t, findSQL(tx.execStatements, "INSERT INTO "+table))
+	}
+}
+
 func findExecCall(transactions []*mockTx, needle string) *execCall {
 	for _, tx := range transactions {
 		for i := range tx.execCalls {

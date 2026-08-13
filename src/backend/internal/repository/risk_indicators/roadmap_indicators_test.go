@@ -42,6 +42,18 @@ func TestRoadmapIndicatorQueriesKeepMaterializationBoundaries(t *testing.T) {
 	assert.NotContains(t, source, "sqlc.arg('month_range')")
 }
 
+func TestSharedSupplierContactsNormalizesDistinctAddresses(t *testing.T) {
+	query, err := os.ReadFile("../../../queries/data_quality_roadmap.sql")
+	require.NoError(t, err)
+	source := string(query)
+
+	assert.Contains(t, source, "supplier_addresses AS MATERIALIZED")
+	assert.Contains(t, source, "SELECT DISTINCT ON (supplier_bin)")
+	assert.Contains(t, source, "ORDER BY supplier_bin, COALESCE(last_update_date, crdate) DESC, id DESC")
+	assert.Contains(t, source, "AND cg.contact_type <> 'address'\n    UNION ALL")
+	assert.Contains(t, source, "AND cg.contact_type = 'address'")
+}
+
 func TestListRoadmapSignalsReadsOnlySelectedSafeProjection(t *testing.T) {
 	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
 	require.NoError(t, err)
