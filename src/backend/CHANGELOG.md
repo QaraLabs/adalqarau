@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.4...backend-v2.8.5) (2026-08-13)
+
+
+### Bug Fixes
+
+* **backend:** include empty roadmap filters ([3d6c328](https://github.com/QaraLabs/adalqarau/commit/3d6c32834e0601241444e0220b9616fa14e27deb))
+
 ## [2.8.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.3...backend-v2.8.4) (2026-08-13)
 
 
