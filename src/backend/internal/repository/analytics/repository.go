@@ -102,8 +102,42 @@ func (r *Repository) RefreshAll(ctx context.Context, cfg serviceconfig.BusinessC
 	return nil
 }
 
+// RefreshMarketStats refreshes the overview market statistics independently of joint bidders.
+func (r *Repository) RefreshMarketStats(
+	ctx context.Context,
+	cfg serviceconfig.BusinessConfig,
+) error {
+	minYear := int32(contractmodel.MinFinYear)
+	maxYear := int32(time.Now().UTC().Year())
+	return r.refreshInTransaction(ctx, "market analytics", func(repository *Repository) error {
+		return repository.makeMarketStatsRefresher(minYear, maxYear, cfg)(ctx)
+	})
+}
+
 // RefreshRiskIndicators refreshes only aggregates affected by risk-indicator materialization.
 func (r *Repository) RefreshRiskIndicators(ctx context.Context) error {
+	return r.refreshInTransaction(ctx, "risk-indicator analytics", func(repository *Repository) error {
+		minYear := int32(contractmodel.MinFinYear)
+		maxYear := int32(time.Now().UTC().Year())
+		for _, refresher := range []func(context.Context) error{
+			repository.makeIndicatorsByYearRefresher(minYear, maxYear),
+			repository.makeIndicatorsByRegionRefresher(minYear, maxYear),
+			repository.makeCompanyIndicatorCountsRefresher,
+			repository.makeCompanyIndicatorYearlyCountsRefresher,
+		} {
+			if err := refresher(ctx); err != nil {
+				return fmt.Errorf("refresh risk-indicator analytics: %w", err)
+			}
+		}
+		return nil
+	})
+}
+
+func (r *Repository) refreshInTransaction(
+	ctx context.Context,
+	operation string,
+	refresh func(*Repository) error,
+) error {
 	if r == nil || r.queries == nil {
 		return fmt.Errorf("analytics repository is not initialized")
 	}
@@ -113,7 +147,7 @@ func (r *Repository) RefreshRiskIndicators(ctx context.Context) error {
 
 	tx, err := r.txSrc.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("begin risk-indicator analytics refresh transaction: %w", err)
+		return fmt.Errorf("begin %s refresh transaction: %w", operation, err)
 	}
 	committed := false
 	defer func() {
@@ -126,21 +160,11 @@ func (r *Repository) RefreshRiskIndicators(ctx context.Context) error {
 	if err = configureRefreshTransaction(ctx, queries); err != nil {
 		return err
 	}
-	repository := &Repository{queries: queries}
-	minYear := int32(contractmodel.MinFinYear)
-	maxYear := int32(time.Now().UTC().Year())
-	for _, refresher := range []func(context.Context) error{
-		repository.makeIndicatorsByYearRefresher(minYear, maxYear),
-		repository.makeIndicatorsByRegionRefresher(minYear, maxYear),
-		repository.makeCompanyIndicatorCountsRefresher,
-		repository.makeCompanyIndicatorYearlyCountsRefresher,
-	} {
-		if err = refresher(ctx); err != nil {
-			return fmt.Errorf("refresh risk-indicator analytics: %w", err)
-		}
+	if err = refresh(&Repository{queries: queries}); err != nil {
+		return err
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit risk-indicator analytics refresh transaction: %w", err)
+		return fmt.Errorf("commit %s refresh transaction: %w", operation, err)
 	}
 	committed = true
 	return nil

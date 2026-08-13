@@ -90,6 +90,25 @@ func refreshRiskIndicatorAnalytics(ctx context.Context, deps Dependencies) error
 	return nil
 }
 
+func refreshMarketStats(ctx context.Context, deps Dependencies) error {
+	const op = "registry.refreshMarketStats"
+
+	businessCfg, err := serviceconfigsvc.NewService(
+		serviceconfigrepo.NewRepository(deps.Queries),
+	).GetBusinessConfig(ctx)
+	if err != nil {
+		logger.Error(ctx, "Failed to load business config, using defaults", "op", op, logger.WithError(err))
+	}
+	if err = analyticsrepo.NewRepository(
+		deps.Queries,
+		deps.TxSource,
+		func(tx pgx.Tx) analyticsrepo.Queries { return deps.QueriesForTx(tx) },
+	).RefreshMarketStats(ctx, businessCfg); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
 func analysisJobs(cfg *config.Config) []Job {
 	return []Job{
 		{Name: "process_anomalous_prices", Config: cfg.Cron.Jobs.ProcessAnomalousPrices, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
@@ -129,6 +148,9 @@ func analysisJobs(cfg *config.Config) []Job {
 			return processsuspiciouscontracts.RunProcessSuspiciousContractsCron(ctx, cfg, deps.TxSource, deps.Queries, func(tx pgx.Tx) processsuspiciouscontracts.Queries { return deps.QueriesForTx(tx) }, deps.E2ELifecycleManager)
 		}},
 		{Name: "process_risk_indicators", Config: cfg.Cron.Jobs.ProcessRiskIndicators, Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+			if err := refreshMarketStats(ctx, deps); err != nil {
+				return err
+			}
 			return runThenAnalytics(
 				func() error { return processriskindicators.RunProcessRiskIndicatorsCron(ctx, cfg, deps.Queries) },
 				func() error { return refreshRiskIndicatorAnalytics(ctx, deps) },

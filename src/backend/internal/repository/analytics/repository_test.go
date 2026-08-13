@@ -152,6 +152,21 @@ func TestService_RefreshRiskIndicators_DoesNotWaitForJointBidderPublication(t *t
 	}
 }
 
+func TestService_RefreshMarketStats_DoesNotWaitForJointBidderPublication(t *testing.T) {
+	t.Parallel()
+
+	tx := &mockTx{jointBiddersReady: false}
+	pool := &mockPool{beginFunc: func(context.Context) (pgx.Tx, error) { return tx, nil }}
+	svc := NewRepository(db.New(&baseQueryDB{}), pool, func(pgx.Tx) Queries { return db.New(tx) })
+
+	err := svc.RefreshMarketStats(t.Context(), serviceconfig.DefaultBusinessConfig())
+	require.NoError(t, err)
+	assert.True(t, tx.commitCalled)
+	assert.Empty(t, tx.queryRowSQL)
+	assert.NotEmpty(t, findSQL(tx.execStatements, "INSERT INTO analytics_market_stats"))
+	assert.Empty(t, findSQL(tx.execStatements, "INSERT INTO analytics_indicators_by_year"))
+}
+
 func findExecCall(transactions []*mockTx, needle string) *execCall {
 	for _, tx := range transactions {
 		for i := range tx.execCalls {
