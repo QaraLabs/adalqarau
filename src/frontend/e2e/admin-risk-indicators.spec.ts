@@ -201,14 +201,20 @@ test("admin roadmap signals page renders and switches localized tabs", async ({
 
   await expect(page.locator("[role='tab']")).toHaveCount(6);
 
-  for (const { label } of roadmapIndicatorsTabs) {
-    await expect(page.getByRole("tab", { name: label })).toBeVisible();
+  await expect(
+    page.locator("tbody tr").first().locator("td").nth(1),
+  ).toBeVisible({
+    timeout: 20_000,
+  });
+  for (const { label, param } of roadmapIndicatorsTabs.slice(1)) {
+    await page.getByRole("tab", { name: label }).click();
+    await expect(page).toHaveURL(new RegExp(`indicator=${param}`));
+    await expect(
+      page.locator("tbody tr").first().locator("td").nth(1),
+    ).toBeVisible({
+      timeout: 20_000,
+    });
   }
-
-  await page.getByRole("tab", { name: roadmapIndicatorsTabs[1].label }).click();
-  await expect(page).toHaveURL(new RegExp(`${roadmapIndicatorsTabs[1].param}`));
-  await page.getByRole("tab", { name: roadmapIndicatorsTabs[2].label }).click();
-  await expect(page).toHaveURL(new RegExp(`${roadmapIndicatorsTabs[2].param}`));
 
   await expect(page.getByText("Префикс кода ТРУ")).toBeVisible();
   await expect(page.getByPlaceholder("Код ТРУ")).toBeVisible();
