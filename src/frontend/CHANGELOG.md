@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.8.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.8.2...frontend-v6.8.3) (2026-08-13)
+
+
+### Tests
+
+* **frontend:** verify roadmap indicator rows ([adae3b0](https://github.com/QaraLabs/adalqarau/commit/adae3b0986c0d995e44bee6352d9fd00a44fe33e))
+
 ## [6.8.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.8.1...frontend-v6.8.2) (2026-08-11)
 
 
