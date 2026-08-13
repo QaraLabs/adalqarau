@@ -397,6 +397,9 @@ func TestJointBiddersDeploymentFencesOlderBinariesBeforeMigration(t *testing.T) 
 		"MIGRATION_STATEMENT_TIMEOUT=5m",
 		"MIGRATION_UNLOCK_TIMEOUT=10s",
 		"REQUIRED_BYTES=$((MIN_FREE + FIXED + 100000 * WAL_PER_ROW))",
+		`SELECT (SELECT count(*) FROM partnerships.joint_bidders_recalculation_runs WHERE status='building')`,
+		`if [ "$BUILDING_RUNS" = 0 ]; then`,
+		`if [ "$BUILDING_RUNS" -gt 1 ] || [ "$CAPACITY_ALLOWED" != t ]; then`,
 		"postgres-migration-preflight-passed",
 		".adalqarau-15m-peak-wal-delta-bytes",
 		"pg_ls_waldir",
@@ -412,6 +415,7 @@ func TestJointBiddersDeploymentFencesOlderBinariesBeforeMigration(t *testing.T) 
 	}
 	for _, required := range []string{
 		"100000 * packet_wal_bytes_per_output_row",
+		"With one durable `building` generation it checks the same capacity predicates without clearing the existing attestation",
 		"10-minute overall, 5-minute statement, 30-second DDL lock, 10-second connect, or 10-second unlock timeout",
 		"2h45 processing windows every six hours under a 3h job timeout",
 		"60,798 serialized advisory-lock transactions",

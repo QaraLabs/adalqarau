@@ -349,15 +349,28 @@ jobs:
             echo "::error::Joint-bidder disk gate failed: available=$AVAILABLE_BYTES required=$REQUIRED_BYTES"
             exit 1
           fi
-          ATTESTED=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
-            psql -v ON_ERROR_STOP=1 -At -U "$DB_USER" -d "$DB_NAME" -c \
-            "SELECT partnerships.attest_joint_bidders_capacity()")
-          if [ "$ATTESTED" != t ]; then
-            echo "::error::Joint-bidder database/temp/WAL capacity attestation failed or a building generation already exists"
+          read -r BUILDING_RUNS CAPACITY_ALLOWED < <(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+            psql -v ON_ERROR_STOP=1 -At -F ' ' -U "$DB_USER" -d "$DB_NAME" -c \
+            "SELECT (SELECT count(*) FROM partnerships.joint_bidders_recalculation_runs WHERE status='building'),
+                    pg_database_size(current_database())+request.packet_fixed_overhead_bytes+100000*request.packet_wal_bytes_per_output_row+request.min_free_space_bytes<=request.staging_capacity_bytes
+                    AND LEAST(request.packet_input_row_limit,50000)*2*request.packet_temp_bytes_per_input_row+request.packet_fixed_overhead_bytes<=LEAST(CASE WHEN current_setting('temp_file_limit')='-1' THEN 1073741824 ELSE pg_size_bytes(current_setting('temp_file_limit')) END,COALESCE(request.packet_temp_capacity_bytes,9223372036854775807))
+                    AND request.packet_fixed_overhead_bytes+100000*request.packet_wal_bytes_per_output_row<=LEAST(pg_size_bytes(current_setting('max_wal_size')),COALESCE(request.packet_wal_capacity_bytes,9223372036854775807))
+             FROM partnerships.joint_bidders_recalculation_request request WHERE request.singleton")
+          if [ "$BUILDING_RUNS" -gt 1 ] || [ "$CAPACITY_ALLOWED" != t ]; then
+            echo "::error::Joint-bidder database/temp/WAL capacity gate failed"
             exit 1
           fi
+          if [ "$BUILDING_RUNS" = 0 ]; then
+            ATTESTED=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
+              psql -v ON_ERROR_STOP=1 -At -U "$DB_USER" -d "$DB_NAME" -c \
+              "SELECT partnerships.attest_joint_bidders_capacity()")
+            if [ "$ATTESTED" != t ]; then
+              echo "::error::Joint-bidder capacity attestation failed"
+              exit 1
+            fi
+          fi
           touch "$BACKUP_DIR/joint-bidder-capacity-attested"
-          echo "Joint-bidder live database, temp, WAL, and filesystem capacity attested before scheduler startup"
+          echo "Joint-bidder live database, temp, WAL, and filesystem capacity verified before scheduler startup"
 
       - name: Deploy candidate
         run: |
