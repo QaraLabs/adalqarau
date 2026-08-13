@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.5...backend-v2.8.6) (2026-08-13)
+
+
+### Bug Fixes
+
+* **ci:** resume active joint bidder deployments ([486cfb8](https://github.com/QaraLabs/adalqarau/commit/486cfb8f1637651d152acab168f92cab1e988830))
+
 ## [2.8.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.4...backend-v2.8.5) (2026-08-13)
 
 
