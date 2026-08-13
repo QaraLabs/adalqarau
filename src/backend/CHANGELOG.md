@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.2...backend-v2.8.3) (2026-08-13)
+
+
+### Bug Fixes
+
+* **backend:** unblock roadmap indicator refresh ([a6f1e8b](https://github.com/QaraLabs/adalqarau/commit/a6f1e8bfb528d01015638217284c7c0e15b57f20))
+
 ## [2.8.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.1...backend-v2.8.2) (2026-08-12)
 
 
