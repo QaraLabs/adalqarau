@@ -143,18 +143,18 @@ WITH selected AS NOT MATERIALIZED (
             SELECT 1 FROM contracts c
             WHERE c.supplier_bin = ANY(s.supplier_bins)
                 AND c.id = c.root_id AND c.parent_id = 0
-                AND (CARDINALITY(sqlc.arg(year_ids)::int[]) = 0
+                AND (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
                     OR c.fin_year = ANY(sqlc.arg(year_ids)::int[]))
-                AND (CARDINALITY(sqlc.arg(region_ids)::int[]) = 0
+                AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
                     OR c.region_id = ANY(sqlc.arg(region_ids)::int[]))
-                AND (CARDINALITY(sqlc.arg(trade_method_names)::text[]) = 0
+                AND (COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
                     OR c.fakt_trade_name = ANY(sqlc.arg(trade_method_names)::text[]))
-                AND (CARDINALITY(sqlc.arg(month_ids)::int[]) = 0
+                AND (COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0
                     OR EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg(month_ids)::int[]))))
-        AND (CARDINALITY(sqlc.arg(year_ids)::int[]) = 0
+        AND (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
             OR s.indicator = 'shared_supplier_contacts'
             OR s.year = ANY(sqlc.arg(year_ids)::int[]))
-        AND (CARDINALITY(sqlc.arg(region_ids)::int[]) = 0
+        AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
             OR (s.indicator NOT IN (
                     'direct_award_concentration', 'repeated_need', 'shared_supplier_contacts'
                 ) AND s.region_id = ANY(sqlc.arg(region_ids)::int[]))
@@ -163,7 +163,7 @@ WITH selected AS NOT MATERIALIZED (
                 WHERE c.id = ANY(s.contract_ids)
                     AND c.region_id = ANY(sqlc.arg(region_ids)::int[])))
             OR s.indicator = 'shared_supplier_contacts')
-        AND (CARDINALITY(sqlc.arg(trade_method_names)::text[]) = 0
+        AND (COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
             OR s.indicator = 'shared_supplier_contacts'
             OR s.trade_method = ANY(sqlc.arg(trade_method_names)::text[])
         )
@@ -182,7 +182,7 @@ WITH selected AS NOT MATERIALIZED (
         AND (sqlc.narg(contract_id_search)::text IS NULL OR EXISTS (
             SELECT 1 FROM unnest(s.contract_ids) contract_id
             WHERE CAST(contract_id AS text) = sqlc.narg(contract_id_search)))
-        AND (CARDINALITY(sqlc.arg(month_ids)::int[]) = 0
+        AND (COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0
             OR s.indicator = 'shared_supplier_contacts' OR EXISTS (
             SELECT 1 FROM contracts c
             WHERE c.id = ANY(s.contract_ids)

@@ -81,6 +81,9 @@ func TestListRoadmapSignalsReadsOnlySelectedSafeProjection(t *testing.T) {
 	assert.Contains(t, sql, "c.id = ANY(s.contract_ids)")
 	assert.Contains(t, sql, "c.supplier_bin = ANY(s.supplier_bins)")
 	assert.Contains(t, sql, "s.indicator <> 'shared_supplier_contacts'")
+	for _, filter := range []string{"year_ids", "region_ids", "trade_method_names", "month_ids"} {
+		assert.Contains(t, sql, "COALESCE(CARDINALITY(sqlc.arg("+filter+")")
+	}
 	assert.NotContains(t, sql, "email")
 	assert.NotContains(t, sql, "phone")
 }
