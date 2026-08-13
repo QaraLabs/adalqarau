@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.3...backend-v2.8.4) (2026-08-13)
+
+
+### Bug Fixes
+
+* **backend:** refresh market stats independently ([9199891](https://github.com/QaraLabs/adalqarau/commit/91998915cb8e356851a719ea5829e573ecfd0602))
+
 ## [2.8.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.2...backend-v2.8.3) (2026-08-13)
 
 
