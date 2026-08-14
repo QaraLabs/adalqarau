@@ -16,8 +16,10 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLocale } from "@/lib/locale-context";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
+import { getFaqEvidence } from "./-faq-evidence";
 
 export const Route = createFileRoute("/faq")({
   component: FaqPage,
@@ -38,13 +40,6 @@ const videoObjectNames = [
   "partnership-intensity",
   "joint-bidders",
 ];
-
-type FaqMethodologyItem = {
-  title: string;
-  description: string;
-  formula?: string;
-  constants: string[];
-};
 
 type FaqVideoLesson = {
   title: string;
@@ -77,9 +72,6 @@ function getFaqCopy() {
     telegramBot: m.faq_telegram_bot(),
     methodologyTitle: m.faq_methodology_title(),
     methodologySubtitle: m.faq_methodology_subtitle(),
-    methodologyItems: parseMessageJson<FaqMethodologyItem[]>(
-      m.faq_methodology_items_json(),
-    ),
     videoLessons: parseMessageJson<FaqVideoLesson[]>(
       m.faq_video_lessons_json(),
     ),
@@ -124,75 +116,10 @@ function SupportButton({
   );
 }
 
-function NewIndicatorsHelp() {
-  const indicators = [
-    {
-      title: m.indicator_seasonal_year_end_spike(),
-      description: m.faq_seasonal_year_end_spike_description(),
-    },
-    {
-      title: m.indicator_duplicate_plan_costs(),
-      description: m.faq_duplicate_plan_costs_description(),
-    },
-    {
-      title: m.indicator_unit_quantity_anomalies(),
-      description: m.faq_unit_quantity_anomalies_description(),
-    },
-    {
-      title: m.suspicious_contracts_factor_direct_award_concentration(),
-      description: m.faq_direct_award_concentration_description(),
-    },
-    {
-      title: m.suspicious_contracts_factor_repeated_need(),
-      description: m.faq_repeated_need_description(),
-    },
-    {
-      title: m.suspicious_contracts_factor_multi_supplier_fragmentation(),
-      description: m.faq_multi_supplier_fragmentation_description(),
-    },
-    {
-      title: m.suspicious_contracts_factor_payment_without_act(),
-      description: m.faq_payment_without_act_description(),
-    },
-    {
-      title: m.suspicious_contracts_factor_shared_supplier_contacts(),
-      description: m.faq_shared_supplier_contacts_description(),
-    },
-    {
-      title: m.suspicious_contracts_factor_anomalous_prepayment(),
-      description: m.faq_anomalous_prepayment_description(),
-    },
-  ];
-
-  return (
-    <section className="space-y-4" data-testid="new-indicators-help">
-      <div className="space-y-2">
-        <h2 className="text-xl font-semibold">
-          {m.faq_testing_indicators_title()}
-        </h2>
-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-          {m.faq_testing_indicators_subtitle()}
-        </p>
-      </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        {indicators.map((indicator) => (
-          <article
-            key={indicator.title}
-            className="rounded-lg border bg-card p-4"
-          >
-            <h3 className="font-medium">{indicator.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {indicator.description}
-            </p>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function FaqPage() {
+  const { locale } = useLocale();
   const copy = getFaqCopy();
+  const evidence = getFaqEvidence(locale);
   const [activeLessonIndex, setActiveLessonIndex] = useState(0);
   const lessons = copy.videoLessons.map((lesson, index) => ({
     ...lesson,
@@ -343,32 +270,82 @@ function FaqPage() {
                 </AccordionPrimitive.Trigger>
               </AccordionPrimitive.Header>
               <AccordionPrimitive.Content className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
-                <div className="border-t p-4">
+                <div className="space-y-4 border-t p-4">
+                  <div className="rounded-lg border bg-muted/40 p-4">
+                    <p className="text-sm leading-6">
+                      {evidence.labels.disclaimer}
+                    </p>
+                    <h3 className="mt-4 font-medium">
+                      {evidence.labels.compositeTitle}
+                    </h3>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      {evidence.labels.compositeDescription}
+                    </p>
+                  </div>
                   <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,36rem),1fr))] gap-4">
-                    {copy.methodologyItems.map((item) => (
-                      <div
-                        key={item.title}
-                        className={cn(
-                          "rounded-lg border bg-card p-5 text-base",
-                          item.constants.length >= 4 &&
-                            "min-[1500px]:col-span-2",
-                        )}
+                    {evidence.items.map((item) => (
+                      <article
+                        id={item.slug}
+                        key={item.slug}
+                        className="scroll-mt-4 rounded-lg border bg-card p-5"
                       >
-                        <h3 className="text-lg font-medium">{item.title}</h3>
-                        <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                          {item.description}
-                        </p>
-                        {item.formula ? (
-                          <div className="mt-4 rounded-md bg-muted px-4 py-3 text-foreground">
-                            <MathFormula value={item.formula} />
+                        <h3 className="text-lg font-medium">
+                          <a className="hover:underline" href={`#${item.slug}`}>
+                            {item.title}
+                          </a>
+                        </h3>
+                        <dl className="mt-4 space-y-4 text-sm leading-6">
+                          <div>
+                            <dt className="font-medium">
+                              {evidence.labels.rule}
+                            </dt>
+                            <dd className="mt-1 text-muted-foreground">
+                              {item.rule}
+                            </dd>
+                            {item.formula ? (
+                              <dd className="mt-3 rounded-md bg-muted px-4 py-3 text-foreground">
+                                <MathFormula value={item.formula} />
+                              </dd>
+                            ) : null}
                           </div>
-                        ) : null}
-                        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-                          {item.constants.map((constant) => (
-                            <li key={constant}>{constant}</li>
+                          <div>
+                            <dt className="font-medium">
+                              {evidence.labels.rationale}
+                            </dt>
+                            <dd className="mt-1 text-muted-foreground">
+                              {item.rationale}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="font-medium">
+                              {evidence.labels.limitations}
+                            </dt>
+                            <dd className="mt-1 text-muted-foreground">
+                              {item.limitations}
+                            </dd>
+                          </div>
+                        </dl>
+                        <h4 className="mt-5 text-sm font-medium">
+                          {evidence.labels.sources}
+                        </h4>
+                        <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+                          {item.sources.map((source) => (
+                            <li key={source.id}>
+                              <a
+                                className="font-medium text-foreground underline underline-offset-4"
+                                href={source.url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {source.title}
+                              </a>{" "}
+                              — {source.publisher}, {source.year};{" "}
+                              {source.locator}; {evidence.labels.accessed}{" "}
+                              {source.accessed}. {source.note}
+                            </li>
                           ))}
                         </ul>
-                      </div>
+                      </article>
                     ))}
                   </div>
                 </div>
@@ -376,8 +353,6 @@ function FaqPage() {
             </AccordionPrimitive.Item>
           </AccordionPrimitive.Root>
         </Card>
-
-        <NewIndicatorsHelp />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_320px]">
           <Card>

@@ -181,6 +181,18 @@ test("help documents every new admin indicator", async ({ page }) => {
   }
 });
 
+test("help deep-links to indicator evidence", async ({ page }) => {
+  await page.goto("/faq#shared-supplier-contacts", {
+    waitUntil: "domcontentloaded",
+  });
+
+  const evidence = page.locator("#shared-supplier-contacts");
+  await expect(
+    evidence.getByRole("heading", { name: "Общие контакты поставщиков" }),
+  ).toBeVisible();
+  await expect(evidence.getByRole("link")).toHaveCount(3);
+});
+
 test("admin roadmap signals page renders and switches localized tabs", async ({
   page,
   request,
