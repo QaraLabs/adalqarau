@@ -14,7 +14,10 @@ import type { RoadmapIndicator } from "@/lib/api/indicators/roadmap-signals";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
-import { buildIndicatorSearchOptions } from "@/lib/indicator-route-state";
+import {
+  buildIndicatorSearchOptions,
+  updateIndicatorSearch,
+} from "@/lib/indicator-route-state";
 import { m } from "@/paraglide/messages.js";
 
 const PAGE_SIZE = 20;
@@ -98,11 +101,8 @@ function RoadmapSignalsPage() {
   type RouteSearch = ReturnType<typeof Route.useSearch>;
   const update = (updates: Partial<RouteSearch>, resetPage = true) =>
     void navigate({
-      search: (previous: RouteSearch) => ({
-        ...previous,
-        ...updates,
-        ...(resetPage ? { page: undefined } : {}),
-      }),
+      search: (previous: RouteSearch) =>
+        updateIndicatorSearch(previous, updates, resetPage),
     });
   const filterOptions = useRiskIndicatorFilterOptions(
     indicatorConfig.sortIndicator,
@@ -146,7 +146,7 @@ function RoadmapSignalsPage() {
       page={page}
       totalPages={query.data?.page?.totalPages ?? 1}
       onPageChange={(value) => update({ page: value }, false)}
-      isLoading={query.isLoading || filterOptions.isPending}
+      isLoading={query.isLoading}
       isFetching={query.isFetching}
       isError={query.isError || filterOptions.isError}
       onRetry={() => {

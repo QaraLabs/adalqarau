@@ -17,10 +17,7 @@ import {
 import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -76,28 +73,23 @@ function UnitQuantityAnomaliesPage() {
     refetch: refetchFilterOptions,
   } = useRiskIndicatorFilterOptions(SortIndicator.UNIT_QUANTITY_ANOMALIES);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
-  const selectedYear = year ?? getLatestAvailableYear(years);
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useUnitQuantityAnomalies(
-    selectedYear
-      ? {
-          pagination: { page, limit: PAGE_SIZE },
-          commonFilters: {
-            years: [selectedYear],
-            months: month ? [month] : [],
-            regions: region ? [region] : [],
-            tradeMethods: tradeMethod ? [tradeMethod] : [],
-            search: searchOptions,
-          },
-          sort: buildSortCriteria(sort, SortIndicator.UNIT_QUANTITY_ANOMALIES),
-        }
-      : null,
-  );
+  } = useUnitQuantityAnomalies({
+    pagination: { page, limit: PAGE_SIZE },
+    commonFilters: {
+      years: year ? [year] : [],
+      months: month ? [month] : [],
+      regions: region ? [region] : [],
+      tradeMethods: tradeMethod ? [tradeMethod] : [],
+      search: searchOptions,
+    },
+    sort: buildSortCriteria(sort, SortIndicator.UNIT_QUANTITY_ANOMALIES),
+  });
   const items = data?.unitQuantityAnomalies ?? [];
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
@@ -109,7 +101,7 @@ function UnitQuantityAnomaliesPage() {
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
-      year={selectedYear}
+      year={year}
       sort={sort}
       years={years}
       months={filterOptionsData?.options?.months}

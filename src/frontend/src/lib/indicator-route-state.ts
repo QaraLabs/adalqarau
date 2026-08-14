@@ -19,14 +19,31 @@ export function buildIndicatorSearchOptions(
   };
 }
 
-export function updateIndicatorSearch<TSearch extends { page?: number }>(
+type IndicatorSearchState = Record<string, unknown> & {
+  page?: number;
+  year?: number;
+  region?: number;
+  sort?: string;
+};
+
+export function updateIndicatorSearch<TSearch extends IndicatorSearchState>(
   previous: TSearch,
-  updates: Partial<TSearch>,
+  updates: Partial<IndicatorSearchState>,
   resetPage = true,
 ): TSearch {
-  return {
+  const next = {
     ...previous,
     ...updates,
     ...(resetPage ? { page: undefined } : {}),
   };
+
+  const [sortField] = next.sort?.split("::") ?? [];
+  if (next.year && sortField === "YEAR") {
+    next.sort = undefined;
+  }
+  if (next.region && sortField === "REGION") {
+    next.sort = undefined;
+  }
+
+  return next;
 }

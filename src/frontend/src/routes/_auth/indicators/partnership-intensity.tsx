@@ -4,6 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
+import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -16,10 +17,8 @@ import {
 import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { useRegionLabels } from "@/lib/bindings";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -89,6 +88,7 @@ function PartnershipContractsDialog({
 function PartnershipIntensityPage() {
   const locale = getLocale();
   const copy = useIndicatorCopy();
+  const regionLabels = useRegionLabels();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -119,34 +119,39 @@ function PartnershipIntensityPage() {
     refetch: refetchFilterOptions,
   } = usePartnershipIntensityFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
-  const selectedYear = year ?? getLatestAvailableYear(years);
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = usePartnershipIntensities(
-    selectedYear
-      ? {
-          pagination: { page, limit: PAGE_SIZE },
-          commonFilters: {
-            years: [selectedYear],
-            months: month ? [month] : [],
-            regions: region ? [region] : [],
-            tradeMethods: tradeMethod ? [tradeMethod] : [],
-            search: searchOptions,
-          },
-          sort: buildSortCriteria(sort, SortIndicator.PARTNERSHIP_INTENSITY),
-        }
-      : null,
-  );
+  } = usePartnershipIntensities({
+    pagination: { page, limit: PAGE_SIZE },
+    commonFilters: {
+      years: year ? [year] : [],
+      months: month ? [month] : [],
+      regions: region ? [region] : [],
+      tradeMethods: tradeMethod ? [tradeMethod] : [],
+      search: searchOptions,
+    },
+    sort: buildSortCriteria(sort, SortIndicator.PARTNERSHIP_INTENSITY),
+  });
 
   const items = data?.pairs ?? [];
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
   const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
+  const dimensionColumn = buildIndicatorDimensionColumn<(typeof items)[number]>(
+    {
+      year,
+      region,
+      sort,
+      onSortChange: (value) => update({ sort: value || undefined }),
+      regionLabels,
+    },
+  );
   const columns: ColumnDef<(typeof items)[number]>[] = [
+    ...(dimensionColumn ? [dimensionColumn] : []),
     {
       id: "id",
       header: () => (
@@ -277,7 +282,7 @@ function PartnershipIntensityPage() {
         <PartnershipContractsDialog
           customerBin={row.original.customer?.bin ?? ""}
           supplierBin={row.original.supplier?.bin ?? ""}
-          year={row.original.year ?? selectedYear ?? 0}
+          year={row.original.year ?? year ?? 0}
           count={row.original.count ?? 0}
         />
       ),
@@ -294,7 +299,8 @@ function PartnershipIntensityPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={selectedYear}
+      year={year}
+      allowAllYears
       onYearChange={(v) => update({ year: v || undefined })}
       months={filterOptionsData?.options?.months}
       month={month}

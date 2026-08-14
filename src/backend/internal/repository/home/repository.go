@@ -177,19 +177,15 @@ func (r *Repository) GetProtectedIndicatorsByYear(
 ) ([]IndicatorYearData, error) {
 	definitions := indicatormodel.Catalog()
 	indicatorIDs := make([]string, 0, 9)
-	indicatorLabels := make([]string, 0, 9)
 	for _, definition := range definitions {
 		if definition.Access == indicatormodel.AccessAdminFeature {
 			indicatorIDs = append(indicatorIDs, definition.Indicator)
-			indicatorLabels = append(indicatorLabels, definition.Label)
 		}
 	}
 
 	rows, err := r.queries.ListProtectedHomeIndicatorsByYear(
 		ctx,
 		db.ListProtectedHomeIndicatorsByYearParams{
-			IndicatorIds:        indicatorIDs,
-			IndicatorLabels:     indicatorLabels,
 			AllowedIndicatorIds: allowedIndicatorIDs,
 			FromYear:            fromYear,
 			ToYear:              toYear,

@@ -1,5 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ContractLink } from "@/components/indicators/contract-link";
+import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import { DataTable } from "@/components/ui/data-table";
@@ -141,32 +142,15 @@ export function RoadmapSignalsTable({
       {label}
     </SortableHeader>
   );
-  const dimensionColumn: ColumnDef<RoadmapSignal> = year
-    ? {
-        id: "dimension",
-        header: () => sortable("REGION", m.suspicious_contracts_region()),
-        cell: ({ row }) => regionLabels[row.original.regionId] ?? "—",
-      }
-    : region
-      ? {
-          id: "dimension",
-          header: () => sortable("YEAR", m.indicator_layout_year()),
-          cell: ({ row }) => row.original.year || "—",
-        }
-      : {
-          id: "dimension",
-          header: () => sortable("YEAR", m.roadmap_signals_period()),
-          cell: ({ row }) => (
-            <div className="whitespace-nowrap">
-              <p>{row.original.year || "—"}</p>
-              <p className="text-xs text-muted-foreground">
-                {regionLabels[row.original.regionId] ?? "—"}
-              </p>
-            </div>
-          ),
-        };
+  const dimensionColumn = buildIndicatorDimensionColumn<RoadmapSignal>({
+    year,
+    region,
+    sort,
+    onSortChange,
+    regionLabels,
+  });
   const columnsByID: Record<RoadmapColumnID, ColumnDef<RoadmapSignal>> = {
-    dimension: dimensionColumn,
+    dimension: dimensionColumn!,
     id: {
       id: "id",
       header: () => sortable("ID", "ID"),

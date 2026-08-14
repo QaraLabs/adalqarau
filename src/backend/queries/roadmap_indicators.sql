@@ -151,6 +151,7 @@ WITH plan_items AS MATERIALIZED (
         c.customer_bin,
         c.supplier_bin,
         c.fin_year,
+        c.region_id,
         c.crdate,
         cp.ref_enstru_code,
         COALESCE(cp.ref_units_code, '') AS ref_units_code,
@@ -176,11 +177,11 @@ WITH plan_items AS MATERIALIZED (
 ),
 distinct_items AS (
     SELECT
-        customer_bin, supplier_bin, fin_year, crdate, contract_id,
+        customer_bin, supplier_bin, fin_year, region_id, crdate, contract_id,
         ref_enstru_code, ref_units_code, normalized_description, quantity, allocated_sum
     FROM plan_items
     WHERE normalized_description <> ''
-    GROUP BY customer_bin, supplier_bin, fin_year, crdate, contract_id,
+    GROUP BY customer_bin, supplier_bin, fin_year, region_id, crdate, contract_id,
         ref_enstru_code, ref_units_code, normalized_description, quantity, allocated_sum
 ),
 valid AS (
@@ -194,6 +195,7 @@ valid AS (
         a.quantity,
         a.allocated_sum,
         a.fin_year,
+        a.region_id,
         a.contract_id AS anchor_contract_id,
         a.crdate AS anchor_contract_date,
         COUNT(DISTINCT p.contract_id)::integer + 1 AS contract_count,
@@ -206,6 +208,10 @@ valid AS (
             END AS supplier_count,
         ARRAY[a.contract_id] || ARRAY_AGG(DISTINCT p.contract_id ORDER BY p.contract_id)
             AS contract_ids,
+        ARRAY_REMOVE(ARRAY_REMOVE(
+            ARRAY[a.supplier_bin] || ARRAY_AGG(DISTINCT p.supplier_bin ORDER BY p.supplier_bin),
+            ''
+        ), NULL) AS supplier_bins,
         jsonb_build_object(
             'anchor_contract_id', a.contract_id,
             'contract_ids', jsonb_build_array(a.contract_id)
@@ -229,7 +235,7 @@ valid AS (
         AND p.crdate >= a.crdate - INTERVAL '90 days'
         AND (p.crdate, p.contract_id) < (a.crdate, a.contract_id)
     GROUP BY a.customer_bin, a.ref_enstru_code, a.ref_units_code,
-        a.normalized_description, a.quantity, a.allocated_sum, a.fin_year,
+        a.normalized_description, a.quantity, a.allocated_sum, a.fin_year, a.region_id,
         a.contract_id, a.crdate, a.supplier_bin
 ),
 hidden AS (
@@ -241,20 +247,22 @@ hidden AS (
 ),
 inserted AS (
     INSERT INTO indicators.repeated_need (
-        evidence_key, evidence, contract_ids, customer_bin, ref_enstru_code, ref_units_code,
-        normalized_description, quantity, allocated_sum, year, anchor_contract_id,
+        evidence_key, evidence, contract_ids, supplier_bins, customer_bin, ref_enstru_code, ref_units_code,
+        normalized_description, quantity, allocated_sum, year, region_id, anchor_contract_id,
         anchor_contract_date, contract_count, supplier_count, hidden, calculated_at
     )
     SELECT
-        evidence_key, evidence, contract_ids, customer_bin, ref_enstru_code, ref_units_code,
-        normalized_description, quantity, allocated_sum, fin_year, anchor_contract_id,
+        evidence_key, evidence, contract_ids, supplier_bins, customer_bin, ref_enstru_code, ref_units_code,
+        normalized_description, quantity, allocated_sum, fin_year, region_id, anchor_contract_id,
         anchor_contract_date, contract_count, supplier_count, false, NOW()
     FROM valid
     ON CONFLICT (evidence_key) DO UPDATE SET
         evidence = EXCLUDED.evidence,
         contract_ids = EXCLUDED.contract_ids,
+        supplier_bins = EXCLUDED.supplier_bins,
         quantity = EXCLUDED.quantity,
         allocated_sum = EXCLUDED.allocated_sum,
+        region_id = EXCLUDED.region_id,
         contract_count = EXCLUDED.contract_count,
         supplier_count = EXCLUDED.supplier_count,
         hidden = false,

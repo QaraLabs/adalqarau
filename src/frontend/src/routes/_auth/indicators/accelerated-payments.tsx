@@ -4,6 +4,7 @@ import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
+import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { DataTable } from "@/components/ui/data-table";
@@ -14,11 +15,9 @@ import {
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
+import { useRegionLabels } from "@/lib/bindings";
 import { formatCurrency, formatDate } from "@/lib/formatters";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -46,6 +45,7 @@ const PAGE_SIZE = 20;
 function AcceleratedPaymentsPage() {
   const locale = getLocale();
   const copy = useIndicatorCopy();
+  const regionLabels = useRegionLabels();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -76,34 +76,39 @@ function AcceleratedPaymentsPage() {
     refetch: refetchFilterOptions,
   } = useAcceleratedPaymentsFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
-  const selectedYear = year ?? getLatestAvailableYear(years);
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useAcceleratedPayments(
-    selectedYear
-      ? {
-          pagination: { page, limit: PAGE_SIZE },
-          commonFilters: {
-            years: [selectedYear],
-            months: month ? [month] : [],
-            regions: region ? [region] : [],
-            tradeMethods: tradeMethod ? [tradeMethod] : [],
-            search: searchOptions,
-          },
-          sort: buildSortCriteria(sort, SortIndicator.ACCELERATED_PAYMENTS),
-        }
-      : null,
-  );
+  } = useAcceleratedPayments({
+    pagination: { page, limit: PAGE_SIZE },
+    commonFilters: {
+      years: year ? [year] : [],
+      months: month ? [month] : [],
+      regions: region ? [region] : [],
+      tradeMethods: tradeMethod ? [tradeMethod] : [],
+      search: searchOptions,
+    },
+    sort: buildSortCriteria(sort, SortIndicator.ACCELERATED_PAYMENTS),
+  });
 
   const items = data?.payments ?? [];
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
   const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
+  const dimensionColumn = buildIndicatorDimensionColumn<(typeof items)[number]>(
+    {
+      year,
+      region,
+      sort,
+      onSortChange: (value) => update({ sort: value || undefined }),
+      regionLabels,
+    },
+  );
   const columns: ColumnDef<(typeof items)[number]>[] = [
+    ...(dimensionColumn ? [dimensionColumn] : []),
     {
       id: "id",
       header: () => (
@@ -259,7 +264,8 @@ function AcceleratedPaymentsPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={selectedYear}
+      year={year}
+      allowAllYears
       onYearChange={(v) => update({ year: v || undefined })}
       months={filterOptionsData?.options?.months}
       month={month}

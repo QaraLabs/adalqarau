@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
+import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
+import { useRegionLabels } from "@/lib/bindings";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -16,6 +18,8 @@ type SearchVariant = "id" | "customer" | "supplier";
 
 export type StandaloneIndicatorRow = {
   id: bigint;
+  year?: number;
+  regionId?: number;
   customer?: {
     bin?: string;
     name?: string | null;
@@ -116,6 +120,14 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
 }: StandaloneIndicatorTableProps<TItem>) {
   const locale = getLocale();
   const copy = useIndicatorCopy();
+  const regionLabels = useRegionLabels();
+  const dimensionColumn = buildIndicatorDimensionColumn<TItem>({
+    year,
+    region,
+    sort,
+    onSortChange,
+    regionLabels,
+  });
 
   const columns: ColumnDef<TItem>[] = [
     {
@@ -132,6 +144,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
           "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
+    ...(dimensionColumn ? [dimensionColumn] : []),
     {
       id: "customer",
       header: copy.customer,
@@ -199,6 +212,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
       onSearchTextChange={onSearchTextChange}
       years={years}
       year={year}
+      allowAllYears
       onYearChange={onYearChange}
       months={months}
       month={month}

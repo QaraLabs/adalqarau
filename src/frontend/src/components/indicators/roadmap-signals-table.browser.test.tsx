@@ -34,7 +34,9 @@ test("shows human evidence, localized metrics, and contract deep links", async (
     </TooltipProvider>,
   );
 
-  await expect.element(screen.getByText("Customer")).toBeVisible();
+  await expect
+    .element(screen.getByText("Customer", { exact: true }))
+    .toBeVisible();
   await expect
     .element(screen.getByText("Supplier", { exact: true }))
     .toBeVisible();
@@ -57,12 +59,20 @@ test("shows human evidence, localized metrics, and contract deep links", async (
 });
 
 test.each([
-  { year: undefined, region: undefined, header: m.roadmap_signals_period() },
-  { year: 2026, region: undefined, header: m.suspicious_contracts_region() },
-  { year: undefined, region: 2, header: m.indicator_layout_year() },
+  {
+    year: undefined,
+    region: undefined,
+    headers: [m.indicator_layout_year(), m.suspicious_contracts_region()],
+  },
+  {
+    year: 2026,
+    region: undefined,
+    headers: [m.suspicious_contracts_region()],
+  },
+  { year: undefined, region: 2, headers: [m.indicator_layout_year()] },
 ])(
   "shows the applicable dimension column",
-  async ({ year, region, header }) => {
+  async ({ year, region, headers }) => {
     const screen = await render(
       <TooltipProvider>
         <RoadmapSignalsTable
@@ -76,9 +86,11 @@ test.each([
       </TooltipProvider>,
     );
 
-    await expect
-      .element(screen.getByRole("columnheader", { name: header }))
-      .toBeVisible();
+    for (const header of headers) {
+      await expect
+        .element(screen.getByRole("button", { name: header }))
+        .toBeVisible();
+    }
   },
 );
 
@@ -97,13 +109,11 @@ test("hides dimensions and non-applicable shared-contact columns", async () => {
   );
 
   expect(
-    screen
-      .getByRole("columnheader", { name: m.indicator_layout_year() })
-      .query(),
+    screen.getByRole("button", { name: m.indicator_layout_year() }).query(),
   ).toBeNull();
   expect(
     screen
-      .getByRole("columnheader", { name: m.suspicious_contracts_region() })
+      .getByRole("button", { name: m.suspicious_contracts_region() })
       .query(),
   ).toBeNull();
   expect(

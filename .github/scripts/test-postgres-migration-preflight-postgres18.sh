@@ -36,7 +36,6 @@ for _ in $(seq 1 60); do
   "$CONTAINER_CLI" exec "$CONTAINER" pg_isready -U postgres -d postgres >/dev/null 2>&1 && break
   sleep 1
 done
-"$CONTAINER_CLI" exec "$CONTAINER" pg_isready -U postgres -d postgres >/dev/null
 for _ in $(seq 1 60); do
   "$CONTAINER_CLI" exec "$CONTAINER" psql -X -U postgres -d postgres \
     -Atc "SELECT datname FROM pg_database WHERE datname = 'authula'" 2>/dev/null |

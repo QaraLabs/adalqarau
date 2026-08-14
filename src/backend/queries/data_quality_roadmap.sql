@@ -34,6 +34,9 @@ WITH acts_presence AS MATERIALIZED (
         c.fin_year,
         c.region_id,
         c.fakt_trade_name,
+        COALESCE(tru.code, '') AS ref_enstru_code,
+        COALESCE(tru.name, '') AS ref_enstru_name,
+        COALESCE(tru.unit, '') AS ref_units_code,
         c.contract_sum,
         p.paid_sum,
         p.paid_sum / NULLIF(c.contract_sum, 0) AS paid_share,
@@ -56,6 +59,19 @@ WITH acts_presence AS MATERIALIZED (
     INNER JOIN method_coverage mc
         ON mc.fin_year = c.fin_year
         AND mc.fakt_trade_name = c.fakt_trade_name
+    LEFT JOIN LATERAL (
+        SELECT MIN(TRIM(cp.ref_enstru_code)) code,
+            MIN(COALESCE(NULLIF(cp.desc_ru, ''), NULLIF(cp.extra_desc_ru, ''), '')) name,
+            MIN(COALESCE(cp.ref_units_code, '')) unit
+        FROM contract_plans cp
+        WHERE cp.contract_id = c.id
+            AND COALESCE(cp.is_deleted, 0) = 0
+            AND COALESCE(cp.is_active, 1) <> 0
+            AND TRIM(COALESCE(cp.ref_enstru_code, '')) <> ''
+        HAVING COUNT(DISTINCT (
+            TRIM(cp.ref_enstru_code), COALESCE(cp.ref_units_code, '')
+        )) = 1
+    ) tru ON true
     WHERE c.id = c.root_id
         AND c.parent_id = 0
         AND c.contract_sum >= sqlc.arg('minimum_contract_sum')::numeric
@@ -89,6 +105,9 @@ WITH acts_presence AS MATERIALIZED (
         fin_year,
         region_id,
         fakt_trade_name,
+        ref_enstru_code,
+        ref_enstru_name,
+        ref_units_code,
         contract_sum,
         paid_sum,
         paid_share,
@@ -109,6 +128,9 @@ WITH acts_presence AS MATERIALIZED (
         fin_year,
         region_id,
         fakt_trade_name,
+        ref_enstru_code,
+        ref_enstru_name,
+        ref_units_code,
         contract_sum,
         paid_sum,
         paid_share,
@@ -128,6 +150,9 @@ WITH acts_presence AS MATERIALIZED (
         fin_year = EXCLUDED.fin_year,
         region_id = EXCLUDED.region_id,
         fakt_trade_name = EXCLUDED.fakt_trade_name,
+        ref_enstru_code = EXCLUDED.ref_enstru_code,
+        ref_enstru_name = EXCLUDED.ref_enstru_name,
+        ref_units_code = EXCLUDED.ref_units_code,
         contract_sum = EXCLUDED.contract_sum,
         paid_sum = EXCLUDED.paid_sum,
         paid_share = EXCLUDED.paid_share,
@@ -263,6 +288,7 @@ WITH supplier_bins AS MATERIALIZED (
         md5(CONCAT_WS('|', 'shared_supplier_contacts', gs.contact_type,
             md5(gs.normalized_contact), gs.supplier_bin)) AS evidence_key,
         gs.supplier_bin,
+        ARRAY[gs.supplier_bin] || gs.related_supplier_bins AS supplier_bins,
         TO_JSONB(gs.related_supplier_bins) AS related_supplier_bins,
         gs.contact_type,
         gs.group_size,
@@ -282,6 +308,7 @@ WITH supplier_bins AS MATERIALIZED (
         evidence_key,
         evidence,
         supplier_bin,
+        supplier_bins,
         related_supplier_bins,
         contact_type,
         group_size,
@@ -292,6 +319,7 @@ WITH supplier_bins AS MATERIALIZED (
         evidence_key,
         evidence,
         supplier_bin,
+        supplier_bins,
         related_supplier_bins,
         contact_type,
         group_size,
@@ -301,12 +329,72 @@ WITH supplier_bins AS MATERIALIZED (
     ON CONFLICT (evidence_key) DO UPDATE SET
         evidence = EXCLUDED.evidence,
         supplier_bin = EXCLUDED.supplier_bin,
+        supplier_bins = EXCLUDED.supplier_bins,
         related_supplier_bins = EXCLUDED.related_supplier_bins,
         contact_type = EXCLUDED.contact_type,
         group_size = EXCLUDED.group_size,
         hidden = false,
         calculated_at = NOW()
-    RETURNING id
+    RETURNING id, supplier_bins
+), final_signal_suppliers AS MATERIALIZED (
+    SELECT
+        inserted.id AS signal_id,
+        group_suppliers.supplier_bin
+    FROM inserted
+    CROSS JOIN LATERAL UNNEST(inserted.supplier_bins) group_suppliers(supplier_bin)
+), unique_supplier_bins AS MATERIALIZED (
+    SELECT DISTINCT supplier_bin
+    FROM final_signal_suppliers
+), supplier_dimensions AS MATERIALIZED (
+    SELECT DISTINCT
+        c.supplier_bin,
+        c.fin_year AS year,
+        c.region_id,
+        jsonb_build_array(
+            c.fakt_trade_name,
+            COALESCE(EXTRACT(MONTH FROM c.crdate)::integer, 0)
+        ) AS method_month_pair
+    FROM contracts c
+    INNER JOIN unique_supplier_bins suppliers USING (supplier_bin)
+    WHERE c.id = c.root_id
+        AND c.parent_id = 0
+        AND c.fin_year > 0
+        AND c.region_id > 0
+), desired_dimensions AS MATERIALIZED (
+    SELECT
+        final_signal_suppliers.signal_id,
+        supplier_dimensions.year,
+        supplier_dimensions.region_id,
+        jsonb_agg(
+            DISTINCT supplier_dimensions.method_month_pair
+            ORDER BY supplier_dimensions.method_month_pair
+        ) AS method_month_pairs
+    FROM final_signal_suppliers
+    INNER JOIN supplier_dimensions USING (supplier_bin)
+    GROUP BY final_signal_suppliers.signal_id, supplier_dimensions.year,
+        supplier_dimensions.region_id
+), reconciled_dimensions AS (
+    INSERT INTO indicators.shared_supplier_contact_dimensions (
+        signal_id,
+        year,
+        region_id,
+        method_month_pairs
+    )
+    SELECT signal_id, year, region_id, method_month_pairs
+    FROM desired_dimensions
+    ON CONFLICT (signal_id, year, region_id) DO UPDATE SET
+        method_month_pairs = EXCLUDED.method_month_pairs
+    RETURNING signal_id
+), removed_dimensions AS (
+    DELETE FROM indicators.shared_supplier_contact_dimensions dimensions
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM desired_dimensions desired
+        WHERE desired.signal_id = dimensions.signal_id
+            AND desired.year = dimensions.year
+            AND desired.region_id = dimensions.region_id
+    )
+    RETURNING signal_id
 )
 SELECT
     (SELECT COUNT(*) FROM valid)::bigint AS processed_count,

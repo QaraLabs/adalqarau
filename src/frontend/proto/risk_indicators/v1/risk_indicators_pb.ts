@@ -146,7 +146,7 @@ export type ListRoadmapSignalsRequest = Message<"risk_indicators.v1.ListRoadmapS
   commonFilters?: CommonFilters | undefined;
 
   /**
-   * Supported fields are ID, YEAR, AMOUNT, SHARE, and COUNT.
+   * Supported fields are ID, YEAR, REGION, AMOUNT, SHARE, and COUNT.
    *
    * @generated from field: string sort_field = 4;
    */

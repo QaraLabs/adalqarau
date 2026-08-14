@@ -43,6 +43,7 @@ export function useRoadmapSignals(input: RoadmapSignalsInput) {
   return useQuery({
     queryKey: privateKey("risk-indicators", "roadmap-signals", input),
     queryFn: () => listRoadmapSignals({ data: input }),
+    retry: false,
     placeholderData: (previous) => previous,
   });
 }

@@ -131,7 +131,18 @@ const UNLOAD_INDICATOR_TOKEN_MESSAGES: Record<string, MessageFn> = {
   "13": NEW_INDICATOR_MESSAGES.unitQuantityAnomalies,
 };
 
-const INDICATOR_NAV_CONFIG = [
+type IndicatorNavConfigItem = {
+  key: string;
+  message: MessageFn;
+  to: string;
+  search?: { indicator: RoadmapIndicator };
+  accessKey: IndicatorAccessKey;
+  legacyVisibleWithoutMetadata: boolean;
+  adminOnly?: boolean;
+  new?: boolean;
+};
+
+const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
   {
     key: "contract-sum-increase",
     message: m.indicator_contract_sum_increase,
@@ -275,16 +286,7 @@ const INDICATOR_NAV_CONFIG = [
     adminOnly: true,
     new: true,
   },
-] as const satisfies ReadonlyArray<{
-  key: string;
-  message: MessageFn;
-  to: string;
-  search?: { indicator: RoadmapIndicator };
-  accessKey: IndicatorAccessKey;
-  legacyVisibleWithoutMetadata: boolean;
-  adminOnly?: boolean;
-  new?: boolean;
-}>;
+];
 
 const SORT_INDICATOR_ACCESS_VALUES = {
   SORT_INDICATOR_CONTRACT_SUM_INCREASE: 1,
@@ -423,36 +425,57 @@ export function getActiveIndicatorNavItem(
   pathname: string,
   indicator?: string,
 ) {
-  return navigation.find(
-    (item) =>
-      item.to === pathname &&
-      (!item.search ||
-        item.search.indicator === (indicator ?? "direct_award_concentration")),
+  return getIndicatorNavItem(navigation, pathname, indicator);
+}
+
+function getIndicatorNavItem(
+  navigation: ReturnType<typeof getIndicatorNav>,
+  pathname: string,
+  indicator?: string,
+) {
+  const candidates = navigation.filter((item) => item.to === pathname);
+  if (indicator) {
+    return (
+      candidates.find((item) => item.search?.indicator === indicator) ??
+      candidates[0]
+    );
+  }
+  return candidates[0];
+}
+
+function getIndicatorNavConfigItem(pathname: string, indicator?: string) {
+  const candidates = INDICATOR_NAV_CONFIG.filter(
+    (item) => item.to === pathname,
   );
+  if (indicator && candidates.some((item) => item.search)) {
+    return candidates.find((item) => item.search?.indicator === indicator);
+  }
+  return candidates[0];
 }
 
 export function getIndicatorRouteAccess(
   pathname: string,
   flags?: readonly IndicatorAccessFlagLike[],
+  indicator?: string,
 ) {
-  const item = INDICATOR_NAV_CONFIG.find(
-    (candidate) => candidate.to === pathname,
-  );
-
-  if (!item) {
+  const config = getIndicatorNavConfigItem(pathname, indicator);
+  if (!config) {
+    const isIndicatorRoute = INDICATOR_NAV_CONFIG.some(
+      (item) => item.to === pathname,
+    );
     return {
-      isIndicatorRoute: false,
-      accessible: true,
-      adminOnly: false,
+      isIndicatorRoute,
+      accessible: !isIndicatorRoute,
+      adminOnly: isIndicatorRoute,
     };
   }
 
   return {
     isIndicatorRoute: true,
-    accessible: isIndicatorAccessible(item, flags),
-    adminOnly: "adminOnly" in item && item.adminOnly === true,
-    label: item.message(),
-    new: "new" in item && item.new === true,
+    accessible: isIndicatorAccessible(config, flags),
+    adminOnly: "adminOnly" in config && config.adminOnly === true,
+    label: config.message(),
+    new: "new" in config && config.new === true,
   };
 }
 
@@ -522,7 +545,11 @@ export const CONCRETE_REGIONS = ALL_REGIONS.filter(
 export function getEffectiveUserRegions(
   regions: readonly number[] | null | undefined,
 ) {
-  if (!regions || regions.includes(Region.UNSPECIFIED)) {
+  if (
+    !regions ||
+    regions.length === 0 ||
+    regions.includes(Region.UNSPECIFIED)
+  ) {
     return CONCRETE_REGIONS;
   }
 

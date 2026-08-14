@@ -28,4 +28,48 @@ describe("indicator route state", () => {
       sort: "ID:DESC",
     });
   });
+
+  it("drops hidden-year sorting when year is selected", () => {
+    expect(
+      updateIndicatorSearch({ sort: "YEAR::ASC" }, { year: 2025 }),
+    ).toEqual({
+      page: undefined,
+      year: 2025,
+      sort: undefined,
+    });
+  });
+
+  it("drops hidden-region sorting when region is selected", () => {
+    expect(
+      updateIndicatorSearch({ region: 3, sort: "REGION::ASC" }, { region: 3 }),
+    ).toEqual({
+      page: undefined,
+      region: 3,
+      sort: undefined,
+    });
+  });
+
+  it("keeps sorting for the remaining visible dimension", () => {
+    expect(
+      updateIndicatorSearch({ sort: "REGION::ASC" }, { year: 2025 }),
+    ).toMatchObject({ year: 2025, sort: "REGION::ASC" });
+    expect(
+      updateIndicatorSearch({ sort: "YEAR::DESC" }, { region: 3 }),
+    ).toMatchObject({ region: 3, sort: "YEAR::DESC" });
+  });
+
+  it("keeps non-hidden sorting when both dimensions are filtered", () => {
+    const previous: {
+      year?: number;
+      region?: number;
+      sort?: string;
+    } = { year: 2025, region: 3, sort: "ID::DESC" };
+
+    expect(updateIndicatorSearch(previous, { region: 3 })).toEqual({
+      page: undefined,
+      year: 2025,
+      region: 3,
+      sort: "ID::DESC",
+    });
+  });
 });

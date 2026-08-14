@@ -105,10 +105,9 @@ FROM (
 	UNION ALL
 	SELECT ((sqlc.arg(indicator_ids)::text[])[16])::text, COUNT(DISTINCT ssc.id)::bigint
 	FROM indicators.shared_supplier_contacts ssc
-	INNER JOIN contracts c ON c.supplier_bin = ssc.supplier_bin
-		AND c.id = c.root_id AND c.parent_id = 0
-	WHERE ssc.hidden = false AND c.fin_year = sqlc.arg(year)
-		AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR c.region_id = ANY(sqlc.arg(region_ids)::int[]))
+	INNER JOIN indicators.shared_supplier_contact_dimensions d ON d.signal_id = ssc.id
+	WHERE ssc.hidden = false AND d.year = sqlc.arg(year)
+		AND (cardinality(sqlc.arg(region_ids)::int[]) = 0 OR d.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	UNION ALL
 	SELECT ((sqlc.arg(indicator_ids)::text[])[17])::text, COUNT(*)::bigint
 	FROM indicators.anomalous_prepayment apr
@@ -135,23 +134,11 @@ WHERE fin_year >= sqlc.arg(from_year) AND fin_year <= sqlc.arg(to_year)
 ORDER BY indicator, fin_year;
 
 -- name: ListProtectedHomeIndicatorsByYear :many
-SELECT ((sqlc.arg(indicator_ids)::text[])[1])::text AS indicator, ((sqlc.arg(indicator_labels)::text[])[1])::text AS label, syes.year AS fin_year, COUNT(*)::bigint AS pending_count FROM indicators.seasonal_year_end_spike syes WHERE syes.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[1]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND syes.year >= sqlc.arg(from_year) AND syes.year <= sqlc.arg(to_year) GROUP BY syes.year
-UNION ALL
-SELECT ((sqlc.arg(indicator_ids)::text[])[2])::text, ((sqlc.arg(indicator_labels)::text[])[2])::text, dpc.year, COUNT(*)::bigint FROM indicators.duplicate_plan_costs dpc WHERE dpc.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[2]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND dpc.year >= sqlc.arg(from_year) AND dpc.year <= sqlc.arg(to_year) GROUP BY dpc.year
-UNION ALL
-SELECT ((sqlc.arg(indicator_ids)::text[])[3])::text, ((sqlc.arg(indicator_labels)::text[])[3])::text, uqa.year, COUNT(*)::bigint FROM indicators.unit_quantity_anomalies uqa WHERE uqa.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[3]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND uqa.year >= sqlc.arg(from_year) AND uqa.year <= sqlc.arg(to_year) GROUP BY uqa.year
-UNION ALL
-SELECT ((sqlc.arg(indicator_ids)::text[])[4])::text, ((sqlc.arg(indicator_labels)::text[])[4])::text, dac.fin_year, COUNT(*)::bigint FROM indicators.direct_award_concentration dac WHERE dac.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[4]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND dac.fin_year >= sqlc.arg(from_year) AND dac.fin_year <= sqlc.arg(to_year) GROUP BY dac.fin_year
-UNION ALL
-SELECT ((sqlc.arg(indicator_ids)::text[])[5])::text, ((sqlc.arg(indicator_labels)::text[])[5])::text, rn.year, COUNT(*)::bigint FROM indicators.repeated_need rn WHERE rn.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[5]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND rn.year >= sqlc.arg(from_year) AND rn.year <= sqlc.arg(to_year) GROUP BY rn.year
-UNION ALL
-SELECT ((sqlc.arg(indicator_ids)::text[])[6])::text, ((sqlc.arg(indicator_labels)::text[])[6])::text, msf.year, COUNT(*)::bigint FROM indicators.multi_supplier_fragmentation msf WHERE msf.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[6]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND msf.year >= sqlc.arg(from_year) AND msf.year <= sqlc.arg(to_year) GROUP BY msf.year
-UNION ALL
-SELECT ((sqlc.arg(indicator_ids)::text[])[7])::text, ((sqlc.arg(indicator_labels)::text[])[7])::text, pwa.fin_year, COUNT(*)::bigint FROM indicators.payment_without_act pwa WHERE pwa.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[7]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND pwa.fin_year >= sqlc.arg(from_year) AND pwa.fin_year <= sqlc.arg(to_year) GROUP BY pwa.fin_year
-UNION ALL
-SELECT ((sqlc.arg(indicator_ids)::text[])[8])::text, ((sqlc.arg(indicator_labels)::text[])[8])::text, c.fin_year, COUNT(DISTINCT ssc.id)::bigint FROM indicators.shared_supplier_contacts ssc INNER JOIN contracts c ON c.supplier_bin = ssc.supplier_bin AND c.id = c.root_id AND c.parent_id = 0 WHERE ssc.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[8]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND c.fin_year >= sqlc.arg(from_year) AND c.fin_year <= sqlc.arg(to_year) GROUP BY c.fin_year
-UNION ALL
-SELECT ((sqlc.arg(indicator_ids)::text[])[9])::text, ((sqlc.arg(indicator_labels)::text[])[9])::text, apr.fin_year, COUNT(*)::bigint FROM indicators.anomalous_prepayment apr WHERE apr.hidden = false AND ((sqlc.arg(indicator_ids)::text[])[9]) = ANY(sqlc.arg(allowed_indicator_ids)::text[]) AND apr.fin_year >= sqlc.arg(from_year) AND apr.fin_year <= sqlc.arg(to_year) GROUP BY apr.fin_year
+SELECT indicator, label, fin_year, pending_count
+FROM analytics_indicators_by_year
+WHERE indicator = ANY(sqlc.arg(allowed_indicator_ids)::text[])
+    AND fin_year >= sqlc.arg(from_year)
+    AND fin_year <= sqlc.arg(to_year)
 ORDER BY indicator, fin_year;
 
 -- name: ListHomeIndicatorsByRegion :many
@@ -189,7 +176,7 @@ FROM (
 	UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[13])::text, ((sqlc.arg(indicator_labels)::text[])[13])::text, COUNT(*) FROM indicators.repeated_need rn INNER JOIN contracts c ON c.id = rn.anchor_contract_id WHERE c.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR rn.year = sqlc.arg(year)) AND rn.hidden = false
 	UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[14])::text, ((sqlc.arg(indicator_labels)::text[])[14])::text, COUNT(*) FROM indicators.multi_supplier_fragmentation msf WHERE msf.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR msf.year = sqlc.arg(year)) AND msf.hidden = false
 	UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[15])::text, ((sqlc.arg(indicator_labels)::text[])[15])::text, COUNT(*) FROM indicators.payment_without_act pwa WHERE pwa.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR pwa.fin_year = sqlc.arg(year)) AND pwa.hidden = false
-	UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[16])::text, ((sqlc.arg(indicator_labels)::text[])[16])::text, COUNT(DISTINCT ssc.id) FROM indicators.shared_supplier_contacts ssc INNER JOIN contracts c ON c.supplier_bin = ssc.supplier_bin AND c.id = c.root_id AND c.parent_id = 0 WHERE c.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR c.fin_year = sqlc.arg(year)) AND ssc.hidden = false
+	UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[16])::text, ((sqlc.arg(indicator_labels)::text[])[16])::text, COUNT(DISTINCT ssc.id) FROM indicators.shared_supplier_contacts ssc INNER JOIN indicators.shared_supplier_contact_dimensions d ON d.signal_id = ssc.id WHERE d.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR d.year = sqlc.arg(year)) AND ssc.hidden = false
 	UNION ALL SELECT ((sqlc.arg(indicator_ids)::text[])[17])::text, ((sqlc.arg(indicator_labels)::text[])[17])::text, COUNT(*) FROM indicators.anomalous_prepayment apr WHERE apr.region_id = sqlc.arg(region_id) AND (sqlc.arg(year)::int <= 0 OR apr.fin_year = sqlc.arg(year)) AND apr.hidden = false
 ) indicators;
 

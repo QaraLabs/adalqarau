@@ -5,6 +5,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
+import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -20,10 +21,8 @@ import {
 import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { useRegionLabels } from "@/lib/bindings";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -155,6 +154,7 @@ function BinFilter({
 function JointBiddersPage() {
   const locale = getLocale();
   const copy = useIndicatorCopy();
+  const regionLabels = useRegionLabels();
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
@@ -195,31 +195,26 @@ function JointBiddersPage() {
     refetch: refetchFilterOptions,
   } = useJointBiddersFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
-  const selectedYear = year ?? getLatestAvailableYear(years);
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useJointBidders(
-    selectedYear
-      ? {
-          pagination: { page, limit: PAGE_SIZE },
-          commonFilters: {
-            years: [selectedYear],
-            months: month ? [month] : [],
-            regions: region ? [region] : [],
-            tradeMethods: tradeMethod ? [tradeMethod] : [],
-            search: searchOptions,
-          },
-          filterBins: filterBins.length > 0 ? filterBins : undefined,
-          participantCount: effectiveParticipantCount,
-          minimumJointTenderCount,
-          sort: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
-        }
-      : null,
-  );
+  } = useJointBidders({
+    pagination: { page, limit: PAGE_SIZE },
+    commonFilters: {
+      years: year ? [year] : [],
+      months: month ? [month] : [],
+      regions: region ? [region] : [],
+      tradeMethods: tradeMethod ? [tradeMethod] : [],
+      search: searchOptions,
+    },
+    filterBins: filterBins.length > 0 ? filterBins : undefined,
+    participantCount: effectiveParticipantCount,
+    minimumJointTenderCount,
+    sort: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
+  });
 
   const items = data?.jointBidders ?? [];
   const pagination = data?.page;
@@ -246,7 +241,17 @@ function JointBiddersPage() {
       )}
     </div>
   );
+  const dimensionColumn = buildIndicatorDimensionColumn<(typeof items)[number]>(
+    {
+      year,
+      region,
+      sort,
+      onSortChange: (value) => update({ sort: value || undefined }),
+      regionLabels,
+    },
+  );
   const columns: ColumnDef<(typeof items)[number]>[] = [
+    ...(dimensionColumn ? [dimensionColumn] : []),
     {
       id: "id",
       header: () => (
@@ -349,7 +354,7 @@ function JointBiddersPage() {
             row.original.participantBin3,
             row.original.participantBin4,
           ].filter((bin): bin is string => !!bin)}
-          year={selectedYear ?? row.original.year ?? 0}
+          year={year ?? row.original.year ?? 0}
           count={row.original.jointTenderCount}
         />
       ),
@@ -499,7 +504,8 @@ function JointBiddersPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={selectedYear}
+      year={year}
+      allowAllYears
       onYearChange={(v) => update({ year: v || undefined })}
       months={filterOptionsData?.options?.months}
       month={month}

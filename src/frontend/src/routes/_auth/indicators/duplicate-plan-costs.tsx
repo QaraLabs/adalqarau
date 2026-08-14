@@ -19,10 +19,7 @@ import {
 import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -80,29 +77,24 @@ function DuplicatePlanCostsPage() {
     refetch: refetchFilterOptions,
   } = useRiskIndicatorFilterOptions(SortIndicator.DUPLICATE_PLAN_COSTS);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
-  const selectedYear = year ?? getLatestAvailableYear(years);
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useDuplicatePlanCosts(
-    selectedYear
-      ? {
-          pagination: { page, limit: PAGE_SIZE },
-          commonFilters: {
-            years: [selectedYear],
-            months: month ? [month] : [],
-            regions: region ? [region] : [],
-            tradeMethods: tradeMethod ? [tradeMethod] : [],
-            search: searchOptions,
-          },
-          sort: buildSortCriteria(sort, SortIndicator.DUPLICATE_PLAN_COSTS),
-          truCode,
-        }
-      : null,
-  );
+  } = useDuplicatePlanCosts({
+    pagination: { page, limit: PAGE_SIZE },
+    commonFilters: {
+      years: year ? [year] : [],
+      months: month ? [month] : [],
+      regions: region ? [region] : [],
+      tradeMethods: tradeMethod ? [tradeMethod] : [],
+      search: searchOptions,
+    },
+    sort: buildSortCriteria(sort, SortIndicator.DUPLICATE_PLAN_COSTS),
+    truCode,
+  });
   const items = data?.duplicatePlanCosts ?? [];
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
@@ -114,7 +106,7 @@ function DuplicatePlanCostsPage() {
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
-      year={selectedYear}
+      year={year}
       sort={sort}
       years={years}
       months={filterOptionsData?.options?.months}

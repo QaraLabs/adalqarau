@@ -15,10 +15,7 @@ import {
 import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import {
-  getLatestAvailableYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -74,28 +71,23 @@ function SeasonalYearEndSpikePage() {
     refetch: refetchFilterOptions,
   } = useRiskIndicatorFilterOptions(SortIndicator.SEASONAL_YEAR_END_SPIKE);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
-  const selectedYear = year ?? getLatestAvailableYear(years);
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useSeasonalYearEndSpikes(
-    selectedYear
-      ? {
-          pagination: { page, limit: PAGE_SIZE },
-          commonFilters: {
-            years: [selectedYear],
-            months: month ? [month] : [],
-            regions: region ? [region] : [],
-            tradeMethods: tradeMethod ? [tradeMethod] : [],
-            search: searchOptions,
-          },
-          sort: buildSortCriteria(sort, SortIndicator.SEASONAL_YEAR_END_SPIKE),
-        }
-      : null,
-  );
+  } = useSeasonalYearEndSpikes({
+    pagination: { page, limit: PAGE_SIZE },
+    commonFilters: {
+      years: year ? [year] : [],
+      months: month ? [month] : [],
+      regions: region ? [region] : [],
+      tradeMethods: tradeMethod ? [tradeMethod] : [],
+      search: searchOptions,
+    },
+    sort: buildSortCriteria(sort, SortIndicator.SEASONAL_YEAR_END_SPIKE),
+  });
   const items = data?.seasonalYearEndSpikes ?? [];
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
@@ -106,7 +98,7 @@ function SeasonalYearEndSpikePage() {
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
-      year={selectedYear}
+      year={year}
       sort={sort}
       years={years}
       months={filterOptionsData?.options?.months}

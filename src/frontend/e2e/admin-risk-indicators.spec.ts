@@ -58,9 +58,7 @@ for (const indicator of adminRiskIndicators) {
   }) => {
     await requireAdmin(page, request);
 
-    await page
-      .getByRole("link", { name: indicator.title, exact: true })
-      .click();
+    await page.getByRole("link", { name: indicator.title }).click();
     await expect(page).toHaveURL(new RegExp(`${indicator.path}$`));
     await expect(
       page.getByRole("heading", { name: indicator.title, level: 2 }),

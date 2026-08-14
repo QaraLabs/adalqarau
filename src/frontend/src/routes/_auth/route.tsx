@@ -73,14 +73,19 @@ function AuthLayout() {
 
 function IndicatorAccessBoundary({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({
-    select: (state) => state.location.pathname,
+    select: (state): string => state.location.pathname,
   });
   const { isAdmin } = useAuth();
   const flagsQuery = useIndicatorAccessFlags();
+  const searchIndicator = useRouterState({
+    select: (state): string | undefined =>
+      (state.location.search as { indicator?: string }).indicator,
+  });
   const verified = isIndicatorAccessVerified(flagsQuery);
   const access = getIndicatorRouteAccess(
     pathname,
     verified ? flagsQuery.data?.flags : undefined,
+    searchIndicator,
   );
   const accessible = access.accessible && (!access.adminOnly || isAdmin);
 

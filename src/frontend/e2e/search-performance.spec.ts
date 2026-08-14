@@ -642,7 +642,7 @@ function buildIndicatorServiceMatrix(
 
   const pagination = { page: 1, limit: 10 };
   const unfiltered = {};
-  const year = { years: [2016] };
+  const year = { years: [2025] };
   const region = { regions: [env.latencySLOSuspiciousRegionID] };
   const yearRegion = { ...year, ...region };
   const sort = (indicator: SortIndicator) => ({

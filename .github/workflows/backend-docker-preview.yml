@@ -3,6 +3,9 @@ name: "[backend] Docker Preview"
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: backend-deployment
   cancel-in-progress: false
@@ -19,6 +22,8 @@ jobs:
   deploy:
     runs-on: self-hosted
     environment: prod
+    env:
+      REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
       - name: Checkout dispatched commit on server
@@ -27,12 +32,13 @@ jobs:
           exec 9>"${{ env.MAINTENANCE_LOCK }}"
           flock -w 1800 9
           touch "${{ env.MAINTENANCE_READY }}"
+          AUTH_HEADER=$(printf 'x-access-token:%s' "$REPO_TOKEN" | base64 -w0)
           if [ ! -d "${{ env.REPO_DIR }}/.git" ]; then
             mkdir -p "${{ env.INFRA_DIR }}"
-            git clone "https://github.com/${{ github.repository }}.git" "${{ env.REPO_DIR }}"
+            git -c http.extraHeader="AUTHORIZATION: basic $AUTH_HEADER" clone "https://github.com/${{ github.repository }}.git" "${{ env.REPO_DIR }}"
           fi
           cd "${{ env.REPO_DIR }}"
-          git fetch origin "${{ github.sha }}"
+          git -c http.extraHeader="AUTHORIZATION: basic $AUTH_HEADER" fetch origin "${{ github.sha }}"
           git checkout --detach --force "${{ github.sha }}"
           test "$(git rev-parse HEAD)" = "${{ github.sha }}"
           echo "Checked out dispatched commit: $(git rev-parse HEAD)"
@@ -62,7 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "${{ env.REPO_DIR }}"
-          git fetch origin --tags
+          AUTH_HEADER=$(printf 'x-access-token:%s' "$REPO_TOKEN" | base64 -w0)
+          git -c http.extraHeader="AUTHORIZATION: basic $AUTH_HEADER" fetch origin --tags
           BASE_TAG=$(git describe --tags --match 'backend-v*' --abbrev=0 HEAD 2>/dev/null || true)
           if [ -z "$BASE_TAG" ] || ! git diff --quiet "$BASE_TAG"..HEAD -- src/backend/migrations; then
             echo "PREVIEW_DEPLOY_ALLOWED=false" >> "$GITHUB_ENV"

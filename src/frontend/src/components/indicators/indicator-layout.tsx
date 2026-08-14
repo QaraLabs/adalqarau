@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
-import { useRegionLabels } from "@/lib/bindings";
+import { useAuth } from "@/lib/auth-context";
+import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
 import { getLatestAvailableYear } from "@/lib/indicator-filters";
 import { buildSortCriteria } from "@/lib/sort";
 import { cn } from "@/lib/utils";
@@ -386,7 +387,12 @@ export function IndicatorLayout({
   children,
 }: IndicatorLayoutProps) {
   const resetPage = () => onPageChange(1);
+  const { user } = useAuth();
   const regionLabels = useRegionLabels();
+  const allowedRegions = new Set(getEffectiveUserRegions(user?.regions));
+  const effectiveRegions = (regions ?? []).filter((value) =>
+    allowedRegions.has(value),
+  );
   const activeFilters = [
     searchText
       ? {
@@ -394,6 +400,14 @@ export function IndicatorLayout({
           label: m.indicator_layout_search_value(),
           value: searchText,
           onRemove: () => onSearchTextChange(""),
+        }
+      : null,
+    year && onYearChange
+      ? {
+          id: "year",
+          label: m.indicator_layout_year(),
+          value: String(year),
+          onRemove: () => onYearChange(undefined),
         }
       : null,
     month && onMonthChange
@@ -434,7 +448,7 @@ export function IndicatorLayout({
               indicator={unloadIndicator}
               disabled={isLoading || isError}
               page={page}
-              year={year ?? getLatestAvailableYear(years)}
+              year={year}
               searchText={
                 searchVariant !== "customer"
                   ? searchText
@@ -506,7 +520,7 @@ export function IndicatorLayout({
               </Select>
             </FilterField>
           ) : null}
-          {regions?.length && onRegionChange ? (
+          {effectiveRegions.length > 1 && onRegionChange ? (
             <FilterField label={m.suspicious_contracts_region()}>
               <Select
                 value={region?.toString() ?? "all"}
@@ -519,7 +533,7 @@ export function IndicatorLayout({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">—</SelectItem>
-                  {regions.map((value) => (
+                  {effectiveRegions.map((value) => (
                     <SelectItem key={value} value={String(value)}>
                       {regionLabels[value] ?? String(value)}
                     </SelectItem>
@@ -562,6 +576,7 @@ export function IndicatorLayout({
           clearAllLabel={m.indicator_layout_clear_all()}
           onClearAll={() => {
             onSearchTextChange("");
+            onYearChange?.(undefined);
             onMonthChange?.(undefined);
             onRegionChange?.(undefined);
             onTradeMethodChange?.(undefined);

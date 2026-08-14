@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { SortIndicator } from "@/lib/api/proto";
 import {
+  CONCRETE_REGIONS,
   getActiveIndicatorNavItem,
+  getEffectiveUserRegions,
   getIndicatorNav,
   getIndicatorRouteAccess,
 } from "@/lib/bindings";
+
+describe("effective user regions", () => {
+  it("matches backend unrestricted access for an empty assignment", () => {
+    expect(getEffectiveUserRegions([])).toEqual(CONCRETE_REGIONS);
+  });
+});
 
 const establishedIndicators = [
   SortIndicator.CONTRACT_SUM_INCREASE,
@@ -78,6 +86,45 @@ describe("admin indicator navigation", () => {
       label: expect.any(String),
       new: true,
       search: { indicator: "shared_supplier_contacts" },
+    });
+  });
+
+  it("binds roadmap route access to selected indicator", () => {
+    expect(
+      getIndicatorRouteAccess(
+        "/indicators/roadmap-signals",
+        adminFlags,
+        "shared_supplier_contacts",
+      ),
+    ).toMatchObject({
+      isIndicatorRoute: true,
+      accessible: true,
+      adminOnly: true,
+      label: "Общие контакты поставщиков",
+    });
+    expect(
+      getIndicatorRouteAccess(
+        "/indicators/roadmap-signals",
+        adminFlags.filter(
+          (flag) => flag.indicator !== SortIndicator.SHARED_SUPPLIER_CONTACTS,
+        ),
+        "shared_supplier_contacts",
+      ),
+    ).toMatchObject({
+      isIndicatorRoute: true,
+      accessible: false,
+      adminOnly: true,
+    });
+    expect(
+      getIndicatorRouteAccess(
+        "/indicators/roadmap-signals",
+        adminFlags,
+        "unknown",
+      ),
+    ).toMatchObject({
+      isIndicatorRoute: true,
+      accessible: false,
+      adminOnly: true,
     });
   });
 });
