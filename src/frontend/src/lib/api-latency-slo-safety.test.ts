@@ -3,7 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { readOnlyLatencyCleanupSQL } from "../../e2e/support/db";
-import { requireLatencySLOEnv } from "../../e2e/support/env";
+import {
+  latencyAcceptanceWorkloads,
+  requireLatencySLOEnv,
+} from "../../e2e/support/env";
 
 function setSafeLatencyEnvironment() {
   vi.stubEnv("E2E_MODE", "");
@@ -25,16 +28,7 @@ function setSafeLatencyEnvironment() {
     "E2E_LATENCY_SLO_EXPECTED_RESULTS_JSON",
     JSON.stringify(
       Object.fromEntries(
-        [
-          "company_search.exact_bin",
-          "company_search.numeric_prefix",
-          "company_search.name",
-          "company_search.empty.count.no_exclusions",
-          "company_search.empty.risk.no_exclusions",
-          "company_search.empty.count.with_exclusions",
-          "company_search.empty.risk.with_exclusions",
-          "unit_quantity.comparison.unrestricted.page1",
-        ].map((workload) => [
+        latencyAcceptanceWorkloads.map((workload) => [
           workload,
           { identitySha256: "a".repeat(64), total: 1 },
         ]),

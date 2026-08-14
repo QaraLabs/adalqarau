@@ -2,6 +2,35 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+export const indicatorLatencyWorkloads = [
+  "indicator.accelerated_payments",
+  "indicator.anomalous_prices",
+  "indicator.contract_fragmentation",
+  "indicator.contract_sum_increase",
+  "indicator.joint_bidders",
+  "indicator.minimal_dumping",
+  "indicator.partnership_intensity",
+  "indicator.super_dumping",
+  "indicator.seasonal_year_end_spike",
+  "indicator.duplicate_plan_costs",
+  "indicator.unit_quantity_anomalies",
+  "indicator.direct_award_concentration",
+  "indicator.repeated_need",
+  "indicator.multi_supplier_fragmentation",
+  "indicator.payment_without_act",
+  "indicator.shared_supplier_contacts",
+  "indicator.anomalous_prepayment",
+] as const;
+
+export type IndicatorLatencyWorkload =
+  (typeof indicatorLatencyWorkloads)[number];
+
+export function nearestRankPercentile(samples: number[], quantile: number) {
+  const sorted = [...samples].sort((left, right) => left - right);
+  const index = Math.ceil(quantile * sorted.length) - 1;
+  return sorted[Math.max(0, index)] ?? Number.NaN;
+}
+
 export const latencyAcceptanceWorkloads = [
   "company_search.exact_bin",
   "company_search.numeric_prefix",
@@ -11,6 +40,7 @@ export const latencyAcceptanceWorkloads = [
   "company_search.empty.count.with_exclusions",
   "company_search.empty.risk.with_exclusions",
   "unit_quantity.comparison.unrestricted.page1",
+  ...indicatorLatencyWorkloads,
 ] as const;
 
 export type LatencyAcceptanceWorkload =

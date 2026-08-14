@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { AuthSession } from "./support/auth";
+import type { IndicatorLatencyWorkload } from "./support/env";
 import latencyPolicy from "../../../testdata/api-latency-slo-policy.json" with { type: "json" };
 import { AcceleratedPaymentsService } from "../proto/accelerated_payments/v1/accelerated_payments_pb";
 import { AdminService } from "../proto/admin/v1/admin_pb";
@@ -34,7 +35,9 @@ import { UnloadExcelService } from "../proto/unload_excel/v1/unload_excel_pb";
 import { VisualizationService } from "../proto/visualization/v1/visualization_pb";
 import { loginViaApi } from "./support/auth";
 import {
+  indicatorLatencyWorkloads,
   latencyAcceptanceWorkloads,
+  nearestRankPercentile,
   requireLatencySLOEnv,
 } from "./support/env";
 
@@ -92,6 +95,7 @@ const representativeProcedures = new Set([
   "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities",
   "/risk_indicators.v1.RiskIndicatorsService/GetFilterOptions",
   "/risk_indicators.v1.RiskIndicatorsService/ListDuplicatePlanCosts",
+  "/risk_indicators.v1.RiskIndicatorsService/ListRoadmapSignals",
   "/risk_indicators.v1.RiskIndicatorsService/ListSeasonalYearEndSpikes",
   "/risk_indicators.v1.RiskIndicatorsService/ListUnitQuantityAnomalies",
   "/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts",
@@ -108,9 +112,15 @@ type ServerTimingCollector = {
   samples: number[];
 };
 
-type ServiceProbe = {
-  name: string;
-  run: () => Promise<unknown>;
+type IndicatorProbe = {
+  filterShape: string;
+  indicator: IndicatorLatencyWorkload;
+  procedure: string;
+  run: () => Promise<{
+    identities: string[];
+    response: unknown;
+    total: number;
+  }>;
 };
 
 test.beforeEach(() => {
@@ -156,6 +166,7 @@ async function expectCompletesWithin<T>(
   label: string,
   operation: () => Promise<T>,
   timings: ServerTimingCollector,
+  metadata?: { filterShape: string; indicator: string },
 ) {
   const sloEnv = requireLatencySLOEnv();
   if (sloEnv.latencySLOMode === "characterization") return operation();
@@ -174,12 +185,12 @@ async function expectCompletesWithin<T>(
     samples,
     `${label} should expose one server timing per call`,
   ).toHaveLength(sloEnv.latencySLOSampleCount);
-  const p50 = percentile(samples, 0.5);
-  const p95 = percentile(samples, 0.95);
-  const p99 = percentile(samples, 0.99);
+  const p50 = nearestRankPercentile(samples, 0.5);
+  const p95 = nearestRankPercentile(samples, 0.95);
+  const p99 = nearestRankPercentile(samples, 0.99);
   test.info().annotations.push({
     type: "server-latency-slo",
-    description: `${label} mode=acceptance requestClass=authenticated-bypass cacheState=database-warm env=${sloEnv.latencySLOEnvironment} snapshot=${sloEnv.latencySLOSnapshot} warmup=${sloEnv.latencySLOWarmupCount} attempts=${sloEnv.latencySLOSampleCount} n=${samples.length} p50=${p50.toFixed(3)}ms p95=${p95.toFixed(3)}ms p99=${p99.toFixed(3)}ms`,
+    description: `${label} mode=acceptance requestClass=authenticated-bypass cacheState=database-warm env=${sloEnv.latencySLOEnvironment} snapshot=${sloEnv.latencySLOSnapshot} indicator=${metadata?.indicator ?? "n/a"} filterShape=${metadata?.filterShape ?? "n/a"} warmup=${sloEnv.latencySLOWarmupCount} attempts=${sloEnv.latencySLOSampleCount} n=${samples.length} p50=${p50.toFixed(3)}ms p95=${p95.toFixed(3)}ms p99=${p99.toFixed(3)}ms`,
   });
 
   expect(
@@ -329,12 +340,6 @@ function attestSnapshotWorkload(
   );
   fs.chmodSync(snapshotAttestationArtifact, 0o600);
   return true;
-}
-
-function percentile(samples: number[], quantile: number) {
-  const sorted = [...samples].sort((left, right) => left - right);
-  const index = Math.ceil(quantile * sorted.length) - 1;
-  return sorted[Math.max(0, index)] ?? Number.NaN;
 }
 
 function parseServerDuration(header: string | null) {
@@ -614,9 +619,14 @@ function companySearchRequest(
 
 function buildIndicatorServiceMatrix(
   transport: ReturnType<typeof createAuthenticatedTransport>,
-): ServiceProbe[] {
+): IndicatorProbe[] {
+  const env = requireLatencySLOEnv();
   const accelerated = createClient(AcceleratedPaymentsService, transport);
   const anomalous = createClient(AnomalousPricesService, transport);
+  const contractFragmentation = createClient(
+    ContractFragmentationService,
+    transport,
+  );
   const contractSumIncrease = createClient(
     ContractSumIncreaseService,
     transport,
@@ -627,81 +637,285 @@ function buildIndicatorServiceMatrix(
     PartnershipIntensityService,
     transport,
   );
+  const riskIndicators = createClient(RiskIndicatorsService, transport);
   const superDumping = createClient(SuperDumpingService, transport);
 
-  const baseIndicatorRequest = {
-    pagination: { page: 1, limit: 10 },
-    year: 2016,
-    sortCriteria: [],
-    faktTradeMethod: "",
+  const pagination = { page: 1, limit: 10 };
+  const unfiltered = {};
+  const year = { years: [2016] };
+  const region = { regions: [env.latencySLOSuspiciousRegionID] };
+  const yearRegion = { ...year, ...region };
+  const sort = (indicator: SortIndicator) => ({
+    sortField: "ID",
+    indicator,
+    sortOrder: SortOrder.DESC,
+  });
+  const result = async <T extends { page?: { totalCount: number } }>(
+    indicator: IndicatorLatencyWorkload,
+    operation: () => Promise<T>,
+    items: (response: T) => Array<{ id: bigint }>,
+  ) => {
+    const response = await operation();
+    const identities = items(response).map(({ id }) => id.toString());
+    const total = response.page?.totalCount ?? 0;
+    const expected = env.latencySLOExpectedResults[indicator];
+    if (!attestSnapshotWorkload(indicator, total, identities)) {
+      expect(total, `${indicator} frozen total`).toBe(expected.total);
+      expect(identitySha256(identities), `${indicator} frozen identities`).toBe(
+        expected.identitySha256,
+      );
+    }
+    return { identities, response, total };
   };
-
-  const anomalousIndicatorRequest = {
-    ...baseIndicatorRequest,
-    deviationType: DeviationType.UNSPECIFIED,
-    truCode: "",
-    regions: [],
-  };
-
-  const jointBiddersRequest = {
-    pagination: { page: 1, limit: 10 },
-    year: 2016,
-    sortCriteria: [],
-    regions: [],
-    filterBins: [],
-    participantCount: 2,
-  };
+  const roadmap = (
+    indicator: IndicatorLatencyWorkload,
+    roadmapIndicator: string,
+    commonFilters: { regions?: number[]; years?: number[] },
+    filterShape: string,
+  ): IndicatorProbe => ({
+    filterShape,
+    indicator,
+    procedure: "/risk_indicators.v1.RiskIndicatorsService/ListRoadmapSignals",
+    run: () =>
+      result(
+        indicator,
+        () =>
+          riskIndicators.listRoadmapSignals({
+            indicator: roadmapIndicator,
+            pagination,
+            commonFilters,
+            sortField: "ID",
+            sortOrder: SortOrder.DESC,
+          }),
+        (response) => response.signals,
+      ),
+  });
 
   return [
     {
-      name: "accelerated_payments.list",
+      filterShape: "unfiltered.sort_id_desc",
+      indicator: "indicator.accelerated_payments",
+      procedure:
+        "/accelerated_payments.v1.AcceleratedPaymentsService/GetAcceleratedPayments",
       run: () =>
-        accelerated.getAcceleratedPayments({
-          ...baseIndicatorRequest,
-        }),
+        result(
+          "indicator.accelerated_payments",
+          () =>
+            accelerated.getAcceleratedPayments({
+              pagination,
+              commonFilters: unfiltered,
+              sort: sort(SortIndicator.ACCELERATED_PAYMENTS),
+            }),
+          (response) => response.payments,
+        ),
     },
     {
-      name: "anomalous_prices.list",
+      filterShape: "year.sort_id_desc",
+      indicator: "indicator.anomalous_prices",
+      procedure:
+        "/anomalous_prices.v1.AnomalousPricesService/GetAnomalousPrices",
       run: () =>
-        anomalous.getAnomalousPrices({
-          ...anomalousIndicatorRequest,
-        }),
+        result(
+          "indicator.anomalous_prices",
+          () =>
+            anomalous.getAnomalousPrices({
+              pagination,
+              commonFilters: year,
+              deviationType: DeviationType.UNSPECIFIED,
+              sort: sort(SortIndicator.ANOMALOUS_PRICES),
+            }),
+          (response) => response.anomalousPrices,
+        ),
     },
     {
-      name: "contract_sum_increase.list",
+      filterShape: "region.sort_id_desc",
+      indicator: "indicator.contract_fragmentation",
+      procedure:
+        "/contract_fragmentation.v1.ContractFragmentationService/GetContractFragmentations",
       run: () =>
-        contractSumIncrease.getContractSumIncreases({
-          ...baseIndicatorRequest,
-        }),
+        result(
+          "indicator.contract_fragmentation",
+          () =>
+            contractFragmentation.getContractFragmentations({
+              pagination,
+              commonFilters: region,
+              sort: sort(SortIndicator.CONTRACT_FRAGMENTATION),
+            }),
+          (response) => response.contractFragmentations,
+        ),
     },
     {
-      name: "joint_bidders.list",
+      filterShape: "year_region.sort_id_desc",
+      indicator: "indicator.contract_sum_increase",
+      procedure:
+        "/contract_sum_increase.v1.ContractSumIncreaseService/GetContractSumIncreases",
       run: () =>
-        jointBidders.getJointBidders({
-          ...jointBiddersRequest,
-        }),
+        result(
+          "indicator.contract_sum_increase",
+          () =>
+            contractSumIncrease.getContractSumIncreases({
+              pagination,
+              commonFilters: yearRegion,
+              sort: sort(SortIndicator.CONTRACT_SUM_INCREASE),
+            }),
+          (response) => response.contractSumIncreases,
+        ),
     },
     {
-      name: "minimal_dumping.list",
+      filterShape: "unfiltered.sort_id_desc",
+      indicator: "indicator.joint_bidders",
+      procedure: "/joint_bidders.v1.JointBiddersService/GetJointBidders",
       run: () =>
-        minimalDumping.getMinimalDumpingContracts({
-          ...baseIndicatorRequest,
-        }),
+        result(
+          "indicator.joint_bidders",
+          () =>
+            jointBidders.getJointBidders({
+              pagination,
+              commonFilters: unfiltered,
+              participantCount: 2,
+              sort: sort(SortIndicator.JOINT_BIDDERS),
+            }),
+          (response) => response.jointBidders,
+        ),
     },
     {
-      name: "partnership_intensity.list",
+      filterShape: "year.sort_id_desc",
+      indicator: "indicator.minimal_dumping",
+      procedure:
+        "/minimal_dumping.v1.MinimalDumpingService/GetMinimalDumpingContracts",
       run: () =>
-        partnershipIntensity.getPartnershipIntensities({
-          ...baseIndicatorRequest,
-        }),
+        result(
+          "indicator.minimal_dumping",
+          () =>
+            minimalDumping.getMinimalDumpingContracts({
+              pagination,
+              commonFilters: year,
+              sort: sort(SortIndicator.MINIMAL_DUMPING),
+            }),
+          (response) => response.contracts,
+        ),
     },
     {
-      name: "super_dumping.list",
+      filterShape: "region.sort_id_desc",
+      indicator: "indicator.partnership_intensity",
+      procedure:
+        "/partnership_intensity.v1.PartnershipIntensityService/GetPartnershipIntensities",
       run: () =>
-        superDumping.getSuperDumpingContracts({
-          ...baseIndicatorRequest,
-        }),
+        result(
+          "indicator.partnership_intensity",
+          () =>
+            partnershipIntensity.getPartnershipIntensities({
+              pagination,
+              commonFilters: region,
+              sort: sort(SortIndicator.PARTNERSHIP_INTENSITY),
+            }),
+          (response) => response.pairs,
+        ),
     },
+    {
+      filterShape: "year_region.sort_id_desc",
+      indicator: "indicator.super_dumping",
+      procedure:
+        "/super_dumping.v1.SuperDumpingService/GetSuperDumpingContracts",
+      run: () =>
+        result(
+          "indicator.super_dumping",
+          () =>
+            superDumping.getSuperDumpingContracts({
+              pagination,
+              commonFilters: yearRegion,
+              sort: sort(SortIndicator.SUPER_DUMPING),
+            }),
+          (response) => response.contracts,
+        ),
+    },
+    {
+      filterShape: "year_region.sort_id_desc",
+      indicator: "indicator.seasonal_year_end_spike",
+      procedure:
+        "/risk_indicators.v1.RiskIndicatorsService/ListSeasonalYearEndSpikes",
+      run: () =>
+        result(
+          "indicator.seasonal_year_end_spike",
+          () =>
+            riskIndicators.listSeasonalYearEndSpikes({
+              pagination,
+              commonFilters: yearRegion,
+              sort: sort(SortIndicator.SEASONAL_YEAR_END_SPIKE),
+            }),
+          (response) => response.seasonalYearEndSpikes,
+        ),
+    },
+    {
+      filterShape: "year_region.sort_id_desc",
+      indicator: "indicator.duplicate_plan_costs",
+      procedure:
+        "/risk_indicators.v1.RiskIndicatorsService/ListDuplicatePlanCosts",
+      run: () =>
+        result(
+          "indicator.duplicate_plan_costs",
+          () =>
+            riskIndicators.listDuplicatePlanCosts({
+              pagination,
+              commonFilters: yearRegion,
+              sort: sort(SortIndicator.DUPLICATE_PLAN_COSTS),
+            }),
+          (response) => response.duplicatePlanCosts,
+        ),
+    },
+    {
+      filterShape: "year_region.sort_id_desc",
+      indicator: "indicator.unit_quantity_anomalies",
+      procedure:
+        "/risk_indicators.v1.RiskIndicatorsService/ListUnitQuantityAnomalies",
+      run: () =>
+        result(
+          "indicator.unit_quantity_anomalies",
+          () =>
+            riskIndicators.listUnitQuantityAnomalies({
+              pagination,
+              commonFilters: yearRegion,
+              sort: sort(SortIndicator.UNIT_QUANTITY_ANOMALIES),
+            }),
+          (response) => response.unitQuantityAnomalies,
+        ),
+    },
+    roadmap(
+      "indicator.direct_award_concentration",
+      "direct_award_concentration",
+      yearRegion,
+      "year_region.sort_id_desc",
+    ),
+    roadmap(
+      "indicator.repeated_need",
+      "repeated_need",
+      yearRegion,
+      "year_region.sort_id_desc",
+    ),
+    roadmap(
+      "indicator.multi_supplier_fragmentation",
+      "multi_supplier_fragmentation",
+      yearRegion,
+      "year_region.sort_id_desc",
+    ),
+    roadmap(
+      "indicator.payment_without_act",
+      "payment_without_act",
+      yearRegion,
+      "year_region.sort_id_desc",
+    ),
+    roadmap(
+      "indicator.shared_supplier_contacts",
+      "shared_supplier_contacts",
+      region,
+      "region.sort_id_desc",
+    ),
+    roadmap(
+      "indicator.anomalous_prepayment",
+      "anomalous_prepayment",
+      yearRegion,
+      "year_region.sort_id_desc",
+    ),
   ];
 }
 
@@ -1339,7 +1553,7 @@ authenticatedTest(
       sloEnv.latencySLOMode !== "characterization",
       "Bounded characterization runs only before an accepted fix",
     );
-    authenticatedTest.setTimeout(300_000);
+    authenticatedTest.setTimeout(450_000);
     const companies = createClient(CompanyIndicatorsService, transport);
     const indicators = createClient(RiskIndicatorsService, transport);
 
@@ -1361,20 +1575,63 @@ authenticatedTest(
         ),
       timings,
     );
+    await recordBoundedCharacterization(
+      "indicator.shared_supplier_contacts.region.sort_id_desc",
+      (signal) =>
+        indicators.listRoadmapSignals(
+          {
+            indicator: "shared_supplier_contacts",
+            pagination: { page: 1, limit: 10 },
+            commonFilters: {
+              regions: [sloEnv.latencySLOSuspiciousRegionID],
+            },
+            sortField: "ID",
+            sortOrder: SortOrder.DESC,
+          },
+          { signal },
+        ),
+      timings,
+    );
   },
 );
 
 authenticatedTest(
-  "indicator service matrix returns structured payloads within the duration bound",
+  "all 17 indicator workloads meet the acceptance latency bound",
   async ({ timings, transport }) => {
-    authenticatedTest.setTimeout(latencyTestTimeout(7));
-    for (const probe of buildIndicatorServiceMatrix(transport)) {
-      const response = await expectCompletesWithin(
-        `indicators.${probe.name}`,
+    const sloEnv = requireLatencySLOEnv();
+    authenticatedTest.skip(
+      sloEnv.latencySLOMode !== "acceptance",
+      "The fixed-attempt indicator matrix runs only in acceptance mode",
+    );
+    authenticatedTest.setTimeout(latencyTestTimeout(17));
+    const matrix = buildIndicatorServiceMatrix(transport);
+    expect(matrix).toHaveLength(17);
+    expect(new Set(matrix.map(({ indicator }) => indicator)).size).toBe(17);
+    expect(matrix.map(({ indicator }) => indicator)).toEqual(
+      indicatorLatencyWorkloads,
+    );
+    expect(
+      matrix.every(({ procedure }) => representativeProcedures.has(procedure)),
+    ).toBe(true);
+    expect(
+      matrix.filter(({ procedure }) =>
+        procedure.endsWith("ListRoadmapSignals"),
+      ),
+    ).toHaveLength(6);
+
+    for (const probe of matrix) {
+      const result = await expectCompletesWithin(
+        `${probe.indicator}.${probe.filterShape}`,
         probe.run,
         timings,
+        probe,
       );
-      assertResponsePayload(response, `Indicator service ${probe.name}`);
+      expect(result.total, `${probe.indicator} total`).toBeGreaterThan(0);
+      expect(
+        result.identities,
+        `${probe.indicator} page identities`,
+      ).not.toEqual([]);
+      assertResponsePayload(result.response, probe.indicator);
     }
   },
 );

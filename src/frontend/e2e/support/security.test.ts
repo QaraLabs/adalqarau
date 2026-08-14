@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { E2EEnv } from "./env";
+import type { E2EEnv, LatencyExpectedResults } from "./env";
 import { enumNumber } from "./auth";
 import { minioCleanupCommand, minioStatCommand } from "./db";
 import {
+  latencyAcceptanceWorkloads,
+  indicatorLatencyWorkloads,
+  nearestRankPercentile,
   readOptionalE2EEnv,
   validateRequiredE2ESuiteEnv,
   validateRequiredLatencySLOEnv,
@@ -24,40 +27,12 @@ function validEnv(): E2EEnv {
     latencySLOCompanyBin: "941240000193",
     latencySLOCompanyName: "Береке",
     latencySLOEnvironment: "replica",
-    latencySLOExpectedResults: {
-      "company_search.exact_bin": {
-        identitySha256: "a".repeat(64),
-        total: 1,
-      },
-      "company_search.numeric_prefix": {
-        identitySha256: "a".repeat(64),
-        total: 1,
-      },
-      "company_search.name": {
-        identitySha256: "a".repeat(64),
-        total: 605,
-      },
-      "company_search.empty.count.no_exclusions": {
-        identitySha256: "a".repeat(64),
-        total: 100,
-      },
-      "company_search.empty.risk.no_exclusions": {
-        identitySha256: "a".repeat(64),
-        total: 100,
-      },
-      "company_search.empty.count.with_exclusions": {
-        identitySha256: "a".repeat(64),
-        total: 90,
-      },
-      "company_search.empty.risk.with_exclusions": {
-        identitySha256: "a".repeat(64),
-        total: 90,
-      },
-      "unit_quantity.comparison.unrestricted.page1": {
-        identitySha256: "a".repeat(64),
-        total: 100,
-      },
-    },
+    latencySLOExpectedResults: Object.fromEntries(
+      latencyAcceptanceWorkloads.map((workload) => [
+        workload,
+        { identitySha256: "a".repeat(64), total: 1 },
+      ]),
+    ) as LatencyExpectedResults,
     latencySLOBaseURL: "http://127.0.0.1:7000",
     latencySLOMode: "acceptance",
     latencySLOSampleCount: 30,
@@ -123,6 +98,32 @@ describe("latency SLO preflight", () => {
     expect(
       validateRequiredLatencySLOEnv(validLatencyEnv()).latencySLOSampleCount,
     ).toBe(30);
+  });
+
+  it("defines 17 unique indicators including every roadmap workload", () => {
+    expect(indicatorLatencyWorkloads).toHaveLength(17);
+    expect(new Set(indicatorLatencyWorkloads)).toHaveLength(17);
+    expect(
+      indicatorLatencyWorkloads.filter((workload) =>
+        [
+          "direct_award_concentration",
+          "repeated_need",
+          "multi_supplier_fragmentation",
+          "payment_without_act",
+          "shared_supplier_contacts",
+          "anomalous_prepayment",
+        ].some((indicator) => workload.endsWith(indicator)),
+      ),
+    ).toHaveLength(6);
+  });
+
+  it("uses nearest-rank p95 for 30 samples", () => {
+    expect(
+      nearestRankPercentile(
+        Array.from({ length: 30 }, (_, i) => i + 1),
+        0.95,
+      ),
+    ).toBe(29);
   });
 
   it("rejects replacement acceptance samples", () => {

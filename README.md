@@ -265,8 +265,12 @@ just frontend-e2e
 Для ручной проверки latency-guard:
 
 ```bash
-just api-latency-slo dev <fixture> http://127.0.0.1:7000 <trade-method-id> "snapshot trade method"
+just api-latency-slo dev <fixture> http://127.0.0.1:7000 <region-id> "snapshot trade method"
 ```
+
+Acceptance mode samples all 17 indicator lists (including each of the six
+roadmap keys) 30 times after five warmups and reports server p50/p95/p99 with
+the snapshot, filter shape, total, and ordered-ID attestation.
 
 ## Protobuf
 
