@@ -3,7 +3,10 @@ import { ContractLink } from "@/components/indicators/contract-link";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import { DataTable } from "@/components/ui/data-table";
-import type { RoadmapSignal } from "@/lib/api/indicators/roadmap-signals";
+import type {
+  RoadmapIndicator,
+  RoadmapSignal,
+} from "@/lib/api/indicators/roadmap-signals";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
@@ -40,12 +43,95 @@ const METRIC_LABELS: Record<string, () => string> = {
 
 interface RoadmapSignalsTableProps {
   items: RoadmapSignal[];
+  indicator: RoadmapIndicator;
+  year?: number;
+  region?: number;
   sort: string;
   onSortChange: (sort: string) => void;
 }
 
+type RoadmapColumnID =
+  | "id"
+  | "companies"
+  | "dimension"
+  | "contracts"
+  | "tru"
+  | "amount"
+  | "share"
+  | "count"
+  | "evidence";
+
+export const ROADMAP_COLUMN_IDS: Record<
+  RoadmapIndicator,
+  readonly RoadmapColumnID[]
+> = {
+  direct_award_concentration: [
+    "id",
+    "companies",
+    "dimension",
+    "contracts",
+    "tru",
+    "amount",
+    "share",
+    "count",
+    "evidence",
+  ],
+  repeated_need: [
+    "id",
+    "companies",
+    "dimension",
+    "contracts",
+    "tru",
+    "amount",
+    "count",
+    "evidence",
+  ],
+  multi_supplier_fragmentation: [
+    "id",
+    "companies",
+    "dimension",
+    "contracts",
+    "tru",
+    "amount",
+    "count",
+    "evidence",
+  ],
+  payment_without_act: [
+    "id",
+    "companies",
+    "dimension",
+    "contracts",
+    "tru",
+    "amount",
+    "share",
+    "count",
+    "evidence",
+  ],
+  shared_supplier_contacts: [
+    "id",
+    "companies",
+    "dimension",
+    "count",
+    "evidence",
+  ],
+  anomalous_prepayment: [
+    "id",
+    "companies",
+    "dimension",
+    "contracts",
+    "tru",
+    "amount",
+    "share",
+    "count",
+    "evidence",
+  ],
+};
+
 export function RoadmapSignalsTable({
   items,
+  indicator,
+  year,
+  region,
   sort,
   onSortChange,
 }: RoadmapSignalsTableProps) {
@@ -55,8 +141,33 @@ export function RoadmapSignalsTable({
       {label}
     </SortableHeader>
   );
-  const columns: ColumnDef<RoadmapSignal>[] = [
-    {
+  const dimensionColumn: ColumnDef<RoadmapSignal> = year
+    ? {
+        id: "dimension",
+        header: () => sortable("REGION", m.suspicious_contracts_region()),
+        cell: ({ row }) => regionLabels[row.original.regionId] ?? "—",
+      }
+    : region
+      ? {
+          id: "dimension",
+          header: () => sortable("YEAR", m.indicator_layout_year()),
+          cell: ({ row }) => row.original.year || "—",
+        }
+      : {
+          id: "dimension",
+          header: () => sortable("YEAR", m.roadmap_signals_period()),
+          cell: ({ row }) => (
+            <div className="whitespace-nowrap">
+              <p>{row.original.year || "—"}</p>
+              <p className="text-xs text-muted-foreground">
+                {regionLabels[row.original.regionId] ?? "—"}
+              </p>
+            </div>
+          ),
+        };
+  const columnsByID: Record<RoadmapColumnID, ColumnDef<RoadmapSignal>> = {
+    dimension: dimensionColumn,
+    id: {
       id: "id",
       header: () => sortable("ID", "ID"),
       cell: ({ row }) => String(row.original.id),
@@ -65,7 +176,7 @@ export function RoadmapSignalsTable({
         cellClassName: "font-mono text-xs text-muted-foreground",
       },
     },
-    {
+    companies: {
       id: "companies",
       header: m.roadmap_signals_companies(),
       cell: ({ row }) => (
@@ -81,19 +192,7 @@ export function RoadmapSignalsTable({
         </div>
       ),
     },
-    {
-      id: "period",
-      header: () => sortable("YEAR", m.roadmap_signals_period()),
-      cell: ({ row }) => (
-        <div className="whitespace-nowrap">
-          <p>{row.original.year || "—"}</p>
-          <p className="text-xs text-muted-foreground">
-            {regionLabels[row.original.regionId] ?? "—"}
-          </p>
-        </div>
-      ),
-    },
-    {
+    contracts: {
       id: "contracts",
       header: m.risk_indicator_contracts(),
       cell: ({ row }) => (
@@ -106,7 +205,7 @@ export function RoadmapSignalsTable({
         </div>
       ),
     },
-    {
+    tru: {
       id: "tru",
       header: m.risk_indicator_tru(),
       cell: ({ row }) => (
@@ -124,14 +223,14 @@ export function RoadmapSignalsTable({
         </div>
       ),
     },
-    {
+    amount: {
       id: "amount",
       header: () => sortable("AMOUNT", m.roadmap_signals_amounts()),
       cell: ({ row }) => (
         <Metrics values={row.original.amountMetrics} format={formatCurrency} />
       ),
     },
-    {
+    share: {
       id: "share",
       header: () => sortable("SHARE", m.roadmap_signals_shares()),
       cell: ({ row }) => (
@@ -141,7 +240,7 @@ export function RoadmapSignalsTable({
         />
       ),
     },
-    {
+    count: {
       id: "count",
       header: () => sortable("COUNT", m.roadmap_signals_counts()),
       cell: ({ row }) => (
@@ -151,7 +250,7 @@ export function RoadmapSignalsTable({
         />
       ),
     },
-    {
+    evidence: {
       id: "evidence",
       header: m.roadmap_signals_evidence(),
       cell: ({ row }) => (
@@ -160,14 +259,20 @@ export function RoadmapSignalsTable({
         </p>
       ),
     },
-  ];
+  };
+  const columns = ROADMAP_COLUMN_IDS[indicator]
+    .filter((id) => id !== "dimension" || !year || !region)
+    .map((id) => columnsByID[id]);
 
   return (
     <DataTable
       columns={columns}
       data={items}
-      getRowId={(item) => `${item.indicator}-${item.id}`}
+      getRowId={(item) =>
+        `${item.indicator}-${item.id}-${item.year}-${item.regionId}`
+      }
       emptyMessage={m.indicator_copy_no_data()}
+      className="overflow-auto"
     />
   );
 }
@@ -204,13 +309,16 @@ function Metrics({
   const entries = Object.entries(values);
   if (!entries.length) return <>—</>;
   return (
-    <dl className="flex min-w-40 flex-col gap-1 text-xs whitespace-normal">
+    <dl className="flex flex-col gap-1 text-xs whitespace-normal">
       {entries.map(([key, value]) => (
-        <div key={key} className="flex justify-between gap-3">
+        <div
+          key={key}
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3"
+        >
           <dt className="text-muted-foreground">
             {METRIC_LABELS[key]?.() ?? key.replaceAll("_", " ")}
           </dt>
-          <dd className="font-medium whitespace-nowrap">
+          <dd className="text-right font-medium whitespace-nowrap tabular-nums">
             {format(value, key)}
           </dd>
         </div>

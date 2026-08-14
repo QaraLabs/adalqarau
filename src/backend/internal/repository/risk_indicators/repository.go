@@ -50,6 +50,13 @@ func (r *Repository) ListYears(ctx context.Context, indicator string) ([]int32, 
 		years, err = r.queries.ListDuplicatePlanCostYears(ctx)
 	case indicatormodel.KeyUnitQuantityAnomalies:
 		years, err = r.queries.ListUnitQuantityAnomalyYears(ctx)
+	case indicatormodel.KeyDirectAwardConcentration,
+		indicatormodel.KeyRepeatedNeed,
+		indicatormodel.KeyMultiSupplierFragmentation,
+		indicatormodel.KeyPaymentWithoutAct,
+		indicatormodel.KeySharedSupplierContacts,
+		indicatormodel.KeyAnomalousPrepayment:
+		years, err = r.queries.ListRoadmapSignalYears(ctx, indicator)
 	default:
 		return nil, fmt.Errorf("unsupported risk indicator %q", indicator)
 	}

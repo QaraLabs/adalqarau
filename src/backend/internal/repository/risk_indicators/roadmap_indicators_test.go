@@ -79,11 +79,50 @@ func TestListRoadmapSignalsReadsOnlySelectedSafeProjection(t *testing.T) {
 	assert.Contains(t, sql, "m.ref_units_code")
 	assert.Contains(t, sql, "c.id = r.anchor_contract_id")
 	assert.Contains(t, sql, "c.id = ANY(s.contract_ids)")
-	assert.Contains(t, sql, "c.supplier_bin = ANY(s.supplier_bins)")
-	assert.Contains(t, sql, "s.indicator <> 'shared_supplier_contacts'")
+	assert.Contains(t, sql, "c.supplier_bin = ANY(group_suppliers.supplier_bins)")
+	assert.Contains(t, sql, "dimensions.year, dimensions.region_id")
+	assert.Contains(t, sql, "sort_field)::text = 'REGION'")
 	for _, filter := range []string{"year_ids", "region_ids", "trade_method_names", "month_ids"} {
 		assert.Contains(t, sql, "COALESCE(CARDINALITY(sqlc.arg("+filter+")")
 	}
 	assert.NotContains(t, sql, "email")
 	assert.NotContains(t, sql, "phone")
+}
+
+func TestRoadmapSignalProjectionApplicability(t *testing.T) {
+	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
+	require.NoError(t, err)
+	source := string(query)
+	start := strings.Index(source, "-- name: ListRoadmapSignals :one")
+	end := strings.Index(source[start:], "-- name: ListRiskIndicatorTradeMethods")
+	require.NotEqual(t, -1, start)
+	require.NotEqual(t, -1, end)
+	sql := source[start : start+end]
+
+	tests := []struct {
+		indicator string
+		want      []string
+	}{
+		{indicator: "direct_award_concentration", want: []string{"d.ref_enstru_prefix", "d.contract_ids"}},
+		{indicator: "repeated_need", want: []string{"r.ref_enstru_code", "r.normalized_description", "r.ref_units_code"}},
+		{indicator: "multi_supplier_fragmentation", want: []string{"m.ref_enstru_code", "m.ref_enstru_name", "m.ref_units_code"}},
+		{indicator: "payment_without_act", want: []string{"COALESCE(tru.code, '')", "COUNT(DISTINCT ("}},
+		{indicator: "shared_supplier_contacts", want: []string{"dimensions.year", "dimensions.region_id", "'{}'::jsonb, '{}'::jsonb"}},
+		{indicator: "anomalous_prepayment", want: []string{"a.ref_enstru_code", "cp.desc_ru", "a.ref_units_code"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.indicator, func(t *testing.T) {
+			branchStart := strings.Index(sql, "SELECT '"+tt.indicator+"'")
+			require.NotEqual(t, -1, branchStart)
+			branchEnd := strings.Index(sql[branchStart:], "UNION ALL")
+			if branchEnd == -1 {
+				branchEnd = strings.Index(sql[branchStart:], "), filtered")
+			}
+			require.NotEqual(t, -1, branchEnd)
+			branch := sql[branchStart : branchStart+branchEnd]
+			for _, expected := range tt.want {
+				assert.Contains(t, branch, expected)
+			}
+		})
+	}
 }

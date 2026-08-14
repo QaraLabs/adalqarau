@@ -36,6 +36,7 @@ interface IndicatorLayoutProps {
   onSearchTextChange: (v: string) => void;
   years?: number[];
   year?: number;
+  allowAllYears?: boolean;
   onYearChange?: (v: number | undefined) => void;
   months?: number[];
   month?: number;
@@ -86,6 +87,7 @@ interface IndicatorSearchControlsProps {
 interface IndicatorYearFilterProps {
   years?: number[];
   year?: number;
+  allowAllYears?: boolean;
   onYearChange?: (v: number | undefined) => void;
   isLoading?: boolean;
   onPageReset?: () => void;
@@ -211,6 +213,7 @@ function IndicatorSearchControls({
 function IndicatorYearFilter({
   years,
   year,
+  allowAllYears = false,
   onYearChange,
   isLoading = false,
   onPageReset,
@@ -227,10 +230,12 @@ function IndicatorYearFilter({
       className="min-w-32 flex-1 md:max-w-36"
     >
       <Select
-        value={year?.toString() ?? `${defaultYear ?? ""}`}
+        value={
+          year?.toString() ?? (allowAllYears ? "all" : `${defaultYear ?? ""}`)
+        }
         disabled={isLoading}
         onValueChange={(value) => {
-          onYearChange(parseInt(value));
+          onYearChange(value === "all" ? undefined : Number(value));
           onPageReset?.();
         }}
       >
@@ -238,6 +243,11 @@ function IndicatorYearFilter({
           <SelectValue placeholder={m.indicator_layout_year()} />
         </SelectTrigger>
         <SelectContent>
+          {allowAllYears ? (
+            <SelectItem value="all">
+              {m.indicator_layout_all_years()}
+            </SelectItem>
+          ) : null}
           {(years ?? []).map((currentYear) => (
             <SelectItem key={currentYear} value={currentYear.toString()}>
               {currentYear}
@@ -348,6 +358,7 @@ export function IndicatorLayout({
   onSearchTextChange,
   years,
   year,
+  allowAllYears,
   onYearChange,
   months,
   month,
@@ -468,6 +479,7 @@ export function IndicatorLayout({
           <IndicatorYearFilter
             years={years}
             year={year}
+            allowAllYears={allowAllYears}
             onYearChange={onYearChange}
             isLoading={isLoading}
             onPageReset={resetPage}

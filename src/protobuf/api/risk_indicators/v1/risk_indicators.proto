@@ -88,7 +88,7 @@ message ListRoadmapSignalsRequest {
   string indicator = 1 [(google.api.field_behavior) = REQUIRED];
   shared.v1.PaginationRequest pagination = 2 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.CommonFilters common_filters = 3 [(google.api.field_behavior) = OPTIONAL];
-  // Supported fields are ID, YEAR, AMOUNT, SHARE, and COUNT.
+  // Supported fields are ID, YEAR, REGION, AMOUNT, SHARE, and COUNT.
   string sort_field = 4 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.SortOrder sort_order = 5 [(google.api.field_behavior) = OPTIONAL];
   // Prefix filter for the TRU classifier code.

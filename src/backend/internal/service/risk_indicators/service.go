@@ -22,9 +22,15 @@ import (
 )
 
 const (
-	IndicatorSeasonalYearEndSpike  = indicatormodel.KeySeasonalYearEndSpike
-	IndicatorDuplicatePlanCosts    = indicatormodel.KeyDuplicatePlanCosts
-	IndicatorUnitQuantityAnomalies = indicatormodel.KeyUnitQuantityAnomalies
+	IndicatorSeasonalYearEndSpike       = indicatormodel.KeySeasonalYearEndSpike
+	IndicatorDuplicatePlanCosts         = indicatormodel.KeyDuplicatePlanCosts
+	IndicatorUnitQuantityAnomalies      = indicatormodel.KeyUnitQuantityAnomalies
+	IndicatorDirectAwardConcentration   = indicatormodel.KeyDirectAwardConcentration
+	IndicatorRepeatedNeed               = indicatormodel.KeyRepeatedNeed
+	IndicatorMultiSupplierFragmentation = indicatormodel.KeyMultiSupplierFragmentation
+	IndicatorPaymentWithoutAct          = indicatormodel.KeyPaymentWithoutAct
+	IndicatorSharedSupplierContacts     = indicatormodel.KeySharedSupplierContacts
+	IndicatorAnomalousPrepayment        = indicatormodel.KeyAnomalousPrepayment
 
 	seasonalBusinessTimezone = "Asia/Almaty"
 	seasonalMinPaymentDate   = "2000-01-01"
@@ -166,6 +172,16 @@ func (s *Service) ListUnitQuantityAnomalyYears(ctx context.Context) ([]int32, er
 	return s.repository.ListYears(ctx, IndicatorUnitQuantityAnomalies)
 }
 
+func (s *Service) ListRoadmapSignalYears(ctx context.Context, indicator string) ([]int32, error) {
+	if !isRoadmapIndicator(indicator) {
+		return nil, human_error.BadRequest(nil, "Недопустимый индикатор")
+	}
+	if err := s.ensureIndicatorAccess(ctx, indicator); err != nil {
+		return nil, err
+	}
+	return s.repository.ListYears(ctx, indicator)
+}
+
 func (s *Service) ListTradeMethods(ctx context.Context, indicator string) ([]string, error) {
 	if err := s.ensureIndicatorAccess(ctx, indicator); err != nil {
 		return nil, err
@@ -189,7 +205,7 @@ func (s *Service) ListRoadmapSignals(
 		ctx,
 		indicator,
 		repositoryFilter(filter, map[string]string{
-			"ID": "ID", "YEAR": "YEAR", "AMOUNT": "AMOUNT",
+			"ID": "ID", "YEAR": "YEAR", "REGION": "REGION", "AMOUNT": "AMOUNT",
 			"SHARE": "SHARE", "COUNT": "COUNT",
 		}),
 	)

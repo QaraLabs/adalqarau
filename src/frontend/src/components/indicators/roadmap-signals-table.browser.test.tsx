@@ -25,7 +25,12 @@ test("shows human evidence, localized metrics, and contract deep links", async (
   });
   const screen = await render(
     <TooltipProvider>
-      <RoadmapSignalsTable items={[row]} sort="" onSortChange={vi.fn()} />
+      <RoadmapSignalsTable
+        items={[row]}
+        indicator="direct_award_concentration"
+        sort=""
+        onSortChange={vi.fn()}
+      />
     </TooltipProvider>,
   );
 
@@ -39,6 +44,9 @@ test("shows human evidence, localized metrics, and contract deep links", async (
   await expect
     .element(screen.getByText(m.roadmap_metric_supplier_share()))
     .toBeVisible();
+  expect(
+    screen.getByText(m.roadmap_metric_supplier_share()).element().parentElement,
+  ).toHaveTextContent("75.0%");
   expect(document.body.textContent).not.toContain("supplier_share");
   await expect
     .element(screen.getByRole("link", { name: "987" }))
@@ -46,4 +54,64 @@ test("shows human evidence, localized metrics, and contract deep links", async (
       "href",
       "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/987",
     );
+});
+
+test.each([
+  { year: undefined, region: undefined, header: m.roadmap_signals_period() },
+  { year: 2026, region: undefined, header: m.suspicious_contracts_region() },
+  { year: undefined, region: 2, header: m.indicator_layout_year() },
+])(
+  "shows the applicable dimension column",
+  async ({ year, region, header }) => {
+    const screen = await render(
+      <TooltipProvider>
+        <RoadmapSignalsTable
+          items={[]}
+          indicator="shared_supplier_contacts"
+          year={year}
+          region={region}
+          sort=""
+          onSortChange={vi.fn()}
+        />
+      </TooltipProvider>,
+    );
+
+    await expect
+      .element(screen.getByRole("columnheader", { name: header }))
+      .toBeVisible();
+  },
+);
+
+test("hides dimensions and non-applicable shared-contact columns", async () => {
+  const screen = await render(
+    <TooltipProvider>
+      <RoadmapSignalsTable
+        items={[]}
+        indicator="shared_supplier_contacts"
+        year={2026}
+        region={2}
+        sort=""
+        onSortChange={vi.fn()}
+      />
+    </TooltipProvider>,
+  );
+
+  expect(
+    screen
+      .getByRole("columnheader", { name: m.indicator_layout_year() })
+      .query(),
+  ).toBeNull();
+  expect(
+    screen
+      .getByRole("columnheader", { name: m.suspicious_contracts_region() })
+      .query(),
+  ).toBeNull();
+  expect(
+    screen.getByRole("columnheader", { name: m.risk_indicator_tru() }).query(),
+  ).toBeNull();
+  expect(
+    screen
+      .getByRole("columnheader", { name: m.roadmap_signals_amounts() })
+      .query(),
+  ).toBeNull();
 });

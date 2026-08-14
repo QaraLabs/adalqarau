@@ -34,8 +34,25 @@ func (i *Implementation) GetFilterOptions(
 		getYears = i.svc.ListUnitQuantityAnomalyYears
 		indicator = service.IndicatorUnitQuantityAnomalies
 		months = calendarMonths()
+	case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
+		indicator = service.IndicatorDirectAwardConcentration
+	case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
+		indicator = service.IndicatorRepeatedNeed
+	case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
+		indicator = service.IndicatorMultiSupplierFragmentation
+	case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
+		indicator = service.IndicatorPaymentWithoutAct
+	case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
+		indicator = service.IndicatorSharedSupplierContacts
+	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+		indicator = service.IndicatorAnomalousPrepayment
 	default:
 		return nil, human_error.BadRequest(nil, "Недопустимый индикатор")
+	}
+	if getYears == nil {
+		getYears = func(ctx context.Context) ([]int32, error) {
+			return i.svc.ListRoadmapSignalYears(ctx, indicator)
+		}
 	}
 	years, err := getYears(ctx)
 	if err != nil {
