@@ -78,6 +78,10 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'months_count' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.months_count END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'contract_count' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.contract_count END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'contract_count' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.contract_count END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'year' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.year END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'year' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.year END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'region_id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cf.region_id END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'region_id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cf.region_id END DESC NULLS LAST,
     cf.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');

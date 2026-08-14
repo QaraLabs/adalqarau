@@ -23,6 +23,7 @@ type ContractDiff struct {
 	RegionID               int32           `json:"region_id"`
 	FaktTradeName          string          `json:"fakt_trade_name"`
 	LastContractDate       *string         `json:"last_contract_date,omitempty"`
+	Year                   int32           `json:"year"`
 }
 
 func (d *ContractDiff) ToProto() *pb.ContractSumIncrease {
@@ -33,8 +34,10 @@ func (d *ContractDiff) ToProto() *pb.ContractSumIncrease {
 		ContractSumDiffPercent: lo.FromPtr(d.ContractSumDiffPercent),
 		Customer:               d.Customer.ToProtoCustomer(),
 		Supplier:               d.Supplier.ToProtoSupplier(),
+		ContractCount:          int32(d.ContractCount),
 		RegionId:               d.RegionID,
 		FaktTradeMethod:        d.FaktTradeName,
+		Year:                   d.Year,
 	}
 }
 

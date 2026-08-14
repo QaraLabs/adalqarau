@@ -52,6 +52,10 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'total_planned_sum' AND sqlc.narg('sort_asc')::bool IS FALSE THEN dc.total_planned_sum END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'total_contract_sum' AND sqlc.narg('sort_asc')::bool IS TRUE THEN dc.total_contract_sum END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'total_contract_sum' AND sqlc.narg('sort_asc')::bool IS FALSE THEN dc.total_contract_sum END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'year' AND sqlc.narg('sort_asc')::bool IS TRUE THEN dc.year END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'year' AND sqlc.narg('sort_asc')::bool IS FALSE THEN dc.year END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'region_id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN dc.region_id END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'region_id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN dc.region_id END DESC NULLS LAST,
     dc.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');

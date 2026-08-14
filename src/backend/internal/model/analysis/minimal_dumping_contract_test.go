@@ -19,6 +19,8 @@ func TestMinimalDumpingContract_ToProto(t *testing.T) {
 			TotalPlannedSum:   200000.75,
 			TotalContractSum:  180000.50,
 			FaktTradeName:     "Minimal Trade Method",
+			RegionID:          8,
+			Year:              2025,
 			Customer: company.Company{
 				PID:        10,
 				BIN:        "111111111111",
@@ -41,6 +43,8 @@ func TestMinimalDumpingContract_ToProto(t *testing.T) {
 	assert.InDelta(t, 200000.75, proto.GetTotalPlannedSum(), 0.001)
 	assert.InDelta(t, 180000.50, proto.GetTotalContractSum(), 0.001)
 	assert.Equal(t, "Minimal Trade Method", proto.GetFaktTradeMethod())
+	assert.Equal(t, int32(8), proto.GetRegionId())
+	assert.Equal(t, int32(2025), proto.GetYear())
 
 	// Test Customer proto
 	assert.NotNil(t, proto.GetCustomer())

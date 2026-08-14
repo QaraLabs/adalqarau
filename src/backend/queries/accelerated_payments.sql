@@ -21,6 +21,8 @@ SELECT
     pc.customer_bin,
     pc.supplier_bin,
     pc.fakt_trade_name,
+    pc.region_id,
+    pc.year,
     COALESCE(c.crdate::text, '') AS last_contract_date
 FROM indicators.accelerated_payments pc
 LEFT JOIN contracts c ON pc.id = c.id
@@ -59,6 +61,10 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'customer_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.customer_bin END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.supplier_bin END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.supplier_bin END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'year' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.year END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'year' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.year END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'region_id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN pc.region_id END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'region_id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN pc.region_id END DESC NULLS LAST,
     pc.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
@@ -74,6 +80,8 @@ SELECT
     pc.customer_bin,
     pc.supplier_bin,
     pc.fakt_trade_name,
+    pc.region_id,
+    pc.year,
     COALESCE(c.crdate::text, '') AS last_contract_date
 FROM indicators.accelerated_payments pc
 LEFT JOIN contracts c ON pc.id = c.id
@@ -110,6 +118,8 @@ SELECT
     pc.customer_bin,
     pc.supplier_bin,
     pc.fakt_trade_name,
+    pc.region_id,
+    pc.year,
     COALESCE(c.crdate::text, '') AS last_contract_date
 FROM indicators.accelerated_payments pc
 LEFT JOIN contracts c ON pc.id = c.id

@@ -20,6 +20,8 @@ func TestCustomerSupplierPair_JSONUnmarshal(t *testing.T) {
 		"count": 15,
 		"customer_percentage": 75.5,
 		"supplier_percentage": 80.2,
+		"year": 2026,
+		"region_id": 9,
 		"customer": {
 			"pid": 1,
 			"bin": "123456789123",
@@ -45,6 +47,8 @@ func TestCustomerSupplierPair_JSONUnmarshal(t *testing.T) {
 		Count:              15,
 		CustomerPercentage: 75.5,
 		SupplierPercentage: 80.2,
+		Year:               2026,
+		RegionID:           9,
 		Customer: company.Company{
 			PID:    1,
 			BIN:    "123456789123",
@@ -72,6 +76,8 @@ func TestCustomerSupplierPair_JSONMarshal(t *testing.T) {
 		Count:              15,
 		CustomerPercentage: 75.5,
 		SupplierPercentage: 80.2,
+		Year:               2026,
+		RegionID:           9,
 		Customer: company.Company{
 			PID:    1,
 			BIN:    "123456789123",
@@ -171,6 +177,8 @@ func TestCustomerSupplierPair_ToProto(t *testing.T) {
 		Count:              15,
 		CustomerPercentage: 75.5,
 		SupplierPercentage: 80.2,
+		Year:               2026,
+		RegionID:           9,
 		Customer: company.Company{
 			PID:        1,
 			BIN:        "123456789123",
@@ -191,6 +199,8 @@ func TestCustomerSupplierPair_ToProto(t *testing.T) {
 	assert.Equal(t, int32(15), proto.GetCount())
 	assert.InDelta(t, 75.5, proto.GetCustomerPercentage(), 0.001)
 	assert.InDelta(t, 80.2, proto.GetSupplierPercentage(), 0.001)
+	assert.Equal(t, int32(2026), proto.GetYear())
+	assert.Equal(t, int32(9), proto.GetRegionId())
 
 	// Test Customer proto
 	assert.NotNil(t, proto.GetCustomer())

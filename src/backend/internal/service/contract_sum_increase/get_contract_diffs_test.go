@@ -72,6 +72,8 @@ func TestService_GetContractDiffs(t *testing.T) {
 	assert.Equal(t, "Supplier Inc", gotDiffs[0].Supplier.NameRu)
 	assert.Equal(t, "Customer Corp", gotDiffs[0].Customer.NameRu)
 	assert.Equal(t, float64(25), *gotDiffs[0].ContractSumDiffPercent)
+	assert.Equal(t, int32(1), gotDiffs[0].RegionID)
+	assert.Equal(t, int32(2024), gotDiffs[0].Year)
 }
 
 func TestService_GetContractDiffs_QueryError(t *testing.T) {
@@ -220,6 +222,8 @@ func contractDiffQueryRow(
 		int32(2),
 		pgtype.Numeric{Int: bigInt(100), Exp: 0, Valid: true},
 		pgtype.Numeric{Int: bigInt(125), Exp: 0, Valid: true},
+		int32(1),
+		int32(2024),
 		"2024-01-01",
 	}
 }

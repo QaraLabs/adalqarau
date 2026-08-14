@@ -138,6 +138,10 @@ ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'GOSZAKUP_MEDIAN_PRICE' AND sqlc.arg('sort_asc')::bool IS FALSE THEN ap.goszakup_median_price END DESC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'ID' AND sqlc.arg('sort_asc')::bool IS TRUE THEN ap.contract_id END ASC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'ID' AND sqlc.arg('sort_asc')::bool IS FALSE THEN ap.contract_id END DESC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'YEAR' AND sqlc.arg('sort_asc')::bool IS TRUE THEN ap.year END ASC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'YEAR' AND sqlc.arg('sort_asc')::bool IS FALSE THEN ap.year END DESC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'REGION' AND sqlc.arg('sort_asc')::bool IS TRUE THEN ap.region_id END ASC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'REGION' AND sqlc.arg('sort_asc')::bool IS FALSE THEN ap.region_id END DESC NULLS LAST,
     ap.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');

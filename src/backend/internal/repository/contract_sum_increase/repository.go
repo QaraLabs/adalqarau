@@ -161,6 +161,8 @@ func (r *Repository) GetByRootID(
 		CustomerBIN:            row.CustomerBin,
 		SupplierBIN:            row.SupplierBin,
 		ContractCount:          int(row.ContractCount),
+		RegionID:               row.RegionID,
+		Year:                   row.Year,
 	}
 
 	return contractDiff, nil
@@ -248,6 +250,8 @@ func buildContractDiffsParams(filter export.GetIndicatorFilter) db.GetContractDi
 		"customer_bin":              "customer_bin",
 		"supplier_bin":              "supplier_bin",
 		"contract_sum_diff_percent": "contract_sum_diff_percent",
+		"year":                      "year",
+		"region_id":                 "region_id",
 	})
 
 	years := append([]int32{}, filter.Years...)
@@ -299,6 +303,8 @@ func mapContractDiffs(rows []db.GetContractDiffsRow) ([]analysis.ContractDiff, e
 			row.ContractCount,
 			row.FirstContractSum,
 			row.LastContractSum,
+			row.RegionID,
+			row.Year,
 			row.LastContractDate,
 		)
 		if err != nil {
@@ -324,6 +330,8 @@ func mapContractDiffExportRows(rows []db.ListContractDiffsExportBatchRow) ([]ana
 			row.ContractCount,
 			row.FirstContractSum,
 			row.LastContractSum,
+			row.RegionID,
+			row.Year,
 			row.LastContractDate,
 		)
 		if err != nil {
@@ -348,6 +356,8 @@ func mapContractDiffsAll(rows []db.GetContractDiffsAllRow) ([]analysis.ContractD
 			row.ContractCount,
 			row.FirstContractSum,
 			row.LastContractSum,
+			row.RegionID,
+			row.Year,
 			row.LastContractDate,
 		)
 		if err != nil {
@@ -370,6 +380,8 @@ func mapContractDiff(
 	contractCount int32,
 	firstContractSum pgtype.Numeric,
 	lastContractSum pgtype.Numeric,
+	regionID int32,
+	year int32,
 	lastContractDate any,
 ) (analysis.ContractDiff, error) {
 	contractSumDiff, err := sqlcutil.NumericPtr(contractSumDiffPercent)
@@ -396,6 +408,8 @@ func mapContractDiff(
 		ContractCount:          int(contractCount),
 		FirstContractSum:       firstSum,
 		LastContractSum:        lastSum,
+		RegionID:               regionID,
+		Year:                   year,
 		LastContractDate:       sqlcutil.AnyStringOrNil(lastContractDate),
 	}, nil
 }

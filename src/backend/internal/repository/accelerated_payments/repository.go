@@ -42,7 +42,7 @@ func (r *Repository) List(ctx context.Context, filter export.GetIndicatorFilter)
 		}
 		result := make([]analysis.ProblematicContract, 0, len(rows))
 		for _, row := range rows {
-			result = append(result, mapContract(row.ID, row.ContractNumberSys, row.PcCrdate, row.PcPayDate, row.PaySum, row.ActTypes, row.CustomerBin, row.SupplierBin, row.FaktTradeName, row.LastContractDate))
+			result = append(result, mapContract(row.ID, row.ContractNumberSys, row.PcCrdate, row.PcPayDate, row.PaySum, row.ActTypes, row.CustomerBin, row.SupplierBin, row.FaktTradeName, row.RegionID, row.Year, row.LastContractDate))
 		}
 		return result, nil
 	}
@@ -52,7 +52,7 @@ func (r *Repository) List(ctx context.Context, filter export.GetIndicatorFilter)
 	}
 	result := make([]analysis.ProblematicContract, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, mapContract(row.ID, row.ContractNumberSys, row.PcCrdate, row.PcPayDate, row.PaySum, row.ActTypes, row.CustomerBin, row.SupplierBin, row.FaktTradeName, row.LastContractDate))
+		result = append(result, mapContract(row.ID, row.ContractNumberSys, row.PcCrdate, row.PcPayDate, row.PaySum, row.ActTypes, row.CustomerBin, row.SupplierBin, row.FaktTradeName, row.RegionID, row.Year, row.LastContractDate))
 	}
 	return result, nil
 }
@@ -65,7 +65,7 @@ func (r *Repository) ListExportBatch(ctx context.Context, filter export.GetIndic
 	}
 	result := make([]analysis.ProblematicContract, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, mapContract(row.ID, row.ContractNumberSys, row.PcCrdate, row.PcPayDate, row.PaySum, row.ActTypes, row.CustomerBin, row.SupplierBin, row.FaktTradeName, row.LastContractDate))
+		result = append(result, mapContract(row.ID, row.ContractNumberSys, row.PcCrdate, row.PcPayDate, row.PaySum, row.ActTypes, row.CustomerBin, row.SupplierBin, row.FaktTradeName, row.RegionID, row.Year, row.LastContractDate))
 	}
 	return result, nil
 }
@@ -118,6 +118,7 @@ func buildParams(filter export.GetIndicatorFilter) db.GetProblematicContractsPar
 	sortField, sortAsc := sqlcutil.SelectSort(filter.SortCriteria, map[string]string{
 		"id": "id", "contract_number_sys": "contract_number_sys", "crdate": "crdate",
 		"pay_date": "pay_date", "pay_sum": "pay_sum", "customer_bin": "customer_bin", "supplier_bin": "supplier_bin",
+		"year": "year", "region_id": "region_id",
 	})
 	years := append([]int32{}, filter.Years...)
 	tradeMethods := append([]string{}, filter.TradeMethods...)
@@ -137,6 +138,6 @@ func optionalSearch(values ...string) *string {
 	}
 	return nil
 }
-func mapContract(id int64, number, created, payDate string, paySum float64, actTypes []string, customerBIN, supplierBIN, trade string, last any) analysis.ProblematicContract {
-	return analysis.ProblematicContract{ID: id, ContractNumberSys: number, CrDate: created, PayDate: payDate, PaySum: paySum, ActTypes: actTypes, CustomerBIN: customerBIN, SupplierBIN: supplierBIN, FaktTradeName: trade, LastContractDate: sqlcutil.AnyStringOrNil(last)}
+func mapContract(id int64, number, created, payDate string, paySum float64, actTypes []string, customerBIN, supplierBIN, trade string, regionID, year int32, last any) analysis.ProblematicContract {
+	return analysis.ProblematicContract{ID: id, ContractNumberSys: number, CrDate: created, PayDate: payDate, PaySum: paySum, ActTypes: actTypes, CustomerBIN: customerBIN, SupplierBIN: supplierBIN, FaktTradeName: trade, RegionID: regionID, Year: year, LastContractDate: sqlcutil.AnyStringOrNil(last)}
 }

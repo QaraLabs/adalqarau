@@ -24,6 +24,8 @@ func TestContractDiff_ToProto(t *testing.T) {
 		Customer:               company.Company{PID: 1, BIN: "CB"},
 		Supplier:               company.Company{PID: 2, BIN: "SB"},
 		RegionID:               7,
+		Year:                   2024,
+		ContractCount:          3,
 		FaktTradeName:          "FTM",
 	}
 
@@ -33,6 +35,8 @@ func TestContractDiff_ToProto(t *testing.T) {
 	assert.Equal(t, int64(5), p.GetFirstId())
 	assert.InDelta(t, 11.1, p.GetContractSumDiffPercent(), 1e-9)
 	assert.Equal(t, int32(7), p.GetRegionId())
+	assert.Equal(t, int32(2024), p.GetYear())
+	assert.Equal(t, int32(3), p.GetContractCount())
 	assert.Equal(t, "FTM", p.GetFaktTradeMethod())
 
 	require.NotNil(t, p.GetCustomer())

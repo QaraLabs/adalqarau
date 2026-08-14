@@ -215,6 +215,8 @@ func TestDumpingContract_ToProto(t *testing.T) {
 			TotalPlannedSum:   100000.50,
 			TotalContractSum:  95000.25,
 			FaktTradeName:     "Test Trade Method",
+			RegionID:          7,
+			Year:              2024,
 			Customer: company.Company{
 				PID:        1,
 				BIN:        "123456789123",
@@ -237,6 +239,8 @@ func TestDumpingContract_ToProto(t *testing.T) {
 	assert.InDelta(t, 100000.50, proto.GetTotalPlannedSum(), 0.001)
 	assert.InDelta(t, 95000.25, proto.GetTotalContractSum(), 0.001)
 	assert.Equal(t, "Test Trade Method", proto.GetFaktTradeMethod())
+	assert.Equal(t, int32(7), proto.GetRegionId())
+	assert.Equal(t, int32(2024), proto.GetYear())
 
 	// Test Customer proto
 	assert.NotNil(t, proto.GetCustomer())

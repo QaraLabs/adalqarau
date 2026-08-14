@@ -15,6 +15,7 @@ type CustomerSupplierPair struct {
 	Customer           company.Company `json:"customer"`
 	Supplier           company.Company `json:"supplier"`
 	Year               int32           `json:"year"                       db:"year"`
+	RegionID           int32           `json:"region_id"                  db:"region_id"`
 }
 
 func (p *CustomerSupplierPair) ToProto() *pb.PartnershipIntensity {
@@ -26,6 +27,7 @@ func (p *CustomerSupplierPair) ToProto() *pb.PartnershipIntensity {
 		Supplier:           p.Supplier.ToProtoSupplier(),
 		Customer:           p.Customer.ToProtoCustomer(),
 		Year:               p.Year,
+		RegionId:           p.RegionID,
 	}
 }
 

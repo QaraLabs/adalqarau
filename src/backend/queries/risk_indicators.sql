@@ -333,6 +333,10 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'SPIKE_RATIO' AND NOT sqlc.narg('sort_asc')::boolean THEN s.december_share END DESC,
     CASE WHEN sqlc.narg('sort_field')::text = 'CONTRACT_COUNT' AND sqlc.narg('sort_asc')::boolean THEN s.contract_count END ASC,
     CASE WHEN sqlc.narg('sort_field')::text = 'CONTRACT_COUNT' AND NOT sqlc.narg('sort_asc')::boolean THEN s.contract_count END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'YEAR' AND sqlc.narg('sort_asc')::boolean THEN s.year END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'YEAR' AND NOT sqlc.narg('sort_asc')::boolean THEN s.year END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'REGION' AND sqlc.narg('sort_asc')::boolean THEN s.region_id END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'REGION' AND NOT sqlc.narg('sort_asc')::boolean THEN s.region_id END DESC,
     s.december_share DESC,
     s.december_sum DESC,
     s.id ASC
@@ -616,6 +620,10 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_COUNT' AND NOT sqlc.narg('sort_asc')::boolean THEN d.duplicate_count END DESC,
     CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_SUM' AND sqlc.narg('sort_asc')::boolean THEN d.duplicate_sum END ASC,
     CASE WHEN sqlc.narg('sort_field')::text = 'DUPLICATE_SUM' AND NOT sqlc.narg('sort_asc')::boolean THEN d.duplicate_sum END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'YEAR' AND sqlc.narg('sort_asc')::boolean THEN d.year END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'YEAR' AND NOT sqlc.narg('sort_asc')::boolean THEN d.year END DESC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'REGION' AND sqlc.narg('sort_asc')::boolean THEN d.region_id END ASC,
+    CASE WHEN sqlc.narg('sort_field')::text = 'REGION' AND NOT sqlc.narg('sort_asc')::boolean THEN d.region_id END DESC,
     d.duplicate_count DESC,
     d.duplicate_sum DESC,
     d.id ASC
@@ -916,6 +924,10 @@ WITH selected_ids AS MATERIALIZED (
         CASE WHEN sqlc.narg('sort_field')::text = 'ZSCORE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.zscore END DESC,
         CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_SIZE' AND sqlc.narg('sort_asc')::boolean THEN q.group_size END ASC,
         CASE WHEN sqlc.narg('sort_field')::text = 'GROUP_SIZE' AND NOT sqlc.narg('sort_asc')::boolean THEN q.group_size END DESC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'YEAR' AND sqlc.narg('sort_asc')::boolean THEN q.year END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'YEAR' AND NOT sqlc.narg('sort_asc')::boolean THEN q.year END DESC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'REGION' AND sqlc.narg('sort_asc')::boolean THEN q.region_id END ASC,
+        CASE WHEN sqlc.narg('sort_field')::text = 'REGION' AND NOT sqlc.narg('sort_asc')::boolean THEN q.region_id END DESC,
         ABS(q.zscore) DESC,
         q.id ASC
     LIMIT sqlc.arg('limit_count')

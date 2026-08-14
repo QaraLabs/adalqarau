@@ -264,6 +264,7 @@ func TestProblematicContract_ToProto(t *testing.T) {
 			FullNameRu: "Problem Supplier Full",
 		},
 		RegionID:      15,
+		Year:          2023,
 		FaktTradeName: "Problem Trade",
 	}
 
@@ -276,6 +277,7 @@ func TestProblematicContract_ToProto(t *testing.T) {
 	assert.Equal(t, []string{"Type X", "Type Y"}, proto.GetActTypes())
 	assert.InDelta(t, 50000.25, proto.GetPaySum(), 0.001)
 	assert.Equal(t, int32(15), proto.GetRegionId())
+	assert.Equal(t, int32(2023), proto.GetYear())
 	assert.Equal(t, "Problem Trade", proto.GetFaktTradeMethod())
 
 	// Test Customer proto

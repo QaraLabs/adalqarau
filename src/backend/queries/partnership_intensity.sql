@@ -12,7 +12,8 @@ SELECT
     COALESCE(csp.count, 0)::int AS count,
     COALESCE(csp.customer_percentage, 0)::double precision AS customer_percentage,
     COALESCE(csp.supplier_percentage, 0)::double precision AS supplier_percentage,
-    csp.year
+    csp.year,
+    csp.region_id
 FROM partnerships.partnership_intensity_years csp
 WHERE csp.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR csp.region_id = ANY(sqlc.arg('region_ids')::int[]))
@@ -43,6 +44,10 @@ ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'customer_percentage' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.customer_percentage END DESC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'supplier_percentage' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.supplier_percentage END ASC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'supplier_percentage' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.supplier_percentage END DESC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'year' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.year END ASC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'year' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.year END DESC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'region_id' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.region_id END ASC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'region_id' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.region_id END DESC NULLS LAST,
     CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
         OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END ASC,
     csp.customer_percentage DESC,
@@ -58,7 +63,8 @@ SELECT
     COALESCE(csp.count, 0)::int AS count,
     COALESCE(csp.customer_percentage, 0)::double precision AS customer_percentage,
     COALESCE(csp.supplier_percentage, 0)::double precision AS supplier_percentage,
-    csp.year
+    csp.year,
+    csp.region_id
 FROM partnerships.partnership_intensity_years csp
 WHERE csp.hidden = false
     AND (COALESCE(cardinality(sqlc.arg('region_ids')::int[]), 0) = 0 OR csp.region_id = ANY(sqlc.arg('region_ids')::int[]))
@@ -89,6 +95,10 @@ ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'customer_percentage' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.customer_percentage END DESC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'supplier_percentage' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.supplier_percentage END ASC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'supplier_percentage' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.supplier_percentage END DESC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'year' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.year END ASC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'year' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.year END DESC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'region_id' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.region_id END ASC NULLS LAST,
+    CASE WHEN sqlc.arg('sort_field')::text = 'region_id' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.region_id END DESC NULLS LAST,
     CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
         OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END ASC,
     csp.customer_percentage DESC,
@@ -102,7 +112,8 @@ SELECT
     COALESCE(csp.count, 0)::int AS count,
     COALESCE(csp.customer_percentage, 0)::double precision AS customer_percentage,
     COALESCE(csp.supplier_percentage, 0)::double precision AS supplier_percentage,
-    csp.year
+    csp.year,
+    csp.region_id
 FROM partnerships.partnership_intensity_years csp
 WHERE csp.id > sqlc.arg('after_id')
     AND csp.hidden = false

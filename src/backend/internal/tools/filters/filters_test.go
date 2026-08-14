@@ -133,6 +133,28 @@ func TestRepackGetIndicatorFilterUsesSingleAllowlistedStableIDSort(t *testing.T)
 	assert.Equal(t, []string{"cd.id ASC NULLS LAST"}, got.SortCriteria)
 }
 
+func TestIndicatorDimensionSortFieldsAreAllowed(t *testing.T) {
+	t.Parallel()
+
+	indicators := []pbshared.SortIndicator{
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+	}
+	for _, indicator := range indicators {
+		assert.True(t, filters.IsAllowedClientSortField("YEAR", indicator))
+		assert.True(t, filters.IsAllowedClientSortField("REGION", indicator))
+	}
+}
+
 func TestExtractSortCriteria(t *testing.T) {
 	t.Parallel()
 

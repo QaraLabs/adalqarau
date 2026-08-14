@@ -222,7 +222,7 @@ func (s *Service) ListSeasonalYearEndSpikes(ctx context.Context, filter ListFilt
 	if err := s.ensureIndicatorAccess(ctx, IndicatorSeasonalYearEndSpike); err != nil {
 		return nil, 0, nil, err
 	}
-	rows, count, err := s.repository.ListSeasonal(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "SPIKE_MONTH": "SPIKE_MONTH", "SPIKE_MONTH_SUM": "SPIKE_MONTH_SUM", "AVERAGE_MONTH_SUM": "AVERAGE_MONTH_SUM", "SPIKE_RATIO": "SPIKE_RATIO", "CONTRACT_COUNT": "CONTRACT_COUNT"}))
+	rows, count, err := s.repository.ListSeasonal(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "SPIKE_MONTH": "SPIKE_MONTH", "SPIKE_MONTH_SUM": "SPIKE_MONTH_SUM", "AVERAGE_MONTH_SUM": "AVERAGE_MONTH_SUM", "SPIKE_RATIO": "SPIKE_RATIO", "CONTRACT_COUNT": "CONTRACT_COUNT", "YEAR": "YEAR", "REGION": "REGION"}))
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -242,7 +242,7 @@ func (s *Service) ListDuplicatePlanCosts(ctx context.Context, filter ListFilter)
 	if err := s.ensureIndicatorAccess(ctx, IndicatorDuplicatePlanCosts); err != nil {
 		return nil, 0, nil, err
 	}
-	rows, count, err := s.repository.ListDuplicate(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "DUPLICATE_PRICE": "DUPLICATE_PRICE", "DUPLICATE_COUNT": "DUPLICATE_COUNT", "DUPLICATE_SUM": "DUPLICATE_SUM"}))
+	rows, count, err := s.repository.ListDuplicate(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "DUPLICATE_PRICE": "DUPLICATE_PRICE", "DUPLICATE_COUNT": "DUPLICATE_COUNT", "DUPLICATE_SUM": "DUPLICATE_SUM", "YEAR": "YEAR", "REGION": "REGION"}))
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -262,7 +262,7 @@ func (s *Service) ListUnitQuantityAnomalies(ctx context.Context, filter ListFilt
 	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
 		return nil, 0, nil, err
 	}
-	rows, count, err := s.repository.ListUnitQuantity(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "QUANTITY": "QUANTITY", "UNIT_PRICE": "UNIT_PRICE", "GROUP_AVG_UNIT_PRICE": "GROUP_AVG_UNIT_PRICE", "ZSCORE": "ZSCORE", "GROUP_SIZE": "GROUP_SIZE"}))
+	rows, count, err := s.repository.ListUnitQuantity(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "QUANTITY": "QUANTITY", "UNIT_PRICE": "UNIT_PRICE", "GROUP_AVG_UNIT_PRICE": "GROUP_AVG_UNIT_PRICE", "ZSCORE": "ZSCORE", "GROUP_SIZE": "GROUP_SIZE", "YEAR": "YEAR", "REGION": "REGION"}))
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}

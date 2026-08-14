@@ -310,6 +310,8 @@ func buildContractFragmentationsParams(
 		"total_sum":      "total_sum",
 		"months_count":   "months_count",
 		"contract_count": "contract_count",
+		"year":           "year",
+		"region_id":      "region_id",
 	})
 
 	years := append([]int32{}, filter.Years...)

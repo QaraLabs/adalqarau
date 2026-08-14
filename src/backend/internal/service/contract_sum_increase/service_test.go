@@ -91,6 +91,8 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 				"987654321098",
 				"123456789012",
 				int32(2),
+				int32(1),
+				int32(2024),
 			}}
 		},
 		queryFunc: func(context.Context, string, ...any) (pgx.Rows, error) {
@@ -141,6 +143,8 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 	assert.Equal(t, int64(1), resultDiff.ID)
 	assert.Equal(t, "Supplier", resultDiff.Supplier.NameRu)
 	assert.Equal(t, "Customer", resultDiff.Customer.NameRu)
+	assert.Equal(t, int32(1), resultDiff.RegionID)
+	assert.Equal(t, int32(2024), resultDiff.Year)
 	require.Len(t, resultContracts, 1)
 	assert.Equal(t, int64(1), resultContracts[0].ID)
 }

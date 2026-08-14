@@ -34,6 +34,7 @@ func (p *ProblematicContract) ToProto() *pb.AcceleratedPayment {
 		Customer:          p.Customer.ToProtoCustomer(),
 		RegionId:          p.RegionID,
 		FaktTradeMethod:   p.FaktTradeName,
+		Year:              p.Year,
 	}
 }
 

@@ -65,6 +65,7 @@ message PartnershipIntensity {
   shared.v1.Supplier supplier = 6 [(google.api.field_behavior) = REQUIRED];
   // Analysis year.
   int32 year = 11 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 12 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetPartnershipContractsRequest {

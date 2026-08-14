@@ -52,6 +52,8 @@ message SuperDumpingContract {
   string fakt_trade_method = 5 [(google.api.field_behavior) = REQUIRED];
   shared.v1.Customer customer = 6 [(google.api.field_behavior) = REQUIRED];
   shared.v1.Supplier supplier = 7 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 8 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 9 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetFilterOptionsRequest {}

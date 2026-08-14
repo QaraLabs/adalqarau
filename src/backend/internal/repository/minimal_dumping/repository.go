@@ -108,6 +108,8 @@ func buildMinimalDumpingContractsParams(
 		"dumping_percentage": "dumping_percentage",
 		"total_planned_sum":  "total_planned_sum",
 		"total_contract_sum": "total_contract_sum",
+		"year":               "year",
+		"region_id":          "region_id",
 	})
 
 	years := append([]int32{}, filter.Years...)

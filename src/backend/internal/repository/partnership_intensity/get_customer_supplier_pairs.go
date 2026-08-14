@@ -38,6 +38,7 @@ func (r *Repository) ListExportBatch(
 			Count: int(row.Count), CustomerPercentage: row.CustomerPercentage * 100,
 			SupplierPercentage: row.SupplierPercentage * 100,
 			Year:               row.Year,
+			RegionID:           row.RegionID,
 		})
 	}
 	return pairs, nil
@@ -149,6 +150,10 @@ func normalizePartnershipIntensitySort(criteria []string) (string, bool) {
 		return "customer_bin", sortAsc
 	case strings.Contains(criterion, "supplier_bin"):
 		return "supplier_bin", sortAsc
+	case strings.Contains(criterion, "region_id"):
+		return "region_id", sortAsc
+	case strings.Contains(criterion, "year"):
+		return "year", sortAsc
 	case strings.Contains(criterion, "id"):
 		return "id", sortAsc
 	default:
@@ -188,6 +193,7 @@ func mapPartnershipIntensityRows(
 			CustomerPercentage: row.CustomerPercentage,
 			SupplierPercentage: row.SupplierPercentage,
 			Year:               row.Year,
+			RegionID:           row.RegionID,
 		})
 	}
 	return pairs
@@ -206,6 +212,7 @@ func mapPartnershipIntensityAllRows(
 			CustomerPercentage: row.CustomerPercentage,
 			SupplierPercentage: row.SupplierPercentage,
 			Year:               row.Year,
+			RegionID:           row.RegionID,
 		})
 	}
 	return items

@@ -75,6 +75,7 @@ message ContractSumIncrease {
   int32 contract_count = 7 [(google.api.field_behavior) = REQUIRED];
   int32 region_id = 8 [(google.api.field_behavior) = REQUIRED];
   string fakt_trade_method = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 10 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetContractSumIncreasesByRootContractIdsRequest {

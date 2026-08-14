@@ -17,6 +17,8 @@ func (d *DumpingContract) ToProto() *pb.SuperDumpingContract {
 		FaktTradeMethod:   d.FaktTradeName,
 		Customer:          d.Customer.ToProtoCustomer(),
 		Supplier:          d.Supplier.ToProtoSupplier(),
+		RegionId:          int32(d.RegionID),
+		Year:              int32(d.Year),
 	}
 }
 

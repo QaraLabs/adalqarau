@@ -22,6 +22,8 @@ SELECT
     cd.contract_count,
     cd.first_contract_sum,
     cd.last_contract_sum,
+    cd.region_id,
+    cd.year,
     COALESCE(cd.last_contract_date::text, '') AS last_contract_date
 FROM indicators.contract_sum_increase cd
 WHERE cd.hidden = false
@@ -57,6 +59,10 @@ ORDER BY
     CASE WHEN sqlc.narg('sort_field')::text = 'supplier_bin' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.supplier_bin END DESC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'contract_sum_diff_percent' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.contract_sum_diff_percent END ASC NULLS LAST,
     CASE WHEN sqlc.narg('sort_field')::text = 'contract_sum_diff_percent' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.contract_sum_diff_percent END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'year' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.year END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'year' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.year END DESC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'region_id' AND sqlc.narg('sort_asc')::bool IS TRUE THEN cd.region_id END ASC NULLS LAST,
+    CASE WHEN sqlc.narg('sort_field')::text = 'region_id' AND sqlc.narg('sort_asc')::bool IS FALSE THEN cd.region_id END DESC NULLS LAST,
     cd.id ASC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
@@ -73,6 +79,8 @@ SELECT
     cd.contract_count,
     cd.first_contract_sum,
     cd.last_contract_sum,
+    cd.region_id,
+    cd.year,
     COALESCE(cd.last_contract_date::text, '') AS last_contract_date
 FROM indicators.contract_sum_increase cd
 WHERE cd.hidden = false
@@ -109,6 +117,8 @@ SELECT
     cd.contract_count,
     cd.first_contract_sum,
     cd.last_contract_sum,
+    cd.region_id,
+    cd.year,
     COALESCE(cd.last_contract_date::text, '') AS last_contract_date
 FROM indicators.contract_sum_increase cd
 WHERE cd.id > sqlc.arg('after_id')
@@ -168,7 +178,9 @@ SELECT
     cd.fakt_trade_name,
     cd.customer_bin,
     cd.supplier_bin,
-    cd.contract_count
+    cd.contract_count,
+    cd.region_id,
+    cd.year
 FROM indicators.contract_sum_increase cd
 WHERE cd.first_id = sqlc.arg('root_contract_id')
     AND cd.hidden = false
