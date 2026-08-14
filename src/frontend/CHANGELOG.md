@@ -1,5 +1,29 @@
 # Changelog
 
+## [6.9.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.8.3...frontend-v6.9.0) (2026-08-14)
+
+
+### Features
+
+* **frontend:** unify indicator dimensions ([#395](https://github.com/QaraLabs/adalqarau/issues/395)) ([d9be27c](https://github.com/QaraLabs/adalqarau/commit/d9be27c8ba6e2d988e0edb08702d501054ddf082))
+* **frontend:** unify risk indicator navigation ([#389](https://github.com/QaraLabs/adalqarau/issues/389)) ([924c242](https://github.com/QaraLabs/adalqarau/commit/924c24278acd3ff8be86f956dc06fe73bc0cdbe7))
+* **protobuf:** expose indicator dimensions ([#390](https://github.com/QaraLabs/adalqarau/issues/390)) ([3040808](https://github.com/QaraLabs/adalqarau/commit/3040808d51e689817dd69799c45569680fda8934))
+
+
+### Bug Fixes
+
+* **indicators:** normalize roadmap signal tables ([#391](https://github.com/QaraLabs/adalqarau/issues/391)) ([df7ce39](https://github.com/QaraLabs/adalqarau/commit/df7ce39a4b54a6450a05ce6d65c076339451a0df))
+
+
+### Documentation
+
+* **frontend:** document indicator evidence ([#392](https://github.com/QaraLabs/adalqarau/issues/392)) ([8abaf41](https://github.com/QaraLabs/adalqarau/commit/8abaf41afc93da5b188c3ffa7b35be37883c5ab1))
+
+
+### Tests
+
+* **frontend:** cover indicator latency matrix ([#388](https://github.com/QaraLabs/adalqarau/issues/388)) ([7a062b9](https://github.com/QaraLabs/adalqarau/commit/7a062b9a1bec003e219300ddad271065073c13c7))
+
 ## [6.8.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.8.2...frontend-v6.8.3) (2026-08-13)
 
 
