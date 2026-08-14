@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.9.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.6...backend-v2.9.0) (2026-08-14)
+
+
+### Features
+
+* **frontend:** unify indicator dimensions ([#395](https://github.com/QaraLabs/adalqarau/issues/395)) ([d9be27c](https://github.com/QaraLabs/adalqarau/commit/d9be27c8ba6e2d988e0edb08702d501054ddf082))
+* **protobuf:** expose indicator dimensions ([#390](https://github.com/QaraLabs/adalqarau/issues/390)) ([3040808](https://github.com/QaraLabs/adalqarau/commit/3040808d51e689817dd69799c45569680fda8934))
+
+
+### Bug Fixes
+
+* **indicators:** normalize roadmap signal tables ([#391](https://github.com/QaraLabs/adalqarau/issues/391)) ([df7ce39](https://github.com/QaraLabs/adalqarau/commit/df7ce39a4b54a6450a05ce6d65c076339451a0df))
+
 ## [2.8.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.5...backend-v2.8.6) (2026-08-13)
 
 
