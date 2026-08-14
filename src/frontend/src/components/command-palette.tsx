@@ -9,7 +9,7 @@ import {
   Frame,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { TestingFeatureBadge } from "@/components/testing-feature-badge";
+import { NewIndicatorBadge } from "@/components/new-indicator-badge";
 import {
   CommandDialog,
   CommandEmpty,
@@ -52,9 +52,9 @@ export function CommandPalette() {
     return () => document.removeEventListener("keydown", handleKeydown);
   }, []);
 
-  function go(to: string) {
+  function go(to: string, search: Record<string, string> = {}) {
     setOpen(false);
-    void navigate({ to });
+    void navigate({ to, search });
   }
 
   return (
@@ -90,13 +90,13 @@ export function CommandPalette() {
           </CommandItem>
           {indicatorNav.map((item) => (
             <CommandItem
-              key={item.to}
+              key={item.key}
               value={item.label}
-              onSelect={() => go(item.to)}
+              onSelect={() => go(item.to, item.search)}
             >
               <SquareTerminal />
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.testing ? <TestingFeatureBadge compact /> : null}
+              {item.new ? <NewIndicatorBadge /> : null}
             </CommandItem>
           ))}
         </CommandGroup>

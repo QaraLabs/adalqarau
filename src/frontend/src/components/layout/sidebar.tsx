@@ -8,7 +8,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
-import { TestingFeatureBadge } from "@/components/testing-feature-badge";
+import { NewIndicatorBadge } from "@/components/new-indicator-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sidebar,
@@ -27,7 +27,7 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/auth-context";
-import { useIndicatorNav } from "@/lib/bindings";
+import { getActiveIndicatorNavItem, useIndicatorNav } from "@/lib/bindings";
 import { appVersion } from "@/lib/build-info";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import logoUrl from "@/logo.svg";
@@ -36,9 +36,15 @@ import { m } from "@/paraglide/messages.js";
 export function AppSidebar() {
   const { isAdmin, user } = useAuth();
   const indicatorNav = useIndicatorNav();
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
+  const location = useRouterState({
+    select: (state) => state.location,
   });
+  const { pathname, search } = location;
+  const activeIndicator = getActiveIndicatorNavItem(
+    indicatorNav,
+    pathname,
+    search.indicator,
+  );
 
   const displayName = getUserDisplayName(user);
   const initials = getUserInitials(user);
@@ -128,19 +134,19 @@ export function AppSidebar() {
                 </SidebarMenuButton>
                 <SidebarMenuSub className="mx-0 mt-1.5 ml-[18px] gap-0.5 border-sidebar-border/80 py-1 pr-0 pl-3">
                   {indicatorNav.map((item) => (
-                    <SidebarMenuSubItem key={item.to}>
+                    <SidebarMenuSubItem key={item.key}>
                       <SidebarMenuSubButton
                         asChild
-                        isActive={pathname === item.to}
+                        isActive={activeIndicator?.key === item.key}
                         size="sm"
                         className="h-7 rounded-md px-2 text-[13px]"
                       >
-                        <Link to={item.to}>
+                        <Link to={item.to} search={item.search ?? {}}>
                           <span className="min-w-0 flex-1 truncate">
                             {item.label}
                           </span>
-                          {item.testing ? (
-                            <TestingFeatureBadge compact className="ml-auto" />
+                          {item.new ? (
+                            <NewIndicatorBadge className="ml-auto" />
                           ) : null}
                         </Link>
                       </SidebarMenuSubButton>

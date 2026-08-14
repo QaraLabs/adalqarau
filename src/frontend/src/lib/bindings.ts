@@ -1,4 +1,5 @@
 import { useIndicatorAccessFlags } from "@/lib/api/indicators/risk-indicators";
+import type { RoadmapIndicator } from "@/lib/api/indicators/roadmap-signals";
 import { Region, SortIndicator, UserRole } from "@/lib/api/proto";
 import { isIndicatorAccessVerified } from "@/lib/api/query-keys";
 import { useAuth } from "@/lib/auth-context";
@@ -132,88 +133,157 @@ const UNLOAD_INDICATOR_TOKEN_MESSAGES: Record<string, MessageFn> = {
 
 const INDICATOR_NAV_CONFIG = [
   {
+    key: "contract-sum-increase",
     message: m.indicator_contract_sum_increase,
     to: "/indicators/contract-sum-increase",
     accessKey: "SORT_INDICATOR_CONTRACT_SUM_INCREASE",
     legacyVisibleWithoutMetadata: true,
   },
   {
+    key: "contract-fragmentation",
     message: m.indicator_contract_fragmentation,
     to: "/indicators/contract-fragmentation",
     accessKey: "SORT_INDICATOR_CONTRACT_FRAGMENTATION",
     legacyVisibleWithoutMetadata: true,
   },
   {
+    key: "super-dumping",
     message: m.indicator_super_dumping,
     to: "/indicators/super-dumping",
     accessKey: "SORT_INDICATOR_SUPER_DUMPING",
     legacyVisibleWithoutMetadata: true,
   },
   {
+    key: "minimal-dumping",
     message: m.indicator_minimal_dumping,
     to: "/indicators/minimal-dumping",
     accessKey: "SORT_INDICATOR_MINIMAL_DUMPING",
     legacyVisibleWithoutMetadata: true,
   },
   {
+    key: "accelerated-payments",
     message: m.indicator_accelerated_payments,
     to: "/indicators/accelerated-payments",
     accessKey: "SORT_INDICATOR_ACCELERATED_PAYMENTS",
     legacyVisibleWithoutMetadata: true,
   },
   {
+    key: "anomalous-prices",
     message: m.indicator_anomalous_prices,
     to: "/indicators/anomalous-prices",
     accessKey: "SORT_INDICATOR_ANOMALOUS_PRICES",
     legacyVisibleWithoutMetadata: true,
   },
   {
+    key: "partnership-intensity",
     message: m.indicator_partnership_intensity,
     to: "/indicators/partnership-intensity",
     accessKey: "SORT_INDICATOR_PARTNERSHIP_INTENSITY",
     legacyVisibleWithoutMetadata: true,
   },
   {
+    key: "joint-bidders",
     message: m.indicator_joint_bidders,
     to: "/indicators/joint-bidders",
     accessKey: "SORT_INDICATOR_JOINT_BIDDERS",
     legacyVisibleWithoutMetadata: true,
   },
   {
+    key: "seasonal-year-end-spike",
     message: NEW_INDICATOR_MESSAGES.seasonalYearEndSpike,
     to: "/indicators/seasonal-year-end-spike",
     accessKey: "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
     legacyVisibleWithoutMetadata: true,
     adminOnly: true,
+    new: true,
   },
   {
+    key: "duplicate-plan-costs",
     message: NEW_INDICATOR_MESSAGES.duplicatePlanCosts,
     to: "/indicators/duplicate-plan-costs",
     accessKey: "SORT_INDICATOR_DUPLICATE_PLAN_COSTS",
     legacyVisibleWithoutMetadata: true,
     adminOnly: true,
+    new: true,
   },
   {
+    key: "unit-quantity-anomalies",
     message: NEW_INDICATOR_MESSAGES.unitQuantityAnomalies,
     to: "/indicators/unit-quantity-anomalies",
     accessKey: "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES",
     legacyVisibleWithoutMetadata: true,
     adminOnly: true,
+    new: true,
   },
   {
-    message: m.indicator_roadmap_signals,
+    key: "direct-award-concentration",
+    message: m.suspicious_contracts_factor_direct_award_concentration,
     to: "/indicators/roadmap-signals",
+    search: { indicator: "direct_award_concentration" },
     accessKey: "SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION",
     legacyVisibleWithoutMetadata: false,
     adminOnly: true,
+    new: true,
+  },
+  {
+    key: "repeated-need",
+    message: m.suspicious_contracts_factor_repeated_need,
+    to: "/indicators/roadmap-signals",
+    search: { indicator: "repeated_need" },
+    accessKey: "SORT_INDICATOR_REPEATED_NEED",
+    legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
+    new: true,
+  },
+  {
+    key: "multi-supplier-fragmentation",
+    message: m.suspicious_contracts_factor_multi_supplier_fragmentation,
+    to: "/indicators/roadmap-signals",
+    search: { indicator: "multi_supplier_fragmentation" },
+    accessKey: "SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION",
+    legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
+    new: true,
+  },
+  {
+    key: "payment-without-act",
+    message: m.suspicious_contracts_factor_payment_without_act,
+    to: "/indicators/roadmap-signals",
+    search: { indicator: "payment_without_act" },
+    accessKey: "SORT_INDICATOR_PAYMENT_WITHOUT_ACT",
+    legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
+    new: true,
+  },
+  {
+    key: "shared-supplier-contacts",
+    message: m.suspicious_contracts_factor_shared_supplier_contacts,
+    to: "/indicators/roadmap-signals",
+    search: { indicator: "shared_supplier_contacts" },
+    accessKey: "SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS",
+    legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
+    new: true,
+  },
+  {
+    key: "anomalous-prepayment",
+    message: m.suspicious_contracts_factor_anomalous_prepayment,
+    to: "/indicators/roadmap-signals",
+    search: { indicator: "anomalous_prepayment" },
+    accessKey: "SORT_INDICATOR_ANOMALOUS_PREPAYMENT",
+    legacyVisibleWithoutMetadata: false,
+    adminOnly: true,
+    new: true,
   },
 ] as const satisfies ReadonlyArray<{
+  key: string;
   message: MessageFn;
   to: string;
+  search?: { indicator: RoadmapIndicator };
   accessKey: IndicatorAccessKey;
   legacyVisibleWithoutMetadata: boolean;
   adminOnly?: boolean;
-  testing?: boolean;
+  new?: boolean;
 }>;
 
 const SORT_INDICATOR_ACCESS_VALUES = {
@@ -339,11 +409,26 @@ export function getIndicatorNav(
       (!("adminOnly" in item) || !item.adminOnly || isAdmin) &&
       isIndicatorAccessible(item, flags),
   ).map((item) => ({
+    key: item.key,
     accessKey: item.accessKey,
     label: item.message(),
-    testing: "testing" in item && item.testing === true,
+    new: "new" in item && item.new === true,
+    search: "search" in item ? item.search : undefined,
     to: item.to,
   }));
+}
+
+export function getActiveIndicatorNavItem(
+  navigation: ReturnType<typeof getIndicatorNav>,
+  pathname: string,
+  indicator?: string,
+) {
+  return navigation.find(
+    (item) =>
+      item.to === pathname &&
+      (!item.search ||
+        item.search.indicator === (indicator ?? "direct_award_concentration")),
+  );
 }
 
 export function getIndicatorRouteAccess(
@@ -359,7 +444,6 @@ export function getIndicatorRouteAccess(
       isIndicatorRoute: false,
       accessible: true,
       adminOnly: false,
-      testing: false,
     };
   }
 
@@ -368,7 +452,7 @@ export function getIndicatorRouteAccess(
     accessible: isIndicatorAccessible(item, flags),
     adminOnly: "adminOnly" in item && item.adminOnly === true,
     label: item.message(),
-    testing: "testing" in item && item.testing === true,
+    new: "new" in item && item.new === true,
   };
 }
 

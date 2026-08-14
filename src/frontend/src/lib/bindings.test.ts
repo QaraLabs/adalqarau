@@ -1,43 +1,83 @@
 import { describe, expect, it } from "vitest";
 import { SortIndicator } from "@/lib/api/proto";
-import { getIndicatorNav, getIndicatorRouteAccess } from "@/lib/bindings";
+import {
+  getActiveIndicatorNavItem,
+  getIndicatorNav,
+  getIndicatorRouteAccess,
+} from "@/lib/bindings";
 
-const publishedIndicators = [
-  [
-    SortIndicator.SEASONAL_YEAR_END_SPIKE,
-    "/indicators/seasonal-year-end-spike",
-  ],
-  [SortIndicator.DUPLICATE_PLAN_COSTS, "/indicators/duplicate-plan-costs"],
-  [
-    SortIndicator.UNIT_QUANTITY_ANOMALIES,
-    "/indicators/unit-quantity-anomalies",
-  ],
-  [SortIndicator.DIRECT_AWARD_CONCENTRATION, "/indicators/roadmap-signals"],
+const establishedIndicators = [
+  SortIndicator.CONTRACT_SUM_INCREASE,
+  SortIndicator.CONTRACT_FRAGMENTATION,
+  SortIndicator.SUPER_DUMPING,
+  SortIndicator.MINIMAL_DUMPING,
+  SortIndicator.ACCELERATED_PAYMENTS,
+  SortIndicator.ANOMALOUS_PRICES,
+  SortIndicator.PARTNERSHIP_INTENSITY,
+  SortIndicator.JOINT_BIDDERS,
 ] as const;
 
-const adminFlags = publishedIndicators.map(([indicator]) => ({
-  indicator,
-  accessible: true,
-}));
+const newIndicators = [
+  SortIndicator.SEASONAL_YEAR_END_SPIKE,
+  SortIndicator.DUPLICATE_PLAN_COSTS,
+  SortIndicator.UNIT_QUANTITY_ANOMALIES,
+  SortIndicator.DIRECT_AWARD_CONCENTRATION,
+  SortIndicator.REPEATED_NEED,
+  SortIndicator.MULTI_SUPPLIER_FRAGMENTATION,
+  SortIndicator.PAYMENT_WITHOUT_ACT,
+  SortIndicator.SHARED_SUPPLIER_CONTACTS,
+  SortIndicator.ANOMALOUS_PREPAYMENT,
+] as const;
+
+const adminFlags = [...establishedIndicators, ...newIndicators].map(
+  (indicator) => ({ indicator, accessible: true }),
+);
 
 describe("admin indicator navigation", () => {
-  it("hides admin indicators from non-admin users", () => {
-    const navigation = getIndicatorNav(adminFlags, false);
-    for (const [, to] of publishedIndicators) {
-      expect(navigation.some((item) => item.to === to)).toBe(false);
-    }
+  it("returns 17 unique entries to an admin", () => {
+    const navigation = getIndicatorNav(adminFlags, true);
+
+    expect(navigation).toHaveLength(17);
+    expect(new Set(navigation.map((item) => item.key))).toHaveProperty(
+      "size",
+      17,
+    );
   });
 
-  it("exposes enabled admin indicators only to admins", () => {
-    for (const [, to] of publishedIndicators) {
-      expect(getIndicatorNav(adminFlags, true)).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ to, testing: false }),
-        ]),
-      );
-      expect(getIndicatorRouteAccess(to, adminFlags)).toEqual(
-        expect.objectContaining({ adminOnly: true, testing: false }),
-      );
-    }
+  it("keeps all nine new entries admin-only", () => {
+    const userNavigation = getIndicatorNav(adminFlags, false);
+    const adminNavigation = getIndicatorNav(adminFlags, true);
+
+    expect(userNavigation).toHaveLength(8);
+    expect(userNavigation.every((item) => !item.new)).toBe(true);
+    expect(adminNavigation.filter((item) => item.new)).toHaveLength(9);
+    expect(
+      getIndicatorRouteAccess(
+        "/indicators/seasonal-year-end-spike",
+        adminFlags,
+      ),
+    ).toMatchObject({ adminOnly: true, new: true });
+  });
+
+  it("gives every roadmap entry a unique search value on the safe route", () => {
+    const roadmap = getIndicatorNav(adminFlags, true).filter(
+      (item) => item.to === "/indicators/roadmap-signals",
+    );
+
+    expect(roadmap).toHaveLength(6);
+    expect(
+      new Set(roadmap.map((item) => item.search?.indicator)),
+    ).toHaveProperty("size", 6);
+    expect(
+      getActiveIndicatorNavItem(
+        roadmap,
+        "/indicators/roadmap-signals",
+        "shared_supplier_contacts",
+      ),
+    ).toMatchObject({
+      label: expect.any(String),
+      new: true,
+      search: { indicator: "shared_supplier_contacts" },
+    });
   });
 });

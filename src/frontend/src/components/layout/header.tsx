@@ -1,26 +1,32 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { NewIndicatorBadge } from "@/components/new-indicator-badge";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { useIndicatorNav } from "@/lib/bindings";
+import { getActiveIndicatorNavItem, useIndicatorNav } from "@/lib/bindings";
 import { m } from "@/paraglide/messages.js";
 import ThemeToggle from "../theme-toggle";
 
 export function AppHeader({ title }: { title?: string }) {
   const indicatorNav = useIndicatorNav();
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
+  const location = useRouterState({
+    select: (state) => state.location,
   });
+  const { pathname, search } = location;
+  const indicator = title
+    ? undefined
+    : getActiveIndicatorNavItem(indicatorNav, pathname, search.indicator);
 
-  const pageTitle = title ?? getPageTitle(pathname, indicatorNav);
+  const pageTitle = title ?? indicator?.label ?? getPageTitle(pathname);
 
   return (
     <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 border-b border-border bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
       <div className="flex w-full min-w-0 items-center gap-1 px-3 sm:px-4 lg:gap-2 lg:pr-3 lg:pl-6">
         <SidebarTrigger className="-ml-1 shrink-0" />
-        <h1 className="ml-4 hidden min-w-0 flex-1 truncate text-sm font-medium min-[420px]:block sm:text-base lg:ml-6">
-          {pageTitle}
+        <h1 className="ml-4 hidden min-w-0 flex-1 items-center gap-2 text-sm font-medium min-[420px]:flex sm:text-base lg:ml-6">
+          <span className="truncate">{pageTitle}</span>
+          {indicator?.new ? <NewIndicatorBadge /> : null}
         </h1>
 
         <Button
@@ -56,14 +62,7 @@ export function AppHeader({ title }: { title?: string }) {
   );
 }
 
-function getPageTitle(
-  pathname: string,
-  indicatorNav: ReturnType<typeof useIndicatorNav>,
-) {
-  const indicator = indicatorNav.find((item) => item.to === pathname);
-
-  if (indicator) return indicator.label;
-
+function getPageTitle(pathname: string) {
   if (pathname === "/home") return m.common_home();
   if (pathname.startsWith("/suspicious-contracts"))
     return m.common_suspicious_contracts();
