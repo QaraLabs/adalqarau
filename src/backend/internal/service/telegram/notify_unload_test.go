@@ -31,7 +31,7 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 		require.NotNil(t, sent.topicID)
 		assert.Equal(t, 5, *sent.topicID)
 		assert.Contains(t, sent.text, "Логин пользователя: testuser")
-		assert.Contains(t, sent.text, "Индикатор: Увеличение суммы договора")
+		assert.Contains(t, sent.text, "Индикатор: Рост суммы договора после заключения")
 		assert.Contains(t, sent.text, "Статус: Создана")
 	})
 
@@ -71,7 +71,7 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 		require.NotNil(t, sent.topicID)
 		assert.Equal(t, 5, *sent.topicID)
 		assert.Contains(t, sent.text, "Логин пользователя: testuser")
-		assert.Contains(t, sent.text, "Индикатор: Сверх демпинговые договора")
+		assert.Contains(t, sent.text, "Индикатор: Значительная скидка от плановой суммы")
 		assert.Contains(t, sent.text, "Статус: Завершена")
 		assert.Contains(t, sent.text, "Ссылка на выгрузку: https://example.com/file.xlsx")
 	})

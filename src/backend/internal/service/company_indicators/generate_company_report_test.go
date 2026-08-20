@@ -88,9 +88,9 @@ func TestBuildSummaryRows(t *testing.T) {
 		})
 
 		assert.Equal(t, []reportSummaryRow{
-			{name: "Аномальные цены", count: 4},
-			{name: "Супер демпинг", count: 11},
-			{name: "Ускоренные оплаты", count: 7},
+			{name: "Отклонение от медианной цены", count: 4},
+			{name: "Значительная скидка от плановой суммы", count: 11},
+			{name: "Первый платёж вскоре после заключения", count: 7},
 		}, rows)
 		assert.Equal(t, int32(22), total)
 	})
@@ -103,7 +103,7 @@ func TestBuildSummaryRows(t *testing.T) {
 		})
 
 		assert.Equal(t, []reportSummaryRow{
-			{name: "Супер демпинг", count: 0},
+			{name: "Значительная скидка от плановой суммы", count: 0},
 		}, rows)
 		assert.Equal(t, int32(0), total)
 	})

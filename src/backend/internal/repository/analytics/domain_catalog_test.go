@@ -14,7 +14,7 @@ func TestAnalyticsDomainParams(t *testing.T) {
 	require.Len(t, ids, 17)
 	require.Len(t, labels, len(ids))
 	assert.Equal(t, "CONTRACT_SUM_INCREASE", ids[0])
-	assert.Equal(t, "Увеличение суммы договора", labels[0])
+	assert.Equal(t, "Рост суммы договора после заключения", labels[0])
 	assert.Equal(t, "ANOMALOUS_PREPAYMENT", ids[len(ids)-1])
 
 	assert.Equal(t, []string{"%прямо%", "%одного источника%"}, directProcurementPatterns())

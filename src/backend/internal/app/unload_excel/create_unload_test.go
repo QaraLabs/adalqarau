@@ -20,10 +20,6 @@ type createUnloadServiceStub struct {
 	created []export.Unload
 }
 
-func (*createUnloadServiceStub) CanExportIndicator(context.Context, export.Indicator) (bool, error) {
-	return true, nil
-}
-
 func testExportRequest(page, limit, year int32) *pb.Request {
 	return &pb.Request{
 		Pagination:    &pbshared.PaginationRequest{Page: page, Limit: limit},
@@ -159,12 +155,12 @@ func TestBuildCreateUnloadFilterAllowsEmptyCommonFilters(t *testing.T) {
 	assert.Equal(t, region.Regions{region.Aktobe}, filter.Regions)
 }
 
-func TestCreateUnloadAllowsViewerAndRejectsAuthorMismatchBeforeQueueing(t *testing.T) {
+func TestCreateUnloadAllowsViewerToExportNewIndicatorAndRejectsAuthorMismatch(t *testing.T) {
 	t.Parallel()
 
 	validRequest := func() *connect.Request[pb.CreateUnloadRequest] {
 		return connect.NewRequest(&pb.CreateUnloadRequest{
-			Author: "author", Indicator: pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE,
+			Author: "author", Indicator: pb.Indicator_INDICATOR_DIRECT_AWARD_CONCENTRATION,
 			Request: testExportRequest(1, 20, 2024),
 		})
 	}

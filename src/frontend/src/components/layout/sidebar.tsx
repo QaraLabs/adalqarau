@@ -8,6 +8,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
+import { Fragment } from "react";
 import { NewIndicatorBadge } from "@/components/new-indicator-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -133,24 +134,31 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
                 <SidebarMenuSub className="mx-0 mt-1.5 ml-[18px] gap-0.5 border-sidebar-border/80 py-1 pr-0 pl-3">
-                  {indicatorNav.map((item) => (
-                    <SidebarMenuSubItem key={item.key}>
-                      <SidebarMenuSubButton
-                        asChild
-                        isActive={activeIndicator?.key === item.key}
-                        size="sm"
-                        className="h-7 rounded-md px-2 text-[13px]"
-                      >
-                        <Link to={item.to} search={item.search ?? {}}>
-                          <span className="min-w-0 flex-1 truncate">
-                            {item.label}
-                          </span>
-                          {item.new ? (
-                            <NewIndicatorBadge className="ml-auto" />
-                          ) : null}
-                        </Link>
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
+                  {indicatorNav.map((item, index) => (
+                    <Fragment key={item.key}>
+                      {indicatorNav[index - 1]?.group !== item.group ? (
+                        <SidebarMenuSubItem className="px-2 pt-2 pb-1 text-[11px] font-medium text-sidebar-foreground/55 first:pt-0">
+                          {item.group}
+                        </SidebarMenuSubItem>
+                      ) : null}
+                      <SidebarMenuSubItem>
+                        <SidebarMenuSubButton
+                          asChild
+                          isActive={activeIndicator?.key === item.key}
+                          size="sm"
+                          className="h-7 rounded-md px-2 text-[13px]"
+                        >
+                          <Link to={item.to} search={item.search ?? {}}>
+                            <span className="min-w-0 flex-1 truncate">
+                              {item.label}
+                            </span>
+                            {item.new ? (
+                              <NewIndicatorBadge className="ml-auto" />
+                            ) : null}
+                          </Link>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    </Fragment>
                   ))}
                 </SidebarMenuSub>
               </SidebarMenuItem>

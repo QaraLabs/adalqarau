@@ -736,23 +736,23 @@ func indicatorCountFromSummary(
 func indicatorSummaryLabels() map[pbshared.SortIndicator]string {
 	return map[pbshared.SortIndicator]string{
 		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:                  "",
-		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:                "Супер демпинг",
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:              "Минимальный демпинг",
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:        "Увеличение суммы контракта",
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:       "Фрагментация контрактов",
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:        "Интенсивность партнерства",
-		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:         "Ускоренные оплаты",
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:                "Совместные участники",
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:             "Аномальные цены",
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:      "Сезонный всплеск оплат в конце года",
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:         "Дублирующиеся стоимости планов",
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:      "Аномалии количества и цены за единицу",
-		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:   "Концентрация прямых договоров",
-		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:                "Повторная потребность",
-		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: "Дробление между поставщиками",
-		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:          "Оплата без акта",
-		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:     "Общие контакты поставщиков",
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:         "Аномальная предоплата",
+		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:                "Значительная скидка от плановой суммы",
+		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:              "Цена почти без снижения",
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:        "Рост суммы договора после заключения",
+		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:       "Дробление договоров у одного поставщика",
+		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:        "Концентрация договоров заказчик–поставщик",
+		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:         "Первый платёж вскоре после заключения",
+		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:                "Повторное совместное участие поставщиков",
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:             "Отклонение от медианной цены",
+		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:      "Концентрация платежей в конце года",
+		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:         "Дублирующиеся позиции плана",
+		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:      "Статистический выброс цены за единицу ТРУ",
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:   "Концентрация прямых закупок у поставщика",
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:                "Точное повторение оплаченной потребности",
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: "Краткосрочное дробление потребности",
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:          "Оплата при отсутствии акта в данных",
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:     "Совпадающие контакты поставщиков",
+		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:         "Выброс высокой предоплаты",
 		pbshared.SortIndicator_SORT_INDICATOR_ALL:                          "",
 	}
 }
@@ -874,39 +874,39 @@ func writeIndicatorSections(doc *docx.RootDoc, appearances []*pb.IndicatorAppear
 func indicatorLabel(indicator pbshared.SortIndicator) string {
 	switch indicator {
 	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
-		return "Увеличение суммы контракта"
+		return "Рост суммы договора после заключения"
 	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
-		return "Интенсивность партнерства"
+		return "Концентрация договоров заказчик–поставщик"
 	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
-		return "Ускоренное согласование оплаты"
+		return "Первый платёж вскоре после заключения"
 	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
-		return "Супер демпинг"
+		return "Значительная скидка от плановой суммы"
 	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
-		return "Минимальный демпинг"
+		return "Цена почти без снижения"
 	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
-		return "Совместные участники"
+		return "Повторное совместное участие поставщиков"
 	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-		return "Аномальные цены"
+		return "Отклонение от медианной цены"
 	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
-		return "Фрагментация контрактов"
+		return "Дробление договоров у одного поставщика"
 	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
-		return "Сезонный всплеск оплат в конце года"
+		return "Концентрация платежей в конце года"
 	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
-		return "Дублирующиеся стоимости планов"
+		return "Дублирующиеся позиции плана"
 	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
-		return "Аномалии количества и цены за единицу"
+		return "Статистический выброс цены за единицу ТРУ"
 	case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
-		return "Концентрация прямых договоров"
+		return "Концентрация прямых закупок у поставщика"
 	case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
-		return "Повторная потребность"
+		return "Точное повторение оплаченной потребности"
 	case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
-		return "Дробление между поставщиками"
+		return "Краткосрочное дробление потребности"
 	case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
-		return "Оплата без акта"
+		return "Оплата при отсутствии акта в данных"
 	case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
-		return "Общие контакты поставщиков"
+		return "Совпадающие контакты поставщиков"
 	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
-		return "Аномальная предоплата"
+		return "Выброс высокой предоплаты"
 	case pbshared.SortIndicator_SORT_INDICATOR_ALL:
 		return "Все индикаторы"
 	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:

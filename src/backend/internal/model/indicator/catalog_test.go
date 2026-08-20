@@ -87,17 +87,17 @@ func TestLegacyEventCatalogUsesExportNumberingAndFailsClosed(t *testing.T) {
 		indicator string
 		label     string
 	}{
-		1:  {ContractSumIncrease, "Увеличение суммы договора"},
-		2:  {PartnershipIntensity, "Анализ интенсивности партнерства"},
-		3:  {AcceleratedPayments, "Ускоренное согласование оплаты"},
-		5:  {SuperDumping, "Сверх демпинговые договора"},
-		6:  {MinimalDumping, "Минимальные демпинговые договора"},
-		7:  {JointBidders, "Совместные участия в тендерах"},
-		8:  {AnomalousPrices, "Аномальные цены"},
-		9:  {ContractFragmentation, "Фрагментация договора"},
-		11: {SeasonalYearEndSpike, "Сезонный всплеск в конце года"},
-		12: {DuplicatePlanCosts, "Дублирование затрат в планах"},
-		13: {UnitQuantityAnomalies, "Аномалии цены за единицу ТРУ"},
+		1:  {ContractSumIncrease, "Рост суммы договора после заключения"},
+		2:  {PartnershipIntensity, "Концентрация договоров заказчик–поставщик"},
+		3:  {AcceleratedPayments, "Первый платёж вскоре после заключения"},
+		5:  {SuperDumping, "Значительная скидка от плановой суммы"},
+		6:  {MinimalDumping, "Цена почти без снижения"},
+		7:  {JointBidders, "Повторное совместное участие поставщиков"},
+		8:  {AnomalousPrices, "Отклонение от медианной цены"},
+		9:  {ContractFragmentation, "Дробление договоров у одного поставщика"},
+		11: {SeasonalYearEndSpike, "Концентрация платежей в конце года"},
+		12: {DuplicatePlanCosts, "Дублирующиеся позиции плана"},
+		13: {UnitQuantityAnomalies, "Статистический выброс цены за единицу ТРУ"},
 	}
 
 	for eventID, expected := range want {

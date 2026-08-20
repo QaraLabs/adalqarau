@@ -56,35 +56,35 @@ const authenticatedRoutes: RouteCoverage[] = [
 const indicatorRoutes: RouteCoverage[] = [
   {
     path: "/indicators/contract-sum-increase",
-    expectedText: ["Увеличение суммы договора"],
+    expectedText: ["Рост суммы договора после заключения"],
   },
   {
     path: "/indicators/contract-fragmentation",
-    expectedText: ["Фрагментация договора"],
+    expectedText: ["Дробление договоров у одного поставщика"],
   },
   {
     path: "/indicators/super-dumping",
-    expectedText: ["Сверхдемпинговые договоры"],
+    expectedText: ["Значительная скидка от плановой суммы"],
   },
   {
     path: "/indicators/minimal-dumping",
-    expectedText: ["Договоры с минимальным демпингом"],
+    expectedText: ["Цена почти без снижения"],
   },
   {
     path: "/indicators/accelerated-payments",
-    expectedText: ["Ускоренное согласование оплаты"],
+    expectedText: ["Первый платёж вскоре после заключения"],
   },
   {
     path: "/indicators/anomalous-prices",
-    expectedText: ["Аномальные цены"],
+    expectedText: ["Отклонение от медианной цены"],
   },
   {
     path: "/indicators/partnership-intensity",
-    expectedText: ["Интенсивность партнерства"],
+    expectedText: ["Концентрация договоров заказчик–поставщик"],
   },
   {
     path: "/indicators/joint-bidders",
-    expectedText: ["Совместные участия в тендерах"],
+    expectedText: ["Повторное совместное участие поставщиков"],
   },
 ];
 

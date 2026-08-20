@@ -9,7 +9,6 @@ import (
 )
 
 type unloadService interface {
-	CanExportIndicator(context.Context, export.Indicator) (bool, error)
 	CreateUnload(context.Context, export.Unload) (int64, error)
 	CancelUnload(context.Context, int64, export.AccessScope) error
 	GetUnloadList(context.Context, export.AccessScope) ([]export.Unload, error)

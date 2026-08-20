@@ -133,41 +133,41 @@ const (
 func (i Indicator) GetIndicatorName() string {
 	switch i {
 	case IndicatorContractDiff:
-		return "Увеличение суммы договора"
+		return "Рост суммы договора после заключения"
 	case IndicatorCustomerSupplierPairs:
-		return "Анализ интенсивности партнерства"
+		return "Концентрация договоров заказчик–поставщик"
 	case IndicatorProblematicContracts:
-		return "Ускоренное согласование оплаты"
+		return "Первый платёж вскоре после заключения"
 	case IndicatorDumpingContracts:
-		return "Сверх демпинговые договора"
+		return "Значительная скидка от плановой суммы"
 	case IndicatorMinimalDumpingContracts:
-		return "Минимальные демпинговые договора"
+		return "Цена почти без снижения"
 	case IndicatorFrequentCobidders:
-		return "Совместные участия в тендерах"
+		return "Повторное совместное участие поставщиков"
 	case IndicatorAnomalousPrices:
-		return "Аномальные цены"
+		return "Отклонение от медианной цены"
 	case IndicatorContractFragmentation:
-		return "Фрагментация договора"
+		return "Дробление договоров у одного поставщика"
 	case IndicatorSuspiciousContracts:
 		return "Подозрительные договоры"
 	case IndicatorSeasonalYearEndSpike:
-		return "Сезонный всплеск платежей в конце года"
+		return "Концентрация платежей в конце года"
 	case IndicatorDuplicatePlanCosts:
-		return "Дублирующиеся суммы планов"
+		return "Дублирующиеся позиции плана"
 	case IndicatorUnitQuantityAnomalies:
-		return "Аномалии количества и цены за единицу"
+		return "Статистический выброс цены за единицу ТРУ"
 	case IndicatorDirectAwardConcentration:
-		return "Концентрация прямых договоров"
+		return "Концентрация прямых закупок у поставщика"
 	case IndicatorRepeatedNeed:
-		return "Повторная потребность"
+		return "Точное повторение оплаченной потребности"
 	case IndicatorMultiSupplierFragmentation:
-		return "Дробление между поставщиками"
+		return "Краткосрочное дробление потребности"
 	case IndicatorPaymentWithoutAct:
-		return "Оплата без акта"
+		return "Оплата при отсутствии акта в данных"
 	case IndicatorSharedSupplierContacts:
-		return "Общие контакты поставщиков"
+		return "Совпадающие контакты поставщиков"
 	case IndicatorAnomalousPrepayment:
-		return "Аномальная предоплата"
+		return "Выброс высокой предоплаты"
 	case IndicatorAllIndicators:
 		return "Все индикаторы"
 	case IndicatorUnknown:

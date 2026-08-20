@@ -50,6 +50,12 @@ describe("admin indicator navigation", () => {
       "size",
       17,
     );
+    expect([...new Set(navigation.map((item) => item.group))]).toEqual([
+      "Стоимость и цены",
+      "Планирование и дробление",
+      "Связи и концентрация",
+      "Платежи и исполнение",
+    ]);
   });
 
   it("keeps all nine new entries admin-only", () => {
@@ -100,7 +106,7 @@ describe("admin indicator navigation", () => {
       isIndicatorRoute: true,
       accessible: true,
       adminOnly: true,
-      label: "Общие контакты поставщиков",
+      label: "Совпадающие контакты поставщиков",
     });
     expect(
       getIndicatorRouteAccess(

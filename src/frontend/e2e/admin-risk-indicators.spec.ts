@@ -5,33 +5,39 @@ const adminRiskIndicators = [
   {
     key: "seasonalYearEndSpike",
     path: "/indicators/seasonal-year-end-spike",
-    title: "Сезонный всплеск в конце года",
+    title: "Концентрация платежей в конце года",
   },
   {
     key: "duplicatePlanCosts",
     path: "/indicators/duplicate-plan-costs",
-    title: "Дублирование затрат в планах",
+    title: "Дублирующиеся позиции плана",
   },
   {
     key: "unitQuantityAnomalies",
     path: "/indicators/unit-quantity-anomalies",
-    title: "Аномалии цены за единицу ТРУ",
+    title: "Статистический выброс цены за единицу ТРУ",
   },
 ];
 
 const roadmapIndicatorsTabs = [
   {
-    label: "Концентрация прямых договоров",
+    label: "Концентрация прямых закупок у поставщика",
     param: "direct_award_concentration",
   },
-  { label: "Повторная потребность", param: "repeated_need" },
+  { label: "Точное повторение оплаченной потребности", param: "repeated_need" },
   {
-    label: "Дробление между поставщиками",
+    label: "Краткосрочное дробление потребности",
     param: "multi_supplier_fragmentation",
   },
-  { label: "Оплата без акта", param: "payment_without_act" },
-  { label: "Общие контакты поставщиков", param: "shared_supplier_contacts" },
-  { label: "Аномальная предоплата", param: "anomalous_prepayment" },
+  {
+    label: "Оплата при отсутствии акта в данных",
+    param: "payment_without_act",
+  },
+  {
+    label: "Совпадающие контакты поставщиков",
+    param: "shared_supplier_contacts",
+  },
+  { label: "Выброс высокой предоплаты", param: "anomalous_prepayment" },
 ];
 
 async function requireAdmin(
@@ -186,7 +192,7 @@ test("help deep-links to indicator evidence", async ({ page }) => {
 
   const evidence = page.locator("#shared-supplier-contacts");
   await expect(
-    evidence.getByRole("heading", { name: "Общие контакты поставщиков" }),
+    evidence.getByRole("heading", { name: "Совпадающие контакты поставщиков" }),
   ).toBeVisible();
   await expect(evidence.getByRole("link")).toHaveCount(3);
 });

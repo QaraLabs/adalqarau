@@ -211,27 +211,27 @@ func TestIndicator_GetIndicatorName(t *testing.T) {
 		{
 			name:         "contract diff indicator",
 			indicator:    export.IndicatorContractDiff,
-			expectedName: "Увеличение суммы договора",
+			expectedName: "Рост суммы договора после заключения",
 		},
 		{
 			name:         "customer supplier pairs indicator",
 			indicator:    export.IndicatorCustomerSupplierPairs,
-			expectedName: "Анализ интенсивности партнерства",
+			expectedName: "Концентрация договоров заказчик–поставщик",
 		},
 		{
 			name:         "problematic contracts indicator",
 			indicator:    export.IndicatorProblematicContracts,
-			expectedName: "Ускоренное согласование оплаты",
+			expectedName: "Первый платёж вскоре после заключения",
 		},
 		{
 			name:         "dumping contracts indicator",
 			indicator:    export.IndicatorDumpingContracts,
-			expectedName: "Сверх демпинговые договора",
+			expectedName: "Значительная скидка от плановой суммы",
 		},
 		{
 			name:         "minimal dumping contracts indicator",
 			indicator:    export.IndicatorMinimalDumpingContracts,
-			expectedName: "Минимальные демпинговые договора",
+			expectedName: "Цена почти без снижения",
 		},
 		{
 			name:         "all indicators",

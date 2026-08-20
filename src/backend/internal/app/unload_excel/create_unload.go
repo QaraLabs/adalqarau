@@ -40,13 +40,6 @@ func (impl *Implementation) CreateUnload(
 
 	var unload export.Unload
 	unload.FromProto(req.Msg, filter)
-	allowed, err := impl.svc.CanExportIndicator(ctx, unload.Indicator)
-	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось проверить доступ к индикатору")
-	}
-	if !allowed {
-		return nil, human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRequired)
-	}
 	unload.OwnerUserID = contextInfo.UserID
 	if contextInfo.IsE2E {
 		unload.CreatedByUserID = contextInfo.UserID
@@ -94,16 +87,7 @@ func validateCreateUnloadRequest(
 			"Недостаточно прав для создания выгрузки",
 		)
 	}
-	if isAdminOnlyUnload(req.GetIndicator()) && !contextInfo.Roles.IsAdmin() {
-		return nil, human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRequired)
-	}
-
 	return contextInfo, nil
-}
-
-func isAdminOnlyUnload(indicator pb.Indicator) bool {
-	return indicator >= pb.Indicator_INDICATOR_SEASONAL_YEAR_END_SPIKE &&
-		indicator <= pb.Indicator_INDICATOR_ANOMALOUS_PREPAYMENT
 }
 
 func buildCreateUnloadFilter(

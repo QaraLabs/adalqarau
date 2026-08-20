@@ -726,7 +726,7 @@ func roadmapEvidence(value indicatormodel.RoadmapSignal) string {
 		)
 	case indicatormodel.KeyRepeatedNeed:
 		return fmt.Sprintf(
-			"Повторная потребность: %d договоров у %d поставщиков",
+			"Точное повторение оплаченной потребности: %d договоров у %d поставщиков",
 			value.CountMetrics["contract_count"],
 			value.CountMetrics["supplier_count"],
 		)

@@ -18,7 +18,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
@@ -254,25 +253,6 @@ func (s *Service) generateExcelFile(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	if key := protectedExportIndicatorKey(unload.Indicator); key != "" {
-		if s.riskIndicators == nil {
-			return nil, "", fmt.Errorf("protected export access source is not configured")
-		}
-		flags, accessErr := s.riskIndicators.CheckAccessFlags(ctx, []int32{int32(auth.UserRoleAdmin)})
-		if accessErr != nil {
-			return nil, "", fmt.Errorf("check protected export access: %w", accessErr)
-		}
-		allowed := false
-		for _, flag := range flags {
-			if flag.Indicator == key && flag.Enabled && flag.Accessible {
-				allowed = true
-				break
-			}
-		}
-		if !allowed {
-			return nil, "", fmt.Errorf("protected export indicator %q is disabled", key)
-		}
-	}
 	if _, err := generateFileName(unload.Indicator.GetIndicatorName(), unload.ID, s.secretKey); err != nil {
 		return nil, "", fmt.Errorf("generate filename: %w", err)
 	}
