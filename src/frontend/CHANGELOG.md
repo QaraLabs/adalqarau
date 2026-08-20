@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.9.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.9.0...frontend-v6.9.1) (2026-08-20)
+
+
+### Bug Fixes
+
+* **frontend:** remove obsolete precision copy ([482b75d](https://github.com/QaraLabs/adalqarau/commit/482b75d23b04d097ae385b1ae28e67873fcb75d3))
+
 ## [6.9.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.8.3...frontend-v6.9.0) (2026-08-14)
 
 
