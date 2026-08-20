@@ -233,14 +233,12 @@ INSERT INTO indicator_weights (
     indicator_id,
     base_weight,
     learned_weight,
-    precision,
     updated_at
 )
 VALUES (
     sqlc.arg(indicator_id)::text,
     sqlc.arg(base_weight)::double precision,
     sqlc.arg(base_weight)::double precision,
-    0,
     NOW()
 )
 ON CONFLICT (indicator_id) DO NOTHING;
@@ -250,7 +248,6 @@ SELECT
     indicator_id,
     base_weight,
     learned_weight,
-    precision,
     updated_at
 FROM indicator_weights;
 

@@ -17,7 +17,7 @@ type readinessQueries struct {
 	notificationIndexReady          bool
 	notificationIndexWaitForContext bool
 	views                           []db.ListCompanyRiskMaterializedViewStatusRow
-	weights                         []db.IndicatorWeight
+	weights                         []db.ListSuspiciousIndicatorWeightsRow
 }
 
 func (queries *readinessQueries) IsUnloadCreationNotificationQueueIndexReady(
@@ -39,7 +39,7 @@ func (queries *readinessQueries) ListCompanyRiskMaterializedViewStatus(
 
 func (queries *readinessQueries) ListSuspiciousIndicatorWeights(
 	context.Context,
-) ([]db.IndicatorWeight, error) {
+) ([]db.ListSuspiciousIndicatorWeightsRow, error) {
 	return queries.weights, nil
 }
 
@@ -145,9 +145,12 @@ func TestSuspiciousIndicatorWeightReadinessRequiresEveryTimestampedRow(t *testin
 		"low_competition",
 		"price_deviation",
 	}
-	weights := make([]db.IndicatorWeight, 0, len(indicatorIDs))
+	weights := make([]db.ListSuspiciousIndicatorWeightsRow, 0, len(indicatorIDs))
 	for _, indicatorID := range indicatorIDs {
-		weights = append(weights, db.IndicatorWeight{IndicatorID: indicatorID, UpdatedAt: updatedAt})
+		weights = append(weights, db.ListSuspiciousIndicatorWeightsRow{
+			IndicatorID: indicatorID,
+			UpdatedAt:   updatedAt,
+		})
 	}
 
 	if err := ensureSuspiciousIndicatorWeightsReady(

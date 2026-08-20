@@ -16,7 +16,6 @@ type indicatorWeightRecord struct {
 	Label         string
 	BaseWeight    float64
 	LearnedWeight float64
-	Precision     float64
 	UpdatedAt     time.Time
 }
 
@@ -109,7 +108,6 @@ func (r *Repository) loadIndicatorWeightsReadOnly(
 			Label:         labels[row.IndicatorID],
 			BaseWeight:    row.BaseWeight,
 			LearnedWeight: row.LearnedWeight,
-			Precision:     row.Precision,
 			UpdatedAt:     row.UpdatedAt.Time,
 		}
 	}

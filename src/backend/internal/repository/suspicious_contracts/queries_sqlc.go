@@ -23,7 +23,7 @@ type Queries interface {
 	ListSuspiciousContractsExportBatch(ctx context.Context, arg db.ListSuspiciousContractsExportBatchParams) ([]db.ListSuspiciousContractsExportBatchRow, error)
 	ListSuspiciousContractFilterYears(ctx context.Context) ([]int32, error)
 	ListSuspiciousContractFilterTradeMethods(ctx context.Context) ([]string, error)
-	ListSuspiciousIndicatorWeights(ctx context.Context) ([]db.IndicatorWeight, error)
+	ListSuspiciousIndicatorWeights(ctx context.Context) ([]db.ListSuspiciousIndicatorWeightsRow, error)
 	ListSuspiciousRecalcCandidatesWithPartnership(ctx context.Context, arg db.ListSuspiciousRecalcCandidatesWithPartnershipParams) ([]db.ListSuspiciousRecalcCandidatesWithPartnershipRow, error)
 	ListSuspiciousRecalcCandidatesWithoutPartnership(ctx context.Context, arg db.ListSuspiciousRecalcCandidatesWithoutPartnershipParams) ([]db.ListSuspiciousRecalcCandidatesWithoutPartnershipRow, error)
 	ListSuspiciousScoreHistory(ctx context.Context, arg db.ListSuspiciousScoreHistoryParams) ([]db.ListSuspiciousScoreHistoryRow, error)

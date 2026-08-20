@@ -637,10 +637,8 @@ func calculateScore(
 	roadmapSignals ...roadmapSignal,
 ) (int, string, []suspicious_contracts.FactorBreakdown, []string) {
 	weights := map[string]float64{}
-	precisions := map[string]float64{}
 	for indicatorID, record := range weightRecords {
 		weights[indicatorID] = record.LearnedWeight
-		precisions[indicatorID] = record.Precision
 	}
 	compositionValue := dumpingEarlySumIncreaseValue(
 		dumpingPercent,
@@ -719,7 +717,6 @@ func calculateScore(
 			Weight:       round2(normalized),
 			Value:        factors[i].value,
 			Contribution: round2(factors[i].contribution),
-			Precision:    round2(precisions[factors[i].name]),
 		})
 	}
 

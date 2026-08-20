@@ -12,7 +12,6 @@ type FactorBreakdown struct {
 	Weight       float64 `json:"weight"`
 	Value        int     `json:"value"`
 	Contribution float64 `json:"contribution"`
-	Precision    float64 `json:"precision"`
 }
 
 type IndicatorWeightInfo struct {

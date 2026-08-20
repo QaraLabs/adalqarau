@@ -33,7 +33,6 @@ func toProtoContract(item model.Contract, isAdmin bool) *pb.SuspiciousContract {
 			Weight:       factor.Weight,
 			Value:        int32(factor.Value),
 			Contribution: factor.Contribution,
-			Precision:    factor.Precision,
 		})
 	}
 

@@ -85,11 +85,13 @@ message SuspiciousContractParticipant {
 }
 
 message FactorBreakdown {
+  reserved 5;
+  reserved "precision";
+
   string factor = 1 [(google.api.field_behavior) = REQUIRED];
   double weight = 2 [(google.api.field_behavior) = REQUIRED];
   int32 value = 3 [(google.api.field_behavior) = REQUIRED];
   double contribution = 4 [(google.api.field_behavior) = REQUIRED];
-  double precision = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetSuspiciousContractScoreHistoryRequest {
@@ -122,6 +124,7 @@ message IndicatorWeightInfo {
   string indicator_id = 1 [(google.api.field_behavior) = REQUIRED];
   string label = 2 [(google.api.field_behavior) = REQUIRED];
   double base_weight = 3 [(google.api.field_behavior) = REQUIRED];
+  // Stored runtime coefficient. The legacy name does not imply active learning.
   double learned_weight = 4 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp updated_at = 9 [(google.api.field_behavior) = REQUIRED];
 }
