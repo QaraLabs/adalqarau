@@ -62,28 +62,24 @@ const contract = create(SuspiciousContractSchema, {
       weight: 0.5,
       value: 2,
       contribution: 25,
-      precision: 0,
     },
     {
       factor: "dumping_early_sum_increase",
       weight: 0.15,
       value: 100,
       contribution: 15,
-      precision: 0,
     },
     {
       factor: "price_deviation",
       weight: 0.5,
       value: 5,
       contribution: 0,
-      precision: 0.8,
     },
     {
       factor: "direct_award_concentration",
       weight: 0,
       value: 100,
       contribution: 0,
-      precision: 0,
     },
     ...[
       "repeated_need",
@@ -96,7 +92,6 @@ const contract = create(SuspiciousContractSchema, {
       weight: 0,
       value: 100,
       contribution: 0,
-      precision: 0,
     })),
   ],
 });

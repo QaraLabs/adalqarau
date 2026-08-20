@@ -61,7 +61,6 @@ export function getSuspiciousContractsCopy() {
     noParticipantData: m.suspicious_contracts_no_participant_data(),
     check: m.suspicious_contracts_check(),
     riskFactorBreakdown: m.suspicious_contracts_risk_factor_breakdown(),
-    precision: (value: string) => m.suspicious_contracts_precision({ value }),
     contribution: (value: string) =>
       m.suspicious_contracts_contribution({ value }),
     value: (value: number) => m.suspicious_contracts_value({ value }),
@@ -75,8 +74,6 @@ export function getSuspiciousContractsCopy() {
     scoreNoActiveFactors: m.suspicious_contracts_score_no_active_factors(),
     activeFactors: m.suspicious_contracts_active_factors(),
     participants: m.suspicious_contracts_participants(),
-    precisionInline: (value: string) =>
-      m.suspicious_contracts_precision_inline({ value }),
     undefinedRisk: m.suspicious_contracts_undefined_risk(),
     queueModes: {
       risk: {
