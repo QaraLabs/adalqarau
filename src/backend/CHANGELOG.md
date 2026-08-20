@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.0...backend-v2.9.1) (2026-08-20)
+
+
+### Bug Fixes
+
+* **backend:** remove legacy precision score field ([32ec0ec](https://github.com/QaraLabs/adalqarau/commit/32ec0ec76dd8c1696d9c016bb065979f8c174a8e))
+
 ## [2.9.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.6...backend-v2.9.0) (2026-08-14)
 
 
