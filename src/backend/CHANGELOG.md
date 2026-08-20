@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.1...backend-v2.9.2) (2026-08-20)
+
+
+### Bug Fixes
+
+* **indicators:** align export access and taxonomy ([0e1ae14](https://github.com/QaraLabs/adalqarau/commit/0e1ae14e52dc4ed8af6454a416ef41d63a12115f))
+
 ## [2.9.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.0...backend-v2.9.1) (2026-08-20)
 
 
