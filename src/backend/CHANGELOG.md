@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.2...backend-v2.10.0) (2026-08-21)
+
+
+### Features
+
+* prepare source-available distribution ([ca5348d](https://github.com/QaraLabs/adalqarau/commit/ca5348d9694905bf8cad8a57d6911c113d9b87d2))
+
 ## [2.9.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.1...backend-v2.9.2) (2026-08-20)
 
 
