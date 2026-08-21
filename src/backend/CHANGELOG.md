@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.11.0...backend-v2.11.1) (2026-08-21)
+
+
+### Bug Fixes
+
+* **backend:** harden runtime and sync correctness ([6471607](https://github.com/QaraLabs/adalqarau/commit/647160766cf920b1021e6206a38108e5da720ace))
+
 ## [2.11.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.10.0...backend-v2.11.0) (2026-08-21)
 
 
