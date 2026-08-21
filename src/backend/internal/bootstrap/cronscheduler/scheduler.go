@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"os/signal"
-	"syscall"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -34,27 +32,24 @@ var cronParser = robfigcron.NewParser(
 		robfigcron.Descriptor,
 )
 
-func Main() {
-	ctx := context.Background()
-
+// Run composes and serves the cron scheduler until the context is canceled.
+func Run(ctx context.Context) error {
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "error: load config: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("load config: %w", err)
 	}
 
 	ctx = logger.InitLogger(ctx, cfg.IsLocal())
 	pool, err := cronprocess.OpenDatabase(ctx, cfg)
 	if err != nil {
-		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
+		return fmt.Errorf("setup database: %w", err)
 	}
 	defer pool.Close()
-	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
-	if err = run(runCtx, cfg, pool); err != nil {
-		logger.Fatal(ctx, "Cron scheduler stopped with error", logger.WithError(err))
+	if err = run(ctx, cfg, pool); err != nil {
+		return fmt.Errorf("run cron scheduler: %w", err)
 	}
+	return nil
 }
 
 func run(
@@ -105,22 +100,28 @@ func run(
 	if err = runs.Heartbeat(ctx, schedulerProcessName, instanceID); err != nil {
 		return err
 	}
-	go heartbeatLoop(ctx, runs, instanceID)
+	heartbeatDone := make(chan struct{})
+	go func() {
+		defer close(heartbeatDone)
+		heartbeatLoop(ctx, runs, instanceID)
+	}()
 
 	logger.Info(ctx, "Starting cron scheduler",
 		slog.Int("registered_jobs", registry.GetJobsCount()),
 		slog.Int("enabled_jobs", registry.GetEnabledJobsCount()))
 
 	scheduler.Start()
-	defer scheduler.Stop()
 
 	<-ctx.Done()
 	stopCtx := scheduler.Stop()
+	shutdownTimer := time.NewTimer(gracefulShutdownTimeout(cfg))
+	defer shutdownTimer.Stop()
 	select {
 	case <-stopCtx.Done():
-	case <-time.After(gracefulShutdownTimeout(cfg)):
+	case <-shutdownTimer.C:
 		logger.Warn(ctx, "Cron scheduler shutdown timeout reached")
 	}
+	<-heartbeatDone
 
 	return nil
 }

@@ -6,8 +6,6 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
@@ -33,7 +31,7 @@ func (impl *Implementation) GetPartnershipIntensities(
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
 		impl.svc.GetCustomerSupplierPairs,
-		new(analysis.CustomerSupplierPair).ToProtoSlice,
+		toProtoCustomerSupplierPairs,
 		func(pbPairs []*pb.PartnershipIntensity, page *pbshared.PageDescriptor) *pb.GetPartnershipIntensitiesResponse {
 			return &pb.GetPartnershipIntensitiesResponse{
 				Pairs:       pbPairs,

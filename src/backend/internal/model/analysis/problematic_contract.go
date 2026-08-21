@@ -1,9 +1,6 @@
 package analysis
 
-import (
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/accelerated_payments/v1"
-)
+import "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 
 type ProblematicContract struct {
 	ID                int64           `json:"id"                           db:"id"`
@@ -20,34 +17,4 @@ type ProblematicContract struct {
 	Year              int32           `json:"year"                         db:"year"`
 	FaktTradeName     string          `json:"fakt_trade_name"              db:"fakt_trade_name"`
 	LastContractDate  *string         `json:"last_contract_date,omitempty"`
-}
-
-func (p *ProblematicContract) ToProto() *pb.AcceleratedPayment {
-	return &pb.AcceleratedPayment{
-		Id:                p.ID,
-		ContractNumberSys: p.ContractNumberSys,
-		Crdate:            p.CrDate,
-		PayDate:           p.PayDate,
-		ActTypes:          p.ActTypes,
-		PaySum:            p.PaySum,
-		Supplier:          p.Supplier.ToProtoSupplier(),
-		Customer:          p.Customer.ToProtoCustomer(),
-		RegionId:          p.RegionID,
-		FaktTradeMethod:   p.FaktTradeName,
-		Year:              p.Year,
-	}
-}
-
-func (p *ProblematicContract) ToProtoSlice(
-	contracts []ProblematicContract,
-) []*pb.AcceleratedPayment {
-	if len(contracts) == 0 {
-		return nil
-	}
-
-	pbContracts := make([]*pb.AcceleratedPayment, 0, len(contracts))
-	for _, contract := range contracts {
-		pbContracts = append(pbContracts, contract.ToProto())
-	}
-	return pbContracts
 }

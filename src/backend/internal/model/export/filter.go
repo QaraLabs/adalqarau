@@ -42,7 +42,7 @@ type GetIndicatorFilter struct {
 func (f *GetIndicatorFilter) ToProto() *pb.Request {
 	regions := make([]shared.Region, 0, len(f.Regions))
 	for _, value := range f.Regions {
-		regions = append(regions, value.ToProto())
+		regions = append(regions, shared.Region(value))
 	}
 	years := append([]int32(nil), f.Years...)
 	if len(years) == 0 && f.Year > 0 {

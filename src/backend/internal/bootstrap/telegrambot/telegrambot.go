@@ -3,10 +3,7 @@ package telegrambot
 import (
 	"context"
 	"fmt"
-	"os"
-	"os/signal"
 	"strconv"
-	"syscall"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -16,92 +13,85 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
-	telegramService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	telegramBotService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
+	telegramservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
+	telegrambotservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
-	// MaxConnectionLifetime defines the maximum lifetime for database connections.
-	MaxConnectionLifetime = 30 * time.Minute
-	// MaxConnectionIdleTime defines the maximum idle time for database connections.
-	MaxConnectionIdleTime = 5 * time.Minute
-	// DatabaseConnectTimeout defines the timeout for database connection attempts.
-	DatabaseConnectTimeout = 10 * time.Second
-	// ShutdownTimeout defines the timeout for graceful shutdown.
-	ShutdownTimeout = 10 * time.Second
+	maxConnectionLifetime  = 30 * time.Minute
+	maxConnectionIdleTime  = 5 * time.Minute
+	databaseConnectTimeout = 10 * time.Second
+	shutdownTimeout        = 10 * time.Second
 )
 
-func Main() {
-	ctx := context.Background()
+// Run composes and serves the Telegram bot until the context is canceled.
+func Run(ctx context.Context) error {
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "error: load config: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("load config: %w", err)
 	}
 
 	ctx = logger.InitLogger(ctx, cfg.IsLocal())
 	pool, err := bootstrappostgres.Open(ctx, cfg, bootstrappostgres.Profile{
 		MaxConns:          2,
-		MaxConnLifetime:   MaxConnectionLifetime,
-		MaxConnIdleTime:   MaxConnectionIdleTime,
-		ConnectTimeout:    DatabaseConnectTimeout,
+		MaxConnLifetime:   maxConnectionLifetime,
+		MaxConnIdleTime:   maxConnectionIdleTime,
+		ConnectTimeout:    databaseConnectTimeout,
 		HealthCheckPeriod: time.Minute,
 	})
 	if err != nil {
-		logger.Fatal(ctx, "Connect to database error", logger.WithError(err))
+		return fmt.Errorf("connect to database: %w", err)
 	}
+	defer pool.Close()
 
-	// Initialize services
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
-		logger.Error(ctx, "Error parsing telegram chat ID", logger.WithError(err))
-		return
+		return fmt.Errorf("parse Telegram chat ID: %w", err)
 	}
 	telegramAdapter := telegram.New(cfg.Telegram.Token, chatID)
-
 	queries := db.New(pool)
 	kvStore := postgreskv.NewClient(queries)
-
 	topicIDs := telegramconfig.TopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegramService.New(telegramAdapter, telegramrepo.NewRepository(queries), kvStore, topicIDs)
-	// Initialize bot service
-	botService := telegramBotService.New(cfg.Telegram.Token, telegramSvc)
+	telegramSvc := telegramservice.New(
+		telegramAdapter,
+		telegramrepo.NewRepository(queries),
+		kvStore,
+		topicIDs,
+	)
+	botService := telegrambotservice.New(cfg.Telegram.Token, telegramSvc)
 
 	logger.Info(ctx, "Starting Telegram bot")
-
-	// Create cancellable context for graceful shutdown
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	// Start bot in goroutine
+	pollingDone := make(chan error, 1)
 	go func() {
 		defer func() {
-			if r := recover(); r != nil {
-				logger.Error(ctx, "Telegram bot panicked", "panic", r)
+			if recovered := recover(); recovered != nil {
+				pollingDone <- fmt.Errorf("telegram bot panic: %v", recovered)
 			}
 		}()
 		botService.StartPolling(ctx)
+		pollingDone <- nil
 	}()
 
-	// Wait for termination signals
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
-	<-sigChan
+	select {
+	case pollingErr := <-pollingDone:
+		if pollingErr != nil {
+			return pollingErr
+		}
+		return fmt.Errorf("telegram bot polling stopped unexpectedly")
+	case <-ctx.Done():
+	}
 
-	logger.Info(ctx, "Shutting down Telegram bot...")
-
-	// Cancel context to stop bot polling
-	cancel()
-
-	// Give some time for graceful shutdown
-	shutdownTimeout := ShutdownTimeout
-	timer := time.NewTimer(shutdownTimeout)
-	defer timer.Stop()
-
-	// Close database pool
-	logger.Info(ctx, "Closing database connection pool...")
-	pool.Close()
-
-	logger.Info(ctx, "Telegram bot shutdown completed")
+	logger.Info(context.WithoutCancel(ctx), "Shutting down Telegram bot")
+	shutdownTimer := time.NewTimer(shutdownTimeout)
+	defer shutdownTimer.Stop()
+	select {
+	case pollingErr := <-pollingDone:
+		if pollingErr != nil {
+			return pollingErr
+		}
+		return nil
+	case <-shutdownTimer.C:
+		return fmt.Errorf("telegram bot shutdown exceeded %s", shutdownTimeout)
+	}
 }

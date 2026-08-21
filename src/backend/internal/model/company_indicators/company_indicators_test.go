@@ -4,8 +4,7 @@ import (
 	"testing"
 
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pbcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,8 +13,8 @@ func TestIndicatorAppearance(t *testing.T) {
 
 	appearance := company_indicators.IndicatorAppearance{
 		ID:               1,
-		IndicatorType:    pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-		Role:             pbcompanyindicators.CompanyRole_COMPANY_ROLE_SUPPLIER,
+		IndicatorType:    company_indicators.IndicatorSuperDumping,
+		Role:             company_indicators.CompanyRoleSupplier,
 		CounterpartyBIN:  "123456789012",
 		CounterpartyName: "Test Company",
 		Year:             2024,
@@ -24,8 +23,8 @@ func TestIndicatorAppearance(t *testing.T) {
 	}
 
 	assert.Equal(t, int64(1), appearance.ID)
-	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING, appearance.IndicatorType)
-	assert.Equal(t, pbcompanyindicators.CompanyRole_COMPANY_ROLE_SUPPLIER, appearance.Role)
+	assert.Equal(t, company_indicators.IndicatorSuperDumping, appearance.IndicatorType)
+	assert.Equal(t, company_indicators.CompanyRoleSupplier, appearance.Role)
 	assert.Equal(t, "123456789012", appearance.CounterpartyBIN)
 	assert.Equal(t, "Test Company", appearance.CounterpartyName)
 	assert.Equal(t, int32(2024), appearance.Year)
@@ -46,7 +45,7 @@ func TestIndicatorAppearance_WithDetails(t *testing.T) {
 
 	appearance := company_indicators.IndicatorAppearance{
 		ID:            1,
-		IndicatorType: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		IndicatorType: company_indicators.IndicatorSuperDumping,
 		Details:       dumpingDetails,
 	}
 

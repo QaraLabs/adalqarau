@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -28,24 +27,24 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 
 	tests := []struct {
 		name          string
-		indicatorType *pbshared.SortIndicator
+		indicatorType *companyindicatorsmodel.IndicatorType
 		expected      int32
 	}{
 		{name: "nil", expected: 100},
-		{name: "unspecified", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED), expected: 100},
-		{name: "super dumping", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING), expected: 11},
-		{name: "minimal dumping", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING), expected: 12},
-		{name: "contract sum increase", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE), expected: 13},
-		{name: "contract fragmentation", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION), expected: 14},
-		{name: "partnership intensity", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY), expected: 15},
-		{name: "accelerated payments", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS), expected: 16},
-		{name: "joint bidders", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS), expected: 17},
-		{name: "anomalous prices", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES), expected: 18},
-		{name: "seasonal year end spike", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE), expected: 19},
-		{name: "duplicate plan costs", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS), expected: 20},
-		{name: "unit quantity anomalies", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES), expected: 21},
-		{name: "all", indicatorType: sortIndicatorPtr(pbshared.SortIndicator_SORT_INDICATOR_ALL), expected: 100},
-		{name: "unknown", indicatorType: sortIndicatorPtr(pbshared.SortIndicator(999)), expected: 100},
+		{name: "unspecified", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorUnspecified), expected: 100},
+		{name: "super dumping", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorSuperDumping), expected: 11},
+		{name: "minimal dumping", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorMinimalDumping), expected: 12},
+		{name: "contract sum increase", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorContractSumIncrease), expected: 13},
+		{name: "contract fragmentation", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorContractFragmentation), expected: 14},
+		{name: "partnership intensity", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorPartnershipIntensity), expected: 15},
+		{name: "accelerated payments", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorAcceleratedPayments), expected: 16},
+		{name: "joint bidders", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorJointBidders), expected: 17},
+		{name: "anomalous prices", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorAnomalousPrices), expected: 18},
+		{name: "seasonal year end spike", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorSeasonalYearEndSpike), expected: 19},
+		{name: "duplicate plan costs", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorDuplicatePlanCosts), expected: 20},
+		{name: "unit quantity anomalies", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorUnitQuantityAnomalies), expected: 21},
+		{name: "all", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorAll), expected: 100},
+		{name: "unknown", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorType("unknown")), expected: 100},
 	}
 
 	service := &Service{}
@@ -57,6 +56,6 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 	}
 }
 
-func sortIndicatorPtr(indicator pbshared.SortIndicator) *pbshared.SortIndicator {
+func sortIndicatorPtr(indicator companyindicatorsmodel.IndicatorType) *companyindicatorsmodel.IndicatorType {
 	return &indicator
 }

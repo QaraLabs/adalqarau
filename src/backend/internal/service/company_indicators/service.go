@@ -14,12 +14,12 @@ import (
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 
 type Repository interface {
-	AccessibleAdminGatedIndicators(context.Context) (map[pbshared.SortIndicator]bool, error)
+	AccessibleAdminGatedIndicators(context.Context) (map[company_indicators.IndicatorType]bool, error)
 	GetCompanyIndicators(
 		ctx context.Context,
 		bin string,
 		year int32,
-		indicatorType *pbshared.SortIndicator,
+		indicatorType *company_indicators.IndicatorType,
 		limit, offset uint64,
 	) ([]company_indicators.IndicatorAppearance, error)
 

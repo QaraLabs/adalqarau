@@ -344,8 +344,13 @@ func BuildFilterOptions(
 		regions = region.AllConcreteRegions()
 	}
 
+	pbRegions := make([]pbshared.Region, len(regions))
+	for i, item := range regions {
+		pbRegions[i] = pbshared.Region(item)
+	}
+
 	return &pbshared.FilterOptions{
-		Years: years, TradeMethods: tradeMethods, Months: []int32{}, Regions: regions.ToProto(),
+		Years: years, TradeMethods: tradeMethods, Months: []int32{}, Regions: pbRegions,
 	}, nil
 }
 

@@ -6,10 +6,15 @@ Go backend for [adalqarau.kz](https://adalqarau.kz) — procurement analytics an
 
 | Binary | Description |
 |---|---|
-| `adalqarau-runtime` | Production supervisor for API, workers, and bot |
+| `adalqarau-runtime` | Production supervisor for the long-running processes |
 | `adalqarau-api` | Connect RPC / gRPC API server |
-| `adalqarau-sync-worker` | Durable contract sync chunk and tender participant worker |
+| `adalqarau-sync-worker` | Durable synchronization and scheduled-run worker |
+| `adalqarau-cron-scheduler` | Enqueues configured scheduled jobs |
+| `adalqarau-cron-runner` | Runs one job manually |
 | `adalqarau-telegram-bot` | Telegram bot |
+| `adalqarau-migrator` | Applies bounded, advisory-locked database migrations |
+
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for process ownership, dependency direction, and generated-code rules.
 
 ## Development
 

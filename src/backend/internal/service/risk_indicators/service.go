@@ -860,7 +860,16 @@ func indicatorToProto(indicator string) pbshared.SortIndicator {
 func roleIDsToProto(roleIDs []int32) []pbshared.UserRole {
 	roles := make([]pbshared.UserRole, 0, len(roleIDs))
 	for _, roleID := range roleIDs {
-		roles = append(roles, auth.UserRole(roleID).ToProto())
+		switch auth.UserRole(roleID) {
+		case auth.UserRoleUser:
+			roles = append(roles, pbshared.UserRole_USER_ROLE_USER)
+		case auth.UserRoleAdmin:
+			roles = append(roles, pbshared.UserRole_USER_ROLE_ADMIN)
+		case auth.UserRoleViewer:
+			roles = append(roles, pbshared.UserRole_USER_ROLE_VIEWER)
+		default:
+			roles = append(roles, pbshared.UserRole_USER_ROLE_UNSPECIFIED)
+		}
 	}
 	return roles
 }

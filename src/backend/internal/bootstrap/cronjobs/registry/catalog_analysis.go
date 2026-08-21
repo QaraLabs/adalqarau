@@ -17,7 +17,6 @@ import (
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_suspicious_contracts"
 	analyticsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/analytics"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	analyticssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/analytics"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -67,11 +66,11 @@ func refreshAnalytics(ctx context.Context, cfg *config.Config, deps Dependencies
 	if err != nil {
 		logger.Error(ctx, "Failed to load business config, using defaults", "op", op, logger.WithError(err))
 	}
-	if err = analyticssvc.NewService(analyticsrepo.NewRepository(
+	if err = analyticsrepo.NewRepository(
 		deps.Queries,
 		deps.TxSource,
 		func(tx pgx.Tx) analyticsrepo.Queries { return deps.QueriesForTx(tx) },
-	)).RefreshAll(ctx, businessCfg); err != nil {
+	).RefreshAll(ctx, businessCfg); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil

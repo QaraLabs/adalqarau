@@ -3,10 +3,7 @@ package companyindicators
 import (
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -14,37 +11,28 @@ import (
 func TestNormalizeIndicatorDetailsRequest(t *testing.T) {
 	t.Parallel()
 
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-		Roles: auth.UserRoles{auth.UserRoleAdmin},
-	})
-	indicator := pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
-	normalized, err := normalizeIndicatorDetailsRequest(ctx, &pb.GetCompanyIndicatorsRequest{
-		Bin:           "123",
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-		Pagination:    &pbshared.PaginationRequest{Page: 3, Limit: 25},
-		IndicatorType: &indicator,
+	indicator := companyindicatorsmodel.IndicatorSeasonalYearEndSpike
+	normalized, err := normalizeIndicatorDetailsRequest(GetCompanyIndicatorsRequest{
+		BIN: "123", Year: 2024, Page: 3, Limit: 25, IndicatorType: &indicator,
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, "123", normalized.bin)
-	assert.Equal(t, int32(2024), normalized.year)
-	assert.Equal(t, int32(3), normalized.page)
-	assert.Equal(t, int32(25), normalized.limit)
-	require.NotNil(t, normalized.indicatorType)
-	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE, *normalized.indicatorType)
+	assert.Equal(t, "123", normalized.BIN)
+	assert.Equal(t, int32(2024), normalized.Year)
+	assert.Equal(t, int32(3), normalized.Page)
+	assert.Equal(t, int32(25), normalized.Limit)
+	require.NotNil(t, normalized.IndicatorType)
+	assert.Equal(t, companyindicatorsmodel.IndicatorSeasonalYearEndSpike, *normalized.IndicatorType)
 }
 
-func TestNormalizeIndicatorDetailsRequestAcceptsPublishedIndicator(t *testing.T) {
+func TestNormalizeIndicatorDetailsRequestDefaultsPagination(t *testing.T) {
 	t.Parallel()
 
-	indicator := pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE
-	normalized, err := normalizeIndicatorDetailsRequest(t.Context(), &pb.GetCompanyIndicatorsRequest{
-		Bin:           "123",
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-		IndicatorType: &indicator,
+	normalized, err := normalizeIndicatorDetailsRequest(GetCompanyIndicatorsRequest{
+		BIN: "123", Year: 2024,
 	})
 
 	require.NoError(t, err)
-	require.NotNil(t, normalized.indicatorType)
-	assert.Equal(t, indicator, *normalized.indicatorType)
+	assert.Equal(t, int32(1), normalized.Page)
+	assert.Equal(t, int32(defaultPageLimit), normalized.Limit)
 }

@@ -6,58 +6,66 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
+	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-const (
-	defaultPageLimit = 20
-)
+const defaultPageLimit = 20
 
-type indicatorDetailsRequest struct {
-	bin           string
-	year          int32
-	indicatorType *pbshared.SortIndicator
-	page          int32
-	limit         int32
+type GetCompanyIndicatorsRequest struct {
+	BIN           string
+	Year          int32
+	IndicatorType *companyindicators.IndicatorType
+	Page          int32
+	Limit         int32
+}
+
+type PageDescriptor struct {
+	CurrentPage  int32
+	TotalPages   int32
+	TotalCount   int32
+	CurrentLimit int32
+}
+
+type GetCompanyIndicatorsResult struct {
+	Company     *company.Company
+	Appearances []companyindicators.IndicatorAppearance
+	Page        PageDescriptor
+	LastUpdated *time.Time
 }
 
 func (s *Service) GetCompanyIndicators(
 	ctx context.Context,
-	req *pb.GetCompanyIndicatorsRequest,
-) (*pb.GetCompanyIndicatorsResponse, error) {
+	req GetCompanyIndicatorsRequest,
+) (*GetCompanyIndicatorsResult, error) {
 	const op = "company_indicators.Service.GetCompanyIndicators"
 
-	if req.GetBin() == "" {
+	if req.BIN == "" {
 		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
 	}
 
-	companyInfo, ok := s.cachedCompanyInfo(req.GetBin())
+	companyInfo, ok := s.cachedCompanyInfo(req.BIN)
 	if !ok {
 		var err error
-		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
+		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.BIN)
 		if err != nil {
 			return nil, human_error.NotFound(err, "Не удалось получить информацию о компании")
 		}
 		s.cacheCompanyInfo(companyInfo)
 	}
 
-	normalized, err := normalizeIndicatorDetailsRequest(ctx, req)
+	normalized, err := normalizeIndicatorDetailsRequest(req)
 	if err != nil {
 		return nil, err
 	}
 
 	appearances, err := s.repo.GetCompanyIndicators(
 		ctx,
-		normalized.bin,
-		normalized.year,
-		normalized.indicatorType,
-		uint64(normalized.limit),
-		uint64((normalized.page-1)*normalized.limit),
+		normalized.BIN,
+		normalized.Year,
+		normalized.IndicatorType,
+		uint64(normalized.Limit),
+		uint64((normalized.Page-1)*normalized.Limit),
 	)
 	if err != nil {
 		return nil, human_error.Internal(
@@ -66,12 +74,12 @@ func (s *Service) GetCompanyIndicators(
 		)
 	}
 
-	pbAppearances, err := s.enrichAppearancesWithCounterparties(ctx, appearances)
+	appearances, err = s.enrichAppearancesWithCounterparties(ctx, appearances)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, normalized.bin, normalized.year)
+	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, normalized.BIN, normalized.Year)
 	if err != nil {
 		return nil, human_error.Internal(err, "Не удалось получить сводку по компании")
 	}
@@ -81,248 +89,117 @@ func (s *Service) GetCompanyIndicators(
 		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
 	}
 
-	return s.buildCompanyIndicatorsResponse(
-		companyInfo,
-		pbAppearances,
-		summary,
-		normalized,
-		lastUpdated,
-	), nil
-}
+	totalCount := s.calculateTotalCount(summary, normalized.IndicatorType)
+	totalPages := (totalCount + normalized.Limit - 1) / normalized.Limit
 
-func normalizeIndicatorDetailsRequest(
-	ctx context.Context,
-	req *pb.GetCompanyIndicatorsRequest,
-) (indicatorDetailsRequest, error) {
-	page := int32(1)
-	limit := int32(defaultPageLimit)
-	if req.GetPagination() != nil {
-		if req.GetPagination().GetPage() > 0 {
-			page = req.GetPagination().GetPage()
-		}
-		if req.GetPagination().GetLimit() > 0 {
-			limit = req.GetPagination().GetLimit()
-		}
-	}
-
-	if len(req.GetCommonFilters().GetYears()) == 0 || req.GetCommonFilters().GetYears()[0] <= 0 {
-		return indicatorDetailsRequest{}, human_error.BadRequest(nil, "Необходимо указать год")
-	}
-
-	var indicatorType *pbshared.SortIndicator
-	if req.GetIndicatorType() != pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED {
-		indicator := req.GetIndicatorType()
-		indicatorType = &indicator
-	}
-
-	return indicatorDetailsRequest{
-		bin:           req.GetBin(),
-		year:          req.GetCommonFilters().GetYears()[0],
-		indicatorType: indicatorType,
-		page:          page,
-		limit:         limit,
+	return &GetCompanyIndicatorsResult{
+		Company:     companyInfo,
+		Appearances: appearances,
+		Page: PageDescriptor{
+			CurrentPage:  normalized.Page,
+			TotalPages:   totalPages,
+			TotalCount:   totalCount,
+			CurrentLimit: normalized.Limit,
+		},
+		LastUpdated: lastUpdated,
 	}, nil
 }
 
-func (s *Service) buildCompanyIndicatorsResponse(
-	companyInfo *company.Company,
-	appearances []*pb.IndicatorAppearance,
-	summary *company_indicators.IndicatorSummary,
-	req indicatorDetailsRequest,
-	lastUpdated *time.Time,
-) *pb.GetCompanyIndicatorsResponse {
-	totalCount := s.calculateTotalCount(summary, req.indicatorType)
-	totalPages := (int(totalCount) + int(req.limit) - 1) / int(req.limit)
-
-	return &pb.GetCompanyIndicatorsResponse{
-		Company: &pb.CompanyInfo{
-			Bin:      companyInfo.BIN,
-			Name:     companyInfo.NameRu,
-			FullName: companyInfo.FullNameRu,
-			Pid:      companyInfo.PID,
-		},
-		Appearances: appearances,
-		Page: &pbshared.PageDescriptor{
-			CurrentPage:  req.page,
-			TotalPages:   int32(totalPages),
-			TotalCount:   totalCount,
-			CurrentLimit: req.limit,
-		},
-		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
+func normalizeIndicatorDetailsRequest(
+	req GetCompanyIndicatorsRequest,
+) (GetCompanyIndicatorsRequest, error) {
+	if req.Year <= 0 {
+		return GetCompanyIndicatorsRequest{}, human_error.BadRequest(nil, "Необходимо указать год")
 	}
+	if req.Page <= 0 {
+		req.Page = 1
+	}
+	if req.Limit <= 0 {
+		req.Limit = defaultPageLimit
+	}
+	if req.IndicatorType != nil && *req.IndicatorType == companyindicators.IndicatorUnspecified {
+		req.IndicatorType = nil
+	}
+	return req, nil
 }
 
-// enrichAppearancesWithCounterparties enriches appearances with counterparty information.
 func (s *Service) enrichAppearancesWithCounterparties(
 	ctx context.Context,
-	appearances []company_indicators.IndicatorAppearance,
-) ([]*pb.IndicatorAppearance, error) {
-	// Get all unique counterparty BINs
+	appearances []companyindicators.IndicatorAppearance,
+) ([]companyindicators.IndicatorAppearance, error) {
 	counterpartyBINs := make(map[string]struct{})
-	for _, app := range appearances {
-		counterpartyBINs[app.CounterpartyBIN] = struct{}{}
+	for _, appearance := range appearances {
+		counterpartyBINs[appearance.CounterpartyBIN] = struct{}{}
 	}
 
-	// Convert to slice
 	bins := make([]string, 0, len(counterpartyBINs))
 	for bin := range counterpartyBINs {
 		bins = append(bins, bin)
 	}
 
-	// Get all counterparty companies
 	companies, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, bins)
 	if err != nil {
 		return nil, human_error.Internal(err, "Не удалось получить информацию о контрагентах")
 	}
 
-	// Convert to proto appearances
-	pbAppearances := make([]*pb.IndicatorAppearance, 0, len(appearances))
-	for _, app := range appearances {
-		counterparty := companies[app.CounterpartyBIN]
-		counterpartyName := ""
-		if counterparty != nil {
-			counterpartyName = counterparty.NameRu
+	result := make([]companyindicators.IndicatorAppearance, len(appearances))
+	copy(result, appearances)
+	for i := range result {
+		if counterparty := companies[result[i].CounterpartyBIN]; counterparty != nil {
+			result[i].CounterpartyName = counterparty.NameRu
 		}
-
-		pbApp := &pb.IndicatorAppearance{
-			Id:            app.ID,
-			IndicatorType: app.IndicatorType,
-			Role:          app.Role,
-			Counterparty: &pb.Counterparty{
-				Bin:  app.CounterpartyBIN,
-				Name: counterpartyName,
-			},
-			Year:      app.Year,
-			Details:   s.buildIndicatorDetails(app),
-			CreatedAt: app.CreatedAt,
-		}
-
-		pbAppearances = append(pbAppearances, pbApp)
 	}
-
-	return pbAppearances, nil
+	return result, nil
 }
 
-// buildIndicatorDetails builds proto IndicatorDetails based on appearance type.
-func (s *Service) buildIndicatorDetails(
-	app company_indicators.IndicatorAppearance,
-) *pb.IndicatorDetails {
-	details := &pb.IndicatorDetails{}
-
-	if app.Details == nil {
-		return details
-	}
-
-	switch d := app.Details.(type) {
-	case company_indicators.DumpingContractAppearance:
-		details.DumpingContract = &pb.DumpingContractDetails{
-			DumpingPercentage: d.DumpingPercentage,
-			TotalPlannedSum:   d.TotalPlannedSum,
-			TotalContractSum:  d.TotalContractSum,
-			FaktTradeMethod:   d.FaktTradeMethod,
-		}
-	case company_indicators.ContractDiffAppearance:
-		details.ContractDiff = &pb.ContractDiffDetails{
-			ContractSumDiffPercent: d.ContractSumDiffPercent,
-			ContractCount:          d.ContractCount,
-			FaktTradeMethod:        d.FaktTradeMethod,
-		}
-	case company_indicators.ContractFragmentationAppearance:
-		details.ContractFragmentation = &pb.ContractFragmentationDetails{
-			RefEnstruCode:   d.RefEnstruCode,
-			FaktTradeMethod: d.FaktTradeMethod,
-			MonthStart:      d.MonthStart,
-			MonthEnd:        d.MonthEnd,
-			TotalSum:        d.TotalSum,
-			AvgMonthSum:     d.AvgMonthSum,
-			MonthsCount:     d.MonthsCount,
-			ContractCount:   d.ContractCount,
-		}
-	case company_indicators.CustomerSupplierPairAppearance:
-		details.CustomerSupplierPair = &pb.CustomerSupplierPairDetails{
-			Count:              d.Count,
-			CustomerPercentage: d.CustomerPercentage,
-			SupplierPercentage: d.SupplierPercentage,
-		}
-	case company_indicators.ProblematicContractAppearance:
-		details.ProblematicContract = &pb.ProblematicContractDetails{
-			ContractNumberSys: d.ContractNumberSys,
-			Crdate:            d.Crdate,
-			PayDate:           d.PayDate,
-			ActTypes:          d.ActTypes,
-			PaySum:            d.PaySum,
-			FaktTradeMethod:   d.FaktTradeMethod,
-		}
-	case company_indicators.FrequentCobiddersAppearance:
-		details.FrequentCobidders = &pb.FrequentCobiddersDetails{
-			JointTenderCount:       d.JointTenderCount,
-			ParticipantTotal:       d.ParticipantTotal,
-			ParticipantPercentage:  d.ParticipantPercentage,
-			CounterpartyPercentage: d.CounterpartyPercentage,
-			MaxPercentage:          d.MaxPercentage,
-		}
-	case company_indicators.AnomalousPricesAppearance:
-		details.AnomalousPrices = &pb.AnomalousPricesDetails{
-			ContractId:                  d.ContractID,
-			RefEnstruCode:               d.RefEnstruCode,
-			ActualPrice:                 d.ActualPrice,
-			EnstruDeviationPercentage:   d.EnstruDeviationPct,
-			GoszakupDeviationPercentage: d.GoszakupDeviationPct,
-		}
-	}
-
-	return details
-}
-
-// calculateTotalCount calculates total count based on indicator type.
-func (s *Service) calculateTotalCount(
-	summary *company_indicators.IndicatorSummary,
-	indicatorType *pbshared.SortIndicator,
+func (*Service) calculateTotalCount(
+	summary *companyindicators.IndicatorSummary,
+	indicatorType *companyindicators.IndicatorType,
 ) int32 {
 	if indicatorType == nil {
 		return summary.TotalCount
 	}
 
 	switch *indicatorType {
-	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
+	case companyindicators.IndicatorSuperDumping:
 		return summary.DumpingContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
+	case companyindicators.IndicatorMinimalDumping:
 		return summary.MinimalDumpingContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
+	case companyindicators.IndicatorContractSumIncrease:
 		return summary.ContractDiffCount
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+	case companyindicators.IndicatorContractFragmentation:
 		return summary.ContractFragmentationCount
-	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
+	case companyindicators.IndicatorPartnershipIntensity:
 		return summary.CustomerSupplierPairCount
-	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
+	case companyindicators.IndicatorAcceleratedPayments:
 		return summary.ProblematicContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
+	case companyindicators.IndicatorJointBidders:
 		return summary.FrequentCobiddersCount
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+	case companyindicators.IndicatorAnomalousPrices:
 		return summary.AnomalousPricesCount
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+	case companyindicators.IndicatorSeasonalYearEndSpike:
 		return summary.SeasonalYearEndSpikeCount
-	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+	case companyindicators.IndicatorDuplicatePlanCosts:
 		return summary.DuplicatePlanCostsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+	case companyindicators.IndicatorUnitQuantityAnomalies:
 		return summary.UnitQuantityAnomaliesCount
-	case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
-		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
-		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
-		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+	case companyindicators.IndicatorDirectAwardConcentration,
+		companyindicators.IndicatorRepeatedNeed,
+		companyindicators.IndicatorMultiSupplierFragmentation,
+		companyindicators.IndicatorPaymentWithoutAct,
+		companyindicators.IndicatorSharedSupplierContacts,
+		companyindicators.IndicatorAnomalousPrepayment:
 		for _, stat := range summary.IndicatorStats {
 			if stat.IndicatorType == *indicatorType {
 				return stat.SelectedYearCount
 			}
 		}
 		return 0
-	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-		pbshared.SortIndicator_SORT_INDICATOR_ALL:
+	case companyindicators.IndicatorUnspecified, companyindicators.IndicatorAll:
+		return summary.TotalCount
+	default:
 		return summary.TotalCount
 	}
-	return summary.TotalCount
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {

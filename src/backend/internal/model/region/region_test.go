@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+
 	"github.com/stretchr/testify/assert"
 )
 
@@ -19,15 +19,6 @@ func TestRegion_String_And_IsValid(t *testing.T) {
 	unknown := region.Region(9999)
 	assert.Equal(t, "Неизвестный регион", unknown.String())
 	assert.False(t, unknown.IsValid())
-}
-
-func TestRegion_ProtoConversions(t *testing.T) {
-	t.Parallel()
-	r := region.Almaty
-	pr := r.ToProto()
-	assert.Equal(t, pb.Region_REGION_ALMATY, pr)
-	r2 := region.FromProto(pr)
-	assert.Equal(t, r, r2)
 }
 
 func TestRegion_Int32Conversions(t *testing.T) {
@@ -108,8 +99,4 @@ func TestRegions_Helpers(t *testing.T) {
 	back := region.FromInt32s(ints)
 	assert.Equal(t, regs, back)
 
-	// ToProto and FromProtoSlice
-	prs := regs.ToProto()
-	back2 := region.FromProtoSlice(prs)
-	assert.Equal(t, regs, back2)
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -413,7 +413,7 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 	}
 	result := make([]HighRiskCobiddersYearStats, 0)
 	switch participantCount {
-	case common.ParticipantCountTriples:
+	case analysis.ParticipantCountTriples:
 		rows, err := r.queries.ListHomeHighRiskCobidderTriples(
 			ctx,
 			db.ListHomeHighRiskCobidderTriplesParams{
@@ -431,7 +431,7 @@ func (r *Repository) GetHighRiskCobiddersByYear(
 				HighRiskCobiddersYearStats{Year: row.Year, PairCount: row.PairCount},
 			)
 		}
-	case common.ParticipantCountQuadruples:
+	case analysis.ParticipantCountQuadruples:
 		rows, err := r.queries.ListHomeHighRiskCobidderQuadruples(
 			ctx,
 			db.ListHomeHighRiskCobidderQuadruplesParams{

@@ -6,9 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"os/signal"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -18,19 +16,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func Main() {
-	if err := run(); err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "cron-runner: %v\n", err)
-		os.Exit(1)
-	}
-}
-
-func run() error {
+// Run executes the selected cron job once.
+func Run(ctx context.Context) error {
 	var listJobs bool
 	flag.BoolVar(&listJobs, "list", false, "list available cron jobs")
 	flag.Parse()
 
-	ctx := context.Background()
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
@@ -57,11 +48,8 @@ func run() error {
 	}
 	defer pool.Close()
 
-	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
 	deps, lockManager := cronprocess.Dependencies(pool)
-	lock, acquired, err := lockManager.TryAcquireJobLock(runCtx, job.Name)
+	lock, acquired, err := lockManager.TryAcquireJobLock(ctx, job.Name)
 	if err != nil {
 		return fmt.Errorf("acquire cron lock: %w", err)
 	}
@@ -77,7 +65,7 @@ func run() error {
 	}()
 
 	timeout := cronprocess.JobTimeout(job.Config)
-	jobCtx, cancel := context.WithTimeout(runCtx, timeout)
+	jobCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	start := time.Now()

@@ -1,9 +1,5 @@
 package company
 
-import (
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-)
-
 type Company struct {
 	PID                 int64  `json:"pid"                 db:"pid"`
 	BIN                 string `json:"bin"                 db:"bin"`
@@ -25,26 +21,4 @@ type Company struct {
 	Year                int    `json:"year"                db:"year"`
 	Supplier            int    `json:"supplier"            db:"supplier"`
 	TypeSupplier        int    `json:"typeSupplier"        db:"type_supplier"`
-}
-
-func (c *Company) ToProtoCustomer() *pbshared.Customer {
-	return &pbshared.Customer{
-		Pid:        c.PID,
-		Bin:        c.BIN,
-		Name:       c.NameRu,
-		FullName:   c.FullNameRu,
-		NameKk:     c.NameKk,
-		FullNameKk: c.FullNameKk,
-	}
-}
-
-func (c *Company) ToProtoSupplier() *pbshared.Supplier {
-	return &pbshared.Supplier{
-		Pid:        c.PID,
-		Bin:        c.BIN,
-		Name:       c.NameRu,
-		FullName:   c.FullNameRu,
-		NameKk:     c.NameKk,
-		FullNameKk: c.FullNameKk,
-	}
 }

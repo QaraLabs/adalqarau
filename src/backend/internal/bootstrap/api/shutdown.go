@@ -6,10 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
-	"os/signal"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -60,7 +57,10 @@ func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 	logger.Info(ctx, "Starting graceful shutdown...", "op", op)
 	time.Sleep(gracefulShutdownDelay)
 
-	ctxShutdown, cancel := context.WithTimeout(ctx, serverShutdownTimeout)
+	ctxShutdown, cancel := context.WithTimeout(
+		context.WithoutCancel(ctx),
+		serverShutdownTimeout,
+	)
 	defer cancel()
 
 	gsm.mu.RLock()
@@ -122,14 +122,9 @@ func ShutdownConnectServer(
 		return connectServer.Shutdown(ctx)
 	})
 
-	// Wait for termination signals
-	cancelApp := make(chan os.Signal, 1)
-	signal.Notify(cancelApp, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(cancelApp)
-
 	var serveErr error
 	select {
-	case <-cancelApp:
+	case <-ctx.Done():
 	case serveErr = <-serveErrors:
 		if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
 			logger.Error(ctx, "Connect server failed", "op", op, logger.WithError(serveErr))

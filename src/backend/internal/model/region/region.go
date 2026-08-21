@@ -3,35 +3,34 @@ package region
 import (
 	"fmt"
 
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/samber/lo"
 )
 
 // Region represents a Kazakhstan region or city.
-type Region pb.Region
+type Region int32
 
 const (
-	Unspecified     = Region(pb.Region_REGION_UNSPECIFIED)
-	Astana          = Region(pb.Region_REGION_ASTANA)
-	Almaty          = Region(pb.Region_REGION_ALMATY)
-	Shymkent        = Region(pb.Region_REGION_SHYMKENT)
-	Abai            = Region(pb.Region_REGION_ABAI)
-	Akmola          = Region(pb.Region_REGION_AKMOLA)
-	Aktobe          = Region(pb.Region_REGION_AKTOBE)
-	AlmatyRegion    = Region(pb.Region_REGION_ALMATY_REGION)
-	Atyrau          = Region(pb.Region_REGION_ATYRAU)
-	EastKazakhstan  = Region(pb.Region_REGION_EAST_KAZAKHSTAN)
-	Zhambyl         = Region(pb.Region_REGION_ZHAMBYL)
-	Jetisu          = Region(pb.Region_REGION_JETISU)
-	WestKazakhstan  = Region(pb.Region_REGION_WEST_KAZAKHSTAN)
-	Karaganda       = Region(pb.Region_REGION_KARAGANDA)
-	Kostanay        = Region(pb.Region_REGION_KOSTANAY)
-	Kyzylorda       = Region(pb.Region_REGION_KYZYLORDA)
-	Mangystau       = Region(pb.Region_REGION_MANGYSTAU)
-	Pavlodar        = Region(pb.Region_REGION_PAVLODAR)
-	NorthKazakhstan = Region(pb.Region_REGION_NORTH_KAZAKHSTAN)
-	Turkestan       = Region(pb.Region_REGION_TURKESTAN)
-	Ulytau          = Region(pb.Region_REGION_ULYTAU)
+	Unspecified Region = iota
+	Astana
+	Almaty
+	Shymkent
+	Abai
+	Akmola
+	Aktobe
+	AlmatyRegion
+	Atyrau
+	EastKazakhstan
+	Zhambyl
+	Jetisu
+	WestKazakhstan
+	Karaganda
+	Kostanay
+	Kyzylorda
+	Mangystau
+	Pavlodar
+	NorthKazakhstan
+	Turkestan
+	Ulytau
 )
 
 // GetAllRegionsIDs returns all Region IDs.
@@ -142,16 +141,6 @@ func (r Region) IsValid() bool {
 	return r.String() != "Неизвестный регион"
 }
 
-// FromProto converts protobuf Region to model Region.
-func FromProto(pbRegion pb.Region) Region {
-	return Region(pbRegion)
-}
-
-// ToProto converts model Region to protobuf Region.
-func (r Region) ToProto() pb.Region {
-	return pb.Region(r)
-}
-
 // FromInt32 converts int32 to Region for backward compatibility.
 func FromInt32(value int32) Region {
 	return Region(value)
@@ -226,11 +215,6 @@ func (regions Regions) ResolveRequestedInt32s(requested []int32) ([]int, error) 
 	return resolved, nil
 }
 
-// ToProto converts regions to protobuf format.
-func (regions Regions) ToProto() []pb.Region {
-	return lo.Map(regions, func(r Region, _ int) pb.Region { return r.ToProto() })
-}
-
 func NameByID(id int32) string {
 	names := [...]string{
 		1:  "г. Астана",
@@ -263,9 +247,4 @@ func NameByID(id int32) string {
 // FromInt32s creates Regions from int32 slice.
 func FromInt32s(values []int32) Regions {
 	return lo.Map(values, func(v int32, _ int) Region { return FromInt32(v) })
-}
-
-// FromProtoSlice creates Regions from protobuf slice.
-func FromProtoSlice(pbRegions []pb.Region) Regions {
-	return lo.Map(pbRegions, func(r pb.Region, _ int) Region { return FromProto(r) })
 }

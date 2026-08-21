@@ -5,8 +5,6 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/accelerated_payments/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
@@ -28,7 +26,7 @@ func (impl *Implementation) GetAcceleratedPayments(
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
 		impl.svc.GetProblematicContracts,
-		new(analysis.ProblematicContract).ToProtoSlice,
+		toProtoProblematicContracts,
 		func(pbContracts []*pb.AcceleratedPayment, page *pbshared.PageDescriptor) *pb.GetAcceleratedPaymentsResponse {
 			return &pb.GetAcceleratedPaymentsResponse{
 				Payments:    pbContracts,

@@ -6,8 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"os/signal"
-	"syscall"
+	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -51,28 +50,24 @@ type unloadRequestsProcessor interface {
 	ProcessUnloadRequestsOnce(context.Context) (int, error)
 }
 
-func Main() {
-	ctx := context.Background()
-
+// Run composes and serves the synchronization worker until the context is canceled.
+func Run(ctx context.Context) error {
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "error: load config: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("load config: %w", err)
 	}
 
 	ctx = logger.InitLogger(ctx, cfg.IsLocal())
 	pool, err := setupDatabase(ctx, cfg)
 	if err != nil {
-		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
+		return fmt.Errorf("setup database: %w", err)
 	}
 	defer pool.Close()
 
-	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	if err = run(runCtx, cfg, pool); err != nil {
-		logger.Fatal(ctx, "Sync worker stopped with error", logger.WithError(err))
+	if err = run(ctx, cfg, pool); err != nil {
+		return fmt.Errorf("run sync worker: %w", err)
 	}
+	return nil
 }
 
 func run(
@@ -106,46 +101,64 @@ func run(
 	if err = runs.Heartbeat(ctx, workerProcessName, workerID); err != nil {
 		return err
 	}
-	go workerHeartbeatLoop(ctx, runs, workerID)
-	go runUnloadRequestsLoop(ctx, unloadLoopInterval, unloadSvc)
+
+	var workers sync.WaitGroup
+	startWorker := func(work func()) {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			work()
+		}()
+	}
+	startWorker(func() { workerHeartbeatLoop(ctx, runs, workerID) })
+	startWorker(func() { runUnloadRequestsLoop(ctx, unloadLoopInterval, unloadSvc) })
 	cronDeps, lockManager := cronprocess.Dependencies(pool)
-	go runScheduledRunsLoop(
-		ctx,
-		cfg,
-		runs,
-		cronDeps,
-		scheduledRunLockAdapter{lockManager},
-		workerID,
-	)
+	startWorker(func() {
+		runScheduledRunsLoop(
+			ctx,
+			cfg,
+			runs,
+			cronDeps,
+			scheduledRunLockAdapter{lockManager},
+			workerID,
+		)
+	})
 
 	logger.Info(ctx, "Starting contract sync worker", slog.String("worker_id", workerID))
 
-	go runSyncPipelineLoop(
-		ctx,
-		workerLoopInterval,
-		"contract_chunks",
-		func(ctx context.Context) (int, error) {
-			return svc.ProcessContractChunksOnce(ctx, *cfg, workerID)
-		},
-	)
-	go runSyncPipelineLoop(
-		ctx,
-		workerLoopInterval,
-		"archival_tasks",
-		func(ctx context.Context) (int, error) {
-			return svc.ProcessArchivalContractSyncTasksOnce(ctx, *cfg, workerID)
-		},
-	)
-	go runSyncPipelineLoop(
-		ctx,
-		workerLoopInterval,
-		"tender_jobs",
-		func(ctx context.Context) (int, error) {
-			return svc.ProcessTenderParticipantsOnce(ctx, *cfg, workerID)
-		},
-	)
+	startWorker(func() {
+		runSyncPipelineLoop(
+			ctx,
+			workerLoopInterval,
+			"contract_chunks",
+			func(ctx context.Context) (int, error) {
+				return svc.ProcessContractChunksOnce(ctx, *cfg, workerID)
+			},
+		)
+	})
+	startWorker(func() {
+		runSyncPipelineLoop(
+			ctx,
+			workerLoopInterval,
+			"archival_tasks",
+			func(ctx context.Context) (int, error) {
+				return svc.ProcessArchivalContractSyncTasksOnce(ctx, *cfg, workerID)
+			},
+		)
+	})
+	startWorker(func() {
+		runSyncPipelineLoop(
+			ctx,
+			workerLoopInterval,
+			"tender_jobs",
+			func(ctx context.Context) (int, error) {
+				return svc.ProcessTenderParticipantsOnce(ctx, *cfg, workerID)
+			},
+		)
+	})
 
 	<-ctx.Done()
+	workers.Wait()
 	return nil
 }
 

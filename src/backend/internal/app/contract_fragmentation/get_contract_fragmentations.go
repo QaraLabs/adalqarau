@@ -5,8 +5,6 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_fragmentation/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
@@ -29,7 +27,7 @@ func (impl *Implementation) GetContractFragmentations(
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
 		impl.svc.GetContractFragmentations,
-		new(analysis.ContractFragmentation).ToProtoSlice,
+		toProtoContractFragmentations,
 		func(pbItems []*pb.ContractFragmentation, page *pbshared.PageDescriptor) *pb.GetContractFragmentationsResponse {
 			return &pb.GetContractFragmentationsResponse{
 				ContractFragmentations: pbItems,

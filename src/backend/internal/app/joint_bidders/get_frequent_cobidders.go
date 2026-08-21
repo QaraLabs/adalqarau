@@ -36,9 +36,7 @@ func (impl *Implementation) GetJointBidders(
 		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
 		impl.svc.GetFrequentCobidders,
 		func(items []analysis.FrequentCobidder) []*pb.JointBidder {
-			return new(analysis.FrequentCobidder).ToProtoSlice(
-				toPublicJointBiddersEvidence(items, isAdmin),
-			)
+			return toProtoFrequentCobidders(toPublicJointBiddersEvidence(items, isAdmin))
 		},
 		func(pbCobidders []*pb.JointBidder, page *pbshared.PageDescriptor) *pb.GetJointBiddersResponse {
 			return &pb.GetJointBiddersResponse{

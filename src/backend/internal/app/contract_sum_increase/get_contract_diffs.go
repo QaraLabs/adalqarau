@@ -5,8 +5,6 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_sum_increase/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
@@ -28,7 +26,7 @@ func (impl *Implementation) GetContractSumIncreases(
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
 		impl.svc.GetContractDiffs,
-		new(analysis.ContractDiff).ToProtoSlice,
+		toProtoContractDiffs,
 		func(pbContractDiffs []*pb.ContractSumIncrease, page *pbshared.PageDescriptor) *pb.GetContractSumIncreasesResponse {
 			return &pb.GetContractSumIncreasesResponse{
 				ContractSumIncreases: pbContractDiffs,

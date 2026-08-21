@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"os/signal"
 	"strings"
 	"sync"
 	"syscall"
@@ -42,14 +41,8 @@ type childExit struct {
 	err      error
 }
 
-func Run() error {
-	ctx, stopSignals := signal.NotifyContext(
-		context.Background(),
-		os.Interrupt,
-		syscall.SIGTERM,
-	)
-	defer stopSignals()
-
+// Run starts and supervises all long-running backend processes.
+func Run(ctx context.Context) error {
 	if err := runMigrationGate(ctx); err != nil {
 		if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 			return nil
@@ -262,11 +255,11 @@ func stopChildren(children []*childProcess, timeout time.Duration) {
 		}
 	}
 
-	deadline := time.NewTimer(timeout)
-	defer deadline.Stop()
+	waitCtx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
 
 	for _, child := range children {
-		if waitChild(child, deadline.C) {
+		if waitChild(child, waitCtx.Done()) {
 			continue
 		}
 		if err := child.cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
@@ -281,7 +274,7 @@ func stopChildren(children []*childProcess, timeout time.Duration) {
 	}
 }
 
-func waitChild(child *childProcess, deadline <-chan time.Time) bool {
+func waitChild(child *childProcess, deadline <-chan struct{}) bool {
 	select {
 	case <-child.done:
 		return true

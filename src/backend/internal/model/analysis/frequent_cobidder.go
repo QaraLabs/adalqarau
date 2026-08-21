@@ -1,8 +1,11 @@
 package analysis
 
-import (
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/joint_bidders/v1"
+import "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+
+const (
+	ParticipantCountPairs      int32 = 2
+	ParticipantCountTriples    int32 = 3
+	ParticipantCountQuadruples int32 = 4
 )
 
 // FrequentCobidder represents a pair of companies that frequently appear together in tenders.
@@ -42,65 +45,3 @@ type FrequentCobidder struct {
 
 // FrequentCobidders is a slice of FrequentCobidder.
 type FrequentCobidders []FrequentCobidder
-
-// ToProto converts FrequentCobidder to protobuf message.
-func (f *FrequentCobidder) ToProto() *pb.JointBidder {
-	result := &pb.JointBidder{
-		Id:                      f.ID,
-		ParticipantBin_1:        f.ParticipantBIN1,
-		ParticipantBin_2:        f.ParticipantBIN2,
-		JointTenderCount:        int32(f.JointTenderCount),
-		Participant_1Total:      int32(f.Participant1Total),
-		Participant_2Total:      int32(f.Participant2Total),
-		Participant_1Percentage: f.Participant1Percentage,
-		Participant_2Percentage: f.Participant2Percentage,
-		MaxPercentage:           f.MaxPercentage,
-		RegionId:                f.RegionID,
-		Year:                    f.Year,
-		Participant_1:           f.Participant1.ToProtoSupplier(),
-		Participant_2:           f.Participant2.ToProtoSupplier(),
-		ParticipantBin_3:        f.ParticipantBIN3,
-		ParticipantBin_4:        f.ParticipantBIN4,
-	}
-	if f.Participant3 != nil {
-		result.Participant_3 = f.Participant3.ToProtoSupplier()
-	}
-	if f.Participant4 != nil {
-		result.Participant_4 = f.Participant4.ToProtoSupplier()
-	}
-	if f.Participant3Total != nil {
-		v := int32(*f.Participant3Total)
-		result.Participant_3Total = &v
-	}
-	if f.Participant4Total != nil {
-		v := int32(*f.Participant4Total)
-		result.Participant_4Total = &v
-	}
-	if f.Participant3Percentage != nil {
-		result.Participant_3Percentage = f.Participant3Percentage
-	}
-	if f.Participant4Percentage != nil {
-		result.Participant_4Percentage = f.Participant4Percentage
-	}
-	result.CollusionDistinctWinnerCount = f.CollusionDistinctWinnerCount
-	result.CollusionWinnerSwitchCount = f.CollusionWinnerSwitchCount
-	result.CollusionDistinctCustomerCount = f.CollusionDistinctCustomerCount
-	result.CollusionSingleCustomer = f.CollusionSingleCustomer
-	result.CollusionMarketEnstruFamily = f.CollusionMarketENSTRUFamily
-	result.CollusionMarketTenderCount = f.CollusionMarketTenderCount
-	result.CollusionMarketSupplierCount = f.CollusionMarketSupplierCount
-	return result
-}
-
-// ToProtoSlice converts a slice of FrequentCobidder to protobuf messages.
-func (f *FrequentCobidder) ToProtoSlice(cobidders []FrequentCobidder) []*pb.JointBidder {
-	if len(cobidders) == 0 {
-		return nil
-	}
-
-	pbCobidders := make([]*pb.JointBidder, 0, len(cobidders))
-	for _, c := range cobidders {
-		pbCobidders = append(pbCobidders, c.ToProto())
-	}
-	return pbCobidders
-}

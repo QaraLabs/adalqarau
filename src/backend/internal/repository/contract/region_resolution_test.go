@@ -35,6 +35,21 @@ func TestNormalizeAddressPart(t *testing.T) {
 	}
 }
 
+func TestBuildSaveContractRegionMap(t *testing.T) {
+	t.Parallel()
+
+	repository := &Repository{}
+	regionMap := repository.buildSaveContractRegionMap([]regionAliasSet{
+		{
+			regionID: 42,
+			aliases:  []string{" г. Тестовый регион "},
+		},
+	})
+
+	assert.Equal(t, int32(42), regionMap[normalizeRegionAlias("г. Тестовый регион")])
+	assert.Equal(t, int32(1), regionMap[normalizeRegionAlias("Астана қ.")])
+}
+
 func TestDetermineRegionID(t *testing.T) {
 	t.Parallel()
 

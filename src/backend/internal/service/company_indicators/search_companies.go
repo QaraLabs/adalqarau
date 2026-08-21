@@ -49,7 +49,7 @@ func (s *Service) SearchCompanies(
 			return nil, connect.NewError(connect.CodeInternal, accessErr)
 		}
 		for _, indicator := range adminOnlyCompanyIndicators() {
-			if !accessible[indicator] {
+			if !accessible[reportDomainIndicatorType(indicator)] {
 				excludedIndicators = append(excludedIndicators, indicator)
 			}
 		}

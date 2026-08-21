@@ -4,9 +4,12 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 )
+
+type regionAliasSet struct {
+	regionID int32
+	aliases  []string
+}
 
 var regionAliasCleanup = regexp.MustCompile(`[^0-9a-zа-яәғқңөұүһіё]+`)
 
@@ -196,13 +199,13 @@ func addCodeRegionAliases(regionMap map[string]int32) {
 	}
 }
 
-func (r *Repository) buildSaveContractRegionMap(regions []common.Region) map[string]int32 {
+func (r *Repository) buildSaveContractRegionMap(regions []regionAliasSet) map[string]int32 {
 	regionMap := make(map[string]int32)
 	for _, region := range regions {
-		for _, name := range region.Values {
-			normalizedName := normalizeRegionAlias(name)
-			if normalizedName != "" {
-				regionMap[normalizedName] = region.RegionID
+		for _, alias := range region.aliases {
+			normalizedAlias := normalizeRegionAlias(alias)
+			if normalizedAlias != "" {
+				regionMap[normalizedAlias] = region.regionID
 			}
 		}
 	}

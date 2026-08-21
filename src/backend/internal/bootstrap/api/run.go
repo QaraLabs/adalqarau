@@ -3,49 +3,39 @@ package api
 import (
 	"context"
 	"fmt"
-	"os"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 )
 
-func Main() {
-	ctx := context.Background()
+// Run composes and serves the API until the context is canceled.
+func Run(ctx context.Context) error {
 	cfg, err := InitializeApp()
 	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "error: load configuration: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("load configuration: %w", err)
 	}
 
 	ctx = logger.InitLogger(ctx, cfg.IsLocal())
 	pool, err := SetupDatabase(ctx, *cfg)
 	if err != nil {
-		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
+		return fmt.Errorf("setup database: %w", err)
 	}
+	defer pool.Close()
 
 	queries := db.New(pool)
 	queriesForTx := func(tx pgx.Tx) Queries { return db.New(tx) }
-	deps, err := SetupDependencies(
-		ctx,
-		*cfg,
-		pool,
-		queries,
-		queriesForTx,
-	)
+	deps, err := SetupDependencies(ctx, *cfg, pool, queries, queriesForTx)
 	if err != nil {
-		logger.Fatal(ctx, "Dependency setup error", logger.WithError(err))
+		return fmt.Errorf("setup dependencies: %w", err)
 	}
 
 	connectServer, serveErrors, err := SetupConnectServer(ctx, deps)
 	if err != nil {
-		logger.Fatal(ctx, "Connect server setup error", logger.WithError(err))
+		return fmt.Errorf("setup Connect server: %w", err)
 	}
-	err = ShutdownConnectServer(ctx, connectServer, serveErrors, deps)
-
-	if err != nil {
-		logger.Error(ctx, "Connect server exited unexpectedly", logger.WithError(err))
-		os.Exit(1)
+	if err = ShutdownConnectServer(ctx, connectServer, serveErrors, deps); err != nil {
+		return fmt.Errorf("serve Connect API: %w", err)
 	}
+	return nil
 }

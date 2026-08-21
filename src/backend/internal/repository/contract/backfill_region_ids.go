@@ -6,7 +6,6 @@ import (
 	"log/slog"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
@@ -27,11 +26,11 @@ func (r *Repository) BackfillRegionIDs(
 	if err != nil {
 		return contractmodel.RegionBackfillResult{}, fmt.Errorf("%s: get regions: %w", op, err)
 	}
-	regions := make([]common.Region, 0, len(regionRows))
+	regions := make([]regionAliasSet, 0, len(regionRows))
 	for _, row := range regionRows {
-		regions = append(regions, common.Region{
-			RegionID: row.RegionID,
-			Values:   row.Values,
+		regions = append(regions, regionAliasSet{
+			regionID: row.RegionID,
+			aliases:  row.Values,
 		})
 	}
 	regionMap := r.buildSaveContractRegionMap(regions)

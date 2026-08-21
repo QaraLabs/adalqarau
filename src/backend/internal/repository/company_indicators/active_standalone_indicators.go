@@ -6,7 +6,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
@@ -101,25 +101,25 @@ func (r *Repository) getSeasonalYearEndSpikeAppearances(
 	ctx context.Context, bin string, year int32, limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	return r.getActiveStandaloneAppearances(ctx, bin, year, limit, offset,
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE)
+		company_indicators.IndicatorSeasonalYearEndSpike)
 }
 
 func (r *Repository) getDuplicatePlanCostsAppearances(
 	ctx context.Context, bin string, year int32, limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	return r.getActiveStandaloneAppearances(ctx, bin, year, limit, offset,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS)
+		company_indicators.IndicatorDuplicatePlanCosts)
 }
 
 func (r *Repository) getUnitQuantityAnomaliesAppearances(
 	ctx context.Context, bin string, year int32, limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	return r.getActiveStandaloneAppearances(ctx, bin, year, limit, offset,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES)
+		company_indicators.IndicatorUnitQuantityAnomalies)
 }
 
 func (r *Repository) getRoadmapAppearances(ctx context.Context, bin string, year int32,
-	limit, offset uint64, indicator pbshared.SortIndicator,
+	limit, offset uint64, indicator company_indicators.IndicatorType,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	rows, err := r.queries.ListRoadmapCompanyAppearances(ctx, db.ListRoadmapCompanyAppearancesParams{
 		Indicator: adminGatedIndicatorKey(indicator), Bin: bin, Year: year,
@@ -139,22 +139,22 @@ func (r *Repository) getRoadmapAppearances(ctx context.Context, bin string, year
 }
 
 func (r *Repository) getDirectAwardConcentrationAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION)
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, company_indicators.IndicatorDirectAwardConcentration)
 }
 func (r *Repository) getRepeatedNeedAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED)
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, company_indicators.IndicatorRepeatedNeed)
 }
 func (r *Repository) getMultiSupplierFragmentationAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION)
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, company_indicators.IndicatorMultiSupplierFragmentation)
 }
 func (r *Repository) getPaymentWithoutActAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT)
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, company_indicators.IndicatorPaymentWithoutAct)
 }
 func (r *Repository) getSharedSupplierContactsAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS)
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, company_indicators.IndicatorSharedSupplierContacts)
 }
 func (r *Repository) getAnomalousPrepaymentAppearances(ctx context.Context, bin string, year int32, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
-	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT)
+	return r.getRoadmapAppearances(ctx, bin, year, limit, offset, company_indicators.IndicatorAnomalousPrepayment)
 }
 
 func (r *Repository) getActiveStandaloneAppearances(
@@ -162,7 +162,7 @@ func (r *Repository) getActiveStandaloneAppearances(
 	bin string,
 	year int32,
 	limit, offset uint64,
-	indicator pbshared.SortIndicator,
+	indicator company_indicators.IndicatorType,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneAppearances"
 	params := db.ListSeasonalYearEndSpikeAppearancesParams{
@@ -172,7 +172,7 @@ func (r *Repository) getActiveStandaloneAppearances(
 	rows := make([]activeStandaloneAppearanceRow, 0)
 
 	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+	case company_indicators.IndicatorSeasonalYearEndSpike:
 		result, err := r.queries.ListSeasonalYearEndSpikeAppearances(ctx, params)
 		if err != nil {
 			return nil, fmt.Errorf("%s: seasonal: %w", op, err)
@@ -189,7 +189,7 @@ func (r *Repository) getActiveStandaloneAppearances(
 				},
 			)
 		}
-	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+	case company_indicators.IndicatorDuplicatePlanCosts:
 		result, err := r.queries.ListDuplicatePlanCostsAppearances(
 			ctx,
 			db.ListDuplicatePlanCostsAppearancesParams(params),
@@ -209,7 +209,7 @@ func (r *Repository) getActiveStandaloneAppearances(
 				},
 			)
 		}
-	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+	case company_indicators.IndicatorUnitQuantityAnomalies:
 		result, err := r.queries.ListUnitQuantityAnomalyAppearances(
 			ctx,
 			db.ListUnitQuantityAnomalyAppearancesParams(params),
@@ -230,7 +230,7 @@ func (r *Repository) getActiveStandaloneAppearances(
 			)
 		}
 	default:
-		return nil, fmt.Errorf("%s: unsupported indicator %s", op, indicator.String())
+		return nil, fmt.Errorf("%s: unsupported indicator %s", op, string(indicator))
 	}
 
 	appearances := make([]company_indicators.IndicatorAppearance, 0, len(rows))

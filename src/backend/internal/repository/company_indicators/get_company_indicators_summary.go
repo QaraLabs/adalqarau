@@ -9,7 +9,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/jackc/pgx/v5"
 )
@@ -139,38 +139,38 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 
 func stripDisabledCompanyIndicatorCounts(
 	row *companyIndicatorCountsRow,
-	accessible map[pbshared.SortIndicator]bool,
+	accessible map[company_indicators.IndicatorType]bool,
 ) {
 	for _, indicator := range reportAdminGatedIndicators() {
 		if accessible[indicator] {
 			continue
 		}
 		switch indicator {
-		case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+		case company_indicators.IndicatorSeasonalYearEndSpike:
 			row.TotalCount -= row.SeasonalYearEndSpike
 			row.SeasonalYearEndSpike = 0
-		case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+		case company_indicators.IndicatorDuplicatePlanCosts:
 			row.TotalCount -= row.DuplicatePlanCosts
 			row.DuplicatePlanCosts = 0
-		case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		case company_indicators.IndicatorUnitQuantityAnomalies:
 			row.TotalCount -= row.UnitQuantityAnomalies
 			row.UnitQuantityAnomalies = 0
-		case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
+		case company_indicators.IndicatorDirectAwardConcentration:
 			row.TotalCount -= row.DirectAwardConcentration
 			row.DirectAwardConcentration = 0
-		case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
+		case company_indicators.IndicatorRepeatedNeed:
 			row.TotalCount -= row.RepeatedNeed
 			row.RepeatedNeed = 0
-		case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
+		case company_indicators.IndicatorMultiSupplierFragmentation:
 			row.TotalCount -= row.MultiSupplierFragmentation
 			row.MultiSupplierFragmentation = 0
-		case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
+		case company_indicators.IndicatorPaymentWithoutAct:
 			row.TotalCount -= row.PaymentWithoutAct
 			row.PaymentWithoutAct = 0
-		case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
+		case company_indicators.IndicatorSharedSupplierContacts:
 			row.TotalCount -= row.SharedSupplierContacts
 			row.SharedSupplierContacts = 0
-		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+		case company_indicators.IndicatorAnomalousPrepayment:
 			row.TotalCount -= row.AnomalousPrepayment
 			row.AnomalousPrepayment = 0
 		default:
@@ -337,7 +337,7 @@ func buildIndicatorSummaryStats(
 ) []company_indicators.IndicatorSummaryStat {
 	return []company_indicators.IndicatorSummaryStat{
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+			company_indicators.IndicatorContractSumIncrease,
 			aggregate.ContractSumIncrease,
 			selected.ContractSumIncrease,
 			yearly,
@@ -345,7 +345,7 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+			company_indicators.IndicatorPartnershipIntensity,
 			aggregate.PartnershipIntensity,
 			selected.PartnershipIntensity,
 			yearly,
@@ -353,7 +353,7 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+			company_indicators.IndicatorAcceleratedPayments,
 			aggregate.AcceleratedPayments,
 			selected.AcceleratedPayments,
 			yearly,
@@ -361,7 +361,7 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			company_indicators.IndicatorSuperDumping,
 			aggregate.SuperDumping,
 			selected.SuperDumping,
 			yearly,
@@ -369,7 +369,7 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+			company_indicators.IndicatorMinimalDumping,
 			aggregate.MinimalDumping,
 			selected.MinimalDumping,
 			yearly,
@@ -377,7 +377,7 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+			company_indicators.IndicatorJointBidders,
 			aggregate.JointBidders,
 			selected.JointBidders,
 			yearly,
@@ -402,7 +402,7 @@ func buildIndicatorSummaryStats(
 			},
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			company_indicators.IndicatorAnomalousPrices,
 			aggregate.AnomalousPrices,
 			selected.AnomalousPrices,
 			yearly,
@@ -410,7 +410,7 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			company_indicators.IndicatorContractFragmentation,
 			aggregate.ContractFragmentation,
 			selected.ContractFragmentation,
 			yearly,
@@ -418,7 +418,7 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+			company_indicators.IndicatorSeasonalYearEndSpike,
 			aggregate.SeasonalYearEndSpike,
 			selected.SeasonalYearEndSpike,
 			yearly,
@@ -426,7 +426,7 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+			company_indicators.IndicatorDuplicatePlanCosts,
 			aggregate.DuplicatePlanCosts,
 			selected.DuplicatePlanCosts,
 			yearly,
@@ -434,29 +434,29 @@ func buildIndicatorSummaryStats(
 			nil,
 		),
 		buildIndicatorSummaryStat(
-			pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+			company_indicators.IndicatorUnitQuantityAnomalies,
 			aggregate.UnitQuantityAnomalies,
 			selected.UnitQuantityAnomalies,
 			yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.UnitQuantityAnomalies },
 			nil,
 		),
-		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
+		buildIndicatorSummaryStat(company_indicators.IndicatorDirectAwardConcentration,
 			aggregate.DirectAwardConcentration, selected.DirectAwardConcentration, yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.DirectAwardConcentration }, nil),
-		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
+		buildIndicatorSummaryStat(company_indicators.IndicatorRepeatedNeed,
 			aggregate.RepeatedNeed, selected.RepeatedNeed, yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.RepeatedNeed }, nil),
-		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
+		buildIndicatorSummaryStat(company_indicators.IndicatorMultiSupplierFragmentation,
 			aggregate.MultiSupplierFragmentation, selected.MultiSupplierFragmentation, yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.MultiSupplierFragmentation }, nil),
-		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
+		buildIndicatorSummaryStat(company_indicators.IndicatorPaymentWithoutAct,
 			aggregate.PaymentWithoutAct, selected.PaymentWithoutAct, yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.PaymentWithoutAct }, nil),
-		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
+		buildIndicatorSummaryStat(company_indicators.IndicatorSharedSupplierContacts,
 			aggregate.SharedSupplierContacts, selected.SharedSupplierContacts, yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.SharedSupplierContacts }, nil),
-		buildIndicatorSummaryStat(pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
+		buildIndicatorSummaryStat(company_indicators.IndicatorAnomalousPrepayment,
 			aggregate.AnomalousPrepayment, selected.AnomalousPrepayment, yearly,
 			func(row companyIndicatorCountsRow) int32 { return row.AnomalousPrepayment }, nil),
 	}
@@ -497,7 +497,7 @@ func mergeActiveStandaloneYearlyCounts(
 }
 
 func buildIndicatorSummaryStat(
-	indicator pbshared.SortIndicator,
+	indicator company_indicators.IndicatorType,
 	totalCount int32,
 	selectedYearCount int32,
 	yearly []companyIndicatorCountsRow,

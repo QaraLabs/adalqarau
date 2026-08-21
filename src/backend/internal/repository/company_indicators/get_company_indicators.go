@@ -6,8 +6,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
@@ -23,7 +22,7 @@ type indicatorFetchFunc func(
 ) ([]company_indicators.IndicatorAppearance, error)
 
 type indicatorFetcher struct {
-	indicator pbshared.SortIndicator
+	indicator company_indicators.IndicatorType
 	label     string
 	fetch     indicatorFetchFunc
 }
@@ -33,14 +32,14 @@ func (r *Repository) GetCompanyIndicators(
 	ctx context.Context,
 	bin string,
 	year int32,
-	indicatorType *pbshared.SortIndicator,
+	indicatorType *company_indicators.IndicatorType,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.GetCompanyIndicators"
 
 	if indicatorType != nil &&
-		*indicatorType != pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED &&
-		*indicatorType != pbshared.SortIndicator_SORT_INDICATOR_ALL {
+		*indicatorType != company_indicators.IndicatorUnspecified &&
+		*indicatorType != company_indicators.IndicatorAll {
 		appearances, err := r.getCompanyIndicatorsByType(
 			ctx,
 			bin,
@@ -67,66 +66,66 @@ func (r *Repository) GetCompanyIndicators(
 func (r *Repository) indicatorFetchers(ctx context.Context) ([]indicatorFetcher, error) {
 	fetchers := []indicatorFetcher{
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			indicator: company_indicators.IndicatorSuperDumping,
 			label:     "dumping contracts",
 			fetch:     r.getDumpingContractAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+			indicator: company_indicators.IndicatorMinimalDumping,
 			label:     "minimal dumping contracts",
 			fetch:     r.getMinimalDumpingContractAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+			indicator: company_indicators.IndicatorContractSumIncrease,
 			label:     "contract diffs",
 			fetch:     r.getContractDiffAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			indicator: company_indicators.IndicatorContractFragmentation,
 			label:     "contract fragmentation",
 			fetch:     r.getContractFragmentationAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+			indicator: company_indicators.IndicatorPartnershipIntensity,
 			label:     "customer supplier pairs",
 			fetch:     r.getCustomerSupplierPairAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+			indicator: company_indicators.IndicatorAcceleratedPayments,
 			label:     "problematic contracts",
 			fetch:     r.getProblematicContractAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+			indicator: company_indicators.IndicatorJointBidders,
 			label:     "frequent cobidders",
 			fetch:     r.getFrequentCobiddersAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			indicator: company_indicators.IndicatorAnomalousPrices,
 			label:     "anomalous prices",
 			fetch:     r.getAnomalousPricesAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+			indicator: company_indicators.IndicatorSeasonalYearEndSpike,
 			label:     "seasonal year-end spike",
 			fetch:     r.getSeasonalYearEndSpikeAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
+			indicator: company_indicators.IndicatorDuplicatePlanCosts,
 			label:     "duplicate plan costs",
 			fetch:     r.getDuplicatePlanCostsAppearances,
 		},
 		{
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+			indicator: company_indicators.IndicatorUnitQuantityAnomalies,
 			label:     "unit quantity anomalies",
 			fetch:     r.getUnitQuantityAnomaliesAppearances,
 		},
-		{indicator: pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION, label: "direct award concentration", fetch: r.getDirectAwardConcentrationAppearances},
-		{indicator: pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED, label: "repeated need", fetch: r.getRepeatedNeedAppearances},
-		{indicator: pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION, label: "multi supplier fragmentation", fetch: r.getMultiSupplierFragmentationAppearances},
-		{indicator: pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT, label: "payment without act", fetch: r.getPaymentWithoutActAppearances},
-		{indicator: pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS, label: "shared supplier contacts", fetch: r.getSharedSupplierContactsAppearances},
-		{indicator: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT, label: "anomalous prepayment", fetch: r.getAnomalousPrepaymentAppearances},
+		{indicator: company_indicators.IndicatorDirectAwardConcentration, label: "direct award concentration", fetch: r.getDirectAwardConcentrationAppearances},
+		{indicator: company_indicators.IndicatorRepeatedNeed, label: "repeated need", fetch: r.getRepeatedNeedAppearances},
+		{indicator: company_indicators.IndicatorMultiSupplierFragmentation, label: "multi supplier fragmentation", fetch: r.getMultiSupplierFragmentationAppearances},
+		{indicator: company_indicators.IndicatorPaymentWithoutAct, label: "payment without act", fetch: r.getPaymentWithoutActAppearances},
+		{indicator: company_indicators.IndicatorSharedSupplierContacts, label: "shared supplier contacts", fetch: r.getSharedSupplierContactsAppearances},
+		{indicator: company_indicators.IndicatorAnomalousPrepayment, label: "anomalous prepayment", fetch: r.getAnomalousPrepaymentAppearances},
 	}
 	roles, ok := context_info.GetRoles(ctx)
 	if ok && roles.IsAdmin() {
@@ -151,7 +150,7 @@ func (r *Repository) indicatorFetchers(ctx context.Context) ([]indicatorFetcher,
 	return public, nil
 }
 
-func isAdminOnlyCompanyIndicator(indicator pbshared.SortIndicator) bool {
+func isAdminOnlyCompanyIndicator(indicator company_indicators.IndicatorType) bool {
 	for _, gated := range reportAdminGatedIndicators() {
 		if indicator == gated {
 			return true
@@ -162,13 +161,13 @@ func isAdminOnlyCompanyIndicator(indicator pbshared.SortIndicator) bool {
 
 func (r *Repository) AccessibleAdminGatedIndicators(
 	ctx context.Context,
-) (map[pbshared.SortIndicator]bool, error) {
+) (map[company_indicators.IndicatorType]bool, error) {
 	accessibleKeys, err := r.accessibleAdminGatedIndicators(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	accessible := make(map[pbshared.SortIndicator]bool, len(accessibleKeys))
+	accessible := make(map[company_indicators.IndicatorType]bool, len(accessibleKeys))
 	for _, indicator := range reportAdminGatedIndicators() {
 		if accessibleKeys[adminGatedIndicatorKey(indicator)] {
 			accessible[indicator] = true
@@ -204,17 +203,17 @@ func (r *Repository) accessibleAdminGatedIndicators(ctx context.Context) (map[st
 	return accessible, nil
 }
 
-func reportAdminGatedIndicators() []pbshared.SortIndicator {
-	return []pbshared.SortIndicator{
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
-		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
-		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
-		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
-		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
+func reportAdminGatedIndicators() []company_indicators.IndicatorType {
+	return []company_indicators.IndicatorType{
+		company_indicators.IndicatorSeasonalYearEndSpike,
+		company_indicators.IndicatorDuplicatePlanCosts,
+		company_indicators.IndicatorUnitQuantityAnomalies,
+		company_indicators.IndicatorDirectAwardConcentration,
+		company_indicators.IndicatorRepeatedNeed,
+		company_indicators.IndicatorMultiSupplierFragmentation,
+		company_indicators.IndicatorPaymentWithoutAct,
+		company_indicators.IndicatorSharedSupplierContacts,
+		company_indicators.IndicatorAnomalousPrepayment,
 	}
 }
 
@@ -227,25 +226,25 @@ func adminGatedIndicatorKeys() []string {
 	return keys
 }
 
-func adminGatedIndicatorKey(indicator pbshared.SortIndicator) string {
+func adminGatedIndicatorKey(indicator company_indicators.IndicatorType) string {
 	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+	case company_indicators.IndicatorSeasonalYearEndSpike:
 		return "seasonal_year_end_spike"
-	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+	case company_indicators.IndicatorDuplicatePlanCosts:
 		return "duplicate_plan_costs"
-	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+	case company_indicators.IndicatorUnitQuantityAnomalies:
 		return "unit_quantity_anomalies"
-	case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
+	case company_indicators.IndicatorDirectAwardConcentration:
 		return directAwardConcentrationKey
-	case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
+	case company_indicators.IndicatorRepeatedNeed:
 		return repeatedNeedKey
-	case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
+	case company_indicators.IndicatorMultiSupplierFragmentation:
 		return multiSupplierFragmentationKey
-	case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
+	case company_indicators.IndicatorPaymentWithoutAct:
 		return paymentWithoutActKey
-	case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
+	case company_indicators.IndicatorSharedSupplierContacts:
 		return sharedSupplierContactsKey
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+	case company_indicators.IndicatorAnomalousPrepayment:
 		return anomalousPrepaymentKey
 	default:
 		return ""
@@ -256,7 +255,7 @@ func (r *Repository) getCompanyIndicatorsByType(
 	ctx context.Context,
 	bin string,
 	year int32,
-	indicatorType pbshared.SortIndicator,
+	indicatorType company_indicators.IndicatorType,
 	limit, offset uint64,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.getCompanyIndicatorsByType"
@@ -340,33 +339,33 @@ func (r *Repository) getCompanyIndicatorsAll(
 
 func indicatorCountFromSummary(
 	summary *company_indicators.IndicatorSummary,
-	indicator pbshared.SortIndicator,
+	indicator company_indicators.IndicatorType,
 ) int32 {
 	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
+	case company_indicators.IndicatorSuperDumping:
 		return summary.DumpingContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
+	case company_indicators.IndicatorMinimalDumping:
 		return summary.MinimalDumpingContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
+	case company_indicators.IndicatorContractSumIncrease:
 		return summary.ContractDiffCount
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+	case company_indicators.IndicatorContractFragmentation:
 		return summary.ContractFragmentationCount
-	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
+	case company_indicators.IndicatorPartnershipIntensity:
 		return summary.CustomerSupplierPairCount
-	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
+	case company_indicators.IndicatorAcceleratedPayments:
 		return summary.ProblematicContractsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
+	case company_indicators.IndicatorJointBidders:
 		return summary.FrequentCobiddersCount
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+	case company_indicators.IndicatorAnomalousPrices:
 		return summary.AnomalousPricesCount
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+	case company_indicators.IndicatorSeasonalYearEndSpike:
 		return summary.SeasonalYearEndSpikeCount
-	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+	case company_indicators.IndicatorDuplicatePlanCosts:
 		return summary.DuplicatePlanCostsCount
-	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+	case company_indicators.IndicatorUnitQuantityAnomalies:
 		return summary.UnitQuantityAnomaliesCount
-	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-		pbshared.SortIndicator_SORT_INDICATOR_ALL:
+	case company_indicators.IndicatorUnspecified,
+		company_indicators.IndicatorAll:
 		return summary.TotalCount
 	}
 	return 0
@@ -399,7 +398,7 @@ func (r *Repository) getDumpingContractAppearances(
 		createdAt := stringValue(row.CreatedAt)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+			IndicatorType:   company_indicators.IndicatorSuperDumping,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
@@ -447,7 +446,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 		createdAt := stringValue(row.CreatedAt)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+			IndicatorType:   company_indicators.IndicatorMinimalDumping,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
@@ -495,7 +494,7 @@ func (r *Repository) getContractDiffAppearances(
 		createdAt := stringValue(row.CreatedAt)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+			IndicatorType:   company_indicators.IndicatorContractSumIncrease,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
@@ -542,7 +541,7 @@ func (r *Repository) getContractFragmentationAppearances(
 		calculatedAt := stringValue(row.CalculatedAt)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+			IndicatorType:   company_indicators.IndicatorContractFragmentation,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
@@ -593,7 +592,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 		role, counterpartyBin := companyRoleAndCounterparty(bin, row.CustomerBin, row.SupplierBin)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+			IndicatorType:   company_indicators.IndicatorPartnershipIntensity,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
@@ -641,7 +640,7 @@ func (r *Repository) getProblematicContractAppearances(
 		payDate := stringValue(row.PayDate)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+			IndicatorType:   company_indicators.IndicatorAcceleratedPayments,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
@@ -772,8 +771,8 @@ func (r *Repository) getFrequentCobidderPairAppearances(
 		createdAt := stringValue(row.CreatedAt)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-			Role:            pb.CompanyRole_COMPANY_ROLE_TENDER_PARTICIPANT,
+			IndicatorType:   company_indicators.IndicatorJointBidders,
+			Role:            company_indicators.CompanyRoleTenderParticipant,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
 			CreatedAt:       createdAt,
@@ -836,8 +835,8 @@ func (r *Repository) getFrequentCobidderTripleAppearances(
 		createdAt := stringValue(row.CreatedAt)
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-			Role:            pb.CompanyRole_COMPANY_ROLE_TENDER_PARTICIPANT,
+			IndicatorType:   company_indicators.IndicatorJointBidders,
+			Role:            company_indicators.CompanyRoleTenderParticipant,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
 			CreatedAt:       createdAt,
@@ -893,7 +892,7 @@ func (r *Repository) getAnomalousPricesAppearances(
 
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			IndicatorType:   company_indicators.IndicatorAnomalousPrices,
 			Role:            role,
 			CounterpartyBIN: counterpartyBin,
 			Year:            row.Year,
@@ -919,11 +918,11 @@ func companyRoleAndCounterparty(
 	bin string,
 	customerBin string,
 	supplierBin string,
-) (pb.CompanyRole, string) {
+) (company_indicators.CompanyRole, string) {
 	if bin == supplierBin {
-		return pb.CompanyRole_COMPANY_ROLE_SUPPLIER, customerBin
+		return company_indicators.CompanyRoleSupplier, customerBin
 	}
-	return pb.CompanyRole_COMPANY_ROLE_CUSTOMER, supplierBin
+	return company_indicators.CompanyRoleCustomer, supplierBin
 }
 
 func stringValue(value any) string {

@@ -1,15 +1,59 @@
 package companyindicators
 
-import (
-	pbcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+type IndicatorType string
+
+const (
+	IndicatorUnspecified                IndicatorType = "unspecified"
+	IndicatorAll                        IndicatorType = "all"
+	IndicatorSuperDumping               IndicatorType = "super_dumping"
+	IndicatorMinimalDumping             IndicatorType = "minimal_dumping"
+	IndicatorContractSumIncrease        IndicatorType = "contract_sum_increase"
+	IndicatorContractFragmentation      IndicatorType = "contract_fragmentation"
+	IndicatorPartnershipIntensity       IndicatorType = "partnership_intensity"
+	IndicatorAcceleratedPayments        IndicatorType = "accelerated_payments"
+	IndicatorJointBidders               IndicatorType = "joint_bidders"
+	IndicatorAnomalousPrices            IndicatorType = "anomalous_prices"
+	IndicatorSeasonalYearEndSpike       IndicatorType = "seasonal_year_end_spike"
+	IndicatorDuplicatePlanCosts         IndicatorType = "duplicate_plan_costs"
+	IndicatorUnitQuantityAnomalies      IndicatorType = "unit_quantity_anomalies"
+	IndicatorDirectAwardConcentration   IndicatorType = "direct_award_concentration"
+	IndicatorRepeatedNeed               IndicatorType = "repeated_need"
+	IndicatorMultiSupplierFragmentation IndicatorType = "multi_supplier_fragmentation"
+	IndicatorPaymentWithoutAct          IndicatorType = "payment_without_act"
+	IndicatorSharedSupplierContacts     IndicatorType = "shared_supplier_contacts"
+	IndicatorAnomalousPrepayment        IndicatorType = "anomalous_prepayment"
+)
+
+func ParseIndicatorType(value string) (IndicatorType, bool) {
+	indicatorType := IndicatorType(value)
+	switch indicatorType {
+	case IndicatorUnspecified, IndicatorAll, IndicatorSuperDumping, IndicatorMinimalDumping,
+		IndicatorContractSumIncrease, IndicatorContractFragmentation,
+		IndicatorPartnershipIntensity, IndicatorAcceleratedPayments, IndicatorJointBidders,
+		IndicatorAnomalousPrices, IndicatorSeasonalYearEndSpike, IndicatorDuplicatePlanCosts,
+		IndicatorUnitQuantityAnomalies, IndicatorDirectAwardConcentration,
+		IndicatorRepeatedNeed, IndicatorMultiSupplierFragmentation, IndicatorPaymentWithoutAct,
+		IndicatorSharedSupplierContacts, IndicatorAnomalousPrepayment:
+		return indicatorType, true
+	default:
+		return IndicatorUnspecified, false
+	}
+}
+
+type CompanyRole string
+
+const (
+	CompanyRoleUnspecified       CompanyRole = "unspecified"
+	CompanyRoleCustomer          CompanyRole = "customer"
+	CompanyRoleSupplier          CompanyRole = "supplier"
+	CompanyRoleTenderParticipant CompanyRole = "tender_participant"
 )
 
 // IndicatorAppearance represents a single appearance of a company in an indicator.
 type IndicatorAppearance struct {
 	ID               int64
-	IndicatorType    pbshared.SortIndicator
-	Role             pbcompanyindicators.CompanyRole
+	IndicatorType    IndicatorType
+	Role             CompanyRole
 	CounterpartyBIN  string
 	CounterpartyName string
 	Year             int32
@@ -96,7 +140,7 @@ type IndicatorSummary struct {
 }
 
 type IndicatorSummaryStat struct {
-	IndicatorType     pbshared.SortIndicator
+	IndicatorType     IndicatorType
 	TotalCount        int32
 	SelectedYearCount int32
 	YearlyCounts      []IndicatorYearCount

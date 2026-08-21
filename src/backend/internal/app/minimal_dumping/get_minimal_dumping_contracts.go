@@ -5,8 +5,6 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
@@ -28,7 +26,7 @@ func (impl *Implementation) GetMinimalDumpingContracts(
 		},
 		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
 		impl.svc.GetMinimalDumpingContracts,
-		new(analysis.MinimalDumpingContract).ToProtoSlice,
+		toProtoMinimalDumpingContracts,
 		func(pbContracts []*pb.MinimalDumpingContract, page *pbshared.PageDescriptor) *pb.GetMinimalDumpingContractsResponse {
 			return &pb.GetMinimalDumpingContractsResponse{
 				Contracts:   pbContracts,

@@ -75,6 +75,21 @@ func TestStartChildrenObservesAllSimultaneousExits(t *testing.T) {
 	}
 }
 
+func TestWaitChildDeadlineBroadcasts(t *testing.T) {
+	deadline := make(chan struct{})
+	close(deadline)
+
+	children := []*childProcess{
+		{done: make(chan struct{})},
+		{done: make(chan struct{})},
+	}
+	for i, child := range children {
+		if waitChild(child, deadline) {
+			t.Fatalf("waitChild(children[%d]) = true, want deadline", i)
+		}
+	}
+}
+
 func TestRunMigrationGateSuccessAndFailure(t *testing.T) {
 	t.Setenv("MIGRATOR_COMMAND", os.Args[0])
 	t.Setenv("RUNTIME_TEST_HELPER", "1")

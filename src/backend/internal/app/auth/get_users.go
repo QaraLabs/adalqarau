@@ -27,7 +27,7 @@ func (impl *Implementation) GetUsers(
 
 	pbUsers := make([]*pb.User, len(users))
 	for i, user := range users {
-		pbUsers[i] = user.ToProto()
+		pbUsers[i] = toProtoUser(user)
 	}
 
 	return connect.NewResponse(&pb.GetUsersResponse{

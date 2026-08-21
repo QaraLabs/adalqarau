@@ -216,9 +216,23 @@ func TestHandleUpdate_StartCommand(t *testing.T) {
 func TestHandleUpdate_StartConnectCommand(t *testing.T) {
 	t.Parallel()
 
-	// Skip this test when telegramService is nil - it would cause panic
-	// In a real scenario, we would provide a mock telegramService
-	t.Skip("Requires telegramService to be non-nil")
+	generator := &connectCodeGeneratorFake{code: "123456"}
+	service := New("test-token", generator)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	update := telegram.Update{
+		UpdateID: 1,
+		Message: telegram.Message{
+			Text: "/start connect",
+			Chat: telegram.Chat{ID: 12345},
+			From: telegram.User{ID: 67890},
+		},
+	}
+
+	service.handleUpdate(ctx, update)
+
+	assert.Equal(t, 1, generator.calls)
+	assert.Equal(t, int64(67890), generator.telegramID)
 }
 
 func TestHandleUpdate_UnknownCommand(t *testing.T) {
@@ -272,9 +286,27 @@ func TestHandleUpdate_NonCommandMessage(t *testing.T) {
 func TestHandleUpdate_CallbackQuery(t *testing.T) {
 	t.Parallel()
 
-	// Skip this test when telegramService is nil - the "connect" callback
-	// would cause a nil pointer dereference
-	t.Skip("Requires telegramService to be non-nil")
+	generator := &connectCodeGeneratorFake{code: "123456"}
+	service := New("test-token", generator)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	update := telegram.Update{
+		UpdateID: 1,
+		CallbackQuery: telegram.CallbackQuery{
+			ID:   "query-123",
+			Data: "connect",
+			From: telegram.User{ID: 67890},
+			Message: telegram.Message{
+				MessageID: 999,
+				Chat:      telegram.Chat{ID: 12345},
+			},
+		},
+	}
+
+	service.handleUpdate(ctx, update)
+
+	assert.Equal(t, 1, generator.calls)
+	assert.Equal(t, int64(67890), generator.telegramID)
 }
 
 func TestHandleUpdate_CallbackQueryUnknown(t *testing.T) {
@@ -356,6 +388,22 @@ func TestSendMessage_ErrorHandling(t *testing.T) {
 	// Test that sendMessage handles errors gracefully
 	// With a real Telegram API call that will fail (no valid token)
 	service.sendMessage(ctx, 12345, "test message")
+}
+
+type connectCodeGeneratorFake struct {
+	code       string
+	err        error
+	calls      int
+	telegramID int64
+}
+
+func (f *connectCodeGeneratorFake) GenerateConnectCode(
+	_ context.Context,
+	telegramID int64,
+) (string, error) {
+	f.calls++
+	f.telegramID = telegramID
+	return f.code, f.err
 }
 
 func TestService_Fields(t *testing.T) {

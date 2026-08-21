@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	telegrammodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -17,11 +16,13 @@ import (
 // Adapter defines the interface for sending messages via Telegram.
 type Adapter interface {
 	SendMessage(ctx context.Context, text string, topicID *int) error
+	SendMessageToChat(ctx context.Context, chatID int64, text string) error
 	SendMessageWithFormat(ctx context.Context, text string, topicID *int, parseMode string) error
-	GetToken() string
 }
 
 //go:generate minimock -i KeyValueStore -o ./mocks/ -s "_mock.go"
+
+//go:generate minimock -i Repository -o ./mocks/ -s "_mock.go"
 
 type Repository interface {
 	GetUserByUsername(context.Context, string) (*telegrammodel.PersistedUser, error)
@@ -111,10 +112,7 @@ func (s *Service) SendNotificationToUser(
 		return fmt.Errorf("%s: user has no telegram ID connected", op)
 	}
 
-	// Create a temporary adapter for this specific user
-	userAdapter := telegram.New(s.telegram.GetToken(), *user.TelegramID)
-
-	err = userAdapter.SendMessage(ctx, message, nil)
+	err = s.telegram.SendMessageToChat(ctx, *user.TelegramID, message)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

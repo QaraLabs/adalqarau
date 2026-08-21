@@ -58,11 +58,11 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-api ./cmd/api && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-migrator ./cmd/migrator && \
 
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/adalqarau_runtime && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-scheduler ./cmd/cron_scheduler && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-runner ./cmd/cron_runner && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-telegram-bot ./cmd/telegram_bot && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-sync-worker ./cmd/sync_worker
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/runtime && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-scheduler ./cmd/cron-scheduler && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-runner ./cmd/cron-runner && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-telegram-bot ./cmd/telegram-bot && \
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-sync-worker ./cmd/sync-worker
 
 # Runtime stage
 FROM alpine:latest

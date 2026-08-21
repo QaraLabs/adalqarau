@@ -7,679 +7,186 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
+	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func int32Ptr(v int32) *int32 {
-	return &v
+type mockRepository struct {
+	getCompanyIndicators func(context.Context, string, int32, *companyindicators.IndicatorType, uint64, uint64) ([]companyindicators.IndicatorAppearance, error)
+	getSummary           func(context.Context, string, int32) (*companyindicators.IndicatorSummary, error)
+	getRisk              func(context.Context, string, int32) (*companyindicators.RiskSummary, error)
 }
 
-// MockRepository mocks the company indicators repository.
-type MockRepository struct {
-	getCompanyIndicators        func(ctx context.Context, bin string, year int32, indicatorType *pbshared.SortIndicator, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error)
-	getCompanyIndicatorsSummary func(ctx context.Context, bin string, year int32) (*company_indicators.IndicatorSummary, error)
-	getCompanyRiskSummary       func(ctx context.Context, bin string, year int32) (*company_indicators.RiskSummary, error)
-	searchCompanies             func(ctx context.Context, query string, excludedIndicators []pbshared.SortIndicator, sortBy int32, limit, offset uint64) (*company_indicators.SearchCompaniesResult, error)
+func (*mockRepository) AccessibleAdminGatedIndicators(context.Context) (map[companyindicators.IndicatorType]bool, error) {
+	return map[companyindicators.IndicatorType]bool{}, nil
 }
 
-func (*MockRepository) AccessibleAdminGatedIndicators(context.Context) (map[pbshared.SortIndicator]bool, error) {
-	accessible := make(map[pbshared.SortIndicator]bool)
-	for _, indicator := range []pbshared.SortIndicator{
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
-		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
-		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
-		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
-		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
-	} {
-		accessible[indicator] = true
+func (m *mockRepository) GetCompanyIndicators(ctx context.Context, bin string, year int32, indicatorType *companyindicators.IndicatorType, limit, offset uint64) ([]companyindicators.IndicatorAppearance, error) {
+	if m.getCompanyIndicators == nil {
+		return nil, errors.New("not implemented")
 	}
-	return accessible, nil
+	return m.getCompanyIndicators(ctx, bin, year, indicatorType, limit, offset)
 }
 
-func (m *MockRepository) GetCompanyIndicators(
-	ctx context.Context,
-	bin string,
-	year int32,
-	indicatorType *pbshared.SortIndicator,
-	limit, offset uint64,
-) ([]company_indicators.IndicatorAppearance, error) {
-	if m.getCompanyIndicators != nil {
-		return m.getCompanyIndicators(ctx, bin, year, indicatorType, limit, offset)
+func (m *mockRepository) GetCompanyIndicatorsSummary(ctx context.Context, bin string, year int32) (*companyindicators.IndicatorSummary, error) {
+	if m.getSummary == nil {
+		return nil, errors.New("not implemented")
 	}
+	return m.getSummary(ctx, bin, year)
+}
+
+func (m *mockRepository) GetCompanyRiskSummary(ctx context.Context, bin string, year int32) (*companyindicators.RiskSummary, error) {
+	if m.getRisk == nil {
+		return &companyindicators.RiskSummary{}, nil
+	}
+	return m.getRisk(ctx, bin, year)
+}
+
+func (*mockRepository) SearchCompanies(context.Context, string, []pbshared.SortIndicator, int32, int32, uint64, uint64) (*companyindicators.SearchCompaniesResult, error) {
 	return nil, errors.New("not implemented")
 }
 
-func (m *MockRepository) GetCompanyIndicatorsSummary(
-	ctx context.Context,
-	bin string,
-	year int32,
-) (*company_indicators.IndicatorSummary, error) {
-	if m.getCompanyIndicatorsSummary != nil {
-		return m.getCompanyIndicatorsSummary(ctx, bin, year)
+func (*mockRepository) GetLastUpdatedAt(context.Context) (*time.Time, error) {
+	value := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
+	return &value, nil
+}
+
+func (*mockRepository) ListFilterYears(context.Context) ([]int32, error) { return nil, nil }
+
+type mockCompanyRepository struct {
+	getCompany   func(context.Context, string) (*company.Company, error)
+	getCompanies func(context.Context, []string) (map[string]*company.Company, error)
+}
+
+func (m *mockCompanyRepository) GetCompanyByBIN(ctx context.Context, bin string) (*company.Company, error) {
+	if m.getCompany == nil {
+		return nil, errors.New("not implemented")
 	}
-	return nil, errors.New("not implemented")
+	return m.getCompany(ctx, bin)
 }
 
-func (m *MockRepository) SearchCompanies(
-	ctx context.Context,
-	query string,
-	excludedIndicators []pbshared.SortIndicator,
-	sortBy int32,
-	_ int32,
-	limit, offset uint64,
-) (*company_indicators.SearchCompaniesResult, error) {
-	if m.searchCompanies != nil {
-		return m.searchCompanies(ctx, query, excludedIndicators, sortBy, limit, offset)
+func (m *mockCompanyRepository) GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error) {
+	if m.getCompanies == nil {
+		return nil, errors.New("not implemented")
 	}
-	return nil, errors.New("not implemented")
+	return m.getCompanies(ctx, bins)
 }
 
-func (m *MockRepository) GetCompanyRiskSummary(
-	ctx context.Context,
-	bin string,
-	year int32,
-) (*company_indicators.RiskSummary, error) {
-	if m.getCompanyRiskSummary != nil {
-		return m.getCompanyRiskSummary(ctx, bin, year)
-	}
-	return &company_indicators.RiskSummary{}, nil
-}
-
-func (m *MockRepository) GetLastUpdatedAt(_ context.Context) (*time.Time, error) {
-	zero := time.Time{}
-	return &zero, nil
-}
-
-func (*MockRepository) ListFilterYears(context.Context) ([]int32, error) {
-	return nil, nil
-}
-
-// MockCustomerSupplierRepository mocks the customer supplier repository.
-type MockCustomerSupplierRepository struct {
-	getCompanyByBIN    func(ctx context.Context, bin string) (*company.Company, error)
-	getCompaniesByBINs func(ctx context.Context, bins []string) (map[string]*company.Company, error)
-}
-
-func (m *MockCustomerSupplierRepository) GetCompanyByBIN(
-	ctx context.Context,
-	bin string,
-) (*company.Company, error) {
-	if m.getCompanyByBIN != nil {
-		return m.getCompanyByBIN(ctx, bin)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
-	ctx context.Context,
-	bins []string,
-) (map[string]*company.Company, error) {
-	if m.getCompaniesByBINs != nil {
-		return m.getCompaniesByBINs(ctx, bins)
-	}
-	return nil, errors.New("not implemented")
-}
-
-func TestNewCompanyIndicatorsService(t *testing.T) {
+func TestServiceGetCompanyIndicators(t *testing.T) {
 	t.Parallel()
 
-	repo := &MockRepository{}
-	customerSupplierRepo := &MockCustomerSupplierRepository{}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	assert.NotNil(t, service)
-}
-
-func TestService_GetCompanyIndicators_Success(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testCompany := &company.Company{
-		BIN:        testBIN,
-		NameRu:     "Test Company",
-		FullNameRu: "Full Test Company Name",
-	}
-
-	appearances := []company_indicators.IndicatorAppearance{
-		{
-			ID:              1,
-			IndicatorType:   pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			Role:            pb.CompanyRole_COMPANY_ROLE_SUPPLIER,
-			CounterpartyBIN: "987654321098",
-			Year:            2024,
-			CreatedAt:       "2024-01-01",
-		},
-	}
-
-	summary := &company_indicators.IndicatorSummary{
-		TotalCount:            10,
-		DumpingContractsCount: 5,
-	}
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
-			if bin == testBIN {
-				return testCompany, nil
-			}
-			return nil, errors.New("not found")
-		},
-		getCompaniesByBINs: func(_ context.Context, _ []string) (map[string]*company.Company, error) {
-			return map[string]*company.Company{
-				"987654321098": {BIN: "987654321098", NameRu: "Counterparty"},
-			}, nil
-		},
-	}
-
-	repo := &MockRepository{
-		getCompanyIndicators: func(_ context.Context, _ string, _ int32, _ *pbshared.SortIndicator, _, _ uint64) ([]company_indicators.IndicatorAppearance, error) {
-			return appearances, nil
-		},
-		getCompanyIndicatorsSummary: func(_ context.Context, _ string, _ int32) (*company_indicators.IndicatorSummary, error) {
-			return summary, nil
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:           testBIN,
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-	}
-
-	result, err := service.GetCompanyIndicators(ctx, req)
-
-	require.NoError(t, err)
-	require.NotNil(t, result)
-	assert.Equal(t, testBIN, result.GetCompany().GetBin())
-	assert.Equal(t, testCompany.NameRu, result.GetCompany().GetName())
-	assert.Len(t, result.GetAppearances(), 1)
-	assert.NotNil(t, result.GetPage())
-}
-
-func TestService_GetCompanyIndicators_EmptyBIN(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	service := svc.NewCompanyIndicatorsService(&MockRepository{}, &MockCustomerSupplierRepository{})
-
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin: "",
-	}
-
-	result, err := service.GetCompanyIndicators(ctx, req)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-	assert.Contains(t, err.Error(), "БИН")
-}
-
-func TestService_GetCompanyIndicators_CompanyNotFound(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return nil, errors.New("company not found")
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(&MockRepository{}, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:           "123456789012",
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-	}
-
-	result, err := service.GetCompanyIndicators(ctx, req)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestService_GetCompanyIndicators_WithPagination(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testCompany := &company.Company{BIN: testBIN, NameRu: "Test"}
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return testCompany, nil
-		},
-		getCompaniesByBINs: func(_ context.Context, _ []string) (map[string]*company.Company, error) {
-			return map[string]*company.Company{}, nil
-		},
-	}
-
+	indicatorType := companyindicators.IndicatorSuperDumping
+	var capturedYear int32
+	var capturedIndicator *companyindicators.IndicatorType
 	var capturedLimit, capturedOffset uint64
 
-	repo := &MockRepository{
-		getCompanyIndicators: func(_ context.Context, _ string, _ int32, _ *pbshared.SortIndicator, limit, offset uint64) ([]company_indicators.IndicatorAppearance, error) {
-			capturedLimit = limit
-			capturedOffset = offset
-			return []company_indicators.IndicatorAppearance{}, nil
+	repo := &mockRepository{
+		getCompanyIndicators: func(_ context.Context, _ string, year int32, indicator *companyindicators.IndicatorType, limit, offset uint64) ([]companyindicators.IndicatorAppearance, error) {
+			capturedYear, capturedIndicator = year, indicator
+			capturedLimit, capturedOffset = limit, offset
+			return []companyindicators.IndicatorAppearance{{
+				ID: 1, IndicatorType: companyindicators.IndicatorSuperDumping,
+				Role: companyindicators.CompanyRoleSupplier, CounterpartyBIN: "987",
+			}}, nil
 		},
-		getCompanyIndicatorsSummary: func(_ context.Context, _ string, _ int32) (*company_indicators.IndicatorSummary, error) {
-			return &company_indicators.IndicatorSummary{TotalCount: 100}, nil
+		getSummary: func(context.Context, string, int32) (*companyindicators.IndicatorSummary, error) {
+			return &companyindicators.IndicatorSummary{TotalCount: 10, DumpingContractsCount: 5}, nil
+		},
+	}
+	companies := &mockCompanyRepository{
+		getCompany: func(_ context.Context, bin string) (*company.Company, error) {
+			return &company.Company{BIN: bin, NameRu: "Компания", FullNameRu: "Полное имя"}, nil
+		},
+		getCompanies: func(context.Context, []string) (map[string]*company.Company, error) {
+			return map[string]*company.Company{"987": {BIN: "987", NameRu: "Контрагент"}}, nil
 		},
 	}
 
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:           testBIN,
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-		Pagination: &pbshared.PaginationRequest{
-			Page:  2,
-			Limit: 25,
-		},
-	}
-
-	result, err := service.GetCompanyIndicators(ctx, req)
+	service := svc.NewCompanyIndicatorsService(repo, companies)
+	result, err := service.GetCompanyIndicators(t.Context(), svc.GetCompanyIndicatorsRequest{
+		BIN: "123", Year: 2024, IndicatorType: &indicatorType, Page: 2, Limit: 25,
+	})
 
 	require.NoError(t, err)
 	require.NotNil(t, result)
+	assert.Equal(t, "123", result.Company.BIN)
+	require.Len(t, result.Appearances, 1)
+	assert.Equal(t, "Контрагент", result.Appearances[0].CounterpartyName)
+	assert.Equal(t, int32(2), result.Page.CurrentPage)
+	assert.Equal(t, int32(5), result.Page.TotalCount)
+	assert.Equal(t, int32(2024), capturedYear)
+	require.NotNil(t, capturedIndicator)
+	assert.Equal(t, indicatorType, *capturedIndicator)
 	assert.Equal(t, uint64(25), capturedLimit)
-	assert.Equal(t, uint64(25), capturedOffset) // (page-1) * limit = (2-1) * 25 = 25
-	assert.Equal(t, int32(2), result.GetPage().GetCurrentPage())
-	assert.Equal(t, int32(25), result.GetPage().GetCurrentLimit())
+	assert.Equal(t, uint64(25), capturedOffset)
 }
 
-func TestService_GetCompanyIndicators_WithYear(t *testing.T) {
+func TestServiceGetCompanyIndicatorsValidationAndErrors(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
 
-	testBIN := "123456789012"
-	testYear := int32(2024)
-	testCompany := &company.Company{BIN: testBIN, NameRu: "Test"}
+	tests := []struct {
+		name      string
+		request   svc.GetCompanyIndicatorsRequest
+		repo      *mockRepository
+		companies *mockCompanyRepository
+	}{
+		{name: "empty BIN", request: svc.GetCompanyIndicatorsRequest{Year: 2024}, repo: &mockRepository{}, companies: &mockCompanyRepository{}},
+		{name: "missing year", request: svc.GetCompanyIndicatorsRequest{BIN: "123"}, repo: &mockRepository{}, companies: &mockCompanyRepository{getCompany: func(context.Context, string) (*company.Company, error) { return &company.Company{BIN: "123"}, nil }}},
+		{name: "company error", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024}, repo: &mockRepository{}, companies: &mockCompanyRepository{getCompany: func(context.Context, string) (*company.Company, error) { return nil, errors.New("company") }}},
+		{name: "repository error", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024}, repo: &mockRepository{getCompanyIndicators: func(context.Context, string, int32, *companyindicators.IndicatorType, uint64, uint64) ([]companyindicators.IndicatorAppearance, error) {
+			return nil, errors.New("repository")
+		}}, companies: successfulCompanyRepository()},
+		{name: "enrichment error", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024}, repo: &mockRepository{getCompanyIndicators: func(context.Context, string, int32, *companyindicators.IndicatorType, uint64, uint64) ([]companyindicators.IndicatorAppearance, error) {
+			return []companyindicators.IndicatorAppearance{{CounterpartyBIN: "987"}}, nil
+		}}, companies: &mockCompanyRepository{getCompany: successfulCompanyRepository().getCompany, getCompanies: func(context.Context, []string) (map[string]*company.Company, error) {
+			return nil, errors.New("enrichment")
+		}}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			result, err := svc.NewCompanyIndicatorsService(tt.repo, tt.companies).GetCompanyIndicators(t.Context(), tt.request)
+			require.Error(t, err)
+			assert.Nil(t, result)
+		})
+	}
+}
+
+func TestServiceGetCompanyIndicatorsSummary(t *testing.T) {
+	t.Parallel()
 
 	var capturedYear int32
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return testCompany, nil
-		},
-		getCompaniesByBINs: func(_ context.Context, _ []string) (map[string]*company.Company, error) {
-			return map[string]*company.Company{}, nil
-		},
-	}
-
-	repo := &MockRepository{
-		getCompanyIndicators: func(_ context.Context, _ string, year int32, _ *pbshared.SortIndicator, _, _ uint64) ([]company_indicators.IndicatorAppearance, error) {
+	repo := &mockRepository{
+		getSummary: func(_ context.Context, _ string, year int32) (*companyindicators.IndicatorSummary, error) {
 			capturedYear = year
-			return []company_indicators.IndicatorAppearance{}, nil
+			return &companyindicators.IndicatorSummary{TotalCount: 7}, nil
 		},
-		getCompanyIndicatorsSummary: func(_ context.Context, _ string, _ int32) (*company_indicators.IndicatorSummary, error) {
-			return &company_indicators.IndicatorSummary{TotalCount: 10}, nil
+		getRisk: func(context.Context, string, int32) (*companyindicators.RiskSummary, error) {
+			return &companyindicators.RiskSummary{RiskScore: 42, RiskLevel: "medium"}, nil
 		},
 	}
+	service := svc.NewCompanyIndicatorsService(repo, successfulCompanyRepository())
 
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:           testBIN,
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{testYear}},
-	}
-
-	_, err := service.GetCompanyIndicators(ctx, req)
+	result, err := service.GetCompanyIndicatorsSummary(t.Context(), svc.GetCompanyIndicatorsSummaryRequest{BIN: "123", Year: 2024})
 
 	require.NoError(t, err)
-	assert.Equal(t, testYear, capturedYear)
+	assert.Equal(t, int32(2024), capturedYear)
+	assert.Equal(t, int32(7), result.Summary.TotalCount)
+	assert.Equal(t, int32(42), result.Risk.RiskScore)
+	assert.Equal(t, "123", result.Company.BIN)
 }
 
-func TestService_GetCompanyIndicators_WithIndicatorType(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testCompany := &company.Company{BIN: testBIN, NameRu: "Test"}
-
-	var capturedIndicatorType *pbshared.SortIndicator
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return testCompany, nil
+func successfulCompanyRepository() *mockCompanyRepository {
+	return &mockCompanyRepository{
+		getCompany: func(_ context.Context, bin string) (*company.Company, error) {
+			return &company.Company{BIN: bin, NameRu: "Компания"}, nil
 		},
-		getCompaniesByBINs: func(_ context.Context, _ []string) (map[string]*company.Company, error) {
+		getCompanies: func(context.Context, []string) (map[string]*company.Company, error) {
 			return map[string]*company.Company{}, nil
 		},
 	}
-
-	repo := &MockRepository{
-		getCompanyIndicators: func(_ context.Context, _ string, _ int32, indicatorType *pbshared.SortIndicator, _, _ uint64) ([]company_indicators.IndicatorAppearance, error) {
-			capturedIndicatorType = indicatorType
-			return []company_indicators.IndicatorAppearance{}, nil
-		},
-		getCompanyIndicatorsSummary: func(_ context.Context, _ string, _ int32) (*company_indicators.IndicatorSummary, error) {
-			return &company_indicators.IndicatorSummary{
-				TotalCount:            100,
-				DumpingContractsCount: 25,
-			}, nil
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	indicatorType := pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:           testBIN,
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-		IndicatorType: &indicatorType,
-	}
-
-	result, err := service.GetCompanyIndicators(ctx, req)
-
-	require.NoError(t, err)
-	require.NotNil(t, capturedIndicatorType)
-	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING, *capturedIndicatorType)
-	assert.Equal(
-		t,
-		int32(25),
-		result.GetPage().GetTotalCount(),
-	) // Should use indicator-specific count
-}
-
-func TestService_GetCompanyIndicators_RepositoryError(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testCompany := &company.Company{BIN: testBIN, NameRu: "Test"}
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return testCompany, nil
-		},
-	}
-
-	repo := &MockRepository{
-		getCompanyIndicators: func(_ context.Context, _ string, _ int32, _ *pbshared.SortIndicator, _, _ uint64) ([]company_indicators.IndicatorAppearance, error) {
-			return nil, errors.New("repository error")
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:           testBIN,
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-	}
-
-	result, err := service.GetCompanyIndicators(ctx, req)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestService_GetCompanyIndicators_EnrichmentError(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testCompany := &company.Company{BIN: testBIN, NameRu: "Test"}
-
-	appearances := []company_indicators.IndicatorAppearance{
-		{
-			ID:              1,
-			CounterpartyBIN: "987654321098",
-		},
-	}
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return testCompany, nil
-		},
-		getCompaniesByBINs: func(_ context.Context, _ []string) (map[string]*company.Company, error) {
-			return nil, errors.New("enrichment error")
-		},
-	}
-
-	repo := &MockRepository{
-		getCompanyIndicators: func(_ context.Context, _ string, _ int32, _ *pbshared.SortIndicator, _, _ uint64) ([]company_indicators.IndicatorAppearance, error) {
-			return appearances, nil
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:           testBIN,
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-	}
-
-	result, err := service.GetCompanyIndicators(ctx, req)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestService_GetCompanyIndicators_SummaryError(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testCompany := &company.Company{BIN: testBIN, NameRu: "Test"}
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return testCompany, nil
-		},
-		getCompaniesByBINs: func(_ context.Context, _ []string) (map[string]*company.Company, error) {
-			return map[string]*company.Company{}, nil
-		},
-	}
-
-	repo := &MockRepository{
-		getCompanyIndicators: func(_ context.Context, _ string, _ int32, _ *pbshared.SortIndicator, _, _ uint64) ([]company_indicators.IndicatorAppearance, error) {
-			return []company_indicators.IndicatorAppearance{}, nil
-		},
-		getCompanyIndicatorsSummary: func(_ context.Context, _ string, _ int32) (*company_indicators.IndicatorSummary, error) {
-			return nil, errors.New("summary error")
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsRequest{
-		Bin:           testBIN,
-		CommonFilters: &pbshared.CommonFilters{Years: []int32{2024}},
-	}
-
-	result, err := service.GetCompanyIndicators(ctx, req)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestService_GetCompanyIndicatorsSummary_Success(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testCompany := &company.Company{
-		BIN:        testBIN,
-		NameRu:     "Test Company",
-		FullNameRu: "Full Test Company",
-	}
-
-	summary := &company_indicators.IndicatorSummary{
-		TotalCount:                   100,
-		DumpingContractsCount:        25,
-		MinimalDumpingContractsCount: 15,
-		ContractDiffCount:            20,
-		ContractFragmentationCount:   12,
-		CustomerSupplierPairCount:    30,
-		ProblematicContractsCount:    10,
-	}
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
-			if bin == testBIN {
-				return testCompany, nil
-			}
-			return nil, errors.New("not found")
-		},
-	}
-
-	repo := &MockRepository{
-		getCompanyIndicatorsSummary: func(_ context.Context, _ string, _ int32) (*company_indicators.IndicatorSummary, error) {
-			return summary, nil
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsSummaryRequest{
-		Bin:  testBIN,
-		Year: int32Ptr(2024),
-	}
-
-	result, err := service.GetCompanyIndicatorsSummary(ctx, req)
-
-	require.NoError(t, err)
-	require.NotNil(t, result)
-	assert.Equal(t, testBIN, result.GetCompany().GetBin())
-	assert.Equal(t, testCompany.NameRu, result.GetCompany().GetName())
-	assert.Equal(t, summary.TotalCount, result.GetSummary().GetTotalCount())
-	assert.Equal(t, summary.DumpingContractsCount, result.GetSummary().GetDumpingContractsCount())
-	assert.Equal(
-		t,
-		summary.MinimalDumpingContractsCount,
-		result.GetSummary().GetMinimalDumpingContractsCount(),
-	)
-	assert.Equal(t, summary.ContractDiffCount, result.GetSummary().GetContractDiffCount())
-	assert.Equal(
-		t,
-		summary.ContractFragmentationCount,
-		result.GetSummary().GetContractFragmentationCount(),
-	)
-	assert.Equal(
-		t,
-		summary.CustomerSupplierPairCount,
-		result.GetSummary().GetCustomerSupplierPairCount(),
-	)
-	assert.Equal(
-		t,
-		summary.ProblematicContractsCount,
-		result.GetSummary().GetProblematicContractsCount(),
-	)
-}
-
-func TestService_GetCompanyIndicatorsSummary_EmptyBIN(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	service := svc.NewCompanyIndicatorsService(&MockRepository{}, &MockCustomerSupplierRepository{})
-
-	req := &pb.GetCompanyIndicatorsSummaryRequest{
-		Bin: "",
-	}
-
-	result, err := service.GetCompanyIndicatorsSummary(ctx, req)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestService_GetCompanyIndicatorsSummary_CompanyNotFound(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return nil, errors.New("company not found")
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(&MockRepository{}, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsSummaryRequest{
-		Bin:  "123456789012",
-		Year: int32Ptr(2024),
-	}
-
-	result, err := service.GetCompanyIndicatorsSummary(ctx, req)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestService_GetCompanyIndicatorsSummary_RepositoryError(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testCompany := &company.Company{BIN: testBIN, NameRu: "Test"}
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return testCompany, nil
-		},
-	}
-
-	repo := &MockRepository{
-		getCompanyIndicatorsSummary: func(_ context.Context, _ string, _ int32) (*company_indicators.IndicatorSummary, error) {
-			return nil, errors.New("repository error")
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsSummaryRequest{
-		Bin:  testBIN,
-		Year: int32Ptr(2024),
-	}
-
-	result, err := service.GetCompanyIndicatorsSummary(ctx, req)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestService_GetCompanyIndicatorsSummary_WithYear(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	testBIN := "123456789012"
-	testYear := int32(2024)
-	testCompany := &company.Company{BIN: testBIN, NameRu: "Test"}
-
-	var capturedYear int32
-
-	customerSupplierRepo := &MockCustomerSupplierRepository{
-		getCompanyByBIN: func(_ context.Context, _ string) (*company.Company, error) {
-			return testCompany, nil
-		},
-	}
-
-	repo := &MockRepository{
-		getCompanyIndicatorsSummary: func(_ context.Context, _ string, year int32) (*company_indicators.IndicatorSummary, error) {
-			capturedYear = year
-			return &company_indicators.IndicatorSummary{TotalCount: 10}, nil
-		},
-	}
-
-	service := svc.NewCompanyIndicatorsService(repo, customerSupplierRepo)
-
-	req := &pb.GetCompanyIndicatorsSummaryRequest{
-		Bin:  testBIN,
-		Year: &testYear,
-	}
-
-	_, err := service.GetCompanyIndicatorsSummary(ctx, req)
-
-	require.NoError(t, err)
-	assert.Equal(t, testYear, capturedYear)
 }

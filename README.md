@@ -115,12 +115,12 @@ handles analyst workflows, and runs scheduled/background processing.
 src/backend/
 ├── cmd/                     # Thin executable adapters
 │   ├── api/                 # Connect API server
-│   ├── adalqarau_runtime/   # Production process supervisor
-│   ├── cron_runner/         # Manual one-shot job runner
-│   ├── cron_scheduler/      # Scheduled job process
+│   ├── runtime/             # Production process supervisor
+│   ├── cron-runner/         # Manual one-shot job runner
+│   ├── cron-scheduler/      # Scheduled job process
 │   ├── migrator/            # One-shot database migrator
-│   ├── sync_worker/         # Contract sync worker
-│   └── telegram_bot/        # Telegram bot
+│   ├── sync-worker/         # Contract sync worker
+│   └── telegram-bot/        # Telegram bot
 ├── config/                  # Configuration schema and templates
 ├── internal/
 │   ├── adapter/             # Outbound adapters: goszakup, S3, Telegram, etc.
@@ -132,11 +132,10 @@ src/backend/
 │   ├── pb/                  # Generated protobuf and Connect code
 │   ├── repository/          # Persistence adapters
 │   ├── service/             # Application use cases and ports
-│   └── tools/               # Shared backend utilities
+│   └── tools/               # Focused technical support packages
 ├── migrations/              # goose SQL migrations
 ├── queries/                 # sqlc query sources
 ├── scripts/                 # Generation helpers
-├── tests/                   # Backend integration/contract utilities
 ├── docker-compose.yaml      # Local backend stack
 ├── Dockerfile
 ├── go.mod
@@ -146,9 +145,9 @@ src/backend/
 `internal/db` sqlc output and all files under `internal/pb` are generated
 locally by `just backend-generate`, ignored by Git, and should not be edited by
 hand. The handwritten `internal/db/schema_test.go` remains version-controlled.
-Backend build, test, and lint recipes run generation first, so install the
-backend tools before using them on a fresh checkout. Docker and CI also generate
-these packages before compiling.
+Backend build, test, and lint recipes run generation first. Enter `nix develop`
+(or use direnv) to get the pinned toolchain from `flake.nix`; do not install a
+second local toolchain. Docker and CI also generate these packages before compiling.
 
 ### Backend Environment
 

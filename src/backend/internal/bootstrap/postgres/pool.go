@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/dbpool"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -39,10 +38,7 @@ func Open(ctx context.Context, cfg *config.Config, profile Profile) (*pgxpool.Po
 	if profile.LockTimeout != "" {
 		poolConfig.ConnConfig.RuntimeParams["lock_timeout"] = profile.LockTimeout
 	}
-	if err = dbpool.ApplyEnv(poolConfig, dbpool.Options{
-		MaxConns:          profile.MaxConns,
-		HealthCheckPeriod: profile.HealthCheckPeriod,
-	}); err != nil {
+	if err = applyPoolEnvironment(poolConfig, profile); err != nil {
 		return nil, fmt.Errorf("configure database pool: %w", err)
 	}
 

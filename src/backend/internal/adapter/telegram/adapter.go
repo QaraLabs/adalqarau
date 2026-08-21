@@ -59,13 +59,17 @@ func New(token string, chatID int64) *Adapter {
 	}
 }
 
-func (a *Adapter) GetToken() string {
-	return a.token
-}
-
 func (a *Adapter) SendMessage(ctx context.Context, text string, topicID *int) error {
 	const op = "telegram.Adapter.SendMessage"
-	if err := a.SendMessageWithFormat(ctx, text, topicID, ""); err != nil {
+	if err := a.sendMessage(ctx, a.chatID, text, topicID, ""); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
+func (a *Adapter) SendMessageToChat(ctx context.Context, chatID int64, text string) error {
+	const op = "telegram.Adapter.SendMessageToChat"
+	if err := a.sendMessage(ctx, chatID, text, nil, ""); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
@@ -78,6 +82,20 @@ func (a *Adapter) SendMessageWithFormat(
 	parseMode string,
 ) error {
 	const op = "telegram.Adapter.SendMessageWithFormat"
+	if err := a.sendMessage(ctx, a.chatID, text, topicID, parseMode); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
+func (a *Adapter) sendMessage(
+	ctx context.Context,
+	chatID int64,
+	text string,
+	topicID *int,
+	parseMode string,
+) error {
+	const op = "telegram.Adapter.sendMessage"
 	if os.Getenv("TELEGRAM_DISABLED") == "1" {
 		logger.Info(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1",
 			slog.String("operation", op))
@@ -86,7 +104,7 @@ func (a *Adapter) SendMessageWithFormat(
 
 	err := a.retrier.Do(ctx, func(ctx context.Context) error {
 		msg := Message{
-			ChatID:          a.chatID,
+			ChatID:          chatID,
 			Text:            text,
 			MessageThreadID: topicID,
 			ParseMode:       parseMode,
@@ -128,7 +146,7 @@ func (a *Adapter) SendMessageWithFormat(
 
 	logger.Info(ctx, "Telegram message sent successfully",
 		slog.String("operation", op),
-		slog.String("chat_id", strconv.FormatInt(a.chatID, 10)))
+		slog.String("chat_id", strconv.FormatInt(chatID, 10)))
 
 	return nil
 }

@@ -1,10 +1,6 @@
 package analysis
 
-import (
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_sum_increase/v1"
-	"github.com/samber/lo"
-)
+import "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 
 type ContractDiff struct {
 	ID                     int64           `json:"id"`
@@ -24,31 +20,4 @@ type ContractDiff struct {
 	FaktTradeName          string          `json:"fakt_trade_name"`
 	LastContractDate       *string         `json:"last_contract_date,omitempty"`
 	Year                   int32           `json:"year"`
-}
-
-func (d *ContractDiff) ToProto() *pb.ContractSumIncrease {
-	return &pb.ContractSumIncrease{
-		Id:                     d.ID,
-		LastId:                 d.LastID,
-		FirstId:                d.FirstID,
-		ContractSumDiffPercent: lo.FromPtr(d.ContractSumDiffPercent),
-		Customer:               d.Customer.ToProtoCustomer(),
-		Supplier:               d.Supplier.ToProtoSupplier(),
-		ContractCount:          int32(d.ContractCount),
-		RegionId:               d.RegionID,
-		FaktTradeMethod:        d.FaktTradeName,
-		Year:                   d.Year,
-	}
-}
-
-func (d *ContractDiff) ToProtoSlice(contractDiffs []ContractDiff) []*pb.ContractSumIncrease {
-	if len(contractDiffs) == 0 {
-		return nil
-	}
-
-	pbContractDiffs := make([]*pb.ContractSumIncrease, 0, len(contractDiffs))
-	for _, diff := range contractDiffs {
-		pbContractDiffs = append(pbContractDiffs, diff.ToProto())
-	}
-	return pbContractDiffs
 }

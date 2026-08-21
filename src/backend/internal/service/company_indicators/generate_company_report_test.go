@@ -75,7 +75,7 @@ func TestBuildSummaryRows(t *testing.T) {
 	t.Run("selected indicators are reflected in rows and total", func(t *testing.T) {
 		t.Parallel()
 
-		summary := &pb.IndicatorSummary{
+		summary := &modelcompanyindicators.IndicatorSummary{
 			DumpingContractsCount:     11,
 			ProblematicContractsCount: 7,
 			AnomalousPricesCount:      4,
@@ -192,7 +192,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 			_ context.Context,
 			_ string,
 			_ int32,
-			_ *pbshared.SortIndicator,
+			_ *modelcompanyindicators.IndicatorType,
 			_, _ uint64,
 		) ([]modelcompanyindicators.IndicatorAppearance, error) {
 			return []modelcompanyindicators.IndicatorAppearance{}, nil
@@ -295,10 +295,10 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 	repo := &stubRepository{
 		accessibleAdminGatedIndicators: func(
 			_ context.Context,
-		) (map[pbshared.SortIndicator]bool, error) {
-			accessible := map[pbshared.SortIndicator]bool{}
+		) (map[modelcompanyindicators.IndicatorType]bool, error) {
+			accessible := map[modelcompanyindicators.IndicatorType]bool{}
 			if enabled {
-				accessible[pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE] = true
+				accessible[modelcompanyindicators.IndicatorSeasonalYearEndSpike] = true
 			}
 			return accessible, nil
 		},
@@ -472,7 +472,7 @@ type stubRepository struct {
 		ctx context.Context,
 		bin string,
 		year int32,
-		indicatorType *pbshared.SortIndicator,
+		indicatorType *modelcompanyindicators.IndicatorType,
 		limit, offset uint64,
 	) ([]modelcompanyindicators.IndicatorAppearance, error)
 	getCompanyIndicatorsSummary func(
@@ -487,23 +487,23 @@ type stubRepository struct {
 	) (*modelcompanyindicators.RiskSummary, error)
 	accessibleAdminGatedIndicators func(
 		ctx context.Context,
-	) (map[pbshared.SortIndicator]bool, error)
+	) (map[modelcompanyindicators.IndicatorType]bool, error)
 }
 
 func (s *stubRepository) AccessibleAdminGatedIndicators(
 	ctx context.Context,
-) (map[pbshared.SortIndicator]bool, error) {
+) (map[modelcompanyindicators.IndicatorType]bool, error) {
 	if s.accessibleAdminGatedIndicators != nil {
 		return s.accessibleAdminGatedIndicators(ctx)
 	}
-	return map[pbshared.SortIndicator]bool{}, nil
+	return map[modelcompanyindicators.IndicatorType]bool{}, nil
 }
 
 func (s *stubRepository) GetCompanyIndicators(
 	ctx context.Context,
 	bin string,
 	year int32,
-	indicatorType *pbshared.SortIndicator,
+	indicatorType *modelcompanyindicators.IndicatorType,
 	limit, offset uint64,
 ) ([]modelcompanyindicators.IndicatorAppearance, error) {
 	if s.getCompanyIndicators != nil {

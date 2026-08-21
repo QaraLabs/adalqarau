@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -164,11 +163,11 @@ func (r *Repository) buildRegionMap(ctx context.Context) map[string]int32 {
 		return nil
 	}
 
-	regions := make([]common.Region, 0, len(rows))
+	regions := make([]regionAliasSet, 0, len(rows))
 	for _, row := range rows {
-		regions = append(regions, common.Region{
-			RegionID: row.RegionID,
-			Values:   row.Values,
+		regions = append(regions, regionAliasSet{
+			regionID: row.RegionID,
+			aliases:  row.Values,
 		})
 	}
 

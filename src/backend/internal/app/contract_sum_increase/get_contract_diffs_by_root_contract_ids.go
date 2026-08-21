@@ -183,7 +183,7 @@ func (impl *Implementation) processRootContractID(
 
 	return &pb.ContractSumIncreasesByRootContractIdResponse{
 		RootContractId:       rootContractID,
-		ContractSumIncreases: []*pb.ContractSumIncrease{contractDiff.ToProto()},
+		ContractSumIncreases: []*pb.ContractSumIncrease{toProtoContractDiff(*contractDiff)},
 		Contracts:            new(contract.Contract).ToContractsProto(contracts),
 	}
 }

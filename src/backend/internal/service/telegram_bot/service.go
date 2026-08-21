@@ -12,22 +12,25 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
-	telegramService "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const telegramPollingInterval = 5 * time.Second
 
+type connectCodeGenerator interface {
+	GenerateConnectCode(ctx context.Context, telegramID int64) (string, error)
+}
+
 // Service represents the Telegram bot service.
 type Service struct {
 	token           string
-	telegramService *telegramService.Service
+	telegramService connectCodeGenerator
 }
 
 // New creates a new Service instance.
 func New(
 	token string,
-	telegramService *telegramService.Service,
+	telegramService connectCodeGenerator,
 ) *Service {
 	return &Service{
 		token:           token,

@@ -6,7 +6,6 @@ import (
 	"io"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/common"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
 	"github.com/xuri/excelize/v2"
@@ -95,25 +94,25 @@ func buildFrequentCobiddersHeaders(participantCount int32) []string {
 	headers := []string{
 		"ID", "БИН Участника 1", "БИН Участника 2",
 	}
-	if participantCount >= common.ParticipantCountTriples {
+	if participantCount >= analysis.ParticipantCountTriples {
 		headers = append(headers, "БИН Участника 3")
 	}
-	if participantCount >= common.ParticipantCountQuadruples {
+	if participantCount >= analysis.ParticipantCountQuadruples {
 		headers = append(headers, "БИН Участника 4")
 	}
 	headers = append(headers, "Количество совместных тендеров",
 		"Всего тендеров участника 1", "Всего тендеров участника 2")
-	if participantCount >= common.ParticipantCountTriples {
+	if participantCount >= analysis.ParticipantCountTriples {
 		headers = append(headers, "Всего тендеров участника 3")
 	}
-	if participantCount >= common.ParticipantCountQuadruples {
+	if participantCount >= analysis.ParticipantCountQuadruples {
 		headers = append(headers, "Всего тендеров участника 4")
 	}
 	headers = append(headers, "Процент участника 1 %", "Процент участника 2 %")
-	if participantCount >= common.ParticipantCountTriples {
+	if participantCount >= analysis.ParticipantCountTriples {
 		headers = append(headers, "Процент участника 3 %")
 	}
-	if participantCount >= common.ParticipantCountQuadruples {
+	if participantCount >= analysis.ParticipantCountQuadruples {
 		headers = append(headers, "Процент участника 4 %")
 	}
 	headers = append(headers, "Макс. процент %", "Регион", "Год")
@@ -159,14 +158,14 @@ func buildFrequentCobidderRow(
 		cobidder.ParticipantBIN1,
 		cobidder.ParticipantBIN2,
 	}
-	if participantCount >= common.ParticipantCountTriples && cobidder.ParticipantBIN3 != nil {
+	if participantCount >= analysis.ParticipantCountTriples && cobidder.ParticipantBIN3 != nil {
 		row = append(row, *cobidder.ParticipantBIN3)
-	} else if participantCount >= common.ParticipantCountTriples {
+	} else if participantCount >= analysis.ParticipantCountTriples {
 		row = append(row, "")
 	}
-	if participantCount >= common.ParticipantCountQuadruples && cobidder.ParticipantBIN4 != nil {
+	if participantCount >= analysis.ParticipantCountQuadruples && cobidder.ParticipantBIN4 != nil {
 		row = append(row, *cobidder.ParticipantBIN4)
-	} else if participantCount >= common.ParticipantCountQuadruples {
+	} else if participantCount >= analysis.ParticipantCountQuadruples {
 		row = append(row, "")
 	}
 
@@ -175,14 +174,14 @@ func buildFrequentCobidderRow(
 		cobidder.Participant1Total,
 		cobidder.Participant2Total,
 	)
-	if participantCount >= common.ParticipantCountTriples {
+	if participantCount >= analysis.ParticipantCountTriples {
 		if cobidder.Participant3Total != nil {
 			row = append(row, *cobidder.Participant3Total)
 		} else {
 			row = append(row, 0)
 		}
 	}
-	if participantCount >= common.ParticipantCountQuadruples {
+	if participantCount >= analysis.ParticipantCountQuadruples {
 		if cobidder.Participant4Total != nil {
 			row = append(row, *cobidder.Participant4Total)
 		} else {
@@ -194,14 +193,14 @@ func buildFrequentCobidderRow(
 		fmt.Sprintf("%.2f", cobidder.Participant1Percentage),
 		fmt.Sprintf("%.2f", cobidder.Participant2Percentage),
 	)
-	if participantCount >= common.ParticipantCountTriples {
+	if participantCount >= analysis.ParticipantCountTriples {
 		if cobidder.Participant3Percentage != nil {
 			row = append(row, fmt.Sprintf("%.2f", *cobidder.Participant3Percentage))
 		} else {
 			row = append(row, "0.00")
 		}
 	}
-	if participantCount >= common.ParticipantCountQuadruples {
+	if participantCount >= analysis.ParticipantCountQuadruples {
 		if cobidder.Participant4Percentage != nil {
 			row = append(row, fmt.Sprintf("%.2f", *cobidder.Participant4Percentage))
 		} else {
@@ -232,8 +231,8 @@ func applyFrequentCobidderCellStyles(
 	styles *frequentCobiddersStyles, participantCount int32,
 ) error {
 	binCount := int(participantCount)
-	if binCount < int(common.ParticipantCountPairs) {
-		binCount = int(common.ParticipantCountPairs)
+	if binCount < int(analysis.ParticipantCountPairs) {
+		binCount = int(analysis.ParticipantCountPairs)
 	}
 
 	var ranges []StyleRange

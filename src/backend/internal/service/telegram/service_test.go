@@ -3,12 +3,16 @@ package telegram_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
+	"time"
 
+	telegrammodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestService_GenerateConnectCode(t *testing.T) {
@@ -76,11 +80,106 @@ func TestService_GenerateConnectCode(t *testing.T) {
 }
 
 func TestService_ConnectUser(t *testing.T) {
-	t.Skip("Skipping: Mock expectations not matching - requires service refactoring")
+	t.Parallel()
+
+	const (
+		code       = "123456"
+		username   = "analyst@example.com"
+		telegramID = int64(123456789)
+	)
+
+	t.Run("connects user and consumes code", func(t *testing.T) {
+		t.Parallel()
+
+		mc := minimock.NewController(t)
+		kvStore := mocks.NewKeyValueStoreMock(mc)
+		connectCode := fmt.Sprintf(
+			`{"code":%q,"telegram_id":%d,"expires_at":%q}`,
+			code,
+			telegramID,
+			time.Now().Add(time.Minute).Format(time.RFC3339Nano),
+		)
+		kvStore.GetMock.Expect(t.Context(), "telegram_code_"+code).Return(connectCode, nil)
+
+		deletedKeys := make(map[string]bool)
+		kvStore.DeleteMock.Set(func(_ context.Context, key string) error {
+			deletedKeys[key] = true
+			return nil
+		})
+
+		repository := mocks.NewRepositoryMock(mc)
+		repository.GetUserByUsernameMock.Expect(t.Context(), username).Return(
+			&telegrammodel.PersistedUser{Username: username},
+			nil,
+		)
+		repository.UpdateUserTelegramIDMock.Expect(t.Context(), username, telegramID).Return(nil)
+
+		service := telegram.New(mocks.NewAdapterMock(mc), repository, kvStore, telegram.TopicIDs{})
+
+		err := service.ConnectUser(t.Context(), code, username)
+
+		require.NoError(t, err)
+		assert.True(t, deletedKeys["telegram_code_"+code])
+		assert.True(t, deletedKeys[fmt.Sprintf("telegram_user_%d", telegramID)])
+	})
+
+	t.Run("rejects invalid code", func(t *testing.T) {
+		t.Parallel()
+
+		mc := minimock.NewController(t)
+		kvStore := mocks.NewKeyValueStoreMock(mc)
+		kvStore.GetMock.Expect(t.Context(), "telegram_code_"+code).Return("", nil)
+		service := telegram.New(
+			mocks.NewAdapterMock(mc),
+			mocks.NewRepositoryMock(mc),
+			kvStore,
+			telegram.TopicIDs{},
+		)
+
+		err := service.ConnectUser(t.Context(), code, username)
+
+		require.ErrorContains(t, err, "invalid or expired code")
+	})
 }
 
 func TestService_SendNotificationToUser(t *testing.T) {
-	t.Skip("Skipping: Service creates real HTTP client instead of using mock")
+	t.Parallel()
+
+	const (
+		username   = "analyst@example.com"
+		message    = "report is ready"
+		telegramID = int64(123456789)
+	)
+	mc := minimock.NewController(t)
+	adapter := mocks.NewAdapterMock(mc)
+	adapter.SendMessageToChatMock.Set(func(
+		_ context.Context,
+		chatID int64,
+		text string,
+	) error {
+		require.Equal(t, telegramID, chatID)
+		require.Equal(t, message, text)
+		return nil
+	})
+	repository := mocks.NewRepositoryMock(mc)
+	repository.GetUserByUsernameMock.Expect(t.Context(), username).Return(
+		&telegrammodel.PersistedUser{Username: username, TelegramID: pointerTo(telegramID)},
+		nil,
+	)
+	service := telegram.New(
+		adapter,
+		repository,
+		mocks.NewKeyValueStoreMock(mc),
+		telegram.TopicIDs{},
+	)
+
+	err := service.SendNotificationToUser(t.Context(), username, message)
+
+	require.NoError(t, err)
+}
+
+func pointerTo[T any](value T) *T {
+	return &value
 }
 
 func TestService_SendNotificationToAdminChat(t *testing.T) {
