@@ -40,8 +40,6 @@ func (r *Repository) ClaimNextUnloadCreationNotification(
 		row.CreatedAt,
 		row.UpdatedAt,
 		row.Indicator,
-		row.E2eActorID,
-		row.E2eRunID,
 	)
 	if err != nil {
 		return export.UnloadCreationNotification{}, fmt.Errorf("%s: decode unload: %w", op, err)

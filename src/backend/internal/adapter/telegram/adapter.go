@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"time"
 
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -66,10 +65,6 @@ func (a *Adapter) GetToken() string {
 
 func (a *Adapter) SendMessage(ctx context.Context, text string, topicID *int) error {
 	const op = "telegram.Adapter.SendMessage"
-	if context_info.IsE2E(ctx) {
-		return nil
-	}
-
 	if err := a.SendMessageWithFormat(ctx, text, topicID, ""); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -83,10 +78,6 @@ func (a *Adapter) SendMessageWithFormat(
 	parseMode string,
 ) error {
 	const op = "telegram.Adapter.SendMessageWithFormat"
-	if context_info.IsE2E(ctx) {
-		return nil
-	}
-
 	if os.Getenv("TELEGRAM_DISABLED") == "1" {
 		logger.Info(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1",
 			slog.String("operation", op))

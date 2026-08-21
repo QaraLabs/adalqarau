@@ -31,9 +31,6 @@ const config = defineConfig({
   },
   define: {
     __BUILD_INFO__: JSON.stringify(buildInfo),
-    "process.env.E2E_FRONTEND_AUTH_BRIDGE": JSON.stringify(
-      process.env.E2E_FRONTEND_AUTH_BRIDGE ?? "",
-    ),
   },
   plugins: [
     devtools(),

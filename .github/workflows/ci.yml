@@ -65,10 +65,10 @@ jobs:
             backend:
               - "src/backend/**"
               - "src/protobuf/**"
-              - "infra/stage/**"
+              - "infra/production/**"
               - "justfile"
               - ".github/scripts/**"
-              - ".github/workflows/backend-docker*.yml"
+              - ".github/workflows/backend-docker.yml"
               - ".github/workflows/ci.yml"
             frontend:
               - "src/frontend/**"
@@ -79,10 +79,10 @@ jobs:
               - "src/backend/**"
               - "src/frontend/**"
               - "src/protobuf/**"
-              - "infra/stage/**"
+              - "infra/production/**"
               - "justfile"
               - ".github/scripts/**"
-              - ".github/workflows/backend-docker*.yml"
+              - ".github/workflows/backend-docker.yml"
               - ".github/workflows/ci.yml"
 
   generation_checks:
@@ -93,34 +93,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: actions/setup-go@v6
-        with:
-          go-version: "1.26.4"
-          cache-dependency-path: src/backend/go.sum
-
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 11
-      - name: Setup node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 25
-          cache: "pnpm"
-          cache-dependency-path: "src/frontend/pnpm-lock.yaml"
+      - uses: cachix/install-nix-action@v31
       - name: Install frontend dependencies
-        run: cd src/frontend && pnpm install --frozen-lockfile --ignore-scripts
-
-      - uses: bufbuild/buf-setup-action@v1
-        with:
-          version: "1.50.0"
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just@${{ env.JUST_VERSION }}
-
-      - name: Install backend generation tools
-        run: just backend-install-tools
+        run: nix develop --command pnpm --dir src/frontend install --frozen-lockfile --ignore-scripts
       - name: Generate and format
-        run: just generate
+        run: nix develop --command just generate
       - name: Fail on generated or formatting drift
         run: |
           git diff --exit-code
@@ -154,25 +131,16 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v6
-        with:
-          go-version: "1.26.4"
-          cache-dependency-path: src/backend/go.sum
+      - uses: cachix/install-nix-action@v31
 
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just@${{ env.JUST_VERSION }}
-
-      - name: Install backend generation and lint tools
-        run: just backend-install-tools
       - name: Generate backend code
-        run: just backend-generate
+        run: nix develop --command just backend-generate
       - name: Go lint
-        run: cd src/backend && bin/golangci-lint run --config=.golangci.pipeline.yaml ./...
+        run: nix develop --command sh -c 'cd src/backend && golangci-lint run --config=.golangci.pipeline.yaml ./...'
       - name: SQLC validation
-        run: cd src/backend && bin/sqlc vet && bin/sqlc compile
+        run: nix develop --command sh -c 'cd src/backend && sqlc vet && sqlc compile'
       - name: Test
-        run: cd src/backend && go test ./...
+        run: nix develop --command sh -c 'cd src/backend && go test ./...'
       - name: Deployment shell fixture tests
         run: |
           .github/scripts/test-lint-migrations.sh
@@ -246,8 +214,6 @@ jobs:
           cache-dependency-path: "src/frontend/pnpm-lock.yaml"
       - name: Install dependencies
         run: cd src/frontend && pnpm install --frozen-lockfile --ignore-scripts
-      - name: Install Chromium for Vitest browser tests
-        run: cd src/frontend && pnpm exec playwright install --with-deps chromium
       - uses: taiki-e/install-action@v2
         with:
           tool: just@${{ env.JUST_VERSION }}
@@ -258,7 +224,5 @@ jobs:
         run: just frontend-lint
       - name: Check formatting
         run: just frontend-format-check
-      - name: Test
-        run: just frontend-test
       - name: Production build
         run: just frontend-build

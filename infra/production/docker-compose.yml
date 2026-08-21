@@ -1,0 +1,239 @@
+name: daca-prod
+
+x-app-env: &app-env
+  DB_USER: ${DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD}
+  DB_NAME: ${DB_NAME}
+  DB_HOST: pgbouncer
+  DB_PORT: 5432
+  DB_MAX_CONNS: ${API_DB_MAX_CONNS:-8}
+  CLICKHOUSE_PILOT_ENABLED: ${CLICKHOUSE_PILOT_ENABLED:-false}
+  CLICKHOUSE_ENDPOINT: ${CLICKHOUSE_ENDPOINT:-http://clickhouse:8123}
+  CLICKHOUSE_DATABASE: ${CLICKHOUSE_DB:-adalqarau_analytics}
+  CLICKHOUSE_USER: ${CLICKHOUSE_USER:-adalqarau}
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+  CLICKHOUSE_QUERY_TIMEOUT: ${CLICKHOUSE_QUERY_TIMEOUT:-3s}
+  MINIO_ACCESS: ${MINIO_ACCESS}
+  MINIO_SECRET: ${MINIO_SECRET}
+  MINIO_ENDPOINT: http://minio:9000
+  MINIO_BUCKET: ${MINIO_BUCKET}
+  MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL}
+  MINIO_STAGING_LIFECYCLE_DAYS: ${MINIO_STAGING_LIFECYCLE_DAYS:-7}
+  EXPORT_SPOOL_DIRECTORY: ${EXPORT_SPOOL_DIRECTORY:-/tmp/adalqarau-export-spool}
+  EXPORT_SPOOL_PER_EXPORT_MAX_BYTES: ${EXPORT_SPOOL_PER_EXPORT_MAX_BYTES:-2147483648}
+  EXPORT_SPOOL_GLOBAL_MAX_BYTES: ${EXPORT_SPOOL_GLOBAL_MAX_BYTES:-4294967296}
+  EXPORT_SPOOL_MIN_FREE_BYTES: ${EXPORT_SPOOL_MIN_FREE_BYTES:-1073741824}
+  EXPORT_SPOOL_MAX_CONCURRENT: ${EXPORT_SPOOL_MAX_CONCURRENT:-2}
+  EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE: ${EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE:-2m}
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  GZ_BASE_URL: ${GZ_BASE_URL}
+  GZ_TOKEN: ${GZ_TOKEN}
+  JWT_AUTH_KEY: ${JWT_AUTH_KEY}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+  TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+  E2E_PASSWORD_AUTH_ENABLED: ${E2E_PASSWORD_AUTH_ENABLED:-false}
+  E2E_PRINCIPAL_USER_ID: ${E2E_PRINCIPAL_USER_ID:-0}
+  E2E_PASSWORD_AUTH_ORIGIN: ${E2E_PASSWORD_AUTH_ORIGIN:-}
+  E2E_TRUSTED_PROXY_CIDRS: ${E2E_TRUSTED_PROXY_CIDRS:-}
+  E2E_INSECURE_LOOPBACK_HTTP: ${E2E_INSECURE_LOOPBACK_HTTP:-false}
+  E2E_LIFECYCLE_DATABASE_URL: ${E2E_LIFECYCLE_DATABASE_URL:-postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?sslmode=disable}
+  E2E_LIFECYCLE_DB_MAX_CONNS: ${E2E_LIFECYCLE_DB_MAX_CONNS:-8}
+  AUTHULA_BASE_URL: ${AUTHULA_BASE_URL}
+  AUTHULA_SECRET: ${AUTHULA_SECRET}
+  AUTHULA_DATABASE_URL: ${AUTHULA_DATABASE_URL}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+  API_DB_HOST: ${API_DB_HOST:-pgbouncer}
+  API_DB_MAX_CONNS: ${API_DB_MAX_CONNS:-8}
+  SYNC_DB_HOST: ${SYNC_DB_HOST:-db}
+  SYNC_DB_MAX_CONNS: ${SYNC_DB_MAX_CONNS:-4}
+  BOT_DB_HOST: ${BOT_DB_HOST:-pgbouncer}
+  BOT_DB_MAX_CONNS: ${BOT_DB_MAX_CONNS:-2}
+  TELEGRAM_BOT_REQUIRED: ${TELEGRAM_BOT_REQUIRED:-true}
+  MIGRATION_DB_HOST: ${MIGRATION_DB_HOST:-db}
+  MIGRATION_DB_PORT: ${MIGRATION_DB_PORT:-5432}
+  MIGRATION_PATH: ${MIGRATION_PATH:-./migrations}
+  MIGRATION_OVERALL_TIMEOUT: ${MIGRATION_OVERALL_TIMEOUT:-}
+  MIGRATION_CONNECT_TIMEOUT: ${MIGRATION_CONNECT_TIMEOUT:-}
+  MIGRATION_DDL_LOCK_TIMEOUT: ${MIGRATION_DDL_LOCK_TIMEOUT:-}
+  MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
+  MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
+  MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
+
+x-app-depends: &app-depends
+  db:
+    condition: service_healthy
+  pgbouncer:
+    condition: service_healthy
+  minio:
+    condition: service_healthy
+
+services:
+  db:
+    image: postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-db
+    ports:
+      - "${DB_PORT_EXTERNAL:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+      PGDATA: /data/postgres
+    volumes:
+      - db_data:/data/postgres
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+    shm_size: "1gb"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "3.4"
+          memory: 5120M
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-pgbouncer
+    environment:
+      DATABASE_URL: "postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 20
+      SERVER_RESET_QUERY: DISCARD ALL
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+      AUTH_TYPE: scram-sha-256
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.1"
+          memory: 64M
+
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-minio
+    command: server --console-address ":9001" /data
+    ports:
+      - "${MINIO_PORT_API:-9000}:9000"
+      - "${MINIO_PORT_CONSOLE:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.2"
+          memory: 256M
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8-alpine@sha256:f40cd6034fb8c54dce6a85338750fbad79f387e2705e1991a85f2e7086b5b9ea
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-clickhouse
+    profiles: ["analytics"]
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-adalqarau_analytics}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-adalqarau}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'clickhouse-client --user "$$CLICKHOUSE_USER" --password "$$CLICKHOUSE_PASSWORD" --query ''SELECT 1'' >/dev/null',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1536M
+
+  adalqarau:
+    image: localhost:5000/adalqarau-backend:2.9.2 # x-release-please-version
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-adalqarau
+    command: ./adalqarau-runtime
+    ports:
+      - "${API_PORT:-7000}:7000"
+    environment:
+      <<: *app-env
+    depends_on:
+      <<: *app-depends
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7000/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    stop_grace_period: 45s
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "1.8"
+          memory: 1280M
+
+  migrator:
+    image: localhost:5000/adalqarau-backend:2.9.2 # x-release-please-version
+    command: ./adalqarau-migrator
+    profiles: ["migrations"]
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_HOST: ${MIGRATION_DB_HOST:-db}
+      DB_PORT: ${MIGRATION_DB_PORT:-5432}
+      MIGRATION_PATH: ${MIGRATION_PATH:-./migrations}
+      MIGRATION_OVERALL_TIMEOUT: ${MIGRATION_OVERALL_TIMEOUT:-}
+      MIGRATION_CONNECT_TIMEOUT: ${MIGRATION_CONNECT_TIMEOUT:-}
+      MIGRATION_DDL_LOCK_TIMEOUT: ${MIGRATION_DDL_LOCK_TIMEOUT:-}
+      MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
+      MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
+      MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
+    restart: "no"
+    networks:
+      - daca-network
+
+volumes:
+  clickhouse_data:
+  db_data:
+  minio_data:
+
+networks:
+  daca-network:
+    name: ${COMPOSE_PROJECT_NAME:-daca}-network

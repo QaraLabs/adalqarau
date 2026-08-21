@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 )
@@ -22,7 +22,6 @@ func RunProcessSuspiciousContractsCron(
 	txSource TxSource,
 	queries Queries,
 	queriesForTx func(pgx.Tx) Queries,
-	_ *e2elifecycle.Manager,
 ) error {
 	const op = "process_suspicious_contracts.RunProcessSuspiciousContractsCron"
 

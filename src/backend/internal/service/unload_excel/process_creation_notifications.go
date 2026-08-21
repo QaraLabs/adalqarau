@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -74,31 +74,7 @@ func (s *Service) processUnloadCreationNotification(
 	notification export.UnloadCreationNotification,
 ) (err error) {
 	unload := notification.Unload
-	if unload.E2ERunID != "" {
-		if unload.CreatedByUserID <= 0 {
-			return errors.New("e2e notification provenance has no principal")
-		}
-		ctx = context_info.SetE2EProvenance(ctx, unload.CreatedByUserID, unload.E2ERunID)
-		if s.e2eRunLeaseManager == nil {
-			return errors.New("e2e lifecycle manager is not configured")
-		}
-		release, acquireErr := s.e2eRunLeaseManager.Acquire(
-			ctx,
-			unload.CreatedByUserID,
-			unload.E2ERunID,
-			"unload_creation_notification_worker",
-		)
-		if acquireErr != nil {
-			return fmt.Errorf("acquire e2e notification lease: %w", acquireErr)
-		}
-		defer func() {
-			err = errors.Join(err, release())
-		}()
-	}
-
-	if unload.E2ERunID == "" {
-		err = s.telegram.NotifyUnloadCreated(ctx, unload)
-	}
+	err = s.telegram.NotifyUnloadCreated(ctx, unload)
 	if err != nil {
 		failed, failErr := s.repo.FailUnloadCreationNotification(
 			ctx,

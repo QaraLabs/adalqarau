@@ -7,7 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/url"
-	"path"
+
 	"sort"
 	"strconv"
 	"strings"
@@ -15,11 +15,11 @@ import (
 
 	"github.com/gomutex/godocx"
 	"github.com/gomutex/godocx/docx"
-	"github.com/google/uuid"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+
+	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
@@ -64,7 +64,6 @@ type companyReportPlan struct {
 	regionsScope       string
 	indicatorsScope    string
 	bucket             string
-	e2eRunID           string
 }
 
 func (s *Service) GenerateCompanyReport(
@@ -140,16 +139,6 @@ func (s *Service) normalizeCompanyReportRequest(
 	}
 
 	author, regionsScope := reportRequestContext(ctx)
-	e2eRunID := ""
-	if context_info.IsE2E(ctx) {
-		e2eRunID = context_info.E2ERunID(ctx)
-		if _, parseErr := uuid.Parse(e2eRunID); parseErr != nil {
-			return companyReportPlan{}, human_error.Internal(
-				parseErr,
-				"Некорректный идентификатор тестового запуска",
-			)
-		}
-	}
 	return companyReportPlan{
 		bin:                bin,
 		year:               year,
@@ -163,8 +152,7 @@ func (s *Service) normalizeCompanyReportRequest(
 			accessScope,
 			indicatorsScopeKey(selectedIndicators),
 		),
-		bucket:   s.reportStorage.GetBucket(),
-		e2eRunID: e2eRunID,
+		bucket: s.reportStorage.GetBucket(),
 	}, nil
 }
 
@@ -213,15 +201,6 @@ func (s *Service) generateAndStoreCompanyReport(
 		reportScopeHash(plan.regionsScope, plan.indicatorsScope),
 		createdAt.Unix(),
 	)
-	if plan.e2eRunID != "" {
-		key = path.Join("e2e", plan.e2eRunID, key)
-		if s.reportCacheRepo == nil {
-			return "", human_error.Internal(nil, "Хранилище учета E2E-объектов не настроено")
-		}
-		if err = s.reportCacheRepo.TrackE2EObject(ctx, plan.bucket, key); err != nil {
-			return "", human_error.Internal(err, "Не удалось зарегистрировать E2E-отчет")
-		}
-	}
 
 	if _, err = s.reportStorage.UploadFile(
 		ctx,
@@ -231,11 +210,6 @@ func (s *Service) generateAndStoreCompanyReport(
 		reportContentTypeDOCX,
 	); err != nil {
 		return "", human_error.Internal(err, "Не удалось сохранить DOCX-отчет")
-	}
-	if plan.e2eRunID != "" {
-		if err = s.reportCacheRepo.MarkE2EObjectUploaded(ctx, plan.bucket, key); err != nil {
-			return "", human_error.Internal(err, "Не удалось подтвердить сохранение E2E-отчета")
-		}
 	}
 
 	s.saveCompanyReportCache(
@@ -405,13 +379,13 @@ func reportRequestContext(ctx context.Context) (string, string) {
 	author := "system"
 	var regionsScope string
 
-	if info, infoErr := context_info.GetContextInfo(ctx); infoErr == nil && info != nil {
+	if info, infoErr := contextinfo.GetContextInfo(ctx); infoErr == nil && info != nil {
 		if strings.TrimSpace(info.Username) != "" {
 			author = info.Username
 		}
 
 		regionsScope = regionsScopeKey(info.Regions.ToInt32s())
-	} else if regions, ok := context_info.GetRegions(ctx); ok {
+	} else if regions, ok := contextinfo.GetRegions(ctx); ok {
 		regionsScope = regionsScopeKey(regions.ToInt32s())
 	}
 
@@ -452,7 +426,7 @@ func (s *Service) effectiveReportIndicators(
 	ctx context.Context,
 	requested []pbshared.SortIndicator,
 ) ([]pbshared.SortIndicator, string, error) {
-	roles, ok := context_info.GetRoles(ctx)
+	roles, ok := contextinfo.GetRoles(ctx)
 	if ok && roles.IsAdmin() {
 		accessible, err := s.repo.AccessibleAdminGatedIndicators(ctx)
 		if err != nil {

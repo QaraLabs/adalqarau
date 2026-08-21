@@ -50,17 +50,6 @@ func TestGetUnloadListNeverTrustsCallerLoginForOrdinaryUser(t *testing.T) {
 	require.False(t, stub.scope.AdminOverride)
 }
 
-func TestUnloadAccessScopeCarriesE2ERunIsolation(t *testing.T) {
-	const runID = "7f8d10ee-5c7f-45b3-a304-65881d24ca9b"
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-		UserID: 17, Username: "e2e", Roles: auth.UserRoles{auth.UserRoleUser}, Regions: region.Regions{region.Astana}, IsE2E: true, E2ERunID: runID,
-	})
-
-	scope, err := unloadAccessScope(ctx, false)
-	require.NoError(t, err)
-	require.Equal(t, runID, scope.E2ERunID)
-}
-
 func TestGetUnloadListAllowsRegionScopedAuthenticatedAdminOverride(t *testing.T) {
 	stub := &authorizationServiceStub{}
 	implementation := &Implementation{svc: stub}

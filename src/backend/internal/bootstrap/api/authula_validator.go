@@ -4,7 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
+
 	"fmt"
 	"sync"
 	"time"
@@ -13,7 +13,6 @@ import (
 	authulamodels "github.com/Authula/authula/models"
 	authulaservices "github.com/Authula/authula/services"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
 	appauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -30,7 +29,7 @@ type AuthulaJWTValidator struct {
 	auth       *authula.Auth
 	authSvc    *authsvc.Service
 	jwtService authulaservices.JWTService
-	e2e        config.E2EPasswordAuthSettings
+
 	cacheMu    sync.RWMutex
 	userByHash map[string]cachedAuthulaJWT
 }
@@ -38,7 +37,6 @@ type AuthulaJWTValidator struct {
 func NewAuthulaJWTValidator(
 	auth *authula.Auth,
 	authSvc *authsvc.Service,
-	e2e config.E2EPasswordAuthSettings,
 ) (*AuthulaJWTValidator, error) {
 	if auth == nil || authSvc == nil {
 		return nil, fmt.Errorf("authula JWT validator dependencies are unavailable")
@@ -51,7 +49,7 @@ func NewAuthulaJWTValidator(
 		auth:       auth,
 		authSvc:    authSvc,
 		jwtService: jwtService,
-		e2e:        e2e,
+
 		userByHash: make(map[string]cachedAuthulaJWT),
 	}, nil
 }
@@ -72,32 +70,6 @@ func (v *AuthulaJWTValidator) ValidateToken(
 		return appauth.User{}, invalidAuthulaJWT(op, "session claim is invalid")
 	}
 
-	boundPrincipal, bindingErr := v.authSvc.GetE2EPrincipalByAuthulaUserID(ctx, authulaUserID)
-	if bindingErr == nil {
-		if !v.e2e.Enabled || v.e2e.PrincipalID <= 0 || boundPrincipal.User.ID != v.e2e.PrincipalID {
-			return appauth.User{}, invalidAuthulaJWT(op, "e2e authentication is disabled")
-		}
-
-		principal, principalErr := v.authSvc.GetE2ESessionPrincipal(ctx, sessionID)
-		if principalErr != nil || authsvc.ValidateE2ESessionPrincipal(
-			principal,
-			v.e2e.PrincipalID,
-			authulaUserID,
-			sessionID,
-			time.Now(),
-		) != nil {
-			return appauth.User{}, invalidAuthulaJWT(op, "e2e session binding is invalid")
-		}
-
-		user := principal.User
-		user.IsE2E = true
-		user.E2ERunID = principal.RunID
-		return user, nil
-	}
-	if !errors.Is(bindingErr, appauth.ErrUserNotFound) {
-		return appauth.User{}, invalidAuthulaJWT(op, "e2e binding lookup failed")
-	}
-
 	tokenHash := hashJWT(token)
 	now := time.Now()
 	if user, cacheHit := v.cachedUser(tokenHash, now); cacheHit {
@@ -107,9 +79,6 @@ func (v *AuthulaJWTValidator) ValidateToken(
 	authulaUser, err := v.auth.CoreServices().UserService.GetByID(ctx, authulaUserID)
 	if err != nil || authulaUser == nil {
 		return appauth.User{}, invalidAuthulaJWT(op, "authula user not found")
-	}
-	if authsvc.IsMarkedE2EAuthulaMetadata(authulaUser.Metadata) {
-		return appauth.User{}, invalidAuthulaJWT(op, "orphaned e2e authula principal")
 	}
 
 	user, err := v.authSvc.UpsertGoogleUser(

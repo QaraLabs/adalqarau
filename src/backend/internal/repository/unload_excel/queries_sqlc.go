@@ -33,6 +33,4 @@ type Queries interface {
 	LockUnloadForPublication(ctx context.Context, arg db.LockUnloadForPublicationParams) (int64, error)
 	NotifyUnloadCreated(ctx context.Context, arg db.NotifyUnloadCreatedParams) error
 	UpdateUnloadStatus(ctx context.Context, arg db.UpdateUnloadStatusParams) (int64, error)
-	TrackE2ETestObject(ctx context.Context, arg db.TrackE2ETestObjectParams) (int64, error)
-	MarkE2ETestObjectUploaded(ctx context.Context, arg db.MarkE2ETestObjectUploadedParams) (int64, error)
 }

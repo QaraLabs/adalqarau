@@ -15,7 +15,6 @@ func (r *Repository) CancelUnload(ctx context.Context, id int64, scope export.Ac
 
 	_, err := r.queries.UpdateUnloadStatus(ctx, db.UpdateUnloadStatusParams{
 		ID:               int32(id),
-		ContextE2eRunID:  accessE2ERunID(scope),
 		Status:           int32(export.UnloadStatusCanceled),
 		StatusCreated:    int32(export.UnloadStatusCreated),
 		StatusInProgress: int32(export.UnloadStatusInProgress),

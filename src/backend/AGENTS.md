@@ -36,14 +36,9 @@ just backend-build      # generate, then build all backend binaries
 just backend-format     # format handwritten Go, then go mod tidy
 ```
 
-On a fresh checkout, install pinned generation and Go lint tools before running
-build, test, or lint recipes:
-
-```bash
-just backend-install-tools
-```
-
-Full linting additionally requires `protolint` and `squawk` on `PATH`.
+Run backend commands inside `nix develop` (or a direnv-activated shell). The
+repository flake provides all generation and lint tools on `PATH`; do not install
+them into the module with `go get` or maintain a second local tool bootstrap.
 
 For a narrow package check:
 

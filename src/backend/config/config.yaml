@@ -169,13 +169,6 @@ cron:
 
 auth_secret_key: "${JWT_AUTH_KEY}"
 
-e2e:
-  password_auth_enabled: ${E2E_PASSWORD_AUTH_ENABLED}
-  principal_user_id: ${E2E_PRINCIPAL_USER_ID}
-  password_auth_origin: ${E2E_PASSWORD_AUTH_ORIGIN}
-  trusted_proxy_cidrs: ${E2E_TRUSTED_PROXY_CIDRS}
-  insecure_loopback_http: ${E2E_INSECURE_LOOPBACK_HTTP}
-
 suspicious_contracts:
   final_status_ids: [330, 340, 375, 390, 456, 460]
   preventive_status_ids: [190, 290, 310, 345, 450, 455]

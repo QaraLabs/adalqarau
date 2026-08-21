@@ -240,7 +240,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			repoMock := mocks.NewRepositoryMock(mc)
 			tt.setupMock(repoMock)
 
-			service := authservice.NewAuthService(repoMock, 0)
+			service := authservice.NewAuthService(repoMock)
 			ctx := tt.setupContext()
 
 			result, err := service.UpdateUserRegions(ctx, tt.username, tt.regions)
@@ -358,7 +358,7 @@ func TestValidateUserRegions(t *testing.T) {
 					Return(nil)
 			}
 
-			service := authservice.NewAuthService(repoMock, 0)
+			service := authservice.NewAuthService(repoMock)
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				Username: "admin",
 				Roles:    auth.UserRoles{auth.UserRoleAdmin},

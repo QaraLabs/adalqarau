@@ -134,13 +134,7 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 
 	core := h.auth.CoreServices()
 	user, err := core.UserService.GetByID(reqCtx.Request.Context(), actor.ID)
-	if err != nil || user == nil || authsvc.IsMarkedE2EAuthulaMetadata(user.Metadata) {
-		_ = core.SessionService.Delete(reqCtx.Request.Context(), sessionID)
-		setAuthulaError(reqCtx, http.StatusUnauthorized, "OAuth authentication failed")
-		return nil
-	}
-	isE2E, err := h.authSvc.IsE2EAuthulaUser(reqCtx.Request.Context(), user.ID)
-	if err != nil || isE2E {
+	if err != nil || user == nil {
 		_ = core.SessionService.Delete(reqCtx.Request.Context(), sessionID)
 		setAuthulaError(reqCtx, http.StatusUnauthorized, "OAuth authentication failed")
 		return nil

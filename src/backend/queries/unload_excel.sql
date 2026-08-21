@@ -4,12 +4,12 @@ SELECT set_config('statement_timeout', sqlc.arg('value')::text, true);
 -- name: CreateUnloadRequest :one
 INSERT INTO unload_requests (
 	request, status, url, author, created_at, updated_at, indicator,
-	owner_user_id, e2e_actor_id, e2e_run_id, created_notification_sent_at
+	owner_user_id, created_notification_sent_at
 )
 VALUES (
 	sqlc.arg('request')::text::jsonb, sqlc.arg('status'), sqlc.arg('url'),
 	sqlc.arg('author'), NOW(), NOW(), sqlc.arg('indicator'),
-	sqlc.arg('owner_user_id'), sqlc.narg('e2e_actor_id'), sqlc.narg('e2e_run_id'), NULL
+	sqlc.arg('owner_user_id'), NULL
 )
 RETURNING id::bigint;
 
@@ -17,14 +17,10 @@ RETURNING id::bigint;
 SELECT pg_notify(sqlc.arg('channel'), sqlc.arg('payload'));
 
 -- name: ListUnloadRequests :many
-SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
-	e2e_actor_id, e2e_run_id
+SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
 FROM unload_requests
 WHERE sqlc.arg('admin_override')::boolean
-  AND (
-    (sqlc.narg('context_e2e_run_id')::text IS NULL AND e2e_run_id IS NULL)
-    OR e2e_run_id::text = sqlc.narg('context_e2e_run_id')::text
-  )
+  AND e2e_run_id IS NULL
   AND (
     sqlc.arg('all_regions')::boolean
     OR (
@@ -40,13 +36,9 @@ WHERE sqlc.arg('admin_override')::boolean
 ORDER BY updated_at DESC;
 
 -- name: ListUnloadRequestsByAuthor :many
-SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
-	e2e_actor_id, e2e_run_id
+SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
 FROM unload_requests
-WHERE (
-    (sqlc.narg('context_e2e_run_id')::text IS NULL AND e2e_run_id IS NULL)
-    OR e2e_run_id::text = sqlc.narg('context_e2e_run_id')::text
-  )
+WHERE e2e_run_id IS NULL
   AND (
     (
       (NOT sqlc.arg('admin_override')::boolean OR sqlc.arg('target_login') = sqlc.arg('context_login'))
@@ -79,6 +71,7 @@ WITH expired_exhausted AS (
     SELECT ur0.id
     FROM unload_requests ur0
     WHERE ur0.status = sqlc.arg('status_in_progress')
+      AND ur0.e2e_run_id IS NULL
       AND (ur0.locked_at IS NULL OR ur0.locked_at <= NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int))
       AND ur0.attempts >= sqlc.arg('max_attempts')
     ORDER BY ur0.created_at
@@ -98,7 +91,8 @@ WITH expired_exhausted AS (
 ), next_request AS (
     SELECT ur0.id
     FROM unload_requests ur0
-    WHERE (
+    WHERE ur0.e2e_run_id IS NULL
+      AND (
         (
             ur0.status = sqlc.arg('status_created')
             AND (ur0.retry_not_before IS NULL OR ur0.retry_not_before <= NOW())
@@ -127,16 +121,13 @@ SET status = sqlc.arg('status_in_progress'),
 FROM next_request
 WHERE ur.id = next_request.id
 RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.created_at, ur.updated_at, ur.indicator,
-		ur.e2e_actor_id, ur.e2e_run_id, ur.lease_token;
+			ur.lease_token;
 
 -- name: GetUnloadDownloadURL :one
 SELECT url
 FROM unload_requests
 WHERE id = sqlc.arg('id')
-  AND (
-    (sqlc.narg('context_e2e_run_id')::text IS NULL AND e2e_run_id IS NULL)
-    OR e2e_run_id::text = sqlc.narg('context_e2e_run_id')::text
-  )
+  AND e2e_run_id IS NULL
   AND (
     owner_user_id = sqlc.arg('user_id')
     OR (owner_user_id IS NULL AND author = sqlc.arg('context_login'))
@@ -167,10 +158,7 @@ SET status = sqlc.arg('status'),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')
   AND status IN (sqlc.arg('status_created'), sqlc.arg('status_in_progress'))
-  AND (
-    (sqlc.narg('context_e2e_run_id')::text IS NULL AND e2e_run_id IS NULL)
-    OR e2e_run_id::text = sqlc.narg('context_e2e_run_id')::text
-  )
+  AND e2e_run_id IS NULL
   AND (
     owner_user_id = sqlc.arg('user_id')
     OR (owner_user_id IS NULL AND author = sqlc.arg('context_login'))
@@ -482,6 +470,7 @@ WITH expired_exhausted AS (
     SELECT id
     FROM unload_requests
     WHERE id = sqlc.arg('id')
+      AND e2e_run_id IS NULL
       AND status = sqlc.arg('status_in_progress')
       AND (locked_at IS NULL OR locked_at <= NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int))
       AND attempts >= sqlc.arg('max_attempts')
@@ -509,6 +498,7 @@ SET status = sqlc.arg('status_in_progress'),
     lease_token = sqlc.arg('lease_token')::text,
     updated_at = NOW()
 WHERE ur.id = sqlc.arg('id')
+  AND ur.e2e_run_id IS NULL
   AND ur.attempts < sqlc.arg('max_attempts')
   AND ur.staging_key IS NULL
   AND ur.publication_key IS NULL
@@ -524,13 +514,14 @@ WHERE ur.id = sqlc.arg('id')
       )
   )
 RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.created_at, ur.updated_at, ur.indicator,
-		ur.e2e_actor_id, ur.e2e_run_id, ur.lease_token;
+		ur.lease_token;
 
 -- name: ClaimNextUnloadCreationNotification :one
 WITH next_notification AS (
 	SELECT ur0.id
 	FROM unload_requests ur0
 	WHERE ur0.created_notification_sent_at IS NULL
+		AND ur0.e2e_run_id IS NULL
 		AND (
 			ur0.created_notification_retry_not_before IS NULL
 			OR ur0.created_notification_retry_not_before <= NOW()
@@ -562,8 +553,6 @@ RETURNING
 	unload_requests.created_at,
 	unload_requests.updated_at,
 	unload_requests.indicator,
-	unload_requests.e2e_actor_id,
-	unload_requests.e2e_run_id,
 	unload_requests.created_notification_lease_token;
 
 -- name: CompleteUnloadCreationNotification :one

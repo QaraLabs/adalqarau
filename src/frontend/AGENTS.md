@@ -15,7 +15,6 @@ frontend workspace. Do not hand-edit generated files in `proto/` or
 - ConnectRPC clients generated from protobuf contracts.
 - Tailwind CSS v4, shadcn/ui, Radix primitives, lucide-react icons.
 - Paraglide/inlang for localization.
-- Vitest for unit/browser tests, Playwright for e2e tests.
 
 Important directories:
 
@@ -40,8 +39,9 @@ From `src/frontend/` when working directly there:
 
 ```bash
 pnpm dev
-pnpm test
-pnpm test:e2e
+pnpm type-check
+pnpm lint
+pnpm build
 ```
 
 Node.js 25+ and pnpm 11+ are expected.
@@ -78,7 +78,5 @@ Node.js 25+ and pnpm 11+ are expected.
 - Small UI or hook change: run `just frontend-type-check`.
 - API wrapper, route, or shared component change: add `just frontend-lint`.
 - Build/runtime-sensitive change: add `just frontend-build`.
-- Component behavior with tests: run targeted `pnpm test`.
-- Login, navigation, i18n, indicator statuses, or company search flows: use the
-  local-only Playwright suite. Mutable E2E tests must use the SSH snapshot/restore
-  helpers and clean newly-created MinIO objects in `finally` blocks.
+- Frontend behavior is validated through type checking, linting, formatting, and
+  production builds; this repository intentionally has no frontend test suite.

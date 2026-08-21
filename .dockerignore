@@ -25,7 +25,5 @@ src/frontend/.tanstack
 src/frontend/.nitro
 src/frontend/.output
 src/frontend/.vinxi
-src/frontend/test-results
-src/frontend/playwright-report
 
 tmp

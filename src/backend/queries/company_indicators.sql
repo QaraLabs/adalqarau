@@ -244,15 +244,6 @@ WHERE bin = sqlc.arg(bin)::text
 	AND is_deleted = false
 LIMIT 1;
 
--- name: GetDailyE2ECompanyReport :one
-SELECT bucket, object_key, created_at
-FROM e2e_company_reports
-WHERE run_id = sqlc.arg(run_id)::uuid
-	AND bin = sqlc.arg(bin)::text
-	AND report_date = sqlc.arg(report_date)::date
-	AND regions_scope = sqlc.arg(regions_scope)::text
-	AND indicators_scope = sqlc.arg(indicators_scope)::text
-LIMIT 1;
 
 -- name: ListUserCompanyReports :many
 SELECT id, bin, report_date, indicators_scope, bucket, object_key, created_at
@@ -294,44 +285,6 @@ DO UPDATE SET
 	created_by = EXCLUDED.created_by,
 	updated_at = NOW();
 
--- name: UpsertDailyE2ECompanyReport :execrows
-WITH active_run AS (
-	SELECT r.run_id, r.app_user_id
-	FROM e2e_test_runs r
-	JOIN e2e_test_credentials c ON c.app_user_id = r.app_user_id
-	WHERE r.run_id = sqlc.arg(run_id)::uuid
-		AND r.state = 'active'
-		AND r.expires_at > NOW()
-		AND c.enabled
-)
-INSERT INTO e2e_company_reports (
-	run_id,
-	e2e_actor_id,
-	bin,
-	report_date,
-	regions_scope,
-	indicators_scope,
-	bucket,
-	object_key,
-	created_by
-)
-SELECT
-	active_run.run_id,
-	active_run.app_user_id,
-	sqlc.arg(bin)::text,
-	sqlc.arg(report_date)::date,
-	sqlc.arg(regions_scope)::text,
-	sqlc.arg(indicators_scope)::text,
-	sqlc.arg(bucket)::text,
-	sqlc.arg(object_key)::text,
-	sqlc.arg(created_by)::text
-FROM active_run
-ON CONFLICT (run_id, bin, report_date, regions_scope, indicators_scope)
-DO UPDATE SET
-	bucket = EXCLUDED.bucket,
-	object_key = EXCLUDED.object_key,
-	created_by = EXCLUDED.created_by,
-	updated_at = NOW();
 
 -- name: GetCachedCompanyRiskSummary :one
 SELECT

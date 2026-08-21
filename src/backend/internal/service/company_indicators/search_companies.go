@@ -127,11 +127,9 @@ func (s *Service) SearchCompanies(
 	totalPages := companySearchTotalPages(result.TotalCount, normalized.limit)
 
 	lastUpdated, ok := s.cachedLastUpdated()
-	if context_info.IsE2E(ctx) || !ok {
+	if !ok {
 		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
-		if !context_info.IsE2E(ctx) {
-			s.cacheLastUpdated(lastUpdated)
-		}
+		s.cacheLastUpdated(lastUpdated)
 	}
 
 	resp := &pb.SearchCompaniesResponse{

@@ -14,13 +14,12 @@ func (r *Repository) GetDownloadURL(ctx context.Context, id int64, scope export.
 	const op = "repository.Repository.GetDownloadURL"
 
 	url, err := r.queries.GetUnloadDownloadURL(ctx, db.GetUnloadDownloadURLParams{
-		ID:              int32(id),
-		ContextE2eRunID: accessE2ERunID(scope),
-		UserID:          &scope.UserID,
-		ContextLogin:    scope.Login,
-		AdminOverride:   scope.AdminOverride,
-		AllRegions:      scope.AllRegions,
-		RegionIds:       scope.RegionIDs,
+		ID:            int32(id),
+		UserID:        &scope.UserID,
+		ContextLogin:  scope.Login,
+		AdminOverride: scope.AdminOverride,
+		AllRegions:    scope.AllRegions,
+		RegionIds:     scope.RegionIDs,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

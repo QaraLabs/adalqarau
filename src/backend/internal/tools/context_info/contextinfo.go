@@ -13,8 +13,6 @@ type usernameKey struct{}
 type regionsKey struct{}
 type nameKey struct{}
 type rolesKey struct{}
-type e2eKey struct{}
-type e2eRunIDKey struct{}
 
 type ContextInfo struct {
 	UserID   int32
@@ -22,8 +20,6 @@ type ContextInfo struct {
 	Name     string
 	Regions  region.Regions
 	Roles    auth.UserRoles
-	IsE2E    bool
-	E2ERunID string
 }
 
 func GetContextInfo(ctx context.Context) (*ContextInfo, error) {
@@ -60,8 +56,6 @@ func GetContextInfo(ctx context.Context) (*ContextInfo, error) {
 		Name:     name,
 		Regions:  regions,
 		Roles:    roles,
-		IsE2E:    IsE2E(ctx),
-		E2ERunID: E2ERunID(ctx),
 	}, nil
 }
 
@@ -75,40 +69,10 @@ func GetRoles(ctx context.Context) (auth.UserRoles, bool) {
 	return roles, ok
 }
 
-func IsE2E(ctx context.Context) bool {
-	isE2E, _ := ctx.Value(e2eKey{}).(bool)
-	return isE2E
-}
-
-func E2ERunID(ctx context.Context) string {
-	runID, _ := ctx.Value(e2eRunIDKey{}).(string)
-	return runID
-}
-
-func E2ERunIDPtr(ctx context.Context) *string {
-	if !IsE2E(ctx) {
-		return nil
-	}
-	runID := E2ERunID(ctx)
-	if runID == "" {
-		return nil
-	}
-	return &runID
-}
-
-func SetE2EProvenance(ctx context.Context, userID int32, runID string) context.Context {
-	ctx = context.WithValue(ctx, userIDKey{}, userID)
-	ctx = context.WithValue(ctx, e2eKey{}, true)
-	return context.WithValue(ctx, e2eRunIDKey{}, runID)
-}
-
 func SetContextInfo(ctx context.Context, info ContextInfo) context.Context {
 	ctx = context.WithValue(ctx, userIDKey{}, info.UserID)
 	ctx = context.WithValue(ctx, usernameKey{}, info.Username)
 	ctx = context.WithValue(ctx, nameKey{}, info.Name)
 	ctx = context.WithValue(ctx, regionsKey{}, info.Regions)
-	ctx = context.WithValue(ctx, rolesKey{}, info.Roles)
-	ctx = context.WithValue(ctx, e2eKey{}, info.IsE2E)
-	ctx = context.WithValue(ctx, e2eRunIDKey{}, info.E2ERunID)
-	return ctx
+	return context.WithValue(ctx, rolesKey{}, info.Roles)
 }

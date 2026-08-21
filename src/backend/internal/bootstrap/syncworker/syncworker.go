@@ -24,7 +24,7 @@ import (
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
 	cronlock "github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -66,18 +66,11 @@ func Main() {
 		logger.Fatal(ctx, "Database setup error", logger.WithError(err))
 	}
 	defer pool.Close()
-	e2eLifecyclePool, err := e2elifecycle.OpenConfiguredPool(ctx, cfg)
-	if err != nil {
-		logger.Fatal(ctx, "E2E lifecycle database setup error", logger.WithError(err))
-	}
-	if e2eLifecyclePool != nil {
-		defer e2eLifecyclePool.Close()
-	}
 
 	runCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err = run(runCtx, cfg, pool, e2eLifecyclePool); err != nil {
+	if err = run(runCtx, cfg, pool); err != nil {
 		logger.Fatal(ctx, "Sync worker stopped with error", logger.WithError(err))
 	}
 }
@@ -86,7 +79,6 @@ func run(
 	ctx context.Context,
 	cfg *config.Config,
 	pool *pgxpool.Pool,
-	e2eLifecyclePool *pgxpool.Pool,
 ) error {
 	hostname, err := os.Hostname()
 	if err != nil {
@@ -106,11 +98,7 @@ func run(
 		QueriesForTx: func(tx pgx.Tx) unloadexcelbootstrap.Queries {
 			return queriesForTx(tx)
 		},
-		WorkerID:         workerID,
-		E2ELifecyclePool: e2eLifecyclePool,
-		E2EQueriesForConn: func(conn *pgxpool.Conn) e2elifecycle.Queries {
-			return db.New(conn)
-		},
+		WorkerID: workerID,
 	})
 	if err != nil {
 		return fmt.Errorf("create unload excel service: %w", err)
@@ -120,7 +108,7 @@ func run(
 	}
 	go workerHeartbeatLoop(ctx, runs, workerID)
 	go runUnloadRequestsLoop(ctx, unloadLoopInterval, unloadSvc)
-	cronDeps, lockManager := cronprocess.Dependencies(pool, e2eLifecyclePool)
+	cronDeps, lockManager := cronprocess.Dependencies(pool)
 	go runScheduledRunsLoop(
 		ctx,
 		cfg,

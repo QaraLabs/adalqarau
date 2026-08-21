@@ -6,7 +6,7 @@ import (
 
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -28,9 +28,6 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	year := req.GetYear()
 
 	companyInfo, ok := s.cachedCompanyInfo(req.GetBin())
-	if context_info.IsE2E(ctx) {
-		ok = false
-	}
 	if !ok {
 		var err error
 		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
@@ -63,9 +60,6 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	}
 
 	lastUpdated, ok := s.cachedLastUpdated()
-	if context_info.IsE2E(ctx) {
-		ok = false
-	}
 	if !ok {
 		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
 	}

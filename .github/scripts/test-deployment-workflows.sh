@@ -3,15 +3,15 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 PROD="$ROOT/.github/workflows/backend-docker.yml"
-PREVIEW="$ROOT/.github/workflows/backend-docker-preview.yml"
+
 CI="$ROOT/.github/workflows/ci.yml"
-COMPOSE="$ROOT/infra/stage/docker-compose.yml"
+COMPOSE="$ROOT/infra/production/docker-compose.yml"
 LOCAL_COMPOSE="$ROOT/src/backend/docker-compose.yaml"
 POSTGRES_IMAGE='postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a'
-POSTGRES_INIT="$ROOT/infra/stage/postgres/init/01-create-authula-db.sql"
+POSTGRES_INIT="$ROOT/infra/production/postgres/init/01-create-authula-db.sql"
 CLICKHOUSE_IMAGE='clickhouse/clickhouse-server:25.8-alpine@sha256:f40cd6034fb8c54dce6a85338750fbad79f387e2705e1991a85f2e7086b5b9ea'
 
-test ! -e "$ROOT/infra/stage/postgres/Dockerfile"
+test ! -e "$ROOT/infra/production/postgres/Dockerfile"
 cmp "$POSTGRES_INIT" "$ROOT/src/backend/postgres/init/01-create-authula-db.sql"
 grep -Fq './postgres/init:/docker-entrypoint-initdb.d:ro' "$COMPOSE"
 
@@ -80,8 +80,8 @@ if grep -Eq 'clickhouse.*(down -v|volume rm)|(down -v|volume rm).*clickhouse' "$
   exit 1
 fi
 
-[[ $(grep -Fc '"infra/stage/**"' "$CI") -eq 2 ]] || {
-  echo "infra/stage changes do not trigger backend and generation checks" >&2
+[[ $(grep -Fc '"infra/production/**"' "$CI") -eq 2 ]] || {
+  echo "infra/production changes do not trigger backend and generation checks" >&2
   exit 1
 }
 for compose_file in "$COMPOSE" "$LOCAL_COMPOSE"; do
@@ -92,14 +92,6 @@ for compose_file in "$COMPOSE" "$LOCAL_COMPOSE"; do
     exit 1
   fi
 done
-grep -Fq 'docker pull "${{ env.POSTGRES_IMAGE }}"' "$PREVIEW"
-for required in \
-  'Disable preview deployment for migration-bearing changes' \
-  'PREVIEW_DEPLOY_ALLOWED=false' \
-  'src/backend/migrations' \
-  "if: env.PREVIEW_DEPLOY_ALLOWED == 'true'"; do
-  grep -Fq "$required" "$PREVIEW"
-done
 
 grep -Fq 'PR_TITLE: ${{ github.event.pull_request.title }}' "$CI"
 grep -Fq "printf '%s\\n' \"\$PR_TITLE\"" "$CI"
@@ -108,7 +100,7 @@ if grep -Fq 'echo "${{ github.event.pull_request.title }}"' "$CI"; then
   exit 1
 fi
 
-if grep -Eq 'MIGRATION_(OVERALL|STATEMENT)_TIMEOUT=(0|[0-4][ms])' "$PROD" "$PREVIEW"; then
+if grep -Eq 'MIGRATION_(OVERALL|STATEMENT)_TIMEOUT=(0|[0-4][ms])' "$PROD"; then
   echo "deployment workflow weakens migration timeouts" >&2
   exit 1
 fi

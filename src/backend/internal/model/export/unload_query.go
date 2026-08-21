@@ -10,19 +10,17 @@ import (
 )
 
 type Unload struct {
-	ID              int64              `json:"id"`
-	Status          Status             `json:"status"`
-	URL             string             `json:"url"`
-	Author          string             `json:"author"`
-	CreatedAt       time.Time          `json:"created_at"`
-	UpdatedAt       time.Time          `json:"updated_at"`
-	CompletedAt     *time.Time         `json:"completed_at"`
-	Request         GetIndicatorFilter `json:"request"`
-	Indicator       Indicator          `json:"indicator"`
-	LeaseToken      string             `json:"-"`
-	OwnerUserID     int32              `json:"-"`
-	CreatedByUserID int32              `json:"-"`
-	E2ERunID        string             `json:"-"`
+	ID          int64              `json:"id"`
+	Status      Status             `json:"status"`
+	URL         string             `json:"url"`
+	Author      string             `json:"author"`
+	CreatedAt   time.Time          `json:"created_at"`
+	UpdatedAt   time.Time          `json:"updated_at"`
+	CompletedAt *time.Time         `json:"completed_at"`
+	Request     GetIndicatorFilter `json:"request"`
+	Indicator   Indicator          `json:"indicator"`
+	LeaseToken  string             `json:"-"`
+	OwnerUserID int32              `json:"-"`
 }
 
 type UnloadCreationNotification struct {

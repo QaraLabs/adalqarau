@@ -371,7 +371,7 @@ func TestJointBiddersDeploymentFencesOlderBinariesBeforeMigration(t *testing.T) 
 		"previous-image-id",
 		"all-backend-images-fenced",
 		"com.docker.compose.service",
-		"(adalqarau-)?(runtime|api|cron-scheduler|cron-runner|sync-worker|telegram-bot|e2e-principal)",
+		"(adalqarau-)?(runtime|api|cron-scheduler|cron-runner|sync-worker|telegram-bot)",
 		"Could not inspect container",
 		"regardless of image tag, digest, alias, image ID, registry, entrypoint wrapper, or restart policy",
 		"rm -f adalqarau",

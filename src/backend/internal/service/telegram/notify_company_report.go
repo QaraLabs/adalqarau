@@ -16,14 +16,6 @@ func (s *Service) NotifyCompanyReportGenerated(
 ) error {
 	const op = "telegram.Service.NotifyCompanyReportGenerated"
 
-	suppress, err := s.shouldSuppressE2ETelegram(ctx, username)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	if suppress {
-		return nil
-	}
-
 	login := strings.TrimSpace(username)
 	if login == "" {
 		login = "system"
@@ -39,7 +31,7 @@ func (s *Service) NotifyCompanyReportGenerated(
 		reportURL,
 	)
 
-	if err = s.telegram.SendMessage(ctx, adminMessage, s.getUnloadTopicID()); err != nil {
+	if err := s.telegram.SendMessage(ctx, adminMessage, s.getUnloadTopicID()); err != nil {
 		return fmt.Errorf("%s: send admin notification: %w", op, err)
 	}
 

@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"time"
 
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -44,7 +43,7 @@ func New(store Store) *Cache {
 func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 	const op = "cache.Cache.Get"
 
-	if c == nil || c.store == nil || context_info.IsE2E(ctx) {
+	if c == nil || c.store == nil {
 		return false, nil
 	}
 
@@ -78,7 +77,7 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) (bool, error) {
 func (c *Cache) Set(ctx context.Context, key string, value any) error {
 	const op = "cache.Cache.Set"
 
-	if c == nil || c.store == nil || context_info.IsE2E(ctx) {
+	if c == nil || c.store == nil {
 		return nil
 	}
 
@@ -108,7 +107,7 @@ func (c *Cache) Set(ctx context.Context, key string, value any) error {
 func (c *Cache) Invalidate(ctx context.Context, pattern string) error {
 	const op = "cache.Cache.Invalidate"
 
-	if c == nil || c.store == nil || context_info.IsE2E(ctx) {
+	if c == nil || c.store == nil {
 		return nil
 	}
 

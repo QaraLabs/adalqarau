@@ -29,7 +29,7 @@ touch "$ROOT/project/compose.yml"
   -e POSTGRES_USER=postgres \
   -e POSTGRES_DB=postgres \
   -v "$REPOSITORY_ROOT/src/backend/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro,Z" \
-  -v "$REPOSITORY_ROOT/infra/stage/postgres/init:/docker-entrypoint-initdb.d:ro,Z" \
+  -v "$REPOSITORY_ROOT/infra/production/postgres/init:/docker-entrypoint-initdb.d:ro,Z" \
   postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a \
   -c config_file=/etc/postgresql/postgresql.conf >/dev/null
 for _ in $(seq 1 60); do
@@ -86,19 +86,6 @@ fi
 "$CONTAINER_CLI" exec "$CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
   -c 'DELETE FROM public.goose_db_version WHERE version_id = 0' >/dev/null
 
-SECURITY_TEST_OUTPUT="$ROOT/e2e-security-tests.json"
-if ! E2E_SECURITY_TEST_DATABASE_URL="postgres://postgres:fixture-password@127.0.0.1:${POSTGRES_PORT}/postgres?sslmode=disable" \
-  go test -C "$REPOSITORY_ROOT/src/backend" -json -count=1 -timeout=2m \
-    ./internal/infrastructure/migrations -run '^TestE2ESecurityMigrationSuiteOwnership$' \
-    >"$SECURITY_TEST_OUTPUT"; then
-  cat "$SECURITY_TEST_OUTPUT"
-  exit 1
-fi
-if ! grep -Eq '"Action":"pass".*"Test":"TestE2ESecurityMigrationSuiteOwnership"' "$SECURITY_TEST_OUTPUT"; then
-  cat "$SECURITY_TEST_OUTPUT"
-  echo "required E2E lifecycle security test did not pass" >&2
-  exit 1
-fi
 
 cat > "$ROOT/bin/docker" <<'SH'
 #!/usr/bin/env bash

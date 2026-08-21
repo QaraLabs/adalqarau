@@ -10,7 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -154,66 +154,6 @@ func TestCreationNotificationSuccessCompletesItsOwnLease(t *testing.T) {
 		Unload:     unload,
 		LeaseToken: "notification-lease-42",
 	}))
-}
-
-func TestE2ECreationNotificationCompletesWithoutTelegramCall(t *testing.T) {
-	t.Parallel()
-
-	mc := minimock.NewController(t)
-	repo := newProcessRepositoryMock(mc)
-	telegram := mocks.NewTelegramServiceMock(mc)
-	s3Mock := mocks.NewS3Mock(mc)
-	repo.CompleteUnloadCreationNotificationMock.Expect(
-		minimock.AnyContext,
-		int64(42),
-		testWorkerID,
-		"notification-lease-42",
-	).Return(true, nil)
-	leaseReleased := false
-	leaseManager := e2eNotificationLeaseManagerStub{
-		acquire: func(ctx context.Context, actorID int32, runID, operationKind string) (func() error, error) {
-			require.True(t, context_info.IsE2E(ctx))
-			require.Equal(t, int32(7), actorID)
-			require.Equal(t, "00000000-0000-4000-8000-000000000001", runID)
-			require.Equal(t, "unload_creation_notification_worker", operationKind)
-			return func() error {
-				leaseReleased = true
-				return nil
-			}, nil
-		},
-	}
-	service := NewUnloadExcelService(
-		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-		s3Mock,
-		config.Minio{},
-		telegram,
-		"test-secret",
-	).WithWorkerID(testWorkerID).WithE2ERunLeaseManager(leaseManager)
-
-	err := service.processUnloadCreationNotification(t.Context(), export.UnloadCreationNotification{
-		Unload: export.Unload{
-			ID:              42,
-			CreatedByUserID: 7,
-			E2ERunID:        "00000000-0000-4000-8000-000000000001",
-		},
-		LeaseToken: "notification-lease-42",
-	})
-	require.NoError(t, err)
-	require.True(t, leaseReleased)
-}
-
-type e2eNotificationLeaseManagerStub struct {
-	acquire func(context.Context, int32, string, string) (func() error, error)
-}
-
-func (stub e2eNotificationLeaseManagerStub) Acquire(
-	ctx context.Context,
-	actorID int32,
-	runID string,
-	operationKind string,
-) (func() error, error) {
-	return stub.acquire(ctx, actorID, runID, operationKind)
 }
 
 func TestProcessUnloadRequestsPrioritizesExportAndBoundsFailingNotificationBacklog(t *testing.T) {

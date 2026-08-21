@@ -261,7 +261,7 @@ func TestService_SetUserRegions(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo, 0)
+			service := auth.NewAuthService(repo)
 
 			gotRegions, err := service.SetUserRegions(
 				tt.args.ctx,

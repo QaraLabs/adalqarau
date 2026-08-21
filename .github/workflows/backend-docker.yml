@@ -152,7 +152,7 @@ jobs:
 
           CANDIDATE_COMPOSE="$BACKUP_DIR/docker-compose.candidate.yml"
           ROLLBACK_COMPOSE="$BACKUP_DIR/docker-compose.rollback.yml"
-          cp "${{ env.REPO_DIR }}/infra/stage/docker-compose.yml" "$CANDIDATE_COMPOSE"
+          cp "${{ env.REPO_DIR }}/infra/production/docker-compose.yml" "$CANDIDATE_COMPOSE"
           sed -E -i "s|(^[[:space:]]+image:[[:space:]]+)${{ env.IMAGE }}:[^ #]+|\1${CANDIDATE_IMAGE}|" "$CANDIDATE_COMPOSE"
           cp "$COMPOSE_FILE_PATH" "$ROLLBACK_COMPOSE"
           sed -E -i "s|(^[[:space:]]+image:[[:space:]]+)${{ env.IMAGE }}:[^ #]+|\1${ROLLBACK_IMAGE}|" "$ROLLBACK_COMPOSE"
@@ -235,7 +235,7 @@ jobs:
           touch "$BACKUP_DIR/compose-touched"
           cp "$COMPOSE_CANDIDATE" "${{ env.INFRA_DIR }}/docker-compose.yml"
           "${{ env.REPO_DIR }}/.github/scripts/activate-postgres-config.sh" \
-            "${{ env.REPO_DIR }}/infra/stage/postgres" \
+            "${{ env.REPO_DIR }}/infra/production/postgres" \
             "${{ env.INFRA_DIR }}/postgres" \
             "${{ env.INFRA_DIR }}/docker-compose.yml" \
             "${{ env.INFRA_DIR }}"

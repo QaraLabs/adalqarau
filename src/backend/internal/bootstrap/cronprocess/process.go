@@ -11,7 +11,7 @@ import (
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -41,10 +41,7 @@ func NewQueries(pool *pgxpool.Pool) *db.Queries {
 	return db.New(pool)
 }
 
-func Dependencies(
-	pool *pgxpool.Pool,
-	e2eLifecyclePool *pgxpool.Pool,
-) (cronjobs.Dependencies, *cron.AdvisoryLockManager) {
+func Dependencies(pool *pgxpool.Pool) (cronjobs.Dependencies, *cron.AdvisoryLockManager) {
 	queries := db.New(pool)
 	queriesForTx := func(tx pgx.Tx) cronjobs.Queries { return db.New(tx) }
 	advisoryQueries := func(conn *pgxpool.Conn) cron.AdvisoryQueries { return db.New(conn) }
@@ -52,24 +49,13 @@ func Dependencies(
 	if err != nil {
 		hostname = "unknown"
 	}
-	var e2eLifecycleManager *e2elifecycle.Manager
-	if e2eLifecyclePool != nil {
-		e2eLifecycleManager = e2elifecycle.NewManager(
-			e2eLifecyclePool,
-			func(conn *pgxpool.Conn) e2elifecycle.Queries { return db.New(conn) },
-		)
-	}
+
 	return cronjobs.Dependencies{
-		TxSource:         pool,
-		Queries:          queries,
-		QueriesForTx:     queriesForTx,
-		WorkerID:         fmt.Sprintf("%s-%d", hostname, os.Getpid()),
-		Pool:             pool,
-		E2ELifecyclePool: e2eLifecyclePool,
-		E2EQueriesForConn: func(conn *pgxpool.Conn) e2elifecycle.Queries {
-			return db.New(conn)
-		},
-		E2ELifecycleManager: e2eLifecycleManager,
+		TxSource:     pool,
+		Queries:      queries,
+		QueriesForTx: queriesForTx,
+		WorkerID:     fmt.Sprintf("%s-%d", hostname, os.Getpid()),
+		Pool:         pool,
 	}, cron.NewAdvisoryLockManager(pool, advisoryQueries)
 }
 

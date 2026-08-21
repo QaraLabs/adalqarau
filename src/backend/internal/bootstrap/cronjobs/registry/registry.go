@@ -26,7 +26,7 @@ import (
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -60,14 +60,11 @@ type Queries interface {
 }
 
 type Dependencies struct {
-	TxSource            TxSource
-	Queries             Queries
-	QueriesForTx        func(pgx.Tx) Queries
-	WorkerID            string
-	Pool                *pgxpool.Pool
-	E2ELifecyclePool    *pgxpool.Pool
-	E2EQueriesForConn   e2elifecycle.QueriesForConn
-	E2ELifecycleManager *e2elifecycle.Manager
+	TxSource     TxSource
+	Queries      Queries
+	QueriesForTx func(pgx.Tx) Queries
+	WorkerID     string
+	Pool         *pgxpool.Pool
 }
 
 type Handler func(context.Context, *config.Config, Dependencies) error

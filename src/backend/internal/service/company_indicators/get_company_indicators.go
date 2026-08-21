@@ -9,7 +9,7 @@ import (
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -37,9 +37,6 @@ func (s *Service) GetCompanyIndicators(
 	}
 
 	companyInfo, ok := s.cachedCompanyInfo(req.GetBin())
-	if context_info.IsE2E(ctx) {
-		ok = false
-	}
 	if !ok {
 		var err error
 		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.GetBin())
@@ -80,9 +77,6 @@ func (s *Service) GetCompanyIndicators(
 	}
 
 	lastUpdated, ok := s.cachedLastUpdated()
-	if context_info.IsE2E(ctx) {
-		ok = false
-	}
 	if !ok {
 		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
 	}

@@ -24,7 +24,6 @@ import (
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -134,29 +133,6 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 
 func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.Unload) error {
 	const op = "unload_excel.Service.ProcessSingleUnloadRequest"
-	if unload.E2ERunID != "" {
-		if unload.CreatedByUserID <= 0 {
-			return fmt.Errorf("%s: e2e provenance has no principal", op)
-		}
-		ctx = context_info.SetE2EProvenance(ctx, unload.CreatedByUserID, unload.E2ERunID)
-		if s.e2eRunLeaseManager == nil {
-			return fmt.Errorf("%s: e2e lifecycle manager is not configured", op)
-		}
-		release, err := s.e2eRunLeaseManager.Acquire(
-			ctx,
-			unload.CreatedByUserID,
-			unload.E2ERunID,
-			"unload_excel_worker",
-		)
-		if err != nil {
-			return fmt.Errorf("%s: acquire e2e run lease: %w", op, err)
-		}
-		defer func() {
-			if releaseErr := release(); releaseErr != nil {
-				logger.Error(ctx, "Failed to release E2E unload lease", logger.WithError(releaseErr))
-			}
-		}()
-	}
 
 	if unload.LeaseToken == "" {
 		return fmt.Errorf("%s: lease token is required", op)
@@ -339,17 +315,10 @@ func (s *Service) uploadAndCompleteUnload(
 
 	bucket := s.s3.GetBucket()
 	finalKey := fileName
-	if unload.E2ERunID != "" {
-		finalKey = path.Join("e2e", unload.E2ERunID, "unloads", fileName)
-	}
 	leaseHash := sha256.Sum256([]byte(unload.LeaseToken))
 	publicationToken := hex.EncodeToString(leaseHash[:])
 	stagingKey := path.Join(path.Dir(finalKey), ".staging", fmt.Sprintf("%s-%x", path.Base(finalKey), leaseHash[:16]))
-	if unload.E2ERunID != "" {
-		if err := s.repo.TrackE2EObject(ctx, unload.E2ERunID, bucket, stagingKey); err != nil {
-			return fmt.Errorf("track e2e staging object: %w", err)
-		}
-	}
+
 	if err := s.repo.RecordUnloadStagingObject(ctx, unload.ID, bucket, stagingKey, s.workerID, unload.LeaseToken); err != nil {
 		return fmt.Errorf("persist unload staging object: %w", err)
 	}
@@ -363,14 +332,6 @@ func (s *Service) uploadAndCompleteUnload(
 	)
 	if err != nil {
 		return fmt.Errorf("upload staging file to S3: %w", err)
-	}
-	if unload.E2ERunID != "" {
-		if err = s.repo.MarkE2EObjectUploaded(ctx, unload.E2ERunID, bucket, stagingKey); err != nil {
-			return fmt.Errorf("finalize e2e staging object: %w", err)
-		}
-		if err = s.repo.TrackE2EObject(ctx, unload.E2ERunID, bucket, finalKey); err != nil {
-			return fmt.Errorf("track e2e final object: %w", err)
-		}
 	}
 
 	url, err := s.s3.GetPermanentFileURL(bucket, finalKey)
@@ -414,11 +375,6 @@ func (s *Service) uploadAndCompleteUnload(
 		return errors.New("unload lease was lost before publication")
 	}
 	s.finalizeCommittedPublication(unload, finalKey, publicationToken)
-	if unload.E2ERunID != "" {
-		if err = s.repo.MarkE2EObjectUploaded(ctx, unload.E2ERunID, bucket, finalKey); err != nil {
-			logger.Error(ctx, "Failed to finalize E2E unload object tracking", logger.WithError(err))
-		}
-	}
 
 	unload.Status = export.UnloadStatusCompleted
 	unload.URL = url

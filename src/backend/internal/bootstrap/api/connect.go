@@ -10,7 +10,6 @@ import (
 	"connectrpc.com/grpchealth"
 	"connectrpc.com/grpcreflect"
 	"connectrpc.com/vanguard"
-	"github.com/jackc/pgx/v5"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
@@ -31,7 +30,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1/telegramv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1/visualizationv1connect"
-	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -47,30 +46,11 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		return nil, nil, fmt.Errorf("%s: validate RPC latency inventory: %w", op, err)
 	}
 
-	e2eSettings, err := deps.Config.E2ESettings()
-	if err != nil {
-		return nil, nil, fmt.Errorf("%s: e2e password auth config: %w", op, err)
-	}
-	authulaHandler, authulaAuth, emailPasswordPlugin, err := setupAuthulaHandler(
-		*deps.Config,
-		deps.AuthSvc,
-		e2eSettings,
-	)
+	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config, deps.AuthSvc)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: setup authula: %w", op, err)
 	}
-	if e2eSettings.Enabled {
-		principal, principalErr := deps.AuthSvc.ValidateE2EPrincipal(ctx, e2eSettings.PrincipalID)
-		if principalErr != nil {
-			return nil, nil, fmt.Errorf("%s: validate e2e principal: %w", op, principalErr)
-		}
-		authulaUser, userErr := authulaAuth.CoreServices().UserService.GetByID(ctx, principal.AuthulaUserID)
-		if userErr != nil || authulaUser == nil || authulaUser.ID != principal.AuthulaUserID ||
-			!authsvc.IsMarkedE2EAuthulaMetadata(authulaUser.Metadata) {
-			return nil, nil, fmt.Errorf("%s: validate e2e authula binding", op)
-		}
-	}
-	authulaJWTValidator, err := NewAuthulaJWTValidator(authulaAuth, deps.AuthSvc, e2eSettings)
+	authulaJWTValidator, err := NewAuthulaJWTValidator(authulaAuth, deps.AuthSvc)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: setup JWT validation: %w", op, err)
 	}
@@ -79,8 +59,6 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		middleware.ServerTimingConnectInterceptor(rpcSLOClassifier(latencyPolicies)),
 		middleware.RequestIDConnectInterceptor(),
 		middleware.AuthConnectInterceptor(authulaJWTValidator.ValidateToken),
-		middleware.E2ERunLeaseConnectInterceptor(deps.E2ELeaseManager.Acquire),
-		middleware.E2EAuditConnectInterceptor(),
 		middleware.LoggingConnectInterceptor(),
 		middleware.HumanErrorConnectInterceptor(),
 		middleware.AdminAuthorizationConnectInterceptor(),
@@ -100,21 +78,6 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		return nil, nil, fmt.Errorf("%s: create vanguard transcoder: %w", op, err)
 	}
 
-	if e2eSettings.Enabled {
-		e2eHandler, handlerErr := newE2ESignInHandler(
-			authulaAuth,
-			emailPasswordPlugin,
-			deps.AuthSvc,
-			deps.Pool,
-			func(tx pgx.Tx) e2eQueries { return deps.QueriesForTx(tx) },
-			e2eSettings,
-			envOrDefault("AUTHULA_SECRET", deps.Config.AuthSecretKey),
-		)
-		if handlerErr != nil {
-			return nil, nil, fmt.Errorf("%s: setup e2e sign-in: %w", op, handlerErr)
-		}
-		mux.Handle(e2eSignInPath, e2eHandler)
-	}
 	mux.Handle(authulaBasePath+"/", authulaHandler)
 
 	// Register transcoder at root to handle all RPC and REST requests

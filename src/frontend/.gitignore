@@ -21,8 +21,6 @@ src/routeTree.gen.ts
 .output
 .vinxi
 .eslintcache
-test-results/
-playwright-report/
 .cache/
 
 # Editor directories and files

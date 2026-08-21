@@ -184,14 +184,6 @@ type ConfigDatabase struct {
 	User     string `yaml:"user"`
 }
 
-type ConfigE2e struct {
-	InsecureLoopbackHttp string `yaml:"insecure_loopback_http"`
-	PasswordAuthEnabled  string `yaml:"password_auth_enabled"`
-	PasswordAuthOrigin   string `yaml:"password_auth_origin"`
-	PrincipalUserId      string `yaml:"principal_user_id"`
-	TrustedProxyCidrs    string `yaml:"trusted_proxy_cidrs"`
-}
-
 type ConfigExportsSpool struct {
 	Directory         string `yaml:"directory"`
 	GlobalMaxBytes    string `yaml:"global_max_bytes"`
@@ -271,7 +263,6 @@ type Config struct {
 	Clickhouse                          ConfigClickhouse          `yaml:"clickhouse"`
 	Cron                                ConfigCron                `yaml:"cron"`
 	Database                            ConfigDatabase            `yaml:"database"`
-	E2e                                 ConfigE2e                 `yaml:"e2e"`
 	Exports                             ConfigExports             `yaml:"exports"`
 	JointBiddersAnalyticsRefreshEnabled bool                      `yaml:"joint_bidders_analytics_refresh_enabled"`
 	Minio                               Minio                     `yaml:"minio"`

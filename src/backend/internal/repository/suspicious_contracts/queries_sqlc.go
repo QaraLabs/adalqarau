@@ -8,7 +8,6 @@ import (
 )
 
 type Queries interface {
-	AcquireE2EAdvisoryLock(ctx context.Context, lockKey int64) error
 	CleanupSuspiciousScoreHistory(ctx context.Context, keepDays int32) error
 	CompleteSuspiciousRecalculationGeneration(ctx context.Context, generation int64) error
 	DeleteSuspiciousScoresInFinalStatuses(ctx context.Context, finalStatusIDs []int64) error

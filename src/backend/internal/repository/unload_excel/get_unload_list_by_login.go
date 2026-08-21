@@ -16,13 +16,12 @@ func (r *Repository) GetUnloadListByLogin(
 	const op = "repository.Repository.GetUnloadListByLogin"
 
 	rows, err := r.queries.ListUnloadRequestsByAuthor(ctx, db.ListUnloadRequestsByAuthorParams{
-		UserID:          &scope.UserID,
-		ContextE2eRunID: accessE2ERunID(scope),
-		ContextLogin:    scope.Login,
-		AdminOverride:   scope.AdminOverride,
-		TargetLogin:     login,
-		AllRegions:      scope.AllRegions,
-		RegionIds:       scope.RegionIDs,
+		UserID:        &scope.UserID,
+		ContextLogin:  scope.Login,
+		AdminOverride: scope.AdminOverride,
+		TargetLogin:   login,
+		AllRegions:    scope.AllRegions,
+		RegionIds:     scope.RegionIDs,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: list unload requests by author: %w", op, err)
@@ -40,8 +39,6 @@ func (r *Repository) GetUnloadListByLogin(
 			row.CreatedAt,
 			row.UpdatedAt,
 			row.Indicator,
-			row.E2eActorID,
-			row.E2eRunID,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)

@@ -114,8 +114,6 @@ type ReportCacheRepository interface {
 		ctx context.Context,
 		createdBy string,
 	) ([]company_indicators.UserReport, error)
-	TrackE2EObject(ctx context.Context, bucket, objectKey string) error
-	MarkE2EObjectUploaded(ctx context.Context, bucket, objectKey string) error
 }
 
 type CompanyReportNotifier interface {

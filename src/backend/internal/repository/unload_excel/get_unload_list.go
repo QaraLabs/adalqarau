@@ -12,10 +12,9 @@ func (r *Repository) GetUnloadList(ctx context.Context, scope export.AccessScope
 	const op = "repository.Repository.GetUnloadList"
 
 	rows, err := r.queries.ListUnloadRequests(ctx, db.ListUnloadRequestsParams{
-		AdminOverride:   scope.AdminOverride,
-		ContextE2eRunID: accessE2ERunID(scope),
-		AllRegions:      scope.AllRegions,
-		RegionIds:       scope.RegionIDs,
+		AdminOverride: scope.AdminOverride,
+		AllRegions:    scope.AllRegions,
+		RegionIds:     scope.RegionIDs,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%s: list unload requests: %w", op, err)
@@ -33,8 +32,6 @@ func (r *Repository) GetUnloadList(ctx context.Context, scope export.AccessScope
 			row.CreatedAt,
 			row.UpdatedAt,
 			row.Indicator,
-			row.E2eActorID,
-			row.E2eRunID,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)

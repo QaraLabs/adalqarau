@@ -146,13 +146,13 @@ func TestUploadObjectUsesManagerRetriesForNonSeekableStream(t *testing.T) {
 	key, err := adapter.UploadObject(
 		context.Background(),
 		"bucket",
-		"e2e/run/unloads/.staging/report.xlsx",
+		"exports/run/unloads/.staging/report.xlsx",
 		nonSeekableReader{reader: bytes.NewReader(payload)},
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	)
 
 	require.NoError(t, err)
-	require.Equal(t, "e2e/run/unloads/.staging/report.xlsx", key)
+	require.Equal(t, "exports/run/unloads/.staging/report.xlsx", key)
 	mu.Lock()
 	defer mu.Unlock()
 	require.Equal(t, 2, attempts)

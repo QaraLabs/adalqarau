@@ -17,19 +17,12 @@ func unloadAccessScope(ctx context.Context, adminOverride bool) (export.AccessSc
 		return export.AccessScope{}, fmt.Errorf("resolve authenticated unload principal: invalid user ID")
 	}
 	regionIDs, allRegions := info.Regions.AccessFilterInt32s()
-	e2eRunID := ""
-	if info.IsE2E {
-		if info.E2ERunID == "" {
-			return export.AccessScope{}, fmt.Errorf("resolve authenticated unload principal: missing E2E run ID")
-		}
-		e2eRunID = info.E2ERunID
-	}
+
 	return export.AccessScope{
 		UserID:        info.UserID,
 		Login:         info.Username,
 		AdminOverride: adminOverride && info.Roles.IsAdmin(),
 		AllRegions:    allRegions,
 		RegionIDs:     regionIDs,
-		E2ERunID:      e2eRunID,
 	}, nil
 }

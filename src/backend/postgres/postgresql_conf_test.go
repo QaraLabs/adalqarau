@@ -29,7 +29,7 @@ func TestStorageTuningSettingsMatchPostgreSQL18RuntimeProfile(t *testing.T) {
 
 	for _, path := range []string{
 		"postgresql.conf",
-		filepath.Join("..", "..", "..", "infra", "stage", "postgres", "postgresql.conf"),
+		filepath.Join("..", "..", "..", "infra", "production", "postgres", "postgresql.conf"),
 	} {
 		path := path
 		t.Run(path, func(t *testing.T) {

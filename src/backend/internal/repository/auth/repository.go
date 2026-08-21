@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/samber/lo"
 
@@ -109,48 +108,6 @@ func (r *Repository) SetUserRoles(ctx context.Context, userID int32, roles authm
 	return nil
 }
 
-func (r *Repository) GetE2EPrincipalByAppUserID(ctx context.Context, userID int32) (authmodel.E2EPrincipal, error) {
-	row, err := r.queries.GetE2ECredentialByAppUserID(ctx, userID)
-	if err != nil {
-		return authmodel.E2EPrincipal{}, fmt.Errorf("auth.Repository.GetE2EPrincipalByAppUserID: %w", err)
-	}
-	return e2ePrincipalFromAppUserIDRow(row), nil
-}
-
-func (r *Repository) GetE2EPrincipalByUsername(ctx context.Context, username string) (authmodel.E2EPrincipal, error) {
-	row, err := r.queries.GetE2ECredentialByUsername(ctx, username)
-	if err != nil {
-		return authmodel.E2EPrincipal{}, fmt.Errorf("auth.Repository.GetE2EPrincipalByUsername: %w", err)
-	}
-	return e2ePrincipalFromUsernameRow(row), nil
-}
-
-func (r *Repository) GetE2EPrincipalByAuthulaUserID(ctx context.Context, authulaUserID string) (authmodel.E2EPrincipal, error) {
-	row, err := r.queries.GetE2ECredentialByAuthulaUserID(ctx, authulaUserID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return authmodel.E2EPrincipal{}, authmodel.ErrUserNotFound
-	}
-	if err != nil {
-		return authmodel.E2EPrincipal{}, fmt.Errorf("auth.Repository.GetE2EPrincipalByAuthulaUserID: %w", err)
-	}
-	return e2ePrincipalFromAuthulaUserIDRow(row), nil
-}
-
-func (r *Repository) GetE2ESessionPrincipal(ctx context.Context, authulaSessionID string) (authmodel.E2ESessionPrincipal, error) {
-	row, err := r.queries.GetE2ESessionPrincipal(ctx, authulaSessionID)
-	if err != nil {
-		return authmodel.E2ESessionPrincipal{}, fmt.Errorf("auth.Repository.GetE2ESessionPrincipal: %w", err)
-	}
-	if !row.RunID.Valid || !row.SessionExpiresAt.Valid {
-		return authmodel.E2ESessionPrincipal{}, fmt.Errorf("e2e session provenance is incomplete")
-	}
-	return authmodel.E2ESessionPrincipal{
-		E2EPrincipal: e2ePrincipalFromSessionRow(row), AuthulaSessionID: row.AuthulaSessionID,
-		RunID: uuid.UUID(row.RunID.Bytes).String(), SessionCredentialVersion: row.SessionCredentialVersion,
-		SessionExpiresAt: row.SessionExpiresAt.Time,
-	}, nil
-}
-
 func userFromAuthUserRow(row db.GetAuthUserByUsernameRow) authmodel.User {
 	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
 }
@@ -178,19 +135,4 @@ func rolesFromInt32s(ids []int32) authmodel.UserRoles {
 }
 func rolesToInt32s(roles authmodel.UserRoles) []int32 {
 	return lo.Map(roles, func(role authmodel.UserRole, _ int) int32 { return int32(role) })
-}
-func e2eUser(id int32, username, provider string, googleSub, googleEmail *string, regionIDs []int32, name *string, roleIDs []int32, telegramID *int64) authmodel.User {
-	return newUser(id, username, provider, googleSub, googleEmail, regionIDs, name, roleIDs, telegramID)
-}
-func e2ePrincipalFromAppUserIDRow(row db.GetE2ECredentialByAppUserIDRow) authmodel.E2EPrincipal {
-	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
-}
-func e2ePrincipalFromUsernameRow(row db.GetE2ECredentialByUsernameRow) authmodel.E2EPrincipal {
-	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
-}
-func e2ePrincipalFromAuthulaUserIDRow(row db.GetE2ECredentialByAuthulaUserIDRow) authmodel.E2EPrincipal {
-	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
-}
-func e2ePrincipalFromSessionRow(row db.GetE2ESessionPrincipalRow) authmodel.E2EPrincipal {
-	return authmodel.E2EPrincipal{User: e2eUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID), AuthulaUserID: row.AuthulaUserID, Enabled: row.Enabled, CredentialVersion: row.CredentialVersion}
 }

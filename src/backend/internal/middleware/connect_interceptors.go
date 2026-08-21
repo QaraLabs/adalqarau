@@ -21,12 +21,6 @@ import (
 )
 
 type ValidateAuthulaJWTFunc func(ctx context.Context, token string) (auth.User, error)
-type AcquireE2ERunLeaseFunc func(
-	ctx context.Context,
-	actorID int32,
-	runID string,
-	operationKind string,
-) (func() error, error)
 
 type connectMessageError string
 
@@ -114,8 +108,6 @@ func AuthConnectInterceptor(
 				Name:     user.Name,
 				Regions:  user.Regions,
 				Roles:    user.Roles,
-				IsE2E:    user.IsE2E,
-				E2ERunID: user.E2ERunID,
 			})
 
 			return next(ctx, req)
@@ -133,32 +125,6 @@ func requestAccessToken(header http.Header) (string, error) {
 		return "", fmt.Errorf("invalid authorization header")
 	}
 	return strings.TrimSpace(parts[1]), nil
-}
-
-func E2ERunLeaseConnectInterceptor(
-	acquire AcquireE2ERunLeaseFunc,
-) connect.UnaryInterceptorFunc {
-	return func(next connect.UnaryFunc) connect.UnaryFunc {
-		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			if !context_info.IsE2E(ctx) {
-				return next(ctx, req)
-			}
-			info, err := context_info.GetContextInfo(ctx)
-			if err != nil || info.E2ERunID == "" || acquire == nil {
-				return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("invalid E2E session"))
-			}
-			release, err := acquire(ctx, info.UserID, info.E2ERunID, req.Spec().Procedure)
-			if err != nil {
-				return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("inactive E2E run"))
-			}
-			defer func() {
-				if releaseErr := release(); releaseErr != nil {
-					logger.Error(ctx, "Failed to release E2E run lease", logger.WithError(releaseErr))
-				}
-			}()
-			return next(ctx, req)
-		}
-	}
 }
 
 const adminServiceProcedurePrefix = "/admin.v1.AdminService/"
@@ -182,40 +148,6 @@ func AdminAuthorizationConnectInterceptor() connect.UnaryInterceptorFunc {
 	}
 }
 
-func E2EAuditConnectInterceptor() connect.UnaryInterceptorFunc {
-	const op = "middleware.E2EAuditConnectInterceptor"
-
-	return func(next connect.UnaryFunc) connect.UnaryFunc {
-		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			start := time.Now()
-			resp, err := next(ctx, req)
-			if !context_info.IsE2E(ctx) {
-				return resp, err
-			}
-
-			ctxInfo, infoErr := context_info.GetContextInfo(ctx)
-			if infoErr != nil {
-				return resp, err
-			}
-			outcome := "ok"
-			if err != nil {
-				outcome = connect.CodeOf(err).String()
-			}
-			logger.Info(ctx, "E2E principal audit",
-				slog.String("operation", op),
-				slog.String("event", "e2e_authenticated_request"),
-				slog.Int64("principal_id", int64(ctxInfo.UserID)),
-				slog.String("procedure", req.Spec().Procedure),
-				slog.String("outcome", outcome),
-				slog.String("request_id", GetRequestID(ctx)),
-				slog.String("correlation_id", GetCorrelationID(ctx)),
-				slog.Duration("duration", time.Since(start)),
-			)
-			return resp, err
-		}
-	}
-}
-
 // LoggingConnectInterceptor logs all Connect requests.
 func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 	const op = "middleware.LoggingConnectInterceptor"
@@ -235,15 +167,6 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 			durationMillis := float64(duration.Microseconds()) / 1000
 
 			if err != nil {
-				if context_info.IsE2E(ctx) {
-					logger.Error(ctx, "E2E Connect request completed with error",
-						slog.String("operation", op),
-						slog.String("procedure", req.Spec().Procedure),
-						slog.String("type", "connect"),
-						slog.String("duration", duration.String()),
-						slog.String("status", connect.CodeOf(err).String()))
-					return resp, err
-				}
 				var connectErr *connect.Error
 				codeStr := "unknown"
 				if errors.As(err, &connectErr) {
@@ -305,16 +228,10 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 				)
 			}
 
-			if context_info.IsE2E(ctx) {
-				logger.Error(ctx, "E2E non-human error caught by interceptor",
-					slog.String("operation", op),
-					slog.String("procedure", req.Spec().Procedure))
-			} else {
-				logger.Error(ctx, "Non-human error caught by interceptor",
-					logger.WithError(err),
-					slog.String("operation", op),
-					slog.String("procedure", req.Spec().Procedure))
-			}
+			logger.Error(ctx, "Non-human error caught by interceptor",
+				logger.WithError(err),
+				slog.String("operation", op),
+				slog.String("procedure", req.Spec().Procedure))
 
 			return resp, connect.NewError(
 				connect.CodeInternal,
@@ -344,13 +261,6 @@ func ErrorNotificationConnectInterceptor(
 			resp, err := next(ctx, req)
 
 			if err != nil {
-				if context_info.IsE2E(ctx) {
-					logger.Error(ctx, "E2E Connect error occurred",
-						slog.String("operation", op),
-						slog.String("procedure", req.Spec().Procedure),
-						slog.String("status", connect.CodeOf(err).String()))
-					return resp, err
-				}
 				logger.Error(ctx, "Connect error occurred",
 					logger.WithError(err),
 					slog.String("operation", op),

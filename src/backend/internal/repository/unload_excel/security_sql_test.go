@@ -17,7 +17,6 @@ func TestUnloadAuthorizationAndStagingRaceGuardsRemainInSQL(t *testing.T) {
 	require.Contains(t, sql, "owner_user_id IS NULL AND author = sqlc.arg('context_login')")
 	require.NotContains(t, sql, "WHERE id = sqlc.arg('id');")
 	require.GreaterOrEqual(t, strings.Count(sql, "sqlc.arg('all_regions')::boolean"), 4)
-	require.GreaterOrEqual(t, strings.Count(sql, "sqlc.narg('context_e2e_run_id')"), 8)
 
 	require.Contains(t, sql, "AND ur0.staging_key IS NULL")
 	require.Contains(t, sql, "AND ur.staging_key IS NULL")

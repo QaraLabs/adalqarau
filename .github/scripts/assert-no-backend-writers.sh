@@ -14,10 +14,10 @@ inspect_and_remove_backend_container() {
     exit 1
   fi
 
-  if printf '%s\n' "$executable" | grep -Eq '(^|[/[:space:]".])(adalqarau-)?(runtime|api|cron-scheduler|cron-runner|sync-worker|telegram-bot|e2e-principal)([[:space:]"|]|$)'; then
+  if printf '%s\n' "$executable" | grep -Eq '(^|[/[:space:]".])(adalqarau-)?(runtime|api|cron-scheduler|cron-runner|sync-worker|telegram-bot)([[:space:]"|]|$)'; then
     semantic_writer=true
   fi
-  if printf '%s\n' "$environment" | grep -Eq '^ADALQARAU_(PROCESS_)?ROLE=(runtime|api|cron-scheduler|cron-runner|sync-worker|telegram-bot|e2e-principal)$'; then
+  if printf '%s\n' "$environment" | grep -Eq '^ADALQARAU_(PROCESS_)?ROLE=(runtime|api|cron-scheduler|cron-runner|sync-worker|telegram-bot)$'; then
     semantic_writer=true
   fi
 
@@ -44,7 +44,7 @@ while IFS= read -r container_id; do
   executable=$(docker inspect --format '{{.Path}} {{json .Args}}' "$container_id") || exit 1
   environment=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$container_id") || exit 1
   if [ "$image_id" = "$previous_image_id" ] || [ "$compose_service" = adalqarau ] ||
-     printf '%s\n%s\n' "$executable" "$environment" | grep -Eq '(adalqarau-)?(runtime|api|cron-scheduler|cron-runner|sync-worker|telegram-bot|e2e-principal)|ADALQARAU_(PROCESS_)?ROLE='; then
+     printf '%s\n%s\n' "$executable" "$environment" | grep -Eq '(adalqarau-)?(runtime|api|cron-scheduler|cron-runner|sync-worker|telegram-bot)|ADALQARAU_(PROCESS_)?ROLE='; then
     remaining="${remaining}${container_id} image=${image_id} service=${compose_service} executable=${executable}\n"
   fi
 done < <(docker ps -aq)

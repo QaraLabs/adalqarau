@@ -31,12 +31,13 @@ corruption-risk detection, analyst workflows, exports, and administration.
 
 ## Minimal Commands
 
-Run from the repository root unless a nested `AGENTS.md` says otherwise.
+Run from the repository root inside `nix develop` unless a nested `AGENTS.md`
+says otherwise. Do not install repository tooling with `go get` or `go install`.
 
 ```bash
 just generate  # after proto, sqlc, config, RPC, or generated type changes
 just format    # before handoff when files were edited
-just test      # backend tests + frontend type check
+just test      # backend unit tests
 just lint      # backend, SQL, proto, and frontend lint
 just build     # when runtime packaging or deploy risk changed
 just release   # full pre-release check: generate, format, lint, test

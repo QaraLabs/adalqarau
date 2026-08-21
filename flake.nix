@@ -11,30 +11,6 @@
       devShells = forAllSystems (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          playwrightLibraries = with pkgs; [
-            alsa-lib
-            at-spi2-atk
-            atk
-            cairo
-            cups
-            dbus
-            expat
-            glib
-            libdrm
-            libgbm
-            libxkbcommon
-            nspr
-            nss
-            pango
-            systemd
-            libx11
-            libxcomposite
-            libxdamage
-            libxext
-            libxfixes
-            libxrandr
-            libxcb
-          ];
         in {
           default = pkgs.mkShell {
             packages = with pkgs; [
@@ -51,13 +27,18 @@
               squawk
               protobuf
               gotools
+              go-minimock
+              grpc-gateway
+              protoc-gen-go
+              protoc-gen-validate
+              protoc-gen-go-vtproto
+              protoc-gen-connect-go
               curl
               openssh
             ];
 
             shellHook = ''
               export PATH="$PWD/src/backend/bin:$PATH"
-              export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath playwrightLibraries}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
             '';
           };
         });

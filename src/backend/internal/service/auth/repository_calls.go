@@ -111,5 +111,5 @@ func (s *Service) setUserRoles(ctx context.Context, userID int32, roles authmode
 
 func isSupportedAuthProvider(provider string) bool {
 	provider = strings.TrimSpace(provider)
-	return provider == "" || provider == authmodel.ProviderGoogle || provider == authmodel.ProviderE2E
+	return provider == "" || provider == authmodel.ProviderGoogle
 }

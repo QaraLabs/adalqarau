@@ -8,7 +8,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	telegrammodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -77,14 +77,6 @@ func (s *Service) GenerateConnectCode(ctx context.Context, telegramID int64) (st
 func (s *Service) ConnectUser(ctx context.Context, code string, username string) error {
 	const op = "telegram.Service.ConnectUser"
 
-	suppress, err := s.shouldSuppressE2ETelegram(ctx, username)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	if suppress {
-		return nil
-	}
-
 	telegramID, valid := s.codeStore.ValidateAndConsume(ctx, code)
 	if !valid {
 		return fmt.Errorf("%s: invalid or expired code", op)
@@ -110,14 +102,6 @@ func (s *Service) SendNotificationToUser(
 ) error {
 	const op = "telegram.Service.SendNotificationToUser"
 
-	suppress, err := s.shouldSuppressE2ETelegram(ctx, username)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	if suppress {
-		return nil
-	}
-
 	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
 		return fmt.Errorf("%s: user not found: %w", op, err)
@@ -141,10 +125,6 @@ func (s *Service) SendNotificationToUser(
 // SendNotificationToAdminChat sends a notification to the configured admin chat.
 func (s *Service) SendNotificationToAdminChat(ctx context.Context, message string) error {
 	const op = "telegram.Service.SendNotificationToAdminChat"
-
-	if context_info.IsE2E(ctx) {
-		return nil
-	}
 
 	// Send the message with Markdown parsing
 	var topicID *int

@@ -41,10 +41,9 @@ import (
 	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/e2elifecycle"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type TxSource interface {
@@ -73,12 +72,10 @@ type Queries interface {
 }
 
 type Dependencies struct {
-	TxSource          TxSource
-	Queries           Queries
-	QueriesForTx      func(pgx.Tx) Queries
-	WorkerID          string
-	E2ELifecyclePool  *pgxpool.Pool
-	E2EQueriesForConn e2elifecycle.QueriesForConn
+	TxSource     TxSource
+	Queries      Queries
+	QueriesForTx func(pgx.Tx) Queries
+	WorkerID     string
 }
 
 // BuildService constructs the unload excel service with all required dependencies.
@@ -91,22 +88,7 @@ func BuildService(
 	if deps.WorkerID == "" {
 		return nil, fmt.Errorf("%s: worker ID is required", op)
 	}
-	e2eSettings, err := cfg.E2ESettings()
-	if err != nil {
-		return nil, fmt.Errorf("%s: E2E settings: %w", op, err)
-	}
-	var e2eLeaseManager *e2elifecycle.Manager
-	if e2eSettings.Enabled {
-		if deps.E2ELifecyclePool == nil || deps.E2EQueriesForConn == nil {
-			return nil, fmt.Errorf("%s: E2E lifecycle database is required when password auth is enabled", op)
-		}
-		e2eLeaseManager = e2elifecycle.NewManager(
-			deps.E2ELifecyclePool,
-			deps.E2EQueriesForConn,
-		)
-	}
-
-	services := buildAnalysisServices(cfg, deps, e2eLeaseManager)
+	services := buildAnalysisServices(cfg, deps)
 	spoolSettings, err := cfg.ExportSpoolSettings()
 	if err != nil {
 		return nil, fmt.Errorf("%s: export spool settings: %w", op, err)
@@ -171,8 +153,7 @@ func BuildService(
 			},
 			spoolBudget,
 			snapshotDeadline,
-		).
-		WithE2ERunLeaseManager(e2eLeaseManager), nil
+		), nil
 }
 
 type analysisServices struct {
@@ -191,7 +172,6 @@ type analysisServices struct {
 func buildAnalysisServices(
 	cfg *config.Config,
 	deps Dependencies,
-	_ *e2elifecycle.Manager,
 ) analysisServices {
 	customerSupplierRepo := customersuppliersvc.NewService(customersupplierrepo.NewRepository(deps.Queries))
 	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
@@ -274,7 +254,6 @@ func buildAnalysisServices(
 		suspiciousContracts: buildSuspiciousContractsService(
 			cfg,
 			deps,
-			nil,
 		),
 		contract: contractService,
 	}
@@ -283,7 +262,6 @@ func buildAnalysisServices(
 func buildSuspiciousContractsService(
 	cfg *config.Config,
 	deps Dependencies,
-	e2eLifecycleManager *e2elifecycle.Manager,
 ) *suspiciouscontractsservice.Service {
 	repo := suspiciouscontractsrepo.NewRepository(
 		deps.TxSource,

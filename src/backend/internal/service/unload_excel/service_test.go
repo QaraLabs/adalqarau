@@ -167,14 +167,6 @@ func (m *MockRepository) PublishUnload(
 	return false, errors.New("not implemented")
 }
 
-func (m *MockRepository) TrackE2EObject(context.Context, string, string, string) error {
-	return nil
-}
-
-func (m *MockRepository) MarkE2EObjectUploaded(context.Context, string, string, string) error {
-	return nil
-}
-
 func (m *MockRepository) RecordUnloadStagingObject(context.Context, int64, string, string, string, string) error {
 	return nil
 }

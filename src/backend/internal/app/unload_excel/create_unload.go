@@ -41,10 +41,6 @@ func (impl *Implementation) CreateUnload(
 	var unload export.Unload
 	unload.FromProto(req.Msg, filter)
 	unload.OwnerUserID = contextInfo.UserID
-	if contextInfo.IsE2E {
-		unload.CreatedByUserID = contextInfo.UserID
-		unload.E2ERunID = contextInfo.E2ERunID
-	}
 
 	unloadID, err := impl.svc.CreateUnload(ctx, unload)
 	if err != nil {

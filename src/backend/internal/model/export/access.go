@@ -6,5 +6,4 @@ type AccessScope struct {
 	AdminOverride bool
 	AllRegions    bool
 	RegionIDs     []int32
-	E2ERunID      string
 }

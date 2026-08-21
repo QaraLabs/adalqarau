@@ -45,8 +45,6 @@ func (r *Repository) ClaimUnloadRequestByID(
 		row.CreatedAt,
 		row.UpdatedAt,
 		row.Indicator,
-		row.E2eActorID,
-		row.E2eRunID,
 	)
 	if err != nil {
 		return export.Unload{}, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)

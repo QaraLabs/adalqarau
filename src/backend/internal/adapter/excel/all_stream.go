@@ -388,7 +388,12 @@ func (w *streamingXLSX) workbookRelsXML() string {
 }
 
 func writeXLSXCell(writer io.Writer, reference string, style xlsxCellStyle, value any) error {
-	if value == nil || (reflect.ValueOf(value).Kind() == reflect.Ptr && reflect.ValueOf(value).IsNil()) {
+	if value == nil {
+		_, err := fmt.Fprintf(writer, `<c r="%s" s="%d"/>`, reference, style)
+		return err
+	}
+	reflected := reflect.ValueOf(value)
+	if reflected.Kind() == reflect.Pointer && reflected.IsNil() {
 		_, err := fmt.Fprintf(writer, `<c r="%s" s="%d"/>`, reference, style)
 		return err
 	}

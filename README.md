@@ -4,6 +4,13 @@ AdalQarau, or **Адал Қарау** ("honest view" in Kazakh), is a Kazakhstan
 public procurement analysis system for corruption-risk detection, analyst
 workflows, exports, and administration.
 
+> **Source-available software:** noncommercial use is permitted under the
+> [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use requires a
+> [separate written license](COMMERCIAL_LICENSE.md) from the joint licensors.
+>
+> Risk indicators are analytical signals for further review. They are not proof
+> of corruption, collusion, or any other legal violation.
+
 ## Monorepo Layout
 
 ```text
@@ -25,9 +32,9 @@ adalqarau/
 - Docker and Docker Compose
 - `just` for repository-level commands
 
-Install the pinned backend generation and Go lint tools with
-`just backend-install-tools`. Full backend linting also requires `protolint` and
-`squawk` on `PATH`.
+Enter the pinned development environment with `nix develop` (or enable it with
+`direnv allow`). The flake provides the Go, Node.js, protobuf, generation, SQLC,
+and lint toolchain used by the repository commands.
 
 ## Quick Start
 
@@ -48,7 +55,8 @@ pnpm dev
 ```
 
 The backend API listens on `http://localhost:7000` by default. The frontend dev
-server URL is printed by `pnpm dev`.
+server URL is printed by `pnpm dev`. User authentication is provided exclusively
+through Google OAuth; AdalQarau does not expose username/password login.
 
 ## Repository Commands
 
@@ -192,7 +200,6 @@ ConnectRPC-generated clients.
 
 ```text
 src/frontend/
-├── e2e/                     # Playwright end-to-end tests
 ├── messages/                # Paraglide/inlang source messages
 ├── project.inlang/          # Localization project configuration
 ├── proto/                   # Generated protobuf/Connect TypeScript
@@ -221,56 +228,13 @@ Run from `src/frontend` when working directly in the frontend:
 ```bash
 pnpm install
 pnpm dev
-pnpm test
-pnpm test:e2e # local frontend + SSH API tunnel + rollback-safe mutations
+pnpm type-check
+pnpm lint
 pnpm build
 ```
 
-`just frontend-e2e` runs the same complete browser suite from the repository
-root. See [`src/frontend/e2e/README.md`](src/frontend/e2e/README.md) for the
-ignored local auth key/session configuration and SSH/MinIO rollback contract.
-If API access is only available through an SSH tunnel from `aq`, use
-`just e2e-aq` (or `just frontend-e2e-aq`).
-
-You can also run `just e2e` as a shorthand alias.
-
-### Как запускать e2e
-
-Базовый путь:
-
-```bash
-just e2e
-just e2e-aq
-
-```
-или ручной запуск:
-
-```bash
-just frontend-e2e-aq
-```
-
-или старый алиас:
-```bash
-just frontend-e2e
-```
-
-Порядок:
-
-1. Подготовить `src/frontend/.env.e2e.local` из шаблона:
-   `cp src/frontend/.env.e2e.local.template src/frontend/.env.e2e.local`.
-2. Проверить локальный API/инфраструктуру и provision E2E principal.
-3. Запустить `just e2e`.
-4. suite сама делает rollback: завершает run, очищает run-owned MinIO/выгрузки и сессию.
-
-Для ручной проверки latency-guard:
-
-```bash
-just api-latency-slo dev <fixture> http://127.0.0.1:7000 <region-id> "snapshot trade method"
-```
-
-Acceptance mode samples all 17 indicator lists (including each of the six
-roadmap keys) 30 times after five warmups and reports server p50/p95/p99 with
-the snapshot, filter shape, total, and ordered-ID attestation.
+The repository intentionally keeps frontend verification to static analysis and
+production builds. Automated unit tests are maintained for the backend only.
 
 ## Protobuf
 
@@ -296,39 +260,15 @@ just backend-lint
 just frontend-type-check
 ```
 
-## Production Docker Maintenance
+## Environments and deployment
 
-Production Docker cleanup assets live in [`infra/production`](infra/production).
-Install or refresh them on the production host from a trusted checkout:
+AdalQarau has one deployed environment: production. The Compose file and active
+operator tooling live in [`infra/production`](infra/production/README.md).
+`src/backend/docker-compose.yaml` is only the local development stack.
 
-```bash
-infra/production/test-docker-cleanup.sh
-infra/production/install-docker-cleanup.sh
-```
-
-The daily timer checks storage at 03:15 with a randomized delay. It deletes
-nothing below 75% filesystem usage, considers only build cache and unreferenced
-images older than 72 hours, and stops after usage reaches 65%. Running and
-stopped container images, deployed Compose references, deployment recovery
-metadata, explicit keep-file entries, aliases, and the latest three backend
-releases are protected. Containers and volumes are never pruned.
-
-Cleanup and backend deployment workflows share
-`/run/lock/adalqarau-docker-maintenance.lock`. Automatic deletion remains
-fail-closed until a deployment using the lock creates the readiness marker.
-Each non-dry-run attempt writes correlated, timestamped before/after filesystem
-byte counts and net reclaimed bytes to journald. Inspect dry-run output and
-service history with:
-
-```bash
-sudo /usr/local/sbin/adalqarau-docker-cleanup --dry-run
-systemctl list-timers adalqarau-docker-cleanup.timer
-journalctl -u adalqarau-docker-cleanup.service
-```
-
-`--force-now` bypasses watermarks and the readiness marker and is reserved for
-an explicitly authorized, supervised cleanup while the shared lock is held.
-It still enforces the 72-hour age floor and all image protections.
+The repository intentionally has a single backend deployment workflow. Detailed
+production operation and cleanup notes are kept beside the infrastructure rather
+than in this contributor quick start.
 
 ## Verification
 
@@ -336,20 +276,19 @@ Use the narrowest useful check first, then broaden when a change affects shared
 contracts, authentication, migrations, packaging, or release-sensitive paths.
 
 ```bash
-just test      # backend tests + frontend type check
+just test      # backend unit tests
 just lint      # backend, SQL, protobuf, and frontend linting
 just build     # backend and frontend builds
 just release   # generate, format, lint, and test
 ```
 
-### Deploy flow (production)
+## License
 
-`trunk` → release-please:
+AdalQarau is source-available under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). Noncommercial research,
+experimentation, education, and the organizational uses described by that
+license are permitted. Commercial use requires a separate written agreement;
+see [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md).
 
-1. `git push origin trunk`
-2. `gh run list --branch trunk --limit 5` → ждём PR из `release-please`
-3. `gh pr list --state open --json number,title,headRefName,baseRefName,url`
-4. merge релизных PR (frontend/backend), затем `gh run watch <run-id> --exit-status`
-5. подтвердить прогон:
-   - frontend: `release-frontend`
-   - backend: `[backend] Docker Build`
+The joint licensors and copyright registration details are listed in
+[`NOTICE`](NOTICE).

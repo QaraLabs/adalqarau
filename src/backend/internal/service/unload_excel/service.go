@@ -47,28 +47,28 @@ const (
 )
 
 type Service struct {
-	repo                      Repository
-	contractDiff              *servicecontractdiff.Service
-	customerSupplierPair      *servicepair.Service
-	problematicContracts      *serviceproblematic.Service
-	dumpingContracts          *servicedumping.Service
-	minimalDumpingContracts   *serviceminimaldumping.Service
-	frequentCobidders         *servicefrequentcobidders.Service
-	anomalousPrices           *serviceanomalousprices.Service
-	contractFragmentation     *servicecontractfragmentation.Service
-	suspiciousContracts       *servicesuspiciouscontracts.Service
-	riskIndicators            RiskIndicatorExportSource
-	contract                  *contract.Service
-	s3                        S3
-	minio                     config.Minio
-	telegram                  TelegramService
-	secretKey                 string
-	workerID                  string
-	companyReportRepo         CompanyReportRepository
-	companyReportStorage      CompanyReportStorage
-	companyInfoRepo           CompanyInfoRepository
-	companySummaryRepo        CompanySummaryRepository
-	e2eRunLeaseManager        E2ERunLeaseManager
+	repo                    Repository
+	contractDiff            *servicecontractdiff.Service
+	customerSupplierPair    *servicepair.Service
+	problematicContracts    *serviceproblematic.Service
+	dumpingContracts        *servicedumping.Service
+	minimalDumpingContracts *serviceminimaldumping.Service
+	frequentCobidders       *servicefrequentcobidders.Service
+	anomalousPrices         *serviceanomalousprices.Service
+	contractFragmentation   *servicecontractfragmentation.Service
+	suspiciousContracts     *servicesuspiciouscontracts.Service
+	riskIndicators          RiskIndicatorExportSource
+	contract                *contract.Service
+	s3                      S3
+	minio                   config.Minio
+	telegram                TelegramService
+	secretKey               string
+	workerID                string
+	companyReportRepo       CompanyReportRepository
+	companyReportStorage    CompanyReportStorage
+	companyInfoRepo         CompanyInfoRepository
+	companySummaryRepo      CompanySummaryRepository
+
 	openAllIndicatorsSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error)
 	allIndicatorsSpool        *excel.SpoolBudget
 	allIndicatorsDeadline     time.Duration
@@ -83,15 +83,6 @@ type AllIndicatorsSnapshot interface {
 	ListContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]modelcontract.Contract, error)
 	ListContractPayments(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]modelcontract.Payment, error)
 	Close() error
-}
-
-type E2ERunLeaseManager interface {
-	Acquire(
-		ctx context.Context,
-		actorID int32,
-		runID string,
-		operationKind string,
-	) (func() error, error)
 }
 
 type RiskIndicatorExportSource interface {
@@ -156,8 +147,7 @@ type Repository interface {
 	ClaimNextUnloadPublicationCleanup(ctx context.Context, workerID string, activeLeaseDuration, cleanupLeaseDuration time.Duration) (export.UnloadPublicationCleanup, error)
 	CompleteUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup, workerID string) error
 	FailUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup, workerID string, cleanupErr error, retryDelay time.Duration) (export.UnloadPublicationFailure, error)
-	TrackE2EObject(ctx context.Context, runID, bucket, objectKey string) error
-	MarkE2EObjectUploaded(ctx context.Context, runID, bucket, objectKey string) error
+
 	ClaimNextUnloadCreationNotification(
 		ctx context.Context,
 		workerID string,
@@ -292,11 +282,6 @@ func (s *Service) WithAllIndicatorsSnapshot(
 	if len(deadline) > 0 {
 		s.allIndicatorsDeadline = deadline[0]
 	}
-	return s
-}
-
-func (s *Service) WithE2ERunLeaseManager(manager E2ERunLeaseManager) *Service {
-	s.e2eRunLeaseManager = manager
 	return s
 }
 
