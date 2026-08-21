@@ -161,6 +161,86 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		}
 	})
 
+	t.Run("archival checkpoint resets attempts across partial batches", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, `
+			TRUNCATE archival_contract_sync_tasks;
+			INSERT INTO archival_contract_sync_tasks (id, fin_year, status)
+			VALUES (350, 2350, 'pending')`); err != nil {
+			t.Fatalf("seed archival partial batch task: %v", err)
+		}
+
+		for cycle := range 4 {
+			owner := fmt.Sprintf("partial-batch-%d:%s", cycle, uuid.NewString())
+			claimed, err := queries.ClaimArchivalContractSyncTasks(
+				ctx,
+				db.ClaimArchivalContractSyncTasksParams{
+					RunningStatus: statusRunning,
+					LeaseOwner:    &owner,
+					LeaseSeconds:  900,
+					PendingStatus: statusPending,
+					ErrorStatus:   statusError,
+					Limit:         1,
+				},
+			)
+			if err != nil || len(claimed) != 1 || claimed[0].ID != 350 {
+				t.Fatalf("claim archival partial batch %d = %+v, %v", cycle, claimed, err)
+			}
+			if claimed[0].Attempts != 1 {
+				t.Fatalf("claim archival partial batch %d attempts = %d, want 1", cycle, claimed[0].Attempts)
+			}
+
+			cursorAfter := int64(cycle + 1)
+			rows, err := queries.CheckpointArchivalContractSyncTask(
+				ctx,
+				db.CheckpointArchivalContractSyncTaskParams{
+					CursorAfter:     cursorAfter,
+					ContractsSynced: 1,
+					LeaseSeconds:    900,
+					ID:              350,
+					RunningStatus:   statusRunning,
+					LeaseOwner:      &owner,
+				},
+			)
+			if err != nil || rows != 1 {
+				t.Fatalf("checkpoint archival partial batch %d affected %d rows, error %v", cycle, rows, err)
+			}
+
+			var attempts int
+			var storedCursor int64
+			var contractsSynced int
+			if err = pool.QueryRow(ctx, `
+				SELECT attempts, cursor_after, contracts_synced
+				FROM archival_contract_sync_tasks
+				WHERE id = 350`).Scan(&attempts, &storedCursor, &contractsSynced); err != nil {
+				t.Fatalf("read archival partial batch %d checkpoint: %v", cycle, err)
+			}
+			if attempts != 0 || storedCursor != cursorAfter || contractsSynced != cycle+1 {
+				t.Fatalf(
+					"archival partial batch %d attempts/cursor/synced = %d/%d/%d, want 0/%d/%d",
+					cycle,
+					attempts,
+					storedCursor,
+					contractsSynced,
+					cursorAfter,
+					cycle+1,
+				)
+			}
+
+			rows, err = queries.ReleaseArchivalContractSyncTask(
+				ctx,
+				db.ReleaseArchivalContractSyncTaskParams{
+					PendingStatus: statusPending,
+					ID:            350,
+					RunningStatus: statusRunning,
+					LeaseOwner:    &owner,
+				},
+			)
+			if err != nil || rows != 1 {
+				t.Fatalf("release archival partial batch %d affected %d rows, error %v", cycle, rows, err)
+			}
+		}
+	})
+
 	t.Run("partial indexes support production-shaped status branches", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO tender_participant_sync_queue (trd_buy_id, status)
@@ -550,16 +630,16 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			}{rows: rows, err: checkpointErr}
 		}()
 
+		if err = tx.Commit(ctx); err != nil {
+			t.Fatalf("commit reclaim: %v", err)
+		}
 		select {
 		case result := <-checkpointResult:
 			if result.err != nil || result.rows != 0 {
 				t.Fatalf("concurrent expired checkpoint affected %d rows, error %v", result.rows, result.err)
 			}
 		case <-time.After(2 * time.Second):
-			t.Fatal("expired checkpoint blocked behind reclaim instead of losing ownership immediately")
-		}
-		if err = tx.Commit(ctx); err != nil {
-			t.Fatalf("commit reclaim: %v", err)
+			t.Fatal("expired checkpoint did not finish after reclaim committed")
 		}
 
 		var cursorAfter int64

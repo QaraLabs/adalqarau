@@ -13,6 +13,7 @@ import (
 	authulamodels "github.com/Authula/authula/models"
 	oauth2plugin "github.com/Authula/authula/plugins/oauth2"
 	oauth2constants "github.com/Authula/authula/plugins/oauth2/constants"
+	oauth2services "github.com/Authula/authula/plugins/oauth2/services"
 	oauth2plugintypes "github.com/Authula/authula/plugins/oauth2/types"
 
 	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
@@ -47,7 +48,10 @@ func registerOAuthHandoff(
 		auth:        auth,
 		oauth2:      oauth2,
 		authSvc:     authSvc,
-		frontendURL: strings.TrimRight(frontendURL, "/"),
+		frontendURL: strings.TrimRight(strings.TrimSpace(frontendURL), "/"),
+	}
+	if _, err := handoff.validatedRedirectURL(""); err != nil {
+		return fmt.Errorf("invalid OAuth handoff frontend URL: %w", err)
 	}
 	auth.RegisterHooks([]authulamodels.Hook{
 		{
@@ -85,9 +89,10 @@ func (h *oauthHandoff) startGoogleOAuth(_ http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	redirectTo := strings.TrimSpace(r.URL.Query().Get("redirect_to"))
-	if redirectTo == "" {
-		redirectTo = h.frontendURL + "/auth/callback"
+	redirectTo, err := h.validatedRedirectURL(r.URL.Query().Get("redirect_to"))
+	if err != nil {
+		setAuthulaError(reqCtx, http.StatusBadRequest, "invalid OAuth redirect")
+		return
 	}
 	result, err := h.oauth2.Api.Authorize(r.Context(), &oauth2plugintypes.AuthorizeRequest{
 		ProviderID: "google",
@@ -119,6 +124,17 @@ func (h *oauthHandoff) startGoogleOAuth(_ http.ResponseWriter, r *http.Request) 
 	reqCtx.Handled = true
 }
 
+func (h *oauthHandoff) validatedRedirectURL(rawRedirectTo string) (string, error) {
+	redirectTo := strings.TrimSpace(rawRedirectTo)
+	if redirectTo == "" {
+		redirectTo = h.frontendURL + "/auth/callback"
+	}
+	if err := oauth2services.ValidateRedirectTo(redirectTo, []string{h.frontendURL}); err != nil {
+		return "", fmt.Errorf("validate OAuth redirect: %w", err)
+	}
+	return redirectTo, nil
+}
+
 func (h *oauthHandoff) skipCallbackTokenMint(reqCtx *authulamodels.RequestContext) error {
 	reqCtx.Values[authulamodels.ContextAuthIdempotentSkipTokensMint.String()] = true
 	return nil
@@ -129,6 +145,11 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 	sessionID, sessionOK := reqCtx.Values[authulamodels.ContextSessionID.String()].(string)
 	if actor == nil || actor.Type != authulamodels.ActorUser || !sessionOK || sessionID == "" {
 		setAuthulaError(reqCtx, http.StatusUnauthorized, "OAuth authentication failed")
+		return nil
+	}
+	redirectTo, err := h.validatedRedirectURL(reqCtx.RedirectURL)
+	if err != nil {
+		setAuthulaError(reqCtx, http.StatusBadRequest, "invalid OAuth redirect")
 		return nil
 	}
 
@@ -168,10 +189,6 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 		return nil
 	}
 
-	redirectTo := reqCtx.RedirectURL
-	if redirectTo == "" {
-		redirectTo = h.frontendURL + "/auth/callback"
-	}
 	redirectTo, err = appendQueryValue(redirectTo, "code", code)
 	if err != nil {
 		setAuthulaError(reqCtx, http.StatusInternalServerError, "OAuth authentication failed")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -401,6 +402,9 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 	if err = s.fetchContractsByDateLoop(ctx, cfg, dateFilter, progress); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
+	if err = ctx.Err(); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
 
 	// Update last sync time on success
 	if err = s.UpdateLastSyncTime(ctx, contractEntityType, syncTo); err != nil {
@@ -409,7 +413,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 
 	logger.Info(ctx, "Sync completed successfully",
 		slog.String("operation", op),
-		slog.Int("total_synced", progress.totalSynced))
+		slog.Int("total_synced", progress.total()))
 
 	return nil
 }
@@ -424,31 +428,40 @@ func (s *Service) fetchContractsByDateLoop(
 	seenCursors := map[int64]struct{}{after: {}}
 
 	for {
-		select {
-		case <-ctx.Done():
+		if err := ctx.Err(); err != nil {
 			logger.Info(ctx, "Cron job canceled")
-			return nil
-		default:
+			return err
 		}
 
 		contracts, err := s.fetchBatchByDate(ctx, cfg, dateFilter, after)
 		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
+			return err
+		}
+		if err = ctx.Err(); err != nil {
 			return err
 		}
 
 		if len(contracts) == 0 {
 			logger.Info(ctx, "No more contracts to fetch",
-				slog.Int("total_synced", progress.totalSynced))
+				slog.Int("total_synced", progress.total()))
 			return nil
 		}
 
 		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
 			return fmt.Errorf("save contracts: %w", err)
+		}
+		if err = ctx.Err(); err != nil {
+			return err
 		}
 
 		count := len(contracts)
-		progress.totalSynced += count
-		progress.batchSynced += count
+		progress.add(count)
 
 		// Move cursor forward for pagination
 		nextAfter := contracts[count-1].ID
@@ -592,7 +605,7 @@ func (s *Service) FetchContractsForDateRange(
 
 	logger.Info(ctx, "Date range sync completed",
 		slog.String("operation", op),
-		slog.Int("total_synced", progress.totalSynced))
+		slog.Int("total_synced", progress.total()))
 
 	return nil
 }
@@ -618,7 +631,7 @@ func (s *Service) FetchContractsForFinYear(
 	logger.Info(ctx, "Fin year sync completed",
 		slog.String("operation", op),
 		slog.Int("fin_year", finYear),
-		slog.Int("total_synced", progress.totalSynced))
+		slog.Int("total_synced", progress.total()))
 
 	return nil
 }
@@ -644,7 +657,7 @@ func (s *Service) FetchArchivalContractsForFinYear(
 	logger.Info(ctx, "Archival fin year sync completed",
 		slog.String("operation", op),
 		slog.Int("fin_year", finYear),
-		slog.Int("total_synced", progress.totalSynced))
+		slog.Int("total_synced", progress.total()))
 
 	return nil
 }
@@ -659,32 +672,41 @@ func (s *Service) fetchArchivalContractsByFinYearLoop(
 	seenCursors := map[int64]struct{}{after: {}}
 
 	for {
-		select {
-		case <-ctx.Done():
+		if err := ctx.Err(); err != nil {
 			logger.Info(ctx, "Archival fin year sync canceled", slog.Int("fin_year", finYear))
-			return nil
-		default:
+			return err
 		}
 
 		contracts, err := s.fetchArchivalBatchByFinYear(ctx, cfg, finYear, after)
 		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
+			return err
+		}
+		if err = ctx.Err(); err != nil {
 			return err
 		}
 		if len(contracts) == 0 {
 			logger.Info(ctx, "No more archival contracts to fetch",
 				slog.Int("fin_year", finYear),
 				slog.Int64("after", after),
-				slog.Int("total_synced", progress.totalSynced))
+				slog.Int("total_synced", progress.total()))
 			return nil
 		}
 
 		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
 			return fmt.Errorf("save archival contracts batch: %w", err)
+		}
+		if err = ctx.Err(); err != nil {
+			return err
 		}
 
 		count := len(contracts)
-		progress.totalSynced += count
-		progress.batchSynced += count
+		progress.add(count)
 
 		nextAfter := contracts[count-1].ID
 		if nextAfter == after {
@@ -761,31 +783,40 @@ func (s *Service) fetchContractsByFinYearLoop(
 	seenCursors := map[int64]struct{}{after: {}}
 
 	for {
-		select {
-		case <-ctx.Done():
+		if err := ctx.Err(); err != nil {
 			logger.Info(ctx, "Fin year sync canceled", slog.Int("fin_year", finYear))
-			return nil
-		default:
+			return err
 		}
 
 		contracts, err := s.fetchBatchByFinYear(ctx, cfg, finYear, after)
 		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
+			return err
+		}
+		if err = ctx.Err(); err != nil {
 			return err
 		}
 		if len(contracts) == 0 {
 			logger.Info(ctx, "No more contracts to fetch",
 				slog.Int("fin_year", finYear),
-				slog.Int("total_synced", progress.totalSynced))
+				slog.Int("total_synced", progress.total()))
 			return nil
 		}
 
 		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
 			return fmt.Errorf("save contracts: %w", err)
+		}
+		if err = ctx.Err(); err != nil {
+			return err
 		}
 
 		count := len(contracts)
-		progress.totalSynced += count
-		progress.batchSynced += count
+		progress.add(count)
 
 		nextAfter := contracts[count-1].ID
 		if nextAfter == after {
@@ -822,11 +853,17 @@ func (s *Service) FetchAndSaveContractsPage(
 	if err != nil {
 		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
 	}
+	if err = ctx.Err(); err != nil {
+		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
+	}
 	if len(contracts) == 0 {
 		return SyncPageResult{Done: true}, nil
 	}
 
 	if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
+	}
+	if err = ctx.Err(); err != nil {
 		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
 	}
 
@@ -858,11 +895,17 @@ func (s *Service) FetchAndSaveArchivalContractsPage(
 	if err != nil {
 		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
 	}
+	if err = ctx.Err(); err != nil {
+		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
+	}
 	if len(contracts) == 0 {
 		return SyncPageResult{Done: true}, nil
 	}
 
 	if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
+	}
+	if err = ctx.Err(); err != nil {
 		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
 	}
 
@@ -883,9 +926,35 @@ func (s *Service) FetchAndSaveArchivalContractsPage(
 }
 
 type progressTracker struct {
+	mu sync.Mutex
+
 	totalSynced int
 	batchSynced int
 	done        chan struct{}
+}
+
+func (p *progressTracker) add(count int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	p.totalSynced += count
+	p.batchSynced += count
+}
+
+func (p *progressTracker) total() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	return p.totalSynced
+}
+
+func (p *progressTracker) takeBatch() (int, int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	batchSynced := p.batchSynced
+	p.batchSynced = 0
+	return batchSynced, p.totalSynced
 }
 
 func (s *Service) initProgressTracker(ctx context.Context) *progressTracker {
@@ -899,11 +968,11 @@ func (s *Service) initProgressTracker(ctx context.Context) *progressTracker {
 		for {
 			select {
 			case <-ticker.C:
-				if progress.batchSynced > 0 {
+				batchSynced, totalSynced := progress.takeBatch()
+				if batchSynced > 0 {
 					logger.Info(ctx, "Progress update",
-						slog.Int("synced_last_minute", progress.batchSynced),
-						slog.Int("total_synced", progress.totalSynced))
-					progress.batchSynced = 0
+						slog.Int("synced_last_minute", batchSynced),
+						slog.Int("total_synced", totalSynced))
 				}
 			case <-progress.done:
 				return

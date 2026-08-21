@@ -9,6 +9,100 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestOAuthHandoffValidatedRedirectURL(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name            string
+		giveFrontendURL string
+		giveRedirectTo  string
+		wantRedirectTo  string
+		wantErr         bool
+	}{
+		{
+			name:            "uses the default callback",
+			giveFrontendURL: "https://adalqarau.kz",
+			wantRedirectTo:  "https://adalqarau.kz/auth/callback",
+		},
+		{
+			name:            "allows a same-origin callback with query parameters",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "https://adalqarau.kz/auth/callback?language=kk&next=%2Fdashboard",
+			wantRedirectTo:  "https://adalqarau.kz/auth/callback?language=kk&next=%2Fdashboard",
+		},
+		{
+			name:            "allows HTTP on the configured localhost origin",
+			giveFrontendURL: "http://localhost:3000",
+			giveRedirectTo:  "http://localhost:3000/auth/callback?language=kk",
+			wantRedirectTo:  "http://localhost:3000/auth/callback?language=kk",
+		},
+		{
+			name:            "rejects a different origin",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "https://example.com/auth/callback",
+			wantErr:         true,
+		},
+		{
+			name:            "rejects a scheme downgrade",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "http://adalqarau.kz/auth/callback",
+			wantErr:         true,
+		},
+		{
+			name:            "rejects userinfo",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "https://user@adalqarau.kz/auth/callback",
+			wantErr:         true,
+		},
+		{
+			name:            "rejects a hostname with the trusted hostname as prefix",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "https://adalqarau.kz.example.com/auth/callback",
+			wantErr:         true,
+		},
+		{
+			name:            "rejects a subdomain",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "https://login.adalqarau.kz/auth/callback",
+			wantErr:         true,
+		},
+		{
+			name:            "rejects a different port",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "https://adalqarau.kz:444/auth/callback",
+			wantErr:         true,
+		},
+		{
+			name:            "rejects a protocol-relative URL",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "//adalqarau.kz/auth/callback",
+			wantErr:         true,
+		},
+		{
+			name:            "rejects a relative callback",
+			giveFrontendURL: "https://adalqarau.kz",
+			giveRedirectTo:  "/auth/callback",
+			wantErr:         true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			handoff := &oauthHandoff{frontendURL: tt.giveFrontendURL}
+			redirectTo, err := handoff.validatedRedirectURL(tt.giveRedirectTo)
+
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.wantRedirectTo, redirectTo)
+		})
+	}
+}
+
 func TestAppendQueryValue(t *testing.T) {
 	t.Parallel()
 

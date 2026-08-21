@@ -310,7 +310,7 @@ func (r *Repository) getCompanyIndicatorsAll(
 	remainingOffset := offset
 	remainingLimit := limit
 	for _, fetcher := range fetchers {
-		count := uint64(indicatorCountFromSummary(summary, fetcher.indicator))
+		count := uint64(indicatorCountFromSummary(summary, fetcher.indicator, year))
 		if remainingOffset >= count {
 			remainingOffset -= count
 			continue
@@ -340,6 +340,7 @@ func (r *Repository) getCompanyIndicatorsAll(
 func indicatorCountFromSummary(
 	summary *company_indicators.IndicatorSummary,
 	indicator company_indicators.IndicatorType,
+	year int32,
 ) int32 {
 	switch indicator {
 	case company_indicators.IndicatorSuperDumping:
@@ -364,6 +365,22 @@ func indicatorCountFromSummary(
 		return summary.DuplicatePlanCostsCount
 	case company_indicators.IndicatorUnitQuantityAnomalies:
 		return summary.UnitQuantityAnomaliesCount
+	case company_indicators.IndicatorDirectAwardConcentration,
+		company_indicators.IndicatorRepeatedNeed,
+		company_indicators.IndicatorMultiSupplierFragmentation,
+		company_indicators.IndicatorPaymentWithoutAct,
+		company_indicators.IndicatorSharedSupplierContacts,
+		company_indicators.IndicatorAnomalousPrepayment:
+		for _, stat := range summary.IndicatorStats {
+			if stat.IndicatorType != indicator {
+				continue
+			}
+			if year == 0 {
+				return stat.TotalCount
+			}
+			return stat.SelectedYearCount
+		}
+		return 0
 	case company_indicators.IndicatorUnspecified,
 		company_indicators.IndicatorAll:
 		return summary.TotalCount

@@ -1,7 +1,7 @@
 package runtime
 
 import (
-	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -16,6 +16,7 @@ import (
 
 const (
 	childShutdownTimeout = 40 * time.Second
+	logChunkSize         = 32 * 1024
 	migrationGateWait    = 5 * time.Second
 )
 
@@ -188,19 +189,24 @@ func startChildren(specs []childSpec) ([]*childProcess, <-chan childExit, error)
 }
 
 func startChild(spec childSpec, exits chan<- childExit) (*childProcess, error) {
+	return startChildWithOutput(spec, exits, os.Stdout)
+}
+
+func startChildWithOutput(
+	spec childSpec,
+	exits chan<- childExit,
+	output io.Writer,
+) (*childProcess, error) {
+	logs := &lockedWriter{writer: output}
+	stdout := newChunkedLogWriter(spec.Name, logs)
+	stderr := newChunkedLogWriter(spec.Name, logs)
+
 	cmd := exec.Command(spec.Command)
 	cmd.Env = mergeEnv(os.Environ(), spec.Env)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, fmt.Errorf("%s stdout pipe: %w", spec.Name, err)
-	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		return nil, fmt.Errorf("%s stderr pipe: %w", spec.Name, err)
-	}
-
-	if err = cmd.Start(); err != nil {
+	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start %s: %w", spec.Name, err)
 	}
 
@@ -210,17 +216,18 @@ func startChild(spec childSpec, exits chan<- childExit) (*childProcess, error) {
 		done: make(chan struct{}),
 	}
 
-	go logPipe(spec.Name, stdout)
-	go logPipe(spec.Name, stderr)
 	go func() {
-		waitErr := cmd.Wait()
-		child.setErr(waitErr)
-		close(child.done)
+		defer close(child.done)
 
+		// Wait joins exec's stdout and stderr copy goroutines before the tails are flushed.
+		waitErr := cmd.Wait()
+		stdout.flushTail()
+		stderr.flushTail()
+		child.setErr(waitErr)
 		exits <- childExit{name: spec.Name, required: spec.Required, err: waitErr}
 	}()
 
-	_, _ = fmt.Fprintf(os.Stdout, "adalqarau-runtime: started %s\n", spec.Name)
+	_, _ = fmt.Fprintf(logs, "adalqarau-runtime: started %s\n", spec.Name)
 	return child, nil
 }
 
@@ -292,14 +299,85 @@ func childDone(child *childProcess) bool {
 	}
 }
 
-func logPipe(name string, reader io.Reader) {
-	scanner := bufio.NewScanner(reader)
-	for scanner.Scan() {
-		_, _ = fmt.Fprintf(os.Stdout, "[%s] %s\n", name, scanner.Text())
+type lockedWriter struct {
+	mu     sync.Mutex
+	writer io.Writer
+}
+
+func (w *lockedWriter) Write(data []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	_, _ = w.writer.Write(data)
+	return len(data), nil
+}
+
+func (w *lockedWriter) writeLine(prefix []byte, payload []byte) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	_, _ = w.writer.Write(prefix)
+	_, _ = w.writer.Write(payload)
+	_, _ = w.writer.Write([]byte{'\n'})
+}
+
+type chunkedLogWriter struct {
+	output  *lockedWriter
+	prefix  []byte
+	pending []byte
+}
+
+func newChunkedLogWriter(name string, output *lockedWriter) *chunkedLogWriter {
+	return &chunkedLogWriter{
+		output:  output,
+		prefix:  []byte("[" + name + "] "),
+		pending: make([]byte, 0, logChunkSize),
 	}
-	if err := scanner.Err(); err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "[%s] log pipe: %v\n", name, err)
+}
+
+func (w *chunkedLogWriter) Write(data []byte) (int, error) {
+	total := len(data)
+	for len(data) > 0 {
+		if len(w.pending) == logChunkSize {
+			w.flushLine(false)
+			if data[0] == '\n' {
+				data = data[1:]
+				continue
+			}
+		}
+
+		available := logChunkSize - len(w.pending)
+		newline := bytes.IndexByte(data, '\n')
+		if newline >= 0 && newline <= available {
+			w.pending = append(w.pending, data[:newline]...)
+			data = data[newline+1:]
+			w.flushLine(true)
+			continue
+		}
+
+		if len(data) < available {
+			available = len(data)
+		}
+		w.pending = append(w.pending, data[:available]...)
+		data = data[available:]
 	}
+
+	return total, nil
+}
+
+func (w *chunkedLogWriter) flushTail() {
+	if len(w.pending) > 0 {
+		w.flushLine(false)
+	}
+}
+
+func (w *chunkedLogWriter) flushLine(trimCarriageReturn bool) {
+	payload := w.pending
+	if trimCarriageReturn && len(payload) > 0 && payload[len(payload)-1] == '\r' {
+		payload = payload[:len(payload)-1]
+	}
+	w.output.writeLine(w.prefix, payload)
+	w.pending = w.pending[:0]
 }
 
 func mergeEnv(base []string, overrides map[string]string) []string {

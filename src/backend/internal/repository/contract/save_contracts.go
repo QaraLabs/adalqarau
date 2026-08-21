@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
@@ -16,11 +17,17 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+var errInvalidBatchSize = errors.New("batch size must be positive")
+
 func (r *Repository) Save(
 	ctx context.Context,
 	contracts []contract.Contract,
 	batchSize int,
 ) error {
+	if batchSize <= 0 {
+		return fmt.Errorf("save contracts: %w (got %d)", errInvalidBatchSize, batchSize)
+	}
+
 	enrichedContracts := r.enrichRegionData(ctx, contracts)
 	updatedContracts := r.updateBins(enrichedContracts)
 	if err := r.saveContractsBatches(ctx, updatedContracts, batchSize); err != nil {
@@ -37,9 +44,9 @@ func (r *Repository) saveContractsBatches(
 	totalContracts := len(contracts)
 
 	for start := 0; start < totalContracts; start += batchSize {
-		end := start + batchSize
-		if end > totalContracts {
-			end = totalContracts
+		end := totalContracts
+		if batchSize < totalContracts-start {
+			end = start + batchSize
 		}
 
 		if err := r.saveContractBatch(ctx, contracts[start:end]); err != nil {

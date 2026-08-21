@@ -367,6 +367,7 @@ RETURNING t.id, t.fin_year, t.cursor_after, t.attempts;
 UPDATE archival_contract_sync_tasks
 SET cursor_after = sqlc.arg('cursor_after'),
     contracts_synced = contracts_synced + sqlc.arg('contracts_synced'),
+    attempts = 0,
     leased_until = NOW() + make_interval(secs => sqlc.arg('lease_seconds')::int),
     last_error = NULL,
     updated_at = NOW()

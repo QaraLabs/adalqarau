@@ -1,12 +1,15 @@
 package runtime
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -14,7 +17,8 @@ import (
 
 func TestMain(m *testing.M) {
 	if os.Getenv("RUNTIME_TEST_HELPER") == "1" {
-		if os.Getenv("RUNTIME_HELPER_MODE") == "gate" {
+		switch os.Getenv("RUNTIME_HELPER_MODE") {
+		case "gate":
 			signals := make(chan os.Signal, 1)
 			signal.Notify(signals, syscall.SIGTERM)
 			select {
@@ -23,6 +27,8 @@ func TestMain(m *testing.M) {
 			case <-time.After(30 * time.Second):
 				os.Exit(0)
 			}
+		case "large-output":
+			os.Exit(runLargeOutputHelper())
 		}
 		delay, _ := time.ParseDuration(os.Getenv("RUNTIME_CHILD_EXIT_DELAY"))
 		time.Sleep(delay)
@@ -30,6 +36,88 @@ func TestMain(m *testing.M) {
 		os.Exit(code)
 	}
 	os.Exit(m.Run())
+}
+
+func TestStartChildDrainsConcurrentLongRecords(t *testing.T) {
+	const outputSize = 1<<20 + 12345
+
+	spec := childSpec{
+		Name:    "large-output",
+		Command: os.Args[0],
+		Env: map[string]string{
+			"RUNTIME_TEST_HELPER": "1",
+			"RUNTIME_HELPER_MODE": "large-output",
+		},
+		Required: true,
+	}
+	exits := make(chan childExit, 1)
+	var output bytes.Buffer
+	child, err := startChildWithOutput(spec, exits, &output)
+	if err != nil {
+		t.Fatalf("startChildWithOutput() error = %v", err)
+	}
+	defer stopChildren([]*childProcess{child}, time.Second)
+
+	select {
+	case <-child.done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("timed out waiting for child with concurrent long records")
+	}
+	if waitErr := child.wait(); waitErr != nil {
+		t.Fatalf("child.wait() error = %v", waitErr)
+	}
+
+	select {
+	case exit := <-exits:
+		if exit.err != nil {
+			t.Fatalf("child exit error = %v", exit.err)
+		}
+	default:
+		t.Fatal("child.done closed before its exit event was published")
+	}
+
+	if got := bytes.Count(output.Bytes(), []byte{'x'}); got != outputSize {
+		t.Errorf("stdout payload size = %d, want %d", got, outputSize)
+	}
+	if got := bytes.Count(output.Bytes(), []byte{'y'}); got != outputSize {
+		t.Errorf("stderr payload size = %d, want %d", got, outputSize)
+	}
+
+	prefix := []byte("[large-output] ")
+	for _, line := range bytes.Split(output.Bytes(), []byte{'\n'}) {
+		if len(line) == 0 || bytes.HasPrefix(line, []byte("adalqarau-runtime:")) {
+			continue
+		}
+		if !bytes.HasPrefix(line, prefix) {
+			t.Fatalf("log line has no child prefix: %q", line)
+		}
+		payload := line[len(prefix):]
+		if len(payload) > logChunkSize {
+			t.Fatalf("log payload size = %d, want at most %d", len(payload), logChunkSize)
+		}
+		if bytes.IndexFunc(payload, func(r rune) bool { return r != 'x' && r != 'y' }) >= 0 {
+			t.Fatalf("log payload contains unexpected data: %q", payload)
+		}
+	}
+}
+
+func TestChunkedLogWriterDoesNotAddBoundaryLine(t *testing.T) {
+	var output bytes.Buffer
+	logs := &lockedWriter{writer: &output}
+	writer := newChunkedLogWriter("child", logs)
+
+	data := bytes.Repeat([]byte{'x'}, logChunkSize)
+	data = append(data, '\n')
+	if _, err := writer.Write(data); err != nil {
+		t.Fatalf("Write() error = %v", err)
+	}
+	writer.flushTail()
+
+	want := append([]byte("[child] "), data[:logChunkSize]...)
+	want = append(want, '\n')
+	if !bytes.Equal(output.Bytes(), want) {
+		t.Fatalf("output = %q, want %q", output.Bytes(), want)
+	}
 }
 
 func TestStartChildrenObservesAllSimultaneousExits(t *testing.T) {
@@ -132,4 +220,50 @@ func TestRunMigrationGateCancellationIsGraceful(t *testing.T) {
 	if err == nil || !errors.Is(err, context.Canceled) {
 		t.Fatalf("runMigrationGate() error = %v, want context.Canceled", err)
 	}
+}
+
+func runLargeOutputHelper() int {
+	const outputSize = 1<<20 + 12345
+
+	start := make(chan struct{})
+	writers := []io.Writer{os.Stdout, os.Stderr}
+	values := []byte{'x', 'y'}
+	errs := make([]error, len(writers))
+	var wg sync.WaitGroup
+	wg.Add(len(writers))
+	for i, writer := range writers {
+		go func() {
+			defer wg.Done()
+			<-start
+			errs[i] = writeRepeatedByte(writer, values[i], outputSize)
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	for _, err := range errs {
+		if err != nil {
+			return 2
+		}
+	}
+	return 0
+}
+
+func writeRepeatedByte(writer io.Writer, value byte, count int) error {
+	chunk := bytes.Repeat([]byte{value}, 16*1024)
+	for count > 0 {
+		writeSize := len(chunk)
+		if count < writeSize {
+			writeSize = count
+		}
+		written, err := writer.Write(chunk[:writeSize])
+		if err != nil {
+			return err
+		}
+		if written != writeSize {
+			return io.ErrShortWrite
+		}
+		count -= written
+	}
+	return nil
 }

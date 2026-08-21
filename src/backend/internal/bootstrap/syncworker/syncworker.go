@@ -30,20 +30,21 @@ import (
 )
 
 const (
-	maxConnectionLifetime    = 30 * time.Minute
-	maxConnectionIdleTime    = 5 * time.Minute
-	databaseConnectTimeout   = 10 * time.Second
-	statementTimeout         = "170min"
-	lockTimeout              = "10min"
-	workerLoopInterval       = 5 * time.Second
-	unloadLoopInterval       = 5 * time.Second
-	scheduledRunLease        = 4 * time.Hour
-	scheduledRunRetryDelay   = time.Minute
-	scheduledRunLockDelay    = 30 * time.Second
-	scheduledRunMaxBackoff   = 15 * time.Minute
-	leaseHeartbeatInterval   = 30 * time.Second
-	workerProcessName        = "sync_worker"
-	processHeartbeatInterval = 30 * time.Second
+	maxConnectionLifetime      = 30 * time.Minute
+	maxConnectionIdleTime      = 5 * time.Minute
+	databaseConnectTimeout     = 10 * time.Second
+	statementTimeout           = "170min"
+	lockTimeout                = "10min"
+	workerLoopInterval         = 5 * time.Second
+	unloadLoopInterval         = 5 * time.Second
+	scheduledRunLease          = 4 * time.Hour
+	scheduledRunRetryDelay     = time.Minute
+	scheduledRunLockDelay      = 30 * time.Second
+	scheduledRunMaxBackoff     = 15 * time.Minute
+	scheduledRunCleanupTimeout = 10 * time.Second
+	leaseHeartbeatInterval     = 30 * time.Second
+	workerProcessName          = "sync_worker"
+	processHeartbeatInterval   = 30 * time.Second
 )
 
 type unloadRequestsProcessor interface {
@@ -222,7 +223,9 @@ func runScheduledRunOnce(
 
 	lock, acquired, err := lockManager.TryAcquireJobLock(ctx, run.JobName)
 	if err != nil {
-		deferErr := runs.Defer(ctx, run, scheduledRunLockDelay)
+		deferErr := persistScheduledRun(ctx, func(cleanupCtx context.Context) error {
+			return runs.Defer(cleanupCtx, run, scheduledRunLockDelay)
+		})
 		if deferErr != nil {
 			return 0, fmt.Errorf(
 				"acquire scheduled run lock: %w",
@@ -236,7 +239,9 @@ func runScheduledRunOnce(
 			slog.String("job", run.JobName),
 			slog.Int64("run_id", run.ID),
 			slog.String("worker", workerID))
-		return 0, runs.Defer(ctx, run, scheduledRunLockDelay)
+		return 0, persistScheduledRun(ctx, func(cleanupCtx context.Context) error {
+			return runs.Defer(cleanupCtx, run, scheduledRunLockDelay)
+		})
 	}
 	defer func() {
 		if releaseErr := lock.Release(context.Background()); releaseErr != nil {
@@ -248,7 +253,9 @@ func runScheduledRunOnce(
 
 	job, err := cronjobs.Find(cfg, run.JobName)
 	if err != nil {
-		return 1, runs.FailPermanent(ctx, run, err)
+		return 1, persistScheduledRun(ctx, func(cleanupCtx context.Context) error {
+			return runs.FailPermanent(cleanupCtx, run, err)
+		})
 	}
 
 	jobCtx, cancel := context.WithTimeout(ctx, cronprocess.JobTimeout(job.Config))
@@ -258,9 +265,25 @@ func runScheduledRunOnce(
 	cancel()
 	<-leaseDone
 	if runErr != nil {
-		return 1, runs.Fail(ctx, run, runErr, scheduledRunBackoff(run.Attempts))
+		return 1, persistScheduledRun(ctx, func(cleanupCtx context.Context) error {
+			return runs.Fail(cleanupCtx, run, runErr, scheduledRunBackoff(run.Attempts))
+		})
 	}
-	return 1, runs.Complete(ctx, run)
+	return 1, persistScheduledRun(ctx, func(cleanupCtx context.Context) error {
+		return runs.Complete(cleanupCtx, run)
+	})
+}
+
+func persistScheduledRun(
+	ctx context.Context,
+	persist func(context.Context) error,
+) error {
+	cleanupCtx, cancel := context.WithTimeout(
+		context.WithoutCancel(ctx),
+		scheduledRunCleanupTimeout,
+	)
+	defer cancel()
+	return persist(cleanupCtx)
 }
 
 func extendLeaseLoop(

@@ -25,6 +25,10 @@ func TestViewerAccessConnectInterceptorAllowsExportsAndRejectsOperationalWrites(
 	}{
 		{procedure: "/unload_excel.v1.UnloadExcelService/CreateUnload"},
 		{
+			procedure:  "/auth.v1.AuthService/UpdateUserRegions",
+			wantStatus: http.StatusForbidden,
+		},
+		{
 			procedure:  "/risk_indicators.v1.RiskIndicatorsService/ProcessDuplicatePlanCosts",
 			wantStatus: http.StatusForbidden,
 		},
