@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.10.0...backend-v2.11.0) (2026-08-21)
+
+
+### Features
+
+* **backend:** establish production architecture ([201b183](https://github.com/QaraLabs/adalqarau/commit/201b1838b9ddca5c1e8edfe19585043f47956b4a))
+
 ## [2.10.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.2...backend-v2.10.0) (2026-08-21)
 
 
