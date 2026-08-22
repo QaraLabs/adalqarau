@@ -15,39 +15,6 @@ env:
   JUST_VERSION: "1.53.0"
 
 jobs:
-  commitlint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - name: Setup node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 25
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 11
-      - name: Install commitlint
-        run: pnpm install -D @commitlint/cli @commitlint/config-conventional
-      - name: Print versions
-        run: |
-          git --version
-          node --version
-          pnpm --version
-          pnpm commitlint --version
-
-      - name: Validate PR title with commitlint
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          set -euo pipefail
-          if [ -z "$PR_TITLE" ] || [ "${#PR_TITLE}" -gt 256 ] || [[ "$PR_TITLE" == *$'\n'* ]]; then
-            echo "::error::PR title must be a single non-empty line of at most 256 characters"
-            exit 64
-          fi
-          printf '%s\n' "$PR_TITLE" | pnpm commitlint --config .commitlint/commitlint.config.js
-
   ci:
     name: CI
     runs-on: ubuntu-latest
@@ -56,7 +23,22 @@ jobs:
       require_frontend_checks: ${{ steps.filter.outputs.frontend }}
       require_generation_checks: ${{ steps.filter.outputs.any }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 25
+
+      - name: Validate PR title
+        run: >-
+          printf '%s\n' "$PR_TITLE" |
+          pnpm --package=@commitlint/cli --package=@commitlint/config-conventional dlx
+          commitlint --config .commitlint/commitlint.config.js
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+
       - id: filter
         uses: dorny/paths-filter@v4
         with:
