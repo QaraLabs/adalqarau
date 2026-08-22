@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { ErrorState, LoadingRows } from "@/components/data-state";
 import { ActiveFilters, FilterField } from "@/components/filter-layout";
 import { Page } from "@/components/page-shell";
@@ -166,6 +167,28 @@ function IndicatorSearchControls({
   onSearchTextChange,
   onPageReset,
 }: IndicatorSearchControlsProps) {
+  const [draftSearchText, setDraftSearchText] = useState(searchText);
+  const onSearchTextChangeRef = useRef(onSearchTextChange);
+  const onPageResetRef = useRef(onPageReset);
+
+  useEffect(() => {
+    onSearchTextChangeRef.current = onSearchTextChange;
+    onPageResetRef.current = onPageReset;
+  }, [onPageReset, onSearchTextChange]);
+
+  useEffect(() => {
+    setDraftSearchText(searchText);
+  }, [searchText]);
+
+  useEffect(() => {
+    if (draftSearchText === searchText) return;
+    const timeout = window.setTimeout(() => {
+      onSearchTextChangeRef.current(draftSearchText);
+      onPageResetRef.current?.();
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [draftSearchText, searchText]);
+
   return (
     <>
       <FilterField
@@ -200,11 +223,8 @@ function IndicatorSearchControls({
       >
         <Input
           placeholder={searchPlaceholderByVariant[searchVariant]()}
-          value={searchText}
-          onChange={(event) => {
-            onSearchTextChange(event.target.value);
-            onPageReset?.();
-          }}
+          value={draftSearchText}
+          onChange={(event) => setDraftSearchText(event.target.value)}
         />
       </FilterField>
     </>

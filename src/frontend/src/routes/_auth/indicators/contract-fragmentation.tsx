@@ -5,7 +5,7 @@ import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractFragmentationContractsDialog } from "@/components/indicators/contract-fragmentation-contracts-dialog";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
-import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
+import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { DataTable } from "@/components/ui/data-table";
@@ -112,17 +112,17 @@ function ContractFragmentationPage() {
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
   const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
-  const dimensionColumn = buildIndicatorDimensionColumn<(typeof items)[number]>(
-    {
-      year,
-      region,
-      sort,
-      onSortChange: (value) => update({ sort: value || undefined }),
-      regionLabels,
-    },
-  );
+  const dimensionColumns = buildIndicatorDimensionColumns<
+    (typeof items)[number]
+  >({
+    year,
+    region,
+    sort,
+    onSortChange: (value) => update({ sort: value || undefined }),
+    regionLabels,
+  });
   const columns: ColumnDef<(typeof items)[number]>[] = [
-    ...(dimensionColumn ? [dimensionColumn] : []),
+    ...dimensionColumns,
     {
       id: "id",
       header: () => (

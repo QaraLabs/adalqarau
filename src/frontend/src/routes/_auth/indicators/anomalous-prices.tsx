@@ -7,7 +7,7 @@ import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
-import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
+import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { Button } from "@/components/ui/button";
@@ -639,7 +639,7 @@ function AnomalousPricesPage() {
   const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
   const onSortChange = (nextSort: string) =>
     update({ sort: nextSort || undefined });
-  const dimensionColumn = buildIndicatorDimensionColumn<AnomalousPrice>({
+  const dimensionColumns = buildIndicatorDimensionColumns<AnomalousPrice>({
     year,
     region,
     sort,
@@ -647,7 +647,7 @@ function AnomalousPricesPage() {
     regionLabels,
   });
   const columns = [
-    ...(dimensionColumn ? [dimensionColumn] : []),
+    ...dimensionColumns,
     ...createAnomalousPriceColumns({
       copy,
       locale,

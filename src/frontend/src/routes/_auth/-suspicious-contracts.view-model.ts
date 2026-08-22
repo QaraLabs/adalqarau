@@ -12,12 +12,6 @@ const intlLocales: Record<Locale, string> = {
 const ADMIN_ONLY_FACTORS = new Set([
   "collusive_competition",
   "dumping_early_sum_increase",
-  "direct_award_concentration",
-  "repeated_need",
-  "multi_supplier_fragmentation",
-  "payment_without_act",
-  "shared_supplier_contacts",
-  "anomalous_prepayment",
 ]);
 
 const riskKeys: Record<string, keyof SuspiciousContractsCopy["risks"]> = {

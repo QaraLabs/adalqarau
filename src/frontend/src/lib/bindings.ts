@@ -183,8 +183,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/unit-quantity-anomalies",
     accessKey: "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES",
     legacyVisibleWithoutMetadata: true,
-    adminOnly: true,
-    new: true,
   },
   {
     key: "contract-fragmentation",
@@ -201,8 +199,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/duplicate-plan-costs",
     accessKey: "SORT_INDICATOR_DUPLICATE_PLAN_COSTS",
     legacyVisibleWithoutMetadata: true,
-    adminOnly: true,
-    new: true,
   },
   {
     key: "repeated-need",
@@ -211,9 +207,7 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/roadmap-signals",
     search: { indicator: "repeated_need" },
     accessKey: "SORT_INDICATOR_REPEATED_NEED",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    new: true,
+    legacyVisibleWithoutMetadata: true,
   },
   {
     key: "multi-supplier-fragmentation",
@@ -222,9 +216,7 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/roadmap-signals",
     search: { indicator: "multi_supplier_fragmentation" },
     accessKey: "SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    new: true,
+    legacyVisibleWithoutMetadata: true,
   },
   {
     key: "partnership-intensity",
@@ -249,9 +241,7 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/roadmap-signals",
     search: { indicator: "direct_award_concentration" },
     accessKey: "SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    new: true,
+    legacyVisibleWithoutMetadata: true,
   },
   {
     key: "shared-supplier-contacts",
@@ -260,9 +250,7 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/roadmap-signals",
     search: { indicator: "shared_supplier_contacts" },
     accessKey: "SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    new: true,
+    legacyVisibleWithoutMetadata: true,
   },
   {
     key: "accelerated-payments",
@@ -279,8 +267,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/seasonal-year-end-spike",
     accessKey: "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
     legacyVisibleWithoutMetadata: true,
-    adminOnly: true,
-    new: true,
   },
   {
     key: "payment-without-act",
@@ -289,9 +275,7 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/roadmap-signals",
     search: { indicator: "payment_without_act" },
     accessKey: "SORT_INDICATOR_PAYMENT_WITHOUT_ACT",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    new: true,
+    legacyVisibleWithoutMetadata: true,
   },
   {
     key: "anomalous-prepayment",
@@ -300,9 +284,7 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/roadmap-signals",
     search: { indicator: "anomalous_prepayment" },
     accessKey: "SORT_INDICATOR_ANOMALOUS_PREPAYMENT",
-    legacyVisibleWithoutMetadata: false,
-    adminOnly: true,
-    new: true,
+    legacyVisibleWithoutMetadata: true,
   },
 ];
 

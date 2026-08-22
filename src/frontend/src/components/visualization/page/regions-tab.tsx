@@ -72,9 +72,9 @@ export function RegionsTab({
     () => (scopedRegionId == null ? undefined : String(scopedRegionId)),
   );
   const [selectedRegionIndicatorType, setSelectedRegionIndicatorType] =
-    useState<IndicatorType>("main");
+    useState<IndicatorType>("costPrices");
   const [selectedTrendsIndicatorType, setSelectedTrendsIndicatorType] =
-    useState<IndicatorType>("main");
+    useState<IndicatorType>("costPrices");
   const [showNormalizedRegions, setShowNormalizedRegions] = useState(false);
   const [showLogScaleRegions, setShowLogScaleRegions] = useState(false);
   const [showNormalizedRegionTrends, setShowNormalizedRegionTrends] =

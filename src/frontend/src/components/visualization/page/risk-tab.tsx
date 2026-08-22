@@ -50,7 +50,7 @@ export function RiskTab({
   showCurrentYear,
 }: RiskTabProps) {
   const [selectedIndicatorType, setSelectedIndicatorType] =
-    useState<IndicatorType>("main");
+    useState<IndicatorType>("costPrices");
   const [showNormalizedIndicators, setShowNormalizedIndicators] =
     useState(false);
   const [showLogScaleIndicators, setShowLogScaleIndicators] = useState(false);

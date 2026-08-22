@@ -10,7 +10,12 @@ import { formatNumber } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { m } from "@/paraglide/messages.js";
 
-export type IndicatorType = "main" | "partnership" | "all";
+export type IndicatorType =
+  | "all"
+  | "costPrices"
+  | "planningFragmentation"
+  | "relationshipsConcentration"
+  | "paymentsExecution";
 export const VISUALIZATION_PAGE_TABS = [
   "overview",
   "risk",
@@ -71,25 +76,41 @@ const CATEGORICAL_COLORS = [
   "#818cf8",
 ];
 
-const MAIN_INDICATORS = [
+const COST_PRICE_INDICATORS = [
   "CONTRACT_SUM_INCREASE",
-  "CONTRACT_FRAGMENTATION",
   "SUPER_DUMPING",
   "MINIMAL_DUMPING",
-  "ACCELERATED_PAYMENTS",
   "ANOMALOUS_PRICES",
-  "SEASONAL_YEAR_END_SPIKE",
-  "DUPLICATE_PLAN_COSTS",
   "UNIT_QUANTITY_ANOMALIES",
-  "DIRECT_AWARD_CONCENTRATION",
+];
+
+const PLANNING_FRAGMENTATION_INDICATORS = [
+  "CONTRACT_FRAGMENTATION",
+  "DUPLICATE_PLAN_COSTS",
   "REPEATED_NEED",
   "MULTI_SUPPLIER_FRAGMENTATION",
-  "PAYMENT_WITHOUT_ACT",
+];
+
+const RELATIONSHIPS_CONCENTRATION_INDICATORS = [
+  "PARTNERSHIP_INTENSITY",
+  "JOINT_BIDDERS",
+  "DIRECT_AWARD_CONCENTRATION",
   "SHARED_SUPPLIER_CONTACTS",
+];
+
+const PAYMENTS_EXECUTION_INDICATORS = [
+  "ACCELERATED_PAYMENTS",
+  "SEASONAL_YEAR_END_SPIKE",
+  "PAYMENT_WITHOUT_ACT",
   "ANOMALOUS_PREPAYMENT",
 ];
 
-const PARTNERSHIP_INDICATORS = ["PARTNERSHIP_INTENSITY", "JOINT_BIDDERS"];
+const INDICATORS_BY_TYPE: Record<Exclude<IndicatorType, "all">, string[]> = {
+  costPrices: COST_PRICE_INDICATORS,
+  planningFragmentation: PLANNING_FRAGMENTATION_INDICATORS,
+  relationshipsConcentration: RELATIONSHIPS_CONCENTRATION_INDICATORS,
+  paymentsExecution: PAYMENTS_EXECUTION_INDICATORS,
+};
 
 const INDICATOR_ROUTES: Record<string, IndicatorRoute> = {
   CONTRACT_SUM_INCREASE: "/indicators/contract-sum-increase",
@@ -267,9 +288,14 @@ export function getVisualizationCopy(): VisualizationCopy {
     indicatorCount: (count: string) =>
       m.visualization_indicator_count({ count }),
     moreItems: (count: number) => m.visualization_more_items({ count }),
-    tabs: parseMessageJson<Record<IndicatorType, string>>(
-      m.visualization_tabs_json(),
-    ),
+    tabs: {
+      all: m.visualization_all(),
+      costPrices: m.indicator_group_cost_prices(),
+      planningFragmentation: m.indicator_group_planning_fragmentation(),
+      relationshipsConcentration:
+        m.indicator_group_relationships_concentration(),
+      paymentsExecution: m.indicator_group_payments_execution(),
+    },
     indicators: parseIndicatorLabels(m.visualization_indicators_json()),
   };
 }
@@ -1151,10 +1177,9 @@ function getAllYears(indicators: IndicatorYearData[]) {
 }
 
 export function getAllowedIndicators(indicatorType: IndicatorType) {
-  if (indicatorType === "all") {
-    return [...MAIN_INDICATORS, ...PARTNERSHIP_INDICATORS];
-  }
-  return indicatorType === "main" ? MAIN_INDICATORS : PARTNERSHIP_INDICATORS;
+  return indicatorType === "all"
+    ? Object.values(INDICATORS_BY_TYPE).flat()
+    : INDICATORS_BY_TYPE[indicatorType];
 }
 
 function getIndicatorColor(indicator: string) {

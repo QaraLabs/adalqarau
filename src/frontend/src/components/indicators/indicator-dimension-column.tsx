@@ -22,15 +22,15 @@ export function getIndicatorDimensionMode(year?: number, region?: number) {
   return "year-region";
 }
 
-export function buildIndicatorDimensionColumn<TItem extends DimensionRow>({
+export function buildIndicatorDimensionColumns<TItem extends DimensionRow>({
   year,
   region,
   sort,
   onSortChange,
   regionLabels,
-}: IndicatorDimensionColumnOptions): ColumnDef<TItem> | undefined {
+}: IndicatorDimensionColumnOptions): ColumnDef<TItem>[] {
   const mode = getIndicatorDimensionMode(year, region);
-  if (mode === "hidden") return undefined;
+  if (mode === "hidden") return [];
 
   const sortable = (field: string, label: string) => (
     <SortableHeader field={field} sort={sort} onSort={onSortChange}>
@@ -39,37 +39,51 @@ export function buildIndicatorDimensionColumn<TItem extends DimensionRow>({
   );
 
   if (mode === "region") {
-    return {
-      id: "dimension",
-      header: () => sortable("REGION", m.suspicious_contracts_region()),
-      cell: ({ row }) => regionLabels[row.original.regionId ?? 0] ?? "—",
-    };
+    return [
+      {
+        id: "dimension",
+        header: () => sortable("REGION", m.suspicious_contracts_region()),
+        cell: ({ row }) => regionLabels[row.original.regionId ?? 0] ?? "—",
+        meta: {
+          headerClassName: "min-w-40",
+          cellClassName: "max-w-56 whitespace-normal",
+        },
+      },
+    ];
   }
 
   if (mode === "year") {
-    return {
-      id: "dimension",
-      header: () => sortable("YEAR", m.indicator_layout_year()),
-      cell: ({ row }) => row.original.year || "—",
-    };
+    return [
+      {
+        id: "dimension",
+        header: () => sortable("YEAR", m.indicator_layout_year()),
+        cell: ({ row }) => row.original.year || "—",
+        meta: {
+          headerClassName: "w-24",
+          cellClassName: "whitespace-nowrap",
+        },
+      },
+    ];
   }
 
-  return {
-    id: "dimension",
-    header: () => (
-      <div className="flex items-center gap-1 whitespace-nowrap">
-        {sortable("YEAR", m.indicator_layout_year())}
-        <span>/</span>
-        {sortable("REGION", m.suspicious_contracts_region())}
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div className="whitespace-nowrap">
-        <p>{row.original.year || "—"}</p>
-        <p className="text-xs text-muted-foreground">
-          {regionLabels[row.original.regionId ?? 0] ?? "—"}
-        </p>
-      </div>
-    ),
-  };
+  return [
+    {
+      id: "year",
+      header: () => sortable("YEAR", m.indicator_layout_year()),
+      cell: ({ row }) => row.original.year || "—",
+      meta: {
+        headerClassName: "w-24",
+        cellClassName: "whitespace-nowrap",
+      },
+    },
+    {
+      id: "region",
+      header: () => sortable("REGION", m.suspicious_contracts_region()),
+      cell: ({ row }) => regionLabels[row.original.regionId ?? 0] ?? "—",
+      meta: {
+        headerClassName: "min-w-40",
+        cellClassName: "max-w-56 whitespace-normal",
+      },
+    },
+  ];
 }

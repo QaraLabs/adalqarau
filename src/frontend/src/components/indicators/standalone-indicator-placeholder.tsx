@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
-import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
+import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { DataTable } from "@/components/ui/data-table";
@@ -121,7 +121,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   const locale = getLocale();
   const copy = useIndicatorCopy();
   const regionLabels = useRegionLabels();
-  const dimensionColumn = buildIndicatorDimensionColumn<TItem>({
+  const dimensionColumns = buildIndicatorDimensionColumns<TItem>({
     year,
     region,
     sort,
@@ -144,7 +144,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
           "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
-    ...(dimensionColumn ? [dimensionColumn] : []),
+    ...dimensionColumns,
     {
       id: "customer",
       header: copy.customer,

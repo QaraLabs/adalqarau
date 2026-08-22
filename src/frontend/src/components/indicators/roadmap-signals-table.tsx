@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ContractLink } from "@/components/indicators/contract-link";
-import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
+import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import { DataTable } from "@/components/ui/data-table";
@@ -142,15 +142,17 @@ export function RoadmapSignalsTable({
       {label}
     </SortableHeader>
   );
-  const dimensionColumn = buildIndicatorDimensionColumn<RoadmapSignal>({
+  const dimensionColumns = buildIndicatorDimensionColumns<RoadmapSignal>({
     year,
     region,
     sort,
     onSortChange,
     regionLabels,
   });
-  const columnsByID: Record<RoadmapColumnID, ColumnDef<RoadmapSignal>> = {
-    dimension: dimensionColumn!,
+  const columnsByID: Record<
+    Exclude<RoadmapColumnID, "dimension">,
+    ColumnDef<RoadmapSignal>
+  > = {
     id: {
       id: "id",
       header: () => sortable("ID", "ID"),
@@ -244,9 +246,9 @@ export function RoadmapSignalsTable({
       ),
     },
   };
-  const columns = ROADMAP_COLUMN_IDS[indicator]
-    .filter((id) => id !== "dimension" || !year || !region)
-    .map((id) => columnsByID[id]);
+  const columns = ROADMAP_COLUMN_IDS[indicator].flatMap((id) =>
+    id === "dimension" ? dimensionColumns : [columnsByID[id]],
+  );
 
   return (
     <DataTable

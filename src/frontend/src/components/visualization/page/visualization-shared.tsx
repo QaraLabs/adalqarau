@@ -142,22 +142,22 @@ export function IndicatorTabs({
   copy: VisualizationCopy;
 }) {
   return (
-    <Tabs
-      value={value}
-      onValueChange={(next) => onChange(next as IndicatorType)}
-    >
-      <TabsList className="h-9">
-        <TabsTrigger value="all" className="px-3 text-xs">
-          {copy.tabs.all}
-        </TabsTrigger>
-        <TabsTrigger value="main" className="px-3 text-xs">
-          {copy.tabs.main}
-        </TabsTrigger>
-        <TabsTrigger value="partnership" className="px-3 text-xs">
-          {copy.tabs.partnership}
-        </TabsTrigger>
-      </TabsList>
-    </Tabs>
+    <div className="max-w-full overflow-x-auto pb-1">
+      <Tabs
+        value={value}
+        onValueChange={(next) => onChange(next as IndicatorType)}
+      >
+        <TabsList className="h-9 w-max">
+          {(Object.entries(copy.tabs) as [IndicatorType, string][]).map(
+            ([tab, label]) => (
+              <TabsTrigger key={tab} value={tab} className="px-3 text-xs">
+                {label}
+              </TabsTrigger>
+            ),
+          )}
+        </TabsList>
+      </Tabs>
+    </div>
   );
 }
 

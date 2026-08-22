@@ -4,7 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
-import { buildIndicatorDimensionColumn } from "@/components/indicators/indicator-dimension-column";
+import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -141,17 +141,17 @@ function PartnershipIntensityPage() {
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
   const totalCount = pagination?.totalCount ?? (isPageLoading ? undefined : 0);
-  const dimensionColumn = buildIndicatorDimensionColumn<(typeof items)[number]>(
-    {
-      year,
-      region,
-      sort,
-      onSortChange: (value) => update({ sort: value || undefined }),
-      regionLabels,
-    },
-  );
+  const dimensionColumns = buildIndicatorDimensionColumns<
+    (typeof items)[number]
+  >({
+    year,
+    region,
+    sort,
+    onSortChange: (value) => update({ sort: value || undefined }),
+    regionLabels,
+  });
   const columns: ColumnDef<(typeof items)[number]>[] = [
-    ...(dimensionColumn ? [dimensionColumn] : []),
+    ...dimensionColumns,
     {
       id: "id",
       header: () => (
