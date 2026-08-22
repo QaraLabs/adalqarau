@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.11.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.10.0...frontend-v6.11.0) (2026-08-22)
+
+
+### Features
+
+* **frontend:** update landing page ([#405](https://github.com/QaraLabs/adalqarau/issues/405)) ([01ce957](https://github.com/QaraLabs/adalqarau/commit/01ce9572974e04510d2ba93d9ae531355aa09f4d))
+
+
+### Bug Fixes
+
+* **frontend:** improve indicator access, tables, visualization, and help ([#406](https://github.com/QaraLabs/adalqarau/issues/406)) ([a375bb6](https://github.com/QaraLabs/adalqarau/commit/a375bb628db87b0084553f6894fd193b3b569087))
+
 ## [6.10.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.9.2...frontend-v6.10.0) (2026-08-21)
 
 
