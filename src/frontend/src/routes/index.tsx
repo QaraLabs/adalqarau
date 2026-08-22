@@ -1,16 +1,13 @@
-import type { ComponentType, CSSProperties, SVGProps } from "react";
+import type { SVGProps } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
-  BadgeAlert,
   Building2,
-  Download,
-  FileSearch,
-  ShieldCheck,
+  Search,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import {
@@ -19,10 +16,12 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth-context";
 import { appVersion } from "@/lib/build-info";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/")({
@@ -44,47 +43,32 @@ function LandingPage() {
       title: m.common_visualization(),
       description: m.landing_quick_visualization_description(),
       to: "/visualization",
-      icon: BarChart3,
+      illustration: "visualization",
     },
     {
       title: m.common_indicators(),
       description: m.landing_quick_indicators_description(),
       to: "/indicators/contract-sum-increase",
-      icon: FileSearch,
+      illustration: "indicators",
     },
     {
       title: m.common_suspicious_contracts(),
       description: m.landing_quick_suspicious_description(),
       to: "/suspicious-contracts",
-      icon: BadgeAlert,
+      illustration: "contracts",
     },
     {
       title: m.common_company_search(),
       description: m.landing_quick_company_description(),
       to: "/indicators/company-search",
-      icon: Building2,
-    },
-  ] as const;
-  const featureTiles = [
-    ...quickLinks,
-    {
-      title: m.common_unloads(),
-      description: m.unloads_page_description(),
-      to: "/unloads",
-      icon: Download,
-    },
-    {
-      title: m.common_home(),
-      description: m.landing_after_login_description(),
-      to: authenticatedEntryPoint,
-      icon: ShieldCheck,
+      illustration: "companies",
     },
   ] as const;
   return (
-    <main className="min-h-dvh overflow-x-clip bg-background text-foreground">
-      <div className="relative isolate overflow-hidden bg-background">
-        <YellowShaderBackground />
-        <div className="mx-auto flex max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
+    <main className="min-h-dvh overflow-x-clip bg-card/80 text-foreground">
+      <div className="relative isolate overflow-hidden">
+        <DitheredRiskField />
+        <div className="relative mx-auto flex max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
           <header className="flex items-center justify-between gap-4 py-4">
             <Link to="/" className="flex min-w-0 items-center">
               <span className="block truncate text-base font-semibold tracking-tight">
@@ -109,10 +93,10 @@ function LandingPage() {
             </div>
           </header>
 
-          <section className="py-12 sm:py-16 lg:py-20">
+          <section className="py-14 sm:py-20 lg:py-24">
             <div>
               <div className="max-w-3xl min-w-0">
-                <h1 className="font-display text-4xl leading-[1.04] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl dark:[text-shadow:0_0_24px_rgb(255_255_255/0.2)]">
+                <h1 className="font-display text-4xl leading-[1.04] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
                   {m.landing_hero_title()}
                 </h1>
                 <LandingHeroDescription />
@@ -142,16 +126,22 @@ function LandingPage() {
         </div>
       </div>
 
-      <div className="bg-background">
-        <section className="mx-auto flex max-w-7xl flex-col px-6 py-20">
-          <div className="mx-auto max-w-4xl text-center">
-            <h2 className="text-4xl font-medium tracking-normal text-pretty sm:text-5xl">
+      <div>
+        <section className="mx-auto flex max-w-5xl flex-col px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Badge variant="landingBrand" className="mb-5 md:mb-7">
+              {m.landing_sections_badge()}
+            </Badge>
+            <h2 className="text-4xl font-semibold tracking-tight text-pretty sm:text-5xl">
               {m.landing_sections_title()}
             </h2>
+            <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
+              {m.landing_sections_description()}
+            </p>
           </div>
 
-          <div className="mt-20 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featureTiles.map((item) => (
+          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {quickLinks.map((item) => (
               <FeatureTile key={item.title} item={item} />
             ))}
           </div>
@@ -246,52 +236,43 @@ function LandingFaq() {
       answer: m.landing_faq_public_answer(),
     },
   ] as const;
-  const splitIndex = Math.ceil(items.length / 2);
-  const columns = [items.slice(0, splitIndex), items.slice(splitIndex)];
-
   return (
-    <section className="bg-background px-6 py-20">
-      <div className="mx-auto w-full max-w-7xl">
-        <div className="max-w-3xl">
-          <h2 className="text-4xl font-medium tracking-normal text-balance sm:text-5xl">
+    <section className="px-4 py-20 sm:px-6 lg:py-24">
+      <div className="mx-auto w-full max-w-4xl">
+        <div className="mx-auto max-w-2xl text-center">
+          <Badge variant="landingBrand" className="mb-5 md:mb-7">
+            {m.landing_faq_badge()}
+          </Badge>
+          <h2 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
             {m.landing_faq_title()}
           </h2>
-          <p className="mt-4 max-w-2xl text-lg leading-8 text-muted-foreground">
+          <p className="mt-5 text-lg leading-8 text-muted-foreground">
             {m.landing_faq_description()}
           </p>
         </div>
 
-        <div className="mt-10 grid w-full gap-x-10 md:grid-cols-2">
-          {columns.map((column, columnIndex) => (
-            <Accordion
-              key={columnIndex}
-              className="w-full rounded-none border-0"
-              collapsible
-              onValueChange={setOpenQuestion}
-              type="single"
-              value={openQuestion}
+        <Accordion
+          className="mt-12 gap-3 overflow-visible rounded-none border-0"
+          collapsible
+          onValueChange={setOpenQuestion}
+          type="single"
+          value={openQuestion}
+        >
+          {items.map((item, index) => (
+            <AccordionItem
+              key={item.question}
+              value={`question-${index}`}
+              className="rounded-2xl border-none bg-muted/70 px-2 shadow-none not-last:border-b-0 data-open:bg-muted/70"
             >
-              {column.map((item, index) => {
-                const value = `question-${columnIndex}-${index}`;
-
-                return (
-                  <AccordionItem
-                    key={item.question}
-                    value={value}
-                    className="border-b border-border/80 data-open:bg-transparent"
-                  >
-                    <AccordionTrigger className="px-0 py-5 text-start text-base font-medium tracking-normal hover:no-underline sm:text-lg">
-                      {item.question}
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-5 text-base leading-7 whitespace-pre-line text-muted-foreground">
-                      {item.answer}
-                    </AccordionContent>
-                  </AccordionItem>
-                );
-              })}
-            </Accordion>
+              <AccordionTrigger className="items-center px-4 py-5 text-start text-base font-medium tracking-normal hover:no-underline sm:px-5 sm:py-6 sm:text-lg">
+                {item.question}
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-6 text-base leading-7 whitespace-pre-line text-muted-foreground sm:px-5">
+                {item.answer}
+              </AccordionContent>
+            </AccordionItem>
           ))}
-        </div>
+        </Accordion>
       </div>
     </section>
   );
@@ -305,28 +286,22 @@ function LandingCta({
   isAuthenticated: boolean;
 }) {
   return (
-    <section className="px-0 py-16 sm:px-6">
-      <div className="relative mx-auto flex max-w-5xl flex-col justify-between gap-0 overflow-hidden bg-card px-10 sm:rounded-xl md:flex-row md:gap-8">
-        <div className="pt-14 pb-14">
-          <h2 className="text-4xl font-medium tracking-normal lg:text-[2.75rem]">
-            {m.login_flow_description()}
-          </h2>
-          <p className="mt-4 max-w-md text-xl/normal tracking-normal text-muted-foreground lg:text-2xl/normal">
-            {m.landing_analytics_public_research_note()}
-          </p>
-          <Button
-            asChild
-            className="mt-10 bg-white text-black hover:bg-white/85 dark:bg-white dark:text-black dark:hover:bg-white/85"
-            size="lg"
-          >
-            <Link to={isAuthenticated ? authenticatedEntryPoint : "/login"}>
-              {isAuthenticated
-                ? m.common_continue_work()
-                : m.landing_cta_action()}
-              <ArrowUpRight data-icon="inline-end" />
-            </Link>
-          </Button>
-        </div>
+    <section className="px-4 py-20 sm:px-6 lg:py-28">
+      <div className="mx-auto max-w-4xl text-center">
+        <h2 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          {m.landing_cta_title()}
+        </h2>
+        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground sm:text-xl">
+          {m.landing_cta_description()}
+        </p>
+        <Button asChild className="mt-10" size="xl">
+          <Link to={isAuthenticated ? authenticatedEntryPoint : "/login"}>
+            {isAuthenticated
+              ? m.common_continue_work()
+              : m.landing_cta_action()}
+            <ArrowUpRight data-icon="inline-end" />
+          </Link>
+        </Button>
       </div>
     </section>
   );
@@ -355,75 +330,24 @@ function LandingHeroDescription() {
 type FeatureTileItem = {
   title: string;
   description: string;
-  icon: ComponentType<{ className?: string }>;
+  illustration: "visualization" | "indicators" | "contracts" | "companies";
 } & ({ to: string; href?: never } | { href: string; to?: never });
-
-const featureTileGridStyle: CSSProperties = {
-  backgroundImage: `
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px)
-  `,
-  backgroundSize: "20px 20px",
-  backgroundPosition: "0 0, 0 0",
-  maskImage: `
-    repeating-linear-gradient(
-      to right,
-      black 0px,
-      black 3px,
-      transparent 3px,
-      transparent 8px
-    ),
-    repeating-linear-gradient(
-      to bottom,
-      black 0px,
-      black 3px,
-      transparent 3px,
-      transparent 8px
-    ),
-    radial-gradient(ellipse 100% 80% at 100% 0%, #000 50%, transparent 100%)
-  `,
-  WebkitMaskImage: `
-    repeating-linear-gradient(
-      to right,
-      black 0px,
-      black 3px,
-      transparent 3px,
-      transparent 8px
-    ),
-    repeating-linear-gradient(
-      to bottom,
-      black 0px,
-      black 3px,
-      transparent 3px,
-      transparent 8px
-    ),
-    radial-gradient(ellipse 80% 80% at 100% 0%, #000 50%, transparent 90%)
-  `,
-  maskComposite: "intersect",
-  WebkitMaskComposite: "source-in",
-};
 
 function FeatureTile({ item }: { item: FeatureTileItem }) {
   const content = (
     <>
-      <div className="relative z-10">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground dark:bg-white/10 dark:text-white/80">
-          <item.icon className="size-5" />
-        </div>
-        <h3 className="mt-5 text-lg font-medium tracking-normal">
-          {item.title}
-        </h3>
-        <p className="mt-2 text-foreground/80">{item.description}</p>
+      <FeatureIllustration type={item.illustration} />
+      <div className="px-8 py-8 text-center">
+        <h3 className="text-xl font-semibold tracking-tight">{item.title}</h3>
+        <p className="mx-auto mt-2 max-w-md leading-7 text-muted-foreground">
+          {item.description}
+        </p>
       </div>
-      <div
-        className="pointer-events-none absolute inset-0 -top-px z-0"
-        style={featureTileGridStyle}
-      />
     </>
   );
 
   const className =
-    "group relative min-w-0 overflow-hidden rounded-xl border bg-card p-6 text-left transition-colors hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none dark:border-card-foreground/7";
+    "min-w-0 overflow-hidden rounded-xl bg-muted/70 text-left focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none";
 
   if ("href" in item) {
     return (
@@ -440,236 +364,289 @@ function FeatureTile({ item }: { item: FeatureTileItem }) {
   );
 }
 
-function YellowShaderBackground() {
+function FeatureIllustration({
+  type,
+}: {
+  type: FeatureTileItem["illustration"];
+}) {
+  return (
+    <div className="flex items-center justify-center overflow-hidden px-8 py-8">
+      {type === "visualization" && <VisualizationIllustration />}
+      {type === "indicators" && <IndicatorsIllustration />}
+      {type === "contracts" && <ContractsIllustration />}
+      {type === "companies" && <CompaniesIllustration />}
+    </div>
+  );
+}
+
+function VisualizationIllustration() {
+  return (
+    <div className="w-full max-w-sm rounded-xl bg-background p-5 shadow-sm">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <div className="h-2 w-20 rounded-full bg-foreground/20" />
+          <div className="mt-2 h-4 w-28 rounded-full bg-foreground/70" />
+        </div>
+        <BarChart3 className="size-5 text-primary" />
+      </div>
+      <div className="mt-8 flex h-24 items-end gap-3 border-b border-border px-2">
+        {[42, 68, 50, 86, 62, 94, 74].map((height, index) => (
+          <div
+            key={index}
+            className="flex-1 rounded-t-sm bg-muted-foreground/45"
+            style={{ height: `${height}%` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function IndicatorsIllustration() {
+  return (
+    <div className="w-full max-w-sm rounded-xl bg-background p-4 shadow-sm">
+      {[72, 48, 86].map((score, index) => (
+        <div
+          key={score}
+          className="flex items-center gap-3 border-b border-border py-3 last:border-0"
+        >
+          <div className="flex size-9 items-center justify-center rounded-lg bg-primary/15 text-sm font-semibold text-primary">
+            {index + 1}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div
+              className="h-2.5 rounded-full bg-foreground/25"
+              style={{ width: `${score}%` }}
+            />
+            <div className="mt-2 h-2 w-2/5 rounded-full bg-foreground/10" />
+          </div>
+          <Badge variant={index === 1 ? "secondary" : "default"}>{score}</Badge>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ContractsIllustration() {
+  return (
+    <div className="w-full max-w-sm rounded-xl bg-background p-4 shadow-sm">
+      <div className="mb-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-muted-foreground">
+        <Search className="size-4" />
+        <div className="h-2 w-28 rounded-full bg-foreground/15" />
+      </div>
+      {["91", "84", "76"].map((score, index) => (
+        <div key={score} className="flex items-center gap-3 py-2.5">
+          <div className="min-w-0 flex-1">
+            <div className="h-2.5 w-4/5 rounded-full bg-foreground/25" />
+            <div className="mt-2 h-2 w-1/2 rounded-full bg-foreground/10" />
+          </div>
+          <Badge variant={index === 2 ? "secondary" : "default"}>{score}</Badge>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CompaniesIllustration() {
+  return (
+    <div className="relative h-48 w-full max-w-sm">
+      <div className="absolute top-1/2 left-1/2 h-px w-44 -translate-x-1/2 -rotate-12 bg-border" />
+      <div className="absolute top-1/2 left-1/2 h-px w-40 -translate-x-1/2 rotate-[32deg] bg-border" />
+      <div className="absolute top-1/2 left-1/2 h-px w-36 -translate-x-1/2 rotate-[145deg] bg-border" />
+      <CompanyNode className="top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-primary text-primary-foreground" />
+      <CompanyNode className="top-3 left-8" />
+      <CompanyNode className="right-5 bottom-5" />
+      <CompanyNode className="bottom-2 left-16" />
+    </div>
+  );
+}
+
+function CompanyNode({ className }: { className: string }) {
+  return (
+    <div
+      className={cn(
+        "absolute flex size-14 items-center justify-center rounded-xl bg-background text-muted-foreground shadow-sm",
+        className,
+      )}
+    >
+      <Building2 className="size-6" />
+    </div>
+  );
+}
+
+function DitheredRiskField() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isReady, setIsReady] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
-    const gl = canvas?.getContext("webgl", {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-    });
+    const context = canvas?.getContext("2d", { alpha: true });
 
-    if (!canvas || !gl) {
+    if (!canvas || !context) {
       return;
     }
 
-    const vertexSource = `
-      attribute vec2 a_position;
-      varying vec2 v_uv;
-
-      void main() {
-        v_uv = a_position * 0.5 + 0.5;
-        gl_Position = vec4(a_position, 0.0, 1.0);
-      }
-    `;
-    const fragmentSource = `
-      precision highp float;
-
-      varying vec2 v_uv;
-      uniform vec2 u_resolution;
-      uniform float u_time;
-      uniform vec2 u_mouse;
-
-      float hash(vec2 p) {
-        p = fract(p * vec2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
-      }
-
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-
-        float a = hash(i);
-        float b = hash(i + vec2(1.0, 0.0));
-        float c = hash(i + vec2(0.0, 1.0));
-        float d = hash(i + vec2(1.0, 1.0));
-
-        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-      }
-
-      float fbm(vec2 p) {
-        float value = 0.0;
-        float amplitude = 0.5;
-
-        for (int i = 0; i < 5; i++) {
-          value += amplitude * noise(p);
-          p = p * 2.02 + vec2(13.1, 7.7);
-          amplitude *= 0.5;
-        }
-
-        return value;
-      }
-
-      void main() {
-        vec2 uv = gl_FragCoord.xy / u_resolution.xy;
-        vec2 p = uv * 2.0 - 1.0;
-        p.x *= u_resolution.x / u_resolution.y;
-
-        vec2 mouse = u_mouse;
-        mouse.x *= u_resolution.x / u_resolution.y;
-
-        float t = u_time * 0.18;
-        float field = fbm(p * 1.45 + vec2(t, -t * 0.7));
-        float ripples = sin((p.x * 1.35 - p.y * 0.7 + field * 1.9 + t * 2.0) * 2.2) * 0.5 + 0.5;
-
-        vec2 glowCenter = vec2(0.58, 0.12) + mouse * 0.18;
-        float glow = exp(-length(p - glowCenter) * 1.45);
-        float softBand = smoothstep(-0.65, 0.85, p.x + p.y * 0.35);
-        float energy = smoothstep(0.18, 1.0, field * 0.58 + ripples * 0.18 + glow * 0.86 + softBand * 0.22);
-
-        vec3 base = vec3(0.018, 0.017, 0.014);
-        vec3 shadowGold = vec3(0.22, 0.14, 0.025);
-        vec3 amber = vec3(0.95, 0.62, 0.08);
-        vec3 gold = vec3(1.0, 0.82, 0.24);
-
-        vec3 color = mix(base, shadowGold, energy * 0.58);
-        color += amber * pow(glow, 2.2) * 0.42;
-        color += gold * pow(max(ripples * glow, 0.0), 2.4) * 0.22;
-
-        float vignette = smoothstep(1.35, 0.12, length((uv - 0.5) * vec2(1.1, 0.95)));
-        color *= 0.42 + vignette * 0.8;
-
-        gl_FragColor = vec4(color, 1.0);
-      }
-    `;
-
-    const createShader = (type: number, source: string) => {
-      const shader = gl.createShader(type);
-
-      if (!shader) {
-        return null;
-      }
-
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        gl.deleteShader(shader);
-        return null;
-      }
-
-      return shader;
-    };
-    const vertexShader = createShader(gl.VERTEX_SHADER, vertexSource);
-    const fragmentShader = createShader(gl.FRAGMENT_SHADER, fragmentSource);
-
-    if (!vertexShader || !fragmentShader) {
-      return;
-    }
-
-    const program = gl.createProgram();
-
-    if (!program) {
-      return;
-    }
-
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program);
-      return;
-    }
-
-    const buffer = gl.createBuffer();
-
-    if (!buffer) {
-      gl.deleteProgram(program);
-      return;
-    }
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW,
-    );
-
-    const positionLocation = gl.getAttribLocation(program, "a_position");
-    const resolutionLocation = gl.getUniformLocation(program, "u_resolution");
-    const timeLocation = gl.getUniformLocation(program, "u_time");
-    const mouseLocation = gl.getUniformLocation(program, "u_mouse");
-    const targetMouse = { x: 0, y: 0 };
-    const mouse = { x: 0, y: 0 };
+    const bayer = [
+      [0, 8, 2, 10],
+      [12, 4, 14, 6],
+      [3, 11, 1, 9],
+      [15, 7, 13, 5],
+    ] as const;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     let animationFrame = 0;
-    let startTime = 0;
+    let lastFrame = -Infinity;
+    let isVisible = true;
+    let image: ImageData | undefined;
+    let hasDrawn = false;
+
+    const draw = (time: number) => {
+      const { width, height } = canvas;
+
+      if (width === 0 || height === 0) {
+        return;
+      }
+
+      image ??= context.createImageData(width, height);
+      image.data.fill(0);
+      const seconds = time * 0.001;
+
+      for (let y = 0; y < height; y += 1) {
+        const vertical = y / height;
+
+        for (let x = 0; x < width; x += 1) {
+          const horizontal = x / width;
+          const distance = Math.hypot(
+            (horizontal - 0.8) * 2.8,
+            (vertical - 0.28) * 3.2,
+          );
+          const envelope = Math.max(0, 1 - distance);
+          const wave =
+            (Math.sin(horizontal * 15 + seconds * 1.4) +
+              Math.sin(vertical * 18 - seconds * 1) +
+              Math.sin((horizontal + vertical) * 10 + seconds * 0.65) +
+              3) /
+            6;
+          const signal = envelope * (0.25 + wave * 0.9);
+          const threshold = (bayer[y % 4][x % 4] + 0.5) / 16;
+
+          if (signal <= threshold) {
+            continue;
+          }
+
+          const offset = (y * width + x) * 4;
+          image.data[offset] = 234;
+          image.data[offset + 1] = 179;
+          image.data[offset + 2] = 8;
+          image.data[offset + 3] = Math.min(
+            170,
+            35 + Math.round((signal - threshold) * 220),
+          );
+        }
+      }
+
+      context.putImageData(image, 0, 0);
+
+      if (!hasDrawn) {
+        hasDrawn = true;
+        setIsReady(true);
+      }
+    };
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
-      const height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
+      const cellSize = Math.max(3, Math.ceil(canvas.clientWidth / 480));
+      const width = Math.max(1, Math.ceil(canvas.clientWidth / cellSize));
+      const height = Math.max(1, Math.ceil(canvas.clientHeight / cellSize));
 
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
+        image = context.createImageData(width, height);
+        context.imageSmoothingEnabled = false;
       }
 
-      gl.viewport(0, 0, width, height);
+      draw(reduceMotion ? 0 : performance.now());
     };
-    const handlePointerMove = (event: PointerEvent) => {
-      targetMouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-      targetMouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-    };
-    const render = (time: number) => {
-      if (startTime === 0) {
-        startTime = time;
+
+    const tick = (time: number) => {
+      if (time - lastFrame >= 83) {
+        draw(time);
+        lastFrame = time;
       }
 
-      resize();
-      mouse.x += (targetMouse.x - mouse.x) * 0.025;
-      mouse.y += (targetMouse.y - mouse.y) * 0.025;
-
-      gl.useProgram(program);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.enableVertexAttribArray(positionLocation);
-      gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-      gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
-      gl.uniform1f(timeLocation, (time - startTime) * 0.001);
-      gl.uniform2f(mouseLocation, mouse.x, mouse.y);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-      animationFrame = window.requestAnimationFrame(render);
+      animationFrame = window.requestAnimationFrame(tick);
     };
 
-    window.addEventListener("resize", resize);
-    window.addEventListener("pointermove", handlePointerMove);
-    animationFrame = window.requestAnimationFrame(render);
+    const start = () => {
+      if (
+        reduceMotion ||
+        animationFrame !== 0 ||
+        !isVisible ||
+        document.hidden
+      ) {
+        return;
+      }
+
+      animationFrame = window.requestAnimationFrame(tick);
+    };
+
+    const stop = () => {
+      window.cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        start();
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(resize);
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      isVisible = entry?.isIntersecting ?? true;
+
+      if (isVisible) {
+        start();
+      } else {
+        stop();
+      }
+    });
+
+    resizeObserver.observe(canvas);
+    intersectionObserver.observe(canvas);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    resize();
+    start();
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", handlePointerMove);
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
-      gl.deleteShader(vertexShader);
-      gl.deleteShader(fragmentShader);
+      stop();
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 
   return (
-    <div className="pointer-events-none absolute inset-0 -z-10 bg-background">
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-0 h-full w-full opacity-0 dark:opacity-100"
-        aria-hidden="true"
-      />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_68%_44%,rgb(234_179_8/0.24),transparent_34%),linear-gradient(90deg,var(--background)_0%,rgb(255_255_255/0.62)_34%,rgb(234_179_8/0.1)_70%,var(--background)_100%)] dark:bg-[linear-gradient(90deg,var(--background)_0%,rgb(0_0_0/0.68)_28%,rgb(0_0_0/0.2)_64%,var(--background)_100%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,var(--background)_0%,transparent_18%,transparent_78%,var(--background)_100%)]" />
-    </div>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute inset-0 size-full origin-[80%_28%] [image-rendering:pixelated]",
+        isReady
+          ? "animate-dither-reveal motion-reduce:animate-none motion-reduce:opacity-35"
+          : "opacity-0",
+      )}
+    />
   );
 }
 
 function CompanySearchPreview() {
   return (
-    <div className="relative mt-10 overflow-hidden rounded-xl border border-border bg-card sm:mt-12 sm:rounded-2xl dark:border-white/12 dark:bg-black/40">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_0%,rgb(234_179_8/0.16),transparent_32%)]" />
-      <div className="relative overflow-hidden rounded-[inherit]">
+    <div className="mt-10 overflow-hidden rounded-xl bg-muted sm:mt-12">
+      <div className="overflow-hidden rounded-[inherit]">
         <img
           src="/landing-company-search.png"
           alt={m.common_company_search()}

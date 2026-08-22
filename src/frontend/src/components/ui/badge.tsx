@@ -19,6 +19,8 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300",
+        landingBrand:
+          "h-auto rounded-full bg-primary/10 px-3 py-1.5 text-sm text-primary md:px-4 md:py-2 md:text-base",
       },
     },
     defaultVariants: {
