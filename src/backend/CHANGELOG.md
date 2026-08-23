@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.11.1...backend-v2.12.0) (2026-08-23)
+
+
+### Features
+
+* migrate object storage to RustFS ([c186afa](https://github.com/QaraLabs/adalqarau/commit/c186afabd807fd23c9b81f8f94739f761988fccc))
+
 ## [2.11.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.11.0...backend-v2.11.1) (2026-08-21)
 
 
