@@ -16,13 +16,13 @@ exports for analysts and administrators.
 - analyzes repeated joint bidding and other supplier relationships;
 - generates company reports and Excel exports asynchronously;
 - restricts protected data by authenticated role and region;
-- supports analyst workflows and administration in one application.
+- supports authenticated risk exploration, exports, and administration.
 
 ## Technology
 
 | Area | Stack |
 | --- | --- |
-| Backend | Go, Connect RPC/gRPC, PostgreSQL, sqlc, Valkey, RustFS object storage |
+| Backend | Go, Connect RPC/gRPC, PostgreSQL, ClickHouse, sqlc, RustFS object storage |
 | Frontend | React 19, TanStack Start/Router/Query/Form, Tailwind CSS 4, shadcn/ui |
 | Contracts | Protocol Buffers, Buf |
 | Tooling | Nix flakes, just, pnpm, Docker Compose |
@@ -34,7 +34,7 @@ exports for analysts and administrators.
 ├── src/backend/       Go services, jobs, migrations, and local infrastructure
 ├── src/frontend/      React application
 ├── src/protobuf/      Shared API contracts
-├── infra/             Production infrastructure
+├── infra/             Self-hosting Compose and PostgreSQL configuration
 ├── .agents/skills/    Project skills for coding agents
 ├── flake.nix          Reproducible development toolchain
 └── justfile           Build, generation, and verification commands
@@ -83,8 +83,8 @@ nix develop
 just frontend-dev
 ```
 
-The development URL is printed by Vite. Authentication uses Google OAuth only;
-the project does not implement username/password login.
+The development URL is printed by Vite. Authentication uses Google OAuth; the
+project does not implement its own username/password account system.
 
 ## Development commands
 

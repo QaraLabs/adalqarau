@@ -1,172 +1,84 @@
-# AdalQarau Backend
+# AdalQarau backend
 
-Go backend for [adalqarau.kz](https://adalqarau.kz) — procurement analytics and corruption risk detection.
+The Go backend for [AdalQarau](../../README.md). It exposes the Connect RPC API,
+ingests public-procurement data, calculates explainable risk indicators, runs
+durable scheduled jobs, and produces reports and exports.
 
-## Services
+Risk indicators support human review; they are not proof of corruption or a
+legal conclusion.
 
-| Binary | Description |
-|---|---|
-| `adalqarau-runtime` | Production supervisor for the long-running processes |
-| `adalqarau-api` | Connect RPC / gRPC API server |
-| `adalqarau-sync-worker` | Durable synchronization and scheduled-run worker |
-| `adalqarau-cron-scheduler` | Enqueues configured scheduled jobs |
+## Architecture
+
+The production image contains these commands:
+
+| Command | Purpose |
+| --- | --- |
+| `adalqarau-runtime` | Runs the API, sync worker, scheduler, and Telegram bot |
+| `adalqarau-api` | Serves Connect RPC and health endpoints |
+| `adalqarau-sync-worker` | Processes durable synchronization and scheduled work |
+| `adalqarau-cron-scheduler` | Enqueues configured jobs |
 | `adalqarau-cron-runner` | Runs one job manually |
-| `adalqarau-telegram-bot` | Telegram bot |
-| `adalqarau-migrator` | Applies bounded, advisory-locked database migrations |
+| `adalqarau-telegram-bot` | Sends configured Telegram notifications |
+| `adalqarau-migrator` | Applies advisory-locked Goose migrations |
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for process ownership, dependency direction, and generated-code rules.
+PostgreSQL owns transactional and operational state. ClickHouse serves selected
+analytics workloads, and RustFS stores generated files through its
+S3-compatible API. See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries
+and dependency rules.
 
-## Development
+## Local development
+
+Use the repository Nix shell so Go, Buf, sqlc, linters, and generators match CI.
+Docker Compose starts the local dependencies and backend:
 
 ```bash
-# Start the consolidated local stack
-docker compose up -d --build
+nix develop
+cp src/backend/.env.example src/backend/.env
+docker compose -f src/backend/docker-compose.yaml up -d --build
+```
 
-# Run API
+Review `src/backend/.env` before starting. Placeholder OAuth and external API
+credentials are not suitable for a shared or public instance. The API listens
+on `http://localhost:7000` by default.
+
+To run a command directly while the dependencies are available:
+
+```bash
+cd src/backend
 go run ./cmd/api
 ```
 
-## Commands
+## Common commands
 
-From the repo root (`adalqarau/`):
+Run these from the repository root inside `nix develop`:
 
-```bash
-just backend-generate   # regenerate protobuf + OpenAPI + config
-just backend-build      # build all binaries
-just backend-test       # run tests with coverage
-just backend-lint       # run all linters
-just backend-format     # format code
-```
+| Command | Purpose |
+| --- | --- |
+| `just backend-generate` | Regenerate protobuf, OpenAPI, sqlc, and config code |
+| `just backend-format` | Format handwritten Go and SQL |
+| `just backend-lint` | Run Go, SQL, migration, and generation checks |
+| `just backend-test` | Run the backend test suite with coverage |
+| `just backend-build` | Build every backend command |
 
-## Database baseline
+Generated files under `internal/pb` and `internal/db` must be regenerated with
+`just backend-generate`, not edited by hand.
 
-Runtime schema installation starts with the single transactional Goose migration
-`20260723120000_baseline.sql`. It initializes only a fresh database and fails
-closed when it sees an older applied version, either application schema, or an
-unexpected relation. Deployment preflight requires the existing database to
-contain a contiguous applied prefix of the checked-in migration history,
-beginning at the baseline. Later schema changes must be forward migrations; the
-baseline Down is intentionally a no-op.
+## Database changes
 
-## ClickHouse generation operator
+Schema changes are forward Goose migrations in `migrations/`.
+Migration history is append-only after release. The baseline initializes only a
+fresh database and intentionally refuses unknown or partially migrated schemas.
 
-The production generation operator sends SQL through `psql` standard input so
-its quoted variables are expanded by the client before execution. Keep that
-path intact: passing the same SQL through `psql --command` sends the variable
-syntax to PostgreSQL unchanged and breaks fail-closed generation registration.
+Use sqlc for application queries and keep migrations transactional whenever
+PostgreSQL permits it. Run `just backend-lint` and `just backend-test` after a
+database change.
 
-## PostgreSQL query evidence
+## Contributing and license
 
-PostgreSQL uses an official PostgreSQL 18.4 image pinned by immutable digest.
-The deployment pulls that exact digest before replacing the database container;
-pre-migration rollback retains the backed-up compose image and configuration,
-and never removes or recreates the data volume. Deployments install
-`postgresql.conf` without replacing the inode behind its read-only bind mount,
-call `pg_reload_conf()`, and
-verify every managed setting. A controlled database restart occurs when reload
-does not expose every installed value or `pg_settings.pending_restart` reports a
-changed postmaster setting such as `shared_preload_libraries` or
-`pg_stat_statements.max`. Migrations run after activation and fail unless both
-`pg_stat_statements` views can be queried.
+Read the repository [contribution guide](../../CONTRIBUTING.md) and
+[security policy](../../SECURITY.md) before submitting changes or vulnerability
+reports.
 
-The baseline includes the `NOLOGIN`, `NOINHERIT`
-`adalqarau_pg_observer` group and grants it only the query-text-free reporting
-views. Do not turn the group into a login or grant it `pg_read_all_stats`.
-The in-memory statement set is bounded by `pg_stat_statements.max`; it does not
-create an unbounded observability table. Apply corrections to shared extension
-objects or cluster roles as forward repair migrations.
-
-## Deploy
-
-Handled via GitHub Actions (`docker-build` workflow). Builds a single image pushed to the local registry (`localhost:5000/adalqarau-backend:{version}`), then updates `~/adalqarau/docker-compose.yml` on the server.
-Production deploys start the consolidated `adalqarau` runtime with the API, durable sync worker, and Telegram bot in one container.
-
-### Frequent co-bidder recalculation
-
-The active frequent co-bidder threshold is 70%. During the guarded upgrade from 50%, the migration leaves the published configuration and pair/triple tables unchanged. Deployment first drains and stops every old backend workload, then migrates and starts only the candidate image; once migration starts, the workflow refuses to roll back to an older binary.
-
-A requested generation builds its membership snapshot in persisted year/month chunks. Pair generation selects one tender through `(run_id, year, month, trd_buy_id, supplier_bin)` and commits at most the 19,900 combinations produced by the measured maximum of 200 participants. It incrementally updates compact pair and supplier aggregates; it never stages monthly tender groups or raw pair edges. Pairs retain the legacy source and region rules, including distinct contract regions; triples use positive tender IDs, non-empty supplier BINs, and the modal contract region.
-
-Triple combinations remain exact and deliberately uncapped. Each transaction selects one anchor through `(run_id, year, month, anchor_bin, neighbor_bin)`, keyset self-joins only that anchor's neighbors, and applies its key limit before membership lookup. Packet size is reduced from persisted supplier fanout. A candidate whose least-fanout supplier still exceeds 50,000 memberships is processed in persisted tender-ID subranges, without excluding the supplier or changing results. Shadow finalization is persisted in 50,000-key ranges and differential live publication in 5,000-key ranges.
-
-The only scheduled trigger is `process_joint_bidders`. It serially builds pairs, builds triples, publishes, and then refreshes analytics. When the requested generation and its analytics refresh are complete, the trigger performs no historical rebuild. If publication succeeded but analytics failed, later invocations retry analytics without rebuilding and mark the generation complete only after the refresh succeeds. Operators request another generation with the `RequestJointBiddersRecalculation` database query after an intentional source or policy change.
-
-Before candidate work, the database records exact raw pair cardinality and the compact triple-valid anchor-edge candidate cardinality, then checks measured membership/grouped-output/index state plus bounded next-packet temp/WAL estimates and the request row's free-space reserve. The same gate runs between triple packets. The migration seeds conservative 300 GiB capacity and 64 GiB free-space reserve values; operators may raise the capacity only after provisioning and measuring additional storage. A rejected gate marks the generation failed while preserving its snapshot for investigation. Final validation reads only immutable packet, finalization, contiguity, count, and checksum metadata. It verifies snapshot, pair, triple, final-output, and publication-output checksums without rescanning snapshots or shadow data. Differential upserts use `IS DISTINCT FROM` so unchanged computed rows retain their tuple versions. Analyst workflow lives in stable identity-keyed workflow tables and is never copied into generation rows; publication and analyst mutation share the publication advisory lock.
-
-On 2026-07-22, a read-only PostgreSQL 18.4 production benchmark measured an 82 GB database with 254,598,483,968 bytes free, 3,629,932 eligible tenders, 16,328,260 exact non-empty memberships, a maximum of 200 participants per tender, 102,192,428 pair candidates, and 1,254,027,077 triple candidates. The participant p50/p90/p99/p99.9 values were 2/10/30/68. These figures justify packetization; they are not semantic caps.
-
-### Joint-bidder forward recovery and capacity attestation
-
-Run these read-only checks after the migrator and before enabling a generation. The first query must report the newest checked-in migration. The second reports the exact requested generation and its real building replacement row; after an abort, `building_generation` must equal `requested_generation` and be newer than `published_generation`.
-
-```sql
-SELECT MAX(version_id) AS migration_version FROM goose_db_version WHERE is_applied;
-SELECT request.requested_generation,request.published_generation,
-       run.id AS building_run_id,run.generation AS building_generation
-FROM partnerships.joint_bidders_recalculation_request request
-LEFT JOIN partnerships.joint_bidders_recalculation_runs run ON run.status='building'
-WHERE request.singleton;
-```
-
-Attest the live capacity gate with the same 64 MiB fixed overhead, 50,000 pair candidates, 100,000 dual-scope contributions/output rows, and configured reserve used by the worker. `database_allowed`, `temp_allowed`, and `wal_allowed` must all be true. If any is false, provision capacity or raise the matching measured capacity field only after verifying the underlying volume; do not bypass or delete generation state.
-
-```sql
-SELECT pg_database_size(current_database()) AS database_bytes,
-       request.staging_capacity_bytes,request.min_free_space_bytes,
-       request.staging_capacity_bytes-pg_database_size(current_database())-
-         request.min_free_space_bytes AS usable_headroom_bytes,
-       pg_database_size(current_database())+request.packet_fixed_overhead_bytes+
-         100000*request.packet_wal_bytes_per_output_row+request.min_free_space_bytes<=
-         request.staging_capacity_bytes AS database_allowed,
-       LEAST(request.packet_input_row_limit,50000)*2*request.packet_temp_bytes_per_input_row+
-         request.packet_fixed_overhead_bytes<=LEAST(
-         CASE WHEN current_setting('temp_file_limit')='-1'
-         THEN 1073741824 ELSE pg_size_bytes(current_setting('temp_file_limit')) END,
-         COALESCE(request.packet_temp_capacity_bytes,9223372036854775807)) AS temp_allowed,
-       request.packet_fixed_overhead_bytes+100000*request.packet_wal_bytes_per_output_row<=LEAST(
-         pg_size_bytes(current_setting('max_wal_size')),
-         COALESCE(request.packet_wal_capacity_bytes,9223372036854775807)) AS wal_allowed
-FROM partnerships.joint_bidders_recalculation_request request
-WHERE request.singleton;
-```
-
-To replace a specific failed or building candidate, use the exact run ID returned above. The function atomically marks it aborted and advances the request without creating a replacement. Re-attest live capacity with `SELECT partnerships.attest_joint_bidders_capacity();`; only after it returns true may the next scheduler pass create the newer building row. Never edit packet, shadow, checksum, or publication-progress tables manually.
-
-```sql
-BEGIN;
-SELECT partnerships.abort_joint_bidders_recalculation(:exact_run_id,'operator recovery');
-COMMIT;
-```
-
-Re-run the capacity attestation after the commit, execute `SELECT partnerships.attest_joint_bidders_capacity();`, and proceed only when it returns true. After the scheduler pass, the candidate query must show the newer real building row and all three `*_allowed` values must remain true. Every later `RequestJointBiddersRecalculation` clears the attestation and requires this same step before a run can start.
-
-The deployment workflow executes the required pre-start gate after draining every backend runtime container and runtime database session. It verifies the database, temp, WAL, and filesystem limits before scheduler startup. With no active generation it calls `partnerships.attest_joint_bidders_capacity()` so a new generation may start. With one durable `building` generation it checks the same capacity predicates without clearing the existing attestation, allowing the new binary to resume packet processing. More than one building generation is rejected. Filesystem available bytes must be at least `min_free_space_bytes + packet_fixed_overhead_bytes + 100000 * packet_wal_bytes_per_output_row`. Abort without starting the candidate when the nonblocking maintenance flock cannot be acquired, runtime drain exceeds 180 seconds, the migrator exceeds its explicit 10-minute overall, 5-minute statement, 30-second DDL lock, 10-second connect, or 10-second unlock timeout, any capacity predicate is false, or the filesystem threshold is missed. The migration deliberately leaves a newly requested generation idle; only a successful attestation records `capacity_attested_at`, which must be at least `requested_at` before the scheduler can create it.
-
-Use these executable post-start checks with `psql -v ON_ERROR_STOP=1`. Every boolean assertion must return `t`; a false result pages the deploy owner and stops manual generation requests.
-
-```sql
-SELECT bool_and(is_applied) FROM goose_db_version;
-SELECT capacity_attested_at>=requested_at AND requested_generation>=published_generation
-FROM partnerships.joint_bidders_recalculation_request WHERE singleton;
-SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_2_identity identity JOIN partnerships.joint_bidders_2_years live USING(id) WHERE identity.created_at>live.created_at)
-   AND NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_3_identity identity JOIN partnerships.joint_bidders_3_years live USING(id) WHERE identity.created_at>live.created_at);
-SELECT COUNT(*)<=1 FROM partnerships.joint_bidders_recalculation_runs WHERE status='building';
-SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_pair_finalize_batches WHERE aggregate_key_count+output_key_count>50000)
-   AND NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_triple_finalize_batches WHERE row_count>50000);
-SELECT NOT EXISTS(SELECT 1 FROM partnerships.joint_bidders_recalculation_runs run
- WHERE run.status IN('published','failed','aborted') AND run.retained_until<NOW()-INTERVAL '7 days'
- AND (run.generation=(SELECT active_serving_generation FROM partnerships.joint_bidders_recalculation_request WHERE singleton)
-   OR run.generation=(SELECT MAX(generation) FROM partnerships.joint_bidders_recalculation_runs terminal WHERE terminal.status IN('published','failed','aborted') AND terminal.generation<run.generation)));
-```
-
-Run `CleanupRetainedJointBiddersRecalculations` after publication. It keeps the active generation, the immediately previous terminal generation, and every terminal generation still inside its exact seven-day forensic hold. It deletes only older, expired terminal generations. Identity rows remain stable across generations.
-
-At +5 minutes alert on a missing healthy candidate, any old-runtime session, or no attested request. At +1 hour alert on `status='failed'`, a packet-capacity rejection, no `updated_at` movement for 20 minutes, temp files above the configured packet temp gate, or WAL growth above the configured packet WAL gate. At +4 hours alert if snapshot/pair/triple packet counters have not advanced since +1 hour or disk headroom is below the pre-start threshold. At +24 hours alert if the requested generation is neither published nor actively advancing, analytics generation trails the published generation, retention cleanup has not completed, or any identity/workflow/history assertion above is false. Record the exact run ID and use only `abort_joint_bidders_recalculation` for forward recovery. A failed run is never reactivated: abort it, attest capacity again, and start the newly requested generation. Never restart the old image after migration begins.
-
-The production model has 3,629,932 tenders and 1,254,027,077 triple candidates. It requires at least 7,260 snapshot calls at 500 tenders, 28,359 pair calls at 128 tenders, 25,081 triple calls at 50,000 candidates, and 98 triple-metadata validation calls at 256 packets, before pair/triple finalization and 5,000-row publication calls. This lower bound exceeds 60,798 serialized advisory-lock transactions and is not asserted to complete in three hours. The scheduler therefore opens validated 2h45 processing windows every six hours under a 3h job timeout. Every packet and publication cursor is durable; an unfinished window returns successfully and the next window resumes it. Analytics is invoked only after the generation has been published (or when a published generation still has analytics pending), never merely because a processing window ended.
-
-Publication takes the recalculation advisory lock and atomically hides obsolete rows only in years 2016 through `through_year`, differentially publishes both complete result sets, advances the requested generation, switches the configuration to 70, and invalidates joint-bidder cache entries. All official and manual migration paths must hold the shared `${INFRA_DIR}/.adalqarau-maintenance.lock` flock from the first runtime stop through the post-migrator writer fence. Under that lock they stop and remove every known runtime container, remove semantically detected writers, terminate runtime database sessions, and run fail-closed container checks immediately before and after the migrator. Before setting the forward-migration marker, deployment runs a read-only query against the pre-migration schema and records pair-only, triple-only, ambiguous, and missing joint-bidder event counts. Ambiguous and missing counts must both be zero; otherwise the marker remains absent and recovery restores the old workload. The current compose uses one database role for runtime and migration. A future split-role compose must ship an audited temporary runtime privilege/CONNECT revocation and exact restoration mechanism before it is accepted; credentials must not be copied into commands or logs.
-
-The compatibility views `joint_bidders_pair_packets`, `joint_bidders_pair_edges`, and `joint_bidders_triple_packets` remain live only as forward-migration safety mechanisms. They preserve read access to the prior staging layout while their guards reject mutation, so an old binary cannot write stale packets after the writer fence. They are not application adapters and must not be removed until the old layout is outside every supported forward-migration path.
-
-Terminal cleanup follows the active-plus-previous and seven-day rules above; it has no competing row-count or byte-cap override.
+AdalQarau is source-available under the
+[PolyForm Noncommercial License 1.0.0](../../LICENSE). Commercial use requires a
+separate agreement; see [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md).

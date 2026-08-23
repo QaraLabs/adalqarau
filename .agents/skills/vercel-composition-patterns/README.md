@@ -1,8 +1,9 @@
-# React Composition Patterns
+# React composition patterns
 
-A structured repository for React composition patterns that scale. These
-patterns help avoid boolean prop proliferation by using compound components,
-lifting state, and composing internals.
+Repository-local guidance for scalable React composition. These patterns help
+avoid boolean prop proliferation by using compound components, lifting state,
+and composing internals. They are used by coding agents working on the
+AdalQarau frontend.
 
 ## Structure
 
@@ -43,7 +44,7 @@ lifting state, and composing internals.
 4. **Explicit variants** — Create ThreadComposer, EditComposer, not Composer
    with isThread
 
-## Creating a New Rule
+## Adding a rule
 
 1. Copy `rules/_template.md` to `rules/area-description.md`
 2. Choose the appropriate area prefix:
@@ -58,3 +59,6 @@ lifting state, and composing internals.
 - `CRITICAL` - Foundational patterns, prevents unmaintainable code
 - `HIGH` - Significant maintainability improvements
 - `MEDIUM` - Good practices for cleaner code
+
+This material is part of AdalQarau. See the repository [README](../../../README.md)
+and [license](../../../LICENSE).
