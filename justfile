@@ -138,7 +138,7 @@ backend-lint: backend-generate
     cd "{{BACKEND_DIR}}"
     $GOLANGCI_LINT run --config=.golangci.pipeline.yaml ./...
     cd "{{ROOT_DIR}}"
-    .github/scripts/lint-migrations.sh "$SQUAWK" "{{BACKEND_DIR}}"
+    src/backend/scripts/lint-migrations.sh "$SQUAWK" "{{BACKEND_DIR}}"
     $BUF lint "{{PROTO_DIR}}"
     $PROTOLINT lint "{{PROTO_DIR}}/api"
 

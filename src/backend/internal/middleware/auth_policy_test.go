@@ -11,9 +11,6 @@ func TestOptionalAuthProceduresMatchSharedLatencyPolicy(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(
 		"..",
 		"..",
-		"..",
-		"..",
-		"testdata",
 		"api-latency-slo-policy.json",
 	))
 	if err != nil {

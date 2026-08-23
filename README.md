@@ -34,7 +34,7 @@ exports for analysts and administrators.
 ├── src/backend/       Go services, jobs, migrations, and local infrastructure
 ├── src/frontend/      React application
 ├── src/protobuf/      Shared API contracts
-├── infra/             Production and benchmark infrastructure
+├── infra/             Production infrastructure
 ├── .agents/skills/    Project skills for coding agents
 ├── flake.nix          Reproducible development toolchain
 └── justfile           Build, generation, and verification commands
@@ -46,7 +46,7 @@ focused documentation lives beside each part of the codebase:
 - [`src/backend/README.md`](src/backend/README.md)
 - [`src/frontend/AGENTS.md`](src/frontend/AGENTS.md)
 - [`src/protobuf/AGENTS.md`](src/protobuf/AGENTS.md)
-- [`infra/production/README.md`](infra/production/README.md)
+- [`infra/README.md`](infra/README.md)
 
 ## Getting started
 

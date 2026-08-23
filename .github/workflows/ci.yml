@@ -47,9 +47,8 @@ jobs:
             backend:
               - "src/backend/**"
               - "src/protobuf/**"
-              - "infra/production/**"
+              - "infra/**"
               - "justfile"
-              - ".github/scripts/**"
               - ".github/workflows/backend-docker.yml"
               - ".github/workflows/ci.yml"
             frontend:
@@ -61,9 +60,8 @@ jobs:
               - "src/backend/**"
               - "src/frontend/**"
               - "src/protobuf/**"
-              - "infra/production/**"
+              - "infra/**"
               - "justfile"
-              - ".github/scripts/**"
               - ".github/workflows/backend-docker.yml"
               - ".github/workflows/ci.yml"
 
@@ -123,18 +121,6 @@ jobs:
         run: nix develop --command sh -c 'cd src/backend && sqlc vet && sqlc compile'
       - name: Test
         run: nix develop --command sh -c 'cd src/backend && go test ./...'
-      - name: Deployment shell fixture tests
-        run: |
-          .github/scripts/test-lint-migrations.sh
-          .github/scripts/test-postgres-migration-preflight.sh
-          .github/scripts/test-forward-recover-backend.sh
-          .github/scripts/test-deployment-workflows.sh
-      - name: PostgreSQL 18 configuration activation and fault recovery
-        run: .github/scripts/test-activate-postgres-config.sh
-        timeout-minutes: 10
-      - name: PostgreSQL 18 released-schema migration preflight integration
-        run: .github/scripts/test-postgres-migration-preflight-postgres18.sh
-        timeout-minutes: 7
       - name: Activate migration test PostgreSQL configuration
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}

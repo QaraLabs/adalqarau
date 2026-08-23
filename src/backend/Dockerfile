@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.26.4 AS builder
+FROM golang:1.26.5@sha256:705e964a93a2fd2e75c7d59bb7d781b57e30f12293ffde5175c69229e18fb678 AS builder
 
 WORKDIR /app/src/backend
 
@@ -57,7 +57,6 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     LDFLAGS="-w -s -X '${VERSION_PKG}.Version=${BUILD_VERSION}' -X '${VERSION_PKG}.Commit=${BUILD_COMMIT}' -X '${VERSION_PKG}.BuildTime=${BUILD_TIME}'" && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-api ./cmd/api && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-migrator ./cmd/migrator && \
-
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/runtime && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-scheduler ./cmd/cron-scheduler && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-runner ./cmd/cron-runner && \
@@ -65,7 +64,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-sync-worker ./cmd/sync-worker
 
 # Runtime stage
-FROM alpine:latest
+FROM alpine:3.23@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40
 
 # Install runtime dependencies
 RUN apk --no-cache add ca-certificates tzdata

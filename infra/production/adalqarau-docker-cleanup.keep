@@ -1,3 +1,0 @@
-# One image reference or sha256 ID per line.
-# Images referenced by containers, Compose, deploy backups, current/recent
-# releases, and rollback aliases are protected automatically.

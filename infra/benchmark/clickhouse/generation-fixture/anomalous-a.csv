@@ -1,3 +1,0 @@
-id,contract_id,contract_plan_id,year,month,region_id,customer_bin,supplier_bin,customer_name,supplier_name,trade_method_name,ref_enstru_code,ref_enstru_name,ref_units_code,actual_price,compared_price,enstru_median_price,enstru_deviation_pct,goszakup_median_price,goszakup_deviation_pct,compared_unit_code,compared_to_source,compared_to
-1,10,100,2024,1,1,100000000001,200000000001,Customer A,Supplier A,Open,123,Item A,796,100.000000000,\N,80.000000000,25.000000000,90.000000000,11.111111111,796,enstru,ENS-TRU
-2,20,200,2025,2,2,100000000002,200000000002,Customer B,Supplier B,Direct,456,\N,796,50.000000000,45.000000000,\N,\N,60.000000000,-25.000000000,796,goszakup,Market

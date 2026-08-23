@@ -1,2 +1,0 @@
-id,contract_id,contract_plan_id,year,month,region_id,customer_bin,supplier_bin,ref_enstru_code,actual_price,enstru_deviation_pct,goszakup_deviation_pct
-1,1,11,2025,1,1,000000000001,000000000002,01,10.000000000,25.000000000,\N

@@ -153,7 +153,7 @@ func TestRPCLatencyInventoryCoversEveryRegisteredUnaryMethod(t *testing.T) {
 }
 
 func TestRPCLatencyPolicyMatchesSharedFrontendArtifact(t *testing.T) {
-	policyPath := filepath.Join("..", "..", "..", "..", "..", "testdata", "api-latency-slo-policy.json")
+	policyPath := filepath.Join("..", "..", "..", "api-latency-slo-policy.json")
 	data, err := os.ReadFile(policyPath)
 	if err != nil {
 		t.Fatalf("read shared latency policy: %v", err)

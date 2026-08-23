@@ -6,7 +6,7 @@ project_directory=${2:?compose project directory is required}
 filesystem_host_path=${3:?host filesystem path is required}
 recorded_peak_wal_delta_bytes=${4:?recorded 15-minute peak WAL delta bytes are required}
 configured_reserve_bytes=${5:?configured reserve bytes are required}
-migration_directory=${6:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/src/backend/migrations}
+migration_directory=${6:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/migrations}
 
 for value_name in recorded_peak_wal_delta_bytes configured_reserve_bytes; do
   value=${!value_name}

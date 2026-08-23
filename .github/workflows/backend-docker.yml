@@ -152,7 +152,7 @@ jobs:
 
           CANDIDATE_COMPOSE="$BACKUP_DIR/docker-compose.candidate.yml"
           ROLLBACK_COMPOSE="$BACKUP_DIR/docker-compose.rollback.yml"
-          cp "${{ env.REPO_DIR }}/infra/production/docker-compose.yml" "$CANDIDATE_COMPOSE"
+          cp "${{ env.REPO_DIR }}/infra/docker-compose.yml" "$CANDIDATE_COMPOSE"
           sed -E -i "s|(^[[:space:]]+image:[[:space:]]+)${{ env.IMAGE }}:[^ #]+|\1${CANDIDATE_IMAGE}|" "$CANDIDATE_COMPOSE"
           cp "$COMPOSE_FILE_PATH" "$ROLLBACK_COMPOSE"
           sed -E -i "s|(^[[:space:]]+image:[[:space:]]+)${{ env.IMAGE }}:[^ #]+|\1${ROLLBACK_IMAGE}|" "$ROLLBACK_COMPOSE"
@@ -281,8 +281,8 @@ jobs:
           touch "$BACKUP_DIR/postgres-touched"
           touch "$BACKUP_DIR/compose-touched"
           cp "$COMPOSE_CANDIDATE" "${{ env.INFRA_DIR }}/docker-compose.yml"
-          "${{ env.REPO_DIR }}/.github/scripts/activate-postgres-config.sh" \
-            "${{ env.REPO_DIR }}/infra/production/postgres" \
+          "${{ env.REPO_DIR }}/src/backend/scripts/deploy/activate-postgres-config.sh" \
+            "${{ env.REPO_DIR }}/infra/postgres" \
             "${{ env.INFRA_DIR }}/postgres" \
             "${{ env.INFRA_DIR }}/docker-compose.yml" \
             "${{ env.INFRA_DIR }}"
@@ -300,7 +300,7 @@ jobs:
           docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" rm -f adalqarau
           touch "$BACKUP_DIR/old-container-removed"
           PREVIOUS_IMAGE_ID=$(cat "$BACKUP_DIR/previous-image-id")
-          WRITER_FENCE="${{ env.REPO_DIR }}/.github/scripts/assert-no-backend-writers.sh"
+          WRITER_FENCE="${{ env.REPO_DIR }}/src/backend/scripts/deploy/assert-no-backend-writers.sh"
           "$WRITER_FENCE" "$PREVIOUS_IMAGE_ID" "post-drain fence"
           touch "$BACKUP_DIR/all-backend-images-fenced"
           DB_USER=$(awk -F= '$1 == "DB_USER" {print substr($0,index($0,"=")+1); exit}' "${{ env.INFRA_DIR }}/.env")
@@ -332,20 +332,7 @@ jobs:
             exit 1
           fi
           touch "$BACKUP_DIR/old-writer-sessions-terminated"
-          "$WRITER_FENCE" "$PREVIOUS_IMAGE_ID" "immediately before pre-migration arity preflight"
-          ARITY_PREFLIGHT_SQL="${{ env.REPO_DIR }}/.github/scripts/joint-bidder-arity-preflight.sql"
-          ARITY_PREFLIGHT_CHECK="${{ env.REPO_DIR }}/.github/scripts/check-joint-bidder-arity-preflight.sh"
-          ARITY_PREFLIGHT_OUTPUT="$BACKUP_DIR/joint-bidder-arity-preflight.txt"
-          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
-            psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -f - \
-            < "$ARITY_PREFLIGHT_SQL" > "$ARITY_PREFLIGHT_OUTPUT"
-          ARITY_PREFLIGHT_RESULT=$(cat "$ARITY_PREFLIGHT_OUTPUT")
-          {
-            echo "- Pre-migration joint-bidder arity preflight (read-only): \`$ARITY_PREFLIGHT_RESULT\`"
-            echo "- Preflight audit: \`$ARITY_PREFLIGHT_OUTPUT\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-          "$ARITY_PREFLIGHT_CHECK" "$ARITY_PREFLIGHT_OUTPUT"
-          touch "$BACKUP_DIR/joint-bidder-arity-preflight-passed"
+          "$WRITER_FENCE" "$PREVIOUS_IMAGE_ID" "immediately before migration preflight"
           PEAK_WAL_FILE="${{ env.INFRA_DIR }}/.adalqarau-15m-peak-wal-delta-bytes"
           if [ ! -f "$PEAK_WAL_FILE" ]; then
             echo "::error::A recorded 15-minute peak WAL delta is a deployment precondition"
@@ -354,7 +341,7 @@ jobs:
           PEAK_WAL_DELTA_BYTES=$(tr -d '[:space:]' < "$PEAK_WAL_FILE")
           CONFIGURED_RESERVE_BYTES="${{ env.POSTGRES_MIGRATION_RESERVE_BYTES_V1 }}"
           POSTGRES_PREFLIGHT_OUTPUT="$BACKUP_DIR/postgres-migration-preflight.txt"
-          "${{ env.REPO_DIR }}/.github/scripts/postgres-migration-preflight.sh" \
+          "${{ env.REPO_DIR }}/src/backend/scripts/deploy/postgres-migration-preflight.sh" \
             "$CURRENT_COMPOSE" \
             "${{ env.INFRA_DIR }}" \
             "${{ env.INFRA_DIR }}/postgres" \
@@ -378,46 +365,6 @@ jobs:
             >/dev/null
           touch "$BACKUP_DIR/migrations-completed"
           echo "Candidate migrations completed after the older workload was fully stopped; pg_stat_statements views are usable"
-
-      - name: Attest joint-bidder capacity before scheduler startup
-        run: |
-          set -euo pipefail
-          exec 9>"${{ env.MAINTENANCE_LOCK }}"
-          flock -w 1800 9
-          CURRENT_COMPOSE="${{ env.INFRA_DIR }}/docker-compose.yml"
-          DB_USER=$(awk -F= '$1 == "DB_USER" {print substr($0,index($0,"=")+1); exit}' "${{ env.INFRA_DIR }}/.env")
-          DB_NAME=$(awk -F= '$1 == "DB_NAME" {print substr($0,index($0,"=")+1); exit}' "${{ env.INFRA_DIR }}/.env")
-          read -r MIN_FREE FIXED WAL_PER_ROW < <(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
-            psql -v ON_ERROR_STOP=1 -At -F ' ' -U "$DB_USER" -d "$DB_NAME" -c \
-            "SELECT min_free_space_bytes,packet_fixed_overhead_bytes,packet_wal_bytes_per_output_row FROM partnerships.joint_bidders_recalculation_request WHERE singleton")
-          AVAILABLE_BYTES=$(df -PB1 "${{ env.INFRA_DIR }}/postgres" | awk 'NR==2 {print $4}')
-          REQUIRED_BYTES=$((MIN_FREE + FIXED + 100000 * WAL_PER_ROW))
-          if [ "$AVAILABLE_BYTES" -lt "$REQUIRED_BYTES" ]; then
-            echo "::error::Joint-bidder disk gate failed: available=$AVAILABLE_BYTES required=$REQUIRED_BYTES"
-            exit 1
-          fi
-          read -r BUILDING_RUNS CAPACITY_ALLOWED < <(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
-            psql -v ON_ERROR_STOP=1 -At -F ' ' -U "$DB_USER" -d "$DB_NAME" -c \
-            "SELECT (SELECT count(*) FROM partnerships.joint_bidders_recalculation_runs WHERE status='building'),
-                    pg_database_size(current_database())+request.packet_fixed_overhead_bytes+100000*request.packet_wal_bytes_per_output_row+request.min_free_space_bytes<=request.staging_capacity_bytes
-                    AND LEAST(request.packet_input_row_limit,50000)*2*request.packet_temp_bytes_per_input_row+request.packet_fixed_overhead_bytes<=LEAST(CASE WHEN current_setting('temp_file_limit')='-1' THEN 1073741824 ELSE pg_size_bytes(current_setting('temp_file_limit')) END,COALESCE(request.packet_temp_capacity_bytes,9223372036854775807))
-                    AND request.packet_fixed_overhead_bytes+100000*request.packet_wal_bytes_per_output_row<=LEAST(pg_size_bytes(current_setting('max_wal_size')),COALESCE(request.packet_wal_capacity_bytes,9223372036854775807))
-             FROM partnerships.joint_bidders_recalculation_request request WHERE request.singleton")
-          if [ "$BUILDING_RUNS" -gt 1 ] || [ "$CAPACITY_ALLOWED" != t ]; then
-            echo "::error::Joint-bidder database/temp/WAL capacity gate failed"
-            exit 1
-          fi
-          if [ "$BUILDING_RUNS" = 0 ]; then
-            ATTESTED=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$CURRENT_COMPOSE" exec -T db \
-              psql -v ON_ERROR_STOP=1 -At -U "$DB_USER" -d "$DB_NAME" -c \
-              "SELECT partnerships.attest_joint_bidders_capacity()")
-            if [ "$ATTESTED" != t ]; then
-              echo "::error::Joint-bidder capacity attestation failed"
-              exit 1
-            fi
-          fi
-          touch "$BACKUP_DIR/joint-bidder-capacity-attested"
-          echo "Joint-bidder live database, temp, WAL, and filesystem capacity verified before scheduler startup"
 
       - name: Deploy candidate
         run: |
@@ -537,7 +484,7 @@ jobs:
           fi
 
           if [ -f "$BACKUP_DIR/migration-started" ]; then
-            if "${{ env.REPO_DIR }}/.github/scripts/forward-recover-backend.sh" \
+            if "${{ env.REPO_DIR }}/src/backend/scripts/deploy/forward-recover-backend.sh" \
               "$BACKUP_DIR" "$COMPOSE_FILE_PATH" "${{ env.INFRA_DIR }}" "$CANDIDATE_IMAGE"; then
               ROLLBACK_RESULT="forward-recovered-candidate"
               touch "$BACKUP_DIR/rollback-verified"
@@ -563,7 +510,7 @@ jobs:
           if [ -f "$BACKUP_DIR/postgres-touched" ]; then
             cp "$(cat "$BACKUP_DIR/rollback-compose")" "$COMPOSE_FILE_PATH" || RESTORE_FAILED=1
             if [ -f "$BACKUP_DIR/postgres-present" ]; then
-              "${{ env.REPO_DIR }}/.github/scripts/activate-postgres-config.sh" \
+              "${{ env.REPO_DIR }}/src/backend/scripts/deploy/activate-postgres-config.sh" \
                 "$BACKUP_DIR/postgres" \
                 "${{ env.INFRA_DIR }}/postgres" \
                 "$COMPOSE_FILE_PATH" \

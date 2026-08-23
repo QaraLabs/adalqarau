@@ -7,7 +7,7 @@ if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
 fi
 
 squawk=$1
-backend_dir=${2:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../src/backend" && pwd)}
+backend_dir=${2:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 baseline="$backend_dir/migrations/20260723120000_baseline.sql"
 
 if [ ! -s "$baseline" ]; then
