@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.12.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.11.0...frontend-v6.12.0) (2026-08-23)
+
+
+### Features
+
+* migrate object storage to RustFS ([c186afa](https://github.com/QaraLabs/adalqarau/commit/c186afabd807fd23c9b81f8f94739f761988fccc))
+
 ## [6.11.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.10.0...frontend-v6.11.0) (2026-08-22)
 
 
