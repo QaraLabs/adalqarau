@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.2...backend-v2.12.3) (2026-08-23)
+
+
+### Bug Fixes
+
+* **backend:** simplify runtime dependencies ([13dd584](https://github.com/QaraLabs/adalqarau/commit/13dd584849febb3c24273d716342e321cd95dad2))
+
 ## [2.12.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.1...backend-v2.12.2) (2026-08-23)
 
 
