@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.1...backend-v2.12.2) (2026-08-23)
+
+
+### Documentation
+
+* refresh public repository guides ([dc2bc17](https://github.com/QaraLabs/adalqarau/commit/dc2bc17168bb5c28134da336c1d3a293fe6c303a))
+
 ## [2.12.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.0...backend-v2.12.1) (2026-08-23)
 
 
