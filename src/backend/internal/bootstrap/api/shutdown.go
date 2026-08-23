@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -67,12 +68,12 @@ func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 	functions := append([]func(context.Context) error(nil), gsm.shutdownFunctions...)
 	gsm.mu.RUnlock()
 
-	for i := len(functions) - 1; i >= 0; i-- {
+	for i, v := range slices.Backward(functions) {
 		if ctxShutdown.Err() != nil {
 			logger.Warn(ctx, "Shutdown timeout reached, forcing exit", "op", op)
 			return
 		}
-		if err := functions[i](ctxShutdown); err != nil {
+		if err := v(ctxShutdown); err != nil {
 			logger.Error(ctx, "Error during shutdown",
 				slog.String("op", op),
 				slog.Int("function_index", i),

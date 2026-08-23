@@ -398,12 +398,10 @@ func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
 }
 
 func isObjectNotFound(err error) bool {
-	var notFound *types.NotFound
-	if errors.As(err, &notFound) {
+	if _, ok := errors.AsType[*types.NotFound](err); ok {
 		return true
 	}
-	var apiErr smithy.APIError
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[smithy.APIError](err); ok {
 		switch apiErr.ErrorCode() {
 		case "NotFound", "NoSuchKey", "NoSuchBucket":
 			return true

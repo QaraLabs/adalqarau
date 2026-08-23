@@ -155,7 +155,7 @@ func TestRetrier_DoWithResult_Success(t *testing.T) {
 
 	expectedResult := "success"
 	callCount := 0
-	operation := func(_ context.Context) (interface{}, error) {
+	operation := func(_ context.Context) (any, error) {
 		callCount++
 		return expectedResult, nil
 	}
@@ -174,7 +174,7 @@ func TestRetrier_DoWithResult_SuccessAfterRetries(t *testing.T) {
 
 	expectedResult := 42
 	callCount := 0
-	operation := func(_ context.Context) (interface{}, error) {
+	operation := func(_ context.Context) (any, error) {
 		callCount++
 		if callCount < 3 {
 			return nil, errors.New("temporary error")
@@ -201,7 +201,7 @@ func TestRetrier_DoWithResult_AllRetriesFail(t *testing.T) {
 
 	callCount := 0
 	expectedErr := errors.New("persistent error")
-	operation := func(_ context.Context) (interface{}, error) {
+	operation := func(_ context.Context) (any, error) {
 		callCount++
 		return nil, expectedErr
 	}
@@ -230,7 +230,7 @@ func TestRetrier_DoWithResult_WithOnRetryCallback(t *testing.T) {
 
 	callCount := 0
 	expectedResult := "success"
-	operation := func(_ context.Context) (interface{}, error) {
+	operation := func(_ context.Context) (any, error) {
 		callCount++
 		if callCount < 3 {
 			return nil, errors.New("test error")

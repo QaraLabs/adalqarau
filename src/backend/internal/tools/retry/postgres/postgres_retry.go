@@ -7,9 +7,10 @@ import (
 	"strings"
 	"time"
 
-	retrygo "github.com/avast/retry-go/v4"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 )
 
 // PostgreSQL error codes for transient failures that should be retried.
@@ -37,8 +38,7 @@ func IsRetryableError(err error) bool {
 	}
 
 	// Check for pgconn.PgError (PostgreSQL specific errors)
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		return isRetryablePgError(pgErr)
 	}
 
@@ -93,7 +93,14 @@ func RetryTransaction(
 ) error {
 	const op = "postgres.RetryTransaction"
 
-	if err := retrygo.Do(func() error {
+	retrier := retry.New(retry.Config{
+		MaxRetries:    maxRetries,
+		BaseDelay:     baseDelayMs * time.Millisecond,
+		MaxDelay:      maxDelayMs * time.Millisecond,
+		BackoffFactor: retry.DefaultBackoffFactor,
+		RetryIf:       IsRetryableError,
+	})
+	if err := retrier.Do(ctx, func(context.Context) error {
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return err
@@ -121,14 +128,7 @@ func RetryTransaction(
 		}
 
 		return nil
-	},
-		retrygo.Attempts(maxRetries),
-		retrygo.Delay(baseDelayMs*time.Millisecond),
-		retrygo.MaxDelay(maxDelayMs*time.Millisecond),
-		retrygo.DelayType(retrygo.BackOffDelay),
-		retrygo.Context(ctx),
-		retrygo.RetryIf(IsRetryableError),
-	); err != nil {
+	}); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil

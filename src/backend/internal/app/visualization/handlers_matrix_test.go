@@ -3,6 +3,7 @@ package visualization
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -281,11 +282,8 @@ func runVisualizationSlices(
 					result = append(result, item)
 					continue
 				}
-				for _, publicID := range _publicVisualizationIndicatorIDs {
-					if item.Indicator == publicID {
-						result = append(result, item)
-						break
-					}
+				if slices.Contains(_publicVisualizationIndicatorIDs, item.Indicator) {
+					result = append(result, item)
 				}
 			}
 			return result, nil

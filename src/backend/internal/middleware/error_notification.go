@@ -253,8 +253,7 @@ func shouldNotifyTelegram(err error) bool {
 		return false
 	}
 
-	var humanErr *human_error.HumanError
-	if errors.As(err, &humanErr) {
+	if humanErr, ok := errors.AsType[*human_error.HumanError](err); ok {
 		code := humanErr.GRPCStatus().Code()
 		return is5xxEquivalentGRPCCode(code)
 	}

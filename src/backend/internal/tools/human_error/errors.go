@@ -2,11 +2,11 @@
 package humanerror
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 
 	"connectrpc.com/connect"
-	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -319,8 +319,7 @@ func GetHumanErrorOrWrap(operation string, err error, msg string, fn WrapperFunc
 		operation = op
 	}
 
-	var humanErr *HumanError
-	if errors.As(err, &humanErr) {
+	if _, ok := errors.AsType[*HumanError](err); ok {
 		return fmt.Errorf("%s: %w", operation, err)
 	}
 

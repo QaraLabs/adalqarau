@@ -185,10 +185,7 @@ func dsnWithTimeouts(cfg Config) (string, error) {
 }
 
 func postgresDuration(value time.Duration) string {
-	milliseconds := value.Milliseconds()
-	if milliseconds < 1 {
-		milliseconds = 1
-	}
+	milliseconds := max(value.Milliseconds(), 1)
 	return strconv.FormatInt(milliseconds, 10) + "ms"
 }
 

@@ -57,7 +57,7 @@ func (h *Handler) LivenessHandler(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) writeHealthResponse(
 	ctx context.Context,
 	w http.ResponseWriter,
-	health map[string]interface{},
+	health map[string]any,
 ) {
 	// Set content type
 	w.Header().Set("Content-Type", "application/json")
@@ -69,11 +69,9 @@ func (h *Handler) writeHealthResponse(
 	statusCode := http.StatusOK
 	if status, ok := health["status"].(string); ok {
 		switch status {
-		case "UP":
+		case "UP", statusOK:
 			statusCode = http.StatusOK
-		case "DEGRADED":
-			statusCode = http.StatusOK // 200 for degraded but still functional
-		case "DOWN":
+		case statusUnavailable:
 			statusCode = http.StatusServiceUnavailable
 		default:
 			statusCode = http.StatusInternalServerError

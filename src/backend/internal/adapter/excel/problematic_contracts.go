@@ -112,8 +112,8 @@ func createProblematicContractStyles(f *excelize.File) (*problematicContractStyl
 	}, nil
 }
 
-func buildProblematicContractRow(contract analysis.ProblematicContract) []interface{} {
-	return []interface{}{
+func buildProblematicContractRow(contract analysis.ProblematicContract) []any {
+	return []any{
 		contract.ID,
 		contract.ContractNumberSys,
 		contract.CrDate,

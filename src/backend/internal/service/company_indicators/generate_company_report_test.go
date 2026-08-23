@@ -17,10 +17,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func int32Ptr(v int32) *int32 {
-	return &v
-}
-
 func TestNormalizeRequestedIndicators(t *testing.T) {
 	t.Parallel()
 
@@ -145,7 +141,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
 		Bin: "971240017311",
 		Body: &pb.GenerateCompanyReportBody{
-			Year: int32Ptr(2024),
+			Year: new(int32(2024)),
 			Indicators: []pbshared.SortIndicator{
 				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 				pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
@@ -253,7 +249,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
 		Bin: "971240017311",
 		Body: &pb.GenerateCompanyReportBody{
-			Year: int32Ptr(2024),
+			Year: new(int32(2024)),
 			Indicators: []pbshared.SortIndicator{
 				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 			},
@@ -322,7 +318,7 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 	request := &pb.GenerateCompanyReportRequest{
 		Bin: "971240017311",
 		Body: &pb.GenerateCompanyReportBody{
-			Year: int32Ptr(2024),
+			Year: new(int32(2024)),
 			Indicators: []pbshared.SortIndicator{
 				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
 				pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,

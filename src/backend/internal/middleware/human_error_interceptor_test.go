@@ -19,7 +19,7 @@ func TestHumanErrorInterceptor_NoError(t *testing.T) {
 
 	interceptor := middleware.HumanErrorInterceptor()
 
-	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ any) (any, error) {
 		return "success", nil
 	}
 
@@ -39,7 +39,7 @@ func TestHumanErrorInterceptor_HumanError(t *testing.T) {
 	interceptor := middleware.HumanErrorInterceptor()
 
 	humanErr := human_error.BadRequest(errors.New("bad input"), "Invalid request")
-	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ any) (any, error) {
 		return nil, humanErr
 	}
 
@@ -62,7 +62,7 @@ func TestHumanErrorInterceptor_NonHumanError(t *testing.T) {
 	interceptor := middleware.HumanErrorInterceptor()
 
 	standardErr := errors.New("standard error")
-	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ any) (any, error) {
 		return nil, standardErr
 	}
 
@@ -187,7 +187,7 @@ func TestHumanErrorInterceptor_DifferentMethods(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			handler := func(_ context.Context, _ interface{}) (interface{}, error) {
+			handler := func(_ context.Context, _ any) (any, error) {
 				return nil, errors.New("test error")
 			}
 

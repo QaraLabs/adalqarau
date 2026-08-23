@@ -7,30 +7,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func int32Ptr(v int32) *int32 {
-	return &v
-}
-
-func boolPtr(v bool) *bool {
-	return &v
-}
-
-func stringPtr(v string) *string {
-	return &v
-}
-
 func TestToPublicJointBiddersEvidenceFiltersAdminOnlyFields(t *testing.T) {
 	items := []analysis.FrequentCobidder{
 		{
 			ParticipantBIN1:                "123",
 			ParticipantBIN2:                "456",
-			CollusionDistinctWinnerCount:   int32Ptr(2),
-			CollusionWinnerSwitchCount:     int32Ptr(1),
-			CollusionDistinctCustomerCount: int32Ptr(3),
-			CollusionSingleCustomer:        boolPtr(true),
-			CollusionMarketENSTRUFamily:    stringPtr("A"),
-			CollusionMarketTenderCount:     int32Ptr(10),
-			CollusionMarketSupplierCount:   int32Ptr(4),
+			CollusionDistinctWinnerCount:   new(int32(2)),
+			CollusionWinnerSwitchCount:     new(int32(1)),
+			CollusionDistinctCustomerCount: new(int32(3)),
+			CollusionSingleCustomer:        new(true),
+			CollusionMarketENSTRUFamily:    new("A"),
+			CollusionMarketTenderCount:     new(int32(10)),
+			CollusionMarketSupplierCount:   new(int32(4)),
 		},
 	}
 

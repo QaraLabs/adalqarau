@@ -63,7 +63,6 @@ func TestTransportNeutralModules(t *testing.T) {
 
 	root := backendRoot(t)
 	for _, policy := range policies {
-		policy := policy
 		t.Run(policy.path, func(t *testing.T) {
 			t.Parallel()
 			assertNoProductionImports(t, filepath.Join(root, policy.path), policy.forbidden)

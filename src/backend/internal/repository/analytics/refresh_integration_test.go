@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"strings"
 	"sync"
@@ -765,9 +766,7 @@ func indicatorCompanyScanBudgets() map[string]int {
 }
 
 func mergeScanBudgets(left, right map[string]int) map[string]int {
-	for relation, scans := range right {
-		left[relation] = scans
-	}
+	maps.Copy(left, right)
 	return left
 }
 
@@ -836,9 +835,7 @@ func BenchmarkAnalyticsDifferentialRefresh_PostgreSQL(b *testing.B) {
 
 	tracer.mu.Lock()
 	captured := make(map[string]capturedQuery, len(tracer.queries))
-	for name, query := range tracer.queries {
-		captured[name] = query
-	}
+	maps.Copy(captured, tracer.queries)
 	tracer.mu.Unlock()
 	require.Len(b, captured, 9)
 	for name, query := range captured {

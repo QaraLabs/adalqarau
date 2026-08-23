@@ -224,10 +224,7 @@ func (s *Service) ProcessTenderParticipantsOnce(
 		firstErr error
 	)
 	for _, job := range jobs {
-		job := job
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			completed, processErr := s.processTenderJob(ctx, cfg, job)
 			if processErr != nil {
@@ -245,7 +242,7 @@ func (s *Service) ProcessTenderParticipantsOnce(
 			mu.Lock()
 			processed++
 			mu.Unlock()
-		}()
+		})
 	}
 	wg.Wait()
 
@@ -338,10 +335,7 @@ func (s *Service) processClaimedChunks(
 		firstErr  error
 	)
 	for _, claimedChunk := range chunks {
-		claimedChunk := claimedChunk
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			if err := s.processChunk(ctx, cfg, claimedChunk); err != nil {
 				logger.Error(ctx, "Contract sync chunk failed",
@@ -360,7 +354,7 @@ func (s *Service) processClaimedChunks(
 			mu.Lock()
 			processed++
 			mu.Unlock()
-		}()
+		})
 	}
 	wg.Wait()
 
@@ -435,10 +429,7 @@ func (s *Service) processClaimedArchivalTasks(
 		firstErr  error
 	)
 	for _, task := range tasks {
-		task := task
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			processedPages, err := s.processArchivalContractTask(
 				ctx,
@@ -469,7 +460,7 @@ func (s *Service) processClaimedArchivalTasks(
 			mu.Lock()
 			processed += processedPages
 			mu.Unlock()
-		}()
+		})
 	}
 	wg.Wait()
 

@@ -167,9 +167,8 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 			durationMillis := float64(duration.Microseconds()) / 1000
 
 			if err != nil {
-				var connectErr *connect.Error
 				codeStr := "unknown"
-				if errors.As(err, &connectErr) {
+				if connectErr, ok := errors.AsType[*connect.Error](err); ok {
 					codeStr = connectErr.Code().String()
 				}
 				logger.Error(ctx, "Connect request completed with error",
@@ -207,16 +206,14 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 				return resp, nil
 			}
 
-			var humanErr *human_error.HumanError
-			if errors.As(err, &humanErr) {
+			if humanErr, ok := errors.AsType[*human_error.HumanError](err); ok {
 				return resp, connect.NewError(
 					humanErr.ConnectCode(),
 					connectMessageError(humanErr.Description()),
 				)
 			}
 
-			var connectErr *connect.Error
-			if errors.As(err, &connectErr) {
+			if connectErr, ok := errors.AsType[*connect.Error](err); ok {
 				return resp, connectErr
 			}
 
@@ -357,14 +354,12 @@ func shouldNotifyTelegramConnect(err error) bool {
 		return false
 	}
 
-	var humanErr *human_error.HumanError
-	if errors.As(err, &humanErr) {
+	if humanErr, ok := errors.AsType[*human_error.HumanError](err); ok {
 		code := humanErr.ConnectCode()
 		return is5xxEquivalentConnectCode(code)
 	}
 
-	var connectErr *connect.Error
-	if errors.As(err, &connectErr) {
+	if connectErr, ok := errors.AsType[*connect.Error](err); ok {
 		return is5xxEquivalentConnectCode(connectErr.Code())
 	}
 

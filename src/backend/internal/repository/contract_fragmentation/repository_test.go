@@ -96,7 +96,7 @@ func TestAvailableYearsUsesAnalyticsProjection(t *testing.T) {
 	query, err := os.ReadFile("../../../queries/contract_fragmentation.sql")
 	require.NoError(t, err)
 
-	filterOptionsQuery := strings.SplitN(string(query), "-- name: GetContractFragmentations", 2)[0]
+	filterOptionsQuery, _, _ := strings.Cut(string(query), "-- name: GetContractFragmentations")
 	assert.Contains(t, filterOptionsQuery, "FROM analytics_indicators_by_year")
 	assert.Contains(t, filterOptionsQuery, "WHERE indicator = sqlc.arg('indicator')")
 	assert.Contains(t, filterOptionsQuery, "AND pending_count > 0")

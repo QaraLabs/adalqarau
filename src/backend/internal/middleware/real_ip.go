@@ -140,8 +140,8 @@ func extractIPFromHeader(r *http.Request, headerName string) string {
 // extractFromXForwardedFor extracts IP from X-Forwarded-For header.
 func extractFromXForwardedFor(value string) string {
 	// X-Forwarded-For: client, proxy1, proxy2
-	ips := strings.Split(value, ",")
-	for _, ip := range ips {
+	ips := strings.SplitSeq(value, ",")
+	for ip := range ips {
 		ip = strings.TrimSpace(ip)
 		if net.ParseIP(ip) != nil {
 			return ip
@@ -153,11 +153,11 @@ func extractFromXForwardedFor(value string) string {
 // extractFromForwarded extracts IP from Forwarded header (RFC 7239).
 func extractFromForwarded(value string) string {
 	// Forwarded: for=192.0.2.60;proto=http;by=203.0.113.43
-	parts := strings.Split(value, ";")
-	for _, part := range parts {
+	parts := strings.SplitSeq(value, ";")
+	for part := range parts {
 		part = strings.TrimSpace(part)
-		if strings.HasPrefix(part, "for=") {
-			ip := strings.TrimPrefix(part, "for=")
+		if after, ok := strings.CutPrefix(part, "for="); ok {
+			ip := after
 			// Remove quotes if present
 			ip = strings.Trim(ip, "\"")
 			// Handle IPv6 with brackets
@@ -174,8 +174,8 @@ func extractFromForwarded(value string) string {
 
 // extractFirstValidIP extracts the first valid IP from a comma-separated list.
 func extractFirstValidIP(value string) string {
-	ips := strings.Split(value, ",")
-	for _, ip := range ips {
+	ips := strings.SplitSeq(value, ",")
+	for ip := range ips {
 		ip = strings.TrimSpace(ip)
 		if net.ParseIP(ip) != nil {
 			return ip

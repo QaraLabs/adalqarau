@@ -2,9 +2,10 @@ package unloadexcel
 
 import (
 	"context"
+	"errors"
+	"unicode/utf8"
 
 	"connectrpc.com/connect"
-	"github.com/go-playground/validator/v10"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -15,10 +16,6 @@ import (
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
-
-type createUnloadRequestValidation struct {
-	Author string `validate:"required,min=3,max=50" json:"author"`
-}
 
 const exportMaxLimit int32 = 4000
 
@@ -60,9 +57,11 @@ func validateCreateUnloadRequest(
 	ctx context.Context,
 	req *pb.CreateUnloadRequest,
 ) (*context_info.ContextInfo, error) {
-	validate := validator.New()
-	if err := validate.Struct(createUnloadRequestValidation{Author: req.GetAuthor()}); err != nil {
-		return nil, human_error.BadRequest(err, "Ошибка валидации данных выгрузки")
+	if authorLength := utf8.RuneCountInString(req.GetAuthor()); authorLength < 3 || authorLength > 50 {
+		return nil, human_error.BadRequest(
+			errors.New("author must contain between 3 and 50 characters"),
+			"Ошибка валидации данных выгрузки",
+		)
 	}
 
 	if unloadSortIndicator(req.GetIndicator()) == shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED {

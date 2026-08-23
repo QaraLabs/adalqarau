@@ -720,13 +720,7 @@ func calculateScore(
 		})
 	}
 
-	score := int(math.Round(total))
-	if score < scoreMin {
-		score = scoreMin
-	}
-	if score > scoreMax {
-		score = scoreMax
-	}
+	score := min(max(int(math.Round(total)), scoreMin), scoreMax)
 
 	risk := lowRiskLevel
 	if score >= cfg.Score.Thresholds.High {

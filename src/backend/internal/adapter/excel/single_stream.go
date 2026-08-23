@@ -101,10 +101,7 @@ func GenerateMinimalDumpingContractBatchesExcelStream(ctx context.Context, sourc
 
 func GenerateFrequentCobidderBatchesExcelStream(ctx context.Context, participantCount int32, source BatchSource[analysis.FrequentCobidder]) (*io.PipeReader, error) {
 	headers := buildFrequentCobiddersHeaders(participantCount)
-	binCount := int(participantCount)
-	if binCount < 2 {
-		binCount = 2
-	}
+	binCount := max(int(participantCount), 2)
 	styles := make([]xlsxCellStyle, 0, len(headers))
 	styles = append(styles, makeStyles(1+binCount, xlsxStyleText)...)
 	styles = append(styles, makeStyles(1+binCount, xlsxStyleNumber)...)

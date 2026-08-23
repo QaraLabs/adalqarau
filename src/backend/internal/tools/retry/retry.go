@@ -3,23 +3,20 @@ package retry
 import (
 	"context"
 	"fmt"
+	"math"
+	"math/rand/v2"
 	"time"
-
-	"github.com/avast/retry-go/v4"
 )
 
 const (
-	// DefaultMaxRetries is the default number of retry attempts.
-	DefaultMaxRetries = 3
-	// DefaultBaseDelayMs is the default base delay in milliseconds.
-	DefaultBaseDelayMs = 100
-	// DefaultMaxDelaySeconds is the default maximum delay in seconds.
+	DefaultMaxRetries      = 3
+	DefaultBaseDelayMs     = 100
 	DefaultMaxDelaySeconds = 5
-	// DefaultBackoffFactor is the default backoff factor for exponential backoff.
-	DefaultBackoffFactor = 2.0
+	DefaultBackoffFactor   = 2.0
+
+	maxJitter = 100 * time.Millisecond
 )
 
-// Config holds configuration for retry operations.
 type Config struct {
 	MaxRetries    uint
 	BaseDelay     time.Duration
@@ -27,9 +24,9 @@ type Config struct {
 	BackoffFactor float64
 	Jitter        bool
 	OnRetry       func(n uint, err error)
+	RetryIf       func(error) bool
 }
 
-// DefaultConfig returns a default configuration.
 func DefaultConfig() Config {
 	return Config{
 		MaxRetries:    DefaultMaxRetries,
@@ -39,77 +36,97 @@ func DefaultConfig() Config {
 	}
 }
 
-// Retrier provides retry functionality.
 type Retrier struct {
 	config Config
 }
 
-// New creates a new Retrier with the specified configuration.
 func New(config Config) *Retrier {
 	return &Retrier{config: config}
 }
 
-// Do executes an operation with retry logic.
 func (r *Retrier) Do(ctx context.Context, operation func(context.Context) error) error {
 	const op = "retry.Retrier.Do"
 
-	delayType := retry.BackOffDelay
-	if r.config.Jitter {
-		delayType = retry.CombineDelay(retry.BackOffDelay, retry.RandomDelay)
-	}
-	options := []retry.Option{
-		retry.Attempts(r.config.MaxRetries),
-		retry.Delay(r.config.BaseDelay),
-		retry.MaxDelay(r.config.MaxDelay),
-		retry.DelayType(delayType),
-		retry.Context(ctx),
-	}
-
-	if r.config.OnRetry != nil {
-		options = append(options, retry.OnRetry(r.config.OnRetry))
-	}
-
-	if err := retry.Do(func() error {
-		return operation(ctx)
-	}, options...); err != nil {
+	if err := r.run(ctx, operation); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
 }
 
-// DoWithResult executes an operation that returns a result with retry logic.
 func (r *Retrier) DoWithResult(
 	ctx context.Context,
-	operation func(context.Context) (interface{}, error),
-) (interface{}, error) {
+	operation func(context.Context) (any, error),
+) (any, error) {
 	const op = "retry.Retrier.DoWithResult"
 
-	var result interface{}
-
-	delayType := retry.BackOffDelay
-	if r.config.Jitter {
-		delayType = retry.CombineDelay(retry.BackOffDelay, retry.RandomDelay)
-	}
-	options := []retry.Option{
-		retry.Attempts(r.config.MaxRetries),
-		retry.Delay(r.config.BaseDelay),
-		retry.MaxDelay(r.config.MaxDelay),
-		retry.DelayType(delayType),
-		retry.Context(ctx),
-	}
-
-	if r.config.OnRetry != nil {
-		options = append(options, retry.OnRetry(r.config.OnRetry))
-	}
-
-	err := retry.Do(func() error {
+	var result any
+	err := r.run(ctx, func(runCtx context.Context) error {
 		var err error
-		result, err = operation(ctx)
+		result, err = operation(runCtx)
 		return err
-	}, options...)
+	})
 	if err != nil {
 		return result, fmt.Errorf("%s: %w", op, err)
 	}
-
 	return result, nil
+}
+
+func (r *Retrier) run(ctx context.Context, operation func(context.Context) error) error {
+	if err := context.Cause(ctx); err != nil {
+		return err
+	}
+
+	for attempt := uint(0); r.config.MaxRetries == 0 || attempt < r.config.MaxRetries; attempt++ {
+		err := operation(ctx)
+		if err == nil {
+			return nil
+		}
+		if r.config.RetryIf != nil && !r.config.RetryIf(err) {
+			return err
+		}
+		if r.config.OnRetry != nil {
+			r.config.OnRetry(attempt, err)
+		}
+		if r.config.MaxRetries != 0 && attempt+1 >= r.config.MaxRetries {
+			return err
+		}
+		if waitErr := wait(ctx, r.delay(attempt)); waitErr != nil {
+			return waitErr
+		}
+	}
+	return nil
+}
+
+func (r *Retrier) delay(attempt uint) time.Duration {
+	factor := r.config.BackoffFactor
+	if factor <= 0 {
+		factor = DefaultBackoffFactor
+	}
+	delayValue := float64(r.config.BaseDelay) * math.Pow(factor, float64(attempt))
+	if r.config.MaxDelay > 0 && delayValue >= float64(r.config.MaxDelay) {
+		return r.config.MaxDelay
+	}
+	if delayValue >= float64(math.MaxInt64) {
+		return time.Duration(math.MaxInt64)
+	}
+	delay := time.Duration(delayValue)
+	if r.config.Jitter {
+		delay += time.Duration(rand.Int64N(int64(maxJitter)))
+	}
+	if r.config.MaxDelay > 0 && delay > r.config.MaxDelay {
+		return r.config.MaxDelay
+	}
+	return delay
+}
+
+func wait(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+
+	select {
+	case <-timer.C:
+		return nil
+	case <-ctx.Done():
+		return context.Cause(ctx)
+	}
 }

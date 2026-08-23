@@ -72,15 +72,15 @@ func TestNewCustomerSupplierPairService(t *testing.T) {
 
 type noopDB struct{}
 
-func (noopDB) Exec(context.Context, string, ...interface{}) (pgconn.CommandTag, error) {
+func (noopDB) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
 	return pgconn.CommandTag{}, errors.New("unexpected Exec call")
 }
 
-func (noopDB) Query(context.Context, string, ...interface{}) (pgx.Rows, error) {
+func (noopDB) Query(context.Context, string, ...any) (pgx.Rows, error) {
 	return nil, errors.New("unexpected Query call")
 }
 
-func (noopDB) QueryRow(context.Context, string, ...interface{}) pgx.Row {
+func (noopDB) QueryRow(context.Context, string, ...any) pgx.Row {
 	return noopRow{err: errors.New("unexpected QueryRow call")}
 }
 
@@ -88,6 +88,6 @@ type noopRow struct {
 	err error
 }
 
-func (r noopRow) Scan(...interface{}) error {
+func (r noopRow) Scan(...any) error {
 	return r.err
 }

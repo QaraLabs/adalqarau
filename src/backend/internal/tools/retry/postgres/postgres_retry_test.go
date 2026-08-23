@@ -148,7 +148,7 @@ func (m *mockPool) Begin(ctx context.Context) (pgx.Tx, error) {
 }
 
 type mockTx struct {
-	execFunc     func(context.Context, string, ...interface{}) (pgconn.CommandTag, error)
+	execFunc     func(context.Context, string, ...any) (pgconn.CommandTag, error)
 	commitFunc   func(context.Context) error
 	rollbackFunc func(context.Context) error
 }
@@ -174,7 +174,7 @@ func (m *mockTx) Rollback(ctx context.Context) error {
 func (m *mockTx) Exec(
 	ctx context.Context,
 	sql string,
-	args ...interface{},
+	args ...any,
 ) (pgconn.CommandTag, error) {
 	if m.execFunc != nil {
 		return m.execFunc(ctx, sql, args...)
@@ -182,11 +182,11 @@ func (m *mockTx) Exec(
 	return pgconn.CommandTag{}, nil
 }
 
-func (m *mockTx) Query(_ context.Context, _ string, _ ...interface{}) (pgx.Rows, error) {
+func (m *mockTx) Query(_ context.Context, _ string, _ ...any) (pgx.Rows, error) {
 	return nil, errors.New("not implemented")
 }
 
-func (m *mockTx) QueryRow(_ context.Context, _ string, _ ...interface{}) pgx.Row {
+func (m *mockTx) QueryRow(_ context.Context, _ string, _ ...any) pgx.Row {
 	return nil
 }
 
@@ -219,7 +219,7 @@ func TestRetryTransaction_Success(t *testing.T) {
 	ctx := t.Context()
 
 	tx := &mockTx{
-		execFunc: func(_ context.Context, _ string, _ ...interface{}) (pgconn.CommandTag, error) {
+		execFunc: func(_ context.Context, _ string, _ ...any) (pgconn.CommandTag, error) {
 			return pgconn.CommandTag{}, nil
 		},
 		commitFunc: func(_ context.Context) error {
@@ -268,7 +268,7 @@ func TestRetryTransaction_OperationError(t *testing.T) {
 	ctx := t.Context()
 
 	tx := &mockTx{
-		execFunc: func(_ context.Context, _ string, _ ...interface{}) (pgconn.CommandTag, error) {
+		execFunc: func(_ context.Context, _ string, _ ...any) (pgconn.CommandTag, error) {
 			return pgconn.CommandTag{}, nil
 		},
 		rollbackFunc: func(_ context.Context) error {
@@ -297,7 +297,7 @@ func TestRetryTransaction_CommitError(t *testing.T) {
 
 	expectedErr := errors.New("commit failed")
 	tx := &mockTx{
-		execFunc: func(_ context.Context, _ string, _ ...interface{}) (pgconn.CommandTag, error) {
+		execFunc: func(_ context.Context, _ string, _ ...any) (pgconn.CommandTag, error) {
 			return pgconn.CommandTag{}, nil
 		},
 		commitFunc: func(_ context.Context) error {
@@ -331,7 +331,7 @@ func TestRetryTransaction_RetryOnSerializationFailure(t *testing.T) {
 		beginFunc: func(_ context.Context) (pgx.Tx, error) {
 			attemptCount++
 			tx := &mockTx{
-				execFunc: func(_ context.Context, _ string, _ ...interface{}) (pgconn.CommandTag, error) {
+				execFunc: func(_ context.Context, _ string, _ ...any) (pgconn.CommandTag, error) {
 					return pgconn.CommandTag{}, nil
 				},
 				commitFunc: func(_ context.Context) error {
@@ -363,7 +363,7 @@ func TestRetryTransaction_ExecError(t *testing.T) {
 
 	expectedErr := errors.New("exec failed")
 	tx := &mockTx{
-		execFunc: func(_ context.Context, _ string, _ ...interface{}) (pgconn.CommandTag, error) {
+		execFunc: func(_ context.Context, _ string, _ ...any) (pgconn.CommandTag, error) {
 			return pgconn.CommandTag{}, expectedErr
 		},
 		rollbackFunc: func(_ context.Context) error {
@@ -391,7 +391,7 @@ func TestRetryTransaction_RollbackOnOperationError(t *testing.T) {
 
 	rollbackCalled := false
 	tx := &mockTx{
-		execFunc: func(_ context.Context, _ string, _ ...interface{}) (pgconn.CommandTag, error) {
+		execFunc: func(_ context.Context, _ string, _ ...any) (pgconn.CommandTag, error) {
 			return pgconn.CommandTag{}, nil
 		},
 		rollbackFunc: func(_ context.Context) error {

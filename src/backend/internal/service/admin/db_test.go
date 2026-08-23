@@ -50,7 +50,7 @@ func newAdminService(dbStub *adminDBStub, storage ...admin.ReportStorage) *admin
 func (s *adminDBStub) Exec(
 	_ context.Context,
 	query string,
-	_ ...interface{},
+	_ ...any,
 ) (pgconn.CommandTag, error) {
 	if strings.Contains(query, "TRUNCATE TABLE unload_requests") {
 		s.truncated = true
@@ -62,7 +62,7 @@ func (s *adminDBStub) Exec(
 func (s *adminDBStub) Query(
 	_ context.Context,
 	query string,
-	args ...interface{},
+	args ...any,
 ) (pgx.Rows, error) {
 	switch {
 	case strings.Contains(query, "FROM company_reports") && strings.Contains(query, "ORDER BY"):
@@ -93,7 +93,7 @@ func (s *adminDBStub) Query(
 func (s *adminDBStub) QueryRow(
 	_ context.Context,
 	query string,
-	args ...interface{},
+	args ...any,
 ) pgx.Row {
 	switch {
 	case strings.Contains(query, "COUNT(*)") && strings.Contains(query, "company_reports"):
@@ -122,7 +122,7 @@ type adminRow struct {
 	err    error
 }
 
-func (r adminRow) Scan(dest ...interface{}) error {
+func (r adminRow) Scan(dest ...any) error {
 	if r.err != nil {
 		return r.err
 	}
@@ -159,7 +159,7 @@ func (r *adminRows) Next() bool {
 	return true
 }
 
-func (r *adminRows) Scan(dest ...interface{}) error {
+func (r *adminRows) Scan(dest ...any) error {
 	values := r.values[r.index-1]
 	for i, value := range values {
 		assignAdminScanValue(dest[i], value)
@@ -167,7 +167,7 @@ func (r *adminRows) Scan(dest ...interface{}) error {
 	return nil
 }
 
-func (r *adminRows) Values() ([]interface{}, error) {
+func (r *adminRows) Values() ([]any, error) {
 	return nil, nil
 }
 
@@ -179,7 +179,7 @@ func (r *adminRows) Conn() *pgx.Conn {
 	return nil
 }
 
-func assignAdminScanValue(dest interface{}, value any) {
+func assignAdminScanValue(dest any, value any) {
 	switch target := dest.(type) {
 	case *int64:
 		*target = value.(int64)

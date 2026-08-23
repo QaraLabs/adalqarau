@@ -3,12 +3,12 @@ package humanerror
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	"github.com/pkg/errors"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
@@ -33,12 +33,9 @@ func ErrHandler(
 }
 
 func setHTTPError(w http.ResponseWriter, err error) {
-	var st *status.Status
-	hErr := &HumanError{}
-	ok := errors.As(err, &hErr)
-	st = hErr.status
-	if !ok {
-		st = status.Convert(err)
+	st := status.Convert(err)
+	if hErr, ok := errors.AsType[*HumanError](err); ok {
+		st = hErr.status
 	}
 
 	w.Header().Set("Content-Type", "application/json")

@@ -31,7 +31,6 @@ func TestStorageTuningSettingsMatchPostgreSQL18RuntimeProfile(t *testing.T) {
 		"postgresql.conf",
 		filepath.Join("..", "..", "..", "infra", "postgres", "postgresql.conf"),
 	} {
-		path := path
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 			settings := readPostgreSQLSettings(t, path)

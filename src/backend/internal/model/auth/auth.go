@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/samber/lo"
@@ -69,13 +70,7 @@ func (roles UserRoles) HasRole(role UserRole) bool {
 }
 
 func (roles UserRoles) Overlaps(allowed UserRoles) bool {
-	for _, role := range roles {
-		if allowed.HasRole(role) {
-			return true
-		}
-	}
-
-	return false
+	return slices.ContainsFunc(roles, allowed.HasRole)
 }
 
 // IsAdmin проверяет, есть ли у пользователя роль администратора.

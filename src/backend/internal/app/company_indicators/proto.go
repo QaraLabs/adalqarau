@@ -149,7 +149,7 @@ func toProtoIndicatorAppearance(appearance companyindicatorsmodel.IndicatorAppea
 	}
 }
 
-func toProtoIndicatorDetails(value interface{}) *pb.IndicatorDetails {
+func toProtoIndicatorDetails(value any) *pb.IndicatorDetails {
 	details := &pb.IndicatorDetails{}
 	switch item := value.(type) {
 	case companyindicatorsmodel.DumpingContractAppearance:

@@ -131,8 +131,7 @@ func TestService_DeleteUser(t *testing.T) {
 
 			if tt.expectedError != "" {
 				require.Error(t, err)
-				var he *human_error.HumanError
-				if errors.As(err, &he) {
+				if he, ok := errors.AsType[*human_error.HumanError](err); ok {
 					assert.Contains(t, he.Description(), tt.expectedError)
 				} else {
 					assert.Contains(t, err.Error(), tt.expectedError)

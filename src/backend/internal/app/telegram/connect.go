@@ -2,10 +2,11 @@ package telegram
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"unicode/utf8"
 
 	"connectrpc.com/connect"
-	"github.com/go-playground/validator/v10"
 
 	telegramPb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -13,23 +14,17 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-type connectRequestValidation struct {
-	Code string `validate:"required,len=6" json:"code"`
-}
-
 func (i *Service) Connect(
 	ctx context.Context,
 	req *connect.Request[telegramPb.ConnectRequest],
 ) (*connect.Response[telegramPb.ConnectResponse], error) {
 	const op = "telegram.Service.Connect"
 
-	reqValidation := connectRequestValidation{
-		Code: req.Msg.GetCode(),
-	}
-
-	validate := validator.New()
-	if err := validate.Struct(reqValidation); err != nil {
-		return nil, human_error.BadRequest(err, "Ошибка валидации кода подключения")
+	if utf8.RuneCountInString(req.Msg.GetCode()) != 6 {
+		return nil, human_error.BadRequest(
+			errors.New("connection code must contain 6 characters"),
+			"Ошибка валидации кода подключения",
+		)
 	}
 
 	contextInfo, err := context_info.GetContextInfo(ctx)

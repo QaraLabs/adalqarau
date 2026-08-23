@@ -32,7 +32,7 @@ type unexpectedRiskIndicatorDB struct {
 func (d *unexpectedRiskIndicatorDB) Exec(
 	context.Context,
 	string,
-	...interface{},
+	...any,
 ) (pgconn.CommandTag, error) {
 	d.calls++
 	return pgconn.CommandTag{}, errors.New("unexpected Exec")
@@ -41,7 +41,7 @@ func (d *unexpectedRiskIndicatorDB) Exec(
 func (d *unexpectedRiskIndicatorDB) Query(
 	context.Context,
 	string,
-	...interface{},
+	...any,
 ) (pgx.Rows, error) {
 	d.calls++
 	return nil, errors.New("unexpected Query")
@@ -50,7 +50,7 @@ func (d *unexpectedRiskIndicatorDB) Query(
 func (d *unexpectedRiskIndicatorDB) QueryRow(
 	context.Context,
 	string,
-	...interface{},
+	...any,
 ) pgx.Row {
 	d.calls++
 	return unexpectedRiskIndicatorRow{}
@@ -70,7 +70,7 @@ type roadmapRiskIndicatorDB struct {
 func (*roadmapRiskIndicatorDB) Exec(
 	context.Context,
 	string,
-	...interface{},
+	...any,
 ) (pgconn.CommandTag, error) {
 	return pgconn.CommandTag{}, errors.New("unexpected Exec")
 }
@@ -78,7 +78,7 @@ func (*roadmapRiskIndicatorDB) Exec(
 func (*roadmapRiskIndicatorDB) Query(
 	context.Context,
 	string,
-	...interface{},
+	...any,
 ) (pgx.Rows, error) {
 	return nil, errors.New("unexpected Query")
 }
@@ -86,7 +86,7 @@ func (*roadmapRiskIndicatorDB) Query(
 func (d *roadmapRiskIndicatorDB) QueryRow(
 	_ context.Context,
 	query string,
-	_ ...interface{},
+	_ ...any,
 ) pgx.Row {
 	if strings.Contains(query, "-- name: ListRoadmapSignals") {
 		d.listCalls++
@@ -134,7 +134,7 @@ type comparisonRiskIndicatorDB struct {
 func (*comparisonRiskIndicatorDB) Exec(
 	context.Context,
 	string,
-	...interface{},
+	...any,
 ) (pgconn.CommandTag, error) {
 	return pgconn.CommandTag{}, errors.New("unexpected Exec")
 }
@@ -142,7 +142,7 @@ func (*comparisonRiskIndicatorDB) Exec(
 func (d *comparisonRiskIndicatorDB) Query(
 	_ context.Context,
 	query string,
-	args ...interface{},
+	args ...any,
 ) (pgx.Rows, error) {
 	if !strings.Contains(query, "-- name: ListUnitQuantityAnomalyComparison") {
 		return nil, errors.New("unexpected Query")
@@ -159,7 +159,7 @@ func (d *comparisonRiskIndicatorDB) Query(
 func (d *comparisonRiskIndicatorDB) QueryRow(
 	_ context.Context,
 	query string,
-	args ...interface{},
+	args ...any,
 ) pgx.Row {
 	if strings.Contains(query, "-- name: CountUnitQuantityAnomalyComparison") {
 		d.countCalls++

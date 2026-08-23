@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -114,9 +114,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		var wg sync.WaitGroup
 		errCh := make(chan error, 8)
 		for range 8 {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				errCh <- queries.EnsureArchivalContractSyncTasks(
 					ctx,
 					db.EnsureArchivalContractSyncTasksParams{
@@ -125,7 +123,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 						EndYear:       2022,
 					},
 				)
-			}()
+			})
 		}
 		wg.Wait()
 		close(errCh)
@@ -281,7 +279,6 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		start := make(chan struct{})
 		results := make(chan claimResult, 2)
 		for worker := range 2 {
-			worker := worker
 			go func() {
 				<-start
 				owner := fmt.Sprintf("worker-%d:%s", worker, uuid.NewString())
@@ -321,7 +318,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 				allIDs = append(allIDs, id)
 			}
 		}
-		sort.Slice(allIDs, func(i, j int) bool { return allIDs[i] < allIDs[j] })
+		slices.Sort(allIDs)
 		want := []int64{100002, 100003, 100005, 100010}
 		if fmt.Sprint(allIDs) != fmt.Sprint(want) {
 			t.Fatalf("claimed IDs = %v, want %v", allIDs, want)

@@ -5,7 +5,6 @@ package config
 import (
 	"os"
 
-	"github.com/joho/godotenv"
 	"gopkg.in/yaml.v3"
 )
 
@@ -296,14 +295,6 @@ func (c *Config) IsLocal() bool {
 }
 
 func LoadConfig() (*Config, error) {
-	// Try to load .env file from multiple locations
-	envFiles := []string{".env", "../.env", "../../.env"}
-	for _, envFile := range envFiles {
-		if err := godotenv.Load(envFile); err == nil {
-			break // Successfully loaded .env file
-		}
-	}
-
 	path := os.Getenv("CONFIG_PATH")
 	if path == "" {
 		path = "config/config.yaml"

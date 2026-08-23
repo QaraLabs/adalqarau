@@ -105,11 +105,9 @@ func run(
 
 	var workers sync.WaitGroup
 	startWorker := func(work func()) {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+		workers.Go(func() {
 			work()
-		}()
+		})
 	}
 	startWorker(func() { workerHeartbeatLoop(ctx, runs, workerID) })
 	startWorker(func() { runUnloadRequestsLoop(ctx, unloadLoopInterval, unloadSvc) })

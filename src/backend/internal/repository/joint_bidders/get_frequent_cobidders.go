@@ -346,10 +346,10 @@ func parseIDSearch(search string) (*int64, *string) {
 	}
 
 	if id, err := strconv.ParseInt(search, 10, 64); err == nil {
-		return lo.ToPtr(id), nil
+		return new(id), nil
 	}
 
-	return nil, lo.ToPtr(search)
+	return nil, new(search)
 }
 
 func mapJointBiddersPairs(rows []db.GetJointBiddersPairsRow) []analysis.FrequentCobidder {

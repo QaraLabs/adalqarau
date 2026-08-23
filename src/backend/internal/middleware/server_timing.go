@@ -45,8 +45,7 @@ func ServerTimingConnectInterceptor(classify RPCSLOClassifier) connect.UnaryInte
 				return resp, nil
 			}
 
-			var connectErr *connect.Error
-			if errors.As(err, &connectErr) {
+			if connectErr, ok := errors.AsType[*connect.Error](err); ok {
 				setConnectTimingMetadata(connectErr, duration, class)
 			}
 			return resp, err

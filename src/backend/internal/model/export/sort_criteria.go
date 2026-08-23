@@ -1,8 +1,9 @@
 package export
 
 import (
+	"fmt"
+
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/pkg/errors"
 )
 
 type SortCriteria struct {
@@ -25,7 +26,7 @@ func (sc *SortCriteria) FromProto(criteria []*pbshared.SortCriteria) ([]SortCrit
 		sortField := crit.GetSortField()
 
 		if sortField == "" {
-			return nil, errors.Errorf("%s: sort field cannot be empty", op)
+			return nil, fmt.Errorf("%s: sort field cannot be empty", op)
 		}
 
 		extractedCriteria = append(extractedCriteria, SortCriteria{

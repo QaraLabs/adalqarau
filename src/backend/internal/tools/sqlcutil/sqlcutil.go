@@ -27,7 +27,7 @@ func SelectSort(criteria []string, supportedFields map[string]string) (*string, 
 		}
 
 		asc := !strings.EqualFold(parts[1], "DESC")
-		return lo.ToPtr(mappedField), lo.ToPtr(asc)
+		return new(mappedField), new(asc)
 	}
 
 	return nil, nil
@@ -50,7 +50,7 @@ func TimestamptzPtr(value pgtype.Timestamptz) *time.Time {
 	if !value.Valid {
 		return nil
 	}
-	return lo.ToPtr(value.Time)
+	return new(value.Time)
 }
 
 func NumericPtr(value pgtype.Numeric) (*float64, error) {

@@ -22,8 +22,7 @@ func HumanErrorInterceptor() grpc.UnaryServerInterceptor {
 			return resp, nil
 		}
 
-		var humanErr *human_error.HumanError
-		if errors.As(err, &humanErr) {
+		if _, ok := errors.AsType[*human_error.HumanError](err); ok {
 			return resp, err
 		}
 

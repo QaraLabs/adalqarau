@@ -299,7 +299,7 @@ func (s *Service) sendMessageWithKeyboard(
 ) {
 	url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", s.token)
 
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"chat_id": chatID,
 		"text":    text,
 	}
@@ -343,7 +343,7 @@ func (s *Service) sendMessageWithKeyboard(
 func (s *Service) answerCallbackQuery(ctx context.Context, queryID string) {
 	url := fmt.Sprintf("https://api.telegram.org/bot%s/answerCallbackQuery", s.token)
 
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"callback_query_id": queryID,
 	}
 
@@ -391,7 +391,7 @@ func (s *Service) editMessageReplyMarkup(
 ) {
 	url := fmt.Sprintf("https://api.telegram.org/bot%s/editMessageReplyMarkup", s.token)
 
-	payload := map[string]interface{}{
+	payload := map[string]any{
 		"chat_id":    chatID,
 		"message_id": messageID,
 	}

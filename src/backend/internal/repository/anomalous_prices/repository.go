@@ -156,7 +156,7 @@ func (s *Repository) Comparison(
 			RefUnitsCode:     row.ActualRefUnitsCode,
 			RefEnstruName:    row.ActualRefEnstruName,
 			Price:            row.ActualPrice,
-			ComparedPrice:    lo.ToPtr(row.ActualComparedPrice),
+			ComparedPrice:    new(row.ActualComparedPrice),
 			ComparedTo:       row.ActualComparedTo,
 			ComparedUnitCode: lo.EmptyableToPtr(row.ActualComparedUnitCode),
 			Year:             int(row.ActualYear),
@@ -177,7 +177,7 @@ func (s *Repository) Comparison(
 			RefUnitsCode:     row.MedianRefUnitsCode,
 			RefEnstruName:    lo.EmptyableToPtr(row.MedianRefEnstruName),
 			Price:            row.MedianContractPrice,
-			ComparedPrice:    lo.ToPtr(row.MedianContractPrice),
+			ComparedPrice:    new(row.MedianContractPrice),
 			ComparedUnitCode: lo.EmptyableToPtr(row.MedianRefUnitsCode),
 			Year:             int(row.MedianYear),
 		}
@@ -240,7 +240,7 @@ func (s *Repository) processOnce(
 
 	var sqlcYear *int32
 	if year != nil {
-		sqlcYear = lo.ToPtr(int32(*year))
+		sqlcYear = new(int32(*year))
 	}
 
 	err = queries.ProcessAnomalousPrices(ctx, db.ProcessAnomalousPricesParams{
@@ -342,7 +342,7 @@ func buildQueryParams(params serviceanomalousprices.GetParams) db.GetAnomalousPr
 	queryParams.ContractIDSearch = lo.EmptyableToPtr(strings.TrimSpace(params.ContractID))
 	if search := strings.TrimSpace(params.IDSearch); search != "" {
 		if id, err := strconv.ParseInt(search, 10, 64); err == nil {
-			queryParams.IDSearchID = lo.ToPtr(id)
+			queryParams.IDSearchID = new(id)
 		} else {
 			queryParams.IDSearchText = lo.EmptyableToPtr(search)
 		}
@@ -428,7 +428,7 @@ func numericPtr(value pgtype.Numeric) (*float64, error) {
 		return nil, nil
 	}
 
-	return lo.ToPtr(floatValue.Float64), nil
+	return new(floatValue.Float64), nil
 }
 
 func numeric(value *float64) pgtype.Numeric {
@@ -445,7 +445,7 @@ func intPtrToInt32Ptr(value *int) *int32 {
 	if value == nil {
 		return nil
 	}
-	return lo.ToPtr(int32(*value))
+	return new(int32(*value))
 }
 
 func intSliceToInt32Slice(values []int) []int32 {

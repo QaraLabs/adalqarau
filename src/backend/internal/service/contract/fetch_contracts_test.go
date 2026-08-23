@@ -111,6 +111,24 @@ func TestFetchAndSaveContractsPageReturnsContextErrorAfterSaveCancellation(t *te
 	require.ErrorIs(t, err, context.Canceled)
 }
 
+func TestQueryContractsReturnsGraphQLErrors(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"errors":[{"message":"invalid filter"}]}`))
+	}))
+	t.Cleanup(server.Close)
+
+	_, err := new(Service).queryContracts(
+		t.Context(),
+		config.Config{Api: config.ConfigApi{BaseUrl: server.URL}},
+		Filter{Limit: 1},
+	)
+
+	require.EqualError(t, err, "fetch data: graphql errors: invalid filter")
+}
+
 func TestProgressTrackerConcurrentUpdates(t *testing.T) {
 	t.Parallel()
 

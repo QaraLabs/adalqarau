@@ -31,20 +31,20 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 		expected      int32
 	}{
 		{name: "nil", expected: 100},
-		{name: "unspecified", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorUnspecified), expected: 100},
-		{name: "super dumping", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorSuperDumping), expected: 11},
-		{name: "minimal dumping", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorMinimalDumping), expected: 12},
-		{name: "contract sum increase", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorContractSumIncrease), expected: 13},
-		{name: "contract fragmentation", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorContractFragmentation), expected: 14},
-		{name: "partnership intensity", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorPartnershipIntensity), expected: 15},
-		{name: "accelerated payments", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorAcceleratedPayments), expected: 16},
-		{name: "joint bidders", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorJointBidders), expected: 17},
-		{name: "anomalous prices", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorAnomalousPrices), expected: 18},
-		{name: "seasonal year end spike", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorSeasonalYearEndSpike), expected: 19},
-		{name: "duplicate plan costs", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorDuplicatePlanCosts), expected: 20},
-		{name: "unit quantity anomalies", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorUnitQuantityAnomalies), expected: 21},
-		{name: "all", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorAll), expected: 100},
-		{name: "unknown", indicatorType: sortIndicatorPtr(companyindicatorsmodel.IndicatorType("unknown")), expected: 100},
+		{name: "unspecified", indicatorType: new(companyindicatorsmodel.IndicatorUnspecified), expected: 100},
+		{name: "super dumping", indicatorType: new(companyindicatorsmodel.IndicatorSuperDumping), expected: 11},
+		{name: "minimal dumping", indicatorType: new(companyindicatorsmodel.IndicatorMinimalDumping), expected: 12},
+		{name: "contract sum increase", indicatorType: new(companyindicatorsmodel.IndicatorContractSumIncrease), expected: 13},
+		{name: "contract fragmentation", indicatorType: new(companyindicatorsmodel.IndicatorContractFragmentation), expected: 14},
+		{name: "partnership intensity", indicatorType: new(companyindicatorsmodel.IndicatorPartnershipIntensity), expected: 15},
+		{name: "accelerated payments", indicatorType: new(companyindicatorsmodel.IndicatorAcceleratedPayments), expected: 16},
+		{name: "joint bidders", indicatorType: new(companyindicatorsmodel.IndicatorJointBidders), expected: 17},
+		{name: "anomalous prices", indicatorType: new(companyindicatorsmodel.IndicatorAnomalousPrices), expected: 18},
+		{name: "seasonal year end spike", indicatorType: new(companyindicatorsmodel.IndicatorSeasonalYearEndSpike), expected: 19},
+		{name: "duplicate plan costs", indicatorType: new(companyindicatorsmodel.IndicatorDuplicatePlanCosts), expected: 20},
+		{name: "unit quantity anomalies", indicatorType: new(companyindicatorsmodel.IndicatorUnitQuantityAnomalies), expected: 21},
+		{name: "all", indicatorType: new(companyindicatorsmodel.IndicatorAll), expected: 100},
+		{name: "unknown", indicatorType: new(companyindicatorsmodel.IndicatorType("unknown")), expected: 100},
 	}
 
 	service := &Service{}
@@ -54,8 +54,4 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 			assert.Equal(t, tt.expected, service.calculateTotalCount(summary, tt.indicatorType))
 		})
 	}
-}
-
-func sortIndicatorPtr(indicator companyindicatorsmodel.IndicatorType) *companyindicatorsmodel.IndicatorType {
-	return &indicator
 }

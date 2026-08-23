@@ -1,10 +1,8 @@
 package health_test
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,8 +15,7 @@ import (
 func TestHandlers_StatusCodes_And_Body(t *testing.T) {
 	t.Parallel()
 	// Test with a nil database to get unhealthy status
-	checker, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
+	checker := health.NewChecker(nil, nil)
 	handler := health.NewHandler(checker)
 
 	// Test health status (no dependencies) -> 200 OK
@@ -27,12 +24,9 @@ func TestHandlers_StatusCodes_And_Body(t *testing.T) {
 	handler.HealthHandler(rec, req)
 	assert.Equal(t, http.StatusOK, rec.Code)
 
-	var body health.OverallHealth
-	require.NoError(t, json.NewDecoder(bytes.NewReader(rec.Body.Bytes())).Decode(&body))
-	bodyStatus := fmt.Sprintf("%v", body.Status)
-	assert.Equal(t, "OK", bodyStatus)
-	// Components might be nil when no health checks are registered, that's ok
-	_ = body.Components
+	var body map[string]any
+	require.NoError(t, json.NewDecoder(rec.Body).Decode(&body))
+	assert.Equal(t, "OK", body["status"])
 }
 
 func TestHandlers_Readiness_And_Liveness(t *testing.T) {
@@ -40,8 +34,7 @@ func TestHandlers_Readiness_And_Liveness(t *testing.T) {
 	ctx := t.Context()
 
 	// For readiness, simulate unhealthy (nil DB)
-	checker, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
+	checker := health.NewChecker(nil, nil)
 	h := health.NewHandler(checker)
 
 	// Readiness -> 200 (no checks registered)
@@ -55,6 +48,21 @@ func TestHandlers_Readiness_And_Liveness(t *testing.T) {
 	req = httptest.NewRequest(http.MethodGet, "/liveness", nil).WithContext(ctx)
 	h.LivenessHandler(rec, req)
 	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+func TestHealthHandlerReturnsServiceUnavailable(t *testing.T) {
+	t.Parallel()
+
+	checker := health.NewChecker(
+		nil,
+		mockS3HealthChecker{err: errors.New("storage unavailable")},
+	)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/health", nil)
+	health.NewHandler(checker).HealthHandler(rec, req)
+
+	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
 }
 
 // brokenWriter simulates an io.Writer that always fails after headers are set.
@@ -94,8 +102,7 @@ func TestRegisterRoutes(t *testing.T) {
 func TestRegisterRoutes_KubernetesEndpoints(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
+	checker := health.NewChecker(nil, nil)
 	h := health.NewHandler(checker)
 
 	mux := http.NewServeMux()
@@ -129,8 +136,7 @@ func TestRegisterRoutes_KubernetesEndpoints(t *testing.T) {
 func TestNewHandler(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
+	checker := health.NewChecker(nil, nil)
 
 	h := health.NewHandler(checker)
 
@@ -148,8 +154,7 @@ func TestNewHandler_NilChecker(t *testing.T) {
 func TestHealthHandler_ResponseHeaders(t *testing.T) {
 	t.Parallel()
 
-	checker, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
+	checker := health.NewChecker(nil, nil)
 	h := health.NewHandler(checker)
 
 	rec := httptest.NewRecorder()

@@ -2,227 +2,62 @@ package health_test
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"testing"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
 )
 
-type mockS3HealthChecker struct{}
-
-func (m mockS3HealthChecker) HealthCheck(_ context.Context) error {
-	return nil
+type mockS3HealthChecker struct {
+	err error
 }
 
-func TestCheckDatabase_NilPool(t *testing.T) {
-	t.Parallel()
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-	res := hc.CheckHealth(t.Context())
-	status := fmt.Sprintf("%v", res["status"])
-	assert.Equal(t, "OK", status)
+func (m mockS3HealthChecker) HealthCheck(context.Context) error {
+	return m.err
 }
 
-func TestCheckS3_NilAdapter(t *testing.T) {
-	t.Parallel()
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-	res := hc.CheckHealth(t.Context())
-	status := fmt.Sprintf("%v", res["status"])
-	assert.Equal(t, "OK", status)
-	// S3 adapter is nil, so it shouldn't be included in components
-}
-
-func TestCheckValkey_NilClient(t *testing.T) {
-	t.Parallel()
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-	res := hc.CheckHealth(t.Context())
-	status := fmt.Sprintf("%v", res["status"])
-	assert.Equal(t, "OK", status)
-	// Valkey client is nil, so it shouldn't be included in components
-}
-
-func TestChecker_Liveness_Readiness_Health_Compose(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	// Liveness is always healthy
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-	live := hc.CheckLiveness(ctx)
-	assert.Equal(t, "UP", live["status"])
-	assert.Contains(t, live["message"], "Application is alive")
-
-	// Readiness uses DB only; nil DB -> OK when no checks registered
-	ready := hc.CheckReadiness(ctx)
-	readyStatus := fmt.Sprintf("%v", ready["status"])
-	assert.Equal(t, "OK", readyStatus)
-
-	// Health without dependencies yields unhealthy due to missing DB
-	full := hc.CheckHealth(ctx)
-	assert.NotZero(t, full["timestamp"])
-	assert.NotNil(t, full["failures"])
-}
-
-func TestCheckHealth_WithS3Branch(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-	hc, err := health.NewChecker(nil, mockS3HealthChecker{})
-	require.NoError(t, err)
-	out := hc.CheckHealth(ctx)
-	outStatus := fmt.Sprintf("%v", out["status"])
-	assert.Contains(t, []string{"OK", "DOWN", "Unavailable"}, outStatus)
-	// Check that the result has expected fields
-	assert.NotNil(t, out["timestamp"])
-}
-
-func TestCheckHealth_WithValkeyBranch(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-	// We can't easily create a real Valkey client for testing without a running server
-	// Testing with nil to verify the branch is handled correctly
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-	out := hc.CheckHealth(ctx)
-	// When Valkey client is nil, check won't be registered
-	outStatus := fmt.Sprintf("%v", out["status"])
-	assert.Contains(t, []string{"OK", "DOWN", "Unavailable"}, outStatus)
-	// Check that the result has expected fields
-	assert.NotNil(t, out["timestamp"])
-}
-
-func TestHealthTimestamps(t *testing.T) {
-	t.Parallel()
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-
-	before := time.Now()
-	result := hc.CheckHealth(t.Context())
-	after := time.Now()
-
-	// Verify timestamp is within reasonable bounds
-	timestamp, ok := result["timestamp"].(time.Time)
-	require.True(t, ok, "timestamp should be time.Time")
-	assert.True(t, timestamp.After(before) || timestamp.Equal(before))
-	assert.True(t, timestamp.Before(after) || timestamp.Equal(after))
-}
-
-func TestGetHealth(t *testing.T) {
+func TestCheckHealth(t *testing.T) {
 	t.Parallel()
 
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
+	checker := health.NewChecker(nil, nil)
 
-	h := hc.GetHealth()
+	result := checker.CheckHealth(t.Context())
 
-	require.NotNil(t, h)
+	assert.Equal(t, "OK", result["status"])
+	assert.Empty(t, result["failures"])
+	assert.NotZero(t, result["timestamp"])
+	assert.NotNil(t, result["component"])
 }
 
-func TestCheckHealth_ResultFields(t *testing.T) {
+func TestCheckHealthReportsDependencyFailure(t *testing.T) {
 	t.Parallel()
 
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
+	checker := health.NewChecker(nil, mockS3HealthChecker{err: errors.New("storage unavailable")})
 
-	result := hc.CheckHealth(t.Context())
+	result := checker.CheckHealth(t.Context())
 
-	// Verify all expected fields are present
-	assert.Contains(t, result, "status")
-	assert.Contains(t, result, "timestamp")
-	assert.Contains(t, result, "failures")
-	assert.Contains(t, result, "system")
-	assert.Contains(t, result, "component")
+	assert.Equal(t, "Unavailable", result["status"])
+	assert.Equal(t, map[string]string{"s3": "storage unavailable"}, result["failures"])
 }
 
-func TestCheckReadiness_SameAsHealth(t *testing.T) {
+func TestCheckLiveness(t *testing.T) {
 	t.Parallel()
 
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
+	checker := health.NewChecker(nil, nil)
 
-	readiness := hc.CheckReadiness(t.Context())
+	result := checker.CheckLiveness(t.Context())
 
-	// Readiness should have the same fields as health
-	assert.Contains(t, readiness, "status")
-	assert.Contains(t, readiness, "timestamp")
-	assert.Contains(t, readiness, "failures")
+	assert.Equal(t, "UP", result["status"])
+	assert.Equal(t, "Application is alive", result["message"])
+	assert.NotZero(t, result["timestamp"])
 }
 
-func TestCheckLiveness_AlwaysUp(t *testing.T) {
-	t.Parallel()
-
-	hc, err := health.NewChecker(nil, nil)
-	require.NoError(t, err)
-
-	liveness := hc.CheckLiveness(t.Context())
-
-	assert.Equal(t, "UP", liveness["status"])
-	assert.Equal(t, "Application is alive", liveness["message"])
-	assert.NotNil(t, liveness["timestamp"])
-}
-
-func TestConstants(t *testing.T) {
+func TestTimeouts(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, 5*time.Second, health.DatabaseTimeout)
 	assert.Equal(t, 10*time.Second, health.S3Timeout)
-}
-
-func TestComponentHealth_Fields(t *testing.T) {
-	t.Parallel()
-
-	now := time.Now()
-	ch := health.ComponentHealth{
-		Status:    health.Status("UP"),
-		Message:   "test message",
-		Timestamp: now,
-		Duration:  "100ms",
-	}
-
-	assert.Equal(t, health.Status("UP"), ch.Status)
-	assert.Equal(t, "test message", ch.Message)
-	assert.Equal(t, now, ch.Timestamp)
-	assert.Equal(t, "100ms", ch.Duration)
-}
-
-func TestOverallHealth_Fields(t *testing.T) {
-	t.Parallel()
-
-	now := time.Now()
-	oh := health.OverallHealth{
-		Status:    health.Status("OK"),
-		Timestamp: now,
-		Components: map[string]health.ComponentHealth{
-			"db": {Status: health.Status("UP")},
-		},
-		Summary: "All systems operational",
-	}
-
-	assert.Equal(t, health.Status("OK"), oh.Status)
-	assert.Equal(t, now, oh.Timestamp)
-	assert.Len(t, oh.Components, 1)
-	assert.Equal(t, "All systems operational", oh.Summary)
-}
-
-func TestNewChecker_AllNilDependencies(t *testing.T) {
-	t.Parallel()
-
-	hc, err := health.NewChecker(nil, nil)
-
-	require.NoError(t, err)
-	require.NotNil(t, hc)
-}
-
-func TestChecker_ZeroValue(t *testing.T) {
-	t.Parallel()
-
-	// Test that zero-value Checker doesn't panic
-	hc := &health.Checker{}
-
-	h := hc.GetHealth()
-	assert.Nil(t, h)
 }

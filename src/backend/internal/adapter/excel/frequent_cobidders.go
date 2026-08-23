@@ -148,12 +148,12 @@ func createFrequentCobiddersStyles(f *excelize.File) (*frequentCobiddersStyles, 
 func buildFrequentCobidderRow(
 	cobidder analysis.FrequentCobidder,
 	participantCount int32,
-) []interface{} {
+) []any {
 	// Convert region ID to name
 	regionName := region.FromInt32(cobidder.RegionID).String()
 
 	// Build row dynamically based on participant count
-	row := []interface{}{
+	row := []any{
 		cobidder.ID,
 		cobidder.ParticipantBIN1,
 		cobidder.ParticipantBIN2,
@@ -230,10 +230,7 @@ func applyFrequentCobidderCellStyles(
 	f *excelize.File, sheet string, rowIndex int,
 	styles *frequentCobiddersStyles, participantCount int32,
 ) error {
-	binCount := int(participantCount)
-	if binCount < int(analysis.ParticipantCountPairs) {
-		binCount = int(analysis.ParticipantCountPairs)
-	}
+	binCount := max(int(participantCount), int(analysis.ParticipantCountPairs))
 
 	var ranges []StyleRange
 	col := 'A'

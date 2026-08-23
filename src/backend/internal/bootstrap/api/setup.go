@@ -290,10 +290,7 @@ func SetupDependencies(
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
-	healthChecker, err := health.NewCheckerWithQueries(pool, queries, s3)
-	if err != nil {
-		return nil, fmt.Errorf("%s: create health checker: %w", op, err)
-	}
+	healthChecker := health.NewCheckerWithQueries(pool, queries, s3)
 	healthHandler := health.NewHandler(healthChecker)
 
 	ctx, cancel := context.WithCancel(ctx)

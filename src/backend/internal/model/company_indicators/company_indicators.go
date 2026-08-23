@@ -57,7 +57,7 @@ type IndicatorAppearance struct {
 	CounterpartyBIN  string
 	CounterpartyName string
 	Year             int32
-	Details          interface{}
+	Details          any
 	CreatedAt        string
 }
 

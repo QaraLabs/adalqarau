@@ -18,7 +18,7 @@ type DumpingContractBase struct {
 	SupplierBIN       string    `json:"supplier_bin"                 db:"supplier_bin"`
 	RegionID          int       `json:"region_id"                    db:"region_id"`
 	Year              int       `json:"year"                         db:"year"`
-	CreatedAt         time.Time `json:"created_at,omitempty"         db:"created_at"`
+	CreatedAt         time.Time `json:"created_at"         db:"created_at"`
 	LastContractDate  *string   `json:"last_contract_date,omitempty" db:"last_contract_date"`
 
 	Customer company.Company `json:"customer"`

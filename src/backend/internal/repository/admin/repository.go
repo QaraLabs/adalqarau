@@ -199,7 +199,7 @@ func (r *Repository) SetSyncPipelinePaused(ctx context.Context, paused bool) err
 	if paused {
 		value = "false"
 	}
-	e := r.queries.UpsertServiceConfig(ctx, db.UpsertServiceConfigParams{Key: serviceconfig.KeyContractSyncPipelineEnabled, Value: value, ValueType: serviceconfig.TypeBool, Description: lo.ToPtr("Enable durable DB-backed contract sync pipeline")})
+	e := r.queries.UpsertServiceConfig(ctx, db.UpsertServiceConfigParams{Key: serviceconfig.KeyContractSyncPipelineEnabled, Value: value, ValueType: serviceconfig.TypeBool, Description: new("Enable durable DB-backed contract sync pipeline")})
 	if e != nil {
 		return fmt.Errorf("admin.Repository.SetSyncPipelinePaused: %w", e)
 	}

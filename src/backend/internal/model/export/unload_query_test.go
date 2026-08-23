@@ -65,7 +65,7 @@ func TestUnload_JSONBMethodsWithComplexFilter(t *testing.T) {
 	assert.NotEmpty(t, data)
 
 	// Verify the marshaled data contains expected fields
-	var unmarshaled map[string]interface{}
+	var unmarshaled map[string]any
 	err = json.Unmarshal(data, &unmarshaled)
 	require.NoError(t, err)
 	assert.InDelta(t, float64(100), unmarshaled["limit"], 0)

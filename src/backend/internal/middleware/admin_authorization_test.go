@@ -64,13 +64,11 @@ func TestAdminAuthorizationConnectInterceptorCoversEveryAdminProcedure(t *testin
 	}
 
 	for _, procedure := range procedures {
-		procedure := procedure
 		kind := "read"
 		if procedure.destructive {
 			kind = "destructive"
 		}
 		for _, role := range roles {
-			role := role
 			t.Run(kind+"/"+procedure.name+"/"+role.name, func(t *testing.T) {
 				t.Parallel()
 				var called bool
@@ -112,7 +110,6 @@ func TestAdminAuthorizationConnectInterceptorFailsClosedAndPreservesOtherService
 		{name: "auth procedure unchanged", procedure: "/auth.v1.AuthService/GetCurrentUser", wantCode: connect.CodeUnknown},
 	}
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			called := false

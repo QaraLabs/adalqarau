@@ -163,7 +163,7 @@ func TestService_SendNotificationToUser(t *testing.T) {
 	})
 	repository := mocks.NewRepositoryMock(mc)
 	repository.GetUserByUsernameMock.Expect(t.Context(), username).Return(
-		&telegrammodel.PersistedUser{Username: username, TelegramID: pointerTo(telegramID)},
+		&telegrammodel.PersistedUser{Username: username, TelegramID: new(telegramID)},
 		nil,
 	)
 	service := telegram.New(
@@ -176,10 +176,6 @@ func TestService_SendNotificationToUser(t *testing.T) {
 	err := service.SendNotificationToUser(t.Context(), username, message)
 
 	require.NoError(t, err)
-}
-
-func pointerTo[T any](value T) *T {
-	return &value
 }
 
 func TestService_SendNotificationToAdminChat(t *testing.T) {

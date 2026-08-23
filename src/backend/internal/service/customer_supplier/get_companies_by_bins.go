@@ -3,6 +3,7 @@ package customersupplier
 import (
 	"context"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
@@ -52,10 +53,7 @@ func (s *Service) GetCompaniesByBINs(
 	s.companyCacheMu.RUnlock()
 
 	for i := 0; i < len(missingBINs); i += maxBatchSize {
-		end := i + maxBatchSize
-		if end > len(missingBINs) {
-			end = len(missingBINs)
-		}
+		end := min(i+maxBatchSize, len(missingBINs))
 
 		batch := missingBINs[i:end]
 		batchResult, err := s.getCompaniesBatch(ctx, batch)
@@ -69,9 +67,7 @@ func (s *Service) GetCompaniesByBINs(
 			)
 		}
 
-		for bin, c := range batchResult {
-			companies[bin] = c
-		}
+		maps.Copy(companies, batchResult)
 
 		s.companyCacheMu.Lock()
 		for bin, c := range batchResult {

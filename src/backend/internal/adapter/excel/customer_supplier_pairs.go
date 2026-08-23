@@ -106,8 +106,8 @@ func createCustomerSupplierPairStyles(f *excelize.File) (*customerSupplierPairSt
 	}, nil
 }
 
-func buildCustomerSupplierPairRow(pair analysis.CustomerSupplierPair) []interface{} {
-	return []interface{}{
+func buildCustomerSupplierPairRow(pair analysis.CustomerSupplierPair) []any {
+	return []any{
 		pair.ID,
 		pair.CustomerBIN,
 		pair.SupplierBIN,

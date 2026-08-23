@@ -26,7 +26,7 @@ type Cache struct {
 
 type Store interface {
 	Get(context.Context, string) (string, error)
-	Set(context.Context, string, interface{}, time.Duration) error
+	Set(context.Context, string, any, time.Duration) error
 	DeletePattern(context.Context, string) error
 }
 

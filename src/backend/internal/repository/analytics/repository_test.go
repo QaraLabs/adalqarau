@@ -38,11 +38,11 @@ func TestService_RefreshAll_UsesOneSynchronizedTransaction(t *testing.T) {
 	assert.Len(t, pool.begun, 1)
 	tx := transactions[0]
 	assert.Contains(t, tx.execCalls[0].sql, "set_config('statement_timeout'")
-	assert.Equal(t, []interface{}{analyticsStatementTimeout}, tx.execCalls[0].args)
+	assert.Equal(t, []any{analyticsStatementTimeout}, tx.execCalls[0].args)
 	assert.Contains(t, tx.execCalls[1].sql, "set_config('work_mem'")
-	assert.Equal(t, []interface{}{analyticsWorkMem}, tx.execCalls[1].args)
+	assert.Equal(t, []any{analyticsWorkMem}, tx.execCalls[1].args)
 	assert.Contains(t, tx.execCalls[2].sql, "set_config('jit'")
-	assert.Equal(t, []interface{}{analyticsJIT}, tx.execCalls[2].args)
+	assert.Equal(t, []any{analyticsJIT}, tx.execCalls[2].args)
 	assert.Contains(t, tx.queryRowSQL, "pg_advisory_xact_lock(4724891851170)")
 	assert.True(t, tx.commitCalled)
 	assert.False(t, tx.rollbackCalled)
@@ -91,7 +91,7 @@ func TestService_RefreshAll_RollsBackEntirePublicationOnFailure(t *testing.T) {
 		beginFunc: func(_ context.Context) (pgx.Tx, error) {
 			tx := &mockTx{
 				jointBiddersReady: true,
-				execFunc: func(_ context.Context, sql string, _ ...interface{}) (pgconn.CommandTag, error) {
+				execFunc: func(_ context.Context, sql string, _ ...any) (pgconn.CommandTag, error) {
 					if strings.Contains(sql, "INSERT INTO analytics_market_stats") {
 						return pgconn.CommandTag{}, errors.New("analytics refresh failure")
 					}
@@ -202,11 +202,11 @@ func (m *mockPool) Begin(ctx context.Context) (pgx.Tx, error) {
 
 type execCall struct {
 	sql  string
-	args []interface{}
+	args []any
 }
 
 type mockTx struct {
-	execFunc     func(context.Context, string, ...interface{}) (pgconn.CommandTag, error)
+	execFunc     func(context.Context, string, ...any) (pgconn.CommandTag, error)
 	commitFunc   func(context.Context) error
 	rollbackFunc func(context.Context) error
 
@@ -241,7 +241,7 @@ func (m *mockTx) Rollback(ctx context.Context) error {
 func (m *mockTx) Exec(
 	ctx context.Context,
 	sql string,
-	args ...interface{},
+	args ...any,
 ) (pgconn.CommandTag, error) {
 	m.execCalls = append(m.execCalls, execCall{sql: sql, args: args})
 	m.execStatements = append(m.execStatements, sql)
@@ -251,11 +251,11 @@ func (m *mockTx) Exec(
 	return pgconn.CommandTag{}, nil
 }
 
-func (m *mockTx) Query(_ context.Context, _ string, _ ...interface{}) (pgx.Rows, error) {
+func (m *mockTx) Query(_ context.Context, _ string, _ ...any) (pgx.Rows, error) {
 	return nil, errors.New("not implemented")
 }
 
-func (m *mockTx) QueryRow(_ context.Context, sql string, _ ...interface{}) pgx.Row {
+func (m *mockTx) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
 	m.queryRowSQL = sql
 	return boolRow{value: m.jointBiddersReady}
 }
@@ -289,7 +289,7 @@ type boolRow struct {
 	value bool
 }
 
-func (r boolRow) Scan(dest ...interface{}) error {
+func (r boolRow) Scan(dest ...any) error {
 	value, ok := dest[0].(*bool)
 	if !ok {
 		return fmt.Errorf("scan destination is %T, want *bool", dest[0])
@@ -299,14 +299,14 @@ func (r boolRow) Scan(dest ...interface{}) error {
 }
 
 type baseQueryDB struct {
-	execFunc  func(context.Context, string, ...interface{}) (pgconn.CommandTag, error)
+	execFunc  func(context.Context, string, ...any) (pgconn.CommandTag, error)
 	execCalls []execCall
 }
 
 func (m *baseQueryDB) Exec(
 	ctx context.Context,
 	sql string,
-	args ...interface{},
+	args ...any,
 ) (pgconn.CommandTag, error) {
 	m.execCalls = append(m.execCalls, execCall{sql: sql, args: args})
 	if m.execFunc != nil {
@@ -315,10 +315,10 @@ func (m *baseQueryDB) Exec(
 	return pgconn.CommandTag{}, nil
 }
 
-func (m *baseQueryDB) Query(_ context.Context, _ string, _ ...interface{}) (pgx.Rows, error) {
+func (m *baseQueryDB) Query(_ context.Context, _ string, _ ...any) (pgx.Rows, error) {
 	return nil, nil
 }
 
-func (m *baseQueryDB) QueryRow(_ context.Context, _ string, _ ...interface{}) pgx.Row {
+func (m *baseQueryDB) QueryRow(_ context.Context, _ string, _ ...any) pgx.Row {
 	return nil
 }

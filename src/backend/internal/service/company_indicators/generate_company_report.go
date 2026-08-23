@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/url"
+	"slices"
 
 	"sort"
 	"strconv"
@@ -417,9 +418,7 @@ func regionsScopeKey(regions []int32) string {
 	for regionID := range unique {
 		sortedRegions = append(sortedRegions, regionID)
 	}
-	sort.Slice(sortedRegions, func(i, j int) bool {
-		return sortedRegions[i] < sortedRegions[j]
-	})
+	slices.Sort(sortedRegions)
 
 	parts := make([]string, 0, len(sortedRegions))
 	for _, regionID := range sortedRegions {
@@ -446,11 +445,8 @@ func (s *Service) effectiveReportIndicators(
 			}
 		}
 		scope := "public"
-		for _, indicator := range effective {
-			if isAdminOnlyReportIndicator(indicator) {
-				scope = "admin"
-				break
-			}
+		if slices.ContainsFunc(effective, isAdminOnlyReportIndicator) {
+			scope = "admin"
 		}
 		return effective, scope, nil
 	}
@@ -464,12 +460,7 @@ func (s *Service) effectiveReportIndicators(
 }
 
 func isAdminOnlyReportIndicator(indicator pbshared.SortIndicator) bool {
-	for _, protected := range adminOnlyCompanyIndicators() {
-		if indicator == protected {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(adminOnlyCompanyIndicators(), indicator)
 }
 
 func indicatorsScopeKey(indicators []pbshared.SortIndicator) string {
@@ -649,13 +640,7 @@ func containsSortIndicator(
 	values []pbshared.SortIndicator,
 	target pbshared.SortIndicator,
 ) bool {
-	for _, value := range values {
-		if value == target {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(values, target)
 }
 
 func isReportIndicatorSupported(indicator pbshared.SortIndicator) bool {

@@ -127,7 +127,7 @@ func TestContractPayment_JSONMarshaling(t *testing.T) {
 	data, err := json.Marshal(payment)
 	require.NoError(t, err)
 
-	var raw map[string]interface{}
+	var raw map[string]any
 	err = json.Unmarshal(data, &raw)
 	require.NoError(t, err)
 
@@ -155,7 +155,7 @@ func TestContractPayment_ZeroValues(t *testing.T) {
 	data, err := json.Marshal(payment)
 	require.NoError(t, err)
 
-	var raw map[string]interface{}
+	var raw map[string]any
 	err = json.Unmarshal(data, &raw)
 	require.NoError(t, err)
 

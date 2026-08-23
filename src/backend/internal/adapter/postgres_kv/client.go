@@ -23,7 +23,7 @@ func NewClient(queries Queries) *Client {
 func (c *Client) Set(
 	ctx context.Context,
 	key string,
-	value interface{},
+	value any,
 	expiration time.Duration,
 ) error {
 	const op = "postgres_kv.Client.Set"

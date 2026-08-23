@@ -1,6 +1,10 @@
 package indicator
 
-import "github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+import (
+	"slices"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+)
 
 const (
 	ContractSumIncrease   = "CONTRACT_SUM_INCREASE"
@@ -253,12 +257,7 @@ func (access ViewerAccess) CanViewRegion(id string, regionID int32) bool {
 	if hasAllRegionsAccess {
 		return true
 	}
-	for _, allowedRegionID := range allowedRegionIDs {
-		if int64(regionID) == allowedRegionID {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(allowedRegionIDs, int64(regionID))
 }
 
 func (access ViewerAccess) CanViewAssignedScope(id string) bool {

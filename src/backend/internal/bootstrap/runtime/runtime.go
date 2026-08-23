@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"strings"
@@ -389,9 +390,7 @@ func mergeEnv(base []string, overrides map[string]string) []string {
 		}
 		merged[key] = value
 	}
-	for key, value := range overrides {
-		merged[key] = value
-	}
+	maps.Copy(merged, overrides)
 
 	result := make([]string, 0, len(merged))
 	for key, value := range merged {

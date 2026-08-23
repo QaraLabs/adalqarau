@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -549,9 +549,7 @@ func uniqueCompaniesByPID(companies []company.Company) []company.Company {
 	for pid := range unique {
 		pids = append(pids, pid)
 	}
-	sort.Slice(pids, func(i, j int) bool {
-		return pids[i] < pids[j]
-	})
+	slices.Sort(pids)
 
 	result := make([]company.Company, 0, len(unique))
 	for _, pid := range pids {

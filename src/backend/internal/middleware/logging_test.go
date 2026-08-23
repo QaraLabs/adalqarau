@@ -20,7 +20,7 @@ func TestLoggingInterceptor_Success(t *testing.T) {
 
 	interceptor := middleware.LoggingInterceptor()
 
-	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ any) (any, error) {
 		return "success", nil
 	}
 
@@ -40,7 +40,7 @@ func TestLoggingInterceptor_Error(t *testing.T) {
 	interceptor := middleware.LoggingInterceptor()
 
 	expectedErr := status.Error(codes.Internal, "test error")
-	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ any) (any, error) {
 		return nil, expectedErr
 	}
 
@@ -73,7 +73,7 @@ func TestLoggingInterceptor_DifferentMethods(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			handler := func(_ context.Context, _ interface{}) (interface{}, error) {
+			handler := func(_ context.Context, _ any) (any, error) {
 				return "response", nil
 			}
 
@@ -199,7 +199,7 @@ func TestLoggingInterceptor_NonGRPCError(t *testing.T) {
 	interceptor := middleware.LoggingInterceptor()
 
 	standardErr := errors.New("standard error")
-	handler := func(_ context.Context, _ interface{}) (interface{}, error) {
+	handler := func(_ context.Context, _ any) (any, error) {
 		return nil, standardErr
 	}
 

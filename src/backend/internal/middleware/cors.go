@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -174,12 +175,7 @@ func ProductionCORSConfig(allowedOrigins []string) *CORSConfig {
 
 // contains checks if a string slice contains a specific string.
 func contains(slice []string, item string) bool {
-	for _, s := range slice {
-		if s == item {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(slice, item)
 }
 
 // ConfigFromEnv creates CORS configuration from environment variables or config.

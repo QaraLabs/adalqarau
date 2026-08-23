@@ -84,7 +84,7 @@ func TestStartChildDrainsConcurrentLongRecords(t *testing.T) {
 	}
 
 	prefix := []byte("[large-output] ")
-	for _, line := range bytes.Split(output.Bytes(), []byte{'\n'}) {
+	for line := range bytes.SplitSeq(output.Bytes(), []byte{'\n'}) {
 		if len(line) == 0 || bytes.HasPrefix(line, []byte("adalqarau-runtime:")) {
 			continue
 		}
@@ -252,10 +252,7 @@ func runLargeOutputHelper() int {
 func writeRepeatedByte(writer io.Writer, value byte, count int) error {
 	chunk := bytes.Repeat([]byte{value}, 16*1024)
 	for count > 0 {
-		writeSize := len(chunk)
-		if count < writeSize {
-			writeSize = count
-		}
+		writeSize := min(count, len(chunk))
 		written, err := writer.Write(chunk[:writeSize])
 		if err != nil {
 			return err

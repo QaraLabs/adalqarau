@@ -7,7 +7,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	"github.com/machinebox/graphql"
 	"github.com/samber/lo"
 )
 
@@ -26,17 +25,11 @@ func (s *Service) queryTenderParticipants(
 		return nil, nil
 	}
 
-	client := graphql.NewClient(cfg.Api.BaseUrl + "/v3/graphql")
-
-	req := graphql.NewRequest(trdAppQuery)
-	req.Var("buyId", trdBuyID)
-	req.Var("limit", trdAppQueryLimit)
-
-	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
-	req.Header.Set("Content-Type", "application/json")
-
 	var respData contract.TrdAppResponse
-	if err := client.Run(ctx, req, &respData); err != nil {
+	if err := runGraphQL(ctx, cfg, trdAppQuery, map[string]any{
+		"buyId": trdBuyID,
+		"limit": trdAppQueryLimit,
+	}, &respData); err != nil {
 		return nil, fmt.Errorf("fetch tender participants: %w", err)
 	}
 

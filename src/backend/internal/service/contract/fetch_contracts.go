@@ -1,9 +1,14 @@
 package contract
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -12,7 +17,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
-	"github.com/machinebox/graphql"
 )
 
 const (
@@ -295,36 +299,44 @@ type SyncPageResult struct {
 	TrdBuyIDs  []int64
 }
 
+type graphQLRequest struct {
+	Query     string         `json:"query"`
+	Variables map[string]any `json:"variables"`
+}
+
+type graphQLError struct {
+	Message string `json:"message"`
+}
+
+type graphQLResponse struct {
+	Data   json.RawMessage `json:"data"`
+	Errors []graphQLError  `json:"errors"`
+}
+
 func (s *Service) queryContracts(
 	ctx context.Context,
 	cfg config.Config,
 	filter Filter,
 ) ([]contract.Contract, error) {
-	client := graphql.NewClient(cfg.Api.BaseUrl + "/v3/graphql")
-
-	req := graphql.NewRequest(graphqlQuery)
-
+	variables := make(map[string]any, 5)
 	if len(filter.IDs) > 0 {
-		req.Var("ids", filter.IDs)
+		variables["ids"] = filter.IDs
 	}
 	if filter.Limit > 0 {
-		req.Var("limit", filter.Limit)
+		variables["limit"] = filter.Limit
 	}
 	if filter.After > 0 || len(filter.IDs) == 0 {
-		req.Var("after", filter.After)
+		variables["after"] = filter.After
 	}
 	if len(filter.LastUpdateDate) > 0 {
-		req.Var("lastUpdateDate", filter.LastUpdateDate)
+		variables["lastUpdateDate"] = filter.LastUpdateDate
 	}
 	if filter.FinYear > 0 {
-		req.Var("finYear", filter.FinYear)
+		variables["finYear"] = filter.FinYear
 	}
 
-	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
-	req.Header.Set("Content-Type", "application/json")
-
 	var respData GraphQLResponse
-	if err := client.Run(ctx, req, &respData); err != nil {
+	if err := runGraphQL(ctx, cfg, graphqlQuery, variables, &respData); err != nil {
 		return nil, fmt.Errorf("fetch data: %w", err)
 	}
 
@@ -336,29 +348,75 @@ func (s *Service) queryArchivalContracts(
 	cfg config.Config,
 	filter Filter,
 ) ([]contract.Contract, error) {
-	client := graphql.NewClient(cfg.Api.BaseUrl + "/v3/graphql")
-
-	req := graphql.NewRequest(archivalContractsQuery)
-
+	variables := make(map[string]any, 3)
 	if filter.Limit > 0 {
-		req.Var("limit", filter.Limit)
+		variables["limit"] = filter.Limit
 	}
 	if filter.After > 0 {
-		req.Var("after", filter.After)
+		variables["after"] = filter.After
 	}
 	if filter.FinYear > 0 {
-		req.Var("finYear", filter.FinYear)
+		variables["finYear"] = filter.FinYear
 	}
 
-	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
-	req.Header.Set("Content-Type", "application/json")
-
 	var respData archivalContractsResponse
-	if err := client.Run(ctx, req, &respData); err != nil {
+	if err := runGraphQL(ctx, cfg, archivalContractsQuery, variables, &respData); err != nil {
 		return nil, fmt.Errorf("fetch archival contracts: %w", err)
 	}
 
 	return respData.Contracts, nil
+}
+
+func runGraphQL(
+	ctx context.Context,
+	cfg config.Config,
+	query string,
+	variables map[string]any,
+	result any,
+) error {
+	payload, err := json.Marshal(graphQLRequest{Query: query, Variables: variables})
+	if err != nil {
+		return fmt.Errorf("marshal request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		cfg.Api.BaseUrl+"/v3/graphql",
+		bytes.NewReader(payload),
+	)
+	if err != nil {
+		return fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("send request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+		return fmt.Errorf("unexpected HTTP status %s: %s", resp.Status, strings.TrimSpace(string(body)))
+	}
+
+	var envelope graphQLResponse
+	if decodeErr := json.NewDecoder(resp.Body).Decode(&envelope); decodeErr != nil {
+		return fmt.Errorf("decode response: %w", decodeErr)
+	}
+	if len(envelope.Errors) > 0 {
+		messages := make([]string, 0, len(envelope.Errors))
+		for _, graphQLErr := range envelope.Errors {
+			messages = append(messages, graphQLErr.Message)
+		}
+		return fmt.Errorf("graphql errors: %s", strings.Join(messages, "; "))
+	}
+	if decodeErr := json.Unmarshal(envelope.Data, result); decodeErr != nil {
+		return fmt.Errorf("decode response data: %w", decodeErr)
+	}
+	return nil
 }
 
 const (
@@ -513,7 +571,7 @@ func (s *Service) fetchBatchByDate(
 		},
 	})
 
-	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (interface{}, error) {
+	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (any, error) {
 		return s.queryContracts(runCtx, cfg, filter)
 	})
 	if err != nil {
@@ -561,7 +619,7 @@ func (s *Service) fetchBatchByFinYear(
 		},
 	})
 
-	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (interface{}, error) {
+	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (any, error) {
 		return s.queryContracts(runCtx, cfg, filter)
 	})
 	if err != nil {
@@ -758,7 +816,7 @@ func (s *Service) fetchArchivalBatchByFinYear(
 		},
 	})
 
-	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (interface{}, error) {
+	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (any, error) {
 		return s.queryArchivalContracts(runCtx, cfg, filter)
 	})
 	if err != nil {

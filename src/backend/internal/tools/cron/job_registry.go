@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"sync"
 	"time"
 
@@ -134,9 +135,7 @@ func (jr *JobRegistry) GetAllJobs() map[string]*JobMetadata {
 	defer jr.mu.RUnlock()
 
 	result := make(map[string]*JobMetadata)
-	for name, job := range jr.jobs {
-		result[name] = job
-	}
+	maps.Copy(result, jr.jobs)
 	return result
 }
 

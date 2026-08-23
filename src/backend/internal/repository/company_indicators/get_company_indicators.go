@@ -3,6 +3,7 @@ package companyindicators
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
@@ -151,12 +152,7 @@ func (r *Repository) indicatorFetchers(ctx context.Context) ([]indicatorFetcher,
 }
 
 func isAdminOnlyCompanyIndicator(indicator company_indicators.IndicatorType) bool {
-	for _, gated := range reportAdminGatedIndicators() {
-		if indicator == gated {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(reportAdminGatedIndicators(), indicator)
 }
 
 func (r *Repository) AccessibleAdminGatedIndicators(
