@@ -1,5 +1,4 @@
-# DACA Project Justfile
-# Unified build system for backend and active frontend
+# AdalQarau repository commands
 
 set shell := ["bash", "-c"]
 
@@ -8,7 +7,6 @@ set shell := ["bash", "-c"]
 # ==============================================================================
 
 PROJECT_MODULE := "github.com/QaraLabs/adalqarau/src/backend"
-MAIN_BRANCH := "main"
 
 # Directories
 ROOT_DIR := justfile_directory()
@@ -167,7 +165,7 @@ backend-clean:
 # Install frontend dependencies
 [group('frontend')]
 frontend-install:
-    cd "{{FRONTEND_DIR}}" && pnpm install
+    cd "{{FRONTEND_DIR}}" && pnpm install --frozen-lockfile
 
 # Start frontend dev server
 [group('frontend')]

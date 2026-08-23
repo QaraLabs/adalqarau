@@ -44,7 +44,7 @@ pnpm lint
 pnpm build
 ```
 
-Node.js 25+ and pnpm 11+ are expected.
+Node.js 24+ and pnpm 11+ are expected.
 
 ## API And State
 

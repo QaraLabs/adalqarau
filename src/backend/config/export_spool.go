@@ -14,10 +14,10 @@ type ExportSpoolSettings struct {
 	MaxConcurrent     int
 }
 
-func (c Config) MinioStagingLifecycleDays() (int32, error) {
-	days, err := strconv.ParseInt(c.Minio.StagingLifecycleDays, 10, 32)
+func (c Config) ObjectStorageStagingLifecycleDays() (int32, error) {
+	days, err := strconv.ParseInt(c.ObjectStorage.StagingLifecycleDays, 10, 32)
 	if err != nil || days <= 0 {
-		return 0, fmt.Errorf("parse minio.staging_lifecycle_days: must be a positive integer")
+		return 0, fmt.Errorf("parse object_storage.staging_lifecycle_days: must be a positive integer")
 	}
 	return int32(days), nil
 }

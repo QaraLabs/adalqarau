@@ -18,7 +18,7 @@ export type ContractSumIncreaseFilters = {
 };
 
 export const getContractSumIncreasesFn = createServerFn({ method: "POST" })
-  .inputValidator((data: ContractSumIncreaseFilters) => data)
+  .validator((data: ContractSumIncreaseFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(ContractSumIncreaseService);
     return client.getContractSumIncreases(data);
@@ -55,7 +55,7 @@ export function useContractSumIncreaseFilterOptions() {
 export const getContractSumIncreaseHistoryFn = createServerFn({
   method: "POST",
 })
-  .inputValidator((data: { rootContractId: bigint }) => data)
+  .validator((data: { rootContractId: bigint }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(ContractSumIncreaseService);
     return client.getContractSumIncreasesByRootContractIds({

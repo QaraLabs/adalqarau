@@ -53,7 +53,7 @@ func TestMarkUnloadFailedNotifiesTerminalAttempt(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -74,7 +74,7 @@ func TestMarkUnloadFailedDoesNotNotifyBeforeDeadLetter(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -85,7 +85,7 @@ func TestMarkUnloadFailedDoesNotNotifyBeforeDeadLetter(t *testing.T) {
 func TestProcessSingleUnloadRequestRequiresLeaseToken(t *testing.T) {
 	t.Parallel()
 
-	service := NewUnloadExcelService(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "secret")
+	service := NewUnloadExcelService(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret")
 	err := service.ProcessSingleUnloadRequest(t.Context(), export.Unload{ID: 42})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "lease token is required")
@@ -115,7 +115,7 @@ func TestCreationNotificationFailureUsesIndependentRetryState(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -145,7 +145,7 @@ func TestCreationNotificationSuccessCompletesItsOwnLease(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -227,7 +227,7 @@ func TestProcessUnloadRequestsPrioritizesExportAndBoundsFailingNotificationBackl
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -275,7 +275,7 @@ func TestCreationNotificationBatchStopsAtDeadline(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -299,7 +299,7 @@ func TestProcessWithLeaseReturnsRenewalLoss(t *testing.T) {
 	repo.RenewUnloadLeaseMock.Set(func(context.Context, int64, string, string, time.Duration) (bool, error) {
 		return false, nil
 	})
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "secret").WithWorkerID(testWorkerID)
+	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").WithWorkerID(testWorkerID)
 
 	err := service.processWithLeaseInterval(
 		t.Context(),
@@ -329,7 +329,7 @@ func TestProcessWithLeaseCancelsInFlightRenewalAfterWork(t *testing.T) {
 		close(renewalCanceled)
 		return false, ctx.Err()
 	})
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "secret").WithWorkerID(testWorkerID)
+	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").WithWorkerID(testWorkerID)
 
 	err := service.processWithLeaseInterval(
 		t.Context(),
@@ -358,7 +358,7 @@ func TestProcessWithLeaseSuccessfulWorkWinsLateRenewalLoss(t *testing.T) {
 		close(renewed)
 		return false, nil
 	})
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "secret").WithWorkerID(testWorkerID)
+	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").WithWorkerID(testWorkerID)
 
 	err := service.processWithLeaseInterval(
 		t.Context(),
@@ -382,7 +382,7 @@ func TestProcessWithLeasePreservesWorkErrorAfterRenewalLoss(t *testing.T) {
 		close(renewed)
 		return false, nil
 	})
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "secret").WithWorkerID(testWorkerID)
+	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").WithWorkerID(testWorkerID)
 	expectedErr := errors.New("work failed")
 
 	err := service.processWithLeaseInterval(
@@ -440,7 +440,7 @@ func TestUploadAndCompleteUnloadStreamsAndPropagatesReaderErrors(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -493,7 +493,7 @@ func TestUploadAndCompleteUnloadLeaseLossDeletesUniqueStagingWithoutPublishing(t
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		nil,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -546,7 +546,7 @@ func TestUploadAndCompleteUnloadPublicationFailureCleansStaging(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		nil,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -589,7 +589,7 @@ func TestUploadAndCompleteUnloadCancellationClosesReader(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		nil,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -733,7 +733,7 @@ func TestProcessUnloadRequests_NoRowsError(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -764,7 +764,7 @@ func TestProcessUnloadRequests_RepositoryError(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -804,7 +804,7 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -843,7 +843,7 @@ func TestProcessUnloadRequests_CountFromErrors(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -876,7 +876,7 @@ func TestProcessUnloadRequests_NoRowsAfterClaim(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		config.Minio{},
+		config.ObjectStorage{},
 		telegram,
 		"test-secret",
 	).WithWorkerID(testWorkerID)
@@ -893,7 +893,7 @@ func TestService_Fields(t *testing.T) {
 	repo := newProcessRepositoryMock(mc)
 	s3Mock := mocks.NewS3Mock(mc)
 	telegram := mocks.NewTelegramServiceMock(mc)
-	minio := config.Minio{
+	objectStorage := config.ObjectStorage{
 		Endpoint:  "localhost:9000",
 		Bucket:    "test-bucket",
 		AccessKey: "access",
@@ -905,7 +905,7 @@ func TestService_Fields(t *testing.T) {
 		repo,
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
-		minio,
+		objectStorage,
 		telegram,
 		secretKey,
 	).WithWorkerID(testWorkerID)
@@ -913,6 +913,6 @@ func TestService_Fields(t *testing.T) {
 	assert.NotNil(t, service.repo)
 	assert.NotNil(t, service.s3)
 	assert.NotNil(t, service.telegram)
-	assert.Equal(t, minio, service.minio)
+	assert.Equal(t, objectStorage, service.objectStorage)
 	assert.Equal(t, secretKey, service.secretKey)
 }

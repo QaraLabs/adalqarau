@@ -67,7 +67,7 @@ function useProtectedIndicatorAuthorization(indicator: SortIndicator) {
 }
 
 export const listSeasonalYearEndSpikesFn = createServerFn({ method: "POST" })
-  .inputValidator((data: RiskIndicatorFilters) => data)
+  .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(RiskIndicatorsService);
     return client.listSeasonalYearEndSpikes(data);
@@ -94,7 +94,7 @@ export function useSeasonalYearEndSpikes(req: RiskIndicatorFilters | null) {
 export const getRiskIndicatorFilterOptionsFn = createServerFn({
   method: "GET",
 })
-  .inputValidator((indicator: SortIndicator) => indicator)
+  .validator((indicator: SortIndicator) => indicator)
   .handler(async ({ data: indicator }) => {
     const client = createGoClient(RiskIndicatorsService);
     return client.getFilterOptions({ indicator });
@@ -110,7 +110,7 @@ export function useRiskIndicatorFilterOptions(indicator: SortIndicator) {
 }
 
 export const listDuplicatePlanCostsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: RiskIndicatorFilters) => data)
+  .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(RiskIndicatorsService);
     return client.listDuplicatePlanCosts(data);
@@ -130,7 +130,7 @@ export function useDuplicatePlanCosts(req: RiskIndicatorFilters | null) {
 }
 
 export const listUnitQuantityAnomaliesFn = createServerFn({ method: "POST" })
-  .inputValidator((data: RiskIndicatorFilters) => data)
+  .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(RiskIndicatorsService);
     return client.listUnitQuantityAnomalies(data);
@@ -162,7 +162,7 @@ type UnitQuantityComparisonInput = {
 export const getUnitQuantityAnomalyComparisonFn = createServerFn({
   method: "POST",
 })
-  .inputValidator((data: UnitQuantityComparisonInput) => data)
+  .validator((data: UnitQuantityComparisonInput) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(RiskIndicatorsService);
     return client.getUnitQuantityAnomalyComparison(data);

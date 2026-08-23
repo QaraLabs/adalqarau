@@ -126,7 +126,7 @@ func TestService_CreateUnload(t *testing.T) {
 				nil, // suspiciousContracts
 				nil, // contract
 				s3Mock,
-				config.Minio{},
+				config.ObjectStorage{},
 				telegramService,
 				"test-secret",
 			)

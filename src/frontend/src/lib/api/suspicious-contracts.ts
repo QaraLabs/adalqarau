@@ -20,7 +20,7 @@ export type SuspiciousContractsParams = {
 export type { SuspiciousContract };
 
 export const getSuspiciousContractsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: SuspiciousContractsParams) => data)
+  .validator((data: SuspiciousContractsParams) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(SuspiciousContractsService);
     return client.getSuspiciousContracts(data);
@@ -55,7 +55,7 @@ export function useSuspiciousContractsFilterOptions() {
 }
 
 export const getSuspiciousContractHistoryFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { contractId: bigint }) => data)
+  .validator((data: { contractId: bigint }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(SuspiciousContractsService);
     return client.getSuspiciousContractScoreHistory(data);

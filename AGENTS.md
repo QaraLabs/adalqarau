@@ -1,99 +1,133 @@
-# AGENTS.md
+# Repository agent guide
 
-Instructions for AI agents working in this repository. Prefer the closest
-`AGENTS.md` to the files you edit.
+These instructions apply to the whole repository. A closer `AGENTS.md` takes
+precedence for its subtree.
 
-Read `README.md` for the project overview, repository layout, local setup, and
-command reference.
+Read [`README.md`](README.md) for setup and commands and [`CONTEXT.md`](CONTEXT.md)
+for domain language and system invariants before making meaningful changes.
+
+## Priorities
+
+1. Preserve security, authorization, data integrity, and explainability.
+2. Make the smallest complete change at the shared root cause.
+3. Follow existing package boundaries and local patterns.
+4. Keep generated output reproducible through repository commands.
+
+Risk indicators are analytical signals, never legal findings. Region and role
+access must come from authenticated context, not trusted request fields.
 
 ## Working rules
 
-- Inspect existing code before editing and follow local patterns.
-- Make the smallest correct change that solves the task.
-- Preserve unrelated dirty worktree changes.
-- Do not hand-edit generated files. Regenerate them through `just`.
+- Inspect callers and adjacent implementations before editing.
+- Preserve unrelated worktree changes and never expose secrets or private data.
+- Do not add compatibility paths, abstractions, dependencies, or configuration
+  for hypothetical future needs.
+- Prefer existing project dependencies, then platform or standard-library
+  features. Explain any new dependency in the change.
+- Keep comments for intent, invariants, and non-obvious constraints. Protobuf
+  comments are public API documentation.
+- Never hand-edit generated code under `src/backend/internal/pb`, generated sqlc
+  files under `src/backend/internal/db`, `src/frontend/proto`, or
+  `src/frontend/src/paraglide`.
 - Do not add AI attribution, generated-by footers, or co-author trailers.
-- Do not expose secrets from `.env`, tokens, credentials, private keys, or config.
 
-## Coding preferences (general)
+Project skills live under `.agents/skills`. Use only the skill that matches the
+task; the repository and its nearest `AGENTS.md` remain the source of truth when
+generic skill examples differ from this project.
 
-- Keep things simple. Channel YAGNI energy unless told otherwise.
-- Keep components modular and concerns clearly separated.
-- Take advantage of type safety.
-- Treat the prompt as the specification. Verify assumptions against the repository.
-- Use established project dependencies before writing custom code or adding packages.
-- Make durable architectural decisions. Do not add a temporary path intended to be
-  replaced later.
-- Comment intent, constraints, and non-obvious behavior. Keep comments in sync with
-  code changes. Protobuf comments are API documentation, so keep them useful.
-- Be careful with destructive actions the user did not explicitly request.
-- Propose bold ideas when they can meaningfully benefit the work.
-- Do not preserve backward compatibility unless the task requires it. Remove obsolete
-  paths instead of adding compatibility layers, fallbacks, or migrations.
-- Do not create endless smoke or regression tests for feature deletions. Keep tests
-  focused.
+## Architecture boundaries
 
-## Coding preferences (TypeScript)
+- `src/protobuf` defines shared API contracts.
+- `src/backend/internal/model` owns domain types and policy.
+- `src/backend/internal/service` owns use cases and outbound ports.
+- `src/backend/internal/app` adapts Connect requests and protobuf messages.
+- `src/backend/internal/repository` and `internal/adapter` implement outbound
+  persistence and integrations.
+- `src/backend/internal/bootstrap` and `cmd` compose processes; core packages
+  must not depend on them.
+- `src/frontend/src/shared/api` owns reusable API calls and query keys.
+- `src/frontend/src/routes` owns route composition; route-local components stay
+  local until reused.
+- `src/frontend/src/components/ui` contains shadcn primitives and direct
+  extensions, not domain components.
 
-- Avoid `any`. Prefer inferred types so the system adapts to changes without requiring
-  edits everywhere.
-- Avoid one-line functions that only wrap a cast.
-- Unless the project specifies otherwise, prefer pnpm, Vite, React, and Tailwind CSS.
-- For more complex web applications, consider TanStack Query, TanStack Start or
-  TanStack Router for SPAs, and Zod.
+Keep business rules out of transport handlers, database mapping, and visual
+components. Extend the existing owner of a concern instead of creating a
+parallel path.
 
-## Coding preferences (frontend)
+## Tooling and generated files
 
-- Follow shadcn spacing, typography, and component structure while adapting to the
-  local UI kit.
-- Keep the visual hierarchy restrained. Use sentence case, avoid decorative gradients,
-  and prefer layout, spacing, and separators over excessive or nested cards. Depart
-  only when the product's established visual language requires it.
-- Keep `src/components/ui/*` for shadcn primitives and direct extensions. Use
-  `shadcn add` before creating a primitive manually, import primitives directly, and
-  do not re-export them through app helpers.
-- Prefer compound components. Compose visible content as children instead of passing
-  JSX, labels, or icons through props.
-- Keep navigation at the call site. Compose TanStack `Link` with `asChild`; do not pass
-  routes into presentational components or create `LinkButton`.
-- Keep route-local components local only while they belong to one route subtree.
-- Use `src/components/ui/page.tsx` for page primitives, headers, labels, subtitles,
-  and actions.
-- Use the shared loading and error components. Render shadcn empty-state primitives
-  directly.
-- Use shadcn `Field` primitives for form layout.
-- Put non-visual formatting and grouping helpers in `src/lib/*`.
-- Do not add fake controls or interactions that are purely decorative.
+Run repository commands from the root inside `nix develop`. Do not install Go
+tooling with `go get` or `go install`.
+
+```bash
+just generate
+just format
+just lint
+just test
+just build
+```
+
+Use `just --list` for scoped commands. After changing protobuf, sqlc queries,
+migrations, service interfaces, or generation inputs, run the corresponding
+generation command before verification.
+
+When updating project skills, use their lock-aware CLI and review the resulting
+diff. Keep stack-specific and project workflow skills; remove generic bundles
+that only duplicate this guide.
+
+## Language-specific rules
+
+### Go
+
+- Return and wrap errors with operation context; do not log and return the same
+  error.
+- Pass `context.Context` through I/O and service boundaries.
+- Keep `cmd/*` thin and put wiring in `internal/bootstrap`.
+- Prefer table-driven tests when several cases exercise the same behavior.
+
+### TypeScript and React
+
+- Keep TypeScript strict; avoid `any`, casts that only hide type errors, and
+  handwritten DTOs when generated types exist.
+- Use TanStack Query for server state and TanStack Form with shared shadcn field
+  primitives for forms.
+- Keep navigation at the call site and compose visible content as children.
+- Localize user-facing strings through Paraglide messages.
+- Preserve accessibility, responsive overflow behavior, and keyboard-visible
+  interactions.
+
+### Protobuf and migrations
+
+- Evolve `v1` contracts additively. Never reuse removed field numbers or names.
+- Run breaking checks against `trunk`.
+- Released migrations are forward-only and immutable.
+- Use `TEXT` for text columns and concurrent-index annotations where required.
+- Authentication, migration, and public-route changes require broader checks.
 
 ## Verification
 
-Run repository commands from the root inside `nix develop` unless a nested
-`AGENTS.md` says otherwise. Do not install repository tooling with `go get` or
-`go install`.
+Start narrow, then expand with risk:
 
-- Start with the narrowest useful check, then run broader checks when contracts,
-  shared behavior, migrations, auth, or release-sensitive paths changed.
-- Run `just format` before handoff when files were edited.
-- After `.proto` edits, run `just generate` and verify both backend and frontend
-  call sites.
-- If a required check cannot be run, state the reason and the residual risk.
+| Change | Minimum verification |
+| --- | --- |
+| Documentation or agent instructions | links/commands inspection and formatter/checker if available |
+| Small backend logic | targeted `go test` |
+| Backend behavior or dependencies | `just backend-test` and `just backend-lint` |
+| Frontend component or hook | `just frontend-type-check` |
+| Frontend route, API, or dependencies | type-check, lint, format-check, and build |
+| Protobuf or shared contract | `just generate`, backend lint, frontend type-check |
+| Auth, migration, concurrency, or release path | relevant tests, lint, build, and race/integration checks |
 
-## Git
+Run `just format` before handoff after editing source files. If a required check
+cannot run, state why and identify the remaining risk.
 
-- Release-please only picks up Conventional Commits.
-- Use scopes that match the changed area: `backend`, `frontend`, `protobuf`,
-  `docs`, `ci`, or another clear repository scope.
-- Useful types: `feat`, `fix`, `perf`, `refactor`, `build`, `chore`, `ci`,
-  `docs`, `test`, `style`.
-- Never use destructive git commands or revert unrelated changes unless the user
-  explicitly asks.
-
-## Deployment notes
+## Git and contributions
 
 - `trunk` is the development branch.
-- `frontend-production` and `backend-production` trigger deploys on push.
-- Manual backend deploy, when explicitly requested, runs the bounded locked migrator first and replaces only the API workload. It does not pull or recreate mutable `pgbouncer:latest`:
-
-```bash
-ssh aq 'cd ~/adalqarau && exec 9>/run/lock/adalqarau-docker-maintenance.lock && flock -w 1800 9 && docker compose --project-directory ~/adalqarau -f docker-compose.yml --profile migrations pull migrator adalqarau && docker compose --project-directory ~/adalqarau -f docker-compose.yml --profile migrations run --rm --no-deps migrator && docker compose --project-directory ~/adalqarau -f docker-compose.yml up -d --no-deps --no-build adalqarau'
-```
+- Use Conventional Commits with a focused scope such as `backend`, `frontend`,
+  `protobuf`, `docs`, or `ci`; release-please depends on them.
+- Never rewrite or discard unrelated work unless explicitly requested.
+- External code contributions require the policy in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Deployment is a separate, explicitly authorized operation; use the project
+  deploy skill when requested.

@@ -26,7 +26,7 @@ export type AnomalousPricesFilters = {
 };
 
 export const getAnomalousPricesFn = createServerFn({ method: "POST" })
-  .inputValidator((data: AnomalousPricesFilters) => data)
+  .validator((data: AnomalousPricesFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AnomalousPricesService);
     return client.getAnomalousPrices(data);
@@ -43,7 +43,7 @@ export function useAnomalousPrices(req: AnomalousPricesFilters | null) {
 }
 
 export const getAnomalousPriceComparisonFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { id: bigint }) => data)
+  .validator((data: { id: bigint }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AnomalousPricesService);
     return client.getAnomalousPriceComparison(data);

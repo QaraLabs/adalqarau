@@ -32,7 +32,7 @@ export type RoadmapSignalsInput = {
 export type { RoadmapSignal };
 
 export const listRoadmapSignalsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: RoadmapSignalsInput) => data)
+  .validator((data: RoadmapSignalsInput) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(RiskIndicatorsService);
     return client.listRoadmapSignals(data);

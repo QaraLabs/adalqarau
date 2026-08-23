@@ -19,7 +19,7 @@ export type ContractFragmentationFilters = {
 };
 
 export const getContractFragmentationsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: ContractFragmentationFilters) => data)
+  .validator((data: ContractFragmentationFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(ContractFragmentationService);
     return client.getContractFragmentations(data);

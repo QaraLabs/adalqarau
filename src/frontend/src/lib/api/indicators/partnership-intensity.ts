@@ -18,7 +18,7 @@ export type PartnershipIntensityFilters = {
 };
 
 export const getPartnershipIntensitiesFn = createServerFn({ method: "POST" })
-  .inputValidator((data: PartnershipIntensityFilters) => data)
+  .validator((data: PartnershipIntensityFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(PartnershipIntensityService);
     return client.getPartnershipIntensities(data);
@@ -60,7 +60,7 @@ type PartnershipContractsInput = {
 };
 
 export const getPartnershipContractsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: PartnershipContractsInput) => data)
+  .validator((data: PartnershipContractsInput) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(PartnershipIntensityService);
     return client.getPartnershipContracts(data);

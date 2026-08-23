@@ -899,7 +899,6 @@ func seasonalYearEndSpikeToProto(row indicatormodel.SeasonalYearEndSpikeRecord) 
 		SpikeRatio:      row.DecemberShare,
 		YearTotalSum:    row.TotalSum,
 		ContractCount:   row.ContractCount,
-		PlanEvidence:    nil,
 		Contracts:       seasonalContracts(row.Evidence),
 	}
 }

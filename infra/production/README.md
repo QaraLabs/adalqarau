@@ -12,6 +12,13 @@ This directory contains the only supported deployed environment for AdalQarau. T
 
 Production deployment is release-driven. Do not run repository scripts directly against production unless the relevant runbook explicitly requires it.
 
+## Object storage
+
+Production exports use the pinned RustFS service from `docker-compose.yml` in
+single-node, single-disk mode. The application accesses it through the S3 API;
+the deployment workflow provisions RustFS and verifies stable health before
+starting a candidate backend. RustFS data and logs use separate named volumes.
+
 ## Docker cleanup
 
 The `adalqarau-docker-cleanup*` files implement bounded cleanup of old build cache and unreferenced images. Containers and volumes are never pruned.

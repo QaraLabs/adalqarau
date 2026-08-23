@@ -18,7 +18,7 @@ export type MinimalDumpingFilters = {
 };
 
 export const getMinimalDumpingContractsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: MinimalDumpingFilters) => data)
+  .validator((data: MinimalDumpingFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(MinimalDumpingService);
     return client.getMinimalDumpingContracts(data);

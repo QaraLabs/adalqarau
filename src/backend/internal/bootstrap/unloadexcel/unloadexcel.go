@@ -108,9 +108,9 @@ func BuildService(
 		return nil, fmt.Errorf("%s: export spool budget: %w", op, err)
 	}
 
-	s3, err := buildS3(ctx, cfg.Minio)
+	s3, err := buildS3(ctx, cfg.ObjectStorage)
 	if err != nil {
-		return nil, fmt.Errorf("%s: create minio client: %w", op, err)
+		return nil, fmt.Errorf("%s: create object storage client: %w", op, err)
 	}
 
 	telegramSvc, err := buildTelegramService(ctx, cfg.Telegram, deps.Queries)
@@ -136,7 +136,7 @@ func BuildService(
 		services.suspiciousContracts,
 		services.contract,
 		s3,
-		cfg.Minio,
+		cfg.ObjectStorage,
 		telegramSvc,
 		cfg.AuthSecretKey,
 	)
@@ -271,8 +271,8 @@ func buildSuspiciousContractsService(
 	return suspiciouscontractsservice.NewService(repo, cfg.SuspiciousContracts)
 }
 
-func buildS3(ctx context.Context, cfg config.Minio) (unload_excel.S3, error) {
-	client, err := adapter.NewMinioClient(ctx, &cfg)
+func buildS3(ctx context.Context, cfg config.ObjectStorage) (unload_excel.S3, error) {
+	client, err := adapter.NewClient(ctx, &cfg)
 	if err != nil {
 		return nil, err
 	}

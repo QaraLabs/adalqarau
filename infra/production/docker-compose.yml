@@ -13,12 +13,12 @@ x-app-env: &app-env
   CLICKHOUSE_USER: ${CLICKHOUSE_USER:-adalqarau}
   CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
   CLICKHOUSE_QUERY_TIMEOUT: ${CLICKHOUSE_QUERY_TIMEOUT:-3s}
-  MINIO_ACCESS: ${MINIO_ACCESS}
-  MINIO_SECRET: ${MINIO_SECRET}
-  MINIO_ENDPOINT: http://minio:9000
-  MINIO_BUCKET: ${MINIO_BUCKET}
-  MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL}
-  MINIO_STAGING_LIFECYCLE_DAYS: ${MINIO_STAGING_LIFECYCLE_DAYS:-7}
+  RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+  RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+  RUSTFS_ENDPOINT: http://rustfs:9000
+  RUSTFS_BUCKET: ${RUSTFS_BUCKET}
+  RUSTFS_PUBLIC_URL: ${RUSTFS_PUBLIC_URL}
+  RUSTFS_STAGING_LIFECYCLE_DAYS: ${RUSTFS_STAGING_LIFECYCLE_DAYS:-7}
   EXPORT_SPOOL_DIRECTORY: ${EXPORT_SPOOL_DIRECTORY:-/tmp/adalqarau-export-spool}
   EXPORT_SPOOL_PER_EXPORT_MAX_BYTES: ${EXPORT_SPOOL_PER_EXPORT_MAX_BYTES:-2147483648}
   EXPORT_SPOOL_GLOBAL_MAX_BYTES: ${EXPORT_SPOOL_GLOBAL_MAX_BYTES:-4294967296}
@@ -65,7 +65,7 @@ x-app-depends: &app-depends
     condition: service_healthy
   pgbouncer:
     condition: service_healthy
-  minio:
+  rustfs:
     condition: service_healthy
 
 services:
@@ -127,23 +127,43 @@ services:
           cpus: "0.1"
           memory: 64M
 
-  minio:
-    image: quay.io/minio/minio:latest
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-minio
-    command: server --console-address ":9001" /data
-    ports:
-      - "${MINIO_PORT_API:-9000}:9000"
-      - "${MINIO_PORT_CONSOLE:-9001}:9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+  rustfs-volume-permissions:
+    image: alpine:3.23@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40
+    command: chown -R 10001:10001 /data /logs
     volumes:
-      - minio_data:/data
+      - rustfs_data:/data
+      - rustfs_logs:/logs
+    restart: "no"
+
+  rustfs:
+    image: rustfs/rustfs:1.0.0-rc.3@sha256:800cf3f352a0a27e3275ca854a51f0027975d7acc7a0d52089a35bcc9fcbf0b5
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-rustfs
+    depends_on:
+      rustfs-volume-permissions:
+        condition: service_completed_successfully
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${RUSTFS_PORT_API:-9000}:9000"
+      - "${RUSTFS_PORT_CONSOLE:-9001}:9001"
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+      RUSTFS_OBS_LOGGER_LEVEL: info
+      RUSTFS_OBS_LOG_DIRECTORY: /app/logs
+    volumes:
+      - rustfs_data:/data
+      - rustfs_logs:/app/logs
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/health && curl -fsS http://127.0.0.1:9001/rustfs/console/health"]
+      interval: 30s
+      timeout: 10s
       retries: 5
+      start_period: 40s
     restart: unless-stopped
     networks:
       - daca-network
@@ -232,7 +252,8 @@ services:
 volumes:
   clickhouse_data:
   db_data:
-  minio_data:
+  rustfs_data:
+  rustfs_logs:
 
 networks:
   daca-network:

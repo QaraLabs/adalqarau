@@ -17,12 +17,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestMinIOPublishKeepsStagingLifecycleTagOffFinalObject(t *testing.T) {
-	endpoint := os.Getenv("MINIO_INTEGRATION_ENDPOINT")
-	accessKey := os.Getenv("MINIO_INTEGRATION_ACCESS_KEY")
-	secretKey := os.Getenv("MINIO_INTEGRATION_SECRET_KEY")
+func TestRustFSPublishKeepsStagingLifecycleTagOffFinalObject(t *testing.T) {
+	endpoint := os.Getenv("RUSTFS_INTEGRATION_ENDPOINT")
+	accessKey := os.Getenv("RUSTFS_INTEGRATION_ACCESS_KEY")
+	secretKey := os.Getenv("RUSTFS_INTEGRATION_SECRET_KEY")
 	if endpoint == "" || accessKey == "" || secretKey == "" {
-		t.Skip("MinIO integration credentials are not configured")
+		t.Skip("RustFS integration credentials are not configured")
 	}
 
 	cfg, err := awsconfig.LoadDefaultConfig(t.Context(),

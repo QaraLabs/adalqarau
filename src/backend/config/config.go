@@ -197,7 +197,7 @@ type ConfigExports struct {
 	Spool                         ConfigExportsSpool `yaml:"spool"`
 }
 
-type Minio struct {
+type ObjectStorage struct {
 	AccessKey            string `yaml:"access_key"`
 	Bucket               string `yaml:"bucket"`
 	Endpoint             string `yaml:"endpoint"`
@@ -265,7 +265,7 @@ type Config struct {
 	Database                            ConfigDatabase            `yaml:"database"`
 	Exports                             ConfigExports             `yaml:"exports"`
 	JointBiddersAnalyticsRefreshEnabled bool                      `yaml:"joint_bidders_analytics_refresh_enabled"`
-	Minio                               Minio                     `yaml:"minio"`
+	ObjectStorage                       ObjectStorage             `yaml:"object_storage"`
 	SuspiciousContracts                 ConfigSuspiciousContracts `yaml:"suspicious_contracts"`
 	Telegram                            ConfigTelegram            `yaml:"telegram"`
 }

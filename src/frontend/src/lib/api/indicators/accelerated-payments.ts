@@ -18,7 +18,7 @@ export type AcceleratedPaymentsFilters = {
 };
 
 export const getAcceleratedPaymentsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: AcceleratedPaymentsFilters) => data)
+  .validator((data: AcceleratedPaymentsFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AcceleratedPaymentsService);
     return client.getAcceleratedPayments(data);

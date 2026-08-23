@@ -251,7 +251,7 @@ func TestUnloadExcelService_Types(t *testing.T) {
 	t.Parallel()
 	repo := &MockRepository{}
 	s3 := &MockS3{}
-	minio := config.Minio{
+	objectStorage := config.ObjectStorage{
 		Endpoint: "localhost:9000",
 		Bucket:   "test-bucket",
 	}
@@ -259,8 +259,8 @@ func TestUnloadExcelService_Types(t *testing.T) {
 	// Test that the types are properly structured
 	assert.NotNil(t, repo)
 	assert.NotNil(t, s3)
-	assert.NotEmpty(t, minio.Endpoint)
-	assert.NotEmpty(t, minio.Bucket)
+	assert.NotEmpty(t, objectStorage.Endpoint)
+	assert.NotEmpty(t, objectStorage.Bucket)
 }
 
 func TestMockRepository_Methods(t *testing.T) {
@@ -321,7 +321,7 @@ func TestNewUnloadExcelService(t *testing.T) {
 
 	repo := &MockRepository{}
 	s3 := &MockS3{}
-	minio := config.Minio{
+	objectStorage := config.ObjectStorage{
 		Endpoint: "localhost:9000",
 		Bucket:   "test-bucket",
 	}
@@ -341,7 +341,7 @@ func TestNewUnloadExcelService(t *testing.T) {
 		nil, // suspiciousContracts
 		nil, // contract
 		s3,
-		minio,
+		objectStorage,
 		telegram,
 		secretKey,
 	)
@@ -367,7 +367,7 @@ func TestNewUnloadExcelService_NilDependencies(t *testing.T) {
 		nil, // suspiciousContracts
 		nil, // contract
 		nil, // s3
-		config.Minio{},
+		config.ObjectStorage{},
 		nil, // telegram
 		"",  // secretKey
 	)

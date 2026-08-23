@@ -43,7 +43,7 @@ service UnloadExcelService {
 
   // DownloadUnload provides secure download URL for completed exports.
   // URLs are time-limited and require authentication.
-  // Files are stored in S3-compatible MinIO storage.
+  // Files are stored in S3-compatible object storage.
   rpc DownloadUnload(DownloadUnloadRequest) returns (DownloadUnloadResponse) {
     option (google.api.http) = {get: "/v1/unload/download/{unload_id}"};
   }

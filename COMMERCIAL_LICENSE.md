@@ -14,4 +14,4 @@ Commercial licensing requests should describe:
 - the expected commercial model and term;
 - any support, warranty, or integration requirements.
 
-Use the maintainer contact channels published for this repository to submit a request. No commercial permission is granted until a separate written agreement has been signed by the required parties.
+Send commercial licensing requests to [roman.vassilchenko.work@gmail.com](mailto:roman.vassilchenko.work@gmail.com). No commercial permission is granted until a separate written agreement has been signed by the required parties.

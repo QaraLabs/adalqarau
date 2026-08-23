@@ -20,7 +20,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
-	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
+	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
@@ -71,8 +71,8 @@ func NewAdapter(client *s3.Client, publicURL, bucket string) *Adapter {
 	}
 }
 
-func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) {
-	const op = "s3.NewMinioClient"
+func NewClient(ctx context.Context, cfg *config.ObjectStorage) (*s3.Client, error) {
+	const op = "s3.NewClient"
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(
 		ctx,
@@ -86,11 +86,11 @@ func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) 
 	}
 
 	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
-		o.UsePathStyle = true                     // MinIO typically requires path-style addressing
-		o.BaseEndpoint = aws.String(cfg.Endpoint) // Set custom endpoint for MinIO
+		o.UsePathStyle = true
+		o.BaseEndpoint = aws.String(cfg.Endpoint)
 	})
 
-	logger.Info(ctx, "S3 client for MinIO created",
+	logger.Info(ctx, "S3-compatible storage client created",
 		slog.String("operation", op),
 		slog.String("endpoint", cfg.Endpoint),
 		slog.String("bucket", cfg.Bucket))
@@ -115,7 +115,7 @@ func NewMinioClient(ctx context.Context, cfg *config.Minio) (*s3.Client, error) 
 func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName string) error {
 	// Validate bucket name
 	if bucketName == "" {
-		return errors.New("bucket name cannot be empty - check MINIO_BUCKET environment variable")
+		return errors.New("bucket name cannot be empty - check RUSTFS_BUCKET environment variable")
 	}
 
 	logger.Info(ctx, "Checking if bucket exists", slog.String("bucket", bucketName))
@@ -179,7 +179,7 @@ func isBucketNotFoundError(err error) bool {
 		return true
 	}
 
-	// Fallback to string matching for MinIO-specific errors
+	// Fallback for S3-compatible providers that do not expose typed errors.
 	errStr := strings.ToLower(err.Error())
 	return strings.Contains(errStr, "notfound") ||
 		strings.Contains(errStr, "nosuchbucket") ||
@@ -201,7 +201,7 @@ func isBucketAlreadyExistsError(err error) bool {
 		return true
 	}
 
-	// Fallback to string matching for MinIO-specific errors
+	// Fallback for S3-compatible providers that do not expose typed errors.
 	errStr := strings.ToLower(err.Error())
 	return strings.Contains(errStr, "bucketalreadyexists") ||
 		strings.Contains(errStr, "bucketalreadyownedby") ||
@@ -270,11 +270,11 @@ func (a *Adapter) UploadObject(
 ) (string, error) {
 	const op = "s3.Adapter.UploadObject"
 
-	uploader := manager.NewUploader(a.client, func(u *manager.Uploader) {
-		u.PartSize = s3UploadPartSize
-		u.Concurrency = s3UploadConcurrency
+	uploader := transfermanager.New(a.client, func(options *transfermanager.Options) {
+		options.PartSizeBytes = s3UploadPartSize
+		options.Concurrency = s3UploadConcurrency
 	})
-	input := &s3.PutObjectInput{
+	input := &transfermanager.UploadObjectInput{
 		Bucket:      aws.String(bucket),
 		Key:         aws.String(key),
 		Body:        body,
@@ -285,7 +285,7 @@ func (a *Adapter) UploadObject(
 	}
 	uploadCtx, cancel := context.WithTimeout(ctx, a.uploadTimeout)
 	defer cancel()
-	_, err := uploader.Upload(uploadCtx, input)
+	_, err := uploader.UploadObject(uploadCtx, input)
 	if err != nil {
 		return "", fmt.Errorf("%s: failed to upload object: %w", op, err)
 	}
@@ -385,10 +385,9 @@ func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
 	const op = "s3.Adapter.GetPermanentFileURL"
 
-	// For MinIO with path-style access and a known public URL structure.
-	// This might need adjustment if your MinIO public access is configured differently.
+	// Use path-style URLs for the configured S3-compatible storage endpoint.
 	// The AWS SDK S3 presigner is more for generating temporary signed URLs.
-	// If MinIO is fronted by a CDN or reverse proxy, that URL should be used.
+	// If storage is fronted by a CDN or reverse proxy, that URL should be used.
 	if a.publicURL == "" {
 		return "", fmt.Errorf("%s: public URL for S3 adapter is not configured", op)
 	}
@@ -434,7 +433,7 @@ func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, err
 	return true, nil
 }
 
-// HealthCheck performs a health check on the S3/MinIO connection.
+// HealthCheck verifies the S3-compatible storage connection.
 func (a *Adapter) HealthCheck(ctx context.Context) error {
 	const op = "s3.Adapter.HealthCheck"
 

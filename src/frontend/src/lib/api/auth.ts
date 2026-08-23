@@ -85,7 +85,7 @@ export function useCurrentSession() {
 }
 
 export const completeGoogleOAuthFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { code: string }) => data)
+  .validator((data: { code: string }) => data)
   .handler(async ({ data }) => {
     const code = data.code.trim();
     if (!code) {
@@ -183,7 +183,7 @@ export function useGetUsers() {
 }
 
 export const deleteUserFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { username: string }) => data)
+  .validator((data: { username: string }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
     return client.deleteUser({ username: data.username });
@@ -203,7 +203,7 @@ export function useDeleteUser() {
 }
 
 export const setUserRolesFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { username: string; roles: number[] }) => data)
+  .validator((data: { username: string; roles: number[] }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
     return client.setUserRoles({
@@ -230,7 +230,7 @@ export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
 }
 
 export const updateUserRegionsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { username: string; regions: number[] }) => data)
+  .validator((data: { username: string; regions: number[] }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
     return client.updateUserRegions({
@@ -257,7 +257,7 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
 }
 
 export const updateUserNameFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { username: string; name: string }) => data)
+  .validator((data: { username: string; name: string }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
     return client.updateUserName(data);

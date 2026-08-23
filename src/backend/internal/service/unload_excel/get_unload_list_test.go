@@ -121,7 +121,7 @@ func TestService_GetUnloadList(t *testing.T) {
 				nil, // suspiciousContracts
 				nil, // contract
 				s3Mock,
-				config.Minio{},
+				config.ObjectStorage{},
 				telegramService,
 				"test-secret",
 			)
@@ -235,7 +235,7 @@ func TestService_GetUnloadListByLogin(t *testing.T) {
 				nil, // suspiciousContracts
 				nil, // contract
 				s3Mock,
-				config.Minio{},
+				config.ObjectStorage{},
 				telegramService,
 				"test-secret",
 			)

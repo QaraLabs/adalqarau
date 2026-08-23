@@ -236,11 +236,11 @@ func SetupDependencies(
 	// Register database cleanup
 	SetupDatabaseShutdown(shutdownManager, pool)
 
-	minioS3Client, err := adapter.NewMinioClient(ctx, &cfg.Minio)
+	storageClient, err := adapter.NewClient(ctx, &cfg.ObjectStorage)
 	if err != nil {
-		return nil, fmt.Errorf("%s: create minio client: %w", op, err)
+		return nil, fmt.Errorf("%s: create object storage client: %w", op, err)
 	}
-	s3 := adapter.NewAdapter(minioS3Client, cfg.Minio.PublicUrl, cfg.Minio.Bucket)
+	s3 := adapter.NewAdapter(storageClient, cfg.ObjectStorage.PublicUrl, cfg.ObjectStorage.Bucket)
 	spoolSettings, err := cfg.ExportSpoolSettings()
 	if err != nil {
 		return nil, fmt.Errorf("%s: export spool settings: %w", op, err)
@@ -623,7 +623,7 @@ func setupServices(
 		suspiciousContractsSvc,
 		contractSvc,
 		s3,
-		cfg.Minio,
+		cfg.ObjectStorage,
 		telegramAppSvc,
 		cfg.AuthSecretKey,
 	)

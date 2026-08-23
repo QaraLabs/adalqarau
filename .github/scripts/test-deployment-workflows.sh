@@ -10,6 +10,7 @@ LOCAL_COMPOSE="$ROOT/src/backend/docker-compose.yaml"
 POSTGRES_IMAGE='postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a'
 POSTGRES_INIT="$ROOT/infra/production/postgres/init/01-create-authula-db.sql"
 CLICKHOUSE_IMAGE='clickhouse/clickhouse-server:25.8-alpine@sha256:f40cd6034fb8c54dce6a85338750fbad79f387e2705e1991a85f2e7086b5b9ea'
+RUSTFS_IMAGE='rustfs/rustfs:1.0.0-rc.3@sha256:800cf3f352a0a27e3275ca854a51f0027975d7acc7a0d52089a35bcc9fcbf0b5'
 
 test ! -e "$ROOT/infra/production/postgres/Dockerfile"
 cmp "$POSTGRES_INIT" "$ROOT/src/backend/postgres/init/01-create-authula-db.sql"
@@ -62,6 +63,18 @@ for compose_file in "$COMPOSE" "$LOCAL_COMPOSE"; do
 done
 diff -u <(service_block "$COMPOSE" clickhouse) <(service_block "$LOCAL_COMPOSE" clickhouse)
 
+for compose_file in "$COMPOSE" "$LOCAL_COMPOSE"; do
+  block=$(service_block "$compose_file" rustfs)
+  grep -Fq "image: $RUSTFS_IMAGE" <<<"$block"
+  grep -Fq 'RUSTFS_VOLUMES: /data' <<<"$block"
+  grep -Fq 'rustfs_data:/data' <<<"$block"
+  grep -Fq 'rustfs_logs:/app/logs' <<<"$block"
+  grep -Fq 'no-new-privileges:true' <<<"$block"
+  grep -Fq 'rustfs_data:' "$compose_file"
+  grep -Fq 'RUSTFS_ENDPOINT: http://rustfs:9000' "$compose_file"
+done
+diff -u <(service_block "$COMPOSE" rustfs) <(service_block "$LOCAL_COMPOSE" rustfs)
+
 for required in \
   'Provision and verify ClickHouse' \
   'CLICKHOUSE_PASSWORD must be set in the protected production .env' \
@@ -72,9 +85,22 @@ for required in \
   'previous-clickhouse-id' \
   'restore_clickhouse' \
   'rm -f clickhouse' \
-  'Candidate API and ClickHouse are stably healthy'; do
+  'Candidate API, ClickHouse, and RustFS are stably healthy'; do
   grep -Fq "$required" "$PROD"
 done
+for required in \
+  'Provision and verify RustFS' \
+  'pull rustfs rustfs-volume-permissions' \
+  'up -d rustfs' \
+  'rustfs-started' \
+  'rustfs-verified' \
+  'Pinned RustFS is stably healthy'; do
+  grep -Fq "$required" "$PROD"
+done
+if grep -Eq 'rustfs.*(down -v|volume rm)|(down -v|volume rm).*rustfs' "$PROD"; then
+  echo "deployment workflow can remove RustFS data" >&2
+  exit 1
+fi
 if grep -Eq 'clickhouse.*(down -v|volume rm)|(down -v|volume rm).*clickhouse' "$PROD"; then
   echo "deployment workflow can remove ClickHouse data" >&2
   exit 1

@@ -21,7 +21,7 @@ export type JointBiddersFilters = {
 };
 
 export const getJointBiddersFn = createServerFn({ method: "POST" })
-  .inputValidator((data: JointBiddersFilters) => data)
+  .validator((data: JointBiddersFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(JointBiddersService);
     return client.getJointBidders(data);
@@ -60,7 +60,7 @@ type JointBidderContractsInput = {
 };
 
 export const getJointBidderContractsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: JointBidderContractsInput) => data)
+  .validator((data: JointBidderContractsInput) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(JointBiddersService);
     return client.getJointBidderContracts(data);

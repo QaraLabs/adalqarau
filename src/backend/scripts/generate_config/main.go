@@ -205,8 +205,8 @@ func (g *ConfigGenerator) getSubStructName(parentName, fieldName string) string 
 	if parentName == g.StructName {
 		// For root config, sometimes we want shorter names
 		switch fieldName {
-		case "Minio":
-			return "Minio" // Keep as-is for backward compatibility
+		case "ObjectStorage":
+			return "ObjectStorage"
 		default:
 			return g.StructName + fieldName
 		}

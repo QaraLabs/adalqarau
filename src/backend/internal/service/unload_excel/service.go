@@ -60,7 +60,7 @@ type Service struct {
 	riskIndicators          RiskIndicatorExportSource
 	contract                *contract.Service
 	s3                      S3
-	minio                   config.Minio
+	objectStorage           config.ObjectStorage
 	telegram                TelegramService
 	secretKey               string
 	workerID                string
@@ -227,7 +227,7 @@ func NewUnloadExcelService(
 	suspiciousContracts *servicesuspiciouscontracts.Service,
 	contract *contract.Service,
 	s3 S3,
-	minio config.Minio,
+	objectStorage config.ObjectStorage,
 	telegram TelegramService,
 	secretKey string,
 ) *Service {
@@ -244,7 +244,7 @@ func NewUnloadExcelService(
 		suspiciousContracts:     suspiciousContracts,
 		contract:                contract,
 		s3:                      s3,
-		minio:                   minio,
+		objectStorage:           objectStorage,
 		telegram:                telegram,
 		secretKey:               secretKey,
 	}

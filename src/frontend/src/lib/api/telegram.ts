@@ -7,7 +7,7 @@ import { getErrorMessage } from "./errors";
 import { createGoClient } from "./transport";
 
 export const connectTelegramFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { code: string }) => data)
+  .validator((data: { code: string }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(TelegramService);
     return client.connect({ code: data.code });

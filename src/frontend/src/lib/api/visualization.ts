@@ -50,7 +50,7 @@ export function useMarketStats() {
 }
 
 export const getTenderCompetitionFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { excludeDirectProcurement: boolean }) => data)
+  .validator((data: { excludeDirectProcurement: boolean }) => data)
   .handler(async ({ data }) =>
     createGoClient(VisualizationService).getTenderCompetition(data),
   );
@@ -68,7 +68,7 @@ export function useTenderCompetition(excludeDirectProcurement = false) {
 }
 
 export const getIndicatorsByRegionFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { year: number }) => data)
+  .validator((data: { year: number }) => data)
   .handler(async ({ data }) =>
     createGoClient(VisualizationService).getIndicatorsByRegion(data),
   );
@@ -93,7 +93,7 @@ export function useIndicatorsByRegion(year: number | undefined) {
 }
 
 export const getIndicatorsByYearFn = createServerFn({ method: "POST" })
-  .inputValidator((data: Record<string, never>) => data)
+  .validator((data: Record<string, never>) => data)
   .handler(async () =>
     createGoClient(VisualizationService).getIndicatorsByYear({}),
   );
@@ -111,7 +111,7 @@ export function useIndicatorsByYear() {
 }
 
 export const getProcurementByTradeMethodFn = createServerFn({ method: "POST" })
-  .inputValidator((data: Record<string, never>) => data)
+  .validator((data: Record<string, never>) => data)
   .handler(async () =>
     createGoClient(VisualizationService).getProcurementByTradeMethod({}),
   );
@@ -131,7 +131,7 @@ export function useProcurementByTradeMethod() {
 }
 
 export const getTenderDistributionFn = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     (data: { year: number; excludeDirectProcurement: boolean }) => data,
   )
   .handler(async ({ data }) =>
@@ -160,7 +160,7 @@ export function useTenderDistribution(
 }
 
 export const getRegionalTrendsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { regionId: number }) => data)
+  .validator((data: { regionId: number }) => data)
   .handler(async ({ data }) =>
     createGoClient(VisualizationService).getRegionalTrends(data),
   );
@@ -222,7 +222,7 @@ export function requestCompanyGraph(
 }
 
 export const getCompanyGraphFn = createServerFn({ method: "POST" })
-  .inputValidator((data: CompanyGraphInput) => data)
+  .validator((data: CompanyGraphInput) => data)
   .handler(async ({ data }) =>
     requestCompanyGraph(data, (options) =>
       createGoClient(VisualizationService, options),

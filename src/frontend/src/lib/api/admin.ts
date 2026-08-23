@@ -38,7 +38,7 @@ export function useAdminCompanyReports() {
 }
 
 export const deleteUnloadFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { id: bigint }) => data)
+  .validator((data: { id: bigint }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AdminService);
     return client.deleteUnload(data);
@@ -59,7 +59,7 @@ export function useDeleteUnload() {
 }
 
 export const deleteCompanyReportFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { id: bigint }) => data)
+  .validator((data: { id: bigint }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AdminService);
     return client.deleteCompanyReport(data);
@@ -125,7 +125,7 @@ export function useScheduledRuns() {
 }
 
 export const retryScheduledRunFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { id: bigint }) => data)
+  .validator((data: { id: bigint }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AdminService);
     return client.retryScheduledRun(data);

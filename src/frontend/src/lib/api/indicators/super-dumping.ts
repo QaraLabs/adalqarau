@@ -18,7 +18,7 @@ export type SuperDumpingFilters = {
 };
 
 export const getSuperDumpingContractsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: SuperDumpingFilters) => data)
+  .validator((data: SuperDumpingFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(SuperDumpingService);
     return client.getSuperDumpingContracts(data);

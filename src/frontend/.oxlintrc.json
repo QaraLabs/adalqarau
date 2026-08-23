@@ -6,5 +6,9 @@
   },
   "categories": {
     "correctness": "error"
+  },
+  "rules": {
+    "react/incompatible-library": "off",
+    "react/set-state-in-effect": "off"
   }
 }

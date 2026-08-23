@@ -23,12 +23,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
 )
 
-func TestMinIOPublicationFailureInjectionCrashRetryReconciliation(t *testing.T) {
-	endpoint := os.Getenv("MINIO_INTEGRATION_ENDPOINT")
-	accessKey := os.Getenv("MINIO_INTEGRATION_ACCESS_KEY")
-	secretKey := os.Getenv("MINIO_INTEGRATION_SECRET_KEY")
+func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T) {
+	endpoint := os.Getenv("RUSTFS_INTEGRATION_ENDPOINT")
+	accessKey := os.Getenv("RUSTFS_INTEGRATION_ACCESS_KEY")
+	secretKey := os.Getenv("RUSTFS_INTEGRATION_SECRET_KEY")
 	if endpoint == "" || accessKey == "" || secretKey == "" {
-		t.Skip("MinIO integration credentials are not configured")
+		t.Skip("RustFS integration credentials are not configured")
 	}
 
 	cfg, err := awsconfig.LoadDefaultConfig(t.Context(),
@@ -90,7 +90,7 @@ func TestMinIOPublicationFailureInjectionCrashRetryReconciliation(t *testing.T) 
 
 			crashedWorker := NewUnloadExcelService(
 				repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-				storage, config.Minio{}, mocks.NewTelegramServiceMock(mc), "secret",
+				storage, config.ObjectStorage{}, mocks.NewTelegramServiceMock(mc), "secret",
 			).WithWorkerID("crashed-worker")
 			reader, writer := io.Pipe()
 			go func() {
@@ -131,7 +131,7 @@ func TestMinIOPublicationFailureInjectionCrashRetryReconciliation(t *testing.T) 
 			retryRepo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "retry-worker").Return(nil)
 			retryWorker := NewUnloadExcelService(
 				retryRepo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-				storage, config.Minio{}, mocks.NewTelegramServiceMock(retryMC), "secret",
+				storage, config.ObjectStorage{}, mocks.NewTelegramServiceMock(retryMC), "secret",
 			).WithWorkerID("retry-worker")
 			var processed int
 			processed, err = retryWorker.ProcessUnloadPublicationCleanupOnce(t.Context())

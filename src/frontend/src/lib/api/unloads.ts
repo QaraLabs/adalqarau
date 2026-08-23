@@ -41,7 +41,7 @@ export type CreateUnloadParams = {
 };
 
 export const getUnloadListFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { login: string }) => data)
+  .validator((data: { login: string }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(UnloadExcelService);
     return client.getUnloadList(data);
@@ -67,7 +67,7 @@ export function useUnloadList(
 }
 
 export const createUnloadFn = createServerFn({ method: "POST" })
-  .inputValidator((data: CreateUnloadParams) => data)
+  .validator((data: CreateUnloadParams) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(UnloadExcelService);
     return client.createUnload({
@@ -97,7 +97,7 @@ export function useCreateUnload(opts?: { onSuccess?: () => void }) {
 }
 
 export const cancelUnloadFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { unloadId: bigint }) => data)
+  .validator((data: { unloadId: bigint }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(UnloadExcelService);
     return client.cancelUnload(data);
@@ -118,7 +118,7 @@ export function useCancelUnload() {
 }
 
 export const downloadUnloadFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { unloadId: bigint }) => data)
+  .validator((data: { unloadId: bigint }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(UnloadExcelService);
     return client.downloadUnload(data);

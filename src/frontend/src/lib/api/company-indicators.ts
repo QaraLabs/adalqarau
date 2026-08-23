@@ -40,7 +40,7 @@ type SearchCompaniesInput = {
 };
 
 export const searchCompaniesFn = createServerFn({ method: "POST" })
-  .inputValidator((data: SearchCompaniesInput) => data)
+  .validator((data: SearchCompaniesInput) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.searchCompanies({
@@ -86,7 +86,7 @@ type CompanyIndicatorsInput = {
 };
 
 export const getCompanyIndicatorsFn = createServerFn({ method: "POST" })
-  .inputValidator((data: CompanyIndicatorsInput) => data)
+  .validator((data: CompanyIndicatorsInput) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.getCompanyIndicators({
@@ -116,7 +116,7 @@ export function useCompanyIndicators(
 }
 
 export const getCompanyIndicatorsSummaryFn = createServerFn({ method: "POST" })
-  .inputValidator((data: { bin: string; year: number }) => data)
+  .validator((data: { bin: string; year: number }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.getCompanyIndicatorsSummary(data);
@@ -161,7 +161,7 @@ export function useListMyCompanyReports(
 }
 
 export const generateCompanyReportFn = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     (data: { bin: string; year: number; indicators?: number[] }) => data,
   )
   .handler(async ({ data }) => {

@@ -13,13 +13,13 @@ clickhouse:
   password: "${CLICKHOUSE_PASSWORD}"
   query_timeout: "${CLICKHOUSE_QUERY_TIMEOUT}"
 
-minio:
-  bucket: "${MINIO_BUCKET}"
-  endpoint: "${MINIO_ENDPOINT}"
-  access_key: "${MINIO_ACCESS}"
-  secret_key: "${MINIO_SECRET}"
-  public_url: "${MINIO_PUBLIC_URL}"
-  staging_lifecycle_days: ${MINIO_STAGING_LIFECYCLE_DAYS}
+object_storage:
+  bucket: "${RUSTFS_BUCKET}"
+  endpoint: "${RUSTFS_ENDPOINT}"
+  access_key: "${RUSTFS_ACCESS_KEY}"
+  secret_key: "${RUSTFS_SECRET_KEY}"
+  public_url: "${RUSTFS_PUBLIC_URL}"
+  staging_lifecycle_days: ${RUSTFS_STAGING_LIFECYCLE_DAYS}
 
 api:
   base_url: "${GZ_BASE_URL}"

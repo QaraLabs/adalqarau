@@ -226,6 +226,53 @@ jobs:
           fi
           echo "Pinned ClickHouse is stably healthy and has not restarted"
 
+      - name: Provision and verify RustFS
+        run: |
+          set -euo pipefail
+          exec 9>"${{ env.MAINTENANCE_LOCK }}"
+          flock -w 1800 9
+          unset COMPOSE_FILE
+          for key in RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY RUSTFS_BUCKET RUSTFS_PUBLIC_URL; do
+            if ! grep -Eq "^${key}=.+" "${{ env.INFRA_DIR }}/.env"; then
+              echo "::error::$key must be set in the protected production .env"
+              exit 1
+            fi
+          done
+          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" pull rustfs rustfs-volume-permissions
+          touch "$BACKUP_DIR/rustfs-started"
+          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" up -d rustfs
+
+          initial_id=""
+          initial_restarts=""
+          consecutive=0
+          for _ in $(seq 1 45); do
+            id=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" ps -q rustfs 2>/dev/null || true)
+            if [ -n "$id" ]; then
+              read -r running health restarts < <(docker inspect --format '{{.State.Running}} {{.State.Health.Status}} {{.RestartCount}}' "$id")
+              if [ "$id" != "$initial_id" ]; then
+                initial_id=$id
+                initial_restarts=$restarts
+                consecutive=0
+              fi
+              if [ "$running" = true ] && [ "$health" = healthy ] && [ "$restarts" = "$initial_restarts" ]; then
+                consecutive=$((consecutive + 1))
+                if [ "$consecutive" -ge 3 ]; then
+                  touch "$BACKUP_DIR/rustfs-verified"
+                  break
+                fi
+              else
+                consecutive=0
+              fi
+            fi
+            sleep 2
+          done
+          if [ ! -f "$BACKUP_DIR/rustfs-verified" ]; then
+            echo "::error::RustFS did not reach stable readiness"
+            docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" logs rustfs --tail 100
+            exit 1
+          fi
+          echo "Pinned RustFS is stably healthy and has not restarted"
+
       - name: Activate and verify PostgreSQL configuration
         run: |
           set -euo pipefail
@@ -439,16 +486,39 @@ jobs:
             done
             return 1
           }
+          rustfs_ready() {
+            local initial_id="" initial_restarts="" id running health restarts consecutive=0
+            for _ in $(seq 1 30); do
+              id=$(docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_FILE_PATH" ps -q rustfs 2>/dev/null || true)
+              if [ -n "$id" ]; then
+                read -r running health restarts < <(docker inspect --format '{{.State.Running}} {{.State.Health.Status}} {{.RestartCount}}' "$id" 2>/dev/null)
+                if [ -z "$initial_id" ] || [ "$id" != "$initial_id" ]; then
+                  initial_id="$id"
+                  initial_restarts="$restarts"
+                  consecutive=0
+                fi
+                if [ "$running" = "true" ] && [ "$health" = "healthy" ] && [ "$restarts" = "$initial_restarts" ]; then
+                  consecutive=$((consecutive + 1))
+                  [ "$consecutive" -ge 3 ] && return 0
+                else
+                  consecutive=0
+                fi
+              fi
+              sleep 2
+            done
+            return 1
+          }
           API_PORT=$(awk -F= '$1 == "API_PORT" {print $2}' "${{ env.INFRA_DIR }}/.env" 2>/dev/null || true)
           API_PORT=${API_PORT:-7000}
-          if stable_ready && clickhouse_ready; then
+          if stable_ready && clickhouse_ready && rustfs_ready; then
             touch "$BACKUP_DIR/candidate-verified"
-            echo "Candidate API and ClickHouse are stably healthy and have not restarted"
+            echo "Candidate API, ClickHouse, and RustFS are stably healthy and have not restarted"
             exit 0
           fi
           echo "::error::Candidate readiness failed"
           docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_FILE_PATH" ps
           docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_FILE_PATH" logs adalqarau --tail 100
+          docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_FILE_PATH" logs rustfs --tail 100
           exit 1
 
       - name: Recover previous deployment after failure or cancellation

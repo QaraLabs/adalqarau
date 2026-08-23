@@ -84,6 +84,6 @@ func newDownloadURLService(
 
 	return unload_excel.NewUnloadExcelService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.Minio{}, nil, "",
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "",
 	)
 }
