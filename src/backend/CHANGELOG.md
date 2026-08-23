@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.0...backend-v2.12.1) (2026-08-23)
+
+
+### Bug Fixes
+
+* **backend:** align release image and simplify infrastructure ([533f5c9](https://github.com/QaraLabs/adalqarau/commit/533f5c96926237afef7b2df81b10ecacd6d9b575))
+
 ## [2.12.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.11.1...backend-v2.12.0) (2026-08-23)
 
 
