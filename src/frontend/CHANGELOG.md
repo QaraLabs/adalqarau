@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.13.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.12.0...frontend-v6.13.0) (2026-08-24)
+
+
+### Features
+
+* consolidate PostgreSQL indicator runtime ([#416](https://github.com/QaraLabs/adalqarau/issues/416)) ([1a21421](https://github.com/QaraLabs/adalqarau/commit/1a214210cbf245794535d9d2a83ac997ff0c4b80))
+
 ## [6.12.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.11.0...frontend-v6.12.0) (2026-08-23)
 
 
