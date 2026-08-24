@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Languages, LogOut, Shield, User } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Languages, LogOut, Shield, User, UserPen } from "lucide-react";
+import { useMemo, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -13,15 +13,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { useUpdateUserRegions } from "@/lib/api/auth";
+import { EditUserDialog } from "@/components/users/edit-user-dialog";
 import { useConnectTelegram } from "@/lib/api/telegram";
 import { useAuth } from "@/lib/auth-context";
 import {
-  CONCRETE_REGIONS,
   getEffectiveUserRegions,
   useRegionLabels,
   useRoleLabels,
@@ -38,31 +36,19 @@ function fieldErrors(errors: unknown[]) {
   return errors.map((error) => ({ message: String(error) }));
 }
 
-function hasSameRegions(left: readonly number[], right: readonly number[]) {
-  if (left.length !== right.length) return false;
-  const rightRegions = new Set(right);
-  return left.every((region) => rightRegions.has(region));
-}
-
 function AccountPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, canManageSelf } = useAuth();
   const router = useRouter();
   const roleLabels = useRoleLabels();
   const regionLabels = useRegionLabels();
 
   const displayName = getUserDisplayName(user);
   const initials = getUserInitials(user);
-  const concreteRegions = CONCRETE_REGIONS;
   const effectiveUserRegions = useMemo(
     () => getEffectiveUserRegions(user?.regions),
     [user?.regions],
   );
-  const [selectedRegions, setSelectedRegions] =
-    useState<number[]>(effectiveUserRegions);
-
-  useEffect(() => {
-    setSelectedRegions(effectiveUserRegions);
-  }, [effectiveUserRegions]);
+  const [isEditing, setIsEditing] = useState(false);
 
   const telegramForm = useForm({
     defaultValues: {
@@ -76,35 +62,6 @@ function AccountPage() {
   const connectTgMutation = useConnectTelegram({
     onSuccess: () => telegramForm.reset(),
   });
-  const regionsMutation = useUpdateUserRegions();
-
-  const selectedRegionSet = useMemo(
-    () => new Set(selectedRegions),
-    [selectedRegions],
-  );
-  const hasRegionChanges = !hasSameRegions(
-    effectiveUserRegions,
-    selectedRegions,
-  );
-  const allRegionsSelected = concreteRegions.every((region) =>
-    selectedRegionSet.has(region),
-  );
-
-  function toggleRegion(region: number, checked: boolean) {
-    setSelectedRegions((current) => {
-      if (checked) return Array.from(new Set([...current, region]));
-      return current.filter((item) => item !== region);
-    });
-  }
-
-  function handleSaveRegions() {
-    if (!user?.username) return;
-    regionsMutation.mutate({
-      username: user.username,
-      regions: selectedRegions,
-    });
-  }
-
   function handleLogout() {
     logout();
     void router.invalidate().then(() => router.navigate({ to: "/login" }));
@@ -164,52 +121,30 @@ function AccountPage() {
               </div>
             </div>
           </div>
+          {canManageSelf && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsEditing(true)}
+            >
+              <UserPen data-icon="inline-start" />
+              {m.account_edit_profile()}
+            </Button>
+          )}
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Shield data-icon="inline-start" />
-            {m.account_regions()}
-          </CardTitle>
-          <CardDescription>{m.account_regions_description()}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <Checkbox
-              checked={allRegionsSelected}
-              onCheckedChange={(checked) =>
-                setSelectedRegions(checked ? [...concreteRegions] : [])
-              }
-            />
-            <span>{m.account_regions_all()}</span>
-          </label>
-          <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto rounded-lg border p-3 sm:grid-cols-2">
-            {concreteRegions.map((region) => (
-              <label
-                key={region}
-                className="flex cursor-pointer items-center gap-2 text-sm"
-              >
-                <Checkbox
-                  checked={selectedRegions.includes(region)}
-                  onCheckedChange={(checked) =>
-                    toggleRegion(region, checked === true)
-                  }
-                />
-                <span>{regionLabels[region] ?? String(region)}</span>
-              </label>
-            ))}
-          </div>
-          <Button
-            type="button"
-            disabled={!hasRegionChanges || regionsMutation.isPending}
-            onClick={handleSaveRegions}
-          >
-            {regionsMutation.isPending ? m.common_saving() : m.common_save()}
-          </Button>
-        </CardContent>
-      </Card>
+      {isEditing && user && (
+        <EditUserDialog
+          user={{
+            username: user.username,
+            name: user.name,
+            roles: [...user.roles],
+            regions: [...user.regions],
+          }}
+          onClose={() => setIsEditing(false)}
+        />
+      )}
 
       <Card>
         <CardHeader className="pb-4">

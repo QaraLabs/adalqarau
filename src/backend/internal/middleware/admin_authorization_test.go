@@ -38,6 +38,8 @@ func TestAdminAuthorizationConnectInterceptorCoversEveryAdminProcedure(t *testin
 		{"UpdateIndicatorAccessFlag", true},
 		{"ListScheduledRuns", false},
 		{"RetryScheduledRun", true},
+		{"ListCronJobs", false},
+		{"RunCronJob", true},
 	}
 
 	descriptor := adminv1.File_admin_v1_admin_proto.Services().ByName("AdminService")

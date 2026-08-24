@@ -1,4 +1,4 @@
-import type { AnomalousPrice } from "@proto/anomalous_prices/v1/anomalous_prices_pb";
+import type { AnomalousPrice } from "@proto/indicators/v1/anomalous_prices_pb";
 import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { FileText, Files, LoaderCircle } from "lucide-react";
@@ -36,7 +36,10 @@ import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
-import { getSortedYearsDesc } from "@/lib/indicator-filters";
+import {
+  getEffectiveDefaultYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -113,7 +116,10 @@ export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
     page: z.number().optional().catch(undefined),
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-    year: z.number().optional().catch(undefined),
+    year: z
+      .union([z.number(), z.literal("all")])
+      .optional()
+      .catch(undefined),
     month: z.number().optional().catch(undefined),
     region: z.number().optional().catch(undefined),
     tradeMethod: z.string().optional(),
@@ -586,7 +592,7 @@ function AnomalousPricesPage() {
     page = 1,
     searchText = "",
     searchVariant = "customer",
-    year,
+    year = getEffectiveDefaultYear(),
     month,
     region,
     tradeMethod,
@@ -621,7 +627,7 @@ function AnomalousPricesPage() {
   } = useAnomalousPrices({
     pagination: { page, limit: PAGE_SIZE },
     commonFilters: {
-      years: year ? [year] : [],
+      years: year === "all" ? [] : [year],
       months: month ? [month] : [],
       regions: region ? [region] : [],
       tradeMethods: tradeMethod ? [tradeMethod] : [],
@@ -640,7 +646,7 @@ function AnomalousPricesPage() {
   const onSortChange = (nextSort: string) =>
     update({ sort: nextSort || undefined });
   const dimensionColumns = buildIndicatorDimensionColumns<AnomalousPrice>({
-    year,
+    year: year === "all" ? undefined : year,
     region,
     sort,
     onSortChange,
@@ -665,9 +671,9 @@ function AnomalousPricesPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={year}
+      year={year === "all" ? undefined : year}
       allowAllYears
-      onYearChange={(v) => update({ year: v || undefined })}
+      onYearChange={(v) => update({ year: v ?? "all" })}
       months={filterOptionsData?.options?.months}
       month={month}
       onMonthChange={(v) => update({ month: v })}

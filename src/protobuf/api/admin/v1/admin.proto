@@ -109,6 +109,19 @@ service AdminService {
       body: "*"
     };
   }
+
+  // ListCronJobs returns all registered cron definitions and their last run.
+  rpc ListCronJobs(ListCronJobsRequest) returns (ListCronJobsResponse) {
+    option (google.api.http) = {get: "/v1/admin/cron-jobs"};
+  }
+
+  // RunCronJob queues an enabled cron definition for immediate execution.
+  rpc RunCronJob(RunCronJobRequest) returns (RunCronJobResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/cron-jobs/{job_name}/run"
+      body: "*"
+    };
+  }
 }
 
 // DeleteCompanyReportRequest is the request for deleting a report by ID.
@@ -476,5 +489,40 @@ message RetryScheduledRunRequest {
 // RetryScheduledRunResponse contains the reset run.
 message RetryScheduledRunResponse {
   // Run reset to pending.
+  ScheduledRun run = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListCronJobsRequest requests all cron definitions.
+message ListCronJobsRequest {}
+
+// CronJob describes one registered cron definition.
+message CronJob {
+  // Stable registered job name.
+  string job_name = 1 [(google.api.field_behavior) = REQUIRED];
+  // Cron expression, empty when disabled.
+  string schedule = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Whether automatic and manual execution is enabled.
+  bool enabled = 3 [(google.api.field_behavior) = REQUIRED];
+  // The single next automatic occurrence, empty when disabled.
+  string next_run_at = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Last actual or missed run, absent when the job never ran.
+  ScheduledRun last_run = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListCronJobsResponse contains every registered cron definition.
+message ListCronJobsResponse {
+  // Registered cron definitions.
+  repeated CronJob jobs = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RunCronJobRequest selects a cron definition for immediate execution.
+message RunCronJobRequest {
+  // Stable registered job name.
+  string job_name = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RunCronJobResponse contains the queued manual run.
+message RunCronJobResponse {
+  // Newly queued run.
   ScheduledRun run = 1 [(google.api.field_behavior) = REQUIRED];
 }

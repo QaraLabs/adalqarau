@@ -57,7 +57,7 @@ func TestForbiddenCoreImports(t *testing.T) {
 		importPath string
 		forbidden  bool
 	}{
-		"command":          {backendImportPath + "cmd/api", true},
+		"command":          {backendImportPath + "cmd/runtime", true},
 		"bootstrap":        {backendImportPath + "internal/bootstrap/unloadexcel", true},
 		"service":          {backendImportPath + "internal/service/unload_excel", false},
 		"external package": {"github.com/jackc/pgx/v5", false},

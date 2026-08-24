@@ -13,19 +13,11 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/accelerated_payments/v1/accelerated_paymentsv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1/adminv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1/anomalous_pricesv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1/authv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1/company_indicatorsv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_fragmentation/v1/contract_fragmentationv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_sum_increase/v1/contract_sum_increasev1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1/homev1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/joint_bidders/v1/joint_biddersv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1/minimal_dumpingv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1/partnership_intensityv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/risk_indicators/v1/risk_indicatorsv1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1/super_dumpingv1connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1/indicatorsv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1/suspicious_contractsv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1/telegramv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
@@ -176,29 +168,29 @@ var _vanguardServiceRegistrations = []vanguardServiceRegistration{
 	{name: adminv1connect.AdminServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
 		return vanguard.NewService(adminv1connect.NewAdminServiceHandler(s.Admin, opts...))
 	}},
-	{name: anomalous_pricesv1connect.AnomalousPricesServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(anomalous_pricesv1connect.NewAnomalousPricesServiceHandler(s.AnomalousPrices, opts...))
+	{name: indicatorsv1connect.AnomalousPricesServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewAnomalousPricesServiceHandler(s.AnomalousPrices, opts...))
 	}},
-	{name: accelerated_paymentsv1connect.AcceleratedPaymentsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(accelerated_paymentsv1connect.NewAcceleratedPaymentsServiceHandler(s.Problematic, opts...))
+	{name: indicatorsv1connect.AcceleratedPaymentsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewAcceleratedPaymentsServiceHandler(s.Problematic, opts...))
 	}},
-	{name: contract_fragmentationv1connect.ContractFragmentationServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(contract_fragmentationv1connect.NewContractFragmentationServiceHandler(s.ContractFragmentation, opts...))
+	{name: indicatorsv1connect.ContractFragmentationServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewContractFragmentationServiceHandler(s.ContractFragmentation, opts...))
 	}},
-	{name: contract_sum_increasev1connect.ContractSumIncreaseServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(contract_sum_increasev1connect.NewContractSumIncreaseServiceHandler(s.ContractDiff, opts...))
+	{name: indicatorsv1connect.ContractSumIncreaseServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewContractSumIncreaseServiceHandler(s.ContractDiff, opts...))
 	}},
-	{name: partnership_intensityv1connect.PartnershipIntensityServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(partnership_intensityv1connect.NewPartnershipIntensityServiceHandler(s.Pair, opts...))
+	{name: indicatorsv1connect.PartnershipIntensityServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewPartnershipIntensityServiceHandler(s.Pair, opts...))
 	}},
-	{name: super_dumpingv1connect.SuperDumpingServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(super_dumpingv1connect.NewSuperDumpingServiceHandler(s.Dumping, opts...))
+	{name: indicatorsv1connect.SuperDumpingServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewSuperDumpingServiceHandler(s.Dumping, opts...))
 	}},
-	{name: minimal_dumpingv1connect.MinimalDumpingServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(minimal_dumpingv1connect.NewMinimalDumpingServiceHandler(s.MinimalDumping, opts...))
+	{name: indicatorsv1connect.MinimalDumpingServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewMinimalDumpingServiceHandler(s.MinimalDumping, opts...))
 	}},
-	{name: joint_biddersv1connect.JointBiddersServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(joint_biddersv1connect.NewJointBiddersServiceHandler(s.FrequentCobidders, opts...))
+	{name: indicatorsv1connect.JointBiddersServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewJointBiddersServiceHandler(s.FrequentCobidders, opts...))
 	}},
 	{name: suspicious_contractsv1connect.SuspiciousContractsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
 		return vanguard.NewService(suspicious_contractsv1connect.NewSuspiciousContractsServiceHandler(s.SuspiciousContracts, opts...))
@@ -218,8 +210,32 @@ var _vanguardServiceRegistrations = []vanguardServiceRegistration{
 	{name: unload_excelv1connect.UnloadExcelServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
 		return vanguard.NewService(unload_excelv1connect.NewUnloadExcelServiceHandler(s.UnloadExcel, opts...))
 	}},
-	{name: risk_indicatorsv1connect.RiskIndicatorsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
-		return vanguard.NewService(risk_indicatorsv1connect.NewRiskIndicatorsServiceHandler(s.RiskIndicators, opts...))
+	{name: indicatorsv1connect.SeasonalYearEndSpikeServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewSeasonalYearEndSpikeServiceHandler(s.SeasonalYearEndSpike, opts...))
+	}},
+	{name: indicatorsv1connect.DuplicatePlanCostsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewDuplicatePlanCostsServiceHandler(s.DuplicatePlanCosts, opts...))
+	}},
+	{name: indicatorsv1connect.UnitQuantityAnomaliesServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewUnitQuantityAnomaliesServiceHandler(s.UnitQuantityAnomalies, opts...))
+	}},
+	{name: indicatorsv1connect.DirectAwardConcentrationServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewDirectAwardConcentrationServiceHandler(s.DirectAwardConcentration, opts...))
+	}},
+	{name: indicatorsv1connect.RepeatedNeedServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewRepeatedNeedServiceHandler(s.RepeatedNeed, opts...))
+	}},
+	{name: indicatorsv1connect.MultiSupplierFragmentationServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewMultiSupplierFragmentationServiceHandler(s.MultiSupplierFragmentation, opts...))
+	}},
+	{name: indicatorsv1connect.PaymentWithoutActServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewPaymentWithoutActServiceHandler(s.PaymentWithoutAct, opts...))
+	}},
+	{name: indicatorsv1connect.SharedSupplierContactsServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewSharedSupplierContactsServiceHandler(s.SharedSupplierContacts, opts...))
+	}},
+	{name: indicatorsv1connect.AnomalousPrepaymentServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(indicatorsv1connect.NewAnomalousPrepaymentServiceHandler(s.AnomalousPrepayment, opts...))
 	}},
 }
 

@@ -12,6 +12,11 @@ export function getLatestAvailableYear(
   return Math.max(...numericYears);
 }
 
+export function getEffectiveDefaultYear(now = new Date()) {
+  const year = now.getFullYear();
+  return now.getMonth() >= 3 ? year : year - 1;
+}
+
 export function getSortedYearsDesc(
   years: ReadonlyArray<number | string> | null | undefined,
 ) {

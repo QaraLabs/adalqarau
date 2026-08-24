@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
+
+// ContractSumIncreaseService analyzes differences between original
+// contracts and their amendments.
+// Identifies potential fraud indicators through contract modification
+// patterns and suspicious changes.
+// Supports filtering, sorting, and bulk analysis for comprehensive fraud
+// detection.
+
+service ContractSumIncreaseService {
+  // GetContractSumIncreases analyzes contract modifications and amendments.
+  // Identifies suspicious changes in contract amounts, terms, and execution
+  // methods.
+  // Returns paginated results with fraud risk scoring and detailed change
+  // analysis.
+  rpc GetContractSumIncreases(GetContractSumIncreasesRequest) returns (GetContractSumIncreasesResponse) {
+    option (google.api.http) = {
+      post: "/v1/contract_sum_increase"
+      body: "*"
+    };
+  }
+
+  // GetContractSumIncreasesByRootContractIds performs bulk analysis for
+  // specific contracts.
+  // Analyzes complete contract chains from root to final amendments.
+  // Useful for investigating specific procurement cases or following up on
+  // alerts.
+  rpc GetContractSumIncreasesByRootContractIds(GetContractSumIncreasesByRootContractIdsRequest) returns (GetContractSumIncreasesByRootContractIdsResponse) {
+    option (google.api.http) = {get: "/v1/contract_sum_increase/root_contract_ids"};
+  }
+
+  // GetFilterOptions retrieves all available list filter values.
+  rpc GetFilterOptions(ContractSumIncreaseServiceGetFilterOptionsRequest) returns (ContractSumIncreaseServiceGetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/contract_sum_increase/filter_options"};
+  }
+}
+
+message ContractSumIncreaseServiceGetFilterOptionsRequest {}
+
+message ContractSumIncreaseServiceGetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetContractSumIncreasesRequest {
+  reserved 1 to 6, 8;
+  reserved "page", "limit", "search_text", "year", "sort_criteria", "fakt_trade_method", "status";
+  // Pagination parameters (page and limit). Preferred over deprecated fields.
+  shared.v1.PaginationRequest pagination = 7 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 9 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 10 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetContractSumIncreasesResponse {
+  repeated ContractSumIncrease contract_sum_increases = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message GetContractSumIncreaseResponse {
+  ContractSumIncrease contract_sum_increase = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ContractSumIncrease {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 last_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 first_id = 3 [(google.api.field_behavior) = REQUIRED];
+  double contract_sum_diff_percent = 4 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 5 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 6 [(google.api.field_behavior) = REQUIRED];
+  int32 contract_count = 7 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 8 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 10 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetContractSumIncreasesByRootContractIdsRequest {
+  repeated int64 root_contract_ids = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetContractSumIncreasesByRootContractIdsResponse {
+  repeated ContractSumIncreasesByRootContractIdResponse contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 2;
+}
+
+message ContractSumIncreasesByRootContractIdResponse {
+  int64 root_contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated ContractSumIncrease contract_sum_increases = 2 [(google.api.field_behavior) = REQUIRED];
+  repeated shared.v1.Contract contracts = 3 [(google.api.field_behavior) = REQUIRED];
+}

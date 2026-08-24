@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
+
+service UnitQuantityAnomaliesService {
+  rpc GetFilterOptions(UnitQuantityAnomaliesServiceGetFilterOptionsRequest) returns (UnitQuantityAnomaliesServiceGetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/indicators/unit_quantity_anomalies/filter_options"};
+  }
+  rpc ListUnitQuantityAnomalies(ListUnitQuantityAnomaliesRequest) returns (ListUnitQuantityAnomaliesResponse) {
+    option (google.api.http) = {
+      post: "/v1/indicators/unit_quantity_anomalies"
+      body: "*"
+    };
+  }
+  rpc GetUnitQuantityAnomalyComparison(GetUnitQuantityAnomalyComparisonRequest) returns (GetUnitQuantityAnomalyComparisonResponse) {
+    option (google.api.http) = {
+      post: "/v1/indicators/unit_quantity_anomalies/comparison"
+      body: "*"
+    };
+  }
+}
+
+message UnitQuantityAnomaliesServiceGetFilterOptionsRequest {}
+
+message UnitQuantityAnomaliesServiceGetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListUnitQuantityAnomaliesRequest {
+  reserved 2 to 5;
+  reserved "search_text", "year", "sort_criteria", "status";
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 6 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListUnitQuantityAnomaliesResponse {
+  repeated UnitQuantityAnomaly unit_quantity_anomalies = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message UnitQuantityAnomaly {
+  reserved 9 to 12;
+  reserved "median_quantity", "plan_quantity", "plan_sum", "quantity_multiplier";
+
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 6 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 7 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 8 [(google.api.field_behavior) = REQUIRED];
+  // Evidence contract plan that triggered the unit price anomaly.
+  shared.v1.RiskIndicatorPlanEvidence plan_evidence = 13 [(google.api.field_behavior) = REQUIRED];
+  // Actual purchased quantity from the flagged plan row.
+  double quantity = 18 [(google.api.field_behavior) = REQUIRED];
+  // Actual amount for the flagged plan row.
+  double amount = 19 [(google.api.field_behavior) = REQUIRED];
+  // Calculated unit price for the flagged plan row.
+  double unit_price = 20 [(google.api.field_behavior) = REQUIRED];
+  // Average unit price for the comparable group.
+  double group_avg_unit_price = 21 [(google.api.field_behavior) = REQUIRED];
+  // Standard deviation of unit prices in the comparable group.
+  double group_stddev_unit_price = 22 [(google.api.field_behavior) = REQUIRED];
+  // Z-score of the flagged unit price against the comparable group.
+  double zscore = 23 [(google.api.field_behavior) = REQUIRED];
+  // Number of rows in the comparable group.
+  int32 group_size = 24 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetUnitQuantityAnomalyComparisonRequest {
+  int64 anomaly_id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PaginationRequest pagination = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetUnitQuantityAnomalyComparisonResponse {
+  UnitQuantityAnomaly anomaly = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated UnitQuantityComparisonPosition positions = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UnitQuantityComparisonPosition {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 contract_plan_id = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 3 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 5 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 6 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 7 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 8 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 9 [(google.api.field_behavior) = REQUIRED];
+  double quantity = 10 [(google.api.field_behavior) = REQUIRED];
+  double amount = 11 [(google.api.field_behavior) = REQUIRED];
+  double unit_price = 12 [(google.api.field_behavior) = REQUIRED];
+  bool suspicious = 13 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ProcessUnitQuantityAnomaliesRequest {
+  reserved 1;
+  reserved "year";
+}
+
+message ProcessUnitQuantityAnomaliesResponse {
+  reserved 1, 2;
+  reserved "processed_count", "last_updated";
+}

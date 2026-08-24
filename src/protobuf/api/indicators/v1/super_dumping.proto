@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
+
+service SuperDumpingService {
+  // GetSuperDumpingContracts retrieves a paginated list of super
+  // dumping contracts based on filter criteria.
+  rpc GetSuperDumpingContracts(GetSuperDumpingContractsRequest) returns (GetSuperDumpingContractsResponse) {
+    option (google.api.http) = {
+      post: "/v1/super_dumping"
+      body: "*"
+    };
+  }
+
+  // GetFilterOptions retrieves all available list filter values.
+  rpc GetFilterOptions(SuperDumpingServiceGetFilterOptionsRequest) returns (SuperDumpingServiceGetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/super_dumping/filter_options"};
+  }
+}
+
+message SuperDumpingServiceGetFilterOptionsRequest {}
+
+message SuperDumpingServiceGetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetSuperDumpingContractsRequest {
+  reserved 1 to 6, 8;
+  reserved "page", "limit", "search_text", "year", "sort_criteria", "fakt_trade_method", "status";
+  // Pagination parameters (page and limit). Preferred over deprecated fields.
+  shared.v1.PaginationRequest pagination = 7 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 9 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 10 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetSuperDumpingContractsResponse {
+  repeated SuperDumpingContract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message GetSuperDumpingContractResponse {
+  SuperDumpingContract contract = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SuperDumpingContract {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  double dumping_percentage = 2 [(google.api.field_behavior) = REQUIRED];
+  double total_planned_sum = 3 [(google.api.field_behavior) = REQUIRED];
+  double total_contract_sum = 4 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 5 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 6 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 7 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 8 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 9 [(google.api.field_behavior) = REQUIRED];
+}

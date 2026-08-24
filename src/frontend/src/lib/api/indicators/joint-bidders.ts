@@ -1,4 +1,4 @@
-import { JointBiddersService } from "@proto/joint_bidders/v1/joint_bidders_pb";
+import { JointBiddersService } from "@proto/indicators/v1/joint_bidders_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {

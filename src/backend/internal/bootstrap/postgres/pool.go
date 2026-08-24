@@ -11,6 +11,7 @@ import (
 )
 
 type Profile struct {
+	EnvironmentPrefix string
 	MaxConns          int32
 	MaxConnLifetime   time.Duration
 	MaxConnIdleTime   time.Duration
@@ -23,7 +24,11 @@ type Profile struct {
 }
 
 func Open(ctx context.Context, cfg *config.Config, profile Profile) (*pgxpool.Pool, error) {
-	poolConfig, err := pgxpool.ParseConfig(config.DatabaseDSN(*cfg))
+	databaseConfig := *cfg
+	if host := componentEnv(profile.EnvironmentPrefix, "DB_HOST"); host != "" {
+		databaseConfig.Database.Host = host
+	}
+	poolConfig, err := pgxpool.ParseConfig(config.DatabaseDSN(databaseConfig))
 	if err != nil {
 		return nil, fmt.Errorf("parse database config: %w", err)
 	}

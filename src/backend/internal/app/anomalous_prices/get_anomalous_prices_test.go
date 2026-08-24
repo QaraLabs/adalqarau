@@ -3,7 +3,7 @@ package anomalousprices
 import (
 	"testing"
 
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/require"
 )

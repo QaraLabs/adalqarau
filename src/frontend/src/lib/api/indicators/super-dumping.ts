@@ -1,4 +1,4 @@
-import { SuperDumpingService } from "@proto/super_dumping/v1/super_dumping_pb";
+import { SuperDumpingService } from "@proto/indicators/v1/super_dumping_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {

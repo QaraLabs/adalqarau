@@ -35,23 +35,31 @@ type sharedLatencyPolicy struct {
 
 func TestRPCLatencyInventoryCoversEveryRegisteredUnaryMethod(t *testing.T) {
 	wantServices := map[string]struct{}{
-		"accelerated_payments.v1.AcceleratedPaymentsService":     {},
-		"admin.v1.AdminService":                                  {},
-		"anomalous_prices.v1.AnomalousPricesService":             {},
-		"auth.v1.AuthService":                                    {},
-		"company_indicators.v1.CompanyIndicatorsService":         {},
-		"contract_fragmentation.v1.ContractFragmentationService": {},
-		"contract_sum_increase.v1.ContractSumIncreaseService":    {},
-		"home.v1.HomeService":                                    {},
-		"joint_bidders.v1.JointBiddersService":                   {},
-		"minimal_dumping.v1.MinimalDumpingService":               {},
-		"partnership_intensity.v1.PartnershipIntensityService":   {},
-		"risk_indicators.v1.RiskIndicatorsService":               {},
-		"super_dumping.v1.SuperDumpingService":                   {},
-		"suspicious_contracts.v1.SuspiciousContractsService":     {},
-		"telegram.v1.TelegramService":                            {},
-		"unload_excel.v1.UnloadExcelService":                     {},
-		"visualization.v1.VisualizationService":                  {},
+		"indicators.v1.AcceleratedPaymentsService":           {},
+		"admin.v1.AdminService":                              {},
+		"indicators.v1.AnomalousPricesService":               {},
+		"auth.v1.AuthService":                                {},
+		"company_indicators.v1.CompanyIndicatorsService":     {},
+		"indicators.v1.ContractFragmentationService":         {},
+		"indicators.v1.ContractSumIncreaseService":           {},
+		"home.v1.HomeService":                                {},
+		"indicators.v1.JointBiddersService":                  {},
+		"indicators.v1.MinimalDumpingService":                {},
+		"indicators.v1.PartnershipIntensityService":          {},
+		"indicators.v1.SuperDumpingService":                  {},
+		"indicators.v1.SeasonalYearEndSpikeService":          {},
+		"indicators.v1.DuplicatePlanCostsService":            {},
+		"indicators.v1.UnitQuantityAnomaliesService":         {},
+		"indicators.v1.DirectAwardConcentrationService":      {},
+		"indicators.v1.RepeatedNeedService":                  {},
+		"indicators.v1.MultiSupplierFragmentationService":    {},
+		"indicators.v1.PaymentWithoutActService":             {},
+		"indicators.v1.SharedSupplierContactsService":        {},
+		"indicators.v1.AnomalousPrepaymentService":           {},
+		"suspicious_contracts.v1.SuspiciousContractsService": {},
+		"telegram.v1.TelegramService":                        {},
+		"unload_excel.v1.UnloadExcelService":                 {},
+		"visualization.v1.VisualizationService":              {},
 	}
 	registeredNames := registeredVanguardServiceNames()
 	if len(registeredNames) != len(wantServices) {
@@ -104,8 +112,8 @@ func TestRPCLatencyInventoryCoversEveryRegisteredUnaryMethod(t *testing.T) {
 			t.Fatalf("unknown latency class for %+v", policy)
 		}
 	}
-	if interactive != 70 {
-		t.Fatalf("interactive procedures = %d, want 70", interactive)
+	if interactive != 84 {
+		t.Fatalf("interactive procedures = %d, want 84", interactive)
 	}
 	if exclusions != 2 {
 		t.Fatalf("long-completion exclusions = %d, want 2", exclusions)
@@ -174,13 +182,13 @@ func TestRPCLatencyPolicyMatchesSharedFrontendArtifact(t *testing.T) {
 	if shared.RegisteredUnaryRPCCount != registeredUnaryRPCCount {
 		t.Fatalf("shared RPC count = %d, want %d", shared.RegisteredUnaryRPCCount, registeredUnaryRPCCount)
 	}
-	if shared.Classes.Interactive != 70 || shared.Classes.JobStart != 1 ||
+	if shared.Classes.Interactive != 84 || shared.Classes.JobStart != 1 ||
 		shared.Classes.LongCompletionExcluded != 2 {
 		t.Fatalf("shared class counts do not match exact backend policy: %+v", shared.Classes)
 	}
 	if shared.Auth.OptionalProcedureCount != 0 ||
 		len(shared.Auth.OptionalProcedures) != shared.Auth.OptionalProcedureCount ||
-		shared.Auth.ProtectedProcedureCount != 73 ||
+		shared.Auth.ProtectedProcedureCount != 87 ||
 		shared.Auth.ProtectedProcedureCount != registeredUnaryRPCCount-shared.Auth.OptionalProcedureCount {
 		t.Fatalf("shared auth counts do not match exact RPC inventory: %+v", shared.Auth)
 	}

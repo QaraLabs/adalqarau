@@ -75,7 +75,7 @@ FROM (
 WHERE available.year > 0
 ORDER BY available.year DESC;
 
--- name: ListRoadmapSignals :one
+-- name: ListDirectAwardConcentrationSignals :one
 WITH selected AS NOT MATERIALIZED (
     SELECT 'direct_award_concentration'::text indicator, d.id, d.customer_bin,
         ARRAY_REMOVE(ARRAY[d.supplier_bin], '')::text[] supplier_bins,
@@ -96,107 +96,17 @@ WITH selected AS NOT MATERIALIZED (
         d.direct_amount amount_sort, d.supplier_share share_sort,
         d.direct_contract_count::numeric count_sort
     FROM indicators.direct_award_concentration d
-    WHERE sqlc.arg(indicator)::text = 'direct_award_concentration' AND d.hidden = false
-    UNION ALL
-    SELECT 'repeated_need', r.id, r.customer_bin, r.supplier_bins, r.year, r.region_id,
-        r.contract_ids, '{}'::bigint[], r.ref_enstru_code, r.normalized_description,
-        r.ref_units_code, '', jsonb_build_object('allocated_sum', r.allocated_sum),
-        '{}'::jsonb, jsonb_build_object('contract_count', r.contract_count,
-            'supplier_count', r.supplier_count),
-        r.allocated_sum, 0::numeric, r.contract_count::numeric
-    FROM indicators.repeated_need r
-    WHERE sqlc.arg(indicator)::text = 'repeated_need' AND r.hidden = false
-    UNION ALL
-    SELECT 'multi_supplier_fragmentation', m.id, m.customer_bin, ARRAY(
-            SELECT DISTINCT contract->>'supplier_bin'
-            FROM jsonb_array_elements(COALESCE(m.evidence->'contracts', '[]'::jsonb)) contract
-            WHERE COALESCE(contract->>'supplier_bin', '') <> ''
-        ),
-        m.year, m.region_id, m.contract_ids, '{}'::bigint[], m.ref_enstru_code,
-        COALESCE(m.ref_enstru_name, ''), m.ref_units_code, m.fakt_trade_name,
-        jsonb_build_object('total_sum', m.total_sum, 'avg_month_sum', m.avg_month_sum),
-        '{}'::jsonb, jsonb_build_object('months_count', m.months_count,
-            'contract_count', m.contract_count, 'supplier_count', m.supplier_count),
-        m.total_sum, 0::numeric, m.contract_count::numeric
-    FROM indicators.multi_supplier_fragmentation m
-    WHERE sqlc.arg(indicator)::text = 'multi_supplier_fragmentation' AND m.hidden = false
-    UNION ALL
-    SELECT 'payment_without_act', p.id, p.customer_bin,
-        ARRAY_REMOVE(ARRAY[p.supplier_bin], '')::text[], p.fin_year, p.region_id,
-        ARRAY[p.contract_id]::bigint[], '{}'::bigint[], p.ref_enstru_code,
-        p.ref_enstru_name, p.ref_units_code, p.fakt_trade_name,
-        jsonb_build_object('contract_sum', p.contract_sum, 'paid_sum', p.paid_sum),
-        jsonb_build_object('paid_share', p.paid_share, 'act_coverage', p.act_coverage),
-        jsonb_build_object('coverage_contract_count', p.coverage_contract_count,
-            'coverage_act_contract_count', p.coverage_act_contract_count),
-        p.contract_sum, p.paid_share, p.coverage_contract_count::numeric
-    FROM indicators.payment_without_act p
-    WHERE sqlc.arg(indicator)::text = 'payment_without_act' AND p.hidden = false
-    UNION ALL
-    SELECT 'shared_supplier_contacts', s.id, '', s.supplier_bins,
-        dimensions.year, dimensions.region_id,
-        '{}'::bigint[], '{}'::bigint[], '', '', '', '',
-        '{}'::jsonb, '{}'::jsonb, jsonb_build_object('supplier_count', s.group_size),
-        0::numeric, 0::numeric, s.group_size::numeric
-    FROM indicators.shared_supplier_contacts s
-    INNER JOIN (
-        SELECT projection.signal_id, projection.year, projection.region_id
-        FROM indicators.shared_supplier_contact_dimensions projection
-        WHERE (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
-                OR projection.year = ANY(sqlc.arg(year_ids)::int[]))
-            AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
-                OR projection.region_id = ANY(sqlc.arg(region_ids)::int[]))
-            AND (
-                (
-                    COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
-                    AND COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0
-                )
-                OR EXISTS (
-                    SELECT 1
-                    FROM jsonb_array_elements(projection.method_month_pairs) pair
-                    WHERE (
-                        COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
-                        OR pair->>0 = ANY(sqlc.arg(trade_method_names)::text[])
-                    )
-                    AND (
-                        COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0
-                        OR (pair->>1)::int = ANY(sqlc.arg(month_ids)::int[])
-                    )
-                )
-            )
-    ) dimensions ON dimensions.signal_id = s.id
-    WHERE sqlc.arg(indicator)::text = 'shared_supplier_contacts' AND s.hidden = false
-    UNION ALL
-    SELECT 'anomalous_prepayment', a.id, a.customer_bin,
-        ARRAY_REMOVE(ARRAY[a.supplier_bin], '')::text[], a.fin_year, a.region_id,
-        ARRAY[a.contract_id]::bigint[], ARRAY[a.contract_plan_id]::bigint[],
-        a.ref_enstru_code,
-        COALESCE(NULLIF(cp.desc_ru, ''), NULLIF(cp.extra_desc_ru, ''), ''),
-        a.ref_units_code, a.fakt_trade_name,
-        jsonb_build_object('plan_amount', a.plan_amount),
-        jsonb_build_object('prepayment_percentage', a.prepayment_percentage,
-            'group_max_prepayment', a.group_max_prepayment,
-            'group_median_prepayment', a.group_median_prepayment,
-            'robust_deviation', a.robust_deviation),
-        jsonb_build_object('group_size', a.group_size),
-        a.plan_amount, a.prepayment_percentage, a.group_size::numeric
-    FROM indicators.anomalous_prepayment a
-    LEFT JOIN contract_plans cp ON cp.id = a.contract_plan_id
-    WHERE sqlc.arg(indicator)::text = 'anomalous_prepayment' AND a.hidden = false
-), filtered AS MATERIALIZED (
+    WHERE d.hidden = false
+), eligible AS NOT MATERIALIZED (
     SELECT s.* FROM selected s
     WHERE (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
             OR s.year = ANY(sqlc.arg(year_ids)::int[]))
         AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
-            OR (s.indicator <> 'direct_award_concentration'
-                AND s.region_id = ANY(sqlc.arg(region_ids)::int[]))
-            OR (s.indicator = 'direct_award_concentration' AND EXISTS (
+            OR EXISTS (
                 SELECT 1 FROM contracts c
                 WHERE c.id = ANY(s.contract_ids)
-                    AND c.region_id = ANY(sqlc.arg(region_ids)::int[]))))
+                    AND c.region_id = ANY(sqlc.arg(region_ids)::int[])))
         AND (COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
-            OR s.indicator = 'shared_supplier_contacts'
-            OR s.trade_method = ANY(sqlc.arg(trade_method_names)::text[])
         )
         AND (sqlc.narg(tru_code)::text IS NULL OR s.ref_enstru_code ILIKE sqlc.narg(tru_code) || '%')
         AND (sqlc.narg(customer_search)::text IS NULL
@@ -214,7 +124,7 @@ WITH selected AS NOT MATERIALIZED (
             SELECT 1 FROM unnest(s.contract_ids) contract_id
             WHERE CAST(contract_id AS text) = sqlc.narg(contract_id_search)))
         AND (COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0
-            OR s.indicator = 'shared_supplier_contacts' OR EXISTS (
+            OR EXISTS (
             SELECT 1 FROM contracts c
             WHERE c.id = ANY(s.contract_ids)
                 AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg(month_ids)::int[])))
@@ -222,7 +132,7 @@ WITH selected AS NOT MATERIALIZED (
             SELECT 1 FROM contracts c WHERE c.id = ANY(s.contract_ids)
                 AND (CAST(c.trd_buy_id AS text) = sqlc.narg(tender_id_search)
                     OR c.trd_buy_number_anno ILIKE sqlc.narg(tender_id_search) || '%')))
-), paged AS NOT MATERIALIZED (
+), paged AS MATERIALIZED (
     SELECT e.*, ROW_NUMBER() OVER (ORDER BY
         CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND sqlc.narg(sort_asc)::boolean THEN e.id END ASC,
         CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND NOT sqlc.narg(sort_asc)::boolean THEN e.id END DESC,
@@ -237,7 +147,7 @@ WITH selected AS NOT MATERIALIZED (
         CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND sqlc.narg(sort_asc)::boolean THEN e.count_sort END ASC,
         CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.count_sort END DESC,
         e.year DESC, e.region_id DESC, e.id DESC) ordinal
-    FROM filtered e
+    FROM eligible e
     ORDER BY ordinal
     LIMIT sqlc.arg(limit_count)::bigint OFFSET sqlc.arg(offset_count)::bigint
 ), enriched AS (
@@ -276,7 +186,513 @@ SELECT COALESCE(jsonb_agg(jsonb_build_object(
         'ref_units_code', p.ref_units_code, 'amount_metrics', p.amount_metrics,
         'share_metrics', p.share_metrics, 'count_metrics', p.count_metrics
     ) ORDER BY p.ordinal), '[]'::jsonb)::text signals,
-    (SELECT COUNT(*) FROM filtered)::bigint total_count
+    (SELECT COUNT(*) FROM eligible)::bigint total_count
+FROM enriched p;
+
+-- name: ListSharedSupplierContactSignals :one
+WITH eligible AS NOT MATERIALIZED (
+    SELECT s.id, d.year, d.region_id,
+        0::numeric amount_sort, 0::numeric share_sort, s.group_size::numeric count_sort
+    FROM indicators.shared_supplier_contact_dimensions d
+    INNER JOIN indicators.shared_supplier_contacts s ON s.id = d.signal_id
+    WHERE s.hidden = false
+        AND (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
+            OR d.year = ANY(sqlc.arg(year_ids)::int[]))
+        AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
+            OR d.region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND sqlc.narg(tru_code)::text IS NULL
+        AND sqlc.narg(customer_search)::text IS NULL
+        AND (sqlc.narg(supplier_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM unnest(s.supplier_bins) supplier_bin
+            WHERE supplier_bin ILIKE '%' || sqlc.narg(supplier_search) || '%'
+                OR EXISTS (SELECT 1 FROM company co WHERE co.bin = supplier_bin
+                    AND co.name_ru ILIKE '%' || sqlc.narg(supplier_search) || '%')))
+        AND (sqlc.narg(id_search)::text IS NULL
+            OR CAST(s.id AS text) ILIKE sqlc.narg(id_search) || '%')
+        AND (sqlc.narg(contract_id_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM unnest(d.contract_ids) contract_id
+            WHERE CAST(contract_id AS text) = sqlc.narg(contract_id_search)))
+        AND ((COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
+                AND COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0)
+            OR EXISTS (
+                SELECT 1 FROM jsonb_array_elements(d.method_month_pairs) pair
+                WHERE (COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
+                        OR pair->>0 = ANY(sqlc.arg(trade_method_names)::text[]))
+                    AND (COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0
+                        OR (pair->>1)::int = ANY(sqlc.arg(month_ids)::int[]))))
+        AND (sqlc.narg(tender_id_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = ANY(d.contract_ids)
+                AND (CAST(c.trd_buy_id AS text) = sqlc.narg(tender_id_search)
+                    OR c.trd_buy_number_anno ILIKE sqlc.narg(tender_id_search) || '%')))
+), page_rows AS MATERIALIZED (
+    SELECT e.*
+    FROM eligible e
+    ORDER BY
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND sqlc.narg(sort_asc)::boolean THEN e.id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND NOT sqlc.narg(sort_asc)::boolean THEN e.id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND sqlc.narg(sort_asc)::boolean THEN e.year END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND NOT sqlc.narg(sort_asc)::boolean THEN e.year END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND sqlc.narg(sort_asc)::boolean THEN e.region_id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND NOT sqlc.narg(sort_asc)::boolean THEN e.region_id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND sqlc.narg(sort_asc)::boolean THEN e.amount_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.amount_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND sqlc.narg(sort_asc)::boolean THEN e.share_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND NOT sqlc.narg(sort_asc)::boolean THEN e.share_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND sqlc.narg(sort_asc)::boolean THEN e.count_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.count_sort END DESC,
+        e.year DESC, e.region_id DESC, e.id DESC
+    LIMIT sqlc.arg(limit_count)::bigint OFFSET sqlc.arg(offset_count)::bigint
+), paged AS (
+    SELECT p.*, ROW_NUMBER() OVER (ORDER BY
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND sqlc.narg(sort_asc)::boolean THEN p.id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND NOT sqlc.narg(sort_asc)::boolean THEN p.id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND sqlc.narg(sort_asc)::boolean THEN p.year END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND NOT sqlc.narg(sort_asc)::boolean THEN p.year END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND sqlc.narg(sort_asc)::boolean THEN p.region_id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND NOT sqlc.narg(sort_asc)::boolean THEN p.region_id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND sqlc.narg(sort_asc)::boolean THEN p.amount_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN p.amount_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND sqlc.narg(sort_asc)::boolean THEN p.share_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND NOT sqlc.narg(sort_asc)::boolean THEN p.share_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND sqlc.narg(sort_asc)::boolean THEN p.count_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN p.count_sort END DESC,
+        p.year DESC, p.region_id DESC, p.id DESC) ordinal
+    FROM page_rows p
+), ready AS (
+    SELECT 'shared_supplier_contacts'::text indicator, p.id,
+        ''::text customer_bin, s.supplier_bins, p.year, p.region_id,
+        d.contract_ids, '{}'::bigint[] contract_plan_ids,
+        ''::text ref_enstru_code, ''::text ref_enstru_name,
+        ''::text ref_units_code, '{}'::jsonb amount_metrics,
+        '{}'::jsonb share_metrics,
+        jsonb_build_object('supplier_count', s.group_size) count_metrics,
+        p.amount_sort, p.share_sort, p.count_sort, p.ordinal
+    FROM paged p
+    INNER JOIN indicators.shared_supplier_contact_dimensions d
+        ON d.signal_id = p.id AND d.year = p.year AND d.region_id = p.region_id
+    INNER JOIN indicators.shared_supplier_contacts s ON s.id = p.id AND s.hidden = false
+), enriched AS (
+    SELECT p.*, NULL::jsonb customer,
+        COALESCE(supplier_companies.suppliers, '[]'::jsonb) suppliers
+    FROM ready p
+    LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('BIN', supplier_bin,
+            'Name', COALESCE(supplier_company.name_ru, ''),
+            'FullName', COALESCE(supplier_company.full_name_ru, ''),
+            'NameKK', COALESCE(supplier_company.name_kk, ''),
+            'FullNameKK', COALESCE(supplier_company.full_name_kk, ''))
+            ORDER BY supplier_bin) suppliers
+        FROM unnest(p.supplier_bins) supplier_bin
+        LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+            WHERE bin = supplier_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+            LIMIT 1) supplier_company ON true
+    ) supplier_companies ON true
+)
+SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'indicator', p.indicator, 'id', p.id, 'customer', p.customer,
+        'suppliers', p.suppliers, 'year', p.year, 'region_id', p.region_id,
+        'contract_ids', p.contract_ids, 'contract_plan_ids', p.contract_plan_ids,
+        'ref_enstru_code', p.ref_enstru_code, 'ref_enstru_name', p.ref_enstru_name,
+        'ref_units_code', p.ref_units_code, 'amount_metrics', p.amount_metrics,
+        'share_metrics', p.share_metrics, 'count_metrics', p.count_metrics
+    ) ORDER BY p.ordinal), '[]'::jsonb)::text signals,
+    (SELECT COUNT(*) FROM eligible)::bigint total_count
+FROM enriched p;
+
+-- name: ListAnomalousPrepaymentSignals :one
+WITH eligible AS NOT MATERIALIZED (
+    SELECT 'anomalous_prepayment'::text indicator, a.id, a.customer_bin,
+        ARRAY_REMOVE(ARRAY[a.supplier_bin], '')::text[] supplier_bins,
+        a.fin_year AS year, a.region_id, ARRAY[a.contract_id]::bigint[] contract_ids,
+        ARRAY[a.contract_plan_id]::bigint[] contract_plan_ids, a.contract_plan_id,
+        a.ref_enstru_code, a.ref_units_code,
+        jsonb_build_object('plan_amount', a.plan_amount) amount_metrics,
+        jsonb_build_object('prepayment_percentage', a.prepayment_percentage,
+            'group_max_prepayment', a.group_max_prepayment,
+            'group_median_prepayment', a.group_median_prepayment,
+            'robust_deviation', a.robust_deviation) share_metrics,
+        jsonb_build_object('group_size', a.group_size) count_metrics,
+        a.plan_amount amount_sort, a.prepayment_percentage share_sort,
+        a.group_size::numeric count_sort
+    FROM indicators.anomalous_prepayment a
+    WHERE a.hidden = false
+        AND (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
+            OR a.fin_year = ANY(sqlc.arg(year_ids)::int[]))
+        AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
+            OR a.region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
+            OR a.fakt_trade_name = ANY(sqlc.arg(trade_method_names)::text[]))
+        AND (sqlc.narg(tru_code)::text IS NULL
+            OR a.ref_enstru_code ILIKE sqlc.narg(tru_code) || '%')
+        AND (sqlc.narg(customer_search)::text IS NULL
+            OR a.customer_bin ILIKE '%' || sqlc.narg(customer_search) || '%'
+            OR EXISTS (SELECT 1 FROM company co WHERE co.bin = a.customer_bin
+                AND co.name_ru ILIKE '%' || sqlc.narg(customer_search) || '%'))
+        AND (sqlc.narg(supplier_search)::text IS NULL
+            OR a.supplier_bin ILIKE '%' || sqlc.narg(supplier_search) || '%'
+            OR EXISTS (SELECT 1 FROM company co WHERE co.bin = a.supplier_bin
+                AND co.name_ru ILIKE '%' || sqlc.narg(supplier_search) || '%'))
+        AND (sqlc.narg(id_search)::text IS NULL
+            OR CAST(a.id AS text) ILIKE sqlc.narg(id_search) || '%')
+        AND (sqlc.narg(contract_id_search)::text IS NULL
+            OR CAST(a.contract_id AS text) = sqlc.narg(contract_id_search))
+        AND (COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0 OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = a.contract_id
+                AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg(month_ids)::int[])))
+        AND (sqlc.narg(tender_id_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = a.contract_id
+                AND (CAST(c.trd_buy_id AS text) = sqlc.narg(tender_id_search)
+                    OR c.trd_buy_number_anno ILIKE sqlc.narg(tender_id_search) || '%')))
+), paged AS MATERIALIZED (
+    SELECT e.*, ROW_NUMBER() OVER (ORDER BY
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND sqlc.narg(sort_asc)::boolean THEN e.id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND NOT sqlc.narg(sort_asc)::boolean THEN e.id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND sqlc.narg(sort_asc)::boolean THEN e.year END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND NOT sqlc.narg(sort_asc)::boolean THEN e.year END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND sqlc.narg(sort_asc)::boolean THEN e.region_id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND NOT sqlc.narg(sort_asc)::boolean THEN e.region_id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND sqlc.narg(sort_asc)::boolean THEN e.amount_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.amount_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND sqlc.narg(sort_asc)::boolean THEN e.share_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND NOT sqlc.narg(sort_asc)::boolean THEN e.share_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND sqlc.narg(sort_asc)::boolean THEN e.count_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.count_sort END DESC,
+        e.year DESC, e.region_id DESC, e.id DESC) ordinal
+    FROM eligible e ORDER BY ordinal
+    LIMIT sqlc.arg(limit_count)::bigint OFFSET sqlc.arg(offset_count)::bigint
+), ready AS (
+    SELECT p.*, COALESCE(NULLIF(cp.desc_ru, ''), NULLIF(cp.extra_desc_ru, ''), '') ref_enstru_name
+    FROM paged p LEFT JOIN contract_plans cp ON cp.id = p.contract_plan_id
+), enriched AS (
+    SELECT p.*, CASE WHEN p.customer_bin = '' THEN NULL ELSE jsonb_build_object(
+            'BIN', p.customer_bin, 'Name', COALESCE(customer_company.name_ru, ''),
+            'FullName', COALESCE(customer_company.full_name_ru, ''),
+            'NameKK', COALESCE(customer_company.name_kk, ''),
+            'FullNameKK', COALESCE(customer_company.full_name_kk, '')) END customer,
+        COALESCE(supplier_companies.suppliers, '[]'::jsonb) suppliers
+    FROM ready p
+    LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+        WHERE bin = p.customer_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+        LIMIT 1) customer_company ON true
+    LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('BIN', supplier_bin,
+            'Name', COALESCE(supplier_company.name_ru, ''),
+            'FullName', COALESCE(supplier_company.full_name_ru, ''),
+            'NameKK', COALESCE(supplier_company.name_kk, ''),
+            'FullNameKK', COALESCE(supplier_company.full_name_kk, ''))
+            ORDER BY supplier_bin) suppliers
+        FROM unnest(p.supplier_bins) supplier_bin
+        LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+            WHERE bin = supplier_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+            LIMIT 1) supplier_company ON true
+    ) supplier_companies ON true
+)
+SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'indicator', p.indicator, 'id', p.id, 'customer', p.customer,
+        'suppliers', p.suppliers, 'year', p.year, 'region_id', p.region_id,
+        'contract_ids', p.contract_ids, 'contract_plan_ids', p.contract_plan_ids,
+        'ref_enstru_code', p.ref_enstru_code, 'ref_enstru_name', p.ref_enstru_name,
+        'ref_units_code', p.ref_units_code, 'amount_metrics', p.amount_metrics,
+        'share_metrics', p.share_metrics, 'count_metrics', p.count_metrics
+    ) ORDER BY p.ordinal), '[]'::jsonb)::text signals,
+    (SELECT COUNT(*) FROM eligible)::bigint total_count
+FROM enriched p;
+
+-- name: ListPaymentWithoutActSignals :one
+WITH eligible AS NOT MATERIALIZED (
+    SELECT 'payment_without_act'::text indicator, p.id, p.customer_bin,
+        ARRAY_REMOVE(ARRAY[p.supplier_bin], '')::text[] supplier_bins,
+        p.fin_year AS year, p.region_id, ARRAY[p.contract_id]::bigint[] contract_ids,
+        '{}'::bigint[] contract_plan_ids, p.ref_enstru_code, p.ref_enstru_name,
+        p.ref_units_code,
+        jsonb_build_object('contract_sum', p.contract_sum,
+            'paid_sum', p.paid_sum) amount_metrics,
+        jsonb_build_object('paid_share', p.paid_share,
+            'act_coverage', p.act_coverage) share_metrics,
+        jsonb_build_object('coverage_contract_count', p.coverage_contract_count,
+            'coverage_act_contract_count', p.coverage_act_contract_count) count_metrics,
+        p.contract_sum amount_sort, p.paid_share share_sort,
+        p.coverage_contract_count::numeric count_sort
+    FROM indicators.payment_without_act p
+    WHERE p.hidden = false
+        AND (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
+            OR p.fin_year = ANY(sqlc.arg(year_ids)::int[]))
+        AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
+            OR p.region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
+            OR p.fakt_trade_name = ANY(sqlc.arg(trade_method_names)::text[]))
+        AND (sqlc.narg(tru_code)::text IS NULL
+            OR p.ref_enstru_code ILIKE sqlc.narg(tru_code) || '%')
+        AND (sqlc.narg(customer_search)::text IS NULL
+            OR p.customer_bin ILIKE '%' || sqlc.narg(customer_search) || '%'
+            OR EXISTS (SELECT 1 FROM company co WHERE co.bin = p.customer_bin
+                AND co.name_ru ILIKE '%' || sqlc.narg(customer_search) || '%'))
+        AND (sqlc.narg(supplier_search)::text IS NULL
+            OR p.supplier_bin ILIKE '%' || sqlc.narg(supplier_search) || '%'
+            OR EXISTS (SELECT 1 FROM company co WHERE co.bin = p.supplier_bin
+                AND co.name_ru ILIKE '%' || sqlc.narg(supplier_search) || '%'))
+        AND (sqlc.narg(id_search)::text IS NULL
+            OR CAST(p.id AS text) ILIKE sqlc.narg(id_search) || '%')
+        AND (sqlc.narg(contract_id_search)::text IS NULL
+            OR CAST(p.contract_id AS text) = sqlc.narg(contract_id_search))
+        AND (COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0 OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = p.contract_id
+                AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg(month_ids)::int[])))
+        AND (sqlc.narg(tender_id_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = p.contract_id
+                AND (CAST(c.trd_buy_id AS text) = sqlc.narg(tender_id_search)
+                    OR c.trd_buy_number_anno ILIKE sqlc.narg(tender_id_search) || '%')))
+), paged AS MATERIALIZED (
+    SELECT e.*, ROW_NUMBER() OVER (ORDER BY
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND sqlc.narg(sort_asc)::boolean THEN e.id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND NOT sqlc.narg(sort_asc)::boolean THEN e.id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND sqlc.narg(sort_asc)::boolean THEN e.year END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND NOT sqlc.narg(sort_asc)::boolean THEN e.year END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND sqlc.narg(sort_asc)::boolean THEN e.region_id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND NOT sqlc.narg(sort_asc)::boolean THEN e.region_id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND sqlc.narg(sort_asc)::boolean THEN e.amount_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.amount_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND sqlc.narg(sort_asc)::boolean THEN e.share_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND NOT sqlc.narg(sort_asc)::boolean THEN e.share_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND sqlc.narg(sort_asc)::boolean THEN e.count_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.count_sort END DESC,
+        e.year DESC, e.region_id DESC, e.id DESC) ordinal
+    FROM eligible e ORDER BY ordinal
+    LIMIT sqlc.arg(limit_count)::bigint OFFSET sqlc.arg(offset_count)::bigint
+), enriched AS (
+    SELECT p.*, CASE WHEN p.customer_bin = '' THEN NULL ELSE jsonb_build_object(
+            'BIN', p.customer_bin, 'Name', COALESCE(customer_company.name_ru, ''),
+            'FullName', COALESCE(customer_company.full_name_ru, ''),
+            'NameKK', COALESCE(customer_company.name_kk, ''),
+            'FullNameKK', COALESCE(customer_company.full_name_kk, '')) END customer,
+        COALESCE(supplier_companies.suppliers, '[]'::jsonb) suppliers
+    FROM paged p
+    LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+        WHERE bin = p.customer_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+        LIMIT 1) customer_company ON true
+    LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('BIN', supplier_bin,
+            'Name', COALESCE(supplier_company.name_ru, ''),
+            'FullName', COALESCE(supplier_company.full_name_ru, ''),
+            'NameKK', COALESCE(supplier_company.name_kk, ''),
+            'FullNameKK', COALESCE(supplier_company.full_name_kk, ''))
+            ORDER BY supplier_bin) suppliers
+        FROM unnest(p.supplier_bins) supplier_bin
+        LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+            WHERE bin = supplier_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+            LIMIT 1) supplier_company ON true
+    ) supplier_companies ON true
+)
+SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'indicator', p.indicator, 'id', p.id, 'customer', p.customer,
+        'suppliers', p.suppliers, 'year', p.year, 'region_id', p.region_id,
+        'contract_ids', p.contract_ids, 'contract_plan_ids', p.contract_plan_ids,
+        'ref_enstru_code', p.ref_enstru_code, 'ref_enstru_name', p.ref_enstru_name,
+        'ref_units_code', p.ref_units_code, 'amount_metrics', p.amount_metrics,
+        'share_metrics', p.share_metrics, 'count_metrics', p.count_metrics
+    ) ORDER BY p.ordinal), '[]'::jsonb)::text signals,
+    (SELECT COUNT(*) FROM eligible)::bigint total_count
+FROM enriched p;
+
+-- name: ListMultiSupplierFragmentationSignals :one
+WITH eligible AS NOT MATERIALIZED (
+    SELECT 'multi_supplier_fragmentation'::text indicator, m.id, m.customer_bin,
+        CASE WHEN sqlc.narg(supplier_search)::text IS NULL THEN '{}'::text[] ELSE ARRAY(
+            SELECT DISTINCT item->>'supplier_bin'
+            FROM jsonb_array_elements(COALESCE(m.evidence->'contracts', '[]'::jsonb)) item
+            WHERE COALESCE(item->>'supplier_bin', '') <> '') END supplier_bins,
+        m.evidence, m.year, m.region_id, m.contract_ids,
+        '{}'::bigint[] contract_plan_ids, m.ref_enstru_code,
+        COALESCE(m.ref_enstru_name, '') ref_enstru_name, m.ref_units_code,
+        jsonb_build_object('total_sum', m.total_sum,
+            'avg_month_sum', m.avg_month_sum) amount_metrics,
+        '{}'::jsonb share_metrics,
+        jsonb_build_object('months_count', m.months_count,
+            'contract_count', m.contract_count,
+            'supplier_count', m.supplier_count) count_metrics,
+        m.total_sum amount_sort, 0::numeric share_sort,
+        m.contract_count::numeric count_sort
+    FROM indicators.multi_supplier_fragmentation m
+    WHERE m.hidden = false
+        AND (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
+            OR m.year = ANY(sqlc.arg(year_ids)::int[]))
+        AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
+            OR m.region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND (COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
+            OR m.fakt_trade_name = ANY(sqlc.arg(trade_method_names)::text[]))
+        AND (sqlc.narg(tru_code)::text IS NULL
+            OR m.ref_enstru_code ILIKE sqlc.narg(tru_code) || '%')
+        AND (sqlc.narg(customer_search)::text IS NULL
+            OR m.customer_bin ILIKE '%' || sqlc.narg(customer_search) || '%'
+            OR EXISTS (SELECT 1 FROM company co WHERE co.bin = m.customer_bin
+                AND co.name_ru ILIKE '%' || sqlc.narg(customer_search) || '%'))
+        AND (sqlc.narg(supplier_search)::text IS NULL OR EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(COALESCE(m.evidence->'contracts', '[]'::jsonb)) item
+            LEFT JOIN company co ON co.bin = item->>'supplier_bin'
+            WHERE item->>'supplier_bin' ILIKE '%' || sqlc.narg(supplier_search) || '%'
+                OR co.name_ru ILIKE '%' || sqlc.narg(supplier_search) || '%'))
+        AND (sqlc.narg(id_search)::text IS NULL
+            OR CAST(m.id AS text) ILIKE sqlc.narg(id_search) || '%')
+        AND (sqlc.narg(contract_id_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM unnest(m.contract_ids) contract_id
+            WHERE CAST(contract_id AS text) = sqlc.narg(contract_id_search)))
+        AND (COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0 OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = ANY(m.contract_ids)
+                AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg(month_ids)::int[])))
+        AND (sqlc.narg(tender_id_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = ANY(m.contract_ids)
+                AND (CAST(c.trd_buy_id AS text) = sqlc.narg(tender_id_search)
+                    OR c.trd_buy_number_anno ILIKE sqlc.narg(tender_id_search) || '%')))
+), paged AS MATERIALIZED (
+    SELECT e.*, ROW_NUMBER() OVER (ORDER BY
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND sqlc.narg(sort_asc)::boolean THEN e.id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND NOT sqlc.narg(sort_asc)::boolean THEN e.id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND sqlc.narg(sort_asc)::boolean THEN e.year END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND NOT sqlc.narg(sort_asc)::boolean THEN e.year END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND sqlc.narg(sort_asc)::boolean THEN e.region_id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND NOT sqlc.narg(sort_asc)::boolean THEN e.region_id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND sqlc.narg(sort_asc)::boolean THEN e.amount_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.amount_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND sqlc.narg(sort_asc)::boolean THEN e.share_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND NOT sqlc.narg(sort_asc)::boolean THEN e.share_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND sqlc.narg(sort_asc)::boolean THEN e.count_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.count_sort END DESC,
+        e.year DESC, e.region_id DESC, e.id DESC) ordinal
+    FROM eligible e ORDER BY ordinal
+    LIMIT sqlc.arg(limit_count)::bigint OFFSET sqlc.arg(offset_count)::bigint
+), ready AS (
+    SELECT p.*, CASE WHEN CARDINALITY(p.supplier_bins) = 0 THEN ARRAY(
+        SELECT DISTINCT item->>'supplier_bin'
+        FROM jsonb_array_elements(COALESCE(p.evidence->'contracts', '[]'::jsonb)) item
+        WHERE COALESCE(item->>'supplier_bin', '') <> '') ELSE p.supplier_bins END actual_supplier_bins
+    FROM paged p
+), enriched AS (
+    SELECT p.*, CASE WHEN p.customer_bin = '' THEN NULL ELSE jsonb_build_object(
+            'BIN', p.customer_bin, 'Name', COALESCE(customer_company.name_ru, ''),
+            'FullName', COALESCE(customer_company.full_name_ru, ''),
+            'NameKK', COALESCE(customer_company.name_kk, ''),
+            'FullNameKK', COALESCE(customer_company.full_name_kk, '')) END customer,
+        COALESCE(supplier_companies.suppliers, '[]'::jsonb) suppliers
+    FROM ready p
+    LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+        WHERE bin = p.customer_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+        LIMIT 1) customer_company ON true
+    LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('BIN', supplier_bin,
+            'Name', COALESCE(supplier_company.name_ru, ''),
+            'FullName', COALESCE(supplier_company.full_name_ru, ''),
+            'NameKK', COALESCE(supplier_company.name_kk, ''),
+            'FullNameKK', COALESCE(supplier_company.full_name_kk, ''))
+            ORDER BY supplier_bin) suppliers
+        FROM unnest(p.actual_supplier_bins) supplier_bin
+        LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+            WHERE bin = supplier_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+            LIMIT 1) supplier_company ON true
+    ) supplier_companies ON true
+)
+SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'indicator', p.indicator, 'id', p.id, 'customer', p.customer,
+        'suppliers', p.suppliers, 'year', p.year, 'region_id', p.region_id,
+        'contract_ids', p.contract_ids, 'contract_plan_ids', p.contract_plan_ids,
+        'ref_enstru_code', p.ref_enstru_code, 'ref_enstru_name', p.ref_enstru_name,
+        'ref_units_code', p.ref_units_code, 'amount_metrics', p.amount_metrics,
+        'share_metrics', p.share_metrics, 'count_metrics', p.count_metrics
+    ) ORDER BY p.ordinal), '[]'::jsonb)::text signals,
+    (SELECT COUNT(*) FROM eligible)::bigint total_count
+FROM enriched p;
+
+-- name: ListRepeatedNeedSignals :one
+WITH eligible AS NOT MATERIALIZED (
+    SELECT 'repeated_need'::text indicator, r.id, r.customer_bin, r.supplier_bins,
+        r.year, r.region_id, r.contract_ids, '{}'::bigint[] contract_plan_ids,
+        r.ref_enstru_code, r.normalized_description ref_enstru_name,
+        r.ref_units_code, jsonb_build_object('allocated_sum', r.allocated_sum) amount_metrics,
+        '{}'::jsonb share_metrics,
+        jsonb_build_object('contract_count', r.contract_count,
+            'supplier_count', r.supplier_count) count_metrics,
+        r.allocated_sum amount_sort, 0::numeric share_sort,
+        r.contract_count::numeric count_sort
+    FROM indicators.repeated_need r
+    WHERE r.hidden = false
+        AND (COALESCE(CARDINALITY(sqlc.arg(year_ids)::int[]), 0) = 0
+            OR r.year = ANY(sqlc.arg(year_ids)::int[]))
+        AND (COALESCE(CARDINALITY(sqlc.arg(region_ids)::int[]), 0) = 0
+            OR r.region_id = ANY(sqlc.arg(region_ids)::int[]))
+        AND COALESCE(CARDINALITY(sqlc.arg(trade_method_names)::text[]), 0) = 0
+        AND (sqlc.narg(tru_code)::text IS NULL
+            OR r.ref_enstru_code ILIKE sqlc.narg(tru_code) || '%')
+        AND (sqlc.narg(customer_search)::text IS NULL
+            OR r.customer_bin ILIKE '%' || sqlc.narg(customer_search) || '%'
+            OR EXISTS (SELECT 1 FROM company co WHERE co.bin = r.customer_bin
+                AND co.name_ru ILIKE '%' || sqlc.narg(customer_search) || '%'))
+        AND (sqlc.narg(supplier_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM unnest(r.supplier_bins) supplier_bin
+            WHERE supplier_bin ILIKE '%' || sqlc.narg(supplier_search) || '%'
+                OR EXISTS (SELECT 1 FROM company co WHERE co.bin = supplier_bin
+                    AND co.name_ru ILIKE '%' || sqlc.narg(supplier_search) || '%')))
+        AND (sqlc.narg(id_search)::text IS NULL
+            OR CAST(r.id AS text) ILIKE sqlc.narg(id_search) || '%')
+        AND (sqlc.narg(contract_id_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM unnest(r.contract_ids) contract_id
+            WHERE CAST(contract_id AS text) = sqlc.narg(contract_id_search)))
+        AND (COALESCE(CARDINALITY(sqlc.arg(month_ids)::int[]), 0) = 0 OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = ANY(r.contract_ids)
+                AND EXTRACT(MONTH FROM c.crdate)::int = ANY(sqlc.arg(month_ids)::int[])))
+        AND (sqlc.narg(tender_id_search)::text IS NULL OR EXISTS (
+            SELECT 1 FROM contracts c WHERE c.id = ANY(r.contract_ids)
+                AND (CAST(c.trd_buy_id AS text) = sqlc.narg(tender_id_search)
+                    OR c.trd_buy_number_anno ILIKE sqlc.narg(tender_id_search) || '%')))
+), paged AS MATERIALIZED (
+    SELECT e.*, ROW_NUMBER() OVER (ORDER BY
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND sqlc.narg(sort_asc)::boolean THEN e.id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'ID' AND NOT sqlc.narg(sort_asc)::boolean THEN e.id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND sqlc.narg(sort_asc)::boolean THEN e.year END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'YEAR' AND NOT sqlc.narg(sort_asc)::boolean THEN e.year END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND sqlc.narg(sort_asc)::boolean THEN e.region_id END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'REGION' AND NOT sqlc.narg(sort_asc)::boolean THEN e.region_id END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND sqlc.narg(sort_asc)::boolean THEN e.amount_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'AMOUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.amount_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND sqlc.narg(sort_asc)::boolean THEN e.share_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'SHARE' AND NOT sqlc.narg(sort_asc)::boolean THEN e.share_sort END DESC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND sqlc.narg(sort_asc)::boolean THEN e.count_sort END ASC,
+        CASE WHEN sqlc.narg(sort_field)::text = 'COUNT' AND NOT sqlc.narg(sort_asc)::boolean THEN e.count_sort END DESC,
+        e.year DESC, e.region_id DESC, e.id DESC) ordinal
+    FROM eligible e ORDER BY ordinal
+    LIMIT sqlc.arg(limit_count)::bigint OFFSET sqlc.arg(offset_count)::bigint
+), enriched AS (
+    SELECT p.*, CASE WHEN p.customer_bin = '' THEN NULL ELSE jsonb_build_object(
+            'BIN', p.customer_bin, 'Name', COALESCE(customer_company.name_ru, ''),
+            'FullName', COALESCE(customer_company.full_name_ru, ''),
+            'NameKK', COALESCE(customer_company.name_kk, ''),
+            'FullNameKK', COALESCE(customer_company.full_name_kk, '')) END customer,
+        COALESCE(supplier_companies.suppliers, '[]'::jsonb) suppliers
+    FROM paged p
+    LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+        WHERE bin = p.customer_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+        LIMIT 1) customer_company ON true
+    LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('BIN', supplier_bin,
+            'Name', COALESCE(supplier_company.name_ru, ''),
+            'FullName', COALESCE(supplier_company.full_name_ru, ''),
+            'NameKK', COALESCE(supplier_company.name_kk, ''),
+            'FullNameKK', COALESCE(supplier_company.full_name_kk, ''))
+            ORDER BY supplier_bin) suppliers
+        FROM unnest(p.supplier_bins) supplier_bin
+        LEFT JOIN LATERAL (SELECT name_ru, full_name_ru, name_kk, full_name_kk FROM company
+            WHERE bin = supplier_bin ORDER BY (year = p.year) DESC, year DESC, pid DESC
+            LIMIT 1) supplier_company ON true
+    ) supplier_companies ON true
+)
+SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'indicator', p.indicator, 'id', p.id, 'customer', p.customer,
+        'suppliers', p.suppliers, 'year', p.year, 'region_id', p.region_id,
+        'contract_ids', p.contract_ids, 'contract_plan_ids', p.contract_plan_ids,
+        'ref_enstru_code', p.ref_enstru_code, 'ref_enstru_name', p.ref_enstru_name,
+        'ref_units_code', p.ref_units_code, 'amount_metrics', p.amount_metrics,
+        'share_metrics', p.share_metrics, 'count_metrics', p.count_metrics
+    ) ORDER BY p.ordinal), '[]'::jsonb)::text signals,
+    (SELECT COUNT(*) FROM eligible)::bigint total_count
 FROM enriched p;
 
 -- name: ListRiskIndicatorTradeMethods :many

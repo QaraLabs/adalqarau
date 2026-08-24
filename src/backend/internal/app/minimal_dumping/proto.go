@@ -3,7 +3,7 @@ package minimaldumping
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 )
 
 func toProtoMinimalDumpingContract(contract analysis.MinimalDumpingContract) *pb.MinimalDumpingContract {

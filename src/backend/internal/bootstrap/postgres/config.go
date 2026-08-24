@@ -13,7 +13,8 @@ import (
 const defaultHealthCheckPeriod = time.Minute
 
 func applyPoolEnvironment(poolConfig *pgxpool.Config, profile Profile) error {
-	maxConns, err := poolInt32FromEnv("DB_MAX_CONNS", profile.MaxConns)
+	maxConnsName := componentEnvName(profile.EnvironmentPrefix, "DB_MAX_CONNS")
+	maxConns, err := poolInt32FromEnv(maxConnsName, profile.MaxConns)
 	if err != nil {
 		return err
 	}
@@ -43,6 +44,18 @@ func applyPoolEnvironment(poolConfig *pgxpool.Config, profile Profile) error {
 		poolConfig.HealthCheckPeriod = healthCheckPeriod
 	}
 	return nil
+}
+
+func componentEnv(prefix, name string) string {
+	return strings.TrimSpace(os.Getenv(componentEnvName(prefix, name)))
+}
+
+func componentEnvName(prefix, name string) string {
+	componentName := strings.TrimSpace(prefix) + "_" + name
+	if prefix != "" && strings.TrimSpace(os.Getenv(componentName)) != "" {
+		return componentName
+	}
+	return name
 }
 
 func poolInt32FromEnv(name string, fallback int32) (int32, error) {

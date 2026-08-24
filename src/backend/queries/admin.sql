@@ -82,6 +82,40 @@ ORDER BY scheduled_at DESC, id DESC
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
+-- name: ListAdminCronJobs :many
+SELECT job.job_name, job.schedule, job.enabled, job.max_attempts,
+    job.next_run_at, job.updated_at,
+    last_run.id AS last_run_id,
+    last_run.scheduled_at AS last_run_scheduled_at,
+    last_run.status AS last_run_status,
+    last_run.attempts AS last_run_attempts,
+    last_run.max_attempts AS last_run_max_attempts,
+    last_run.last_error AS last_run_error,
+    last_run.started_at AS last_run_started_at,
+    last_run.finished_at AS last_run_finished_at
+FROM cron_jobs job
+LEFT JOIN LATERAL (
+    SELECT run.id, run.scheduled_at, run.status, run.attempts, run.max_attempts, run.last_error,
+        run.started_at, run.finished_at
+    FROM scheduled_runs run
+    WHERE run.job_name = job.job_name
+    ORDER BY run.scheduled_at DESC, run.id DESC
+    LIMIT 1
+) last_run ON TRUE
+ORDER BY job.job_name;
+
+-- name: RunAdminCronJob :one
+INSERT INTO scheduled_runs (job_name, scheduled_at, available_at, max_attempts)
+SELECT job.job_name, NOW(), NOW(), job.max_attempts
+FROM cron_jobs job
+WHERE job.job_name = sqlc.arg('job_name')
+RETURNING scheduled_runs.id, scheduled_runs.job_name, scheduled_runs.scheduled_at,
+    scheduled_runs.available_at, scheduled_runs.status, scheduled_runs.attempts,
+    scheduled_runs.max_attempts, scheduled_runs.lease_owner,
+    scheduled_runs.lease_expires_at, scheduled_runs.heartbeat_at,
+    scheduled_runs.last_error, scheduled_runs.created_at,
+    scheduled_runs.started_at, scheduled_runs.finished_at;
+
 -- name: CountAdminScheduledRuns :one
 SELECT COUNT(*)::bigint
 FROM scheduled_runs

@@ -23,7 +23,9 @@ function VisualizationPage() {
   const { tab } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const activePageTab = tab ?? "overview";
-  const [showCurrentYear, setShowCurrentYear] = useState(false);
+  const [showCurrentYear, setShowCurrentYear] = useState(
+    () => new Date().getMonth() >= 3,
+  );
 
   return (
     <div className="space-y-6">

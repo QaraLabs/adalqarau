@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
+
+service SeasonalYearEndSpikeService {
+  rpc GetFilterOptions(SeasonalYearEndSpikeServiceGetFilterOptionsRequest) returns (SeasonalYearEndSpikeServiceGetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/indicators/seasonal_year_end_spike/filter_options"};
+  }
+  rpc ListSeasonalYearEndSpikes(ListSeasonalYearEndSpikesRequest) returns (ListSeasonalYearEndSpikesResponse) {
+    option (google.api.http) = {
+      post: "/v1/indicators/seasonal_year_end_spike"
+      body: "*"
+    };
+  }
+}
+
+message SeasonalYearEndSpikeServiceGetFilterOptionsRequest {}
+
+message SeasonalYearEndSpikeServiceGetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListSeasonalYearEndSpikesRequest {
+  reserved 2 to 5;
+  reserved "search_text", "year", "sort_criteria", "status";
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 6 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListSeasonalYearEndSpikesResponse {
+  repeated SeasonalYearEndSpike seasonal_year_end_spikes = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message SeasonalYearEndSpike {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
+  int32 spike_month = 6 [(google.api.field_behavior) = REQUIRED];
+  double spike_month_sum = 7 [(google.api.field_behavior) = REQUIRED];
+  double average_month_sum = 8 [(google.api.field_behavior) = REQUIRED];
+  double spike_ratio = 9 [(google.api.field_behavior) = REQUIRED];
+  double year_total_sum = 10 [(google.api.field_behavior) = REQUIRED];
+  int32 contract_count = 11 [(google.api.field_behavior) = REQUIRED];
+  repeated shared.v1.RiskIndicatorPlanEvidence plan_evidence = 12 [deprecated = true];
+  repeated SeasonalContractEvidence contracts = 17 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ProcessSeasonalYearEndSpikesRequest {
+  reserved 1;
+  reserved "year";
+}
+
+message ProcessSeasonalYearEndSpikesResponse {
+  reserved 1, 2;
+  reserved "processed_count", "last_updated";
+}
+
+message SeasonalContractEvidence {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string contract_number_sys = 2 [(google.api.field_behavior) = REQUIRED];
+  double payment_sum = 3 [(google.api.field_behavior) = REQUIRED];
+  repeated SeasonalPayment payments = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message SeasonalPayment {
+  double sum = 1 [(google.api.field_behavior) = REQUIRED];
+  string date = 2 [(google.api.field_behavior) = REQUIRED];
+}

@@ -280,3 +280,48 @@ message FaktTradeMethods {
   // List of actual trade methods used in contracts.
   repeated string fakt_trade_methods = 1 [(google.api.field_behavior) = REQUIRED];
 }
+
+message RoadmapSignalsRequest {
+  string indicator = 1 [(google.api.field_behavior) = REQUIRED];
+  PaginationRequest pagination = 2 [(google.api.field_behavior) = OPTIONAL];
+  CommonFilters common_filters = 3 [(google.api.field_behavior) = OPTIONAL];
+  string sort_field = 4 [(google.api.field_behavior) = OPTIONAL];
+  SortOrder sort_order = 5 [(google.api.field_behavior) = OPTIONAL];
+  string tru_code = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message RoadmapSignalsResponse {
+  repeated RoadmapSignal signals = 1 [(google.api.field_behavior) = REQUIRED];
+  PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message RoadmapSignal {
+  string indicator = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 id = 2 [(google.api.field_behavior) = REQUIRED];
+  Customer customer = 3 [(google.api.field_behavior) = OPTIONAL];
+  repeated Supplier suppliers = 4 [(google.api.field_behavior) = OPTIONAL];
+  int32 year = 5 [(google.api.field_behavior) = OPTIONAL];
+  int32 region_id = 6 [(google.api.field_behavior) = OPTIONAL];
+  repeated int64 contract_ids = 7 [(google.api.field_behavior) = OPTIONAL];
+  repeated int64 contract_plan_ids = 8 [(google.api.field_behavior) = OPTIONAL];
+  string ref_enstru_code = 9 [(google.api.field_behavior) = OPTIONAL];
+  string ref_enstru_name = 10 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 11 [(google.api.field_behavior) = OPTIONAL];
+  map<string, double> amount_metrics = 12 [(google.api.field_behavior) = OPTIONAL];
+  map<string, double> share_metrics = 13 [(google.api.field_behavior) = OPTIONAL];
+  map<string, int64> count_metrics = 14 [(google.api.field_behavior) = OPTIONAL];
+  string evidence = 15 [(google.api.field_behavior) = REQUIRED];
+}
+
+message RiskIndicatorPlanEvidence {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 contract_plan_id = 2 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 3 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 4 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 5 [(google.api.field_behavior) = REQUIRED];
+  double plan_quantity = 6 [(google.api.field_behavior) = REQUIRED];
+  double plan_price = 7 [(google.api.field_behavior) = REQUIRED];
+  double plan_sum = 8 [(google.api.field_behavior) = REQUIRED];
+  optional double prepayment = 9 [(google.api.field_behavior) = OPTIONAL];
+  string plan_created_at = 10 [(google.api.field_behavior) = OPTIONAL];
+}

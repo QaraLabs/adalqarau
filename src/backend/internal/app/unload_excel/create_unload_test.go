@@ -8,7 +8,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	pbanomalous "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
+	pbanomalous "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"

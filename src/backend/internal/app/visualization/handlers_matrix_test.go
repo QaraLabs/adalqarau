@@ -21,7 +21,7 @@ import (
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
-var _publicVisualizationIndicatorIDs = []string{
+var _visualizationIndicatorIDs = []string{
 	"CONTRACT_SUM_INCREASE",
 	"SUPER_DUMPING",
 	"MINIMAL_DUMPING",
@@ -30,9 +30,6 @@ var _publicVisualizationIndicatorIDs = []string{
 	"CONTRACT_FRAGMENTATION",
 	"PARTNERSHIP_INTENSITY",
 	"JOINT_BIDDERS",
-}
-
-var _protectedVisualizationIndicatorIDs = []string{
 	"SEASONAL_YEAR_END_SPIKE",
 	"DUPLICATE_PLAN_COSTS",
 	"UNIT_QUANTITY_ANOMALIES",
@@ -90,16 +87,13 @@ func (r *visualizationRepository) GetProtectedIndicatorsByYear(
 	return result, nil
 }
 
-func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) {
+func TestVisualizationHandlersExposePublicCatalogAcrossRolesAndRegions(t *testing.T) {
 	t.Parallel()
 
-	allIDs := append(append([]string(nil), _publicVisualizationIndicatorIDs...),
-		_protectedVisualizationIndicatorIDs...)
 	tests := []struct {
 		name                    string
 		roles                   auth.UserRoles
 		regions                 region.Regions
-		accessible              map[string]bool
 		wantNational            []string
 		wantAstana              []string
 		wantAlmaty              []string
@@ -107,68 +101,47 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 		wantProtectedYearChecks int32
 	}{
 		{
-			name:                    "unrestricted admin with all flags",
-			roles:                   auth.UserRoles{auth.UserRoleAdmin},
-			regions:                 region.Regions{region.Unspecified},
-			accessible:              allProtectedVisualizationFlags(),
-			wantNational:            allIDs,
-			wantAstana:              allIDs,
-			wantAlmaty:              allIDs,
-			wantAccessChecks:        4,
-			wantProtectedYearChecks: 1,
-		},
-		{
-			name:                    "explicit full region list grants national access",
-			roles:                   auth.UserRoles{auth.UserRoleAdmin},
-			regions:                 region.AllConcreteRegions(),
-			accessible:              allProtectedVisualizationFlags(),
-			wantNational:            allIDs,
-			wantAstana:              allIDs,
-			wantAlmaty:              allIDs,
-			wantAccessChecks:        4,
-			wantProtectedYearChecks: 1,
-		},
-		{
-			name:             "unrestricted admin without flags",
+			name:             "unrestricted admin",
 			roles:            auth.UserRoles{auth.UserRoleAdmin},
 			regions:          region.Regions{region.Unspecified},
-			accessible:       map[string]bool{},
-			wantNational:     _publicVisualizationIndicatorIDs,
-			wantAstana:       _publicVisualizationIndicatorIDs,
-			wantAlmaty:       _publicVisualizationIndicatorIDs,
+			wantNational:     _visualizationIndicatorIDs,
+			wantAstana:       _visualizationIndicatorIDs,
+			wantAlmaty:       _visualizationIndicatorIDs,
 			wantAccessChecks: 4,
 		},
 		{
-			name:    "explicit false flags",
-			roles:   auth.UserRoles{auth.UserRoleAdmin},
-			regions: region.Regions{region.Unspecified},
-			accessible: map[string]bool{
-				"seasonal_year_end_spike": false,
-				"duplicate_plan_costs":    false,
-				"unit_quantity_anomalies": false,
-			},
-			wantNational:     _publicVisualizationIndicatorIDs,
-			wantAstana:       _publicVisualizationIndicatorIDs,
-			wantAlmaty:       _publicVisualizationIndicatorIDs,
+			name:             "explicit full region list grants national access",
+			roles:            auth.UserRoles{auth.UserRoleAdmin},
+			regions:          region.AllConcreteRegions(),
+			wantNational:     _visualizationIndicatorIDs,
+			wantAstana:       _visualizationIndicatorIDs,
+			wantAlmaty:       _visualizationIndicatorIDs,
+			wantAccessChecks: 4,
+		},
+		{
+			name:             "unrestricted admin ignores obsolete flags",
+			roles:            auth.UserRoles{auth.UserRoleAdmin},
+			regions:          region.Regions{region.Unspecified},
+			wantNational:     _visualizationIndicatorIDs,
+			wantAstana:       _visualizationIndicatorIDs,
+			wantAlmaty:       _visualizationIndicatorIDs,
 			wantAccessChecks: 4,
 		},
 		{
 			name:         "non-admin ignores supplied flags",
 			roles:        auth.UserRoles{auth.UserRoleUser},
 			regions:      region.Regions{region.Unspecified},
-			accessible:   allProtectedVisualizationFlags(),
-			wantNational: _publicVisualizationIndicatorIDs,
-			wantAstana:   _publicVisualizationIndicatorIDs,
-			wantAlmaty:   _publicVisualizationIndicatorIDs,
+			wantNational: _visualizationIndicatorIDs,
+			wantAstana:   _visualizationIndicatorIDs,
+			wantAlmaty:   _visualizationIndicatorIDs,
 		},
 		{
-			name:             "Astana scoped admin",
+			name:             "public indicators ignore admin region scope",
 			roles:            auth.UserRoles{auth.UserRoleAdmin},
 			regions:          region.Regions{region.Astana},
-			accessible:       allProtectedVisualizationFlags(),
-			wantNational:     _publicVisualizationIndicatorIDs,
-			wantAstana:       allIDs,
-			wantAlmaty:       _publicVisualizationIndicatorIDs,
+			wantNational:     _visualizationIndicatorIDs,
+			wantAstana:       _visualizationIndicatorIDs,
+			wantAlmaty:       _visualizationIndicatorIDs,
 			wantAccessChecks: 4,
 		},
 	}
@@ -178,7 +151,7 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 			ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
 				UserID: 1, Username: "visualization-test", Roles: tt.roles, Regions: tt.regions,
 			})
-			slices := runVisualizationSlices(t, ctx, tt.accessible)
+			slices := runVisualizationSlices(t, ctx)
 
 			assertIndicatorYears(t, slices.byYear.GetIndicators(), tt.wantNational)
 			assertRegionIndicators(t, slices.byRegion.GetRegions(), int32(region.Astana), tt.wantAstana)
@@ -194,16 +167,16 @@ func TestVisualizationHandlersEnforceExactRoleFlagAndRegionMatrix(t *testing.T) 
 func TestVisualizationHandlersAnonymousContextReceivesOnlyExplicitPublicCatalog(t *testing.T) {
 	t.Parallel()
 
-	slices := runVisualizationSlices(t, context.Background(), allProtectedVisualizationFlags())
+	slices := runVisualizationSlices(t, context.Background())
 
-	assertIndicatorYears(t, slices.byYear.GetIndicators(), _publicVisualizationIndicatorIDs)
+	assertIndicatorYears(t, slices.byYear.GetIndicators(), _visualizationIndicatorIDs)
 	assertRegionIndicators(
 		t,
 		slices.byRegion.GetRegions(),
 		int32(region.Astana),
-		_publicVisualizationIndicatorIDs,
+		_visualizationIndicatorIDs,
 	)
-	assertIndicatorYears(t, slices.astanaTrend.GetIndicators(), _publicVisualizationIndicatorIDs)
+	assertIndicatorYears(t, slices.astanaTrend.GetIndicators(), _visualizationIndicatorIDs)
 	assert.Zero(t, slices.accessChecks)
 }
 
@@ -268,7 +241,6 @@ func TestVisualizationHandlersFailClosedBeforeRepositoryWhenAccessLookupFails(t 
 func runVisualizationSlices(
 	t *testing.T,
 	ctx context.Context,
-	accessible map[string]bool,
 ) visualizationSlices {
 	t.Helper()
 
@@ -276,13 +248,13 @@ func runVisualizationSlices(
 	repo := &visualizationRepository{RepositoryMock: repoMock}
 	repo.GetIndicatorsByYearMock.Set(
 		func(context.Context, int32, int32) ([]homerepo.IndicatorYearData, error) {
-			result := make([]homerepo.IndicatorYearData, 0, len(_publicVisualizationIndicatorIDs)+1)
+			result := make([]homerepo.IndicatorYearData, 0, len(_visualizationIndicatorIDs)+1)
 			for _, item := range fixtureIndicatorYears() {
 				if item.Indicator == "FUTURE_UNCLASSIFIED_INDICATOR" {
 					result = append(result, item)
 					continue
 				}
-				if slices.Contains(_publicVisualizationIndicatorIDs, item.Indicator) {
+				if slices.Contains(_visualizationIndicatorIDs, item.Indicator) {
 					result = append(result, item)
 				}
 			}
@@ -306,7 +278,7 @@ func runVisualizationSlices(
 		func(context.Context) (*time.Time, error) { return nil, nil },
 	)
 
-	access := &visualizationAccessStub{accessible: accessible}
+	access := &visualizationAccessStub{}
 	implementation := NewVisualizationServiceServer(homesvc.NewService(repo, nil), access)
 	year := int32(2025)
 
@@ -343,8 +315,7 @@ func runVisualizationSlices(
 }
 
 func fixtureIndicatorSummaries() []homerepo.IndicatorSummary {
-	ids := append(append([]string(nil), _publicVisualizationIndicatorIDs...),
-		_protectedVisualizationIndicatorIDs...)
+	ids := append([]string(nil), _visualizationIndicatorIDs...)
 	ids = append(ids, "FUTURE_UNCLASSIFIED_INDICATOR")
 	result := make([]homerepo.IndicatorSummary, 0, len(ids))
 	for index, id := range ids {
@@ -390,20 +361,6 @@ func fixtureRegionIndicators() []homerepo.RegionIndicatorData {
 		})
 	}
 	return result
-}
-
-func allProtectedVisualizationFlags() map[string]bool {
-	return map[string]bool{
-		"seasonal_year_end_spike":      true,
-		"duplicate_plan_costs":         true,
-		"unit_quantity_anomalies":      true,
-		"direct_award_concentration":   true,
-		"repeated_need":                true,
-		"multi_supplier_fragmentation": true,
-		"payment_without_act":          true,
-		"shared_supplier_contacts":     true,
-		"anomalous_prepayment":         true,
-	}
 }
 
 func assertIndicatorYears(

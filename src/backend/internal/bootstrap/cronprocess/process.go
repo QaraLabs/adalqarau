@@ -25,8 +25,10 @@ const (
 )
 
 func OpenDatabase(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
+	workerCount := max(1, cfg.Cron.Scheduler.MaxConcurrentJobs)
 	return bootstrappostgres.Open(ctx, cfg, bootstrappostgres.Profile{
-		MaxConns:          2,
+		EnvironmentPrefix: "CRON",
+		MaxConns:          int32(workerCount + 2),
 		MaxConnLifetime:   maxConnectionLifetime,
 		MaxConnIdleTime:   maxConnectionIdleTime,
 		ConnectTimeout:    databaseConnectTimeout,

@@ -166,6 +166,23 @@ func TestCompanyNameLiteralFallbackCoversRussianAndKazakhFields(t *testing.T) {
 	}
 }
 
+func TestCompanyRiskReadsNightlyProjections(t *testing.T) {
+	t.Parallel()
+
+	sql := readCompanyIndicatorsSQL(t)
+	start := strings.Index(sql, "-- name: GetProjectedCompanyRiskSummary")
+	end := strings.Index(sql, "-- name: SearchCompaniesByExactBin")
+	require.NotEqual(t, -1, start)
+	require.Greater(t, end, start)
+
+	riskQueries := sql[start:end]
+	assert.Contains(t, riskQueries, "FROM analytics_company_risk_yearly")
+	assert.Contains(t, riskQueries, "FROM analytics_company_risk_monthly")
+	assert.NotContains(t, riskQueries, "suspicious_contract_scores")
+	assert.NotContains(t, riskQueries, "suspicious_contract_score_history")
+	assert.NotContains(t, riskQueries, "JOIN contracts")
+}
+
 func readCompanyIndicatorsSQL(t *testing.T) string {
 	t.Helper()
 

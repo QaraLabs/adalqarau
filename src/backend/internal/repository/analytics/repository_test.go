@@ -69,6 +69,15 @@ func TestService_RefreshAll_UsesOneSynchronizedTransaction(t *testing.T) {
 		assert.Contains(t, statement, "DELETE FROM "+table+" AS existing")
 		assert.Less(t, strings.Index(statement, "INSERT INTO "+table), strings.Index(statement, "DELETE FROM "+table))
 	}
+	for _, table := range []string{
+		"analytics_company_risk_yearly",
+		"analytics_company_risk_monthly",
+	} {
+		statement := findSQL(statements, "INSERT INTO "+table)
+		require.NotEmpty(t, statement)
+		assert.Contains(t, statement, "UPDATE "+table+" AS existing")
+		assert.Contains(t, statement, "DELETE FROM "+table+" AS existing")
+	}
 	assert.Empty(t, baseDB.execCalls)
 
 	byYearCall := findExecCall(transactions, "INSERT INTO analytics_indicators_by_year")
@@ -147,6 +156,8 @@ func TestService_RefreshRiskIndicators_DoesNotWaitForJointBidderPublication(t *t
 		"analytics_indicators_by_region",
 		"analytics_company_indicator_counts",
 		"analytics_company_indicator_yearly_counts",
+		"analytics_company_risk_yearly",
+		"analytics_company_risk_monthly",
 	} {
 		assert.NotEmpty(t, findSQL(tx.execStatements, "INSERT INTO "+table))
 	}

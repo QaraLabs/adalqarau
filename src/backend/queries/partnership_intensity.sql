@@ -48,10 +48,25 @@ ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'year' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.year END DESC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'region_id' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.region_id END ASC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'region_id' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.region_id END DESC NULLS LAST,
-    CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
-        OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END ASC,
     csp.customer_percentage DESC,
     csp.id ASC
+LIMIT sqlc.arg('limit_count')
+OFFSET sqlc.arg('offset_count');
+
+-- name: ListPartnershipIntensitiesDefault :many
+SELECT
+    csp.id,
+    csp.customer_bin,
+    csp.supplier_bin,
+    COALESCE(csp.count, 0)::int AS count,
+    COALESCE(csp.customer_percentage, 0)::double precision AS customer_percentage,
+    COALESCE(csp.supplier_percentage, 0)::double precision AS supplier_percentage,
+    csp.year,
+    csp.region_id
+FROM partnerships.partnership_intensity_years csp
+WHERE csp.hidden = false
+    AND csp.year = sqlc.arg('year_id')::int
+ORDER BY csp.customer_percentage DESC, csp.id
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
@@ -99,8 +114,6 @@ ORDER BY
     CASE WHEN sqlc.arg('sort_field')::text = 'year' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.year END DESC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'region_id' AND sqlc.arg('sort_asc')::bool IS TRUE THEN csp.region_id END ASC NULLS LAST,
     CASE WHEN sqlc.arg('sort_field')::text = 'region_id' AND sqlc.arg('sort_asc')::bool IS FALSE THEN csp.region_id END DESC NULLS LAST,
-    CASE WHEN csp.customer_bin IS NULL OR TRIM(csp.customer_bin) = ''
-        OR csp.supplier_bin IS NULL OR TRIM(csp.supplier_bin) = '' THEN 1 ELSE 0 END ASC,
     csp.customer_percentage DESC,
     csp.id ASC;
 

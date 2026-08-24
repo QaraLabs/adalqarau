@@ -1,22 +1,25 @@
+import type { DuplicatePlanCost } from "@proto/indicators/v1/duplicate_plan_costs_pb";
 import type {
-  DuplicatePlanCost,
-  RiskIndicatorPlanEvidence,
   SeasonalContractEvidence,
   SeasonalYearEndSpike,
+} from "@proto/indicators/v1/seasonal_year_end_spike_pb";
+import type {
   UnitQuantityAnomaly,
   UnitQuantityComparisonPosition,
-} from "@proto/risk_indicators/v1/risk_indicators_pb";
-import { RiskIndicatorsService } from "@proto/risk_indicators/v1/risk_indicators_pb";
+} from "@proto/indicators/v1/unit_quantity_anomalies_pb";
+import type { RiskIndicatorPlanEvidence } from "@proto/shared/v1/shared_pb";
+import { DuplicatePlanCostsService } from "@proto/indicators/v1/duplicate_plan_costs_pb";
+import { SeasonalYearEndSpikeService } from "@proto/indicators/v1/seasonal_year_end_spike_pb";
+import { UnitQuantityAnomaliesService } from "@proto/indicators/v1/unit_quantity_anomalies_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { useAuth } from "@/lib/auth-context";
 import type {
   CommonFiltersInput,
   PaginationInput,
   SortCriteriaInput,
 } from "../proto";
 import { SortIndicator } from "../proto";
-import { privateKey, privateViewerScope } from "../query-keys";
+import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
 
 const QK = "risk-indicators";
@@ -37,56 +40,19 @@ export type {
   UnitQuantityComparisonPosition,
 };
 
-export const listIndicatorAccessFlagsFn = createServerFn({
-  method: "GET",
-}).handler(async () => {
-  const client = createGoClient(RiskIndicatorsService);
-  return client.listIndicatorAccessFlags({});
-});
-
-export function useIndicatorAccessFlags() {
-  const listIndicatorAccessFlags = useServerFn(listIndicatorAccessFlagsFn);
-  const { sessionRevision, user } = useAuth();
-  return useQuery({
-    queryKey: privateKey(
-      QK,
-      "access-flags",
-      privateViewerScope(user, sessionRevision),
-    ),
-    queryFn: () => listIndicatorAccessFlags(),
-    staleTime: 60_000,
-    refetchOnWindowFocus: true,
-  });
-}
-
-function useProtectedIndicatorAuthorization(indicator: SortIndicator) {
-  return {
-    accessible: true,
-    scope: { indicator },
-  };
-}
-
 export const listSeasonalYearEndSpikesFn = createServerFn({ method: "POST" })
   .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
-    const client = createGoClient(RiskIndicatorsService);
+    const client = createGoClient(SeasonalYearEndSpikeService);
     return client.listSeasonalYearEndSpikes(data);
   });
 
 export function useSeasonalYearEndSpikes(req: RiskIndicatorFilters | null) {
   const listSeasonalYearEndSpikes = useServerFn(listSeasonalYearEndSpikesFn);
-  const authorization = useProtectedIndicatorAuthorization(
-    SortIndicator.SEASONAL_YEAR_END_SPIKE,
-  );
   return useQuery({
-    queryKey: privateKey(
-      QK,
-      "seasonal-year-end-spike",
-      req,
-      authorization.scope,
-    ),
+    queryKey: privateKey(QK, "seasonal-year-end-spike", req),
     queryFn: () => listSeasonalYearEndSpikes({ data: req! }),
-    enabled: !!req && authorization.accessible,
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }
@@ -96,8 +62,18 @@ export const getRiskIndicatorFilterOptionsFn = createServerFn({
 })
   .validator((indicator: SortIndicator) => indicator)
   .handler(async ({ data: indicator }) => {
-    const client = createGoClient(RiskIndicatorsService);
-    return client.getFilterOptions({ indicator });
+    switch (indicator) {
+      case SortIndicator.SEASONAL_YEAR_END_SPIKE:
+        return createGoClient(SeasonalYearEndSpikeService).getFilterOptions({});
+      case SortIndicator.DUPLICATE_PLAN_COSTS:
+        return createGoClient(DuplicatePlanCostsService).getFilterOptions({});
+      case SortIndicator.UNIT_QUANTITY_ANOMALIES:
+        return createGoClient(UnitQuantityAnomaliesService).getFilterOptions(
+          {},
+        );
+      default:
+        throw new Error(`Unsupported indicator: ${indicator}`);
+    }
   });
 
 export function useRiskIndicatorFilterOptions(indicator: SortIndicator) {
@@ -112,19 +88,16 @@ export function useRiskIndicatorFilterOptions(indicator: SortIndicator) {
 export const listDuplicatePlanCostsFn = createServerFn({ method: "POST" })
   .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
-    const client = createGoClient(RiskIndicatorsService);
+    const client = createGoClient(DuplicatePlanCostsService);
     return client.listDuplicatePlanCosts(data);
   });
 
 export function useDuplicatePlanCosts(req: RiskIndicatorFilters | null) {
   const listDuplicatePlanCosts = useServerFn(listDuplicatePlanCostsFn);
-  const authorization = useProtectedIndicatorAuthorization(
-    SortIndicator.DUPLICATE_PLAN_COSTS,
-  );
   return useQuery({
-    queryKey: privateKey(QK, "duplicate-plan-costs", req, authorization.scope),
+    queryKey: privateKey(QK, "duplicate-plan-costs", req),
     queryFn: () => listDuplicatePlanCosts({ data: req! }),
-    enabled: !!req && authorization.accessible,
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }
@@ -132,24 +105,16 @@ export function useDuplicatePlanCosts(req: RiskIndicatorFilters | null) {
 export const listUnitQuantityAnomaliesFn = createServerFn({ method: "POST" })
   .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
-    const client = createGoClient(RiskIndicatorsService);
+    const client = createGoClient(UnitQuantityAnomaliesService);
     return client.listUnitQuantityAnomalies(data);
   });
 
 export function useUnitQuantityAnomalies(req: RiskIndicatorFilters | null) {
   const listUnitQuantityAnomalies = useServerFn(listUnitQuantityAnomaliesFn);
-  const authorization = useProtectedIndicatorAuthorization(
-    SortIndicator.UNIT_QUANTITY_ANOMALIES,
-  );
   return useQuery({
-    queryKey: privateKey(
-      QK,
-      "unit-quantity-anomalies",
-      req,
-      authorization.scope,
-    ),
+    queryKey: privateKey(QK, "unit-quantity-anomalies", req),
     queryFn: () => listUnitQuantityAnomalies({ data: req! }),
-    enabled: !!req && authorization.accessible,
+    enabled: !!req,
     placeholderData: (prev) => prev,
   });
 }
@@ -164,7 +129,7 @@ export const getUnitQuantityAnomalyComparisonFn = createServerFn({
 })
   .validator((data: UnitQuantityComparisonInput) => data)
   .handler(async ({ data }) => {
-    const client = createGoClient(RiskIndicatorsService);
+    const client = createGoClient(UnitQuantityAnomaliesService);
     return client.getUnitQuantityAnomalyComparison(data);
   });
 
@@ -172,9 +137,6 @@ export function useUnitQuantityAnomalyComparison(
   req: UnitQuantityComparisonInput | null,
 ) {
   const getComparison = useServerFn(getUnitQuantityAnomalyComparisonFn);
-  const authorization = useProtectedIndicatorAuthorization(
-    SortIndicator.UNIT_QUANTITY_ANOMALIES,
-  );
   return useQuery({
     queryKey: privateKey(
       QK,
@@ -183,10 +145,9 @@ export function useUnitQuantityAnomalyComparison(
       req?.anomalyId.toString(),
       req?.pagination.page,
       req?.pagination.limit,
-      authorization.scope,
     ),
     queryFn: () => getComparison({ data: req! }),
-    enabled: !!req && authorization.accessible,
+    enabled: !!req,
     placeholderData: (prev) => prev,
     staleTime: 5 * 60 * 1000,
   });

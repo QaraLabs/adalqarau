@@ -5,14 +5,6 @@ database:
   port: ${DB_PORT}
   db_name: "${DB_NAME}"
 
-clickhouse:
-  pilot_enabled: "${CLICKHOUSE_PILOT_ENABLED}"
-  endpoint: "${CLICKHOUSE_ENDPOINT}"
-  database: "${CLICKHOUSE_DATABASE}"
-  user: "${CLICKHOUSE_USER}"
-  password: "${CLICKHOUSE_PASSWORD}"
-  query_timeout: "${CLICKHOUSE_QUERY_TIMEOUT}"
-
 object_storage:
   bucket: "${RUSTFS_BUCKET}"
   endpoint: "${RUSTFS_ENDPOINT}"
@@ -38,83 +30,77 @@ joint_bidders_analytics_refresh_enabled: true
 
 cron:
   jobs:
-    # Contract diff (23:05 UTC+5)
+    # Nightly analyses use prepared PostgreSQL data; daytime requests only read results.
     process_contract_diff:
       enabled: true
-      schedule: "0 5 18 * * *"
+      schedule: "0 25 23 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
 
-    # Fragmentation (00:00 UTC+5)
     process_contract_fragmentation:
       enabled: true
-      schedule: "0 0 19 * * *"
+      schedule: "0 35 23 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
 
-    # Pairs (03:30 UTC+5)
     process_pairs:
       enabled: true
-      schedule: "0 30 22 * * *"
+      schedule: "0 45 23 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
 
-    # Resumable pair-and-triple generation windows; analytics runs only after publication.
+    # Pair-and-triple generation is resumable; analytics runs only after publication.
     process_joint_bidders:
       enabled: true
-      schedule: "0 30 2,8,14,20 * * *"
+      schedule: "0 55 23 * * *"
       retry_attempts: 1
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
       processing_window: "2h45m"
 
-    # Problematic contracts (04:30 UTC+5)
     process_problematic_contracts:
       enabled: true
-      schedule: "0 30 23 * * *"
+      schedule: "0 5 0 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
 
-    # Dumping (05:30 UTC+5)
     process_dumping_contracts:
       enabled: true
-      schedule: "0 30 0 * * *"
+      schedule: "0 15 0 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
 
-    # Minimal dumping (06:30 UTC+5)
     process_minimal_dumping_contracts:
       enabled: true
-      schedule: "0 30 1 * * *"
+      schedule: "0 25 0 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
 
-    # Enstru prices (17:00 UTC+5, separate from night indicators)
+    # Weekly source snapshot precedes that night's anomalous-price calculation.
     collect_enstru_prices:
       enabled: true
-      schedule: "0 0 12 * * *"
+      schedule: "0 0 20 * * 0"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
 
-    # Anomalous prices (02:00 UTC+5)
     process_anomalous_prices:
       enabled: true
-      schedule: "0 0 21 * * *"
+      schedule: "0 15 23 * * *"
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -122,16 +108,16 @@ cron:
 
     process_suspicious_contracts:
       enabled: true
-      schedule: "0 0 */12 * * *"
+      schedule: "0 30 7 * * *"
       retry_attempts: 3
       retry_delay: "5m"
       singleton: true
       timeout: "2h"
 
-    # Active risk indicators (10:00 UTC+5)
+    # Risk results must be refreshed before suspicious-contract aggregation.
     process_risk_indicators:
       enabled: true
-      schedule: "0 0 5 * * *"
+      schedule: "0 35 0 * * *"
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -154,8 +140,8 @@ cron:
       timeout: "2h"
 
   scheduler:
-    timezone: "UTC"
-    max_concurrent_jobs: 4
+    timezone: "Asia/Almaty"
+    max_concurrent_jobs: 1
     graceful_shutdown_timeout: "30s"
     event_listeners: true
 
@@ -168,6 +154,7 @@ cron:
   anomalous_price_min_price: 100000.0
 
 auth_secret_key: "${JWT_AUTH_KEY}"
+admin_email: "${ADMIN_EMAIL}"
 
 suspicious_contracts:
   final_status_ids: [330, 340, 375, 390, 456, 460]

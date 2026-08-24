@@ -3,7 +3,7 @@ package superdumping
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 )
 
 func toProtoDumpingContract(contract analysis.DumpingContract) *pb.SuperDumpingContract {

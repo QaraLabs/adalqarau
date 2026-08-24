@@ -13,23 +13,16 @@ func TestScheduledOccurrenceIsStableAcrossSchedulerReplicas(t *testing.T) {
 	}
 }
 
-type countingSchedule struct {
-	calls int
-	next  time.Time
-}
-
-func (s *countingSchedule) Next(time.Time) time.Time {
-	s.calls++
-	return s.next
-}
-
-func TestMissedOccurrenceDueIsConstantWorkAfterLongOutage(t *testing.T) {
-	now := time.Date(2026, 8, 1, 10, 17, 0, 0, time.UTC)
-	schedule := &countingSchedule{next: now.Add(-10 * 365 * 24 * time.Hour)}
-	if !missedOccurrenceDue(schedule, time.Time{}, now) {
-		t.Fatal("expected a missed occurrence")
+func TestScheduledRunBackoffIsBounded(t *testing.T) {
+	tests := map[int]time.Duration{
+		1: time.Minute,
+		2: 2 * time.Minute,
+		4: 8 * time.Minute,
+		8: 15 * time.Minute,
 	}
-	if schedule.calls != 1 {
-		t.Fatalf("schedule.Next calls = %d, want 1", schedule.calls)
+	for attempt, want := range tests {
+		if got := scheduledRunBackoff(attempt); got != want {
+			t.Fatalf("attempt %d backoff = %s, want %s", attempt, got, want)
+		}
 	}
 }

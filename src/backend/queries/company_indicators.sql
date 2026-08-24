@@ -302,40 +302,27 @@ FROM mv_company_risk_trend
 WHERE company_bin = sqlc.arg(bin)::text
 ORDER BY period;
 
--- name: GetLiveCompanyRiskSummary :one
-WITH relevant_contracts AS (
-	SELECT DISTINCT scs.contract_id, scs.score
-	FROM suspicious_contract_scores scs
-	INNER JOIN contracts c ON c.id = scs.contract_id
-	WHERE (c.customer_bin = sqlc.arg(bin)::text OR c.supplier_bin = sqlc.arg(bin)::text)
-		AND c.fin_year = sqlc.arg(year)::int
-)
+-- name: GetProjectedCompanyRiskSummary :one
 SELECT
-	COALESCE(
-		LEAST(100, GREATEST(0, ROUND(AVG(score) * 0.6 + MAX(score) * 0.4))),
-		0
-	)::int AS risk_score,
-	COUNT(*)::int AS suspicious_contracts_count,
-	COUNT(*) FILTER (WHERE score >= sqlc.arg(high_risk_threshold)::int)::int AS high_risk_contracts_count,
-	COUNT(*) FILTER (WHERE score >= sqlc.arg(medium_risk_threshold)::int AND score < sqlc.arg(high_risk_threshold)::int)::int AS medium_risk_contracts_count,
-	COUNT(*) FILTER (WHERE score < sqlc.arg(medium_risk_threshold)::int)::int AS low_risk_contracts_count
-FROM relevant_contracts;
+	risk_score,
+	suspicious_contracts_count,
+	high_risk_contracts_count,
+	medium_risk_contracts_count,
+	low_risk_contracts_count
+FROM analytics_company_risk_yearly
+WHERE bin = sqlc.arg(bin)::text
+	AND year = sqlc.arg(year)::int;
 
--- name: ListLiveCompanyRiskTrend :many
+-- name: ListProjectedCompanyRiskTrend :many
 SELECT
-	TO_CHAR(DATE_TRUNC('month', sch.calculated_at), 'YYYY-MM') AS period,
-	COALESCE(
-		LEAST(100, GREATEST(0, ROUND(AVG(sch.score) * 0.6 + MAX(sch.score) * 0.4))),
-		0
-	)::int AS risk_score,
-	COUNT(DISTINCT sch.contract_id)::int AS contracts_count
-FROM suspicious_contract_score_history sch
-INNER JOIN contracts c ON c.id = sch.contract_id
-WHERE (c.customer_bin = sqlc.arg(bin)::text OR c.supplier_bin = sqlc.arg(bin)::text)
-	AND c.fin_year = sqlc.arg(year)::int
-	AND sch.calculated_at >= DATE_TRUNC('month', NOW()) - sqlc.arg(risk_trend_window)::text::interval
-GROUP BY DATE_TRUNC('month', sch.calculated_at)
-ORDER BY DATE_TRUNC('month', sch.calculated_at);
+	TO_CHAR(period, 'YYYY-MM') AS period,
+	risk_score,
+	contracts_count
+FROM analytics_company_risk_monthly
+WHERE bin = sqlc.arg(bin)::text
+	AND year = sqlc.arg(year)::int
+	AND period >= DATE_TRUNC('month', NOW()) - sqlc.arg(risk_trend_window)::text::interval
+ORDER BY period;
 
 -- name: SearchCompaniesByExactBin :many
 WITH matched_companies AS MATERIALIZED (

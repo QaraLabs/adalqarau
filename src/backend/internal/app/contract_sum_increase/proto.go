@@ -3,7 +3,7 @@ package contractsumincrease
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_sum_increase/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	"github.com/samber/lo"
 )
 

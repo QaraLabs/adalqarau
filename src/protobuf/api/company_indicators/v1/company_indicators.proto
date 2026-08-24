@@ -58,12 +58,6 @@ service CompanyIndicatorsService {
   }
 }
 
-message GetFilterOptionsRequest {}
-
-message GetFilterOptionsResponse {
-  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
 message GenerateCompanyReportRequest {
   // Business Identification Number (BIN) of the company.
   string bin = 1 [(google.api.field_behavior) = REQUIRED];
@@ -482,4 +476,10 @@ message IndicatorCounts {
   int32 payment_without_act = 15 [(google.api.field_behavior) = REQUIRED];
   int32 shared_supplier_contacts = 16 [(google.api.field_behavior) = REQUIRED];
   int32 anomalous_prepayment = 17 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetFilterOptionsRequest {}
+
+message GetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
 }

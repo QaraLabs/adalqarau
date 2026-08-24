@@ -1,7 +1,7 @@
 package superdumping
 
 import (
-	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1/super_dumpingv1connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1/indicatorsv1connect"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 )
 
@@ -10,7 +10,7 @@ type Implementation struct {
 }
 
 // Ensure Implementation implements the Connect handler interface.
-var _ super_dumpingv1connect.SuperDumpingServiceHandler = (*Implementation)(nil)
+var _ indicatorsv1connect.SuperDumpingServiceHandler = (*Implementation)(nil)
 
 func NewDumpingContractServiceServer(svc *dumping.Service) *Implementation {
 	return &Implementation{svc: svc}

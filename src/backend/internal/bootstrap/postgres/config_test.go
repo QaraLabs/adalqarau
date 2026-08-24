@@ -28,6 +28,33 @@ func TestApplyPoolEnvironment(t *testing.T) {
 	}
 }
 
+func TestApplyPoolEnvironmentUsesComponentOverride(t *testing.T) {
+	t.Setenv("DB_MAX_CONNS", "12")
+	t.Setenv("CRON_DB_MAX_CONNS", "5")
+
+	cfg, err := pgxpool.ParseConfig("postgres://user@localhost/database")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = applyPoolEnvironment(cfg, Profile{EnvironmentPrefix: "CRON"}); err != nil {
+		t.Fatalf("applyPoolEnvironment() error = %v", err)
+	}
+	if cfg.MaxConns != 5 {
+		t.Fatalf("MaxConns = %d, want 5", cfg.MaxConns)
+	}
+}
+
+func TestComponentEnvFallsBackToGenericValue(t *testing.T) {
+	t.Setenv("DB_HOST", "pgbouncer")
+	if got := componentEnv("CRON", "DB_HOST"); got != "pgbouncer" {
+		t.Fatalf("componentEnv() = %q, want pgbouncer", got)
+	}
+	t.Setenv("CRON_DB_HOST", "db")
+	if got := componentEnv("CRON", "DB_HOST"); got != "db" {
+		t.Fatalf("componentEnv() = %q, want db", got)
+	}
+}
+
 func TestApplyPoolEnvironmentRejectsInvalidValues(t *testing.T) {
 	tests := []struct {
 		name  string

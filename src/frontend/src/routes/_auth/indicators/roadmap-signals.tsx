@@ -5,15 +5,18 @@ import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RoadmapSignalsTable } from "@/components/indicators/roadmap-signals-table";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useRiskIndicatorFilterOptions } from "@/lib/api/indicators/risk-indicators";
 import {
   ROADMAP_INDICATORS,
+  useRoadmapFilterOptions,
   useRoadmapSignals,
 } from "@/lib/api/indicators/roadmap-signals";
 import type { RoadmapIndicator } from "@/lib/api/indicators/roadmap-signals";
-import { SortIndicator, SortOrder } from "@/lib/api/proto";
+import { SortOrder } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import { getSortedYearsDesc } from "@/lib/indicator-filters";
+import {
+  getEffectiveDefaultYear,
+  getSortedYearsDesc,
+} from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -28,44 +31,37 @@ const INDICATORS: Record<
   {
     label: () => string;
     unload: Indicator;
-    sortIndicator: SortIndicator;
     hasTru: boolean;
   }
 > = {
   direct_award_concentration: {
     label: m.suspicious_contracts_factor_direct_award_concentration,
     unload: Indicator.DIRECT_AWARD_CONCENTRATION,
-    sortIndicator: SortIndicator.DIRECT_AWARD_CONCENTRATION,
     hasTru: true,
   },
   repeated_need: {
     label: m.suspicious_contracts_factor_repeated_need,
     unload: Indicator.REPEATED_NEED,
-    sortIndicator: SortIndicator.REPEATED_NEED,
     hasTru: true,
   },
   multi_supplier_fragmentation: {
     label: m.suspicious_contracts_factor_multi_supplier_fragmentation,
     unload: Indicator.MULTI_SUPPLIER_FRAGMENTATION,
-    sortIndicator: SortIndicator.MULTI_SUPPLIER_FRAGMENTATION,
     hasTru: true,
   },
   payment_without_act: {
     label: m.suspicious_contracts_factor_payment_without_act,
     unload: Indicator.PAYMENT_WITHOUT_ACT,
-    sortIndicator: SortIndicator.PAYMENT_WITHOUT_ACT,
     hasTru: true,
   },
   shared_supplier_contacts: {
     label: m.suspicious_contracts_factor_shared_supplier_contacts,
     unload: Indicator.SHARED_SUPPLIER_CONTACTS,
-    sortIndicator: SortIndicator.SHARED_SUPPLIER_CONTACTS,
     hasTru: false,
   },
   anomalous_prepayment: {
     label: m.suspicious_contracts_factor_anomalous_prepayment,
     unload: Indicator.ANOMALOUS_PREPAYMENT,
-    sortIndicator: SortIndicator.ANOMALOUS_PREPAYMENT,
     hasTru: true,
   },
 };
@@ -76,7 +72,10 @@ export const Route = createFileRoute("/_auth/indicators/roadmap-signals")({
     page: z.number().optional().catch(undefined),
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-    year: z.number().optional().catch(undefined),
+    year: z
+      .union([z.number(), z.literal("all")])
+      .optional()
+      .catch(undefined),
     region: z.number().optional().catch(undefined),
     truCode: z.coerce.string().optional(),
     sort: z.string().optional(),
@@ -91,7 +90,7 @@ function RoadmapSignalsPage() {
     page = 1,
     searchText = "",
     searchVariant = "customer",
-    year,
+    year = getEffectiveDefaultYear(),
     region,
     truCode = "",
     sort = "",
@@ -104,9 +103,7 @@ function RoadmapSignalsPage() {
       search: (previous: RouteSearch) =>
         updateIndicatorSearch(previous, updates, resetPage),
     });
-  const filterOptions = useRiskIndicatorFilterOptions(
-    indicatorConfig.sortIndicator,
-  );
+  const filterOptions = useRoadmapFilterOptions(selectedIndicator);
   const years = getSortedYearsDesc(filterOptions.data?.options?.years);
   const regions = filterOptions.data?.options?.regions ?? [];
   const [sortField, sortDirection] = sort.split("::");
@@ -114,7 +111,7 @@ function RoadmapSignalsPage() {
     indicator: selectedIndicator,
     pagination: { page, limit: PAGE_SIZE },
     commonFilters: {
-      years: year ? [year] : [],
+      years: year === "all" ? [] : [year],
       regions: region ? [region] : [],
       search: buildIndicatorSearchOptions(searchText, searchVariant),
     },
@@ -129,7 +126,7 @@ function RoadmapSignalsPage() {
 
   return (
     <IndicatorLayout
-      label={m.indicator_roadmap_signals()}
+      label={indicatorConfig.label()}
       description={m.roadmap_signals_description()}
       totalCount={query.data?.page?.totalCount}
       searchVariant={searchVariant}
@@ -137,9 +134,9 @@ function RoadmapSignalsPage() {
       onSearchVariantChange={(value) => update({ searchVariant: value })}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       years={years}
-      year={year}
+      year={year === "all" ? undefined : year}
       allowAllYears
-      onYearChange={(value) => update({ year: value })}
+      onYearChange={(value) => update({ year: value ?? "all" })}
       regions={regions.length > 1 ? regions : []}
       region={region}
       onRegionChange={(value) => update({ region: value })}
@@ -183,22 +180,23 @@ function RoadmapSignalsPage() {
           }
           className="max-w-full min-w-0"
         >
-          <div className="max-w-full overflow-x-auto pb-1">
-            <TabsList variant="line">
-              {ROADMAP_INDICATORS.map((value) => (
-                <TabsTrigger key={value} value={value}>
-                  {INDICATORS[value].label()}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
+          <TabsList
+            variant="line"
+            className="h-auto w-full flex-wrap justify-start gap-y-2"
+          >
+            {ROADMAP_INDICATORS.map((value) => (
+              <TabsTrigger key={value} value={value} className="flex-none">
+                {INDICATORS[value].label()}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </Tabs>
       }
     >
       <RoadmapSignalsTable
         items={query.data?.signals ?? []}
         indicator={selectedIndicator}
-        year={year}
+        year={year === "all" ? undefined : year}
         region={region}
         sort={sort}
         onSortChange={(value) => update({ sort: value || undefined })}

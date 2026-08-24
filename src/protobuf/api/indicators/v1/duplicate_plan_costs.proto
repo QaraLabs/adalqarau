@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
+
+service DuplicatePlanCostsService {
+  rpc GetFilterOptions(DuplicatePlanCostsServiceGetFilterOptionsRequest) returns (DuplicatePlanCostsServiceGetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/indicators/duplicate_plan_costs/filter_options"};
+  }
+  rpc ListDuplicatePlanCosts(ListDuplicatePlanCostsRequest) returns (ListDuplicatePlanCostsResponse) {
+    option (google.api.http) = {
+      post: "/v1/indicators/duplicate_plan_costs"
+      body: "*"
+    };
+  }
+}
+
+message DuplicatePlanCostsServiceGetFilterOptionsRequest {}
+
+message DuplicatePlanCostsServiceGetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListDuplicatePlanCostsRequest {
+  reserved 2 to 5;
+  reserved "search_text", "year", "sort_criteria", "status";
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Prefix filter for the TRU classifier code.
+  string tru_code = 6 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 7 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 8 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListDuplicatePlanCostsResponse {
+  repeated DuplicatePlanCost duplicate_plan_costs = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message DuplicatePlanCost {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 2 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 5 [(google.api.field_behavior) = REQUIRED];
+  string ref_enstru_code = 6 [(google.api.field_behavior) = REQUIRED];
+  optional string ref_enstru_name = 7 [(google.api.field_behavior) = OPTIONAL];
+  string ref_units_code = 8 [(google.api.field_behavior) = REQUIRED];
+  double duplicate_price = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 duplicate_count = 10 [(google.api.field_behavior) = REQUIRED];
+  double duplicate_sum = 11 [(google.api.field_behavior) = REQUIRED];
+  repeated shared.v1.RiskIndicatorPlanEvidence plan_evidence = 12 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ProcessDuplicatePlanCostsRequest {
+  reserved 1;
+  reserved "year";
+}
+
+message ProcessDuplicatePlanCostsResponse {
+  reserved 1, 2;
+  reserved "processed_count", "last_updated";
+}

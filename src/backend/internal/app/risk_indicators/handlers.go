@@ -5,65 +5,47 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/risk_indicators/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) ListIndicatorAccessFlags(
+func (i *Implementation) listRoadmapSignals(
 	ctx context.Context,
-	_ *connect.Request[pb.ListIndicatorAccessFlagsRequest],
-) (*connect.Response[pb.ListIndicatorAccessFlagsResponse], error) {
-	const op = "risk_indicators.Implementation.ListIndicatorAccessFlags"
-
-	flags, err := i.svc.ListIndicatorAccessFlags(ctx)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op,
-			err,
-			"Не удалось получить настройки доступа к индикаторам",
-			human_error.Internal,
-		)
-	}
-
-	return connect.NewResponse(&pb.ListIndicatorAccessFlagsResponse{Flags: flags}), nil
-}
-
-func (i *Implementation) ListRoadmapSignals(
-	ctx context.Context,
-	req *connect.Request[pb.ListRoadmapSignalsRequest],
-) (*connect.Response[pb.ListRoadmapSignalsResponse], error) {
+	req *pbshared.RoadmapSignalsRequest,
+	indicator string,
+) (*pbshared.RoadmapSignalsResponse, error) {
 	const op = "risk_indicators.Implementation.ListRoadmapSignals"
 
 	filter, err := buildListFilter(
 		ctx,
-		req.Msg.GetPagination(),
-		req.Msg.GetCommonFilters(),
+		req.GetPagination(),
+		req.GetCommonFilters(),
 		nil,
 		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
 	)
 	if err != nil {
 		return nil, err
 	}
-	filter.TruCode = req.Msg.GetTruCode()
-	if req.Msg.GetSortField() != "" &&
-		(req.Msg.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC ||
-			req.Msg.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_DESC) {
-		filter.SortField = req.Msg.GetSortField()
-		filter.SortAsc = req.Msg.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC
+	filter.TruCode = req.GetTruCode()
+	if req.GetSortField() != "" &&
+		(req.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC ||
+			req.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_DESC) {
+		filter.SortField = req.GetSortField()
+		filter.SortAsc = req.GetSortOrder() == pbshared.SortOrder_SORT_ORDER_ASC
 		filter.HasSort = true
 	}
-	items, total, err := i.svc.ListRoadmapSignals(ctx, req.Msg.GetIndicator(), filter)
+	items, total, err := i.svc.ListRoadmapSignals(ctx, indicator, filter)
 	if err != nil {
 		return nil, listError(op, err)
 	}
 
-	return connect.NewResponse(&pb.ListRoadmapSignalsResponse{
+	return &pbshared.RoadmapSignalsResponse{
 		Signals: items,
 		Page:    pageDescriptor(total, filter),
-	}), nil
+	}, nil
 }
 
 func (i *Implementation) ListSeasonalYearEndSpikes(

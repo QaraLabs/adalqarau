@@ -1,0 +1,135 @@
+syntax = "proto3";
+
+package indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
+
+// JointBiddersService provides endpoints for managing joint bidders.
+// This indicator identifies pairs of companies that frequently appear together
+// in tenders, which may indicate potential collusion.
+service JointBiddersService {
+  // GetJointBidders retrieves a paginated list of joint bidder pairs
+  // based on filter criteria.
+  rpc GetJointBidders(GetJointBiddersRequest) returns (GetJointBiddersResponse) {
+    option (google.api.http) = {
+      post: "/v1/joint_bidders"
+      body: "*"
+    };
+  }
+
+  rpc GetJointBidderContracts(GetJointBidderContractsRequest) returns (GetJointBidderContractsResponse) {
+    option (google.api.http) = {
+      post: "/v1/joint_bidders/contracts"
+      body: "*"
+    };
+  }
+
+  // GetFilterOptions retrieves all available list filter values.
+  rpc GetFilterOptions(JointBiddersServiceGetFilterOptionsRequest) returns (JointBiddersServiceGetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/joint_bidders/filter_options"};
+  }
+}
+
+message JointBiddersServiceGetFilterOptionsRequest {}
+
+message JointBiddersServiceGetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetJointBiddersRequest {
+  reserved 2 to 6;
+  reserved "search_text", "year", "regions", "sort_criteria", "status";
+  // Pagination parameters.
+  shared.v1.PaginationRequest pagination = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Filter by specific participant BINs (1-4 BINs).
+  // When provided, returns only pairs containing these BINs.
+  repeated string filter_bins = 7 [(google.api.field_behavior) = OPTIONAL];
+  // Number of participants (2, 3, or 4). Determines which table to query.
+  // Default: 2 (pairs).
+  int32 participant_count = 8 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Minimum number of tenders shared by all selected participants.
+  int32 minimum_joint_tender_count = 10 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 11 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetJointBiddersResponse {
+  repeated JointBidder joint_bidders = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+// JointBidder represents a pair of companies that frequently bid together.
+message JointBidder {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // First participant (alphabetically sorted BIN).
+  string participant_bin_1 = 2 [(google.api.field_behavior) = REQUIRED];
+  // Second participant (alphabetically sorted BIN).
+  string participant_bin_2 = 3 [(google.api.field_behavior) = REQUIRED];
+  // Number of tenders where both participants appeared together.
+  int32 joint_tender_count = 4 [(google.api.field_behavior) = REQUIRED];
+  // Total tenders where participant 1 appeared.
+  int32 participant_1_total = 5 [(google.api.field_behavior) = REQUIRED];
+  // Total tenders where participant 2 appeared.
+  int32 participant_2_total = 6 [(google.api.field_behavior) = REQUIRED];
+  // Percentage of participant 1's tenders that include participant 2.
+  double participant_1_percentage = 7 [(google.api.field_behavior) = REQUIRED];
+  // Percentage of participant 2's tenders that include participant 1.
+  double participant_2_percentage = 8 [(google.api.field_behavior) = REQUIRED];
+  // Maximum percentage between the two (used for filtering).
+  double max_percentage = 9 [(google.api.field_behavior) = REQUIRED];
+  // Region ID.
+  int32 region_id = 10 [(google.api.field_behavior) = REQUIRED];
+  // Year of analysis.
+  int32 year = 11 [(google.api.field_behavior) = REQUIRED];
+  // Enriched company data for participant 1.
+  shared.v1.Supplier participant_1 = 12 [(google.api.field_behavior) = REQUIRED];
+  // Enriched company data for participant 2.
+  shared.v1.Supplier participant_2 = 13 [(google.api.field_behavior) = REQUIRED];
+  // Optional third participant BIN (for 3-4 BIN filter).
+  optional string participant_bin_3 = 18 [(google.api.field_behavior) = OPTIONAL];
+  // Optional fourth participant BIN (for 4 BIN filter).
+  optional string participant_bin_4 = 19 [(google.api.field_behavior) = OPTIONAL];
+  // Enriched company data for participant 3.
+  optional shared.v1.Supplier participant_3 = 20 [(google.api.field_behavior) = OPTIONAL];
+  // Enriched company data for participant 4.
+  optional shared.v1.Supplier participant_4 = 21 [(google.api.field_behavior) = OPTIONAL];
+  // Total tenders where participant 3 appeared.
+  optional int32 participant_3_total = 22 [(google.api.field_behavior) = OPTIONAL];
+  // Total tenders where participant 4 appeared.
+  optional int32 participant_4_total = 23 [(google.api.field_behavior) = OPTIONAL];
+  // Percentage of participant 3's tenders that are joint.
+  optional double participant_3_percentage = 24 [(google.api.field_behavior) = OPTIONAL];
+  // Percentage of participant 4's tenders that are joint.
+  optional double participant_4_percentage = 25 [(google.api.field_behavior) = OPTIONAL];
+  // Number of distinct root-only winners among the group.
+  optional int32 collusion_distinct_winner_count = 26 [(google.api.field_behavior) = OPTIONAL];
+  // Number of winner changes between consecutive joint tenders.
+  optional int32 collusion_winner_switch_count = 27 [(google.api.field_behavior) = OPTIONAL];
+  // Number of distinct customers for root-only winning contracts.
+  optional int32 collusion_distinct_customer_count = 28 [(google.api.field_behavior) = OPTIONAL];
+  // Whether all root-only winning contracts belong to one customer.
+  optional bool collusion_single_customer = 29 [(google.api.field_behavior) = OPTIONAL];
+  // Dominant four-digit ENSTRU family in the joint-tender market.
+  optional string collusion_market_enstru_family = 30 [(google.api.field_behavior) = OPTIONAL];
+  // Distinct tenders in the matching market scope.
+  optional int32 collusion_market_tender_count = 31 [(google.api.field_behavior) = OPTIONAL];
+  // Distinct suppliers in the matching market scope.
+  optional int32 collusion_market_supplier_count = 32 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetJointBidderContractsRequest {
+  repeated string participant_bins = 1 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.PaginationRequest pagination = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetJointBidderContractsResponse {
+  repeated shared.v1.Contract contracts = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}

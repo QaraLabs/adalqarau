@@ -80,20 +80,22 @@ func (r *Repository) getLiveCompanyRiskSummary(
 
 	summary := &company_indicators.RiskSummary{}
 
-	row, err := r.queries.GetLiveCompanyRiskSummary(ctx, db.GetLiveCompanyRiskSummaryParams{
-		HighRiskThreshold:   companyRiskHighThreshold,
-		MediumRiskThreshold: companyRiskMediumThreshold,
-		Bin:                 bin,
-		Year:                year,
+	row, err := r.queries.GetProjectedCompanyRiskSummary(ctx, db.GetProjectedCompanyRiskSummaryParams{
+		Bin:  bin,
+		Year: year,
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	} else if err == nil {
+		applyProjectedRiskSummaryRow(summary, row)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%s: summary: %w", op, err)
 	}
-	applyLiveRiskSummaryRow(summary, row)
 
 	summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
 
-	rows, err := r.queries.ListLiveCompanyRiskTrend(ctx, db.ListLiveCompanyRiskTrendParams{
+	rows, err := r.queries.ListProjectedCompanyRiskTrend(ctx, db.ListProjectedCompanyRiskTrendParams{
 		Bin:             bin,
 		Year:            year,
 		RiskTrendWindow: companyRiskTrendWindow,
@@ -126,9 +128,9 @@ func applyCachedRiskSummaryRow(
 	summary.LowRiskContracts = row.LowRiskContractsCount
 }
 
-func applyLiveRiskSummaryRow(
+func applyProjectedRiskSummaryRow(
 	summary *company_indicators.RiskSummary,
-	row db.GetLiveCompanyRiskSummaryRow,
+	row db.GetProjectedCompanyRiskSummaryRow,
 ) {
 	summary.RiskScore = row.RiskScore
 	summary.SuspiciousContracts = row.SuspiciousContractsCount

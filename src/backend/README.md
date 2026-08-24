@@ -13,18 +13,12 @@ The production image contains these commands:
 
 | Command | Purpose |
 | --- | --- |
-| `adalqarau-runtime` | Runs the API, sync worker, scheduler, and Telegram bot |
-| `adalqarau-api` | Serves Connect RPC and health endpoints |
-| `adalqarau-sync-worker` | Processes durable synchronization and scheduled work |
-| `adalqarau-cron-scheduler` | Enqueues configured jobs |
-| `adalqarau-cron-runner` | Runs one job manually |
-| `adalqarau-telegram-bot` | Sends configured Telegram notifications |
+| `adalqarau-runtime` | Runs the API, cron scheduler/executor, sync worker, and Telegram bot |
 | `adalqarau-migrator` | Applies advisory-locked Goose migrations |
 
-PostgreSQL owns transactional and operational state. ClickHouse serves selected
-analytics workloads, and RustFS stores generated files through its
-S3-compatible API. See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries
-and dependency rules.
+PostgreSQL owns transactional, operational, and analytics state. RustFS stores
+generated files through its S3-compatible API. See
+[ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and dependency rules.
 
 ## Local development
 
@@ -45,7 +39,7 @@ To run a command directly while the dependencies are available:
 
 ```bash
 cd src/backend
-go run ./cmd/api
+go run ./cmd/runtime
 ```
 
 ## Common commands
@@ -58,7 +52,7 @@ Run these from the repository root inside `nix develop`:
 | `just backend-format` | Format handwritten Go and SQL |
 | `just backend-lint` | Run Go, SQL, migration, and generation checks |
 | `just backend-test` | Run the backend test suite with coverage |
-| `just backend-build` | Build every backend command |
+| `just backend-build` | Build the runtime and migrator |
 
 Generated files under `internal/pb` and `internal/db` must be regenerated with
 `just backend-generate`, not edited by hand.

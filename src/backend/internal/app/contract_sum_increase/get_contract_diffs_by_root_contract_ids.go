@@ -7,7 +7,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/contract_sum_increase/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"

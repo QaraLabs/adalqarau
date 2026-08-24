@@ -20,7 +20,7 @@ service AuthService {
   }
 
   // SetUserRoles updates user permissions and access levels.
-  // Only administrators can modify user roles.
+  // Administrators can modify users; an explicitly configured account can modify itself.
   // Changes take effect immediately for new token requests.
   rpc SetUserRoles(SetUserRolesRequest) returns (SetUserRolesResponse) {
     option (google.api.http) = {
@@ -30,7 +30,7 @@ service AuthService {
   }
 
   // UpdateUserRegions updates user's authorized regions.
-  // Only administrators can modify user regions.
+  // Administrators can modify users; an explicitly configured account can modify itself.
   // Validates region array (0-20, unique values, no duplicates).
   rpc UpdateUserRegions(UpdateUserRegionsRequest) returns (UpdateUserRegionsResponse) {
     option (google.api.http) = {
@@ -52,7 +52,7 @@ service AuthService {
   }
 
   // UpdateUserName updates the display name of a user.
-  // Only administrators can modify user names.
+  // Administrators can modify users; an explicitly configured account can modify itself.
   rpc UpdateUserName(UpdateUserNameRequest) returns (UpdateUserNameResponse) {
     option (google.api.http) = {
       put: "/v1/auth/users/{username}/name"
@@ -96,6 +96,8 @@ message GetCurrentUserRequest {}
 message GetCurrentUserResponse {
   // Authenticated user details and permissions.
   User user = 1 [(google.api.field_behavior) = REQUIRED];
+  // Whether the authenticated user can edit their own profile and access.
+  bool can_manage_self = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
 // SetUserRolesRequest contains information for updating user roles.

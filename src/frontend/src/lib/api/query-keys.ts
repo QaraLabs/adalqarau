@@ -11,9 +11,6 @@ export function publicKey<const T extends readonly unknown[]>(...key: T) {
 export function resetRoleVaryingQueries(queryClient: QueryClient) {
   void queryClient.resetQueries({ queryKey: privateKey("home") });
   void queryClient.resetQueries({ queryKey: privateKey("viz") });
-  void queryClient.resetQueries({
-    queryKey: privateKey("risk-indicators", "access-flags"),
-  });
 }
 
 type ViewerIdentity = {
@@ -26,20 +23,6 @@ type ViewerAccessFlag = {
   indicator?: number | string;
   accessible?: boolean;
 };
-
-type IndicatorAccessQueryState = {
-  data?: unknown;
-  fetchStatus: "fetching" | "paused" | "idle";
-  status: "pending" | "error" | "success";
-};
-
-export function isIndicatorAccessVerified(state: IndicatorAccessQueryState) {
-  return (
-    state.data != null &&
-    state.status === "success" &&
-    state.fetchStatus === "idle"
-  );
-}
 
 export function privateViewerScope(
   user: ViewerIdentity | null | undefined,

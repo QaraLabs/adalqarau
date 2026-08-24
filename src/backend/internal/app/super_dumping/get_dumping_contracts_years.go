@@ -5,15 +5,15 @@ import (
 
 	"connectrpc.com/connect"
 
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/super_dumping/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
-	_ *connect.Request[pb.GetFilterOptionsRequest],
-) (*connect.Response[pb.GetFilterOptionsResponse], error) {
+	_ *connect.Request[pb.SuperDumpingServiceGetFilterOptionsRequest],
+) (*connect.Response[pb.SuperDumpingServiceGetFilterOptionsResponse], error) {
 	const op = "super_dumping.Implementation.GetFilterOptions"
 
 	result, err := handlers.HandleFilterOptionsRequest(
@@ -21,8 +21,8 @@ func (impl *Implementation) GetFilterOptions(
 		op,
 		impl.svc.GetAvailableYears,
 		impl.svc.GetAvailableFaktTradeMethods,
-		func(options *pbshared.FilterOptions) *pb.GetFilterOptionsResponse {
-			return &pb.GetFilterOptionsResponse{Options: options}
+		func(options *pbshared.FilterOptions) *pb.SuperDumpingServiceGetFilterOptionsResponse {
+			return &pb.SuperDumpingServiceGetFilterOptionsResponse{Options: options}
 		},
 	)
 	if err != nil {

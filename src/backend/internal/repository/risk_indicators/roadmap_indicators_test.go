@@ -57,84 +57,127 @@ func TestSharedSupplierContactsNormalizesDistinctAddresses(t *testing.T) {
 	assert.Contains(t, source, "c.parent_id = 0")
 	assert.Contains(t, source, "c.fin_year > 0")
 	assert.Contains(t, source, "c.region_id > 0")
+	assert.Contains(t, source, "DISTINCT supplier_dimensions.contract_id")
+	assert.Contains(t, source, "contract_ids = EXCLUDED.contract_ids")
 	assert.Contains(t, source, "DELETE FROM indicators.shared_supplier_contact_dimensions")
 	assert.Contains(t, source, "jsonb_agg(")
 	assert.Contains(t, source, "ON CONFLICT (signal_id, year, region_id) DO UPDATE SET")
+}
+
+func TestSharedSupplierContactContractsMigrationDefersBackfill(t *testing.T) {
+	migration, err := os.ReadFile(
+		"../../../migrations/20260824140000_add_shared_supplier_contact_contracts.sql",
+	)
+	require.NoError(t, err)
+	source := string(migration)
+
+	assert.Contains(t, source, "SET LOCAL lock_timeout = '5s'")
+	assert.Contains(t, source, "ADD COLUMN IF NOT EXISTS contract_ids")
+	assert.NotContains(t, source, "UPDATE indicators.shared_supplier_contact_dimensions")
+	assert.NotContains(t, source, "FROM contracts")
+}
+
+func TestIndicatorListIndexesAreConcurrent(t *testing.T) {
+	migration, err := os.ReadFile(
+		"../../../migrations/20260824200000_add_indicator_list_indexes.sql",
+	)
+	require.NoError(t, err)
+	source := string(migration)
+
+	assert.Contains(t, source, "-- +goose NO TRANSACTION")
+	assert.Equal(t, 2, strings.Count(source, "CREATE INDEX CONCURRENTLY"))
+	assert.Contains(t, source, "(year, region_id, signal_id)")
+	assert.Contains(t, source, "year,\n        region_id,\n        (CASE compared_to_source")
+}
+
+func TestHotIndicatorReadIndexesAreConcurrent(t *testing.T) {
+	migration, err := os.ReadFile(
+		"../../../migrations/20260824220000_optimize_unit_and_shared_indicator_reads.sql",
+	)
+	require.NoError(t, err)
+	source := string(migration)
+
+	assert.Contains(t, source, "-- +goose NO TRANSACTION")
+	assert.Equal(t, 4, strings.Count(source, "CREATE INDEX CONCURRENTLY"))
+	assert.Contains(t, source, "ABS(zscore) DESC, id")
+	assert.Contains(t, source, "shared_supplier_contact_dimensions (year)")
 }
 
 func TestListRoadmapSignalsReadsOnlySelectedSafeProjection(t *testing.T) {
 	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
 	require.NoError(t, err)
 	source := string(query)
-	start := strings.Index(source, "-- name: ListRoadmapSignals :one")
-	end := strings.Index(source[start:], "-- name: ListRiskIndicatorTradeMethods")
-	require.NotEqual(t, -1, start)
-	require.NotEqual(t, -1, end)
-	sql := source[start : start+end]
-
-	for _, indicator := range []string{
-		"direct_award_concentration",
-		"repeated_need",
-		"multi_supplier_fragmentation",
-		"payment_without_act",
-		"shared_supplier_contacts",
-		"anomalous_prepayment",
-	} {
-		assert.Contains(t, sql, "sqlc.arg(indicator)::text = '"+indicator+"'")
+	queries := []string{
+		"ListDirectAwardConcentrationSignals",
+		"ListRepeatedNeedSignals",
+		"ListMultiSupplierFragmentationSignals",
+		"ListPaymentWithoutActSignals",
+		"ListSharedSupplierContactSignals",
+		"ListAnomalousPrepaymentSignals",
 	}
-	assert.Contains(t, sql, "m.evidence->'contracts'")
-	assert.Contains(t, sql, "m.ref_units_code")
-	assert.Contains(t, sql, "c.id = ANY(s.contract_ids)")
-	assert.Contains(t, sql, "FROM indicators.shared_supplier_contact_dimensions projection")
-	assert.Contains(t, sql, "dimensions.year, dimensions.region_id")
-	assert.Contains(t, sql, "projection.year = ANY(sqlc.arg(year_ids)::int[])")
-	assert.Contains(t, sql, "projection.region_id = ANY(sqlc.arg(region_ids)::int[])")
-	assert.Contains(t, sql, "jsonb_array_elements(projection.method_month_pairs) pair")
-	assert.Contains(t, sql, "pair->>0 = ANY(sqlc.arg(trade_method_names)::text[])")
-	assert.Contains(t, sql, "(pair->>1)::int = ANY(sqlc.arg(month_ids)::int[])")
-	assert.Contains(t, sql, "filtered AS MATERIALIZED")
-	assert.Contains(t, sql, "sort_field)::text = 'REGION'")
-	for _, filter := range []string{"year_ids", "region_ids", "trade_method_names", "month_ids"} {
-		assert.Contains(t, sql, "COALESCE(CARDINALITY(sqlc.arg("+filter+")")
+	for _, name := range queries {
+		t.Run(name, func(t *testing.T) {
+			sql := namedQuery(t, source, name)
+			assert.Contains(t, sql, "eligible AS NOT MATERIALIZED")
+			if name == "ListSharedSupplierContactSignals" {
+				assert.Contains(t, sql, "page_rows AS MATERIALIZED")
+			} else {
+				assert.Contains(t, sql, "paged AS MATERIALIZED")
+			}
+			assert.Contains(t, sql, "(SELECT COUNT(*) FROM eligible)")
+			assert.NotContains(t, sql, "UNION ALL")
+			assert.NotContains(t, sql, "email")
+			assert.NotContains(t, sql, "phone")
+		})
 	}
-	assert.NotContains(t, sql, "email")
-	assert.NotContains(t, sql, "phone")
+	assert.Contains(t, namedQuery(t, source, "ListDirectAwardConcentrationSignals"),
+		"c.id = ANY(s.contract_ids)")
+	shared := namedQuery(t, source, "ListSharedSupplierContactSignals")
+	assert.Contains(t, shared, "FROM indicators.shared_supplier_contact_dimensions d")
+	assert.Contains(t, shared, "d.contract_ids")
+	assert.Contains(t, shared, "jsonb_array_elements(d.method_month_pairs) pair")
+	assert.Contains(t, shared, "page_rows AS MATERIALIZED")
+	assert.Contains(t, shared, "FROM page_rows p")
+	multi := namedQuery(t, source, "ListMultiSupplierFragmentationSignals")
+	assert.Contains(t, multi, "ready AS")
+	assert.Contains(t, multi, "p.evidence->'contracts'")
+	prepayment := namedQuery(t, source, "ListAnomalousPrepaymentSignals")
+	assert.Contains(t, prepayment, "FROM paged p LEFT JOIN contract_plans cp")
 }
 
 func TestRoadmapSignalProjectionApplicability(t *testing.T) {
 	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
 	require.NoError(t, err)
 	source := string(query)
-	start := strings.Index(source, "-- name: ListRoadmapSignals :one")
-	end := strings.Index(source[start:], "-- name: ListRiskIndicatorTradeMethods")
-	require.NotEqual(t, -1, start)
-	require.NotEqual(t, -1, end)
-	sql := source[start : start+end]
-
 	tests := []struct {
-		indicator string
-		want      []string
+		query string
+		want  []string
 	}{
-		{indicator: "direct_award_concentration", want: []string{"d.ref_enstru_prefix", "d.contract_ids"}},
-		{indicator: "repeated_need", want: []string{"r.ref_enstru_code", "r.normalized_description", "r.ref_units_code"}},
-		{indicator: "multi_supplier_fragmentation", want: []string{"m.ref_enstru_code", "m.ref_enstru_name", "m.ref_units_code"}},
-		{indicator: "payment_without_act", want: []string{"p.ref_enstru_code", "p.ref_enstru_name", "p.ref_units_code"}},
-		{indicator: "shared_supplier_contacts", want: []string{"dimensions.year", "dimensions.region_id", "shared_supplier_contact_dimensions", "'{}'::jsonb, '{}'::jsonb"}},
-		{indicator: "anomalous_prepayment", want: []string{"a.ref_enstru_code", "cp.desc_ru", "a.ref_units_code"}},
+		{query: "ListDirectAwardConcentrationSignals", want: []string{"d.ref_enstru_prefix", "d.contract_ids"}},
+		{query: "ListRepeatedNeedSignals", want: []string{"r.ref_enstru_code", "r.normalized_description", "r.ref_units_code"}},
+		{query: "ListMultiSupplierFragmentationSignals", want: []string{"m.ref_enstru_code", "m.ref_enstru_name", "m.ref_units_code"}},
+		{query: "ListPaymentWithoutActSignals", want: []string{"p.ref_enstru_code", "p.ref_enstru_name", "p.ref_units_code"}},
+		{query: "ListSharedSupplierContactSignals", want: []string{"d.year", "d.region_id", "d.contract_ids", "shared_supplier_contact_dimensions"}},
+		{query: "ListAnomalousPrepaymentSignals", want: []string{"a.ref_enstru_code", "cp.desc_ru", "a.ref_units_code"}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.indicator, func(t *testing.T) {
-			branchStart := strings.Index(sql, "SELECT '"+tt.indicator+"'")
-			require.NotEqual(t, -1, branchStart)
-			branchEnd := strings.Index(sql[branchStart:], "UNION ALL")
-			if branchEnd == -1 {
-				branchEnd = strings.Index(sql[branchStart:], "), filtered")
-			}
-			require.NotEqual(t, -1, branchEnd)
-			branch := sql[branchStart : branchStart+branchEnd]
+		t.Run(tt.query, func(t *testing.T) {
+			sql := namedQuery(t, source, tt.query)
 			for _, expected := range tt.want {
-				assert.Contains(t, branch, expected)
+				assert.Contains(t, sql, expected)
 			}
 		})
 	}
+}
+
+func namedQuery(t *testing.T, source, name string) string {
+	t.Helper()
+	start := strings.Index(source, "-- name: "+name+" :one")
+	require.NotEqual(t, -1, start)
+	rest := source[start+1:]
+	end := strings.Index(rest, "\n-- name:")
+	if end < 0 {
+		return source[start:]
+	}
+	return source[start : start+1+end]
 }

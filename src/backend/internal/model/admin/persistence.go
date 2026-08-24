@@ -88,6 +88,12 @@ type ScheduledRun struct {
 	CreatedAt                   time.Time
 	StartedAt, FinishedAt       *time.Time
 }
+type CronJob struct {
+	JobName, Schedule string
+	Enabled           bool
+	NextRunAt         *time.Time
+	LastRun           *ScheduledRun
+}
 type ProcessHeartbeat struct {
 	ProcessName, InstanceID string
 	HeartbeatAt             time.Time

@@ -124,6 +124,7 @@ func (r *Repository) RefreshRiskIndicators(ctx context.Context) error {
 			repository.makeIndicatorsByRegionRefresher(minYear, maxYear),
 			repository.makeCompanyIndicatorCountsRefresher,
 			repository.makeCompanyIndicatorYearlyCountsRefresher,
+			repository.makeCompanyRiskRefresher,
 		} {
 			if err := refresher(ctx); err != nil {
 				return fmt.Errorf("refresh risk-indicator analytics: %w", err)
@@ -206,6 +207,9 @@ func (r *Repository) refreshAll(
 		}},
 		{"company_indicator_yearly_counts", func(repository *Repository, ctx context.Context) error {
 			return repository.makeCompanyIndicatorYearlyCountsRefresher(ctx)
+		}},
+		{"company_risk", func(repository *Repository, ctx context.Context) error {
+			return repository.makeCompanyRiskRefresher(ctx)
 		}},
 	}
 
@@ -411,6 +415,17 @@ func (r *Repository) makeCompanyIndicatorCountsRefresher(ctx context.Context) er
 func (r *Repository) makeCompanyIndicatorYearlyCountsRefresher(ctx context.Context) error {
 	if err := r.queries.RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx); err != nil {
 		return fmt.Errorf("refresh company indicator yearly counts: %w", err)
+	}
+
+	return nil
+}
+
+func (r *Repository) makeCompanyRiskRefresher(ctx context.Context) error {
+	if err := r.queries.RefreshAnalyticsCompanyRiskYearly(ctx); err != nil {
+		return fmt.Errorf("refresh yearly company risk: %w", err)
+	}
+	if err := r.queries.RefreshAnalyticsCompanyRiskMonthly(ctx); err != nil {
+		return fmt.Errorf("refresh monthly company risk: %w", err)
 	}
 
 	return nil

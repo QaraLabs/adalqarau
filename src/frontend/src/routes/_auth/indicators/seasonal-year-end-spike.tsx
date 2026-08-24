@@ -143,14 +143,9 @@ function SeasonalYearEndSpikePage() {
           updateSort,
           ({ row }) => `${numberCell(row.original.spikeRatio * 100, 1)}%`,
         ),
-        sortableMetricColumn<SeasonalYearEndSpike>(
-          "CONTRACT_COUNT",
-          m.risk_indicator_contracts(),
-          sort,
-          updateSort,
-          ({ row }) => numberCell(row.original.contractCount),
-        ),
       ]}
+      evidenceLabel={m.risk_indicator_contracts()}
+      evidenceSortField="CONTRACT_COUNT"
       renderEvidence={(item) => (
         <SeasonalContractsCell contracts={item.contracts} />
       )}

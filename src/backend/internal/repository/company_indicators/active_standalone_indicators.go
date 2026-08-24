@@ -6,8 +6,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 const (
@@ -28,22 +26,10 @@ func (r *Repository) getActiveStandaloneIndicatorCounts(
 ) (companyIndicatorCountsRow, map[int32]companyIndicatorCountsRow, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneIndicatorCounts"
 
-	accessibleIndicators := []string{}
-	roles, ok := context_info.GetRoles(ctx)
-	if ok && roles.IsAdmin() {
-		accessible, err := r.accessibleAdminGatedIndicators(ctx)
-		if err != nil {
-			return companyIndicatorCountsRow{}, nil, fmt.Errorf("%s: access flags: %w", op, err)
-		}
-		for _, indicator := range []string{
-			seasonalYearEndSpikeKey, duplicatePlanCostsKey, unitQuantityAnomaliesKey,
-			directAwardConcentrationKey, repeatedNeedKey, multiSupplierFragmentationKey,
-			paymentWithoutActKey, sharedSupplierContactsKey, anomalousPrepaymentKey,
-		} {
-			if accessible[indicator] {
-				accessibleIndicators = append(accessibleIndicators, indicator)
-			}
-		}
+	accessibleIndicators := []string{
+		seasonalYearEndSpikeKey, duplicatePlanCostsKey, unitQuantityAnomaliesKey,
+		directAwardConcentrationKey, repeatedNeedKey, multiSupplierFragmentationKey,
+		paymentWithoutActKey, sharedSupplierContactsKey, anomalousPrepaymentKey,
 	}
 	rows, err := r.queries.ListActiveStandaloneIndicatorCounts(
 		ctx,

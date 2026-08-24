@@ -105,6 +105,10 @@ func (s *Repository) getAnomalousPricesRows(
 	ctx context.Context,
 	queryParams db.GetAnomalousPricesParams,
 ) ([]db.GetAnomalousPricesRow, int64, error) {
+	if isDefaultFastPath(queryParams) {
+		return s.getDefaultAnomalousPricesRows(ctx, queryParams)
+	}
+
 	total, err := s.queries.CountAnomalousPrices(ctx, db.CountAnomalousPricesParams{
 		YearIds: queryParams.YearIds, MonthIds: queryParams.MonthIds,
 		RegionIds: queryParams.RegionIds, TradeMethodNames: queryParams.TradeMethodNames,
@@ -126,6 +130,90 @@ func (s *Repository) getAnomalousPricesRows(
 	}
 
 	return rows, total, nil
+}
+
+func (s *Repository) getDefaultAnomalousPricesRows(
+	ctx context.Context,
+	params db.GetAnomalousPricesParams,
+) ([]db.GetAnomalousPricesRow, int64, error) {
+	yearID := params.YearIds[0]
+	if len(params.RegionIds) == 0 {
+		total, err := s.queries.CountAnomalousPricesByYear(ctx, yearID)
+		if err != nil {
+			return nil, 0, fmt.Errorf("count anomalous prices by year: %w", err)
+		}
+		rows, err := s.queries.GetAnomalousPricesByYear(ctx, db.GetAnomalousPricesByYearParams{
+			YearID: yearID, LimitCount: params.LimitCount, OffsetCount: params.OffsetCount,
+		})
+		if err != nil {
+			return nil, 0, fmt.Errorf("get anomalous prices by year: %w", err)
+		}
+		items := make([]db.GetAnomalousPricesRow, len(rows))
+		for i := range rows {
+			items[i] = db.GetAnomalousPricesRow(rows[i])
+		}
+		return items, total, nil
+	}
+
+	regionID := params.RegionIds[0]
+	if len(params.RegionIds) > 1 {
+		countParams := db.CountAnomalousPricesByYearRegionsParams{
+			YearID: yearID, RegionIds: params.RegionIds,
+		}
+		total, err := s.queries.CountAnomalousPricesByYearRegions(ctx, countParams)
+		if err != nil {
+			return nil, 0, fmt.Errorf("count anomalous prices by year and regions: %w", err)
+		}
+		rows, err := s.queries.GetAnomalousPricesByYearRegions(
+			ctx,
+			db.GetAnomalousPricesByYearRegionsParams{
+				YearID: yearID, RegionIds: params.RegionIds,
+				LimitCount: params.LimitCount, OffsetCount: params.OffsetCount,
+			},
+		)
+		if err != nil {
+			return nil, 0, fmt.Errorf("get anomalous prices by year and regions: %w", err)
+		}
+		items := make([]db.GetAnomalousPricesRow, len(rows))
+		for i := range rows {
+			items[i] = db.GetAnomalousPricesRow(rows[i])
+		}
+		return items, total, nil
+	}
+
+	countParams := db.CountAnomalousPricesByYearRegionParams{
+		YearID: yearID, RegionID: regionID,
+	}
+	total, err := s.queries.CountAnomalousPricesByYearRegion(ctx, countParams)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count anomalous prices by year and region: %w", err)
+	}
+	rows, err := s.queries.GetAnomalousPricesByYearRegion(
+		ctx,
+		db.GetAnomalousPricesByYearRegionParams{
+			YearID: yearID, RegionID: regionID,
+			LimitCount: params.LimitCount, OffsetCount: params.OffsetCount,
+		},
+	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("get anomalous prices by year and region: %w", err)
+	}
+	items := make([]db.GetAnomalousPricesRow, len(rows))
+	for i := range rows {
+		items[i] = db.GetAnomalousPricesRow(rows[i])
+	}
+	return items, total, nil
+}
+
+func isDefaultFastPath(params db.GetAnomalousPricesParams) bool {
+	return len(params.YearIds) == 1 &&
+		len(params.MonthIds) == 0 && len(params.TradeMethodNames) == 0 &&
+		params.DeviationType == nil && params.CustomerSearch == nil &&
+		params.CustomerBinSearch == nil && params.SupplierSearch == nil &&
+		params.SupplierBinSearch == nil && params.IDSearchID == nil &&
+		params.IDSearchText == nil && params.ContractIDSearch == nil &&
+		params.TruCode == nil && !params.MinDeviation.Valid && !params.MaxDeviation.Valid &&
+		params.SortField == defaultDeviationSortField && !params.SortAsc
 }
 
 func (s *Repository) Comparison(

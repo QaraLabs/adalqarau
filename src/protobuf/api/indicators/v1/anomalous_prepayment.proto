@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "shared/v1/shared.proto";
+
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
+
+service AnomalousPrepaymentService {
+  rpc GetFilterOptions(AnomalousPrepaymentServiceGetFilterOptionsRequest) returns (AnomalousPrepaymentServiceGetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/indicators/anomalous_prepayment/filter_options"};
+  }
+  rpc ListAnomalousPrepayments(ListAnomalousPrepaymentsRequest) returns (ListAnomalousPrepaymentsResponse) {
+    option (google.api.http) = {
+      post: "/v1/indicators/anomalous_prepayment"
+      body: "*"
+    };
+  }
+}
+
+message AnomalousPrepaymentServiceGetFilterOptionsRequest {}
+
+message AnomalousPrepaymentServiceGetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListAnomalousPrepaymentsRequest {
+  reserved 1;
+  reserved "indicator";
+  shared.v1.PaginationRequest pagination = 2 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 3 [(google.api.field_behavior) = OPTIONAL];
+  string sort_field = 4 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortOrder sort_order = 5 [(google.api.field_behavior) = OPTIONAL];
+  string tru_code = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListAnomalousPrepaymentsResponse {
+  repeated shared.v1.RoadmapSignal signals = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+}

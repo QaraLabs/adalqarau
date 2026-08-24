@@ -71,6 +71,8 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
     updateSort: (sort: string) => void;
   }) => ColumnDef<TItem>[];
   filters?: ReactNode;
+  evidenceLabel?: string;
+  evidenceSortField?: string;
   onPageChange: (page: number) => void;
   onSearchTextChange: (value: string) => void;
   onSearchVariantChange: (value: SearchVariant) => void;
@@ -109,6 +111,8 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   getEvidence,
   renderEvidence,
   filters,
+  evidenceLabel,
+  evidenceSortField,
   onPageChange,
   onSearchTextChange,
   onSearchVariantChange,
@@ -186,7 +190,17 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
     ...metricColumns({ sort, updateSort: onSortChange }),
     {
       id: "evidence",
-      header: copy.contract,
+      header: evidenceSortField
+        ? () => (
+            <SortableHeader
+              field={evidenceSortField}
+              sort={sort}
+              onSort={onSortChange}
+            >
+              {evidenceLabel ?? copy.contract}
+            </SortableHeader>
+          )
+        : (evidenceLabel ?? copy.contract),
       meta: {
         headerClassName: "w-[300px]",
         cellClassName: "w-[300px] max-w-[300px] whitespace-normal",
@@ -297,7 +311,7 @@ function EvidenceCell({ evidence }: { evidence: RiskIndicatorPlanEvidence[] }) {
             </span>
           </div>
           <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-muted-foreground">
-            {item.refEnstruName || item.refUnitsCode || "—"}
+            {item.refUnitsCode || "—"}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {formatNumber(item.planQuantity)} × {formatCurrency(item.planPrice)}

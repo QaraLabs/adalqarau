@@ -34,6 +34,7 @@ func Run(ctx context.Context) error {
 
 	ctx = logger.InitLogger(ctx, cfg.IsLocal())
 	pool, err := bootstrappostgres.Open(ctx, cfg, bootstrappostgres.Profile{
+		EnvironmentPrefix: "BOT",
 		MaxConns:          2,
 		MaxConnLifetime:   maxConnectionLifetime,
 		MaxConnIdleTime:   maxConnectionIdleTime,

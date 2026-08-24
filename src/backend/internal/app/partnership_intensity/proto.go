@@ -3,7 +3,7 @@ package partnershipintensity
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 )
 
 func toProtoCustomerSupplierPair(pair analysis.CustomerSupplierPair) *pb.PartnershipIntensity {

@@ -233,3 +233,57 @@ func TestService_SetUserRoles(t *testing.T) {
 		})
 	}
 }
+
+func TestService_SetUserRolesAllowsSelfManagement(t *testing.T) {
+	t.Parallel()
+
+	const adminEmail = "roman.vassilchenko.work@gmail.com"
+	tests := []struct {
+		name        string
+		roles       authmodel.UserRoles
+		adminEmail  string
+		googleEmail string
+	}{
+		{
+			name:  "admin can change own roles",
+			roles: authmodel.UserRoles{authmodel.UserRoleAdmin},
+		},
+		{
+			name:        "configured account can assign own admin role",
+			roles:       authmodel.UserRoles{authmodel.UserRoleViewer},
+			adminEmail:  adminEmail,
+			googleEmail: "Roman.Vassilchenko.Work@GMAIL.COM",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			const userID = int32(7)
+			mc := minimock.NewController(t)
+			repo := mocks.NewRepositoryMock(mc)
+			repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "self").Return(authmodel.User{
+				ID: userID, Username: "self", GoogleEmail: tt.googleEmail,
+			}, nil)
+			repo.SetUserRolesMock.Expect(
+				minimock.AnyContext,
+				userID,
+				authmodel.UserRoles{authmodel.UserRoleAdmin},
+			).Return(nil)
+			service := auth.NewAuthService(repo, tt.adminEmail)
+			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				UserID: userID, Username: "self", Roles: tt.roles,
+			})
+
+			got, err := service.SetUserRoles(
+				ctx,
+				"self",
+				authmodel.UserRoles{authmodel.UserRoleAdmin},
+			)
+
+			assert.NoError(t, err)
+			assert.Equal(t, authmodel.UserRoles{authmodel.UserRoleAdmin}, got)
+		})
+	}
+}

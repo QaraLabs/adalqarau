@@ -12,6 +12,7 @@ type Queries interface {
 	GetAvailableYearsContractFragmentation(ctx context.Context, indicator string) ([]int32, error)
 	GetContractFragmentationLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
 	GetContractFragmentations(ctx context.Context, arg db.GetContractFragmentationsParams) ([]db.GetContractFragmentationsRow, error)
+	GetContractFragmentationsDefault(ctx context.Context, arg db.GetContractFragmentationsDefaultParams) ([]db.GetContractFragmentationsDefaultRow, error)
 	GetContractFragmentationsAll(ctx context.Context, arg db.GetContractFragmentationsAllParams) ([]db.GetContractFragmentationsAllRow, error)
 	GetIndicatorAnalyticsLastUpdatedAt(ctx context.Context, indicator string) (pgtype.Timestamptz, error)
 	GetLastProcessedID(ctx context.Context, entityType string) (*int64, error)

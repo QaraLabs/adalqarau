@@ -55,13 +55,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     BUILD_TIME=$(date -u '+%Y-%m-%dT%H:%M:%SZ') && \
     LDFLAGS="-w -s -X '${VERSION_PKG}.Version=${BUILD_VERSION}' -X '${VERSION_PKG}.Commit=${BUILD_COMMIT}' -X '${VERSION_PKG}.BuildTime=${BUILD_TIME}'" && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-api ./cmd/api && \
     go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-migrator ./cmd/migrator && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/runtime && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-scheduler ./cmd/cron-scheduler && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-cron-runner ./cmd/cron-runner && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-telegram-bot ./cmd/telegram-bot && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-sync-worker ./cmd/sync-worker
+    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/runtime
 
 # Runtime stage
 FROM alpine:3.23@sha256:fd791d74b68913cbb027c6546007b3f0d3bc45125f797758156952bc2d6daf40
@@ -72,14 +67,8 @@ RUN apk --no-cache add ca-certificates tzdata
 WORKDIR /app
 
 # Copy only the built binaries from builder stage
-COPY --from=builder /app/src/backend/adalqarau-api .
 COPY --from=builder /app/src/backend/adalqarau-migrator .
-
 COPY --from=builder /app/src/backend/adalqarau-runtime .
-COPY --from=builder /app/src/backend/adalqarau-cron-scheduler .
-COPY --from=builder /app/src/backend/adalqarau-cron-runner .
-COPY --from=builder /app/src/backend/adalqarau-telegram-bot .
-COPY --from=builder /app/src/backend/adalqarau-sync-worker .
 
 # Copy configuration files
 COPY --from=builder /app/src/backend/config ./config

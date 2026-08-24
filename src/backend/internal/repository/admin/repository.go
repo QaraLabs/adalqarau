@@ -234,6 +234,50 @@ func (r *Repository) ListScheduledRuns(
 	return runs, total, nil
 }
 
+func (r *Repository) ListCronJobs(ctx context.Context) ([]adminmodel.CronJob, error) {
+	rows, err := r.queries.ListAdminCronJobs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("admin.Repository.ListCronJobs: %w", err)
+	}
+	jobs := make([]adminmodel.CronJob, len(rows))
+	for idx, row := range rows {
+		jobs[idx] = adminmodel.CronJob{
+			JobName:   row.JobName,
+			Schedule:  lo.FromPtr(row.Schedule),
+			Enabled:   row.Enabled,
+			NextRunAt: sqlcutil.TimestamptzPtr(row.NextRunAt),
+		}
+		if row.LastRunID != 0 {
+			jobs[idx].LastRun = &adminmodel.ScheduledRun{
+				ID:          row.LastRunID,
+				JobName:     row.JobName,
+				Status:      row.LastRunStatus,
+				ScheduledAt: row.LastRunScheduledAt.Time,
+				Attempts:    row.LastRunAttempts,
+				MaxAttempts: row.LastRunMaxAttempts,
+				LastError:   lo.FromPtr(row.LastRunError),
+				StartedAt:   sqlcutil.TimestamptzPtr(row.LastRunStartedAt),
+				FinishedAt:  sqlcutil.TimestamptzPtr(row.LastRunFinishedAt),
+			}
+		}
+	}
+	return jobs, nil
+}
+
+func (r *Repository) RunCronJob(
+	ctx context.Context,
+	jobName string,
+) (adminmodel.ScheduledRun, error) {
+	row, err := r.queries.RunAdminCronJob(ctx, jobName)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return adminmodel.ScheduledRun{}, adminmodel.ErrNotFound
+	}
+	if err != nil {
+		return adminmodel.ScheduledRun{}, fmt.Errorf("admin.Repository.RunCronJob: %w", err)
+	}
+	return scheduledRun(row), nil
+}
+
 func (r *Repository) RetryScheduledRun(
 	ctx context.Context,
 	id int64,

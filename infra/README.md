@@ -10,8 +10,7 @@ For local backend development, use
 
 ## Contents
 
-- `docker-compose.yml` runs the backend, PostgreSQL, PgBouncer, ClickHouse, and
-  RustFS;
+- `docker-compose.yml` runs the backend, PostgreSQL, PgBouncer, and RustFS;
 - `postgres/init/` creates the additional Authula database on a fresh cluster;
 - `postgres/postgresql.conf` contains the PostgreSQL settings mounted by
   Compose.

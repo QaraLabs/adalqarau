@@ -77,25 +77,25 @@ func run(
 	)
 	runs := scheduledrunrepo.New(cronprocess.NewQueries(pool))
 	instanceID := schedulerInstanceID()
-	lastHeartbeat, hasHeartbeat, err := runs.LastHeartbeat(ctx, schedulerProcessName)
-	if err != nil {
-		return err
-	}
 	now := time.Now().In(location)
 
-	for _, job := range cronjobs.All(cfg) {
+	jobs := cronjobs.All(cfg)
+	jobNames := make([]string, 0, len(jobs))
+	for _, job := range jobs {
+		jobNames = append(jobNames, job.Name)
 		if err = registerJob(
 			ctx,
 			scheduler,
 			registry,
 			runs,
 			job,
-			lastHeartbeat.In(location),
 			now,
-			hasHeartbeat,
 		); err != nil {
 			return err
 		}
+	}
+	if err = runs.DisableMissingJobs(ctx, jobNames); err != nil {
+		return err
 	}
 	if err = runs.Heartbeat(ctx, schedulerProcessName, instanceID); err != nil {
 		return err
@@ -104,6 +104,19 @@ func run(
 	go func() {
 		defer close(heartbeatDone)
 		heartbeatLoop(ctx, runs, instanceID)
+	}()
+	executionDone := make(chan struct{})
+	deps, lockManager := cronprocess.Dependencies(pool)
+	go func() {
+		defer close(executionDone)
+		runScheduledRunsLoop(
+			ctx,
+			cfg,
+			runs,
+			deps,
+			scheduledRunLockAdapter{lockManager},
+			instanceID,
+		)
 	}()
 
 	logger.Info(ctx, "Starting cron scheduler",
@@ -122,6 +135,7 @@ func run(
 		logger.Warn(ctx, "Cron scheduler shutdown timeout reached")
 	}
 	<-heartbeatDone
+	<-executionDone
 
 	return nil
 }
@@ -132,33 +146,31 @@ func registerJob(
 	registry *cron.JobRegistry,
 	runs *scheduledrunrepo.Repository,
 	job cronjobs.Job,
-	lastHeartbeat time.Time,
 	now time.Time,
-	coalesceMissed bool,
 ) error {
 	metadata, err := registry.RegisterJob(ctx, job.Name, nilHandler, job.Config)
 	if err != nil {
 		return fmt.Errorf("register cron job %s: %w", job.Name, err)
 	}
-	if !metadata.Enabled || metadata.Schedule == nil {
-		return nil
-	}
 	maxAttempts := cron.JobMaxAttempts(job.Config)
-	if coalesceMissed {
-		parsed, parseErr := cronParser.Parse(metadata.Schedule.Original)
-		if parseErr != nil {
-			return fmt.Errorf("parse cron job %s schedule: %w", job.Name, parseErr)
-		}
-		if missedOccurrenceDue(parsed, lastHeartbeat, now) {
-			if enqueueErr := runs.Enqueue(
-				ctx,
-				job.Name,
-				scheduledOccurrence(now),
-				maxAttempts,
-			); enqueueErr != nil {
-				return enqueueErr
-			}
-		}
+	if !metadata.Enabled || metadata.Schedule == nil {
+		return runs.ReconcileJob(ctx, job.Name, nil, false, maxAttempts, time.Time{}, now)
+	}
+	parsed, err := cronParser.Parse(metadata.Schedule.Original)
+	if err != nil {
+		return fmt.Errorf("parse cron job %s schedule: %w", job.Name, err)
+	}
+	nextRunAt := parsed.Next(now)
+	if err = runs.ReconcileJob(
+		ctx,
+		job.Name,
+		&metadata.Schedule.Original,
+		true,
+		maxAttempts,
+		nextRunAt,
+		now,
+	); err != nil {
+		return err
 	}
 
 	_, err = scheduler.AddFunc(metadata.Schedule.Original, func() {
@@ -172,6 +184,16 @@ func registerJob(
 			logger.Error(ctx, "Cron job enqueue failed",
 				slog.String("job", job.Name),
 				logger.WithError(enqueueErr))
+			return
+		}
+		if updateErr := runs.SetNextRun(
+			ctx,
+			job.Name,
+			parsed.Next(time.Now().In(now.Location())),
+		); updateErr != nil {
+			logger.Error(ctx, "Cron job next run update failed",
+				slog.String("job", job.Name),
+				logger.WithError(updateErr))
 		}
 	})
 	if err != nil {
@@ -213,14 +235,6 @@ func heartbeatLoop(
 			}
 		}
 	}
-}
-
-func missedOccurrenceDue(
-	schedule robfigcron.Schedule,
-	since time.Time,
-	now time.Time,
-) bool {
-	return !schedule.Next(since).After(now)
 }
 
 func nilHandler(context.Context, *config.Config, *pgxpool.Pool) {

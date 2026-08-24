@@ -1,4 +1,4 @@
-import { PartnershipIntensityService } from "@proto/partnership_intensity/v1/partnership_intensity_pb";
+import { PartnershipIntensityService } from "@proto/indicators/v1/partnership_intensity_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {

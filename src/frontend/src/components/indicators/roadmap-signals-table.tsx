@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { ContractLink } from "@/components/indicators/contract-link";
+import { ContractIdsDialog } from "@/components/indicators/contract-ids-dialog";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
@@ -112,6 +112,7 @@ export const ROADMAP_COLUMN_IDS: Record<
     "id",
     "companies",
     "dimension",
+    "contracts",
     "count",
     "evidence",
   ],
@@ -165,30 +166,44 @@ export function RoadmapSignalsTable({
     companies: {
       id: "companies",
       header: m.roadmap_signals_companies(),
-      cell: ({ row }) => (
-        <div className="flex w-72 flex-col gap-2 whitespace-normal">
-          <Company company={row.original.customer} />
-          {row.original.suppliers.length ? (
-            <div className="flex flex-col gap-1 border-t pt-2">
-              {row.original.suppliers.map((supplier) => (
-                <Company key={supplier.bin} company={supplier} />
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const visibleSuppliers = row.original.suppliers.slice(0, 2);
+        const remainingSuppliers = row.original.suppliers.slice(2);
+        return (
+          <div className="flex w-64 flex-col gap-2 whitespace-normal">
+            {row.original.customer ? (
+              <Company company={row.original.customer} />
+            ) : null}
+            {visibleSuppliers.length ? (
+              <div className="flex flex-col gap-1 border-t pt-2">
+                {visibleSuppliers.map((supplier) => (
+                  <Company key={supplier.bin} company={supplier} />
+                ))}
+                {remainingSuppliers.length ? (
+                  <details>
+                    <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+                      {m.visualization_more_items({
+                        count: remainingSuppliers.length,
+                      })}
+                    </summary>
+                    <div className="mt-2 flex flex-col gap-1">
+                      {remainingSuppliers.map((supplier) => (
+                        <Company key={supplier.bin} company={supplier} />
+                      ))}
+                    </div>
+                  </details>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        );
+      },
     },
     contracts: {
       id: "contracts",
       header: m.risk_indicator_contracts(),
       cell: ({ row }) => (
-        <div className="flex max-w-48 flex-wrap gap-1.5">
-          {row.original.contractIds.length
-            ? row.original.contractIds.map((id) => (
-                <ContractLink key={id.toString()} id={id} />
-              ))
-            : "—"}
-        </div>
+        <ContractIdsDialog contractIds={row.original.contractIds} />
       ),
     },
     tru: {
@@ -200,9 +215,11 @@ export function RoadmapSignalsTable({
             code={row.original.refEnstruCode}
             name={row.original.refEnstruName}
           />
-          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-            {row.original.refEnstruName || "—"}
-          </p>
+          {row.original.refEnstruName ? (
+            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+              {row.original.refEnstruName}
+            </p>
+          ) : null}
           {row.original.refUnitsCode ? (
             <p className="mt-1 text-xs">{row.original.refUnitsCode}</p>
           ) : null}

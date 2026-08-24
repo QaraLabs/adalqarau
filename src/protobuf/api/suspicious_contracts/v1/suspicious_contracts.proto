@@ -26,12 +26,6 @@ service SuspiciousContractsService {
   }
 }
 
-message GetFilterOptionsRequest {}
-
-message GetFilterOptionsResponse {
-  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
-}
-
 message GetSuspiciousContractsRequest {
   reserved 1 to 13;
   reserved "page", "page_size", "region_id", "from_date", "to_date", "min_score", "risk_level", "customer_bin", "supplier_bin", "sort_by", "sort_order", "fakt_trade_method", "status_ids";
@@ -127,4 +121,10 @@ message IndicatorWeightInfo {
   // Stored runtime coefficient. The legacy name does not imply active learning.
   double learned_weight = 4 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp updated_at = 9 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetFilterOptionsRequest {}
+
+message GetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
 }

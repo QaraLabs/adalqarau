@@ -57,11 +57,35 @@ func (r *Repository) List(ctx context.Context, filter export.GetIndicatorFilter)
 		}
 		return mapPartnershipIntensityAllRows(rows), total, nil
 	}
+	if isDefaultPartnershipList(params) {
+		rows, listErr := r.queries.ListPartnershipIntensitiesDefault(
+			ctx,
+			db.ListPartnershipIntensitiesDefaultParams{
+				YearID: params.YearIds[0], LimitCount: params.LimitCount,
+				OffsetCount: params.OffsetCount,
+			},
+		)
+		if listErr != nil {
+			return nil, 0, fmt.Errorf("list default partnership intensities: %w", listErr)
+		}
+		mapped := make([]db.ListPartnershipIntensitiesRow, len(rows))
+		for i := range rows {
+			mapped[i] = db.ListPartnershipIntensitiesRow(rows[i])
+		}
+		return mapPartnershipIntensityRows(mapped), total, nil
+	}
 	rows, err := r.queries.ListPartnershipIntensities(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list partnership intensities: %w", err)
 	}
 	return mapPartnershipIntensityRows(rows), total, nil
+}
+
+func isDefaultPartnershipList(params db.ListPartnershipIntensitiesParams) bool {
+	return len(params.YearIds) == 1 && len(params.RegionIds) == 0 &&
+		params.CustomerSearch == nil && params.SupplierSearch == nil &&
+		params.IDSearchID == nil && params.IDSearchText == nil &&
+		params.SortField == "customer_percentage" && !params.SortAsc
 }
 
 func buildCountPartnershipIntensityParams(
@@ -131,7 +155,7 @@ func buildPartnershipIntensitySearch(searchText export.SortOption) partnershipIn
 
 func normalizePartnershipIntensitySort(criteria []string) (string, bool) {
 	if len(criteria) == 0 {
-		return "missing_bins", true
+		return "customer_percentage", false
 	}
 	criterion := strings.ToLower(criteria[0])
 	sortAsc := strings.Contains(criterion, " asc")
@@ -157,7 +181,7 @@ func normalizePartnershipIntensitySort(criteria []string) (string, bool) {
 	case strings.Contains(criterion, "id"):
 		return "id", sortAsc
 	default:
-		return "missing_bins", true
+		return "customer_percentage", false
 	}
 }
 

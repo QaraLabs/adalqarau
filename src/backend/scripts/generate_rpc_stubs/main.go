@@ -226,7 +226,7 @@ func extractServiceBody(text string, startPos int) string {
 func checkImplementations(services []ServiceInfo) {
 	for i := range services {
 		service := &services[i]
-		appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package))
+		appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package, service.Name))
 
 		if !isServiceDirectoryValid(appDir) {
 			markAllMethodsUnimplemented(&service.Methods)
@@ -312,7 +312,7 @@ func hasMethodImplementation(filename, methodName string) bool {
 }
 
 func generateServiceStubs(service ServiceInfo) (int, error) {
-	appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package))
+	appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package, service.Name))
 
 	// Create directory if it doesn't exist
 	if err := os.MkdirAll(appDir, 0o755); err != nil {
@@ -371,7 +371,7 @@ func generateServiceFile(filename string, service ServiceInfo) error {
 	}
 	defer file.Close()
 
-	serviceDirName := getServiceDirName(service.Package)
+	serviceDirName := getServiceDirName(service.Package, service.Name)
 
 	data := struct {
 		DirName        string
@@ -436,7 +436,7 @@ func generateMethodFile(filename string, service ServiceInfo, method ServiceMeth
 		ResponseType string
 		GoPackage    string
 	}{
-		DirName:      getServiceDirName(service.Package),
+		DirName:      getServiceDirName(service.Package, service.Name),
 		MethodName:   method.Name,
 		RequestType:  method.RequestType,
 		ResponseType: method.ResponseType,
@@ -446,7 +446,24 @@ func generateMethodFile(filename string, service ServiceInfo, method ServiceMeth
 	return tmpl.Execute(file, data)
 }
 
-func getServiceDirName(packageName string) string {
+func getServiceDirName(packageName, serviceName string) string {
+	if packageName == "indicators.v1" {
+		if dir, ok := map[string]string{
+			"AcceleratedPaymentsService":   "accelerated_payments",
+			"AnomalousPricesService":       "anomalous_prices",
+			"ContractFragmentationService": "contract_fragmentation",
+			"ContractSumIncreaseService":   "contract_sum_increase",
+			"JointBiddersService":          "joint_bidders",
+			"MinimalDumpingService":        "minimal_dumping",
+			"PartnershipIntensityService":  "partnership_intensity",
+			"SuperDumpingService":          "super_dumping",
+		}[serviceName]; ok {
+			return dir
+		}
+
+		return "risk_indicators"
+	}
+
 	// Convert package name like "auth.v1" to "auth"
 	parts := strings.Split(packageName, ".")
 	return parts[0]

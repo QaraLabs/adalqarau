@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
+	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 )

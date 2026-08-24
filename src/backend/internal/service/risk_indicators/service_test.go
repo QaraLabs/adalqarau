@@ -19,8 +19,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	riskrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
+	seasonalyearendspike "github.com/QaraLabs/adalqarau/src/backend/internal/service/seasonal_year_end_spike"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -88,7 +88,7 @@ func (d *roadmapRiskIndicatorDB) QueryRow(
 	query string,
 	_ ...any,
 ) pgx.Row {
-	if strings.Contains(query, "-- name: ListRoadmapSignals") {
+	if isRoadmapListQuery(query) {
 		d.listCalls++
 	}
 	return roadmapRiskIndicatorRow{query: query, allowed: d.allowed}
@@ -108,7 +108,7 @@ func (r roadmapRiskIndicatorRow) Scan(dest ...any) error {
 		*value = r.allowed
 		return nil
 	}
-	if strings.Contains(r.query, "-- name: ListRoadmapSignals") {
+	if isRoadmapListQuery(r.query) {
 		signals, signalsOK := dest[0].(*string)
 		total, totalOK := dest[1].(*int64)
 		if !signalsOK || !totalOK {
@@ -119,6 +119,22 @@ func (r roadmapRiskIndicatorRow) Scan(dest ...any) error {
 		return nil
 	}
 	return errors.New("unexpected QueryRow")
+}
+
+func isRoadmapListQuery(query string) bool {
+	for _, name := range []string{
+		"ListDirectAwardConcentrationSignals",
+		"ListRepeatedNeedSignals",
+		"ListMultiSupplierFragmentationSignals",
+		"ListPaymentWithoutActSignals",
+		"ListSharedSupplierContactSignals",
+		"ListAnomalousPrepaymentSignals",
+	} {
+		if strings.Contains(query, "-- name: "+name) {
+			return true
+		}
+	}
+	return false
 }
 
 type comparisonRiskIndicatorDB struct {
@@ -374,12 +390,12 @@ func TestSeasonalPaymentWindowUsesNextBusinessMidnight(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			minPaymentDate, asOfExclusive, err := seasonalPaymentWindow(tt.now)
+			minPaymentDate, asOfExclusive, err := seasonalyearendspike.PaymentWindow(tt.now)
 
 			require.NoError(t, err)
-			assert.Equal(t, seasonalMinPaymentDate, minPaymentDate.Format(time.DateOnly))
+			assert.Equal(t, "2000-01-01", minPaymentDate.Format(time.DateOnly))
 			assert.True(t, asOfExclusive.Equal(tt.wantExclusiveUTC))
-			assert.Equal(t, seasonalBusinessTimezone, asOfExclusive.Location().String())
+			assert.Equal(t, "Asia/Almaty", asOfExclusive.Location().String())
 			assert.Equal(t, tt.wantBusinessDate, asOfExclusive.Format(time.DateOnly))
 		})
 	}
@@ -488,23 +504,19 @@ func TestRoadmapIndicatorWhitelist(t *testing.T) {
 	assert.False(t, isRoadmapIndicator("seasonal_year_end_spike"))
 }
 
-func TestListRoadmapSignalsRequiresAdminAndEnabledFlag(t *testing.T) {
+func TestListRoadmapSignalsIsAvailableWithoutFeatureFlag(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name      string
-		roles     auth.UserRoles
-		allowed   bool
-		wantError bool
-		wantCalls int
+		name  string
+		roles auth.UserRoles
 	}{
-		{name: "non admin", roles: auth.UserRoles{auth.UserRoleUser}, allowed: true, wantError: true},
-		{name: "disabled", roles: auth.UserRoles{auth.UserRoleAdmin}, wantError: true},
-		{name: "enabled", roles: auth.UserRoles{auth.UserRoleAdmin}, allowed: true, wantCalls: 1},
+		{name: "user", roles: auth.UserRoles{auth.UserRoleUser}},
+		{name: "admin with disabled legacy flag", roles: auth.UserRoles{auth.UserRoleAdmin}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			database := &roadmapRiskIndicatorDB{allowed: tt.allowed}
+			database := &roadmapRiskIndicatorDB{}
 			service := NewService(riskrepo.NewRepository(db.New(database)), nil)
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID: 1, Username: "viewer", Roles: tt.roles,
@@ -517,12 +529,8 @@ func TestListRoadmapSignalsRequiresAdminAndEnabledFlag(t *testing.T) {
 				ListFilter{Page: 1, Limit: 20},
 			)
 
-			if tt.wantError {
-				require.Error(t, err)
-			} else {
-				require.NoError(t, err)
-			}
-			assert.Equal(t, tt.wantCalls, database.listCalls)
+			require.NoError(t, err)
+			assert.Equal(t, 1, database.listCalls)
 		})
 	}
 }
@@ -682,20 +690,4 @@ func TestDuplicatePriceUsesTotalDuplicateCost(t *testing.T) {
 
 	assert.Equal(t, 12500.0, duplicatePrice(25000, 2))
 	assert.Zero(t, duplicatePrice(25000, 0))
-}
-
-func TestRoadmapAccessFlagsMapToPublishedIndicators(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]pbshared.SortIndicator{
-		indicatormodel.KeyDirectAwardConcentration:   pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
-		indicatormodel.KeyRepeatedNeed:               pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
-		indicatormodel.KeyMultiSupplierFragmentation: pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
-		indicatormodel.KeyPaymentWithoutAct:          pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
-		indicatormodel.KeySharedSupplierContacts:     pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
-		indicatormodel.KeyAnomalousPrepayment:        pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
-	}
-	for key, expected := range tests {
-		assert.Equal(t, expected, indicatorToProto(key))
-	}
 }

@@ -123,7 +123,7 @@ func activityRegionIDs(regions region.Regions) []int32 {
 
 func (r *Repository) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "home.Repository.GetAvailableYears"
-	years, err := r.queries.ListHomeAvailableYears(ctx)
+	years, err := r.queries.ListHomeAvailableYears(ctx, homemodel.IndicatorContractSumIncrease)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -524,12 +524,12 @@ func (r *Repository) GetIndicatorsByYearAndRegion(
 	fromYear, toYear int32,
 ) (*RegionalTrendsResult, error) {
 	const op = "home.Repository.GetIndicatorsByYearAndRegion"
-	indicatorIDs, indicatorLabels := homemodel.IndicatorCatalogParams()
+	indicatorIDs, _ := homemodel.IndicatorCatalogParams()
 	indicatorRows, err := r.queries.ListHomeRegionalIndicatorCounts(
 		ctx,
 		db.ListHomeRegionalIndicatorCountsParams{
 			RegionID: regionID, FromYear: fromYear, ToYear: toYear,
-			IndicatorIds: indicatorIDs, IndicatorLabels: indicatorLabels,
+			IndicatorIds: indicatorIDs,
 		},
 	)
 	if err != nil {

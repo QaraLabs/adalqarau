@@ -429,38 +429,10 @@ func regionsScopeKey(regions []int32) string {
 }
 
 func (s *Service) effectiveReportIndicators(
-	ctx context.Context,
+	_ context.Context,
 	requested []pbshared.SortIndicator,
 ) ([]pbshared.SortIndicator, string, error) {
-	roles, ok := contextinfo.GetRoles(ctx)
-	if ok && roles.IsAdmin() {
-		accessible, err := s.repo.AccessibleAdminGatedIndicators(ctx)
-		if err != nil {
-			return nil, "", err
-		}
-		effective := make([]pbshared.SortIndicator, 0, len(requested))
-		for _, indicator := range requested {
-			if !isAdminOnlyReportIndicator(indicator) || accessible[reportDomainIndicatorType(indicator)] {
-				effective = append(effective, indicator)
-			}
-		}
-		scope := "public"
-		if slices.ContainsFunc(effective, isAdminOnlyReportIndicator) {
-			scope = "admin"
-		}
-		return effective, scope, nil
-	}
-	effective := make([]pbshared.SortIndicator, 0, len(requested))
-	for _, indicator := range requested {
-		if !isAdminOnlyReportIndicator(indicator) {
-			effective = append(effective, indicator)
-		}
-	}
-	return effective, "public", nil
-}
-
-func isAdminOnlyReportIndicator(indicator pbshared.SortIndicator) bool {
-	return slices.Contains(adminOnlyCompanyIndicators(), indicator)
+	return requested, "public", nil
 }
 
 func indicatorsScopeKey(indicators []pbshared.SortIndicator) string {

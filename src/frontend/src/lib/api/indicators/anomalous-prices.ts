@@ -1,7 +1,7 @@
 import {
   AnomalousPricesService,
   DeviationType,
-} from "@proto/anomalous_prices/v1/anomalous_prices_pb";
+} from "@proto/indicators/v1/anomalous_prices_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {

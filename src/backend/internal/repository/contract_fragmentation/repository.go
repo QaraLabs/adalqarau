@@ -95,12 +95,38 @@ func (r *Repository) List(
 		return mapContractFragmentations(mappedRows), nil
 	}
 
+	if isDefaultContractFragmentationList(params) {
+		rows, err := r.queries.GetContractFragmentationsDefault(
+			ctx,
+			db.GetContractFragmentationsDefaultParams{
+				YearID: params.YearIds[0], LimitCount: params.LimitCount,
+				OffsetCount: params.OffsetCount,
+			},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("%s: get default contract fragmentations: %w", op, err)
+		}
+		mappedRows := make([]db.GetContractFragmentationsRow, len(rows))
+		for i := range rows {
+			mappedRows[i] = db.GetContractFragmentationsRow(rows[i])
+		}
+		return mapContractFragmentations(mappedRows), nil
+	}
 	rows, err := r.queries.GetContractFragmentations(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return mapContractFragmentations(rows), nil
+}
+
+func isDefaultContractFragmentationList(params db.GetContractFragmentationsParams) bool {
+	return len(params.YearIds) == 1 && len(params.MonthIds) == 0 &&
+		len(params.RegionIds) == 0 && len(params.TradeMethodNames) == 0 &&
+		params.TruCode == nil && params.CustomerSearch == nil &&
+		params.SupplierSearch == nil && params.IDSearch == nil &&
+		params.TenderIDSearch == nil && params.SortField != nil &&
+		*params.SortField == "total_sum" && params.SortAsc != nil && !*params.SortAsc
 }
 
 func (r *Repository) Count(
@@ -313,6 +339,10 @@ func buildContractFragmentationsParams(
 		"year":           "year",
 		"region_id":      "region_id",
 	})
+	if sortField == nil {
+		sortField = new("total_sum")
+		sortAsc = new(false)
+	}
 
 	years := append([]int32{}, filter.Years...)
 	if len(years) == 0 && filter.Year > 0 {

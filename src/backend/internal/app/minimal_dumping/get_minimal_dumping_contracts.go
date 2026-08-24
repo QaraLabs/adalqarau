@@ -5,7 +5,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/minimal_dumping/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )

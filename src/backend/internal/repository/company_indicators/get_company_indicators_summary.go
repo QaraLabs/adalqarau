@@ -10,7 +10,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -45,13 +44,9 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 ) (*company_indicators.IndicatorSummary, error) {
 	const op = "company_indicators.Repository.GetCompanyIndicatorsSummary"
 
-	roles, hasRoles := context_info.GetRoles(ctx)
-	isAdmin := hasRoles && roles.IsAdmin()
-	cacheKey := companyIndicatorsSummaryCacheKey(bin, year, isAdmin)
-	if !isAdmin {
-		if summary := r.cachedCompanyIndicatorsSummary(cacheKey); summary != nil {
-			return summary, nil
-		}
+	cacheKey := companyIndicatorsSummaryCacheKey(bin, year)
+	if summary := r.cachedCompanyIndicatorsSummary(cacheKey); summary != nil {
+		return summary, nil
 	}
 
 	aggregate, err := r.getCompanyIndicatorAggregateCounts(ctx, bin)
@@ -69,22 +64,6 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 		return nil, fmt.Errorf("%s: active standalone counts: %w", op, err)
 	}
 	yearly = mergeActiveStandaloneYearlyCounts(yearly, activeYearly)
-	if !isAdmin {
-		stripAdminOnlyCompanyIndicatorCounts(&aggregate)
-		for index := range yearly {
-			stripAdminOnlyCompanyIndicatorCounts(&yearly[index])
-		}
-	} else {
-		accessible, accessErr := r.AccessibleAdminGatedIndicators(ctx)
-		if accessErr != nil {
-			return nil, fmt.Errorf("%s: access flags: %w", op, accessErr)
-		}
-		stripDisabledCompanyIndicatorCounts(&aggregate, accessible)
-		for index := range yearly {
-			stripDisabledCompanyIndicatorCounts(&yearly[index], accessible)
-		}
-	}
-
 	selected := companyIndicatorCountsRow{}
 	if year != 0 {
 		for _, row := range yearly {
@@ -130,77 +109,16 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 			yearly,
 		),
 	}
-	if !isAdmin {
-		r.setCompanyIndicatorsSummaryCache(cacheKey, summary)
-	}
+	r.setCompanyIndicatorsSummaryCache(cacheKey, summary)
 
 	return summary, nil
-}
-
-func stripDisabledCompanyIndicatorCounts(
-	row *companyIndicatorCountsRow,
-	accessible map[company_indicators.IndicatorType]bool,
-) {
-	for _, indicator := range reportAdminGatedIndicators() {
-		if accessible[indicator] {
-			continue
-		}
-		switch indicator {
-		case company_indicators.IndicatorSeasonalYearEndSpike:
-			row.TotalCount -= row.SeasonalYearEndSpike
-			row.SeasonalYearEndSpike = 0
-		case company_indicators.IndicatorDuplicatePlanCosts:
-			row.TotalCount -= row.DuplicatePlanCosts
-			row.DuplicatePlanCosts = 0
-		case company_indicators.IndicatorUnitQuantityAnomalies:
-			row.TotalCount -= row.UnitQuantityAnomalies
-			row.UnitQuantityAnomalies = 0
-		case company_indicators.IndicatorDirectAwardConcentration:
-			row.TotalCount -= row.DirectAwardConcentration
-			row.DirectAwardConcentration = 0
-		case company_indicators.IndicatorRepeatedNeed:
-			row.TotalCount -= row.RepeatedNeed
-			row.RepeatedNeed = 0
-		case company_indicators.IndicatorMultiSupplierFragmentation:
-			row.TotalCount -= row.MultiSupplierFragmentation
-			row.MultiSupplierFragmentation = 0
-		case company_indicators.IndicatorPaymentWithoutAct:
-			row.TotalCount -= row.PaymentWithoutAct
-			row.PaymentWithoutAct = 0
-		case company_indicators.IndicatorSharedSupplierContacts:
-			row.TotalCount -= row.SharedSupplierContacts
-			row.SharedSupplierContacts = 0
-		case company_indicators.IndicatorAnomalousPrepayment:
-			row.TotalCount -= row.AnomalousPrepayment
-			row.AnomalousPrepayment = 0
-		default:
-		}
-	}
 }
 
 func companyIndicatorsSummaryCacheKey(
 	bin string,
 	year int32,
-	isAdmin bool,
 ) string {
-	return fmt.Sprintf("%s:%d:%t", bin, year, isAdmin)
-}
-
-func stripAdminOnlyCompanyIndicatorCounts(row *companyIndicatorCountsRow) {
-	protected := row.SeasonalYearEndSpike + row.DuplicatePlanCosts +
-		row.UnitQuantityAnomalies + row.DirectAwardConcentration + row.RepeatedNeed +
-		row.MultiSupplierFragmentation + row.PaymentWithoutAct +
-		row.SharedSupplierContacts + row.AnomalousPrepayment
-	row.TotalCount -= protected
-	row.SeasonalYearEndSpike = 0
-	row.DuplicatePlanCosts = 0
-	row.UnitQuantityAnomalies = 0
-	row.DirectAwardConcentration = 0
-	row.RepeatedNeed = 0
-	row.MultiSupplierFragmentation = 0
-	row.PaymentWithoutAct = 0
-	row.SharedSupplierContacts = 0
-	row.AnomalousPrepayment = 0
+	return fmt.Sprintf("%s:%d", bin, year)
 }
 
 func (r *Repository) cachedCompanyIndicatorsSummary(

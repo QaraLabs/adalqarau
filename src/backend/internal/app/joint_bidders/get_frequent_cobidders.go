@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/joint_bidders/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )

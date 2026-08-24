@@ -27,59 +27,47 @@ func TestVisualizationAdminMissingAccessServiceReturnsControlledError(t *testing
 	require.ErrorIs(t, err, errIndicatorAccessServiceUnavailable)
 }
 
-func testVisualizationAccess(
-	regions region.Regions,
-	unitQuantityAccessible bool,
-) visualizationAccess {
+func testVisualizationAccess(regions region.Regions) visualizationAccess {
 	return visualizationAccess{ViewerAccess: indicatormodel.ViewerAccess{
-		IsAdmin: true,
-		AccessibleFeatures: map[string]bool{
-			indicatormodel.KeySeasonalYearEndSpike:       true,
-			indicatormodel.KeyDuplicatePlanCosts:         true,
-			indicatormodel.KeyUnitQuantityAnomalies:      unitQuantityAccessible,
-			indicatormodel.KeyDirectAwardConcentration:   true,
-			indicatormodel.KeyRepeatedNeed:               true,
-			indicatormodel.KeyMultiSupplierFragmentation: true,
-			indicatormodel.KeyPaymentWithoutAct:          true,
-			indicatormodel.KeySharedSupplierContacts:     true,
-			indicatormodel.KeyAnomalousPrepayment:        true,
-		},
+		IsAdmin:      true,
 		Regions:      regions,
 		RegionsKnown: true,
 	}}
 }
 
-func TestFilterIndicatorYearsRequiresFeatureAccess(t *testing.T) {
+func TestFilterIndicatorYearsIncludesAllPublicIndicators(t *testing.T) {
 	values := []homesvc.IndicatorYearData{
 		{Indicator: "CONTRACT_SUM_INCREASE"},
 		{Indicator: "SEASONAL_YEAR_END_SPIKE"},
 		{Indicator: "DUPLICATE_PLAN_COSTS"},
 		{Indicator: "UNIT_QUANTITY_ANOMALIES"},
 	}
-	access := testVisualizationAccess(region.Regions{region.Unspecified}, false)
+	access := testVisualizationAccess(region.Regions{region.Unspecified})
 
 	filtered := filterIndicatorYears(values, access.canViewNational)
 
-	require.Len(t, filtered, 3)
+	require.Len(t, filtered, 4)
 	assert.Equal(t, "CONTRACT_SUM_INCREASE", filtered[0].Indicator)
 	assert.Equal(t, "SEASONAL_YEAR_END_SPIKE", filtered[1].Indicator)
 	assert.Equal(t, "DUPLICATE_PLAN_COSTS", filtered[2].Indicator)
+	assert.Equal(t, "UNIT_QUANTITY_ANOMALIES", filtered[3].Indicator)
 }
 
-func TestScopedAdminCannotViewNationalProtectedCounts(t *testing.T) {
+func TestScopedAdminCanViewNationalPublicCounts(t *testing.T) {
 	values := []homesvc.IndicatorYearData{
 		{Indicator: "CONTRACT_SUM_INCREASE"},
 		{Indicator: "SEASONAL_YEAR_END_SPIKE"},
 	}
-	access := testVisualizationAccess(region.Regions{region.Astana}, true)
+	access := testVisualizationAccess(region.Regions{region.Astana})
 
 	filtered := filterIndicatorYears(values, access.canViewNational)
 
-	require.Len(t, filtered, 1)
+	require.Len(t, filtered, 2)
 	assert.Equal(t, "CONTRACT_SUM_INCREASE", filtered[0].Indicator)
+	assert.Equal(t, "SEASONAL_YEAR_END_SPIKE", filtered[1].Indicator)
 }
 
-func TestFilterRegionIndicatorsRestrictsProtectedCountsToAllowedRegions(t *testing.T) {
+func TestFilterRegionIndicatorsIncludesPublicCountsOutsideAssignedRegions(t *testing.T) {
 	values := []homesvc.RegionIndicatorData{
 		{
 			RegionID: int32(region.Astana),
@@ -96,25 +84,26 @@ func TestFilterRegionIndicatorsRestrictsProtectedCountsToAllowedRegions(t *testi
 			},
 		},
 	}
-	access := testVisualizationAccess(region.Regions{region.Astana}, true)
+	access := testVisualizationAccess(region.Regions{region.Astana})
 
 	filtered := filterRegionIndicators(values, access)
 
 	require.Len(t, filtered[0].Indicators, 2)
-	require.Len(t, filtered[1].Indicators, 1)
+	require.Len(t, filtered[1].Indicators, 2)
 	assert.Equal(t, "CONTRACT_SUM_INCREASE", filtered[1].Indicators[0].Indicator)
+	assert.Equal(t, "SEASONAL_YEAR_END_SPIKE", filtered[1].Indicators[1].Indicator)
 }
 
-func TestScopedAdminCannotViewProtectedRegionalTrendOutsideScope(t *testing.T) {
-	access := testVisualizationAccess(region.Regions{region.Astana}, true)
+func TestScopedAdminCanViewPublicRegionalTrendOutsideScope(t *testing.T) {
+	access := testVisualizationAccess(region.Regions{region.Astana})
 
 	assert.True(t, access.canViewInRegion("SEASONAL_YEAR_END_SPIKE", int32(region.Astana)))
-	assert.False(t, access.canViewInRegion("SEASONAL_YEAR_END_SPIKE", int32(region.Almaty)))
+	assert.True(t, access.canViewInRegion("SEASONAL_YEAR_END_SPIKE", int32(region.Almaty)))
 	assert.True(t, access.canViewInRegion("CONTRACT_SUM_INCREASE", int32(region.Almaty)))
 }
 
 func TestVisualizationAccessRejectsUnknownIndicators(t *testing.T) {
-	access := testVisualizationAccess(region.Regions{region.Unspecified}, true)
+	access := testVisualizationAccess(region.Regions{region.Unspecified})
 
 	assert.False(t, access.canView("FUTURE_UNCLASSIFIED_INDICATOR"))
 	assert.False(t, access.canViewNational("FUTURE_UNCLASSIFIED_INDICATOR"))

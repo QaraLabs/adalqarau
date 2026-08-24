@@ -4,11 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-// UpdateUserName updates the display name for a specific user (admin only).
+// UpdateUserName updates the display name for a user the actor is allowed to manage.
 func (s *Service) UpdateUserName(
 	ctx context.Context,
 	username string,
@@ -16,24 +15,11 @@ func (s *Service) UpdateUserName(
 ) (string, error) {
 	const op = "auth.Service.UpdateUserName"
 
-	// Check if the current user has admin privileges
-	contextInfo, err := context_info.GetContextInfo(ctx)
-	if err != nil {
-		return "", human_error.AccessDenied(
-			err,
-			human_error.MsgAccessDeniedAdminRightsRequired,
-		)
-	}
-
-	if !contextInfo.Roles.IsAdmin() {
-		return "", human_error.AccessDenied(
-			nil,
-			human_error.MsgAccessDeniedAdminRightsRequired,
-		)
-	}
-
 	if username == "" {
 		return "", human_error.BadRequest(nil, human_error.MsgUsernameRequired)
+	}
+	if err := s.ensureCanAttemptManageUser(ctx); err != nil {
+		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
 	if name == "" {
@@ -46,6 +32,9 @@ func (s *Service) UpdateUserName(
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
 	if err = s.ensureMutableUser(user); err != nil {
+		return "", fmt.Errorf("%s: %w", op, err)
+	}
+	if err = s.ensureCanManageUser(ctx, user); err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
 

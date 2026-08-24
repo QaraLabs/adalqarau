@@ -27,11 +27,22 @@ type Queries interface {
 	ClaimScheduledRun(context.Context, db.ClaimScheduledRunParams) (db.ClaimScheduledRunRow, error)
 	EnqueueScheduledRun(context.Context, db.EnqueueScheduledRunParams) error
 	ExtendScheduledRunLease(context.Context, db.ExtendScheduledRunLeaseParams) (int64, error)
+	GetCronJob(context.Context, string) (db.CronJob, error)
 	DeferScheduledRun(context.Context, db.DeferScheduledRunParams) (int64, error)
+	DisableMissingCronJobs(context.Context, []string) error
 	FinishScheduledRun(context.Context, db.FinishScheduledRunParams) (int64, error)
-	GetOperationalProcessHeartbeat(context.Context, string) (pgtype.Timestamptz, error)
 	PermanentlyFailScheduledRun(context.Context, db.PermanentlyFailScheduledRunParams) (int64, error)
+	RecordMissedCronRun(context.Context, db.RecordMissedCronRunParams) error
+	UpdateCronJobNextRun(context.Context, db.UpdateCronJobNextRunParams) (int64, error)
+	UpsertCronJob(context.Context, db.UpsertCronJobParams) error
 	UpsertOperationalProcessHeartbeat(context.Context, db.UpsertOperationalProcessHeartbeatParams) error
+}
+
+func (r *Repository) DisableMissingJobs(ctx context.Context, jobNames []string) error {
+	if err := r.queries.DisableMissingCronJobs(ctx, jobNames); err != nil {
+		return fmt.Errorf("disable missing cron jobs: %w", err)
+	}
+	return nil
 }
 
 func New(queries Queries) *Repository {
@@ -61,18 +72,61 @@ func (r *Repository) Enqueue(
 	return nil
 }
 
-func (r *Repository) LastHeartbeat(
+func (r *Repository) ReconcileJob(
 	ctx context.Context,
-	processName string,
-) (time.Time, bool, error) {
-	heartbeat, err := r.queries.GetOperationalProcessHeartbeat(ctx, processName)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return time.Time{}, false, nil
+	jobName string,
+	schedule *string,
+	enabled bool,
+	maxAttempts int,
+	nextRunAt time.Time,
+	now time.Time,
+) error {
+	if maxAttempts <= 0 {
+		maxAttempts = 1
 	}
+	current, err := r.queries.GetCronJob(ctx, jobName)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("get cron job: %w", err)
+	}
+	if err == nil && current.Enabled && current.NextRunAt.Valid && !current.NextRunAt.Time.After(now) {
+		if err = r.queries.RecordMissedCronRun(ctx, db.RecordMissedCronRunParams{
+			JobName: jobName,
+			ScheduledAt: pgtype.Timestamptz{
+				Time:  current.NextRunAt.Time.UTC(),
+				Valid: true,
+			},
+			MaxAttempts: int32(maxAttempts),
+		}); err != nil {
+			return fmt.Errorf("record missed cron run: %w", err)
+		}
+	}
+	params := db.UpsertCronJobParams{
+		JobName:     jobName,
+		Schedule:    schedule,
+		Enabled:     enabled,
+		MaxAttempts: int32(maxAttempts),
+	}
+	if enabled {
+		params.NextRunAt = pgtype.Timestamptz{Time: nextRunAt.UTC(), Valid: true}
+	}
+	if err = r.queries.UpsertCronJob(ctx, params); err != nil {
+		return fmt.Errorf("upsert cron job: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) SetNextRun(ctx context.Context, jobName string, nextRunAt time.Time) error {
+	rowsAffected, err := r.queries.UpdateCronJobNextRun(ctx, db.UpdateCronJobNextRunParams{
+		NextRunAt: pgtype.Timestamptz{Time: nextRunAt.UTC(), Valid: true},
+		JobName:   jobName,
+	})
 	if err != nil {
-		return time.Time{}, false, fmt.Errorf("get process heartbeat: %w", err)
+		return fmt.Errorf("update cron job next run: %w", err)
 	}
-	return heartbeat.Time, true, nil
+	if rowsAffected != 1 {
+		return errors.New("update cron job next run: job disabled or missing")
+	}
+	return nil
 }
 
 func (r *Repository) Heartbeat(ctx context.Context, processName, instanceID string) error {

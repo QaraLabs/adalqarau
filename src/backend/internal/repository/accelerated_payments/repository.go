@@ -19,6 +19,7 @@ type Queries interface {
 	GetAvailableYearsAcceleratedPayments(context.Context) ([]int32, error)
 	GetIndicatorAnalyticsLastUpdatedAt(context.Context, string) (pgtype.Timestamptz, error)
 	GetProblematicContracts(context.Context, db.GetProblematicContractsParams) ([]db.GetProblematicContractsRow, error)
+	GetProblematicContractsDefault(context.Context, db.GetProblematicContractsDefaultParams) ([]db.GetProblematicContractsDefaultRow, error)
 	GetProblematicContractsAll(context.Context, db.GetProblematicContractsAllParams) ([]db.GetProblematicContractsAllRow, error)
 	ListProblematicContractsExportBatch(context.Context, db.ListProblematicContractsExportBatchParams) ([]db.ListProblematicContractsExportBatchRow, error)
 	ProcessProblematicContracts(context.Context, db.ProcessProblematicContractsParams) (db.ProcessProblematicContractsRow, error)
@@ -46,6 +47,23 @@ func (r *Repository) List(ctx context.Context, filter export.GetIndicatorFilter)
 		}
 		return result, nil
 	}
+	if isDefaultList(params) {
+		rows, err := r.queries.GetProblematicContractsDefault(
+			ctx,
+			db.GetProblematicContractsDefaultParams{
+				YearID: params.YearIds[0], LimitCount: params.LimitCount,
+				OffsetCount: params.OffsetCount,
+			},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("list default problematic contracts: %w", err)
+		}
+		result := make([]analysis.ProblematicContract, 0, len(rows))
+		for _, row := range rows {
+			result = append(result, mapContract(row.ID, row.ContractNumberSys, row.PcCrdate, row.PcPayDate, row.PaySum, row.ActTypes, row.CustomerBin, row.SupplierBin, row.FaktTradeName, row.RegionID, row.Year, row.LastContractDate))
+		}
+		return result, nil
+	}
 	rows, err := r.queries.GetProblematicContracts(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("list problematic contracts: %w", err)
@@ -55,6 +73,15 @@ func (r *Repository) List(ctx context.Context, filter export.GetIndicatorFilter)
 		result = append(result, mapContract(row.ID, row.ContractNumberSys, row.PcCrdate, row.PcPayDate, row.PaySum, row.ActTypes, row.CustomerBin, row.SupplierBin, row.FaktTradeName, row.RegionID, row.Year, row.LastContractDate))
 	}
 	return result, nil
+}
+
+func isDefaultList(params db.GetProblematicContractsParams) bool {
+	return len(params.YearIds) == 1 && len(params.MonthIds) == 0 &&
+		len(params.RegionIds) == 0 && len(params.TradeMethodNames) == 0 &&
+		params.CustomerSearch == nil && params.CustomerBinSearch == nil &&
+		params.SupplierSearch == nil && params.SupplierBinSearch == nil &&
+		params.IDSearch == nil && params.TenderIDSearch == nil &&
+		params.SortField == nil && params.SortAsc == nil
 }
 
 func (r *Repository) ListExportBatch(ctx context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32) ([]analysis.ProblematicContract, error) {

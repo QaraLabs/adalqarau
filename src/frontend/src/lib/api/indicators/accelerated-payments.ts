@@ -1,4 +1,4 @@
-import { AcceleratedPaymentsService } from "@proto/accelerated_payments/v1/accelerated_payments_pb";
+import { AcceleratedPaymentsService } from "@proto/indicators/v1/accelerated_payments_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {

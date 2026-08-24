@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
+import { Region } from "@/lib/api/proto";
 import type { useIndicatorsByYear } from "@/lib/api/visualization";
 import {
   useIndicatorsByRegion,
@@ -69,7 +70,7 @@ export function RegionsTab({
   const regionLabels = useRegionLabels();
   const scopedRegionId = getScopedVisualizationRegion(access.regions);
   const [selectedRegionId, setSelectedRegionId] = useState<string | undefined>(
-    () => (scopedRegionId == null ? undefined : String(scopedRegionId)),
+    () => String(scopedRegionId ?? Region.ASTANA),
   );
   const [selectedRegionIndicatorType, setSelectedRegionIndicatorType] =
     useState<IndicatorType>("costPrices");

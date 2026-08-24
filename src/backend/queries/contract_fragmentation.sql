@@ -86,6 +86,32 @@ ORDER BY
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
+-- name: GetContractFragmentationsDefault :many
+SELECT
+    cf.id,
+    cf.customer_bin,
+    cf.supplier_bin,
+    cf.ref_enstru_code,
+    cf.ref_enstru_name,
+    cf.ref_enstru_desc,
+    cf.ref_enstru_extra_desc,
+    cf.fakt_trade_name,
+    cf.region_id,
+    cf.year,
+    cf.month_start,
+    cf.month_end,
+    cf.total_sum,
+    cf.avg_month_sum,
+    cf.months_count,
+    cf.contract_count,
+    cf.month_sums
+FROM indicators.contract_fragmentation cf
+WHERE cf.hidden = false
+    AND cf.year = sqlc.arg('year_id')::int
+ORDER BY cf.total_sum DESC, cf.id
+LIMIT sqlc.arg('limit_count')
+OFFSET sqlc.arg('offset_count');
+
 -- name: GetContractFragmentationsAll :many
 SELECT
     cf.id,

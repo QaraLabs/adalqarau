@@ -1,4 +1,4 @@
-import { ContractSumIncreaseService } from "@proto/contract_sum_increase/v1/contract_sum_increase_pb";
+import { ContractSumIncreaseService } from "@proto/indicators/v1/contract_sum_increase_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {

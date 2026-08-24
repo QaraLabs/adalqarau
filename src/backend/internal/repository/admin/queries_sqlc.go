@@ -24,9 +24,11 @@ type Queries interface {
 	ListCompanyReportStorageObjects(context.Context) ([]db.ListCompanyReportStorageObjectsRow, error)
 	ListIndicatorAccessFlags(context.Context) ([]db.IndicatorAccessFlag, error)
 	ListAdminScheduledRuns(context.Context, db.ListAdminScheduledRunsParams) ([]db.ScheduledRun, error)
+	ListAdminCronJobs(context.Context) ([]db.ListAdminCronJobsRow, error)
 	ListOperationalProcessHeartbeats(context.Context) ([]db.OperationalProcessHeartbeat, error)
 	GetAdminScheduledRunQueueHealth(context.Context) (db.GetAdminScheduledRunQueueHealthRow, error)
 	RetryAdminScheduledRun(context.Context, int64) (db.ScheduledRun, error)
+	RunAdminCronJob(context.Context, string) (db.ScheduledRun, error)
 	RetryAdminDeadLetterContractSyncTasks(context.Context, db.RetryAdminDeadLetterContractSyncTasksParams) (int64, error)
 	TruncateExportTables(context.Context) error
 	UpdateIndicatorAccessFlag(context.Context, db.UpdateIndicatorAccessFlagParams) (db.IndicatorAccessFlag, error)

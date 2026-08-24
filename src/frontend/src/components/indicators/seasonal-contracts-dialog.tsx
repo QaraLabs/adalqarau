@@ -1,4 +1,4 @@
-import type { SeasonalContractEvidence } from "@proto/risk_indicators/v1/risk_indicators_pb";
+import type { SeasonalContractEvidence } from "@proto/indicators/v1/seasonal_year_end_spike_pb";
 import { useState } from "react";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { Button } from "@/components/ui/button";

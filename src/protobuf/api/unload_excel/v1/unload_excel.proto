@@ -2,11 +2,11 @@ syntax = "proto3";
 
 package unload_excel.v1;
 
-import "anomalous_prices/v1/anomalous_prices.proto";
 import "company_indicators/v1/company_indicators.proto";
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
+import "indicators/v1/anomalous_prices.proto";
 import "shared/v1/shared.proto";
 
 option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1";
@@ -164,7 +164,7 @@ message Request {
   // Pagination used only when is_fetch_all is false.
   shared.v1.PaginationRequest pagination = 14 [(google.api.field_behavior) = OPTIONAL];
   // Anomalous-price deviation direction.
-  anomalous_prices.v1.DeviationType deviation_type = 15 [(google.api.field_behavior) = OPTIONAL];
+  indicators.v1.DeviationType deviation_type = 15 [(google.api.field_behavior) = OPTIONAL];
   // Minimum absolute price deviation percentage.
   optional double min_deviation = 16 [(google.api.field_behavior) = OPTIONAL];
   // Maximum absolute price deviation percentage.

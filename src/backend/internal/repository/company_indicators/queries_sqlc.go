@@ -22,7 +22,7 @@ type Queries interface {
 	GetDailyCompanyReport(ctx context.Context, arg db.GetDailyCompanyReportParams) (db.GetDailyCompanyReportRow, error)
 
 	GetLastCompanyIndicatorsUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
-	GetLiveCompanyRiskSummary(ctx context.Context, arg db.GetLiveCompanyRiskSummaryParams) (db.GetLiveCompanyRiskSummaryRow, error)
+	GetProjectedCompanyRiskSummary(ctx context.Context, arg db.GetProjectedCompanyRiskSummaryParams) (db.GetProjectedCompanyRiskSummaryRow, error)
 	ListAccessibleAdminGatedIndicators(ctx context.Context, arg db.ListAccessibleAdminGatedIndicatorsParams) ([]string, error)
 	ListActiveStandaloneIndicatorCounts(ctx context.Context, arg db.ListActiveStandaloneIndicatorCountsParams) ([]db.ListActiveStandaloneIndicatorCountsRow, error)
 	ListRoadmapCompanyAppearances(ctx context.Context, arg db.ListRoadmapCompanyAppearancesParams) ([]db.ListRoadmapCompanyAppearancesRow, error)
@@ -31,7 +31,7 @@ type Queries interface {
 	ListCompanyFilterYears(ctx context.Context) ([]int32, error)
 	ListCompanyRiskMaterializedViewStatus(ctx context.Context, arg db.ListCompanyRiskMaterializedViewStatusParams) ([]db.ListCompanyRiskMaterializedViewStatusRow, error)
 	ListDuplicatePlanCostsAppearances(ctx context.Context, arg db.ListDuplicatePlanCostsAppearancesParams) ([]db.ListDuplicatePlanCostsAppearancesRow, error)
-	ListLiveCompanyRiskTrend(ctx context.Context, arg db.ListLiveCompanyRiskTrendParams) ([]db.ListLiveCompanyRiskTrendRow, error)
+	ListProjectedCompanyRiskTrend(ctx context.Context, arg db.ListProjectedCompanyRiskTrendParams) ([]db.ListProjectedCompanyRiskTrendRow, error)
 	ListSeasonalYearEndSpikeAppearances(ctx context.Context, arg db.ListSeasonalYearEndSpikeAppearancesParams) ([]db.ListSeasonalYearEndSpikeAppearancesRow, error)
 	ListTopCompaniesByCount(ctx context.Context, arg db.ListTopCompaniesByCountParams) ([]db.ListTopCompaniesByCountRow, error)
 	ListTopCompaniesByCountNoExclusions(ctx context.Context, arg db.ListTopCompaniesByCountNoExclusionsParams) ([]db.ListTopCompaniesByCountNoExclusionsRow, error)

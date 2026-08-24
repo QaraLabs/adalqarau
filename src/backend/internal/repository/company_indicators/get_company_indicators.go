@@ -3,7 +3,6 @@ package companyindicators
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
@@ -128,31 +127,7 @@ func (r *Repository) indicatorFetchers(ctx context.Context) ([]indicatorFetcher,
 		{indicator: company_indicators.IndicatorSharedSupplierContacts, label: "shared supplier contacts", fetch: r.getSharedSupplierContactsAppearances},
 		{indicator: company_indicators.IndicatorAnomalousPrepayment, label: "anomalous prepayment", fetch: r.getAnomalousPrepaymentAppearances},
 	}
-	roles, ok := context_info.GetRoles(ctx)
-	if ok && roles.IsAdmin() {
-		accessible, err := r.AccessibleAdminGatedIndicators(ctx)
-		if err != nil {
-			return nil, err
-		}
-		filtered := fetchers[:0]
-		for _, fetcher := range fetchers {
-			if !isAdminOnlyCompanyIndicator(fetcher.indicator) || accessible[fetcher.indicator] {
-				filtered = append(filtered, fetcher)
-			}
-		}
-		return filtered, nil
-	}
-	public := fetchers[:0]
-	for _, fetcher := range fetchers {
-		if !isAdminOnlyCompanyIndicator(fetcher.indicator) {
-			public = append(public, fetcher)
-		}
-	}
-	return public, nil
-}
-
-func isAdminOnlyCompanyIndicator(indicator company_indicators.IndicatorType) bool {
-	return slices.Contains(reportAdminGatedIndicators(), indicator)
+	return fetchers, nil
 }
 
 func (r *Repository) AccessibleAdminGatedIndicators(

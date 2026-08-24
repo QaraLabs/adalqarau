@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
 	"github.com/stretchr/testify/assert"
@@ -18,6 +20,7 @@ type mockRepository struct {
 	getCompanyIndicators func(context.Context, string, int32, *companyindicators.IndicatorType, uint64, uint64) ([]companyindicators.IndicatorAppearance, error)
 	getSummary           func(context.Context, string, int32) (*companyindicators.IndicatorSummary, error)
 	getRisk              func(context.Context, string, int32) (*companyindicators.RiskSummary, error)
+	searchCompanies      func(context.Context, string, []pbshared.SortIndicator, int32, int32, uint64, uint64) (*companyindicators.SearchCompaniesResult, error)
 }
 
 func (*mockRepository) AccessibleAdminGatedIndicators(context.Context) (map[companyindicators.IndicatorType]bool, error) {
@@ -45,8 +48,11 @@ func (m *mockRepository) GetCompanyRiskSummary(ctx context.Context, bin string, 
 	return m.getRisk(ctx, bin, year)
 }
 
-func (*mockRepository) SearchCompanies(context.Context, string, []pbshared.SortIndicator, int32, int32, uint64, uint64) (*companyindicators.SearchCompaniesResult, error) {
-	return nil, errors.New("not implemented")
+func (m *mockRepository) SearchCompanies(ctx context.Context, query string, excluded []pbshared.SortIndicator, sortBy, minimumSignalCount int32, limit, offset uint64) (*companyindicators.SearchCompaniesResult, error) {
+	if m.searchCompanies == nil {
+		return nil, errors.New("not implemented")
+	}
+	return m.searchCompanies(ctx, query, excluded, sortBy, minimumSignalCount, limit, offset)
 }
 
 func (*mockRepository) GetLastUpdatedAt(context.Context) (*time.Time, error) {
@@ -122,6 +128,34 @@ func TestServiceGetCompanyIndicators(t *testing.T) {
 	assert.Equal(t, indicatorType, *capturedIndicator)
 	assert.Equal(t, uint64(25), capturedLimit)
 	assert.Equal(t, uint64(25), capturedOffset)
+}
+
+func TestSearchCompaniesIncludesPublishedIndicatorsForEveryUser(t *testing.T) {
+	t.Parallel()
+
+	repo := &mockRepository{
+		searchCompanies: func(_ context.Context, _ string, excluded []pbshared.SortIndicator, _ int32, _ int32, _ uint64, _ uint64) (*companyindicators.SearchCompaniesResult, error) {
+			require.Empty(t, excluded)
+			return &companyindicators.SearchCompaniesResult{
+				Companies: []companyindicators.CompanyWithIndicatorCounts{{
+					SeasonalYearEndSpike: 3,
+					AnomalousPrepayment:  2,
+					TotalCount:           5,
+				}},
+				TotalCount: 1,
+			}, nil
+		},
+	}
+	response, err := svc.NewCompanyIndicatorsService(repo, successfulCompanyRepository()).SearchCompanies(
+		t.Context(),
+		connect.NewRequest(&pb.SearchCompaniesRequest{}),
+	)
+
+	require.NoError(t, err)
+	require.Len(t, response.Msg.GetCompanies(), 1)
+	counts := response.Msg.GetCompanies()[0].GetIndicatorCounts()
+	assert.Equal(t, int32(3), counts.GetSeasonalYearEndSpike())
+	assert.Equal(t, int32(2), counts.GetAnomalousPrepayment())
 }
 
 func TestServiceGetCompanyIndicatorsValidationAndErrors(t *testing.T) {

@@ -75,8 +75,27 @@ func TestBuildContractFragmentationsParamsEmptyArraysMeanAll(t *testing.T) {
 	assert.Nil(t, params.SupplierSearch)
 	assert.Nil(t, params.IDSearch)
 	assert.Nil(t, params.TenderIDSearch)
-	assert.Nil(t, params.SortField)
-	assert.Nil(t, params.SortAsc)
+	require.NotNil(t, params.SortField)
+	assert.Equal(t, "total_sum", *params.SortField)
+	require.NotNil(t, params.SortAsc)
+	assert.False(t, *params.SortAsc)
+}
+
+func TestDefaultContractFragmentationListMatchesYearScoreIndex(t *testing.T) {
+	params := buildContractFragmentationsParams(export.GetIndicatorFilter{Year: 2026, Limit: 20})
+	require.True(t, isDefaultContractFragmentationList(params))
+
+	query, err := os.ReadFile("../../../queries/contract_fragmentation.sql")
+	require.NoError(t, err)
+	source := string(query)
+	start := strings.Index(source, "-- name: GetContractFragmentationsDefault :many")
+	end := strings.Index(source[start:], "-- name: GetContractFragmentationsAll :many")
+	require.NotEqual(t, -1, start)
+	require.NotEqual(t, -1, end)
+	sql := source[start : start+end]
+
+	assert.Contains(t, sql, "cf.year = sqlc.arg('year_id')::int")
+	assert.Contains(t, sql, "ORDER BY cf.total_sum DESC, cf.id")
 }
 
 func TestAvailableTradeMethodsUsesProcessorMethods(t *testing.T) {

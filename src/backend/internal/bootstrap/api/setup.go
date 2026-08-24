@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	clickhouseadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/clickhouse"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
@@ -38,7 +37,6 @@ import (
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
-	clickhousecontrol "github.com/QaraLabs/adalqarau/src/backend/internal/repository/clickhousecontrol"
 	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
@@ -112,7 +110,6 @@ type Queries interface {
 	anomalouspricesrepo.Queries
 	authrepo.Queries
 	companyindicatorsrepo.Queries
-	clickhousecontrol.Queries
 	contractrepo.Queries
 	contractfragmentationrepo.Queries
 	contractdiffrepo.Queries
@@ -165,23 +162,31 @@ type Services struct {
 }
 
 type Servers struct {
-	Admin                 *adminimpl.Implementation
-	AnomalousPrices       *anomalouspricesimpl.Implementation
-	ContractFragmentation *contractfragmentationimpl.Implementation
-	ContractDiff          *contractdiffimpl.Implementation
-	Pair                  *pairimpl.Implementation
-	Problematic           *problematicimpl.Implementation
-	Auth                  *authimpl.Implementation
-	UnloadExcel           *unloadexcelimpl.Implementation
-	Dumping               *dumpingimpl.Implementation
-	MinimalDumping        *minimaldumpingimpl.Implementation
-	FrequentCobidders     *frequentcobiddersimpl.Implementation
-	Home                  *homeimpl.Implementation
-	SuspiciousContracts   *suspiciouscontractsimpl.Implementation
-	Telegram              *telegramimpl.Service
-	CompanyIndicators     *companyindicatorsimpl.Implementation
-	Visualization         *visualizationimpl.Implementation
-	RiskIndicators        *riskindicatorsimpl.Implementation
+	Admin                      *adminimpl.Implementation
+	AnomalousPrices            *anomalouspricesimpl.Implementation
+	ContractFragmentation      *contractfragmentationimpl.Implementation
+	ContractDiff               *contractdiffimpl.Implementation
+	Pair                       *pairimpl.Implementation
+	Problematic                *problematicimpl.Implementation
+	Auth                       *authimpl.Implementation
+	UnloadExcel                *unloadexcelimpl.Implementation
+	Dumping                    *dumpingimpl.Implementation
+	MinimalDumping             *minimaldumpingimpl.Implementation
+	FrequentCobidders          *frequentcobiddersimpl.Implementation
+	Home                       *homeimpl.Implementation
+	SuspiciousContracts        *suspiciouscontractsimpl.Implementation
+	Telegram                   *telegramimpl.Service
+	CompanyIndicators          *companyindicatorsimpl.Implementation
+	Visualization              *visualizationimpl.Implementation
+	SeasonalYearEndSpike       *riskindicatorsimpl.SeasonalYearEndSpikeImplementation
+	DuplicatePlanCosts         *riskindicatorsimpl.DuplicatePlanCostsImplementation
+	UnitQuantityAnomalies      *riskindicatorsimpl.UnitQuantityAnomaliesImplementation
+	DirectAwardConcentration   *riskindicatorsimpl.DirectAwardConcentrationImplementation
+	RepeatedNeed               *riskindicatorsimpl.RepeatedNeedImplementation
+	MultiSupplierFragmentation *riskindicatorsimpl.MultiSupplierFragmentationImplementation
+	PaymentWithoutAct          *riskindicatorsimpl.PaymentWithoutActImplementation
+	SharedSupplierContacts     *riskindicatorsimpl.SharedSupplierContactsImplementation
+	AnomalousPrepayment        *riskindicatorsimpl.AnomalousPrepaymentImplementation
 }
 
 func InitializeApp() (*config.Config, error) {
@@ -197,6 +202,7 @@ func InitializeApp() (*config.Config, error) {
 
 func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error) {
 	pool, err := bootstrappostgres.Open(ctx, &cfg, bootstrappostgres.Profile{
+		EnvironmentPrefix: "API",
 		MaxConns:          8,
 		MaxConnLifetime:   MaxConnectionLifetime,
 		MaxConnIdleTime:   MaxConnectionIdleTime,
@@ -259,18 +265,6 @@ func SetupDependencies(
 	if err != nil {
 		return nil, fmt.Errorf("%s: export spool budget: %w", op, err)
 	}
-	clickHouseSettings, err := cfg.ClickHouseSettings()
-	if err != nil {
-		return nil, fmt.Errorf("%s: ClickHouse settings: %w", op, err)
-	}
-	var clickHouse *clickhouseadapter.Client
-	if clickHouseSettings.Endpoint != "" {
-		clickHouse, err = clickhouseadapter.New(clickHouseSettings)
-		if err != nil {
-			return nil, fmt.Errorf("%s: create ClickHouse client: %w", op, err)
-		}
-	}
-
 	kvStore := postgreskv.NewClient(queries)
 
 	repos := setupRepositories(pool, queries, queriesForTx)
@@ -285,7 +279,6 @@ func SetupDependencies(
 		kvStore,
 		spoolBudget,
 		snapshotDeadline,
-		clickHouse,
 	)
 	servers := setupServiceServers(services)
 
@@ -499,7 +492,6 @@ func setupServices(
 	kvStore *postgreskv.Client,
 	spoolBudget *excel.SpoolBudget,
 	snapshotDeadline time.Duration,
-	clickHouse *clickhouseadapter.Client,
 ) *Services {
 	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
 	if err != nil {
@@ -543,7 +535,7 @@ func setupServices(
 
 		cacheSvc)
 
-	authSvc := auth.NewAuthService(authrepo.NewRepository(queries))
+	authSvc := auth.NewAuthService(authrepo.NewRepository(queries), cfg.AdminEmail)
 	contractSvc := contract.NewContractService(
 		contractrepo.NewRepository(
 			queries,
@@ -589,10 +581,6 @@ func setupServices(
 		repos.CustomerSupplier,
 
 		cacheSvc)
-	if clickHouse != nil {
-		anomalousPricesSvc.WithClickHousePilot(clickhousecontrol.New(queries), clickHouse)
-	}
-
 	suspiciousContractsSvc := suspiciouscontracts.NewService(
 		repos.SuspiciousContracts,
 		cfg.SuspiciousContracts,
@@ -696,8 +684,14 @@ func setupServiceServers(services *Services) *Servers {
 			services.Home,
 			services.RiskIndicators,
 		),
-		RiskIndicators: riskindicatorsimpl.NewRiskIndicatorsServiceServer(
-			services.RiskIndicators,
-		),
+		SeasonalYearEndSpike:       riskindicatorsimpl.NewSeasonalYearEndSpikeServiceServer(services.RiskIndicators),
+		DuplicatePlanCosts:         riskindicatorsimpl.NewDuplicatePlanCostsServiceServer(services.RiskIndicators),
+		UnitQuantityAnomalies:      riskindicatorsimpl.NewUnitQuantityAnomaliesServiceServer(services.RiskIndicators),
+		DirectAwardConcentration:   riskindicatorsimpl.NewDirectAwardConcentrationServiceServer(services.RiskIndicators),
+		RepeatedNeed:               riskindicatorsimpl.NewRepeatedNeedServiceServer(services.RiskIndicators),
+		MultiSupplierFragmentation: riskindicatorsimpl.NewMultiSupplierFragmentationServiceServer(services.RiskIndicators),
+		PaymentWithoutAct:          riskindicatorsimpl.NewPaymentWithoutActServiceServer(services.RiskIndicators),
+		SharedSupplierContacts:     riskindicatorsimpl.NewSharedSupplierContactsServiceServer(services.RiskIndicators),
+		AnomalousPrepayment:        riskindicatorsimpl.NewAnomalousPrepaymentServiceServer(services.RiskIndicators),
 	}
 }

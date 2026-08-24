@@ -1,5 +1,10 @@
-import type { RoadmapSignal } from "@proto/risk_indicators/v1/risk_indicators_pb";
-import { RiskIndicatorsService } from "@proto/risk_indicators/v1/risk_indicators_pb";
+import type { RoadmapSignal } from "@proto/shared/v1/shared_pb";
+import { AnomalousPrepaymentService } from "@proto/indicators/v1/anomalous_prepayment_pb";
+import { DirectAwardConcentrationService } from "@proto/indicators/v1/direct_award_concentration_pb";
+import { MultiSupplierFragmentationService } from "@proto/indicators/v1/multi_supplier_fragmentation_pb";
+import { PaymentWithoutActService } from "@proto/indicators/v1/payment_without_act_pb";
+import { RepeatedNeedService } from "@proto/indicators/v1/repeated_need_pb";
+import { SharedSupplierContactsService } from "@proto/indicators/v1/shared_supplier_contacts_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {
@@ -31,17 +36,80 @@ export type RoadmapSignalsInput = {
 
 export type { RoadmapSignal };
 
+function indicatorClient<T extends Parameters<typeof createGoClient>[0]>(
+  service: T,
+) {
+  return createGoClient(service);
+}
+
 export const listRoadmapSignalsFn = createServerFn({ method: "POST" })
   .validator((data: RoadmapSignalsInput) => data)
   .handler(async ({ data }) => {
-    const client = createGoClient(RiskIndicatorsService);
-    return client.listRoadmapSignals(data);
+    const { indicator, ...request } = data;
+    switch (indicator) {
+      case "direct_award_concentration":
+        return indicatorClient(
+          DirectAwardConcentrationService,
+        ).listDirectAwardConcentrations(request);
+      case "repeated_need":
+        return indicatorClient(RepeatedNeedService).listRepeatedNeeds(request);
+      case "multi_supplier_fragmentation":
+        return indicatorClient(
+          MultiSupplierFragmentationService,
+        ).listMultiSupplierFragmentations(request);
+      case "payment_without_act":
+        return indicatorClient(PaymentWithoutActService).listPaymentsWithoutAct(
+          request,
+        );
+      case "shared_supplier_contacts":
+        return indicatorClient(
+          SharedSupplierContactsService,
+        ).listSharedSupplierContacts(request);
+      case "anomalous_prepayment":
+        return indicatorClient(
+          AnomalousPrepaymentService,
+        ).listAnomalousPrepayments(request);
+    }
   });
+
+export const getRoadmapFilterOptionsFn = createServerFn({ method: "GET" })
+  .validator((indicator: RoadmapIndicator) => indicator)
+  .handler(async ({ data: indicator }) => {
+    switch (indicator) {
+      case "direct_award_concentration":
+        return indicatorClient(
+          DirectAwardConcentrationService,
+        ).getFilterOptions({});
+      case "repeated_need":
+        return indicatorClient(RepeatedNeedService).getFilterOptions({});
+      case "multi_supplier_fragmentation":
+        return indicatorClient(
+          MultiSupplierFragmentationService,
+        ).getFilterOptions({});
+      case "payment_without_act":
+        return indicatorClient(PaymentWithoutActService).getFilterOptions({});
+      case "shared_supplier_contacts":
+        return indicatorClient(SharedSupplierContactsService).getFilterOptions(
+          {},
+        );
+      case "anomalous_prepayment":
+        return indicatorClient(AnomalousPrepaymentService).getFilterOptions({});
+    }
+  });
+
+export function useRoadmapFilterOptions(indicator: RoadmapIndicator) {
+  const getFilterOptions = useServerFn(getRoadmapFilterOptionsFn);
+  return useQuery({
+    queryKey: privateKey("indicators", indicator, "filter-options"),
+    queryFn: () => getFilterOptions({ data: indicator }),
+    staleTime: Infinity,
+  });
+}
 
 export function useRoadmapSignals(input: RoadmapSignalsInput) {
   const listRoadmapSignals = useServerFn(listRoadmapSignalsFn);
   return useQuery({
-    queryKey: privateKey("risk-indicators", "roadmap-signals", input),
+    queryKey: privateKey("indicators", input.indicator, input),
     queryFn: () => listRoadmapSignals({ data: input }),
     retry: false,
     placeholderData: (previous) => previous,

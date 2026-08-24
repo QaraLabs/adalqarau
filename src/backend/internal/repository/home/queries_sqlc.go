@@ -11,7 +11,7 @@ type Queries interface {
 	GetAnalyticsLastUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
 	GetHomeRegionContractsCount(ctx context.Context, regionID int32) (int64, error)
 	GetHomeRegionContractsCountByYear(ctx context.Context, arg db.GetHomeRegionContractsCountByYearParams) (int64, error)
-	ListHomeAvailableYears(ctx context.Context) ([]int32, error)
+	ListHomeAvailableYears(ctx context.Context, indicator string) ([]int32, error)
 	ListHomeCompanyNames(ctx context.Context, bins []string) ([]db.ListHomeCompanyNamesRow, error)
 	ListHomeHighRiskCobidderPairs(ctx context.Context, arg db.ListHomeHighRiskCobidderPairsParams) ([]db.ListHomeHighRiskCobidderPairsRow, error)
 	ListHomeHighRiskCobidderQuadruples(ctx context.Context, arg db.ListHomeHighRiskCobidderQuadruplesParams) ([]db.ListHomeHighRiskCobidderQuadruplesRow, error)

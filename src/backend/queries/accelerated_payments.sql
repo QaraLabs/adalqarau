@@ -69,6 +69,34 @@ ORDER BY
 LIMIT sqlc.arg('limit_count')
 OFFSET sqlc.arg('offset_count');
 
+-- name: GetProblematicContractsDefault :many
+WITH paged_ids AS MATERIALIZED (
+    SELECT pc.id
+    FROM indicators.accelerated_payments pc
+    WHERE pc.hidden = false
+        AND pc.year = sqlc.arg('year_id')::int
+    ORDER BY pc.id
+    LIMIT sqlc.arg('limit_count')
+    OFFSET sqlc.arg('offset_count')
+)
+SELECT
+    pc.id,
+    pc.contract_number_sys,
+    pc.crdate::text,
+    pc.pay_date::text,
+    pc.pay_sum,
+    COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types,
+    pc.customer_bin,
+    pc.supplier_bin,
+    pc.fakt_trade_name,
+    pc.region_id,
+    pc.year,
+    COALESCE(c.crdate::text, '') AS last_contract_date
+FROM paged_ids page
+INNER JOIN indicators.accelerated_payments pc ON pc.id = page.id
+LEFT JOIN contracts c ON c.id = pc.id
+ORDER BY pc.id;
+
 -- name: GetProblematicContractsAll :many
 SELECT
     pc.id,

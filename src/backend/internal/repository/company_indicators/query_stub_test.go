@@ -13,7 +13,8 @@ type recordedCall struct {
 }
 
 type queryPoolStub struct {
-	queryCalls []recordedCall
+	queryCalls    []recordedCall
+	queryRowCalls []recordedCall
 }
 
 func (p *queryPoolStub) Query(_ context.Context, query string, args ...any) (pgx.Rows, error) {
@@ -21,7 +22,8 @@ func (p *queryPoolStub) Query(_ context.Context, query string, args ...any) (pgx
 	return emptyRows{}, nil
 }
 
-func (*queryPoolStub) QueryRow(context.Context, string, ...any) pgx.Row {
+func (p *queryPoolStub) QueryRow(_ context.Context, query string, args ...any) pgx.Row {
+	p.queryRowCalls = append(p.queryRowCalls, recordedCall{query: query, args: args})
 	return emptyRow{}
 }
 

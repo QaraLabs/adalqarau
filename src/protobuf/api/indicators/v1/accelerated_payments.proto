@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package indicators.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "shared/v1/shared.proto";
+
+option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
+
+service AcceleratedPaymentsService {
+  // GetAcceleratedPayments retrieves a paginated list of accelerated payments
+  // based on filter criteria.
+  rpc GetAcceleratedPayments(GetAcceleratedPaymentsRequest) returns (GetAcceleratedPaymentsResponse) {
+    option (google.api.http) = {
+      post: "/v1/accelerated_payments"
+      body: "*"
+    };
+  }
+
+  // GetFilterOptions retrieves all available list filter values.
+  rpc GetFilterOptions(AcceleratedPaymentsServiceGetFilterOptionsRequest) returns (AcceleratedPaymentsServiceGetFilterOptionsResponse) {
+    option (google.api.http) = {get: "/v1/accelerated_payments/filter_options"};
+  }
+}
+
+message AcceleratedPaymentsServiceGetFilterOptionsRequest {}
+
+message AcceleratedPaymentsServiceGetFilterOptionsResponse {
+  shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetAcceleratedPaymentsRequest {
+  reserved 1 to 6, 8;
+  reserved "page", "limit", "search_text", "year", "sort_criteria", "fakt_trade_method", "status";
+  // Pagination parameters (page and limit). Preferred over deprecated fields.
+  shared.v1.PaginationRequest pagination = 7 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.CommonFilters common_filters = 9 [(google.api.field_behavior) = OPTIONAL];
+  shared.v1.SortCriteria sort = 10 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message GetAcceleratedPaymentsResponse {
+  repeated AcceleratedPayment payments = 1 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  google.protobuf.Timestamp last_updated = 3;
+}
+
+message GetAcceleratedPaymentResponse {
+  AcceleratedPayment payment = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message AcceleratedPayment {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string contract_number_sys = 2 [(google.api.field_behavior) = REQUIRED];
+  string crdate = 3 [(google.api.field_behavior) = REQUIRED];
+  string pay_date = 4 [(google.api.field_behavior) = REQUIRED];
+  repeated string act_types = 5 [(google.api.field_behavior) = REQUIRED];
+  double pay_sum = 6 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Customer customer = 7 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Supplier supplier = 8 [(google.api.field_behavior) = REQUIRED];
+  int32 region_id = 9 [(google.api.field_behavior) = REQUIRED];
+  string fakt_trade_method = 10 [(google.api.field_behavior) = REQUIRED];
+  int32 year = 11 [(google.api.field_behavior) = REQUIRED];
+}

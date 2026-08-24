@@ -106,41 +106,39 @@ export function useClearAllExports() {
   });
 }
 
-export const listScheduledRunsFn = createServerFn({ method: "GET" }).handler(
+export const listCronJobsFn = createServerFn({ method: "GET" }).handler(
   async () => {
     const client = createGoClient(AdminService);
-    return client.listScheduledRuns({
-      pagination: { page: 1, limit: 100 },
-    });
+    return client.listCronJobs({});
   },
 );
 
-export function useScheduledRuns() {
-  const listScheduledRuns = useServerFn(listScheduledRunsFn);
+export function useCronJobs() {
+  const listCronJobs = useServerFn(listCronJobsFn);
   return useQuery({
-    queryKey: privateKey("admin", "scheduled-runs"),
-    queryFn: () => listScheduledRuns(),
+    queryKey: privateKey("admin", "cron-jobs"),
+    queryFn: () => listCronJobs(),
     refetchInterval: 30_000,
   });
 }
 
-export const retryScheduledRunFn = createServerFn({ method: "POST" })
-  .validator((data: { id: bigint }) => data)
+export const runCronJobFn = createServerFn({ method: "POST" })
+  .validator((data: { jobName: string }) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AdminService);
-    return client.retryScheduledRun(data);
+    return client.runCronJob(data);
   });
 
-export function useRetryScheduledRun() {
+export function useRunCronJob() {
   const queryClient = useQueryClient();
-  const retryScheduledRun = useServerFn(retryScheduledRunFn);
+  const runCronJob = useServerFn(runCronJobFn);
   return useMutation({
-    mutationFn: (id: bigint) => retryScheduledRun({ data: { id } }),
+    mutationFn: (jobName: string) => runCronJob({ data: { jobName } }),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: privateKey("admin", "scheduled-runs"),
+        queryKey: privateKey("admin", "cron-jobs"),
       });
-      toast.success(m.admin_operations_retry_success());
+      toast.success(m.admin_operations_run_success());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

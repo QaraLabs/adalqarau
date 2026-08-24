@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/partnership_intensity/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -34,7 +34,7 @@ func TestGetFilterOptionsReturnsAvailableYears(t *testing.T) {
 
 	response, err := implementation.GetFilterOptions(
 		ctx,
-		connect.NewRequest(&pb.GetFilterOptionsRequest{}),
+		connect.NewRequest(&pb.PartnershipIntensityServiceGetFilterOptionsRequest{}),
 	)
 
 	require.NoError(t, err)

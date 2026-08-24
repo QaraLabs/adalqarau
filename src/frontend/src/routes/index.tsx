@@ -450,9 +450,14 @@ function ContractsIllustration() {
 function CompaniesIllustration() {
   return (
     <div className="relative h-48 w-full max-w-sm">
-      <div className="absolute top-1/2 left-1/2 h-px w-44 -translate-x-1/2 -rotate-12 bg-border" />
-      <div className="absolute top-1/2 left-1/2 h-px w-40 -translate-x-1/2 rotate-[32deg] bg-border" />
-      <div className="absolute top-1/2 left-1/2 h-px w-36 -translate-x-1/2 rotate-[145deg] bg-border" />
+      <svg
+        className="absolute inset-0 size-full text-border"
+        aria-hidden="true"
+      >
+        <line x1="50%" y1="50%" x2="15%" y2="21%" stroke="currentColor" />
+        <line x1="50%" y1="50%" x2="87%" y2="75%" stroke="currentColor" />
+        <line x1="50%" y1="50%" x2="24%" y2="81%" stroke="currentColor" />
+      </svg>
       <CompanyNode className="top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-primary text-primary-foreground" />
       <CompanyNode className="top-3 left-8" />
       <CompanyNode className="right-5 bottom-5" />

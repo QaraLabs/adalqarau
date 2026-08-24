@@ -1543,3 +1543,165 @@ WHERE NOT EXISTS (
 	FROM desired
 	WHERE desired.bin = existing.bin AND desired.year = existing.year
 );
+
+-- name: RefreshAnalyticsCompanyRiskYearly :exec
+WITH risk_source AS MATERIALIZED (
+	SELECT
+		role.bin,
+		contract.fin_year AS year,
+		score.contract_id,
+		score.score
+	FROM suspicious_contract_scores AS score
+	INNER JOIN contracts AS contract ON contract.id = score.contract_id
+	CROSS JOIN LATERAL (
+		SELECT DISTINCT participant.bin
+		FROM unnest(ARRAY[contract.customer_bin, contract.supplier_bin]) AS participant(bin)
+		WHERE participant.bin <> ''
+	) AS role
+	WHERE contract.fin_year > 0
+), desired (
+	bin,
+	year,
+	risk_score,
+	suspicious_contracts_count,
+	high_risk_contracts_count,
+	medium_risk_contracts_count,
+	low_risk_contracts_count,
+	updated_at
+) AS (
+	SELECT
+		bin,
+		year,
+		LEAST(100, GREATEST(0, ROUND(AVG(score) * 0.6 + MAX(score) * 0.4)))::int AS risk_score,
+		COUNT(*)::int AS suspicious_contracts_count,
+		COUNT(*) FILTER (WHERE score >= 66)::int AS high_risk_contracts_count,
+		COUNT(*) FILTER (WHERE score >= 31 AND score < 66)::int AS medium_risk_contracts_count,
+		COUNT(*) FILTER (WHERE score < 31)::int AS low_risk_contracts_count,
+		NOW() AS updated_at
+	FROM risk_source
+	GROUP BY bin, year
+), updated AS (
+	UPDATE analytics_company_risk_yearly AS existing
+	SET
+		risk_score = desired.risk_score,
+		suspicious_contracts_count = desired.suspicious_contracts_count,
+		high_risk_contracts_count = desired.high_risk_contracts_count,
+		medium_risk_contracts_count = desired.medium_risk_contracts_count,
+		low_risk_contracts_count = desired.low_risk_contracts_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.bin = desired.bin AND existing.year = desired.year
+		AND (
+			existing.risk_score IS DISTINCT FROM desired.risk_score
+			OR existing.suspicious_contracts_count IS DISTINCT FROM desired.suspicious_contracts_count
+			OR existing.high_risk_contracts_count IS DISTINCT FROM desired.high_risk_contracts_count
+			OR existing.medium_risk_contracts_count IS DISTINCT FROM desired.medium_risk_contracts_count
+			OR existing.low_risk_contracts_count IS DISTINCT FROM desired.low_risk_contracts_count
+		)
+	RETURNING existing.bin, existing.year
+), inserted AS (
+	INSERT INTO analytics_company_risk_yearly (
+		bin,
+		year,
+		risk_score,
+		suspicious_contracts_count,
+		high_risk_contracts_count,
+		medium_risk_contracts_count,
+		low_risk_contracts_count,
+		updated_at
+	)
+	SELECT
+		bin,
+		year,
+		risk_score,
+		suspicious_contracts_count,
+		high_risk_contracts_count,
+		medium_risk_contracts_count,
+		low_risk_contracts_count,
+		updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_company_risk_yearly AS existing
+		WHERE existing.bin = desired.bin AND existing.year = desired.year
+	)
+	ON CONFLICT (bin, year) DO NOTHING
+	RETURNING bin, year
+)
+DELETE FROM analytics_company_risk_yearly AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.bin = existing.bin AND desired.year = existing.year
+);
+
+-- name: RefreshAnalyticsCompanyRiskMonthly :exec
+WITH risk_source AS MATERIALIZED (
+	SELECT
+		role.bin,
+		contract.fin_year AS year,
+		score.contract_id,
+		score.score,
+		DATE_TRUNC('month', score.calculated_at)::date AS period
+	FROM suspicious_contract_score_history AS score
+	INNER JOIN contracts AS contract ON contract.id = score.contract_id
+	CROSS JOIN LATERAL (
+		SELECT DISTINCT participant.bin
+		FROM unnest(ARRAY[contract.customer_bin, contract.supplier_bin]) AS participant(bin)
+		WHERE participant.bin <> ''
+	) AS role
+	WHERE contract.fin_year > 0
+), desired (bin, year, period, risk_score, contracts_count, updated_at) AS (
+	SELECT
+		bin,
+		year,
+		period,
+		LEAST(100, GREATEST(0, ROUND(AVG(score) * 0.6 + MAX(score) * 0.4)))::int AS risk_score,
+		COUNT(DISTINCT contract_id)::int AS contracts_count,
+		NOW() AS updated_at
+	FROM risk_source
+	GROUP BY bin, year, period
+), updated AS (
+	UPDATE analytics_company_risk_monthly AS existing
+	SET
+		risk_score = desired.risk_score,
+		contracts_count = desired.contracts_count,
+		updated_at = desired.updated_at
+	FROM desired
+	WHERE existing.bin = desired.bin
+		AND existing.year = desired.year
+		AND existing.period = desired.period
+		AND (
+			existing.risk_score IS DISTINCT FROM desired.risk_score
+			OR existing.contracts_count IS DISTINCT FROM desired.contracts_count
+		)
+	RETURNING existing.bin, existing.year, existing.period
+), inserted AS (
+	INSERT INTO analytics_company_risk_monthly (
+		bin,
+		year,
+		period,
+		risk_score,
+		contracts_count,
+		updated_at
+	)
+	SELECT bin, year, period, risk_score, contracts_count, updated_at
+	FROM desired
+	WHERE NOT EXISTS (
+		SELECT 1
+		FROM analytics_company_risk_monthly AS existing
+		WHERE existing.bin = desired.bin
+			AND existing.year = desired.year
+			AND existing.period = desired.period
+	)
+	ON CONFLICT (bin, year, period) DO NOTHING
+	RETURNING bin, year, period
+)
+DELETE FROM analytics_company_risk_monthly AS existing
+WHERE NOT EXISTS (
+	SELECT 1
+	FROM desired
+	WHERE desired.bin = existing.bin
+		AND desired.year = existing.year
+		AND desired.period = existing.period
+);

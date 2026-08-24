@@ -4,14 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-// SetUserRoles sets the roles for a specific user (admin only).
+// SetUserRoles sets the roles for a user the actor is allowed to manage.
 func (s *Service) SetUserRoles(
 	ctx context.Context,
 	username string,
@@ -19,23 +17,11 @@ func (s *Service) SetUserRoles(
 ) (auth.UserRoles, error) {
 	const op = "auth.Service.SetUserRoles"
 
-	// Check if the current user has admin privileges
-	contextInfo, err := context_info.GetContextInfo(ctx)
-	if err != nil {
-		return nil, human_error.AccessDenied(
-			err,
-			human_error.MsgAccessDeniedAdminRightsRequired,
-		)
-	}
-
-	if !contextInfo.Roles.IsAdmin() {
-		return nil, human_error.AccessDenied(
-			err,
-			human_error.MsgAccessDeniedAdminRightsRequired,
-		)
-	}
 	if username == "" {
-		return nil, human_error.BadRequest(err, human_error.MsgUsernameRequired)
+		return nil, human_error.BadRequest(nil, human_error.MsgUsernameRequired)
+	}
+	if err := s.ensureCanAttemptManageUser(ctx); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// Get user by username to find their ID
@@ -46,13 +32,8 @@ func (s *Service) SetUserRoles(
 	if err = s.ensureMutableUser(user); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-
-	// Prevent admin from modifying their own roles (self-lockout protection)
-	if contextInfo.Username == username {
-		return nil, human_error.BadRequest(
-			fmt.Errorf("%s: cannot modify own roles", op),
-			"Невозможно изменить собственные роли",
-		)
+	if err = s.ensureCanManageUser(ctx, user); err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	// If no roles specified, default to user role

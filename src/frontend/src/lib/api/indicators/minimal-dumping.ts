@@ -1,4 +1,4 @@
-import { MinimalDumpingService } from "@proto/minimal_dumping/v1/minimal_dumping_pb";
+import { MinimalDumpingService } from "@proto/indicators/v1/minimal_dumping_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {

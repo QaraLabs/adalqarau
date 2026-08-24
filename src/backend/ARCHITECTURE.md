@@ -1,22 +1,15 @@
 # Backend architecture
 
-The backend is one Go module with seven executable adapters and a shared internal implementation. It intentionally does not expose a public Go library.
+The backend is one Go module with two executable adapters and a shared internal implementation. It intentionally does not expose a public Go library.
 
 ## Processes
 
 | Command | Lifecycle |
 |---|---|
-| `cmd/runtime` | Runs the migration gate, starts required production processes, and supervises them |
-| `cmd/api` | Serves Connect RPC, gRPC, and REST-transcoded endpoints |
-| `cmd/sync-worker` | Processes synchronization pipelines, scheduled runs, and unloads |
-| `cmd/cron-scheduler` | Enqueues configured scheduled jobs; it does not execute them |
-| `cmd/cron-runner` | Executes one named job for operator use |
-| `cmd/telegram-bot` | Runs Telegram polling |
+| `cmd/runtime` | Applies migrations, then runs API, cron scheduling/execution, synchronization, unloads, and Telegram polling in one process |
 | `cmd/migrator` | Applies forward Goose migrations under a PostgreSQL advisory lock |
 
-Every `cmd` package owns OS signal handling, writes the terminal process error, and is the only layer allowed to call `os.Exit`. Each `internal/bootstrap/<process>` module accepts a parent `context.Context`, owns composition and cleanup, waits for the work it starts, and returns an error.
-
-`cron-runner` and `cron-scheduler` remain separate because their lifecycle and operational contracts differ: one is an operator-invoked one-shot command, while the other is a required long-running production process.
+Every `cmd` package owns OS signal handling, writes the terminal process error, and is the only layer allowed to call `os.Exit`. Each `internal/bootstrap/<component>` module accepts a parent `context.Context`, owns composition and cleanup, waits for the work it starts, and returns an error. The runtime cancels every component if a required component exits; the Telegram bot can remain optional through `TELEGRAM_BOT_REQUIRED`.
 
 ## Dependency direction
 

@@ -147,10 +147,6 @@ func TestScheduledRunLifecycle(t *testing.T) {
 	if err = repository.Heartbeat(ctx, "sync_worker", "worker-1"); err != nil {
 		t.Fatal(err)
 	}
-	heartbeat, exists, err := repository.LastHeartbeat(ctx, "sync_worker")
-	if err != nil || !exists || heartbeat.IsZero() {
-		t.Fatalf("heartbeat = (%s, %v, %v)", heartbeat, exists, err)
-	}
 	retried, err := db.New(pool).RetryAdminScheduledRun(ctx, run.ID)
 	if err != nil {
 		t.Fatal(err)

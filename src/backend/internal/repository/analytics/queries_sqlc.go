@@ -12,6 +12,8 @@ type Queries interface {
 	RefreshAnalyticsCompanyIndicatorCounts(ctx context.Context) error
 	RefreshRoadmapCompanyIndicatorCounts(ctx context.Context) error
 	RefreshAnalyticsCompanyIndicatorYearlyCounts(ctx context.Context) error
+	RefreshAnalyticsCompanyRiskMonthly(ctx context.Context) error
+	RefreshAnalyticsCompanyRiskYearly(ctx context.Context) error
 	RefreshAnalyticsIndicatorsByRegion(ctx context.Context, arg db.RefreshAnalyticsIndicatorsByRegionParams) error
 	RefreshAnalyticsIndicatorsByYear(ctx context.Context, arg db.RefreshAnalyticsIndicatorsByYearParams) error
 	RefreshRoadmapAnalyticsIndicatorsByRegion(ctx context.Context, arg db.RefreshRoadmapAnalyticsIndicatorsByRegionParams) error

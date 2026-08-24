@@ -346,8 +346,9 @@ WITH supplier_bins AS MATERIALIZED (
     SELECT DISTINCT supplier_bin
     FROM final_signal_suppliers
 ), supplier_dimensions AS MATERIALIZED (
-    SELECT DISTINCT
+    SELECT
         c.supplier_bin,
+        c.id AS contract_id,
         c.fin_year AS year,
         c.region_id,
         jsonb_build_array(
@@ -365,6 +366,10 @@ WITH supplier_bins AS MATERIALIZED (
         final_signal_suppliers.signal_id,
         supplier_dimensions.year,
         supplier_dimensions.region_id,
+        ARRAY_AGG(
+            DISTINCT supplier_dimensions.contract_id
+            ORDER BY supplier_dimensions.contract_id
+        ) AS contract_ids,
         jsonb_agg(
             DISTINCT supplier_dimensions.method_month_pair
             ORDER BY supplier_dimensions.method_month_pair
@@ -378,11 +383,13 @@ WITH supplier_bins AS MATERIALIZED (
         signal_id,
         year,
         region_id,
+        contract_ids,
         method_month_pairs
     )
-    SELECT signal_id, year, region_id, method_month_pairs
+    SELECT signal_id, year, region_id, contract_ids, method_month_pairs
     FROM desired_dimensions
     ON CONFLICT (signal_id, year, region_id) DO UPDATE SET
+        contract_ids = EXCLUDED.contract_ids,
         method_month_pairs = EXCLUDED.method_month_pairs
     RETURNING signal_id
 ), removed_dimensions AS (

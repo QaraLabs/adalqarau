@@ -31,29 +31,35 @@ export const getCurrentUserFn = createServerFn({ method: "GET" }).handler(
   async () => {
     const session = await getAuthSession();
     if (!session.data.accessToken) {
-      return { user: null as User | null };
+      return { user: null as User | null, canManageSelf: false };
     }
 
     try {
       const client = createGoClient(AuthService);
       const response = await client.getCurrentUser({});
-      return { user: response.user ?? null };
+      return {
+        user: response.user ?? null,
+        canManageSelf: response.canManageSelf,
+      };
     } catch (error) {
       if (isUnauthenticated(error)) {
         const refreshed = await refreshAuthSession();
         if (!refreshed) {
-          return { user: null as User | null };
+          return { user: null as User | null, canManageSelf: false };
         }
         try {
           const client = createGoClient(AuthService, {
             accessToken: refreshed,
           });
           const response = await client.getCurrentUser({});
-          return { user: response.user ?? null };
+          return {
+            user: response.user ?? null,
+            canManageSelf: response.canManageSelf,
+          };
         } catch (retryError) {
           if (isUnauthenticated(retryError)) {
             await session.clear();
-            return { user: null as User | null };
+            return { user: null as User | null, canManageSelf: false };
           }
           throw retryError;
         }
@@ -124,7 +130,10 @@ export const completeGoogleOAuthFn = createServerFn({ method: "POST" })
       await session.clear();
       throw redirect({ to: "/login" });
     }
-    return { user: currentUser.user };
+    return {
+      user: currentUser.user,
+      canManageSelf: currentUser.canManageSelf,
+    };
   });
 
 export const signOutFn = createServerFn({ method: "POST" }).handler(

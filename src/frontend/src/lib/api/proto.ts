@@ -7,7 +7,7 @@ import type {
 
 export { AuthService } from "@proto/auth/v1/auth_pb";
 export type { User } from "@proto/auth/v1/auth_pb";
-export { DeviationType } from "@proto/anomalous_prices/v1/anomalous_prices_pb";
+export { DeviationType } from "@proto/indicators/v1/anomalous_prices_pb";
 export { CompanyRole } from "@proto/company_indicators/v1/company_indicators_pb";
 export type {
   IndicatorCounts,

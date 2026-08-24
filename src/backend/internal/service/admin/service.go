@@ -25,6 +25,8 @@ type Repository interface {
 	ListScheduledRuns(context.Context, adminmodel.ScheduledRunsFilter) ([]adminmodel.ScheduledRun, int64, error)
 	RetryScheduledRun(context.Context, int64) (adminmodel.ScheduledRun, error)
 	GetScheduledRunQueueHealth(context.Context) (adminmodel.ScheduledRunQueueHealth, error)
+	ListCronJobs(context.Context) ([]adminmodel.CronJob, error)
+	RunCronJob(context.Context, string) (adminmodel.ScheduledRun, error)
 }
 
 type ReportStorage interface {

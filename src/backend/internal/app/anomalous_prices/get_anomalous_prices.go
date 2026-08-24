@@ -7,7 +7,7 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/anomalous_prices/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
@@ -127,16 +127,16 @@ func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
 
 func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
-	_ *connect.Request[pb.GetFilterOptionsRequest],
-) (*connect.Response[pb.GetFilterOptionsResponse], error) {
+	_ *connect.Request[pb.AnomalousPricesServiceGetFilterOptionsRequest],
+) (*connect.Response[pb.AnomalousPricesServiceGetFilterOptionsResponse], error) {
 	const op = "anomalous_prices.Implementation.GetFilterOptions"
 
 	resp, err := handlers.HandleYearsRequestOrEmpty(
 		ctx,
 		op,
 		impl.svc.GetAvailableYears,
-		func(years []int32) *pb.GetFilterOptionsResponse {
-			return &pb.GetFilterOptionsResponse{Options: &pbshared.FilterOptions{
+		func(years []int32) *pb.AnomalousPricesServiceGetFilterOptionsResponse {
+			return &pb.AnomalousPricesServiceGetFilterOptionsResponse{Options: &pbshared.FilterOptions{
 				Years: years, TradeMethods: []string{},
 			}}
 		},

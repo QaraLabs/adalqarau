@@ -15,7 +15,7 @@ func (impl *Implementation) GetCurrentUser(
 ) (*connect.Response[pb.GetCurrentUserResponse], error) {
 	const op = "auth.Implementation.GetCurrentUser"
 
-	user, err := impl.svc.GetCurrentUser(ctx)
+	user, canManageSelf, err := impl.svc.GetCurrentUser(ctx)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
 			op,
@@ -26,6 +26,7 @@ func (impl *Implementation) GetCurrentUser(
 	}
 
 	return connect.NewResponse(&pb.GetCurrentUserResponse{
-		User: toProtoUser(user),
+		User:          toProtoUser(user),
+		CanManageSelf: canManageSelf,
 	}), nil
 }

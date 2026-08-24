@@ -1,4 +1,4 @@
-import { ContractFragmentationService } from "@proto/contract_fragmentation/v1/contract_fragmentation_pb";
+import { ContractFragmentationService } from "@proto/indicators/v1/contract_fragmentation_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type {

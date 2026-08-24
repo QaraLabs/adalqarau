@@ -241,6 +241,78 @@ WHERE ap.hidden = false
         ) <= sqlc.narg('max_deviation')::numeric
     );
 
+-- name: GetAnomalousPricesByYear :many
+SELECT
+    ap.id, ap.contract_id, ap.contract_plan_id, ap.ref_enstru_code,
+    ap.ref_enstru_name, ap.ref_units_code, ap.actual_price, ap.compared_price,
+    ap.enstru_median_price, ap.enstru_deviation_pct, ap.goszakup_median_price,
+    ap.goszakup_deviation_pct, ap.compared_unit_code, ap.compared_to_source,
+    ap.compared_to, ap.customer_bin, ap.supplier_bin, ap.region_id, ap.year
+FROM indicators.anomalous_prices ap
+WHERE ap.hidden = false
+    AND ap.year = sqlc.arg('year_id')::int
+ORDER BY CASE ap.compared_to_source
+        WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+        WHEN 'enstru' THEN ap.enstru_deviation_pct
+        ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+    END DESC NULLS LAST, ap.id
+LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count');
+
+-- name: CountAnomalousPricesByYear :one
+SELECT COUNT(*)
+FROM indicators.anomalous_prices ap
+WHERE ap.hidden = false AND ap.year = sqlc.arg('year_id')::int;
+
+-- name: GetAnomalousPricesByYearRegion :many
+SELECT
+    ap.id, ap.contract_id, ap.contract_plan_id, ap.ref_enstru_code,
+    ap.ref_enstru_name, ap.ref_units_code, ap.actual_price, ap.compared_price,
+    ap.enstru_median_price, ap.enstru_deviation_pct, ap.goszakup_median_price,
+    ap.goszakup_deviation_pct, ap.compared_unit_code, ap.compared_to_source,
+    ap.compared_to, ap.customer_bin, ap.supplier_bin, ap.region_id, ap.year
+FROM indicators.anomalous_prices ap
+WHERE ap.hidden = false
+    AND ap.year = sqlc.arg('year_id')::int
+    AND ap.region_id = sqlc.arg('region_id')::int
+ORDER BY CASE ap.compared_to_source
+        WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+        WHEN 'enstru' THEN ap.enstru_deviation_pct
+        ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+    END DESC NULLS LAST, ap.id
+LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count');
+
+-- name: CountAnomalousPricesByYearRegion :one
+SELECT COUNT(*)
+FROM indicators.anomalous_prices ap
+WHERE ap.hidden = false
+    AND ap.year = sqlc.arg('year_id')::int
+    AND ap.region_id = sqlc.arg('region_id')::int;
+
+-- name: GetAnomalousPricesByYearRegions :many
+SELECT
+    ap.id, ap.contract_id, ap.contract_plan_id, ap.ref_enstru_code,
+    ap.ref_enstru_name, ap.ref_units_code, ap.actual_price, ap.compared_price,
+    ap.enstru_median_price, ap.enstru_deviation_pct, ap.goszakup_median_price,
+    ap.goszakup_deviation_pct, ap.compared_unit_code, ap.compared_to_source,
+    ap.compared_to, ap.customer_bin, ap.supplier_bin, ap.region_id, ap.year
+FROM indicators.anomalous_prices ap
+WHERE ap.hidden = false
+    AND ap.year = sqlc.arg('year_id')::int
+    AND ap.region_id = ANY(sqlc.arg('region_ids')::int[])
+ORDER BY CASE ap.compared_to_source
+        WHEN 'goszakup' THEN ap.goszakup_deviation_pct
+        WHEN 'enstru' THEN ap.enstru_deviation_pct
+        ELSE COALESCE(ap.goszakup_deviation_pct, ap.enstru_deviation_pct)
+    END DESC NULLS LAST, ap.id
+LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count');
+
+-- name: CountAnomalousPricesByYearRegions :one
+SELECT COUNT(*)
+FROM indicators.anomalous_prices ap
+WHERE ap.hidden = false
+    AND ap.year = sqlc.arg('year_id')::int
+    AND ap.region_id = ANY(sqlc.arg('region_ids')::int[]);
+
 -- name: ListAnomalousPricesYears :many
 SELECT DISTINCT fin_year
 FROM contracts

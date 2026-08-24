@@ -22,7 +22,7 @@ exports for analysts and administrators.
 
 | Area | Stack |
 | --- | --- |
-| Backend | Go, Connect RPC/gRPC, PostgreSQL, ClickHouse, sqlc, RustFS object storage |
+| Backend | Go, Connect RPC/gRPC, PostgreSQL, sqlc, RustFS object storage |
 | Frontend | React 19, TanStack Start/Router/Query/Form, Tailwind CSS 4, shadcn/ui |
 | Contracts | Protocol Buffers, Buf |
 | Tooling | Nix flakes, just, pnpm, Docker Compose |

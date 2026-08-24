@@ -153,19 +153,15 @@ func assertAnalystWorkflowRemoved(t *testing.T, ctx context.Context, database *s
 	if pgCronExtensions != 0 {
 		t.Fatalf("pg_cron extensions=%d, want 0", pgCronExtensions)
 	}
-	var protectedIndicatorFlags int
+	var restrictedIndicatorFlags int
 	if err := database.QueryRowContext(ctx, `
 		SELECT count(*) FROM indicator_access_flags
-		WHERE indicator = ANY(ARRAY[
-			'seasonal_year_end_spike', 'duplicate_plan_costs', 'unit_quantity_anomalies',
-			'direct_award_concentration', 'repeated_need', 'multi_supplier_fragmentation',
-			'payment_without_act', 'shared_supplier_contacts', 'anomalous_prepayment'
-		]) AND enabled AND allowed_role_ids = ARRAY[2]::int[]
-	`).Scan(&protectedIndicatorFlags); err != nil {
-		t.Fatalf("inspect protected indicator access flags: %v", err)
+		WHERE enabled AND cardinality(allowed_role_ids) > 0
+	`).Scan(&restrictedIndicatorFlags); err != nil {
+		t.Fatalf("inspect restricted indicator access flags: %v", err)
 	}
-	if protectedIndicatorFlags != 9 {
-		t.Fatalf("protected indicator access flags=%d, want 9", protectedIndicatorFlags)
+	if restrictedIndicatorFlags != 0 {
+		t.Fatalf("restricted indicator access flags=%d, want 0", restrictedIndicatorFlags)
 	}
 	var responseCacheTables int
 	if err := database.QueryRowContext(ctx, `

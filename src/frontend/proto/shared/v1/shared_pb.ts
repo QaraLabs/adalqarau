@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shared/v1/shared.proto.
  */
 export const file_shared_v1_shared: GenFile = /*@__PURE__*/
-  fileDesc("ChZzaGFyZWQvdjEvc2hhcmVkLnByb3RvEglzaGFyZWQudjEiiAEKDFNvcnRDcml0ZXJpYRIXCgpzb3J0X2ZpZWxkGAEgASgJQgPgQQISMAoJaW5kaWNhdG9yGAIgASgOMhguc2hhcmVkLnYxLlNvcnRJbmRpY2F0b3JCA+BBAhItCgpzb3J0X29yZGVyGAMgASgOMhQuc2hhcmVkLnYxLlNvcnRPcmRlckID4EECIjoKEVBhZ2luYXRpb25SZXF1ZXN0EhEKBHBhZ2UYASABKAVCA+BBARISCgVsaW1pdBgCIAEoBUID4EEBInsKDlBhZ2VEZXNjcmlwdG9yEhkKDGN1cnJlbnRfcGFnZRgBIAEoBUID4EECEhgKC3RvdGFsX3BhZ2VzGAIgASgFQgPgQQISGAoLdG90YWxfY291bnQYAyABKAVCA+BBAhIaCg1jdXJyZW50X2xpbWl0GAQgASgFQgPgQQIiigEKCFN1cHBsaWVyEhAKA3BpZBgBIAEoA0ID4EECEhAKA2JpbhgCIAEoCUID4EECEhEKBG5hbWUYAyABKAlCA+BBAhIWCglmdWxsX25hbWUYBCABKAlCA+BBAhIUCgduYW1lX2trGAUgASgJQgPgQQESGQoMZnVsbF9uYW1lX2trGAYgASgJQgPgQQEiigEKCEN1c3RvbWVyEhAKA3BpZBgBIAEoA0ID4EECEhAKA2JpbhgCIAEoCUID4EECEhEKBG5hbWUYAyABKAlCA+BBAhIWCglmdWxsX25hbWUYBCABKAlCA+BBAhIUCgduYW1lX2trGAUgASgJQgPgQQESGQoMZnVsbF9uYW1lX2trGAYgASgJQgPgQQEitQEKDFNlYXJjaEZpbHRlchIVCghjdXN0b21lchgBIAEoCUID4EEBEhUKCHN1cHBsaWVyGAIgASgJQgPgQQESDwoCaWQYAyABKAlCA+BBARIZCgxjdXN0b21lcl9iaW4YBCABKAlCA+BBARIZCgxzdXBwbGllcl9iaW4YBSABKAlCA+BBARIYCgtjb250cmFjdF9pZBgGIAEoCUID4EEBEhYKCXRlbmRlcl9pZBgHIAEoCUID4EEBIqsBCg1Db21tb25GaWx0ZXJzEhIKBXllYXJzGAEgAygFQgPgQQESEwoGbW9udGhzGAIgAygFQgPgQQESJwoHcmVnaW9ucxgDIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBARIaCg10cmFkZV9tZXRob2RzGAQgAygJQgPgQQESLAoGc2VhcmNoGAUgASgLMhcuc2hhcmVkLnYxLlNlYXJjaEZpbHRlckID4EEBIn0KDUZpbHRlck9wdGlvbnMSEgoFeWVhcnMYASADKAVCA+BBAhIaCg10cmFkZV9tZXRob2RzGAIgAygJQgPgQQISEwoGbW9udGhzGAMgAygFQgPgQQISJwoHcmVnaW9ucxgEIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBAiK/AgoIQ29udHJhY3QSDwoCaWQYASABKANCA+BBAhIZCgxjb250cmFjdF9zdW0YAiABKAFCA+BBAhIVCghmYWt0X3N1bRgDIAEoAUID4EECEhQKB3Jvb3RfaWQYBCABKANCA+BBAhIWCglwYXJlbnRfaWQYBSABKANCA+BBAhIZCgxjdXN0b21lcl9iaW4YBiABKAlCA+BBAhIZCgxzdXBwbGllcl9iaW4YByABKAlCA+BBAhITCgZjcmRhdGUYCCABKAlCA+BBAhIdChBsYXN0X3VwZGF0ZV9kYXRlGAkgASgJQgPgQQISFQoIZmluX3llYXIYCiABKAVCA+BBAhIeChFmYWt0X3RyYWRlX21ldGhvZBgLIAEoCUID4EECEiEKFGZha3RfdHJhZGVfbWV0aG9kX2trGAwgASgJQgPgQQEiGwoFWWVhcnMSEgoFeWVhcnMYASADKAVCA+BBAiIzChBGYWt0VHJhZGVNZXRob2RzEh8KEmZha3RfdHJhZGVfbWV0aG9kcxgBIAMoCUID4EECKlAKCVNvcnRPcmRlchIaChZTT1JUX09SREVSX1VOU1BFQ0lGSUVEEAASEgoOU09SVF9PUkRFUl9BU0MQARITCg9TT1JUX09SREVSX0RFU0MQAiqEBwoNU29ydEluZGljYXRvchIeChpTT1JUX0lORElDQVRPUl9VTlNQRUNJRklFRBAAEigKJFNPUlRfSU5ESUNBVE9SX0NPTlRSQUNUX1NVTV9JTkNSRUFTRRABEigKJFNPUlRfSU5ESUNBVE9SX1BBUlRORVJTSElQX0lOVEVOU0lUWRACEicKI1NPUlRfSU5ESUNBVE9SX0FDQ0VMRVJBVEVEX1BBWU1FTlRTEAMSIAocU09SVF9JTkRJQ0FUT1JfU1VQRVJfRFVNUElORxAEEiIKHlNPUlRfSU5ESUNBVE9SX01JTklNQUxfRFVNUElORxAFEiAKHFNPUlRfSU5ESUNBVE9SX0pPSU5UX0JJRERFUlMQBhIjCh9TT1JUX0lORElDQVRPUl9BTk9NQUxPVVNfUFJJQ0VTEAcSKQolU09SVF9JTkRJQ0FUT1JfQ09OVFJBQ1RfRlJBR01FTlRBVElPThAIEioKJlNPUlRfSU5ESUNBVE9SX1NFQVNPTkFMX1lFQVJfRU5EX1NQSUtFEAkSJwojU09SVF9JTkRJQ0FUT1JfRFVQTElDQVRFX1BMQU5fQ09TVFMQChIqCiZTT1JUX0lORElDQVRPUl9VTklUX1FVQU5USVRZX0FOT01BTElFUxALEjEKKVNPUlRfSU5ESUNBVE9SX1BSRV9QQVlNRU5UX1NVTV9NVUxUSVBMSUVSEAwaAggBEikKJVNPUlRfSU5ESUNBVE9SX1BBWU1FTlRfQ09OVFJBQ1RfREVMVEEQDRInCiNTT1JUX0lORElDQVRPUl9TVVNQSUNJT1VTX0NPTlRSQUNUUxAOEi0KKVNPUlRfSU5ESUNBVE9SX0RJUkVDVF9BV0FSRF9DT05DRU5UUkFUSU9OEA8SIAocU09SVF9JTkRJQ0FUT1JfUkVQRUFURURfTkVFRBAQEi8KK1NPUlRfSU5ESUNBVE9SX01VTFRJX1NVUFBMSUVSX0ZSQUdNRU5UQVRJT04QERImCiJTT1JUX0lORElDQVRPUl9QQVlNRU5UX1dJVEhPVVRfQUNUEBISKwonU09SVF9JTkRJQ0FUT1JfU0hBUkVEX1NVUFBMSUVSX0NPTlRBQ1RTEBMSJwojU09SVF9JTkRJQ0FUT1JfQU5PTUFMT1VTX1BSRVBBWU1FTlQQFBIWChJTT1JUX0lORElDQVRPUl9BTEwQYypkCghVc2VyUm9sZRIZChVVU0VSX1JPTEVfVU5TUEVDSUZJRUQQABISCg5VU0VSX1JPTEVfVVNFUhABEhMKD1VTRVJfUk9MRV9BRE1JThACEhQKEFVTRVJfUk9MRV9WSUVXRVIQAyrQAwoGUmVnaW9uEhYKElJFR0lPTl9VTlNQRUNJRklFRBAAEhEKDVJFR0lPTl9BU1RBTkEQARIRCg1SRUdJT05fQUxNQVRZEAISEwoPUkVHSU9OX1NIWU1LRU5UEAMSDwoLUkVHSU9OX0FCQUkQBBIRCg1SRUdJT05fQUtNT0xBEAUSEQoNUkVHSU9OX0FLVE9CRRAGEhgKFFJFR0lPTl9BTE1BVFlfUkVHSU9OEAcSEQoNUkVHSU9OX0FUWVJBVRAIEhoKFlJFR0lPTl9FQVNUX0tBWkFLSFNUQU4QCRISCg5SRUdJT05fWkhBTUJZTBAKEhEKDVJFR0lPTl9KRVRJU1UQCxIaChZSRUdJT05fV0VTVF9LQVpBS0hTVEFOEAwSFAoQUkVHSU9OX0tBUkFHQU5EQRANEhMKD1JFR0lPTl9LT1NUQU5BWRAOEhQKEFJFR0lPTl9LWVpZTE9SREEQDxIUChBSRUdJT05fTUFOR1lTVEFVEBASEwoPUkVHSU9OX1BBVkxPREFSEBESGwoXUkVHSU9OX05PUlRIX0tBWkFLSFNUQU4QEhIUChBSRUdJT05fVFVSS0VTVEFOEBMSEQoNUkVHSU9OX1VMWVRBVRAUQkFaP2dpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3NoYXJlZC92MWIGcHJvdG8z", [file_google_api_field_behavior]);
+  fileDesc("ChZzaGFyZWQvdjEvc2hhcmVkLnByb3RvEglzaGFyZWQudjEiiAEKDFNvcnRDcml0ZXJpYRIXCgpzb3J0X2ZpZWxkGAEgASgJQgPgQQISMAoJaW5kaWNhdG9yGAIgASgOMhguc2hhcmVkLnYxLlNvcnRJbmRpY2F0b3JCA+BBAhItCgpzb3J0X29yZGVyGAMgASgOMhQuc2hhcmVkLnYxLlNvcnRPcmRlckID4EECIjoKEVBhZ2luYXRpb25SZXF1ZXN0EhEKBHBhZ2UYASABKAVCA+BBARISCgVsaW1pdBgCIAEoBUID4EEBInsKDlBhZ2VEZXNjcmlwdG9yEhkKDGN1cnJlbnRfcGFnZRgBIAEoBUID4EECEhgKC3RvdGFsX3BhZ2VzGAIgASgFQgPgQQISGAoLdG90YWxfY291bnQYAyABKAVCA+BBAhIaCg1jdXJyZW50X2xpbWl0GAQgASgFQgPgQQIiigEKCFN1cHBsaWVyEhAKA3BpZBgBIAEoA0ID4EECEhAKA2JpbhgCIAEoCUID4EECEhEKBG5hbWUYAyABKAlCA+BBAhIWCglmdWxsX25hbWUYBCABKAlCA+BBAhIUCgduYW1lX2trGAUgASgJQgPgQQESGQoMZnVsbF9uYW1lX2trGAYgASgJQgPgQQEiigEKCEN1c3RvbWVyEhAKA3BpZBgBIAEoA0ID4EECEhAKA2JpbhgCIAEoCUID4EECEhEKBG5hbWUYAyABKAlCA+BBAhIWCglmdWxsX25hbWUYBCABKAlCA+BBAhIUCgduYW1lX2trGAUgASgJQgPgQQESGQoMZnVsbF9uYW1lX2trGAYgASgJQgPgQQEitQEKDFNlYXJjaEZpbHRlchIVCghjdXN0b21lchgBIAEoCUID4EEBEhUKCHN1cHBsaWVyGAIgASgJQgPgQQESDwoCaWQYAyABKAlCA+BBARIZCgxjdXN0b21lcl9iaW4YBCABKAlCA+BBARIZCgxzdXBwbGllcl9iaW4YBSABKAlCA+BBARIYCgtjb250cmFjdF9pZBgGIAEoCUID4EEBEhYKCXRlbmRlcl9pZBgHIAEoCUID4EEBIqsBCg1Db21tb25GaWx0ZXJzEhIKBXllYXJzGAEgAygFQgPgQQESEwoGbW9udGhzGAIgAygFQgPgQQESJwoHcmVnaW9ucxgDIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBARIaCg10cmFkZV9tZXRob2RzGAQgAygJQgPgQQESLAoGc2VhcmNoGAUgASgLMhcuc2hhcmVkLnYxLlNlYXJjaEZpbHRlckID4EEBIn0KDUZpbHRlck9wdGlvbnMSEgoFeWVhcnMYASADKAVCA+BBAhIaCg10cmFkZV9tZXRob2RzGAIgAygJQgPgQQISEwoGbW9udGhzGAMgAygFQgPgQQISJwoHcmVnaW9ucxgEIAMoDjIRLnNoYXJlZC52MS5SZWdpb25CA+BBAiK/AgoIQ29udHJhY3QSDwoCaWQYASABKANCA+BBAhIZCgxjb250cmFjdF9zdW0YAiABKAFCA+BBAhIVCghmYWt0X3N1bRgDIAEoAUID4EECEhQKB3Jvb3RfaWQYBCABKANCA+BBAhIWCglwYXJlbnRfaWQYBSABKANCA+BBAhIZCgxjdXN0b21lcl9iaW4YBiABKAlCA+BBAhIZCgxzdXBwbGllcl9iaW4YByABKAlCA+BBAhITCgZjcmRhdGUYCCABKAlCA+BBAhIdChBsYXN0X3VwZGF0ZV9kYXRlGAkgASgJQgPgQQISFQoIZmluX3llYXIYCiABKAVCA+BBAhIeChFmYWt0X3RyYWRlX21ldGhvZBgLIAEoCUID4EECEiEKFGZha3RfdHJhZGVfbWV0aG9kX2trGAwgASgJQgPgQQEiGwoFWWVhcnMSEgoFeWVhcnMYASADKAVCA+BBAiIzChBGYWt0VHJhZGVNZXRob2RzEh8KEmZha3RfdHJhZGVfbWV0aG9kcxgBIAMoCUID4EECIvwBChVSb2FkbWFwU2lnbmFsc1JlcXVlc3QSFgoJaW5kaWNhdG9yGAEgASgJQgPgQQISNQoKcGFnaW5hdGlvbhgCIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEjUKDmNvbW1vbl9maWx0ZXJzGAMgASgLMhguc2hhcmVkLnYxLkNvbW1vbkZpbHRlcnNCA+BBARIXCgpzb3J0X2ZpZWxkGAQgASgJQgPgQQESLQoKc29ydF9vcmRlchgFIAEoDjIULnNoYXJlZC52MS5Tb3J0T3JkZXJCA+BBARIVCgh0cnVfY29kZRgGIAEoCUID4EEBInYKFlJvYWRtYXBTaWduYWxzUmVzcG9uc2USLgoHc2lnbmFscxgBIAMoCzIYLnNoYXJlZC52MS5Sb2FkbWFwU2lnbmFsQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIuEFCg1Sb2FkbWFwU2lnbmFsEhYKCWluZGljYXRvchgBIAEoCUID4EECEg8KAmlkGAIgASgDQgPgQQISKgoIY3VzdG9tZXIYAyABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBARIrCglzdXBwbGllcnMYBCADKAsyEy5zaGFyZWQudjEuU3VwcGxpZXJCA+BBARIRCgR5ZWFyGAUgASgFQgPgQQESFgoJcmVnaW9uX2lkGAYgASgFQgPgQQESGQoMY29udHJhY3RfaWRzGAcgAygDQgPgQQESHgoRY29udHJhY3RfcGxhbl9pZHMYCCADKANCA+BBARIcCg9yZWZfZW5zdHJ1X2NvZGUYCSABKAlCA+BBARIcCg9yZWZfZW5zdHJ1X25hbWUYCiABKAlCA+BBARIbCg5yZWZfdW5pdHNfY29kZRgLIAEoCUID4EEBEkgKDmFtb3VudF9tZXRyaWNzGAwgAygLMisuc2hhcmVkLnYxLlJvYWRtYXBTaWduYWwuQW1vdW50TWV0cmljc0VudHJ5QgPgQQESRgoNc2hhcmVfbWV0cmljcxgNIAMoCzIqLnNoYXJlZC52MS5Sb2FkbWFwU2lnbmFsLlNoYXJlTWV0cmljc0VudHJ5QgPgQQESRgoNY291bnRfbWV0cmljcxgOIAMoCzIqLnNoYXJlZC52MS5Sb2FkbWFwU2lnbmFsLkNvdW50TWV0cmljc0VudHJ5QgPgQQESFQoIZXZpZGVuY2UYDyABKAlCA+BBAho0ChJBbW91bnRNZXRyaWNzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgBOgI4ARozChFTaGFyZU1ldHJpY3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAE6AjgBGjMKEUNvdW50TWV0cmljc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoAzoCOAEi3QIKGVJpc2tJbmRpY2F0b3JQbGFuRXZpZGVuY2USGAoLY29udHJhY3RfaWQYASABKANCA+BBAhIdChBjb250cmFjdF9wbGFuX2lkGAIgASgDQgPgQQISHAoPcmVmX2Vuc3RydV9jb2RlGAMgASgJQgPgQQISIQoPcmVmX2Vuc3RydV9uYW1lGAQgASgJQgPgQQFIAIgBARIbCg5yZWZfdW5pdHNfY29kZRgFIAEoCUID4EECEhoKDXBsYW5fcXVhbnRpdHkYBiABKAFCA+BBAhIXCgpwbGFuX3ByaWNlGAcgASgBQgPgQQISFQoIcGxhbl9zdW0YCCABKAFCA+BBAhIcCgpwcmVwYXltZW50GAkgASgBQgPgQQFIAYgBARIcCg9wbGFuX2NyZWF0ZWRfYXQYCiABKAlCA+BBAUISChBfcmVmX2Vuc3RydV9uYW1lQg0KC19wcmVwYXltZW50KlAKCVNvcnRPcmRlchIaChZTT1JUX09SREVSX1VOU1BFQ0lGSUVEEAASEgoOU09SVF9PUkRFUl9BU0MQARITCg9TT1JUX09SREVSX0RFU0MQAiqEBwoNU29ydEluZGljYXRvchIeChpTT1JUX0lORElDQVRPUl9VTlNQRUNJRklFRBAAEigKJFNPUlRfSU5ESUNBVE9SX0NPTlRSQUNUX1NVTV9JTkNSRUFTRRABEigKJFNPUlRfSU5ESUNBVE9SX1BBUlRORVJTSElQX0lOVEVOU0lUWRACEicKI1NPUlRfSU5ESUNBVE9SX0FDQ0VMRVJBVEVEX1BBWU1FTlRTEAMSIAocU09SVF9JTkRJQ0FUT1JfU1VQRVJfRFVNUElORxAEEiIKHlNPUlRfSU5ESUNBVE9SX01JTklNQUxfRFVNUElORxAFEiAKHFNPUlRfSU5ESUNBVE9SX0pPSU5UX0JJRERFUlMQBhIjCh9TT1JUX0lORElDQVRPUl9BTk9NQUxPVVNfUFJJQ0VTEAcSKQolU09SVF9JTkRJQ0FUT1JfQ09OVFJBQ1RfRlJBR01FTlRBVElPThAIEioKJlNPUlRfSU5ESUNBVE9SX1NFQVNPTkFMX1lFQVJfRU5EX1NQSUtFEAkSJwojU09SVF9JTkRJQ0FUT1JfRFVQTElDQVRFX1BMQU5fQ09TVFMQChIqCiZTT1JUX0lORElDQVRPUl9VTklUX1FVQU5USVRZX0FOT01BTElFUxALEjEKKVNPUlRfSU5ESUNBVE9SX1BSRV9QQVlNRU5UX1NVTV9NVUxUSVBMSUVSEAwaAggBEikKJVNPUlRfSU5ESUNBVE9SX1BBWU1FTlRfQ09OVFJBQ1RfREVMVEEQDRInCiNTT1JUX0lORElDQVRPUl9TVVNQSUNJT1VTX0NPTlRSQUNUUxAOEi0KKVNPUlRfSU5ESUNBVE9SX0RJUkVDVF9BV0FSRF9DT05DRU5UUkFUSU9OEA8SIAocU09SVF9JTkRJQ0FUT1JfUkVQRUFURURfTkVFRBAQEi8KK1NPUlRfSU5ESUNBVE9SX01VTFRJX1NVUFBMSUVSX0ZSQUdNRU5UQVRJT04QERImCiJTT1JUX0lORElDQVRPUl9QQVlNRU5UX1dJVEhPVVRfQUNUEBISKwonU09SVF9JTkRJQ0FUT1JfU0hBUkVEX1NVUFBMSUVSX0NPTlRBQ1RTEBMSJwojU09SVF9JTkRJQ0FUT1JfQU5PTUFMT1VTX1BSRVBBWU1FTlQQFBIWChJTT1JUX0lORElDQVRPUl9BTEwQYypkCghVc2VyUm9sZRIZChVVU0VSX1JPTEVfVU5TUEVDSUZJRUQQABISCg5VU0VSX1JPTEVfVVNFUhABEhMKD1VTRVJfUk9MRV9BRE1JThACEhQKEFVTRVJfUk9MRV9WSUVXRVIQAyrQAwoGUmVnaW9uEhYKElJFR0lPTl9VTlNQRUNJRklFRBAAEhEKDVJFR0lPTl9BU1RBTkEQARIRCg1SRUdJT05fQUxNQVRZEAISEwoPUkVHSU9OX1NIWU1LRU5UEAMSDwoLUkVHSU9OX0FCQUkQBBIRCg1SRUdJT05fQUtNT0xBEAUSEQoNUkVHSU9OX0FLVE9CRRAGEhgKFFJFR0lPTl9BTE1BVFlfUkVHSU9OEAcSEQoNUkVHSU9OX0FUWVJBVRAIEhoKFlJFR0lPTl9FQVNUX0tBWkFLSFNUQU4QCRISCg5SRUdJT05fWkhBTUJZTBAKEhEKDVJFR0lPTl9KRVRJU1UQCxIaChZSRUdJT05fV0VTVF9LQVpBS0hTVEFOEAwSFAoQUkVHSU9OX0tBUkFHQU5EQRANEhMKD1JFR0lPTl9LT1NUQU5BWRAOEhQKEFJFR0lPTl9LWVpZTE9SREEQDxIUChBSRUdJT05fTUFOR1lTVEFVEBASEwoPUkVHSU9OX1BBVkxPREFSEBESGwoXUkVHSU9OX05PUlRIX0tBWkFLSFNUQU4QEhIUChBSRUdJT05fVFVSS0VTVEFOEBMSEQoNUkVHSU9OX1VMWVRBVRAUQkFaP2dpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3NoYXJlZC92MWIGcHJvdG8z", [file_google_api_field_behavior]);
 
 /**
  * SortCriteria defines how to sort a specific field.
@@ -525,6 +525,219 @@ export type FaktTradeMethods = Message<"shared.v1.FaktTradeMethods"> & {
  */
 export const FaktTradeMethodsSchema: GenMessage<FaktTradeMethods> = /*@__PURE__*/
   messageDesc(file_shared_v1_shared, 10);
+
+/**
+ * @generated from message shared.v1.RoadmapSignalsRequest
+ */
+export type RoadmapSignalsRequest = Message<"shared.v1.RoadmapSignalsRequest"> & {
+  /**
+   * @generated from field: string indicator = 1;
+   */
+  indicator: string;
+
+  /**
+   * @generated from field: shared.v1.PaginationRequest pagination = 2;
+   */
+  pagination?: PaginationRequest | undefined;
+
+  /**
+   * @generated from field: shared.v1.CommonFilters common_filters = 3;
+   */
+  commonFilters?: CommonFilters | undefined;
+
+  /**
+   * @generated from field: string sort_field = 4;
+   */
+  sortField: string;
+
+  /**
+   * @generated from field: shared.v1.SortOrder sort_order = 5;
+   */
+  sortOrder: SortOrder;
+
+  /**
+   * @generated from field: string tru_code = 6;
+   */
+  truCode: string;
+};
+
+/**
+ * Describes the message shared.v1.RoadmapSignalsRequest.
+ * Use `create(RoadmapSignalsRequestSchema)` to create a new message.
+ */
+export const RoadmapSignalsRequestSchema: GenMessage<RoadmapSignalsRequest> = /*@__PURE__*/
+  messageDesc(file_shared_v1_shared, 11);
+
+/**
+ * @generated from message shared.v1.RoadmapSignalsResponse
+ */
+export type RoadmapSignalsResponse = Message<"shared.v1.RoadmapSignalsResponse"> & {
+  /**
+   * @generated from field: repeated shared.v1.RoadmapSignal signals = 1;
+   */
+  signals: RoadmapSignal[];
+
+  /**
+   * @generated from field: shared.v1.PageDescriptor page = 2;
+   */
+  page?: PageDescriptor | undefined;
+};
+
+/**
+ * Describes the message shared.v1.RoadmapSignalsResponse.
+ * Use `create(RoadmapSignalsResponseSchema)` to create a new message.
+ */
+export const RoadmapSignalsResponseSchema: GenMessage<RoadmapSignalsResponse> = /*@__PURE__*/
+  messageDesc(file_shared_v1_shared, 12);
+
+/**
+ * @generated from message shared.v1.RoadmapSignal
+ */
+export type RoadmapSignal = Message<"shared.v1.RoadmapSignal"> & {
+  /**
+   * @generated from field: string indicator = 1;
+   */
+  indicator: string;
+
+  /**
+   * @generated from field: int64 id = 2;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: shared.v1.Customer customer = 3;
+   */
+  customer?: Customer | undefined;
+
+  /**
+   * @generated from field: repeated shared.v1.Supplier suppliers = 4;
+   */
+  suppliers: Supplier[];
+
+  /**
+   * @generated from field: int32 year = 5;
+   */
+  year: number;
+
+  /**
+   * @generated from field: int32 region_id = 6;
+   */
+  regionId: number;
+
+  /**
+   * @generated from field: repeated int64 contract_ids = 7;
+   */
+  contractIds: bigint[];
+
+  /**
+   * @generated from field: repeated int64 contract_plan_ids = 8;
+   */
+  contractPlanIds: bigint[];
+
+  /**
+   * @generated from field: string ref_enstru_code = 9;
+   */
+  refEnstruCode: string;
+
+  /**
+   * @generated from field: string ref_enstru_name = 10;
+   */
+  refEnstruName: string;
+
+  /**
+   * @generated from field: string ref_units_code = 11;
+   */
+  refUnitsCode: string;
+
+  /**
+   * @generated from field: map<string, double> amount_metrics = 12;
+   */
+  amountMetrics: { [key: string]: number };
+
+  /**
+   * @generated from field: map<string, double> share_metrics = 13;
+   */
+  shareMetrics: { [key: string]: number };
+
+  /**
+   * @generated from field: map<string, int64> count_metrics = 14;
+   */
+  countMetrics: { [key: string]: bigint };
+
+  /**
+   * @generated from field: string evidence = 15;
+   */
+  evidence: string;
+};
+
+/**
+ * Describes the message shared.v1.RoadmapSignal.
+ * Use `create(RoadmapSignalSchema)` to create a new message.
+ */
+export const RoadmapSignalSchema: GenMessage<RoadmapSignal> = /*@__PURE__*/
+  messageDesc(file_shared_v1_shared, 13);
+
+/**
+ * @generated from message shared.v1.RiskIndicatorPlanEvidence
+ */
+export type RiskIndicatorPlanEvidence = Message<"shared.v1.RiskIndicatorPlanEvidence"> & {
+  /**
+   * @generated from field: int64 contract_id = 1;
+   */
+  contractId: bigint;
+
+  /**
+   * @generated from field: int64 contract_plan_id = 2;
+   */
+  contractPlanId: bigint;
+
+  /**
+   * @generated from field: string ref_enstru_code = 3;
+   */
+  refEnstruCode: string;
+
+  /**
+   * @generated from field: optional string ref_enstru_name = 4;
+   */
+  refEnstruName?: string | undefined;
+
+  /**
+   * @generated from field: string ref_units_code = 5;
+   */
+  refUnitsCode: string;
+
+  /**
+   * @generated from field: double plan_quantity = 6;
+   */
+  planQuantity: number;
+
+  /**
+   * @generated from field: double plan_price = 7;
+   */
+  planPrice: number;
+
+  /**
+   * @generated from field: double plan_sum = 8;
+   */
+  planSum: number;
+
+  /**
+   * @generated from field: optional double prepayment = 9;
+   */
+  prepayment?: number | undefined;
+
+  /**
+   * @generated from field: string plan_created_at = 10;
+   */
+  planCreatedAt: string;
+};
+
+/**
+ * Describes the message shared.v1.RiskIndicatorPlanEvidence.
+ * Use `create(RiskIndicatorPlanEvidenceSchema)` to create a new message.
+ */
+export const RiskIndicatorPlanEvidenceSchema: GenMessage<RiskIndicatorPlanEvidence> = /*@__PURE__*/
+  messageDesc(file_shared_v1_shared, 14);
 
 /**
  * SortOrder defines the direction for sorting operations.

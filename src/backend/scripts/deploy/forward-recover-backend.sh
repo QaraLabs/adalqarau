@@ -53,35 +53,7 @@ MIGRATION_UNLOCK_TIMEOUT=10s \
   docker compose --project-directory "$project_directory" -f "$recovery_compose" --profile migrations run --rm --no-deps migrator
 
 cp "$recovery_compose" "$compose_file"
-docker compose --project-directory "$project_directory" -f "$compose_file" pull clickhouse
-docker compose --project-directory "$project_directory" -f "$compose_file" up -d --no-deps --no-build clickhouse
 docker compose --project-directory "$project_directory" -f "$compose_file" up -d --no-deps --no-build adalqarau
-
-initial_id=""
-initial_restarts=""
-consecutive=0
-for _ in $(seq 1 30); do
-  id=$(docker compose --project-directory "$project_directory" -f "$compose_file" ps -q clickhouse 2>/dev/null || true)
-  if [ -n "$id" ]; then
-    read -r running health restarts < <(docker inspect --format '{{.State.Running}} {{.State.Health.Status}} {{.RestartCount}}' "$id")
-    if [ "$id" != "$initial_id" ]; then
-      initial_id=$id
-      initial_restarts=$restarts
-      consecutive=0
-    fi
-    if [ "$running" = true ] && [ "$health" = healthy ] && [ "$restarts" = "$initial_restarts" ]; then
-      consecutive=$((consecutive + 1))
-      [ "$consecutive" -ge 3 ] && break
-    else
-      consecutive=0
-    fi
-  fi
-  sleep 2
-done
-if [ "$consecutive" -lt 3 ]; then
-  echo "candidate ClickHouse did not reach stable readiness" >&2
-  exit 1
-fi
 
 API_PORT=$(awk -F= '$1 == "API_PORT" {print $2}' "$project_directory/.env" 2>/dev/null || true)
 API_PORT=${API_PORT:-7000}

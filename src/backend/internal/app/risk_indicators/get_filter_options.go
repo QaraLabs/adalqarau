@@ -3,25 +3,22 @@ package riskindicators
 import (
 	"context"
 
-	"connectrpc.com/connect"
-
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/risk_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (i *Implementation) GetFilterOptions(
+func (i *Implementation) getFilterOptions(
 	ctx context.Context,
-	req *connect.Request[pb.GetFilterOptionsRequest],
-) (*connect.Response[pb.GetFilterOptionsResponse], error) {
+	requested pbshared.SortIndicator,
+) (*pbshared.FilterOptions, error) {
 	const op = "risk_indicators.Implementation.GetFilterOptions"
 
 	var getYears func(context.Context) ([]int32, error)
 	var indicator string
 	var months []int32
-	switch req.Msg.GetIndicator() {
+	switch requested {
 	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
 		getYears = i.svc.ListSeasonalYearEndSpikeYears
 		indicator = service.IndicatorSeasonalYearEndSpike
@@ -67,7 +64,7 @@ func (i *Implementation) GetFilterOptions(
 		return nil, err
 	}
 	options.Months = months
-	return connect.NewResponse(&pb.GetFilterOptionsResponse{Options: options}), nil
+	return options, nil
 }
 
 func calendarMonths() []int32 {

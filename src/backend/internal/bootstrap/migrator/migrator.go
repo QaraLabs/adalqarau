@@ -18,8 +18,8 @@ func Run(ctx context.Context) error {
 		},
 	}
 	cfg.Database.DbName = os.Getenv("DB_NAME")
-	cfg.Database.Host = os.Getenv("DB_HOST")
-	cfg.Database.Port = os.Getenv("DB_PORT")
+	cfg.Database.Host = envOrDefault("MIGRATION_DB_HOST", os.Getenv("DB_HOST"))
+	cfg.Database.Port = envOrDefault("MIGRATION_DB_PORT", os.Getenv("DB_PORT"))
 	if cfg.Database.Host == "" || cfg.Database.Port == "" ||
 		cfg.Database.DbName == "" || cfg.Database.User == "" {
 		return fmt.Errorf("database settings DB_USER, DB_NAME, DB_HOST, and DB_PORT are required")
@@ -33,4 +33,11 @@ func Run(ctx context.Context) error {
 		return fmt.Errorf("run migrations: %w", err)
 	}
 	return nil
+}
+
+func envOrDefault(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
 }

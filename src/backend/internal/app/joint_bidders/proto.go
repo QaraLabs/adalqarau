@@ -3,7 +3,7 @@ package jointbidders
 import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/joint_bidders/v1"
+	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 )
 
 func toProtoFrequentCobidder(cobidder analysis.FrequentCobidder) *pb.JointBidder {

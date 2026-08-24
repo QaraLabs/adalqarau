@@ -138,6 +138,36 @@ func (s *Service) RetryScheduledRun(ctx context.Context, id int64) (ScheduledRun
 	return run, nil
 }
 
+func (s *Service) ListCronJobs(ctx context.Context) ([]adminmodel.CronJob, error) {
+	const op = "admin.Service.ListCronJobs"
+	if err := s.ensureAdmin(ctx); err != nil {
+		return nil, err
+	}
+	jobs, err := s.repository.ListCronJobs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return jobs, nil
+}
+
+func (s *Service) RunCronJob(ctx context.Context, jobName string) (ScheduledRun, error) {
+	const op = "admin.Service.RunCronJob"
+	if err := s.ensureAdmin(ctx); err != nil {
+		return ScheduledRun{}, err
+	}
+	if jobName == "" {
+		return ScheduledRun{}, human_error.BadRequest(nil, "Не указано cron-задание")
+	}
+	run, err := s.repository.RunCronJob(ctx, jobName)
+	if errors.Is(err, adminmodel.ErrNotFound) {
+		return ScheduledRun{}, human_error.NotFound(err, "Включённое cron-задание не найдено")
+	}
+	if err != nil {
+		return ScheduledRun{}, fmt.Errorf("%s: %w", op, err)
+	}
+	return run, nil
+}
+
 func validScheduledRunStatus(status string) bool {
 	switch status {
 	case "pending", "running", "completed", "failed":

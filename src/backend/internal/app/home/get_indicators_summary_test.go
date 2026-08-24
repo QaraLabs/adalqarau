@@ -2,7 +2,6 @@ package home
 
 import (
 	"context"
-	"errors"
 	"sync/atomic"
 	"testing"
 
@@ -31,7 +30,7 @@ func (s *indicatorAccessStub) AccessibleIndicators(context.Context) (map[string]
 	return s.features, s.err
 }
 
-func TestGetIndicatorsSummaryEnforcesRoleFlagAndAssignedRegionScope(t *testing.T) {
+func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *testing.T) {
 	t.Parallel()
 
 	publicIDs := []string{
@@ -41,8 +40,8 @@ func TestGetIndicatorsSummaryEnforcesRoleFlagAndAssignedRegionScope(t *testing.T
 		indicatormodel.AcceleratedPayments,
 		indicatormodel.AnomalousPrices,
 		indicatormodel.ContractFragmentation,
-	}
-	protectedIDs := []string{
+		indicatormodel.PartnershipIntensity,
+		indicatormodel.JointBidders,
 		indicatormodel.SeasonalYearEndSpike,
 		indicatormodel.DuplicatePlanCosts,
 		indicatormodel.UnitQuantityAnomalies,
@@ -62,15 +61,7 @@ func TestGetIndicatorsSummaryEnforcesRoleFlagAndAssignedRegionScope(t *testing.T
 		wantAccessCalls int32
 	}{
 		{
-			name:            "unrestricted admin with all flags",
-			roles:           auth.UserRoles{auth.UserRoleAdmin},
-			regions:         region.Regions{region.Unspecified},
-			features:        allHomeProtectedFeatures(),
-			wantIDs:         append(append([]string(nil), publicIDs...), protectedIDs...),
-			wantAccessCalls: 1,
-		},
-		{
-			name:            "admin without flags",
+			name:            "unrestricted admin",
 			roles:           auth.UserRoles{auth.UserRoleAdmin},
 			regions:         region.Regions{region.Unspecified},
 			features:        map[string]bool{},
@@ -78,18 +69,23 @@ func TestGetIndicatorsSummaryEnforcesRoleFlagAndAssignedRegionScope(t *testing.T
 			wantAccessCalls: 1,
 		},
 		{
-			name:     "non-admin ignores supplied flags",
-			roles:    auth.UserRoles{auth.UserRoleUser},
-			regions:  region.Regions{region.Unspecified},
-			features: allHomeProtectedFeatures(),
-			wantIDs:  publicIDs,
+			name:    "unrestricted user",
+			roles:   auth.UserRoles{auth.UserRoleUser},
+			regions: region.Regions{region.Unspecified},
+			wantIDs: publicIDs,
 		},
 		{
-			name:            "scoped admin receives protected counts only from assigned SQL scope",
+			name:    "scoped user",
+			roles:   auth.UserRoles{auth.UserRoleUser},
+			regions: region.Regions{region.Astana},
+			wantIDs: publicIDs,
+		},
+		{
+			name:            "scoped admin",
 			roles:           auth.UserRoles{auth.UserRoleAdmin},
 			regions:         region.Regions{region.Astana},
-			features:        allHomeProtectedFeatures(),
-			wantIDs:         append(append([]string(nil), publicIDs...), protectedIDs...),
+			features:        map[string]bool{},
+			wantIDs:         publicIDs,
 			wantAccessCalls: 1,
 		},
 	}
@@ -150,23 +146,6 @@ func TestGetIndicatorsSummaryFailsClosedBeforeRepository(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	t.Run("feature access lookup error", func(t *testing.T) {
-		repo := homemocks.NewRepositoryMock(t)
-		access := &indicatorAccessStub{err: errors.New("access unavailable")}
-		implementation := NewHomeServiceServer(homesvc.NewService(repo, nil), access)
-		ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
-			UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
-			Regions: region.Regions{region.Unspecified},
-		})
-
-		_, err := implementation.GetIndicatorsSummary(
-			ctx,
-			connect.NewRequest(&pb.GetIndicatorsSummaryRequest{Year: &year}),
-		)
-
-		require.Error(t, err)
-		assert.Equal(t, int32(1), access.calls.Load())
-	})
 }
 
 func homeSummaryFixture() []homerepo.IndicatorSummary {
@@ -177,6 +156,8 @@ func homeSummaryFixture() []homerepo.IndicatorSummary {
 		indicatormodel.AcceleratedPayments,
 		indicatormodel.AnomalousPrices,
 		indicatormodel.ContractFragmentation,
+		indicatormodel.PartnershipIntensity,
+		indicatormodel.JointBidders,
 		indicatormodel.SeasonalYearEndSpike,
 		indicatormodel.DuplicatePlanCosts,
 		indicatormodel.UnitQuantityAnomalies,
@@ -197,18 +178,4 @@ func homeSummaryFixture() []homerepo.IndicatorSummary {
 		})
 	}
 	return result
-}
-
-func allHomeProtectedFeatures() map[string]bool {
-	return map[string]bool{
-		indicatormodel.KeySeasonalYearEndSpike:       true,
-		indicatormodel.KeyDuplicatePlanCosts:         true,
-		indicatormodel.KeyUnitQuantityAnomalies:      true,
-		indicatormodel.KeyDirectAwardConcentration:   true,
-		indicatormodel.KeyRepeatedNeed:               true,
-		indicatormodel.KeyMultiSupplierFragmentation: true,
-		indicatormodel.KeyPaymentWithoutAct:          true,
-		indicatormodel.KeySharedSupplierContacts:     true,
-		indicatormodel.KeyAnomalousPrepayment:        true,
-	}
 }
