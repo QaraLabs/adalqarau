@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.3...backend-v2.13.0) (2026-08-24)
+
+
+### Features
+
+* consolidate PostgreSQL indicator runtime ([#416](https://github.com/QaraLabs/adalqarau/issues/416)) ([1a21421](https://github.com/QaraLabs/adalqarau/commit/1a214210cbf245794535d9d2a83ac997ff0c4b80))
+
 ## [2.12.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.2...backend-v2.12.3) (2026-08-23)
 
 
