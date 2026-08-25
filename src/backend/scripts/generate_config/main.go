@@ -195,9 +195,12 @@ func (g *ConfigGenerator) getGoType(value any) string {
 }
 
 func (g *ConfigGenerator) isJobConfig(data map[string]any) bool {
-	// A job config typically has an "enabled" field
-	_, hasEnabled := data["enabled"]
-	return hasEnabled
+	for _, field := range []string{"enabled", "schedule", "timeout", "retry_attempts"} {
+		if _, ok := data[field]; !ok {
+			return false
+		}
+	}
+	return true
 }
 
 func (g *ConfigGenerator) getSubStructName(parentName, fieldName string) string {
@@ -224,11 +227,17 @@ func (g *ConfigGenerator) writeJobInterface(buf *bytes.Buffer) {
 	buf.WriteString("// JobConfig interface defines common methods for all job configurations\n")
 	buf.WriteString("type JobConfig interface {\n")
 	buf.WriteString("\tIsEnabled() bool\n")
+	buf.WriteString("\tGetSchedule() string\n")
+	buf.WriteString("\tGetTimeout() string\n")
+	buf.WriteString("\tGetRetryAttempts() int\n")
 	buf.WriteString("}\n\n")
 
-	// Add IsEnabled methods to all job config structs
+	// Add common methods to all job config structs.
 	for _, jobType := range g.jobConfigs {
 		buf.WriteString(fmt.Sprintf("func (c %s) IsEnabled() bool { return c.Enabled }\n", jobType))
+		buf.WriteString(fmt.Sprintf("func (c %s) GetSchedule() string { return c.Schedule }\n", jobType))
+		buf.WriteString(fmt.Sprintf("func (c %s) GetTimeout() string { return c.Timeout }\n", jobType))
+		buf.WriteString(fmt.Sprintf("func (c %s) GetRetryAttempts() int { return c.RetryAttempts }\n", jobType))
 	}
 	buf.WriteString("\n")
 }

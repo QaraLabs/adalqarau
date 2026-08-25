@@ -348,69 +348,46 @@ func (s *Service) ProcessUnitQuantityAnomalies(
 	return count, lastUpdated, nil
 }
 
-func (s *Service) ProcessActiveIndicators(ctx context.Context) ([]ProcessResult, error) {
-	const op = "risk_indicators.Service.ProcessActiveIndicators"
+func (s *Service) ProcessIndicator(ctx context.Context, indicator string) (ProcessResult, error) {
+	const op = "risk_indicators.Service.ProcessIndicator"
 
 	if s.repository == nil {
-		return nil, errMissingQueries
+		return ProcessResult{}, errMissingQueries
 	}
 
-	processors := []struct {
-		indicator string
-		process   func(context.Context) (int32, *timestamppb.Timestamp, error)
-	}{
-		{
-			indicator: IndicatorSeasonalYearEndSpike,
-			process:   s.processSeasonalYearEndSpikes,
-		},
-		{
-			indicator: IndicatorDuplicatePlanCosts,
-			process:   s.processDuplicatePlanCosts,
-		},
-		{
-			indicator: IndicatorUnitQuantityAnomalies,
-			process:   s.processUnitQuantityAnomalies,
-		},
-		{
-			indicator: indicatormodel.DirectAwardConcentration,
-			process:   s.processDirectAwardConcentration,
-		},
-		{
-			indicator: indicatormodel.RepeatedNeed,
-			process:   s.processRepeatedNeeds,
-		},
-		{
-			indicator: indicatormodel.MultiSupplierFragmentation,
-			process:   s.processMultiSupplierFragmentation,
-		},
-		{
-			indicator: indicatormodel.PaymentWithoutAct,
-			process:   s.processPaymentWithoutAct,
-		},
-		{
-			indicator: indicatormodel.SharedSupplierContacts,
-			process:   s.processSharedSupplierContacts,
-		},
-		{
-			indicator: indicatormodel.AnomalousPrepayment,
-			process:   s.processAnomalousPrepayments,
-		},
+	var process func(context.Context) (int32, *timestamppb.Timestamp, error)
+	switch indicator {
+	case IndicatorSeasonalYearEndSpike:
+		process = s.processSeasonalYearEndSpikes
+	case IndicatorDuplicatePlanCosts:
+		process = s.processDuplicatePlanCosts
+	case IndicatorUnitQuantityAnomalies:
+		process = s.processUnitQuantityAnomalies
+	case IndicatorDirectAwardConcentration:
+		process = s.processDirectAwardConcentration
+	case IndicatorRepeatedNeed:
+		process = s.processRepeatedNeeds
+	case IndicatorMultiSupplierFragmentation:
+		process = s.processMultiSupplierFragmentation
+	case IndicatorPaymentWithoutAct:
+		process = s.processPaymentWithoutAct
+	case IndicatorSharedSupplierContacts:
+		process = s.processSharedSupplierContacts
+	case IndicatorAnomalousPrepayment:
+		process = s.processAnomalousPrepayments
+	default:
+		return ProcessResult{}, fmt.Errorf("%s: unsupported indicator %q", op, indicator)
 	}
 
-	results := make([]ProcessResult, 0, len(processors))
-	for _, processor := range processors {
-		count, lastUpdated, err := processor.process(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("%s: process %s: %w", op, processor.indicator, err)
-		}
-		results = append(results, ProcessResult{
-			Indicator:      processor.indicator,
-			ProcessedCount: count,
-			LastUpdated:    lastUpdated,
-		})
+	count, lastUpdated, err := process(ctx)
+	if err != nil {
+		return ProcessResult{}, fmt.Errorf("%s: process %s: %w", op, indicator, err)
 	}
-
-	return results, nil
+	return ProcessResult{
+		Indicator:      indicator,
+		ProcessedCount: count,
+		LastUpdated:    lastUpdated,
+	}, nil
 }
 
 func (s *Service) processSeasonalYearEndSpikes(ctx context.Context) (int32, *timestamppb.Timestamp, error) {

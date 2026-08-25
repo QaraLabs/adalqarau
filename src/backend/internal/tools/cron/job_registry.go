@@ -200,72 +200,12 @@ func (jr *JobRegistry) ValidateAllSchedules() error {
 
 // getJobSchedule extracts schedule from job config.
 func (jr *JobRegistry) getJobSchedule(jobConfig config.JobConfig) string {
-	switch c := jobConfig.(type) {
-	case config.ConfigCronJobsCleanupExpiredCache:
-		return c.Schedule
-	case config.ConfigCronJobsCollectEnstruPrices:
-		return c.Schedule
-	case config.ConfigCronJobsProcessAnomalousPrices:
-		return c.Schedule
-	case config.ConfigCronJobsProcessContractDiff:
-		return c.Schedule
-	case config.ConfigCronJobsProcessContractFragmentation:
-		return c.Schedule
-	case config.ConfigCronJobsProcessDumpingContracts:
-		return c.Schedule
-	case config.ConfigCronJobsProcessJointBidders:
-		return c.Schedule
-	case config.ConfigCronJobsProcessMinimalDumpingContracts:
-		return c.Schedule
-	case config.ConfigCronJobsProcessPairs:
-		return c.Schedule
-	case config.ConfigCronJobsProcessProblematicContracts:
-		return c.Schedule
-	case config.ConfigCronJobsProcessRiskIndicators:
-		return c.Schedule
-	case config.ConfigCronJobsProcessSuspiciousContracts:
-		return c.Schedule
-	case config.ConfigCronJobsSyncContracts:
-		return c.Schedule
-	default:
-		return ""
-	}
+	return jobConfig.GetSchedule()
 }
 
 // parseTimeout extracts timeout from job config.
 func (jr *JobRegistry) parseTimeout(ctx context.Context, jobConfig config.JobConfig) time.Duration {
-	var timeoutStr string
-
-	switch c := jobConfig.(type) {
-	case config.ConfigCronJobsCleanupExpiredCache:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsCollectEnstruPrices:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessAnomalousPrices:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessContractDiff:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessContractFragmentation:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessDumpingContracts:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessJointBidders:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessMinimalDumpingContracts:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessPairs:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessProblematicContracts:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessRiskIndicators:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsProcessSuspiciousContracts:
-		timeoutStr = c.Timeout
-	case config.ConfigCronJobsSyncContracts:
-		timeoutStr = c.Timeout
-	default:
-		return 0
-	}
+	timeoutStr := jobConfig.GetTimeout()
 
 	if timeoutStr == "" {
 		return 0

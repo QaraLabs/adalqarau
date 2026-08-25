@@ -4,14 +4,12 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	apibootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/api"
 	cronbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronscheduler"
 	migratorbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/migrator"
 	syncbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/syncworker"
-	telegrambootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegrambot"
 )
 
 const shutdownTimeout = 40 * time.Second
@@ -40,11 +38,6 @@ func Run(ctx context.Context) error {
 		{name: "api", required: true, run: apibootstrap.Run},
 		{name: "cron", required: true, run: cronbootstrap.Run},
 		{name: "sync-worker", required: true, run: syncbootstrap.Run},
-		{
-			name:     "telegram-bot",
-			required: envBoolDefault("TELEGRAM_BOT_REQUIRED", true),
-			run:      telegrambootstrap.Run,
-		},
 	}
 	return runComponents(ctx, components)
 }
@@ -103,15 +96,4 @@ func runComponents(ctx context.Context, components []component) error {
 		return nil
 	}
 	return requiredErr
-}
-
-func envBoolDefault(name string, fallback bool) bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv(name))) {
-	case "1", "true", "yes", "on":
-		return true
-	case "0", "false", "no", "off":
-		return false
-	default:
-		return fallback
-	}
 }

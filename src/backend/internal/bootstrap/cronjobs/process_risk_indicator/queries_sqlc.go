@@ -1,4 +1,4 @@
-package processriskindicators
+package processriskindicator
 
 import (
 	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"

@@ -1,13 +1,16 @@
 package telegrambot
 
 import (
+	"bytes"
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -15,7 +18,16 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-const telegramPollingInterval = 5 * time.Second
+const (
+	// WebhookPath is the public endpoint registered with Telegram.
+	WebhookPath                = "/telegram/webhook"
+	_telegramAPIBaseURL        = "https://api.telegram.org"
+	_telegramSecretHeader      = "X-Telegram-Bot-Api-Secret-Token"
+	_telegramMaxUpdateBodySize = 1 << 20
+	_telegramWebhookTimeout    = 10 * time.Second
+)
+
+var _telegramSecretPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,256}$`)
 
 type connectCodeGenerator interface {
 	GenerateConnectCode(ctx context.Context, telegramID int64) (string, error)
@@ -25,6 +37,8 @@ type connectCodeGenerator interface {
 type Service struct {
 	token           string
 	telegramService connectCodeGenerator
+	apiBaseURL      string
+	httpClient      *http.Client
 }
 
 // New creates a new Service instance.
@@ -35,109 +49,89 @@ func New(
 	return &Service{
 		token:           token,
 		telegramService: telegramService,
+		apiBaseURL:      _telegramAPIBaseURL,
+		httpClient:      http.DefaultClient,
 	}
 }
 
-// StartPolling starts polling for Telegram updates with graceful shutdown support.
-func (s *Service) StartPolling(ctx context.Context) {
-	const op = "telegram_bot.Service.StartPolling"
+// SetWebhook registers the public update endpoint with Telegram.
+func (s *Service) SetWebhook(ctx context.Context, webhookURL, secret string) error {
+	const op = "telegram_bot.Service.SetWebhook"
 
-	logger.Info(ctx, "Starting Telegram bot polling...")
-	offset := 0
-
-	for {
-		if ctx.Err() != nil {
-			logger.Info(ctx, "Telegram bot polling stopped due to context cancellation")
-			return
-		}
-
-		updates, err := s.getUpdates(ctx, offset)
-		if err != nil {
-			if ctx.Err() != nil {
-				logger.Info(ctx, "Telegram bot polling stopped due to context cancellation")
-				return
-			}
-			logger.Error(ctx, "Error getting updates",
-				slog.String("operation", op), logger.WithError(err))
-
-			if waitOrStop(ctx, telegramPollingInterval) {
-				return
-			}
-			continue
-		}
-
-		if s.processUpdates(ctx, updates, &offset) {
-			return
-		}
-
-		if waitOrStop(ctx, time.Second) {
-			return
-		}
+	parsedURL, err := url.ParseRequestURI(webhookURL)
+	if err != nil || parsedURL.Scheme != "https" || parsedURL.Host == "" ||
+		parsedURL.Path != WebhookPath || parsedURL.RawQuery != "" || parsedURL.Fragment != "" {
+		return fmt.Errorf("%s: webhook URL must be an absolute HTTPS URL ending in %s", op, WebhookPath)
 	}
-}
-
-// waitOrStop blocks for the given duration or returns early if the context is done.
-// It returns true if the context was cancelled.
-func waitOrStop(ctx context.Context, d time.Duration) bool {
-	select {
-	case <-ctx.Done():
-		return true
-	case <-time.After(d):
-		return false
+	if !_telegramSecretPattern.MatchString(secret) {
+		return fmt.Errorf("%s: invalid webhook secret", op)
 	}
-}
 
-// processUpdates handles a batch of updates and advances the offset.
-// It returns true if processing should stop due to context cancellation.
-func (s *Service) processUpdates(ctx context.Context, updates []telegram.Update, offset *int) bool {
-	for _, update := range updates {
-		if ctx.Err() != nil {
-			logger.Info(ctx, "Telegram bot polling stopped during update processing")
-			return true
-		}
-		s.handleUpdate(ctx, update)
-		*offset = update.UpdateID + 1
+	payload, err := json.Marshal(map[string]any{
+		"url":             webhookURL,
+		"secret_token":    secret,
+		"allowed_updates": []string{"message", "callback_query"},
+	})
+	if err != nil {
+		return fmt.Errorf("%s: marshal request: %w", op, err)
 	}
-	return false
-}
-
-func (s *Service) getUpdates(ctx context.Context, offset int) ([]telegram.Update, error) {
-	url := fmt.Sprintf(
-		"https://api.telegram.org/bot%s/getUpdates?offset=%d&timeout=30",
-		s.token,
-		offset,
+	requestCtx, cancel := context.WithTimeout(ctx, _telegramWebhookTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(
+		requestCtx,
+		http.MethodPost,
+		s.apiURL("setWebhook"),
+		bytes.NewReader(payload),
 	)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("%s: create request: %w", op, err)
 	}
+	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := s.httpClient.Do(req)
 	if err != nil {
-		return nil, s.sanitizeTelegramError(err)
+		return fmt.Errorf("%s: request: %w", op, s.sanitizeTelegramError(err))
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
 	var response struct {
-		OK     bool              `json:"ok"`
-		Result []telegram.Update `json:"result"`
+		OK          bool   `json:"ok"`
+		Description string `json:"description"`
 	}
-
-	if err = json.Unmarshal(body, &response); err != nil {
-		return nil, err
+	if err = json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return fmt.Errorf("%s: decode response: %w", op, err)
 	}
-
-	if !response.OK {
-		return nil, errors.New("telegram API error")
+	if resp.StatusCode != http.StatusOK || !response.OK {
+		return fmt.Errorf("%s: Telegram API rejected webhook: %s", op, response.Description)
 	}
+	return nil
+}
 
-	return response.Result, nil
+// WebhookHandler authenticates and handles Telegram updates.
+func (s *Service) WebhookHandler(secret string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if subtle.ConstantTimeCompare(
+			[]byte(r.Header.Get(_telegramSecretHeader)),
+			[]byte(secret),
+		) != 1 {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		var update telegram.Update
+		r.Body = http.MaxBytesReader(w, r.Body, _telegramMaxUpdateBodySize)
+		if err := json.NewDecoder(r.Body).Decode(&update); err != nil {
+			http.Error(w, "invalid update", http.StatusBadRequest)
+			return
+		}
+		s.handleUpdate(r.Context(), update)
+		w.WriteHeader(http.StatusNoContent)
+	})
 }
 
 func (s *Service) sanitizeTelegramError(err error) error {
@@ -150,6 +144,10 @@ func (s *Service) sanitizeTelegramError(err error) error {
 		message = strings.ReplaceAll(message, s.token, "<redacted>")
 	}
 	return errors.New(message)
+}
+
+func (s *Service) apiURL(method string) string {
+	return fmt.Sprintf("%s/bot%s/%s", s.apiBaseURL, s.token, method)
 }
 
 func (s *Service) handleUpdate(ctx context.Context, update telegram.Update) {
@@ -297,7 +295,7 @@ func (s *Service) sendMessageWithKeyboard(
 	text string,
 	keyboard telegram.InlineKeyboardMarkup,
 ) {
-	url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", s.token)
+	url := s.apiURL("sendMessage")
 
 	payload := map[string]any{
 		"chat_id": chatID,
@@ -327,7 +325,7 @@ func (s *Service) sendMessageWithKeyboard(
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := s.httpClient.Do(req)
 	if err != nil {
 		logger.Error(ctx, "Error sending message", logger.WithError(err))
 		return
@@ -341,7 +339,7 @@ func (s *Service) sendMessageWithKeyboard(
 }
 
 func (s *Service) answerCallbackQuery(ctx context.Context, queryID string) {
-	url := fmt.Sprintf("https://api.telegram.org/bot%s/answerCallbackQuery", s.token)
+	url := s.apiURL("answerCallbackQuery")
 
 	payload := map[string]any{
 		"callback_query_id": queryID,
@@ -365,7 +363,7 @@ func (s *Service) answerCallbackQuery(ctx context.Context, queryID string) {
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := s.httpClient.Do(req)
 	if err != nil {
 		logger.Error(ctx, "Error answering callback query", logger.WithError(err))
 		return
@@ -389,7 +387,7 @@ func (s *Service) editMessageReplyMarkup(
 	messageID int,
 	keyboard *telegram.InlineKeyboardMarkup,
 ) {
-	url := fmt.Sprintf("https://api.telegram.org/bot%s/editMessageReplyMarkup", s.token)
+	url := s.apiURL("editMessageReplyMarkup")
 
 	payload := map[string]any{
 		"chat_id":    chatID,
@@ -420,7 +418,7 @@ func (s *Service) editMessageReplyMarkup(
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := s.httpClient.Do(req)
 	if err != nil {
 		logger.Error(ctx, "Error editing message", logger.WithError(err))
 		return

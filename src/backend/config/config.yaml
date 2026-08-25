@@ -33,7 +33,7 @@ cron:
     # Nightly analyses use prepared PostgreSQL data; daytime requests only read results.
     process_contract_diff:
       enabled: true
-      schedule: "0 25 23 * * *"
+      schedule: "0 50 2 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -41,7 +41,7 @@ cron:
 
     process_contract_fragmentation:
       enabled: true
-      schedule: "0 35 23 * * *"
+      schedule: "0 15 3 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -49,7 +49,7 @@ cron:
 
     process_pairs:
       enabled: true
-      schedule: "0 45 23 * * *"
+      schedule: "0 40 3 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -58,7 +58,7 @@ cron:
     # Pair-and-triple generation is resumable; analytics runs only after publication.
     process_joint_bidders:
       enabled: true
-      schedule: "0 55 23 * * *"
+      schedule: "0 5 4 * * *"
       retry_attempts: 1
       retry_delay: "30s"
       singleton: true
@@ -67,7 +67,7 @@ cron:
 
     process_problematic_contracts:
       enabled: true
-      schedule: "0 5 0 * * *"
+      schedule: "0 30 4 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -75,7 +75,7 @@ cron:
 
     process_dumping_contracts:
       enabled: true
-      schedule: "0 15 0 * * *"
+      schedule: "0 55 4 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -83,7 +83,7 @@ cron:
 
     process_minimal_dumping_contracts:
       enabled: true
-      schedule: "0 25 0 * * *"
+      schedule: "0 20 5 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -92,7 +92,7 @@ cron:
     # Weekly source snapshot precedes that night's anomalous-price calculation.
     collect_enstru_prices:
       enabled: true
-      schedule: "0 0 20 * * 0"
+      schedule: "0 0 23 * * 0"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -100,7 +100,7 @@ cron:
 
     process_anomalous_prices:
       enabled: true
-      schedule: "0 15 23 * * *"
+      schedule: "0 45 5 * * *"
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -108,16 +108,80 @@ cron:
 
     process_suspicious_contracts:
       enabled: true
-      schedule: "0 30 7 * * *"
+      schedule: "0 30 6 * * *"
       retry_attempts: 3
       retry_delay: "5m"
       singleton: true
       timeout: "2h"
 
-    # Risk results must be refreshed before suspicious-contract aggregation.
-    process_risk_indicators:
+    # Each materialized indicator is independently retryable and observable.
+    process_seasonal_year_end_spike:
       enabled: true
-      schedule: "0 35 0 * * *"
+      schedule: "0 5 23 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "6h"
+
+    process_duplicate_plan_costs:
+      enabled: true
+      schedule: "0 30 23 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "6h"
+
+    process_unit_quantity_anomalies:
+      enabled: true
+      schedule: "0 55 23 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "6h"
+
+    process_direct_award_concentration:
+      enabled: true
+      schedule: "0 20 0 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "6h"
+
+    process_repeated_need:
+      enabled: true
+      schedule: "0 45 0 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "6h"
+
+    process_multi_supplier_fragmentation:
+      enabled: true
+      schedule: "0 10 1 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "6h"
+
+    process_payment_without_act:
+      enabled: true
+      schedule: "0 35 1 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "6h"
+
+    process_shared_supplier_contacts:
+      enabled: true
+      schedule: "0 0 2 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "6h"
+
+    process_anomalous_prepayment:
+      enabled: true
+      schedule: "0 25 2 * * *"
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -125,7 +189,7 @@ cron:
 
     cleanup_expired_cache:
       enabled: true
-      schedule: "0 */30 * * * *"
+      schedule: "0 0,30 7-22 * * *"
       retry_attempts: 2
       retry_delay: "30s"
       singleton: true
@@ -133,7 +197,7 @@ cron:
 
     sync_contracts:
       enabled: true
-      schedule: "0 15 * * * *"
+      schedule: "0 15 7-22 * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -176,6 +240,8 @@ suspicious_contracts:
 telegram:
   token: "${TELEGRAM_BOT_TOKEN}"
   chat_id: "${TELEGRAM_CHAT_ID}"
+  webhook_url: "${TELEGRAM_WEBHOOK_URL}"
+  webhook_secret: "${TELEGRAM_WEBHOOK_SECRET}"
   topics:
     errors: ${TELEGRAM_TOPIC_ERRORS:-0}
     unloads: ${TELEGRAM_TOPIC_UNLOADS:-0}

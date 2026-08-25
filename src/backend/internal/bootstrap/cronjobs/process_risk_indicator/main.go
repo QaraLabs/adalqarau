@@ -1,4 +1,4 @@
-package processriskindicators
+package processriskindicator
 
 import (
 	"context"
@@ -12,40 +12,37 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func RunProcessRiskIndicatorsCron(
+func Run(
 	ctx context.Context,
-	cfg *config.Config,
+	jobConfig config.JobConfig,
 	queries Queries,
+	indicator string,
 ) error {
-	const op = "process_risk_indicators.RunProcessRiskIndicatorsCron"
+	const op = "process_risk_indicator.Run"
 
-	if !cfg.Cron.Jobs.ProcessRiskIndicators.Enabled {
-		return fmt.Errorf("%s: cron job disabled: processing risk indicators", op)
+	if !jobConfig.IsEnabled() {
+		return fmt.Errorf("%s: cron job disabled: processing %s", op, indicator)
 	}
 
-	logger.Info(ctx, "Cron job started: processing risk indicators", "op", op)
+	logger.Info(ctx, "Cron job started: processing risk indicator", "op", op, "indicator", indicator)
 
 	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	svc := riskindicators.NewService(riskindicatorsrepo.NewRepository(queries), configRepo)
-	results, err := svc.ProcessActiveIndicators(ctx)
+	result, err := svc.ProcessIndicator(ctx, indicator)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	for _, result := range results {
-		logger.Info(
-			ctx,
-			"Risk indicator processed",
-			"op",
-			op,
-			"indicator",
-			result.Indicator,
-			"processed_count",
-			result.ProcessedCount,
-		)
-	}
-
-	logger.Info(ctx, "Cron job completed: processing risk indicators", "op", op)
+	logger.Info(
+		ctx,
+		"Cron job completed: processing risk indicator",
+		"op",
+		op,
+		"indicator",
+		result.Indicator,
+		"processed_count",
+		result.ProcessedCount,
+	)
 
 	return nil
 }

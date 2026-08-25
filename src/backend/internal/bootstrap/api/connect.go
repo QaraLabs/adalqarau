@@ -22,6 +22,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1/telegramv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1/visualizationv1connect"
+	telegrambot "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
@@ -33,6 +34,14 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	const op = "internal.SetupConnectServer"
 
 	mux := http.NewServeMux()
+	var bot *telegrambot.Service
+	if deps.Config.Telegram.WebhookUrl != "" || deps.Config.Telegram.WebhookSecret != "" {
+		bot = telegrambot.New(deps.Config.Telegram.Token, deps.TelegramSvc)
+		mux.Handle(
+			telegrambot.WebhookPath,
+			bot.WebhookHandler(deps.Config.Telegram.WebhookSecret),
+		)
+	}
 	latencyPolicies, err := rpcLatencyInventory()
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: validate RPC latency inventory: %w", op, err)
@@ -117,6 +126,22 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	listener, serveErrors, err := startHTTPServer(server)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: bind listener: %w", op, err)
+	}
+	if bot != nil {
+		webhookErr := bot.SetWebhook(
+			ctx,
+			deps.Config.Telegram.WebhookUrl,
+			deps.Config.Telegram.WebhookSecret,
+		)
+		if webhookErr != nil {
+			_ = server.Close()
+			return nil, nil, fmt.Errorf(
+				"%s: configure Telegram webhook: %w",
+				op,
+				webhookErr,
+			)
+		}
+		logger.Info(ctx, "Telegram webhook configured", "op", op)
 	}
 	logger.Info(ctx, "Starting Connect server", "op", op, "port", listener.Addr().String())
 	return server, serveErrors, nil

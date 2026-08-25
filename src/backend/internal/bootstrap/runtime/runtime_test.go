@@ -41,10 +41,3 @@ func TestRunComponentsAllowsOptionalExit(t *testing.T) {
 		t.Fatalf("runComponents() error = %v", err)
 	}
 }
-
-func TestEnvBoolDefault(t *testing.T) {
-	t.Setenv("RUNTIME_BOOL", "off")
-	if envBoolDefault("RUNTIME_BOOL", true) {
-		t.Fatal("envBoolDefault() = true, want false")
-	}
-}

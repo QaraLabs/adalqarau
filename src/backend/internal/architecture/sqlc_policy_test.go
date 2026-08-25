@@ -25,10 +25,9 @@ const (
 
 var allowedDBNewFiles = map[string]struct{}{
 
-	"internal/bootstrap/api/run.go":                 {},
-	"internal/bootstrap/cronprocess/process.go":     {},
-	"internal/bootstrap/syncworker/syncworker.go":   {},
-	"internal/bootstrap/telegrambot/telegrambot.go": {},
+	"internal/bootstrap/api/run.go":               {},
+	"internal/bootstrap/cronprocess/process.go":   {},
+	"internal/bootstrap/syncworker/syncworker.go": {},
 }
 
 var sqlExecutionMethods = map[string]struct{}{
