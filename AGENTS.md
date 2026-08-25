@@ -1,133 +1,91 @@
 # Repository agent guide
 
-These instructions apply to the whole repository. A closer `AGENTS.md` takes
-precedence for its subtree.
+These instructions apply across the repository. A closer `AGENTS.md` takes
+precedence in its subtree.
 
-Read [`README.md`](README.md) for setup and commands and [`CONTEXT.md`](CONTEXT.md)
-for domain language and system invariants before making meaningful changes.
+Read [`README.md`](README.md) for setup, commands, and generated-file policy.
+Read [`CONTEXT.md`](CONTEXT.md) before changing domain behavior. Its system
+invariants are requirements, not background information.
 
-## Priorities
+## Before editing
 
-1. Preserve security, authorization, data integrity, and explainability.
-2. Make the smallest complete change at the shared root cause.
-3. Follow existing package boundaries and local patterns.
-4. Keep generated output reproducible through repository commands.
+- Treat the prompt as the specification, then verify assumptions against the
+  repository.
+- Inspect callers, tests, and adjacent implementations before changing code.
+- Check `.agents/skills` and use the most specific skill that matches the task.
+  Load more than one only when the work spans separate concerns.
+- Preserve unrelated worktree changes. Never expose secrets or private data.
 
-Risk indicators are analytical signals, never legal findings. Region and role
-access must come from authenticated context, not trusted request fields.
+## Engineering rules
 
-## Working rules
+- Make the smallest complete change at the owner of the behavior. Fix shared
+  causes instead of patching each symptom.
+- Keep it simple. Do not add abstractions, configuration, dependencies, or
+  fallback paths for hypothetical future needs.
+- Do not preserve obsolete internal paths unless the task requires a transition.
+  Public contracts and released data remain subject to their compatibility
+  rules.
+- Prefer established project dependencies, then standard-library or platform
+  features. Explain any new dependency.
+- Use types to carry guarantees. Do not hide uncertainty with `any`, unchecked
+  casts, stringly typed data, or handwritten copies of generated types.
+- Comment intent, constraints, and non-obvious behavior. Update nearby comments
+  when their assumptions change. Protobuf comments are public API docs.
+- Do not add fake controls, placeholder behavior, AI attribution, generated-by
+  footers, or co-author trailers.
 
-- Inspect callers and adjacent implementations before editing.
-- Preserve unrelated worktree changes and never expose secrets or private data.
-- Do not add compatibility paths, abstractions, dependencies, or configuration
-  for hypothetical future needs.
-- Prefer existing project dependencies, then platform or standard-library
-  features. Explain any new dependency in the change.
-- Keep comments for intent, invariants, and non-obvious constraints. Protobuf
-  comments are public API documentation.
-- Never hand-edit generated code under `src/backend/internal/pb`, generated sqlc
-  files under `src/backend/internal/db`, `src/frontend/proto`, or
-  `src/frontend/src/paraglide`.
-- Do not add AI attribution, generated-by footers, or co-author trailers.
+## Ownership boundaries
 
-Project skills live under `.agents/skills`. Use only the skill that matches the
-task; the repository and its nearest `AGENTS.md` remain the source of truth when
-generic skill examples differ from this project.
-
-## Architecture boundaries
-
-- `src/protobuf` defines shared API contracts.
+- `src/protobuf` owns shared API contracts.
 - `src/backend/internal/model` owns domain types and policy.
 - `src/backend/internal/service` owns use cases and outbound ports.
 - `src/backend/internal/app` adapts Connect requests and protobuf messages.
-- `src/backend/internal/repository` and `internal/adapter` implement outbound
-  persistence and integrations.
-- `src/backend/internal/bootstrap` and `cmd` compose processes; core packages
-  must not depend on them.
-- `src/frontend/src/shared/api` owns reusable API calls and query keys.
-- `src/frontend/src/routes` owns route composition; route-local components stay
-  local until reused.
-- `src/frontend/src/components/ui` contains shadcn primitives and direct
+- `src/backend/internal/repository` and `src/backend/internal/adapter` implement
+  persistence and external integrations.
+- `src/backend/internal/bootstrap` and `src/backend/cmd` compose processes. Core
+  packages must not depend on them.
+- `src/frontend/src/lib/api` owns reusable API calls and query keys.
+- `src/frontend/src/routes` owns route composition. Keep route-local components
+  local until another area uses them.
+- `src/frontend/src/components/ui` is for shadcn primitives and direct
   extensions, not domain components.
 
 Keep business rules out of transport handlers, database mapping, and visual
-components. Extend the existing owner of a concern instead of creating a
-parallel path.
+components. Extend the existing owner instead of creating a parallel path.
 
-## Tooling and generated files
+## Go
 
-Run repository commands from the root inside `nix develop`. Do not install Go
-tooling with `go get` or `go install`.
-
-```bash
-just generate
-just format
-just lint
-just test
-just build
-```
-
-Use `just --list` for scoped commands. After changing protobuf, sqlc queries,
-migrations, service interfaces, or generation inputs, run the corresponding
-generation command before verification.
-
-When updating project skills, use their lock-aware CLI and review the resulting
-diff. Keep stack-specific and project workflow skills; remove generic bundles
-that only duplicate this guide.
-
-## Language-specific rules
-
-### Go
-
-- Return and wrap errors with operation context; do not log and return the same
-  error.
 - Pass `context.Context` through I/O and service boundaries.
+- Return errors with operation context. Do not log and return the same error.
 - Keep `cmd/*` thin and put wiring in `internal/bootstrap`.
 - Prefer table-driven tests when several cases exercise the same behavior.
 
-### TypeScript and React
+## TypeScript and React
 
-- Keep TypeScript strict; avoid `any`, casts that only hide type errors, and
-  handwritten DTOs when generated types exist.
-- Use TanStack Query for server state and TanStack Form with shared shadcn field
-  primitives for forms.
-- Keep navigation at the call site and compose visible content as children.
-- Localize user-facing strings through Paraglide messages.
-- Preserve accessibility, responsive overflow behavior, and keyboard-visible
-  interactions.
+- Keep TypeScript strict and prefer inferred types.
+- Use TanStack Query for server state and TanStack Form with shared shadcn
+  `Field` primitives for forms.
+- Adapt the local UI kit before adding bespoke primitives. Do not wrap a base
+  component unless the wrapper owns real behavior or policy.
+- Prefer compound components and children for visible content. Keep navigation
+  at the call site rather than passing routes into presentational components.
+- Put non-visual formatting and grouping helpers in `src/lib`.
+- Localize user-facing strings through Paraglide.
+- Preserve accessibility, keyboard-visible interactions, and explicit
+  responsive overflow behavior.
 
-### Protobuf and migrations
+## Contracts and data
 
-- Evolve `v1` contracts additively. Never reuse removed field numbers or names.
-- Run breaking checks against `trunk`.
+- Evolve released `v1` protobuf contracts additively. Never reuse removed field
+  numbers or names.
 - Released migrations are forward-only and immutable.
-- Use `TEXT` for text columns and concurrent-index annotations where required.
-- Authentication, migration, and public-route changes require broader checks.
+- Derive authorization from authenticated context, never request fields.
+- Keep risk output explainable and backed by evidence. A risk signal is not a
+  legal finding.
 
 ## Verification
 
-Start narrow, then expand with risk:
-
-| Change | Minimum verification |
-| --- | --- |
-| Documentation or agent instructions | links/commands inspection and formatter/checker if available |
-| Small backend logic | targeted `go test` |
-| Backend behavior or dependencies | `just backend-test` and `just backend-lint` |
-| Frontend component or hook | `just frontend-type-check` |
-| Frontend route, API, or dependencies | type-check, lint, format-check, and build |
-| Protobuf or shared contract | `just generate`, backend lint, frontend type-check |
-| Auth, migration, concurrency, or release path | relevant tests, lint, build, and race/integration checks |
-
-Run `just format` before handoff after editing source files. If a required check
-cannot run, state why and identify the remaining risk.
-
-## Git and contributions
-
-- `trunk` is the development branch.
-- Use Conventional Commits with a focused scope such as `backend`, `frontend`,
-  `protobuf`, `docs`, or `ci`; release-please depends on them.
-- Never rewrite or discard unrelated work unless explicitly requested.
-- External code contributions require the policy in [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- Deployment is a separate, explicitly authorized operation; use the project
-  deploy skill when requested.
+Start with the narrowest relevant check and expand with risk. Changes to shared
+contracts, authentication, migrations, concurrency, or release paths require
+checks across every affected boundary. Run `just format` after editing source.
+If a required check cannot run, state why and identify the remaining risk.

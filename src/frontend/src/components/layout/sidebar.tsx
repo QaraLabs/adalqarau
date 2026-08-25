@@ -1,3 +1,4 @@
+import logoUrl from "@branding/icon.svg";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -31,7 +32,6 @@ import { useAuth } from "@/lib/auth-context";
 import { getActiveIndicatorNavItem, useIndicatorNav } from "@/lib/bindings";
 import { appVersion } from "@/lib/build-info";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
-import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
 export function AppSidebar() {

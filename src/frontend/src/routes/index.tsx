@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import logoUrl from "@branding/icon.svg";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   Search,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import kazakhstanUrl from "@/assets/kazakhstan.svg";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import {
@@ -22,7 +24,6 @@ import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth-context";
 import { appVersion } from "@/lib/build-info";
 import { cn } from "@/lib/utils";
-import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/")({
@@ -95,11 +96,16 @@ function LandingPage() {
             </div>
           </header>
 
-          <section className="py-14 sm:py-20 lg:py-24">
+          <section className="py-14 sm:pt-20 sm:pb-48 lg:pt-24 lg:pb-80">
             <div>
-              <div className="max-w-3xl min-w-0">
-                <h1 className="font-display text-4xl leading-[1.04] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-                  {m.landing_hero_title()}
+              <div className="max-w-5xl min-w-0">
+                <h1 className="font-display text-4xl leading-[1.08] font-semibold tracking-[-0.035em] text-balance sm:text-5xl lg:text-start lg:text-6xl">
+                  <span className="lg:block">
+                    {m.landing_hero_title_primary()}
+                  </span>{" "}
+                  <span className="lg:block">
+                    {m.landing_hero_title_secondary()}
+                  </span>
                 </h1>
                 <LandingHeroDescription />
 
@@ -488,12 +494,11 @@ function DitheredRiskField() {
       return;
     }
 
-    const bayer = [
-      [0, 8, 2, 10],
-      [12, 4, 14, 6],
-      [3, 11, 1, 9],
-      [15, 7, 13, 5],
-    ] as const;
+    const maskCanvas = document.createElement("canvas");
+    const maskContext = maskCanvas.getContext("2d", {
+      willReadFrequently: true,
+    });
+    const maskImage = new Image();
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -501,49 +506,85 @@ function DitheredRiskField() {
     let lastFrame = -Infinity;
     let isVisible = true;
     let image: ImageData | undefined;
+    let mask: ImageData | undefined;
     let hasDrawn = false;
+
+    const cellHash = (x: number, y: number) => {
+      const value = Math.sin(x * 127.1 + y * 311.7) * 43_758.545_312_3;
+
+      return value - Math.floor(value);
+    };
+
+    const isInsideMask = (horizontal: number, vertical: number) => {
+      if (
+        !mask ||
+        horizontal < 0 ||
+        horizontal > 1 ||
+        vertical < 0 ||
+        vertical > 1
+      ) {
+        return false;
+      }
+
+      const maskX = Math.min(999, Math.floor(horizontal * 1000));
+      const maskY = Math.min(548, Math.floor(vertical * 549));
+
+      return mask.data[(maskY * 1000 + maskX) * 4 + 3] >= 128;
+    };
 
     const draw = (time: number) => {
       const { width, height } = canvas;
 
-      if (width === 0 || height === 0) {
+      if (width === 0 || height === 0 || !mask) {
         return;
       }
 
       image ??= context.createImageData(width, height);
       image.data.fill(0);
       const seconds = time * 0.001;
+      const canvasScale = width / canvas.clientWidth;
+      const mapWidth = Math.min(canvas.clientWidth * 0.47, 600) * canvasScale;
+      const mapHeight = mapWidth * (549 / 1000);
+      const mapLeft = (width - mapWidth) / 2;
+      const mapTop = Math.min(height * 0.59, 520 * canvasScale);
+      const highlightCycle = seconds / 1.8;
+      const cycle = Math.floor(highlightCycle);
+      const cycleProgress = highlightCycle - cycle;
+      const blend = cycleProgress ** 2 * (3 - 2 * cycleProgress);
 
       for (let y = 0; y < height; y += 1) {
-        const vertical = y / height;
+        const vertical = (y - mapTop) / mapHeight;
+
+        if (vertical < 0 || vertical > 1) {
+          continue;
+        }
 
         for (let x = 0; x < width; x += 1) {
-          const horizontal = x / width;
-          const distance = Math.hypot(
-            (horizontal - 0.8) * 2.8,
-            (vertical - 0.28) * 3.2,
-          );
-          const envelope = Math.max(0, 1 - distance);
-          const wave =
-            (Math.sin(horizontal * 15 + seconds * 1.4) +
-              Math.sin(vertical * 18 - seconds * 1) +
-              Math.sin((horizontal + vertical) * 10 + seconds * 0.65) +
-              3) /
-            6;
-          const signal = envelope * (0.25 + wave * 0.9);
-          const threshold = (bayer[y % 4][x % 4] + 0.5) / 16;
+          const horizontal = (x - mapLeft) / mapWidth;
 
-          if (signal <= threshold) {
+          if (!isInsideMask(horizontal, vertical)) {
             continue;
           }
 
+          const isBorder =
+            !isInsideMask(horizontal - 1 / mapWidth, vertical) ||
+            !isInsideMask(horizontal + 1 / mapWidth, vertical) ||
+            !isInsideMask(horizontal, vertical - 1 / mapHeight) ||
+            !isInsideMask(horizontal, vertical + 1 / mapHeight);
+          const currentHighlight =
+            cellHash(x + cycle * 101, y - cycle * 53) > 0.985;
+          const nextHighlight =
+            cellHash(x + (cycle + 1) * 101, y - (cycle + 1) * 53) > 0.985;
+          const brightness = Math.sqrt(
+            (currentHighlight ? 1 - blend : 0) + (nextHighlight ? blend : 0),
+          );
           const offset = (y * width + x) * 4;
           image.data[offset] = 234;
           image.data[offset + 1] = 179;
           image.data[offset + 2] = 8;
-          image.data[offset + 3] = Math.min(
-            170,
-            35 + Math.round((signal - threshold) * 220),
+          image.data[offset + 3] = Math.max(
+            isBorder ? 110 : 30,
+            Math.round(30 + brightness * 185),
           );
         }
       }
@@ -620,11 +661,24 @@ function DitheredRiskField() {
     resizeObserver.observe(canvas);
     intersectionObserver.observe(canvas);
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    maskImage.onload = () => {
+      if (!maskContext) {
+        return;
+      }
+
+      maskCanvas.width = 1000;
+      maskCanvas.height = 549;
+      maskContext.drawImage(maskImage, 0, 0, 1000, 549);
+      mask = maskContext.getImageData(0, 0, 1000, 549);
+      resize();
+      start();
+    };
+    maskImage.src = kazakhstanUrl;
     resize();
-    start();
 
     return () => {
       stop();
+      maskImage.onload = null;
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
@@ -636,7 +690,7 @@ function DitheredRiskField() {
       ref={canvasRef}
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute inset-0 size-full origin-[80%_28%] [image-rendering:pixelated]",
+        "pointer-events-none absolute inset-0 size-full [image-rendering:pixelated]",
         isReady
           ? "animate-dither-reveal motion-reduce:animate-none motion-reduce:opacity-35"
           : "opacity-0",

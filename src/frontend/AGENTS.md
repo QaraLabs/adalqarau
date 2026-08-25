@@ -21,7 +21,7 @@ Important directories:
 - `src/routes/` - TanStack file routes; authenticated pages live under `_auth`.
 - `src/components/ui/` - shadcn/ui primitives.
 - `src/components/indicators/`, `src/components/visualization/` - domain UI.
-- `src/shared/api/` - Connect clients, API hooks, query keys.
+- `src/lib/api/` - Connect clients, API hooks, query keys.
 - `messages/*.json` - localization source messages.
 
 ## Minimal Commands
@@ -50,8 +50,8 @@ Node.js 24+ and pnpm 11+ are expected.
 
 - Prefer generated protobuf/Connect types over `any` or hand-written DTOs.
 - Use `transport` for authenticated calls and `publicTransport` for public calls.
-- Keep reusable domain API calls in `src/shared/api/*`.
-- Use existing query key helpers from `src/shared/api/query-keys.ts`.
+- Keep reusable domain API calls in `src/lib/api/*`.
+- Use existing query key helpers from `src/lib/api/query-keys.ts`.
 - Run `just frontend-generate` after protobuf changes that affect frontend types.
 - Keep route visibility, sidebar navigation, command palette entries, titles, and
   role checks consistent.
