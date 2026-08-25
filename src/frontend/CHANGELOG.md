@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.13.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.13.0...frontend-v6.13.1) (2026-08-25)
+
+
+### Bug Fixes
+
+* **frontend:** remove duplicate indicator selector ([78e09c6](https://github.com/QaraLabs/adalqarau/commit/78e09c6969913d1ddf1ff289738c913e8bb244e4))
+
 ## [6.13.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.12.0...frontend-v6.13.0) (2026-08-24)
 
 
