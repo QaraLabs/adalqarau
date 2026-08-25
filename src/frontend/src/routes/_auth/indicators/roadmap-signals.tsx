@@ -4,7 +4,6 @@ import { FilterField } from "@/components/filter-layout";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RoadmapSignalsTable } from "@/components/indicators/roadmap-signals-table";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ROADMAP_INDICATORS,
   useRoadmapFilterOptions,
@@ -166,31 +165,6 @@ function RoadmapSignalsPage() {
             />
           </FilterField>
         ) : null
-      }
-      filterRows={
-        <Tabs
-          value={selectedIndicator}
-          onValueChange={(value) =>
-            update({
-              indicator: value as RoadmapIndicator,
-              sort: undefined,
-              year: undefined,
-              truCode: undefined,
-            })
-          }
-          className="max-w-full min-w-0"
-        >
-          <TabsList
-            variant="line"
-            className="h-auto w-full flex-wrap justify-start gap-y-2"
-          >
-            {ROADMAP_INDICATORS.map((value) => (
-              <TabsTrigger key={value} value={value} className="flex-none">
-                {INDICATORS[value].label()}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
       }
     >
       <RoadmapSignalsTable
