@@ -85,11 +85,11 @@ OFFSET sqlc.arg('offset_count');
 -- name: ListAdminCronJobs :many
 SELECT job.job_name, job.schedule, job.enabled, job.max_attempts,
     job.next_run_at, job.updated_at,
-    last_run.id AS last_run_id,
+    COALESCE(last_run.id, 0) AS last_run_id,
     last_run.scheduled_at AS last_run_scheduled_at,
-    last_run.status AS last_run_status,
-    last_run.attempts AS last_run_attempts,
-    last_run.max_attempts AS last_run_max_attempts,
+    COALESCE(last_run.status, '') AS last_run_status,
+    COALESCE(last_run.attempts, 0) AS last_run_attempts,
+    COALESCE(last_run.max_attempts, 0) AS last_run_max_attempts,
     last_run.last_error AS last_run_error,
     last_run.started_at AS last_run_started_at,
     last_run.finished_at AS last_run_finished_at
