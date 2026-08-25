@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.13.0...backend-v2.14.0) (2026-08-25)
+
+
+### Features
+
+* **backend:** use Telegram webhooks and isolate indicator crons ([4e52f58](https://github.com/QaraLabs/adalqarau/commit/4e52f587df9c1ee3cbf539832684f480745d8fc1))
+
 ## [2.13.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.3...backend-v2.13.0) (2026-08-24)
 
 
