@@ -102,13 +102,14 @@ LEFT JOIN LATERAL (
     ORDER BY run.scheduled_at DESC, run.id DESC
     LIMIT 1
 ) last_run ON TRUE
+WHERE job.enabled
 ORDER BY job.job_name;
 
 -- name: RunAdminCronJob :one
 INSERT INTO scheduled_runs (job_name, scheduled_at, available_at, max_attempts)
 SELECT job.job_name, NOW(), NOW(), job.max_attempts
 FROM cron_jobs job
-WHERE job.job_name = sqlc.arg('job_name')
+WHERE job.job_name = sqlc.arg('job_name') AND job.enabled
 RETURNING scheduled_runs.id, scheduled_runs.job_name, scheduled_runs.scheduled_at,
     scheduled_runs.available_at, scheduled_runs.status, scheduled_runs.attempts,
     scheduled_runs.max_attempts, scheduled_runs.lease_owner,

@@ -24,9 +24,8 @@ UPDATE cron_jobs
 SET next_run_at = sqlc.arg('next_run_at'), updated_at = NOW()
 WHERE job_name = sqlc.arg('job_name') AND enabled;
 
--- name: DisableMissingCronJobs :exec
-UPDATE cron_jobs
-SET enabled = false, next_run_at = NULL, updated_at = NOW()
+-- name: DeleteMissingCronJobs :exec
+DELETE FROM cron_jobs
 WHERE NOT (job_name = ANY(sqlc.arg('job_names')::text[]));
 
 -- name: RecordMissedCronRun :exec

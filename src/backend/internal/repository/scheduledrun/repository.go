@@ -29,7 +29,7 @@ type Queries interface {
 	ExtendScheduledRunLease(context.Context, db.ExtendScheduledRunLeaseParams) (int64, error)
 	GetCronJob(context.Context, string) (db.CronJob, error)
 	DeferScheduledRun(context.Context, db.DeferScheduledRunParams) (int64, error)
-	DisableMissingCronJobs(context.Context, []string) error
+	DeleteMissingCronJobs(context.Context, []string) error
 	FinishScheduledRun(context.Context, db.FinishScheduledRunParams) (int64, error)
 	PermanentlyFailScheduledRun(context.Context, db.PermanentlyFailScheduledRunParams) (int64, error)
 	RecordMissedCronRun(context.Context, db.RecordMissedCronRunParams) error
@@ -38,9 +38,9 @@ type Queries interface {
 	UpsertOperationalProcessHeartbeat(context.Context, db.UpsertOperationalProcessHeartbeatParams) error
 }
 
-func (r *Repository) DisableMissingJobs(ctx context.Context, jobNames []string) error {
-	if err := r.queries.DisableMissingCronJobs(ctx, jobNames); err != nil {
-		return fmt.Errorf("disable missing cron jobs: %w", err)
+func (r *Repository) DeleteMissingJobs(ctx context.Context, jobNames []string) error {
+	if err := r.queries.DeleteMissingCronJobs(ctx, jobNames); err != nil {
+		return fmt.Errorf("delete missing cron jobs: %w", err)
 	}
 	return nil
 }

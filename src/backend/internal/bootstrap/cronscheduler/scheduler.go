@@ -94,7 +94,7 @@ func run(
 			return err
 		}
 	}
-	if err = runs.DisableMissingJobs(ctx, jobNames); err != nil {
+	if err = runs.DeleteMissingJobs(ctx, jobNames); err != nil {
 		return err
 	}
 	if err = runs.Heartbeat(ctx, schedulerProcessName, instanceID); err != nil {
