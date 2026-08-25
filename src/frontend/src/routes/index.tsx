@@ -22,6 +22,7 @@ import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth-context";
 import { appVersion } from "@/lib/build-info";
 import { cn } from "@/lib/utils";
+import logoUrl from "@/logo.svg";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/")({
@@ -70,7 +71,8 @@ function LandingPage() {
         <DitheredRiskField />
         <div className="relative mx-auto flex max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
           <header className="flex items-center justify-between gap-4 py-4">
-            <Link to="/" className="flex min-w-0 items-center">
+            <Link to="/" className="flex min-w-0 items-center gap-2">
+              <img src={logoUrl} alt="" className="size-7 shrink-0" />
               <span className="block truncate text-base font-semibold tracking-tight">
                 AdalQarau
               </span>
@@ -119,8 +121,6 @@ function LandingPage() {
                   )}
                 </div>
               </div>
-
-              <CompanySearchPreview />
             </div>
           </section>
         </div>
@@ -159,6 +159,7 @@ function LandingPage() {
         <footer className="mx-auto max-w-6xl py-12 sm:py-14">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <Link to="/" className="flex min-w-0 items-center gap-3">
+              <img src={logoUrl} alt="" className="size-8 shrink-0" />
               <span className="block truncate text-xl font-semibold tracking-tight">
                 {m.app_name()}
               </span>
@@ -230,10 +231,6 @@ function LandingFaq() {
     {
       question: m.landing_faq_source_question(),
       answer: m.landing_faq_source_answer(),
-    },
-    {
-      question: m.landing_faq_public_question(),
-      answer: m.landing_faq_public_answer(),
     },
   ] as const;
   return (
@@ -645,21 +642,6 @@ function DitheredRiskField() {
           : "opacity-0",
       )}
     />
-  );
-}
-
-function CompanySearchPreview() {
-  return (
-    <div className="mt-10 overflow-hidden rounded-xl bg-muted sm:mt-12">
-      <div className="overflow-hidden rounded-[inherit]">
-        <img
-          src="/landing-company-search.png"
-          alt={m.common_company_search()}
-          className="block aspect-[2160/1468] w-full object-cover"
-          loading="eager"
-        />
-      </div>
-    </div>
   );
 }
 
