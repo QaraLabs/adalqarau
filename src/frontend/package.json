@@ -1,6 +1,6 @@
 {
   "name": "@adalqarau/frontend",
-  "version": "6.13.1",
+  "version": "6.14.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.21.0",

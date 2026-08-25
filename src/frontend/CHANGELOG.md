@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.14.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.13.1...frontend-v6.14.0) (2026-08-25)
+
+
+### Features
+
+* **frontend:** refresh product branding ([de03044](https://github.com/QaraLabs/adalqarau/commit/de03044b9f377651c3250eabc198b458c3e0e1b6))
+
 ## [6.13.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.13.0...frontend-v6.13.1) (2026-08-25)
 
 
