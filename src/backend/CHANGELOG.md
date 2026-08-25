@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.1...backend-v2.14.2) (2026-08-25)
+
+
+### Bug Fixes
+
+* **backend:** remove stale cron definitions ([d1b03c0](https://github.com/QaraLabs/adalqarau/commit/d1b03c091316ce9fddd17005b8fffd32fbf600de))
+
 ## [2.14.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.0...backend-v2.14.1) (2026-08-25)
 
 
