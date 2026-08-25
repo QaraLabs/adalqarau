@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.0...backend-v2.14.1) (2026-08-25)
+
+
+### Bug Fixes
+
+* **backend:** handle cron jobs without runs ([74c7345](https://github.com/QaraLabs/adalqarau/commit/74c7345c99564da532f6df5c415968cd94d7a552))
+
 ## [2.14.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.13.0...backend-v2.14.0) (2026-08-25)
 
 
