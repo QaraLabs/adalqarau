@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.2...backend-v2.14.3) (2026-08-26)
+
+
+### Bug Fixes
+
+* **backend:** restore shared contact contracts ([2ece1c2](https://github.com/QaraLabs/adalqarau/commit/2ece1c2986c23b0e7b0fb6c4db88a58e933e2d13))
+
 ## [2.14.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.1...backend-v2.14.2) (2026-08-25)
 
 
