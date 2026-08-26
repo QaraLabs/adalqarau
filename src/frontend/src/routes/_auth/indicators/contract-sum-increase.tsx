@@ -32,7 +32,10 @@ export const Route = createFileRoute("/_auth/indicators/contract-sum-increase")(
       page: z.number().optional().catch(undefined),
       searchText: z.coerce.string().optional(),
       searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-      year: z.number().optional().catch(undefined),
+      year: z
+        .union([z.number(), z.literal("all")])
+        .optional()
+        .catch(undefined),
       month: z.number().optional().catch(undefined),
       region: z.number().optional().catch(undefined),
       sort: z.string().optional(),
@@ -78,23 +81,28 @@ function ContractSumIncreasePage() {
     refetch: refetchFilterOptions,
   } = useContractSumIncreaseFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
+  const selectedYear = year ?? years[0];
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useContractSumIncreases({
-    pagination: { page, limit: PAGE_SIZE },
-    commonFilters: {
-      years: year ? [year] : [],
-      months: month ? [month] : [],
-      regions: region ? [region] : [],
-      search: searchOptions,
-      tradeMethods: faktTradeMethod ? [faktTradeMethod] : [],
-    },
-    sort: buildSortCriteria(sort, SortIndicator.CONTRACT_SUM_INCREASE),
-  });
+  } = useContractSumIncreases(
+    selectedYear == null
+      ? null
+      : {
+          pagination: { page, limit: PAGE_SIZE },
+          commonFilters: {
+            years: selectedYear === "all" ? [] : [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            search: searchOptions,
+            tradeMethods: faktTradeMethod ? [faktTradeMethod] : [],
+          },
+          sort: buildSortCriteria(sort, SortIndicator.CONTRACT_SUM_INCREASE),
+        },
+  );
 
   const items = data?.contractSumIncreases ?? [];
   const pagination = data?.page;
@@ -103,14 +111,13 @@ function ContractSumIncreasePage() {
   const dimensionColumns = buildIndicatorDimensionColumns<
     (typeof items)[number]
   >({
-    year,
+    year: selectedYear === "all" ? undefined : selectedYear,
     region,
     sort,
     onSortChange: (value) => update({ sort: value || undefined }),
     regionLabels,
   });
   const columns: ColumnDef<(typeof items)[number]>[] = [
-    ...dimensionColumns,
     {
       id: "id",
       header: () => (
@@ -129,6 +136,7 @@ function ContractSumIncreasePage() {
           "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
+    ...dimensionColumns,
     {
       id: "firstId",
       header: () => (
@@ -255,9 +263,9 @@ function ContractSumIncreasePage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={year}
+      year={selectedYear}
       allowAllYears
-      onYearChange={(v) => update({ year: v || undefined })}
+      onYearChange={(v) => update({ year: v })}
       months={filterOptionsData?.options?.months}
       month={month}
       onMonthChange={(v) => update({ month: v })}

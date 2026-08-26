@@ -138,7 +138,6 @@ type IndicatorNavConfigItem = {
   accessKey: IndicatorAccessKey;
   legacyVisibleWithoutMetadata: boolean;
   adminOnly?: boolean;
-  new?: boolean;
 };
 
 const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
@@ -181,7 +180,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/unit-quantity-anomalies",
     accessKey: "SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
   {
     key: "contract-fragmentation",
@@ -198,7 +196,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/duplicate-plan-costs",
     accessKey: "SORT_INDICATOR_DUPLICATE_PLAN_COSTS",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
   {
     key: "repeated-need",
@@ -208,7 +205,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     search: { indicator: "repeated_need" },
     accessKey: "SORT_INDICATOR_REPEATED_NEED",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
   {
     key: "multi-supplier-fragmentation",
@@ -218,7 +214,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     search: { indicator: "multi_supplier_fragmentation" },
     accessKey: "SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
   {
     key: "partnership-intensity",
@@ -244,7 +239,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     search: { indicator: "direct_award_concentration" },
     accessKey: "SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
   {
     key: "shared-supplier-contacts",
@@ -254,7 +248,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     search: { indicator: "shared_supplier_contacts" },
     accessKey: "SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
   {
     key: "accelerated-payments",
@@ -271,7 +264,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     to: "/indicators/seasonal-year-end-spike",
     accessKey: "SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
   {
     key: "payment-without-act",
@@ -281,7 +273,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     search: { indicator: "payment_without_act" },
     accessKey: "SORT_INDICATOR_PAYMENT_WITHOUT_ACT",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
   {
     key: "anomalous-prepayment",
@@ -291,7 +282,6 @@ const INDICATOR_NAV_CONFIG: readonly IndicatorNavConfigItem[] = [
     search: { indicator: "anomalous_prepayment" },
     accessKey: "SORT_INDICATOR_ANOMALOUS_PREPAYMENT",
     legacyVisibleWithoutMetadata: true,
-    new: true,
   },
 ];
 
@@ -422,7 +412,6 @@ export function getIndicatorNav(
     accessKey: item.accessKey,
     label: item.message(),
     group: item.group(),
-    new: "new" in item && item.new === true,
     search: "search" in item ? item.search : undefined,
     to: item.to,
   }));
@@ -483,7 +472,6 @@ export function getIndicatorRouteAccess(
     accessible: isIndicatorAccessible(config, flags),
     adminOnly: "adminOnly" in config && config.adminOnly === true,
     label: config.message(),
-    new: "new" in config && config.new === true,
   };
 }
 

@@ -3,7 +3,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { m } from "@/paraglide/messages.js";
+
+const FULL_TRU_CODE = /^\d{6}\.\d{3}\.\d{6}$/;
 
 export function TruCodeLabel({
   code,
@@ -12,10 +13,8 @@ export function TruCodeLabel({
   code?: string;
   name?: string | null;
 }) {
-  if (!code) return <>—</>;
-  const tooltip =
-    name ||
-    (/^\d{4}$/.test(code) ? m.risk_indicator_tru_category_tooltip() : code);
+  if (!code || !FULL_TRU_CODE.test(code)) return <>—</>;
+  const tooltip = name || code;
   return (
     <Tooltip>
       <TooltipTrigger asChild>

@@ -18,7 +18,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
-import { getLatestAvailableYear } from "@/lib/indicator-filters";
 import { buildSortCriteria } from "@/lib/sort";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
@@ -26,6 +25,7 @@ import { CreateUnloadButton } from "./create-unload-button";
 import { IndicatorFiltersPanel } from "./indicator-filters-panel";
 
 type SearchVariant = "id" | "customer" | "supplier";
+type IndicatorYear = number | "all";
 
 interface IndicatorLayoutProps {
   label: string;
@@ -37,9 +37,9 @@ interface IndicatorLayoutProps {
   onSearchVariantChange: (v: SearchVariant) => void;
   onSearchTextChange: (v: string) => void;
   years?: number[];
-  year?: number;
+  year?: IndicatorYear;
   allowAllYears?: boolean;
-  onYearChange?: (v: number | undefined) => void;
+  onYearChange?: (v: IndicatorYear) => void;
   months?: number[];
   month?: number;
   onMonthChange?: (v: number | undefined) => void;
@@ -88,9 +88,9 @@ interface IndicatorSearchControlsProps {
 
 interface IndicatorYearFilterProps {
   years?: number[];
-  year?: number;
+  year?: IndicatorYear;
   allowAllYears?: boolean;
-  onYearChange?: (v: number | undefined) => void;
+  onYearChange?: (v: IndicatorYear) => void;
   isLoading?: boolean;
   onPageReset?: () => void;
 }
@@ -239,8 +239,6 @@ function IndicatorYearFilter({
   isLoading = false,
   onPageReset,
 }: IndicatorYearFilterProps) {
-  const defaultYear = getLatestAvailableYear(years);
-
   if (!onYearChange || (!isLoading && (!years || years.length === 0))) {
     return null;
   }
@@ -251,12 +249,10 @@ function IndicatorYearFilter({
       className="min-w-32 flex-1 md:max-w-36"
     >
       <Select
-        value={
-          year?.toString() ?? (allowAllYears ? "all" : `${defaultYear ?? ""}`)
-        }
+        value={year?.toString() ?? ""}
         disabled={isLoading}
         onValueChange={(value) => {
-          onYearChange(value === "all" ? undefined : Number(value));
+          onYearChange(value === "all" ? "all" : Number(value));
           onPageReset?.();
         }}
       >
@@ -407,6 +403,7 @@ export function IndicatorLayout({
   children,
 }: IndicatorLayoutProps) {
   const resetPage = () => onPageChange(1);
+  const numericYear = typeof year === "number" ? year : undefined;
   const { user } = useAuth();
   const regionLabels = useRegionLabels();
   const allowedRegions = new Set(getEffectiveUserRegions(user?.regions));
@@ -422,12 +419,12 @@ export function IndicatorLayout({
           onRemove: () => onSearchTextChange(""),
         }
       : null,
-    year && onYearChange
+    numericYear && onYearChange
       ? {
           id: "year",
           label: m.indicator_layout_year(),
-          value: String(year),
-          onRemove: () => onYearChange(undefined),
+          value: String(numericYear),
+          onRemove: () => onYearChange("all"),
         }
       : null,
     month && onMonthChange
@@ -468,7 +465,7 @@ export function IndicatorLayout({
               indicator={unloadIndicator}
               disabled={isLoading || isError}
               page={page}
-              year={year}
+              year={numericYear}
               searchText={
                 searchVariant !== "customer"
                   ? searchText
@@ -476,7 +473,7 @@ export function IndicatorLayout({
               }
               searchVariant={searchVariant}
               commonFilters={{
-                years: year ? [year] : [],
+                years: numericYear ? [numericYear] : [],
                 months: month ? [month] : [],
                 regions: region ? [region] : [],
                 tradeMethods: tradeMethod ? [tradeMethod] : [],
@@ -596,7 +593,7 @@ export function IndicatorLayout({
           clearAllLabel={m.indicator_layout_clear_all()}
           onClearAll={() => {
             onSearchTextChange("");
-            onYearChange?.(undefined);
+            onYearChange?.("all");
             onMonthChange?.(undefined);
             onRegionChange?.(undefined);
             onTradeMethodChange?.(undefined);

@@ -12,10 +12,7 @@ import {
 import type { RoadmapIndicator } from "@/lib/api/indicators/roadmap-signals";
 import { SortOrder } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
-import {
-  getEffectiveDefaultYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -89,7 +86,7 @@ function RoadmapSignalsPage() {
     page = 1,
     searchText = "",
     searchVariant = "customer",
-    year = getEffectiveDefaultYear(),
+    year,
     region,
     truCode = "",
     sort = "",
@@ -104,24 +101,29 @@ function RoadmapSignalsPage() {
     });
   const filterOptions = useRoadmapFilterOptions(selectedIndicator);
   const years = getSortedYearsDesc(filterOptions.data?.options?.years);
+  const selectedYear = year ?? years[0];
   const regions = filterOptions.data?.options?.regions ?? [];
   const [sortField, sortDirection] = sort.split("::");
-  const query = useRoadmapSignals({
-    indicator: selectedIndicator,
-    pagination: { page, limit: PAGE_SIZE },
-    commonFilters: {
-      years: year === "all" ? [] : [year],
-      regions: region ? [region] : [],
-      search: buildIndicatorSearchOptions(searchText, searchVariant),
-    },
-    sortField: sortField || undefined,
-    sortOrder: sortField
-      ? sortDirection === "ASC"
-        ? SortOrder.ASC
-        : SortOrder.DESC
-      : undefined,
-    truCode: truCode || undefined,
-  });
+  const query = useRoadmapSignals(
+    selectedYear == null
+      ? null
+      : {
+          indicator: selectedIndicator,
+          pagination: { page, limit: PAGE_SIZE },
+          commonFilters: {
+            years: selectedYear === "all" ? [] : [selectedYear],
+            regions: region ? [region] : [],
+            search: buildIndicatorSearchOptions(searchText, searchVariant),
+          },
+          sortField: sortField || undefined,
+          sortOrder: sortField
+            ? sortDirection === "ASC"
+              ? SortOrder.ASC
+              : SortOrder.DESC
+            : undefined,
+          truCode: truCode || undefined,
+        },
+  );
 
   return (
     <IndicatorLayout
@@ -133,16 +135,16 @@ function RoadmapSignalsPage() {
       onSearchVariantChange={(value) => update({ searchVariant: value })}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       years={years}
-      year={year === "all" ? undefined : year}
+      year={selectedYear}
       allowAllYears
-      onYearChange={(value) => update({ year: value ?? "all" })}
+      onYearChange={(value) => update({ year: value })}
       regions={regions.length > 1 ? regions : []}
       region={region}
       onRegionChange={(value) => update({ region: value })}
       page={page}
       totalPages={query.data?.page?.totalPages ?? 1}
       onPageChange={(value) => update({ page: value }, false)}
-      isLoading={query.isLoading}
+      isLoading={filterOptions.isPending || query.isLoading}
       isFetching={query.isFetching}
       isError={query.isError || filterOptions.isError}
       onRetry={() => {
@@ -170,7 +172,7 @@ function RoadmapSignalsPage() {
       <RoadmapSignalsTable
         items={query.data?.signals ?? []}
         indicator={selectedIndicator}
-        year={year === "all" ? undefined : year}
+        year={selectedYear === "all" ? undefined : selectedYear}
         region={region}
         sort={sort}
         onSortChange={(value) => update({ sort: value || undefined })}

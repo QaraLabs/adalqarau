@@ -106,11 +106,12 @@ export function useRoadmapFilterOptions(indicator: RoadmapIndicator) {
   });
 }
 
-export function useRoadmapSignals(input: RoadmapSignalsInput) {
+export function useRoadmapSignals(input: RoadmapSignalsInput | null) {
   const listRoadmapSignals = useServerFn(listRoadmapSignalsFn);
   return useQuery({
-    queryKey: privateKey("indicators", input.indicator, input),
-    queryFn: () => listRoadmapSignals({ data: input }),
+    queryKey: privateKey("indicators", input?.indicator, input),
+    queryFn: () => listRoadmapSignals({ data: input! }),
+    enabled: input != null,
     retry: false,
     placeholderData: (previous) => previous,
   });

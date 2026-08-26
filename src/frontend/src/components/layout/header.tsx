@@ -1,7 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { NewIndicatorBadge } from "@/components/new-indicator-badge";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { getActiveIndicatorNavItem, useIndicatorNav } from "@/lib/bindings";
@@ -26,7 +25,6 @@ export function AppHeader({ title }: { title?: string }) {
         <SidebarTrigger className="-ml-1 shrink-0" />
         <h1 className="ml-4 hidden min-w-0 flex-1 items-center gap-2 text-sm font-medium min-[420px]:flex sm:text-base lg:ml-6">
           <span className="truncate">{pageTitle}</span>
-          {indicator?.new ? <NewIndicatorBadge /> : null}
         </h1>
 
         <Button

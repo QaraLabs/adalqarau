@@ -32,7 +32,10 @@ export const Route = createFileRoute("/_auth/indicators/duplicate-plan-costs")({
     page: z.number().optional().catch(undefined),
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-    year: z.number().optional().catch(undefined),
+    year: z
+      .union([z.number(), z.literal("all")])
+      .optional()
+      .catch(undefined),
     month: z.number().optional().catch(undefined),
     region: z.number().optional().catch(undefined),
     tradeMethod: z.string().optional(),
@@ -77,24 +80,29 @@ function DuplicatePlanCostsPage() {
     refetch: refetchFilterOptions,
   } = useRiskIndicatorFilterOptions(SortIndicator.DUPLICATE_PLAN_COSTS);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
+  const selectedYear = year ?? years[0];
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useDuplicatePlanCosts({
-    pagination: { page, limit: PAGE_SIZE },
-    commonFilters: {
-      years: year ? [year] : [],
-      months: month ? [month] : [],
-      regions: region ? [region] : [],
-      tradeMethods: tradeMethod ? [tradeMethod] : [],
-      search: searchOptions,
-    },
-    sort: buildSortCriteria(sort, SortIndicator.DUPLICATE_PLAN_COSTS),
-    truCode,
-  });
+  } = useDuplicatePlanCosts(
+    selectedYear == null
+      ? null
+      : {
+          pagination: { page, limit: PAGE_SIZE },
+          commonFilters: {
+            years: selectedYear === "all" ? [] : [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
+          sort: buildSortCriteria(sort, SortIndicator.DUPLICATE_PLAN_COSTS),
+          truCode,
+        },
+  );
   const items = data?.duplicatePlanCosts ?? [];
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
@@ -106,7 +114,7 @@ function DuplicatePlanCostsPage() {
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
-      year={year}
+      year={selectedYear}
       sort={sort}
       years={years}
       months={filterOptionsData?.options?.months}
@@ -213,7 +221,7 @@ function DuplicatePlanCostsPage() {
       onPageChange={(nextPage) => update({ page: nextPage }, false)}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       onSearchVariantChange={(value) => update({ searchVariant: value })}
-      onYearChange={(value) => update({ year: value || undefined })}
+      onYearChange={(value) => update({ year: value })}
       onSortChange={(value) => update({ sort: value || undefined })}
     />
   );

@@ -9,7 +9,6 @@ import {
   Frame,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NewIndicatorBadge } from "@/components/new-indicator-badge";
 import {
   CommandDialog,
   CommandEmpty,
@@ -96,7 +95,6 @@ export function CommandPalette() {
             >
               <SquareTerminal />
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.new ? <NewIndicatorBadge /> : null}
             </CommandItem>
           ))}
         </CommandGroup>

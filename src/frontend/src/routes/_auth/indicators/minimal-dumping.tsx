@@ -31,7 +31,10 @@ export const Route = createFileRoute("/_auth/indicators/minimal-dumping")({
     page: z.number().optional().catch(undefined),
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-    year: z.number().optional().catch(undefined),
+    year: z
+      .union([z.number(), z.literal("all")])
+      .optional()
+      .catch(undefined),
     month: z.number().optional().catch(undefined),
     region: z.number().optional().catch(undefined),
     sort: z.string().optional(),
@@ -76,23 +79,28 @@ function MinimalDumpingPage() {
     refetch: refetchFilterOptions,
   } = useMinimalDumpingFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
+  const selectedYear = year ?? years[0];
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useMinimalDumpingContracts({
-    pagination: { page, limit: PAGE_SIZE },
-    commonFilters: {
-      years: year ? [year] : [],
-      months: month ? [month] : [],
-      regions: region ? [region] : [],
-      search: searchOptions,
-      tradeMethods: faktTradeMethod ? [faktTradeMethod] : [],
-    },
-    sort: buildSortCriteria(sort, SortIndicator.MINIMAL_DUMPING),
-  });
+  } = useMinimalDumpingContracts(
+    selectedYear == null
+      ? null
+      : {
+          pagination: { page, limit: PAGE_SIZE },
+          commonFilters: {
+            years: selectedYear === "all" ? [] : [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            search: searchOptions,
+            tradeMethods: faktTradeMethod ? [faktTradeMethod] : [],
+          },
+          sort: buildSortCriteria(sort, SortIndicator.MINIMAL_DUMPING),
+        },
+  );
 
   const items = data?.contracts ?? [];
   const pagination = data?.page;
@@ -101,14 +109,13 @@ function MinimalDumpingPage() {
   const dimensionColumns = buildIndicatorDimensionColumns<
     (typeof items)[number]
   >({
-    year,
+    year: selectedYear === "all" ? undefined : selectedYear,
     region,
     sort,
     onSortChange: (value) => update({ sort: value || undefined }),
     regionLabels,
   });
   const columns: ColumnDef<(typeof items)[number]>[] = [
-    ...dimensionColumns,
     {
       id: "id",
       header: () => (
@@ -127,6 +134,7 @@ function MinimalDumpingPage() {
           "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
+    ...dimensionColumns,
     {
       id: "customer",
       header: copy.customer,
@@ -253,9 +261,9 @@ function MinimalDumpingPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={year}
+      year={selectedYear}
       allowAllYears
-      onYearChange={(v) => update({ year: v || undefined })}
+      onYearChange={(v) => update({ year: v })}
       months={filterOptionsData?.options?.months}
       month={month}
       onMonthChange={(v) => update({ month: v })}

@@ -15,6 +15,7 @@ import { localizedName } from "@/lib/localized-domain";
 import { getLocale } from "@/paraglide/runtime.js";
 
 type SearchVariant = "id" | "customer" | "supplier";
+type IndicatorYear = number | "all";
 
 export type StandaloneIndicatorRow = {
   id: bigint;
@@ -48,7 +49,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   page: number;
   searchText: string;
   searchVariant: SearchVariant;
-  year?: number;
+  year?: IndicatorYear;
   sort: string;
   years: number[];
   months?: number[];
@@ -76,7 +77,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   onPageChange: (page: number) => void;
   onSearchTextChange: (value: string) => void;
   onSearchVariantChange: (value: SearchVariant) => void;
-  onYearChange: (value: number | undefined) => void;
+  onYearChange: (value: IndicatorYear) => void;
   onMonthChange?: (value: number | undefined) => void;
   onRegionChange?: (value: number | undefined) => void;
   onTradeMethodChange?: (value: string | undefined) => void;
@@ -126,7 +127,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   const copy = useIndicatorCopy();
   const regionLabels = useRegionLabels();
   const dimensionColumns = buildIndicatorDimensionColumns<TItem>({
-    year,
+    year: year === "all" ? undefined : year,
     region,
     sort,
     onSortChange,

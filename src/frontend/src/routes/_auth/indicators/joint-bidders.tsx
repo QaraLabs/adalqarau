@@ -37,7 +37,10 @@ export const Route = createFileRoute("/_auth/indicators/joint-bidders")({
     page: z.number().optional().catch(undefined),
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-    year: z.number().optional().catch(undefined),
+    year: z
+      .union([z.number(), z.literal("all")])
+      .optional()
+      .catch(undefined),
     month: z.number().optional().catch(undefined),
     region: z.number().optional().catch(undefined),
     tradeMethod: z.string().optional(),
@@ -195,26 +198,31 @@ function JointBiddersPage() {
     refetch: refetchFilterOptions,
   } = useJointBiddersFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
+  const selectedYear = year ?? years[0];
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useJointBidders({
-    pagination: { page, limit: PAGE_SIZE },
-    commonFilters: {
-      years: year ? [year] : [],
-      months: month ? [month] : [],
-      regions: region ? [region] : [],
-      tradeMethods: tradeMethod ? [tradeMethod] : [],
-      search: searchOptions,
-    },
-    filterBins: filterBins.length > 0 ? filterBins : undefined,
-    participantCount: effectiveParticipantCount,
-    minimumJointTenderCount,
-    sort: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
-  });
+  } = useJointBidders(
+    selectedYear == null
+      ? null
+      : {
+          pagination: { page, limit: PAGE_SIZE },
+          commonFilters: {
+            years: selectedYear === "all" ? [] : [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
+          filterBins: filterBins.length > 0 ? filterBins : undefined,
+          participantCount: effectiveParticipantCount,
+          minimumJointTenderCount,
+          sort: buildSortCriteria(sort, SortIndicator.JOINT_BIDDERS),
+        },
+  );
 
   const items = data?.jointBidders ?? [];
   const pagination = data?.page;
@@ -244,14 +252,13 @@ function JointBiddersPage() {
   const dimensionColumns = buildIndicatorDimensionColumns<
     (typeof items)[number]
   >({
-    year,
+    year: selectedYear === "all" ? undefined : selectedYear,
     region,
     sort,
     onSortChange: (value) => update({ sort: value || undefined }),
     regionLabels,
   });
   const columns: ColumnDef<(typeof items)[number]>[] = [
-    ...dimensionColumns,
     {
       id: "id",
       header: () => (
@@ -270,6 +277,7 @@ function JointBiddersPage() {
           "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
+    ...dimensionColumns,
     {
       id: "participant1",
       header: copy.participant(1),
@@ -354,7 +362,11 @@ function JointBiddersPage() {
             row.original.participantBin3,
             row.original.participantBin4,
           ].filter((bin): bin is string => !!bin)}
-          year={year ?? row.original.year ?? 0}
+          year={
+            (selectedYear === "all" ? undefined : selectedYear) ??
+            row.original.year ??
+            0
+          }
           count={row.original.jointTenderCount}
         />
       ),
@@ -504,9 +516,9 @@ function JointBiddersPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={year}
+      year={selectedYear}
       allowAllYears
-      onYearChange={(v) => update({ year: v || undefined })}
+      onYearChange={(v) => update({ year: v })}
       months={filterOptionsData?.options?.months}
       month={month}
       onMonthChange={(v) => update({ month: v })}

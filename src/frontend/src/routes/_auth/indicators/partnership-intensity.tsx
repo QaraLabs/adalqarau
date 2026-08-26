@@ -33,7 +33,10 @@ export const Route = createFileRoute("/_auth/indicators/partnership-intensity")(
       page: z.number().optional().catch(undefined),
       searchText: z.coerce.string().optional(),
       searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-      year: z.number().optional().catch(undefined),
+      year: z
+        .union([z.number(), z.literal("all")])
+        .optional()
+        .catch(undefined),
       month: z.number().optional().catch(undefined),
       region: z.number().optional().catch(undefined),
       tradeMethod: z.string().optional(),
@@ -119,23 +122,28 @@ function PartnershipIntensityPage() {
     refetch: refetchFilterOptions,
   } = usePartnershipIntensityFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
+  const selectedYear = year ?? years[0];
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = usePartnershipIntensities({
-    pagination: { page, limit: PAGE_SIZE },
-    commonFilters: {
-      years: year ? [year] : [],
-      months: month ? [month] : [],
-      regions: region ? [region] : [],
-      tradeMethods: tradeMethod ? [tradeMethod] : [],
-      search: searchOptions,
-    },
-    sort: buildSortCriteria(sort, SortIndicator.PARTNERSHIP_INTENSITY),
-  });
+  } = usePartnershipIntensities(
+    selectedYear == null
+      ? null
+      : {
+          pagination: { page, limit: PAGE_SIZE },
+          commonFilters: {
+            years: selectedYear === "all" ? [] : [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
+          sort: buildSortCriteria(sort, SortIndicator.PARTNERSHIP_INTENSITY),
+        },
+  );
 
   const items = data?.pairs ?? [];
   const pagination = data?.page;
@@ -144,14 +152,13 @@ function PartnershipIntensityPage() {
   const dimensionColumns = buildIndicatorDimensionColumns<
     (typeof items)[number]
   >({
-    year,
+    year: selectedYear === "all" ? undefined : selectedYear,
     region,
     sort,
     onSortChange: (value) => update({ sort: value || undefined }),
     regionLabels,
   });
   const columns: ColumnDef<(typeof items)[number]>[] = [
-    ...dimensionColumns,
     {
       id: "id",
       header: () => (
@@ -170,6 +177,7 @@ function PartnershipIntensityPage() {
           "table-cell-nowrap font-mono text-xs whitespace-nowrap text-muted-foreground",
       },
     },
+    ...dimensionColumns,
     {
       id: "customer",
       header: copy.customer,
@@ -282,7 +290,10 @@ function PartnershipIntensityPage() {
         <PartnershipContractsDialog
           customerBin={row.original.customer?.bin ?? ""}
           supplierBin={row.original.supplier?.bin ?? ""}
-          year={row.original.year ?? year ?? 0}
+          year={
+            row.original.year ??
+            (selectedYear === "all" ? 0 : (selectedYear ?? 0))
+          }
           count={row.original.count ?? 0}
         />
       ),
@@ -299,9 +310,9 @@ function PartnershipIntensityPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={year}
+      year={selectedYear}
       allowAllYears
-      onYearChange={(v) => update({ year: v || undefined })}
+      onYearChange={(v) => update({ year: v })}
       months={filterOptionsData?.options?.months}
       month={month}
       onMonthChange={(v) => update({ month: v })}

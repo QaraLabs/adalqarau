@@ -71,7 +71,6 @@ export const ROADMAP_COLUMN_IDS: Record<
     "companies",
     "dimension",
     "contracts",
-    "tru",
     "amount",
     "share",
     "count",
@@ -210,20 +209,10 @@ export function RoadmapSignalsTable({
       id: "tru",
       header: m.risk_indicator_tru(),
       cell: ({ row }) => (
-        <div className="w-44 whitespace-normal">
-          <TruCodeLabel
-            code={row.original.refEnstruCode}
-            name={row.original.refEnstruName}
-          />
-          {row.original.refEnstruName ? (
-            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-              {row.original.refEnstruName}
-            </p>
-          ) : null}
-          {row.original.refUnitsCode ? (
-            <p className="mt-1 text-xs">{row.original.refUnitsCode}</p>
-          ) : null}
-        </div>
+        <TruCodeLabel
+          code={row.original.refEnstruCode}
+          name={row.original.refEnstruName}
+        />
       ),
     },
     amount: {
@@ -312,12 +301,9 @@ function Metrics({
   const entries = Object.entries(values);
   if (!entries.length) return <>—</>;
   return (
-    <dl className="flex flex-col gap-1 text-xs whitespace-normal">
+    <dl className="grid grid-cols-[max-content_max-content] gap-x-3 gap-y-1 text-xs">
       {entries.map(([key, value]) => (
-        <div
-          key={key}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3"
-        >
+        <div key={key} className="contents">
           <dt className="text-muted-foreground">
             {METRIC_LABELS[key]?.() ?? key.replaceAll("_", " ")}
           </dt>

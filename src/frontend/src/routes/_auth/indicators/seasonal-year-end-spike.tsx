@@ -30,7 +30,10 @@ export const Route = createFileRoute(
     page: z.number().optional().catch(undefined),
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
-    year: z.number().optional().catch(undefined),
+    year: z
+      .union([z.number(), z.literal("all")])
+      .optional()
+      .catch(undefined),
     month: z.number().optional().catch(undefined),
     region: z.number().optional().catch(undefined),
     tradeMethod: z.string().optional(),
@@ -71,23 +74,28 @@ function SeasonalYearEndSpikePage() {
     refetch: refetchFilterOptions,
   } = useRiskIndicatorFilterOptions(SortIndicator.SEASONAL_YEAR_END_SPIKE);
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
+  const selectedYear = year ?? years[0];
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useSeasonalYearEndSpikes({
-    pagination: { page, limit: PAGE_SIZE },
-    commonFilters: {
-      years: year ? [year] : [],
-      months: month ? [month] : [],
-      regions: region ? [region] : [],
-      tradeMethods: tradeMethod ? [tradeMethod] : [],
-      search: searchOptions,
-    },
-    sort: buildSortCriteria(sort, SortIndicator.SEASONAL_YEAR_END_SPIKE),
-  });
+  } = useSeasonalYearEndSpikes(
+    selectedYear == null
+      ? null
+      : {
+          pagination: { page, limit: PAGE_SIZE },
+          commonFilters: {
+            years: selectedYear === "all" ? [] : [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
+          sort: buildSortCriteria(sort, SortIndicator.SEASONAL_YEAR_END_SPIKE),
+        },
+  );
   const items = data?.seasonalYearEndSpikes ?? [];
   const pagination = data?.page;
   const isPageLoading = yearsPending || isLoading;
@@ -98,7 +106,7 @@ function SeasonalYearEndSpikePage() {
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}
-      year={year}
+      year={selectedYear}
       sort={sort}
       years={years}
       months={filterOptionsData?.options?.months}
@@ -152,7 +160,7 @@ function SeasonalYearEndSpikePage() {
       onPageChange={(nextPage) => update({ page: nextPage }, false)}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       onSearchVariantChange={(value) => update({ searchVariant: value })}
-      onYearChange={(value) => update({ year: value || undefined })}
+      onYearChange={(value) => update({ year: value })}
       onSortChange={(value) => update({ sort: value || undefined })}
     />
   );

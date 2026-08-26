@@ -36,10 +36,7 @@ import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
-import {
-  getEffectiveDefaultYear,
-  getSortedYearsDesc,
-} from "@/lib/indicator-filters";
+import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
   updateIndicatorSearch,
@@ -592,7 +589,7 @@ function AnomalousPricesPage() {
     page = 1,
     searchText = "",
     searchVariant = "customer",
-    year = getEffectiveDefaultYear(),
+    year,
     month,
     region,
     tradeMethod,
@@ -618,26 +615,31 @@ function AnomalousPricesPage() {
     refetch: refetchFilterOptions,
   } = useAnomalousPricesFilterOptions();
   const years = getSortedYearsDesc(filterOptionsData?.options?.years);
+  const selectedYear = year ?? years[0];
   const {
     data,
     isLoading,
     isFetching,
     isError: listError,
     refetch: refetchList,
-  } = useAnomalousPrices({
-    pagination: { page, limit: PAGE_SIZE },
-    commonFilters: {
-      years: year === "all" ? [] : [year],
-      months: month ? [month] : [],
-      regions: region ? [region] : [],
-      tradeMethods: tradeMethod ? [tradeMethod] : [],
-      search: searchOptions,
-    },
-    truCode: truCode || undefined,
-    minDeviation,
-    maxDeviation,
-    sort: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
-  });
+  } = useAnomalousPrices(
+    selectedYear == null
+      ? null
+      : {
+          pagination: { page, limit: PAGE_SIZE },
+          commonFilters: {
+            years: selectedYear === "all" ? [] : [selectedYear],
+            months: month ? [month] : [],
+            regions: region ? [region] : [],
+            tradeMethods: tradeMethod ? [tradeMethod] : [],
+            search: searchOptions,
+          },
+          truCode: truCode || undefined,
+          minDeviation,
+          maxDeviation,
+          sort: buildSortCriteria(sort, SortIndicator.ANOMALOUS_PRICES),
+        },
+  );
 
   const items = data?.anomalousPrices ?? [];
   const pagination = data?.page;
@@ -646,21 +648,19 @@ function AnomalousPricesPage() {
   const onSortChange = (nextSort: string) =>
     update({ sort: nextSort || undefined });
   const dimensionColumns = buildIndicatorDimensionColumns<AnomalousPrice>({
-    year: year === "all" ? undefined : year,
+    year: selectedYear === "all" ? undefined : selectedYear,
     region,
     sort,
     onSortChange,
     regionLabels,
   });
-  const columns = [
-    ...dimensionColumns,
-    ...createAnomalousPriceColumns({
-      copy,
-      locale,
-      sort,
-      onSort: onSortChange,
-    }),
-  ];
+  const [idColumn, ...indicatorColumns] = createAnomalousPriceColumns({
+    copy,
+    locale,
+    sort,
+    onSort: onSortChange,
+  });
+  const columns = [idColumn, ...dimensionColumns, ...indicatorColumns];
   return (
     <IndicatorLayout
       label={copy.anomalousPrices}
@@ -671,9 +671,9 @@ function AnomalousPricesPage() {
       onSearchVariantChange={(v) => update({ searchVariant: v })}
       onSearchTextChange={(v) => update({ searchText: v || undefined })}
       years={years}
-      year={year === "all" ? undefined : year}
+      year={selectedYear}
       allowAllYears
-      onYearChange={(v) => update({ year: v ?? "all" })}
+      onYearChange={(v) => update({ year: v })}
       months={filterOptionsData?.options?.months}
       month={month}
       onMonthChange={(v) => update({ month: v })}

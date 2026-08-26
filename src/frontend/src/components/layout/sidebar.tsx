@@ -10,7 +10,6 @@ import {
   Users,
 } from "lucide-react";
 import { Fragment } from "react";
-import { NewIndicatorBadge } from "@/components/new-indicator-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sidebar,
@@ -152,9 +151,6 @@ export function AppSidebar() {
                             <span className="min-w-0 flex-1 truncate">
                               {item.label}
                             </span>
-                            {item.new ? (
-                              <NewIndicatorBadge className="ml-auto" />
-                            ) : null}
                           </Link>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
