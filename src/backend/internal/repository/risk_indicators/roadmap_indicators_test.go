@@ -138,6 +138,8 @@ func TestListRoadmapSignalsReadsOnlySelectedSafeProjection(t *testing.T) {
 	assert.Contains(t, shared, "jsonb_array_elements(d.method_month_pairs) pair")
 	assert.Contains(t, shared, "page_rows AS MATERIALIZED")
 	assert.Contains(t, shared, "FROM page_rows p")
+	assert.Contains(t, shared, "CASE WHEN CARDINALITY(d.contract_ids) = 0 THEN ARRAY(")
+	assert.Contains(t, shared, "c.supplier_bin = ANY(s.supplier_bins)")
 	multi := namedQuery(t, source, "ListMultiSupplierFragmentationSignals")
 	assert.Contains(t, multi, "ready AS")
 	assert.Contains(t, multi, "p.evidence->'contracts'")

@@ -261,7 +261,17 @@ WITH eligible AS NOT MATERIALIZED (
 ), ready AS (
     SELECT 'shared_supplier_contacts'::text indicator, p.id,
         ''::text customer_bin, s.supplier_bins, p.year, p.region_id,
-        d.contract_ids, '{}'::bigint[] contract_plan_ids,
+        CASE WHEN CARDINALITY(d.contract_ids) = 0 THEN ARRAY(
+            SELECT c.id
+            FROM contracts c
+            WHERE c.supplier_bin = ANY(s.supplier_bins)
+                AND c.id = c.root_id
+                AND c.parent_id = 0
+                AND c.fin_year = p.year
+                AND c.region_id = p.region_id
+            ORDER BY c.id
+        ) ELSE d.contract_ids END contract_ids,
+        '{}'::bigint[] contract_plan_ids,
         ''::text ref_enstru_code, ''::text ref_enstru_name,
         ''::text ref_units_code, '{}'::jsonb amount_metrics,
         '{}'::jsonb share_metrics,
