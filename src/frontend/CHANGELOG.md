@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.15.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.14.0...frontend-v6.15.0) (2026-08-26)
+
+
+### Features
+
+* update frontend ([660b75e](https://github.com/QaraLabs/adalqarau/commit/660b75e9b34b9e59a2b14476a38ac9cdc120dff6))
+
+
+### Bug Fixes
+
+* **frontend:** polish indicator tables and defaults ([af01d52](https://github.com/QaraLabs/adalqarau/commit/af01d524a7ec2d2a73594d746e6a845330a6098a))
+
 ## [6.14.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.13.1...frontend-v6.14.0) (2026-08-25)
 
 
