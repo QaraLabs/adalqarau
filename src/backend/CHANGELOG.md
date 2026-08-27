@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.3...backend-v2.14.4) (2026-08-27)
+
+
+### Bug Fixes
+
+* **backend:** optimize shared contact refresh ([e56c01c](https://github.com/QaraLabs/adalqarau/commit/e56c01c4ac2a6c03c88fea193d77996d76bc8a5b))
+
 ## [2.14.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.2...backend-v2.14.3) (2026-08-26)
 
 
