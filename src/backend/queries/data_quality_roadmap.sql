@@ -179,7 +179,9 @@ WHERE hidden = false;
 WITH supplier_bins AS MATERIALIZED (
     SELECT DISTINCT supplier_bin
     FROM contracts
-    WHERE TRIM(supplier_bin) <> ''
+    WHERE supplier_bin <> ''
+        AND id = root_id
+        AND parent_id = 0
 ), supplier_addresses AS MATERIALIZED (
     SELECT DISTINCT ON (supplier_bin)
         supplier_bin,
@@ -271,7 +273,11 @@ WITH supplier_bins AS MATERIALIZED (
                 INNER JOIN contracts b ON b.customer_bin = a.customer_bin
                 WHERE a.supplier_bin = member.supplier_bin
                     AND b.supplier_bin = related.related_supplier_bin
-                    AND TRIM(a.customer_bin) <> ''
+                    AND a.customer_bin <> ''
+                    AND a.id = a.root_id
+                    AND a.parent_id = 0
+                    AND b.id = b.root_id
+                    AND b.parent_id = 0
             )
         )
 ), group_shapes AS MATERIALIZED (
@@ -391,6 +397,10 @@ WITH supplier_bins AS MATERIALIZED (
     ON CONFLICT (signal_id, year, region_id) DO UPDATE SET
         contract_ids = EXCLUDED.contract_ids,
         method_month_pairs = EXCLUDED.method_month_pairs
+    WHERE shared_supplier_contact_dimensions.contract_ids
+            IS DISTINCT FROM EXCLUDED.contract_ids
+        OR shared_supplier_contact_dimensions.method_month_pairs
+            IS DISTINCT FROM EXCLUDED.method_month_pairs
     RETURNING signal_id
 ), removed_dimensions AS (
     DELETE FROM indicators.shared_supplier_contact_dimensions dimensions
