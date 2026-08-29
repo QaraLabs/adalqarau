@@ -18,9 +18,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
+import { localizedTradeMethodName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 import { CreateUnloadButton } from "./create-unload-button";
 import { IndicatorFiltersPanel } from "./indicator-filters-panel";
 
@@ -402,6 +404,7 @@ export function IndicatorLayout({
   contentClassName,
   children,
 }: IndicatorLayoutProps) {
+  const locale = getLocale();
   const resetPage = () => onPageChange(1);
   const numericYear = typeof year === "number" ? year : undefined;
   const { user } = useAuth();
@@ -447,7 +450,7 @@ export function IndicatorLayout({
       ? {
           id: "trade-method",
           label: m.public_indicators_procurement_method(),
-          value: tradeMethod,
+          value: localizedTradeMethodName(tradeMethod, undefined, locale),
           onRemove: () => onTradeMethodChange(undefined),
         }
       : null,
@@ -574,7 +577,7 @@ export function IndicatorLayout({
                   <SelectItem value="all">—</SelectItem>
                   {tradeMethods.map((value) => (
                     <SelectItem key={value} value={value}>
-                      {value}
+                      {localizedTradeMethodName(value, undefined, locale)}
                     </SelectItem>
                   ))}
                 </SelectContent>

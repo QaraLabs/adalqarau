@@ -23,7 +23,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => getLocale());
 
   const setLocale = useCallback((nextLocale: Locale) => {
-    setParaglideLocale(nextLocale, { reload: false });
+    setParaglideLocale(nextLocale);
     setLocaleState(nextLocale);
   }, []);
 

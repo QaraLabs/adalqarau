@@ -38,7 +38,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { localizedTradeMethodName } from "@/lib/localized-domain";
 import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import type {
   QueueMode,
@@ -90,6 +92,7 @@ export function SuspiciousContractsFilters({
   view: SuspiciousContractsFiltersViewModel;
   actions: SuspiciousContractsFiltersActions;
 }) {
+  const locale = getLocale();
   const {
     copy,
     accessibleRegions,
@@ -343,7 +346,7 @@ export function SuspiciousContractsFilters({
                   <SelectItem value="all">{copy.allTypes}</SelectItem>
                   {tradeMethods.map((m) => (
                     <SelectItem key={m} value={m}>
-                      {m}
+                      {localizedTradeMethodName(m, undefined, locale)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -429,7 +432,11 @@ export function SuspiciousContractsFilters({
                   {
                     id: "trade-method",
                     label: copy.procurementType,
-                    value: faktTradeMethod,
+                    value: localizedTradeMethodName(
+                      faktTradeMethod,
+                      undefined,
+                      locale,
+                    ),
                     onRemove: () => update({ faktTradeMethod: undefined }),
                   },
                 ]

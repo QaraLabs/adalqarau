@@ -8,6 +8,8 @@ import type {
 } from "@/lib/api/visualization";
 import { formatNumber } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
+import { localizedTradeMethodName } from "@/lib/localized-domain";
+import { parseMessageJson } from "@/lib/message-json";
 import { m } from "@/paraglide/messages.js";
 
 export type IndicatorType =
@@ -153,11 +155,6 @@ const INDICATOR_COLORS: Record<string, string> = {
 };
 
 export const DEFAULT_HIDDEN_YEAR_INDICATORS = ["ANOMALOUS_PRICES"];
-
-function parseMessageJson<T>(value: string): T {
-  const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes)) as T;
-}
 
 function parseIndicatorLabels(value: string): Record<IndicatorKey, string> {
   const decoded = parseMessageJson<unknown>(value);
@@ -1121,9 +1118,11 @@ export function getTradeMethodDisplayName(
   method: { tradeMethod?: string | null; tradeMethodKk?: string | null },
   locale: Locale,
 ) {
-  return locale === "kk"
-    ? method.tradeMethodKk || method.tradeMethod || ""
-    : method.tradeMethod || "";
+  return localizedTradeMethodName(
+    method.tradeMethod,
+    method.tradeMethodKk,
+    locale,
+  );
 }
 
 export function formatSignedPercent(value: number) {

@@ -1,5 +1,6 @@
 import { Moon, Monitor, Sun } from "lucide-react";
 import { useEffect } from "react";
+import { m } from "@/paraglide/messages.js";
 import { Button } from "./ui/button";
 
 type ThemeMode = "light" | "dark" | "auto";
@@ -83,8 +84,8 @@ export default function ThemeToggle() {
       variant="outline"
       size="icon"
       onClick={toggleMode}
-      aria-label="Switch theme"
-      title="Switch theme"
+      aria-label={m.common_switch_theme()}
+      title={m.common_switch_theme()}
       className="rounded-lg"
     >
       <Monitor className="theme-icon theme-icon-auto" />

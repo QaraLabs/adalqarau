@@ -8,7 +8,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useContractFragmentationFilterOptions } from "@/lib/api/indicators/contract-fragmentation";
+import { localizedTradeMethodName } from "@/lib/localized-domain";
 import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 
 interface MethodPickerProps {
   value: string | undefined;
@@ -43,6 +45,7 @@ function MethodPickerSelect({
   onChange,
   methods,
 }: Pick<MethodPickerProps, "value" | "onChange"> & { methods: string[] }) {
+  const locale = getLocale();
   const availableMethods = methods.filter(Boolean);
   if (!availableMethods.length) return null;
 
@@ -59,7 +62,7 @@ function MethodPickerSelect({
           <SelectItem value="all">{m.method_picker_all_methods()}</SelectItem>
           {availableMethods.map((method) => (
             <SelectItem key={method} value={method}>
-              {method}
+              {localizedTradeMethodName(method, undefined, locale)}
             </SelectItem>
           ))}
         </SelectContent>

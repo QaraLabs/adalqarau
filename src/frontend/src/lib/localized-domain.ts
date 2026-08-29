@@ -1,4 +1,6 @@
 import type { Locale } from "@/lib/locale";
+import { parseMessageJson } from "@/lib/message-json";
+import { m } from "@/paraglide/messages.js";
 
 type LocalizedName = {
   name?: string | null;
@@ -39,5 +41,24 @@ export function localizedTradeMethod(
   },
   locale: Locale,
 ) {
-  return pickRuKk(locale, contract.faktTradeMethod, contract.faktTradeMethodKk);
+  return localizedTradeMethodName(
+    contract.faktTradeMethod,
+    contract.faktTradeMethodKk,
+    locale,
+  );
+}
+
+export function localizedTradeMethodName(
+  tradeMethod: string | null | undefined,
+  tradeMethodKk: string | null | undefined,
+  locale: Locale,
+) {
+  const source = tradeMethod?.trim() ?? "";
+  if (locale === "ru") return source;
+  if (locale === "kk" && tradeMethodKk?.trim()) return tradeMethodKk.trim();
+
+  const labels = parseMessageJson<Record<string, string>>(
+    m.trade_method_labels_json({}, { locale }),
+  );
+  return labels[source] || source;
 }
