@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.15.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.15.0...frontend-v6.15.1) (2026-08-29)
+
+
+### Bug Fixes
+
+* **frontend:** fully apply locale changes ([3f16ef7](https://github.com/QaraLabs/adalqarau/commit/3f16ef7c45c01ccefc5b21bb5af943191e44f7e6))
+
 ## [6.15.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.14.0...frontend-v6.15.0) (2026-08-26)
 
 
