@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.4...backend-v2.14.5) (2026-09-01)
+
+
+### Bug Fixes
+
+* **backend:** use legacy goszakup links in exports ([0f7fcd7](https://github.com/QaraLabs/adalqarau/commit/0f7fcd70c2f2aadc5e42e93b13ebe23ff82d853e))
+
 ## [2.14.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.3...backend-v2.14.4) (2026-08-27)
 
 
