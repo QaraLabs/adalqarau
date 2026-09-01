@@ -5,6 +5,10 @@ platform for analyzing corruption risks in Kazakhstan public procurement.
 It turns procurement data into explainable signals, evidence, reports, and
 exports for analysts and administrators.
 
+The hosted product is available at [adalqarau.kz](https://adalqarau.kz).
+Procurement analytics require an authenticated account; the landing page is
+public.
+
 > [!IMPORTANT]
 > A risk indicator is a decision-support signal for human review. It is not
 > proof of corruption, collusion, or any other legal violation.
@@ -20,12 +24,12 @@ exports for analysts and administrators.
 
 ## Technology
 
-| Area | Stack |
-| --- | --- |
-| Backend | Go, Connect RPC/gRPC, PostgreSQL, sqlc, RustFS object storage |
-| Frontend | React 19, TanStack Start/Router/Query/Form, Tailwind CSS 4, shadcn/ui |
-| Contracts | Protocol Buffers, Buf |
-| Tooling | Nix flakes, just, pnpm, Docker Compose |
+| Area      | Stack                                                                 |
+| --------- | --------------------------------------------------------------------- |
+| Backend   | Go, Connect RPC/gRPC, PostgreSQL, sqlc, RustFS object storage         |
+| Frontend  | React 19, TanStack Start/Router/Query/Form, Tailwind CSS 4, shadcn/ui |
+| Contracts | Protocol Buffers, Buf                                                 |
+| Tooling   | Nix flakes, just, pnpm, Docker Compose                                |
 
 ## Repository layout
 
@@ -43,6 +47,7 @@ exports for analysts and administrators.
 See [`CONTEXT.md`](CONTEXT.md) for the domain language and invariants. More
 focused documentation lives beside each part of the codebase:
 
+- [`docs/README.md`](docs/README.md)
 - [`src/backend/README.md`](src/backend/README.md)
 - [`src/frontend/AGENTS.md`](src/frontend/AGENTS.md)
 - [`src/protobuf/AGENTS.md`](src/protobuf/AGENTS.md)
@@ -57,18 +62,22 @@ Docker Compose is also required for the local backend stack.
 git clone https://github.com/QaraLabs/adalqarau.git
 cd adalqarau
 nix develop
-pnpm --dir src/frontend install --frozen-lockfile
+just bootstrap
 ```
 
-The current flake provides Go 1.26, Node.js 24 LTS, pnpm 11, Buf, sqlc, protobuf
+The current flake provides Go 1.26, Node.js 26, pnpm 11, Buf, sqlc, protobuf
 generators, linters, and `just`.
 
 ### Run the backend
 
+Edit `src/backend/.env`, replacing every `replace-with-...` placeholder, then:
+
 ```bash
+just backend-config-check
 cd src/backend
-cp .env.example .env
-docker compose up -d --build
+docker compose --env-file .env up -d db pgbouncer rustfs
+docker compose --env-file .env --profile migrations run --rm migrator
+docker compose --env-file .env up -d --build adalqarau
 ```
 
 The API listens on `http://localhost:7000` by default. Review the example
@@ -90,18 +99,19 @@ project does not implement its own username/password account system.
 
 Run commands from the repository root inside `nix develop`:
 
-| Command | Purpose |
-| --- | --- |
+| Command         | Purpose                                                  |
+| --------------- | -------------------------------------------------------- |
 | `just generate` | Generate backend and frontend code and format the result |
-| `just format` | Format handwritten backend and frontend code |
-| `just lint` | Run backend, SQL, protobuf, and frontend linters |
-| `just test` | Run backend unit tests with coverage |
-| `just build` | Build backend binaries and the frontend |
-| `just release` | Run the complete local release preflight |
-| `just --list` | Show scoped and internal commands |
+| `just format`   | Format handwritten backend and frontend code             |
+| `just lint`     | Run backend, SQL, protobuf, and frontend linters         |
+| `just test`     | Run backend and frontend unit tests                       |
+| `just build`    | Build backend binaries and the frontend                  |
+| `just release`  | Run the complete local release preflight                 |
+| `just --list`   | Show available commands                                  |
 
 Useful scoped checks include `just backend-test`, `just backend-lint`,
-`just frontend-type-check`, `just frontend-lint`, and `just frontend-build`.
+`just frontend-test`, `just frontend-type-check`, `just frontend-lint`, and
+`just frontend-build`.
 
 Generated Go protobuf, Connect, and sqlc output under
 `src/backend/internal/{pb,db}` and generated frontend output under
@@ -119,11 +129,24 @@ just frontend-type-check
 ## Contributing
 
 Bug reports, security reports, reproducible diagnostics, documentation feedback,
-and design discussions are welcome. External code contributions currently
-require a contributor agreement, so please read [`CONTRIBUTING.md`](CONTRIBUTING.md)
-before opening a pull request.
+and design discussions are welcome. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md)
+before opening an issue or pull request. External code contributions are not
+currently accepted until the joint licensors approve and publish a contributor
+agreement.
 
 Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md).
+
+Project policies and planning:
+
+- [`ROADMAP.md`](docs/community/ROADMAP.md) — current direction, not a delivery
+  promise;
+- [`GOVERNANCE.md`](docs/community/GOVERNANCE.md) and
+  [`MAINTAINERS.md`](docs/community/MAINTAINERS.md) — how decisions and repository
+  ownership work;
+- [`SUPPORT.md`](docs/community/SUPPORT.md) — where to ask questions;
+- [`DATA_POLICY.md`](docs/community/DATA_POLICY.md) — responsibilities for source
+  and exported data;
+- [code of conduct](.github/CODE_OF_CONDUCT.md) — participation standards.
 
 ## License and commercial use
 
@@ -136,3 +159,5 @@ Commercial use requires a separate written agreement. See
 [`COMMERCIAL_LICENSE.md`](COMMERCIAL_LICENSE.md) and contact
 [roman.vassilchenko.work@gmail.com](mailto:roman.vassilchenko.work@gmail.com).
 Copyright and joint-licensor information is in [`NOTICE`](NOTICE).
+Use of the project name and logo is addressed in
+[`TRADEMARKS.md`](docs/community/TRADEMARKS.md).

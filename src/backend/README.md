@@ -27,8 +27,13 @@ Docker Compose starts the local dependencies and backend:
 
 ```bash
 nix develop
-cp src/backend/.env.example src/backend/.env
-docker compose -f src/backend/docker-compose.yaml up -d --build
+just bootstrap
+# Edit src/backend/.env and replace every placeholder.
+just backend-config-check
+cd src/backend
+docker compose --env-file .env up -d db pgbouncer rustfs
+docker compose --env-file .env --profile migrations run --rm migrator
+docker compose --env-file .env up -d --build adalqarau
 ```
 
 Review `src/backend/.env` before starting. Placeholder OAuth and external API
@@ -48,7 +53,7 @@ Run these from the repository root inside `nix develop`:
 
 | Command | Purpose |
 | --- | --- |
-| `just backend-generate` | Regenerate protobuf, OpenAPI, sqlc, and config code |
+| `just backend-generate` | Regenerate protobuf, sqlc, and config code |
 | `just backend-format` | Format handwritten Go and SQL |
 | `just backend-lint` | Run Go, SQL, migration, and generation checks |
 | `just backend-test` | Run the backend test suite with coverage |

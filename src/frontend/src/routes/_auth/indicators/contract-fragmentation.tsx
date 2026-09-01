@@ -1,4 +1,3 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
@@ -8,6 +7,7 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import {
@@ -129,7 +129,7 @@ function ContractFragmentationPage() {
     onSortChange: (value) => update({ sort: value || undefined }),
     regionLabels,
   });
-  const columns: ColumnDef<(typeof items)[number]>[] = [
+  const columns: DataTableColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
       header: () => (

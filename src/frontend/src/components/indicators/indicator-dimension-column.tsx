@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { m } from "@/paraglide/messages.js";
 import { SortableHeader } from "./sortable-header";
 
@@ -28,7 +28,7 @@ export function buildIndicatorDimensionColumns<TItem extends DimensionRow>({
   sort,
   onSortChange,
   regionLabels,
-}: IndicatorDimensionColumnOptions): ColumnDef<TItem>[] {
+}: IndicatorDimensionColumnOptions): DataTableColumnDef<TItem>[] {
   const mode = getIndicatorDimensionMode(year, region);
   if (mode === "hidden") return [];
 

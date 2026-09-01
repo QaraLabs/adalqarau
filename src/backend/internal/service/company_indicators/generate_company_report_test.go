@@ -139,7 +139,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	})
 
 	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
-		Bin: "971240017311",
+		Bin: "000000000001",
 		Body: &pb.GenerateCompanyReportBody{
 			Year: new(int32(2024)),
 			Indicators: []pbshared.SortIndicator{
@@ -159,7 +159,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	assert.Contains(t, resp.GetUrl(), "?v=")
 	assert.Equal(t, 0, storage.uploadCalls)
 
-	assert.Equal(t, "971240017311", cache.capturedBin)
+	assert.Equal(t, "000000000001", cache.capturedBin)
 	assert.Equal(t, "1,2,3", cache.capturedRegionsScope)
 	assert.Equal(
 		t,
@@ -171,7 +171,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	)
 	assert.Equal(t, 1, notifier.calls)
 	assert.Equal(t, "system", notifier.username)
-	assert.Equal(t, "971240017311", notifier.bin)
+	assert.Equal(t, "000000000001", notifier.bin)
 	assert.Contains(
 		t,
 		notifier.url,
@@ -247,7 +247,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	})
 
 	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
-		Bin: "971240017311",
+		Bin: "000000000001",
 		Body: &pb.GenerateCompanyReportBody{
 			Year: new(int32(2024)),
 			Indicators: []pbshared.SortIndicator{
@@ -260,7 +260,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	require.NotNil(t, resp)
 	assert.Equal(t, 1, storage.uploadCalls)
 	assert.Equal(t, 1, cache.upsertCalls)
-	assert.Equal(t, "971240017311", cache.capturedBin)
+	assert.Equal(t, "000000000001", cache.capturedBin)
 	assert.Equal(t, "1,2", cache.capturedRegionsScope)
 	assert.Equal(
 		t,
@@ -275,12 +275,12 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	assert.Contains(
 		t,
 		storage.uploadedKey,
-		fmt.Sprintf("reports/company/971240017311/%s/", dateKey),
+		fmt.Sprintf("reports/company/000000000001/%s/", dateKey),
 	)
 	assert.Contains(t, storage.uploadedKey, expectedHash)
 	assert.Equal(t, 1, notifier.calls)
 	assert.Equal(t, "tester", notifier.username)
-	assert.Equal(t, "971240017311", notifier.bin)
+	assert.Equal(t, "000000000001", notifier.bin)
 	assert.Equal(t, resp.GetUrl(), notifier.url)
 }
 
@@ -305,7 +305,7 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 		reportCacheRepo: cache,
 	}
 	request := &pb.GenerateCompanyReportRequest{
-		Bin: "971240017311",
+		Bin: "000000000001",
 		Body: &pb.GenerateCompanyReportBody{
 			Year: new(int32(2024)),
 			Indicators: []pbshared.SortIndicator{

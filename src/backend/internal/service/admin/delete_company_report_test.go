@@ -68,7 +68,7 @@ func TestDeleteCompanyReport_Success(t *testing.T) {
 	dbStub := &adminDBStub{
 		reportByID: companyReportValues(
 			11,
-			"971240017311",
+			"000000000001",
 			time.Now(),
 			"reports-bucket",
 			"reports/company/1/report.docx",
@@ -104,7 +104,7 @@ func TestDeleteCompanyReport_UsesDefaultBucket(t *testing.T) {
 	dbStub := &adminDBStub{
 		reportByID: companyReportValues(
 			7,
-			"971240017311",
+			"000000000001",
 			time.Now(),
 			"",
 			"reports/company/2/report.docx",
@@ -135,7 +135,7 @@ func TestDeleteCompanyReport_AlreadyDeleted(t *testing.T) {
 	var deleteCalled bool
 
 	dbStub := &adminDBStub{
-		reportByID: companyReportValues(42, "971240017311", time.Now(), "", "", true),
+		reportByID: companyReportValues(42, "000000000001", time.Now(), "", "", true),
 	}
 
 	storage := &ReportStorageMock{
@@ -202,7 +202,7 @@ func TestDeleteCompanyReport_StorageDeleteError(t *testing.T) {
 	dbStub := &adminDBStub{
 		reportByID: companyReportValues(
 			5,
-			"971240017311",
+			"000000000001",
 			time.Now(),
 			"reports-bucket",
 			"reports/company/5/report.docx",

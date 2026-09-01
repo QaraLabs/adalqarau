@@ -25,10 +25,10 @@ func TestGetCompanyReports_Success(t *testing.T) {
 		companyReports: [][]any{
 			companyReportValues(
 				10,
-				"971240017311",
+				"000000000001",
 				now,
 				"reports-bucket",
-				"reports/company/971240017311/x.docx",
+				"reports/company/000000000001/x.docx",
 				false,
 			),
 		},

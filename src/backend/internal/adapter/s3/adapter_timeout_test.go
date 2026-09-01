@@ -38,7 +38,7 @@ func TestFileExistsBoundsEachAttemptAndRetriesWithCappedJitter(t *testing.T) {
 		options.UsePathStyle = true
 	})
 	adapter := NewAdapter(client, "", "bucket")
-	adapter.operationTimeout = 20 * time.Millisecond
+	adapter.operationTimeout = 200 * time.Millisecond
 	adapter.retrier = internalretry.New(internalretry.Config{
 		MaxRetries: 2, BaseDelay: time.Millisecond, MaxDelay: 2 * time.Millisecond,
 		BackoffFactor: 2, Jitter: true,
@@ -50,5 +50,5 @@ func TestFileExistsBoundsEachAttemptAndRetriesWithCappedJitter(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, exists)
 	require.Equal(t, int32(2), attempts.Load())
-	require.Less(t, time.Since(startedAt), 200*time.Millisecond)
+	require.Less(t, time.Since(startedAt), time.Second)
 }

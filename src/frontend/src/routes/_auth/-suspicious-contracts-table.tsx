@@ -1,4 +1,3 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
 import {
   ChevronLeft,
@@ -9,6 +8,7 @@ import {
 import { LoadingRows } from "@/components/data-state";
 import { RiskBadge } from "@/components/risk-badge";
 import { Button } from "@/components/ui/button";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import {
   Tooltip,
@@ -78,7 +78,7 @@ export function SuspiciousContractsTable({
     if (sortBy !== field) return "↕";
     return sortOrder === "desc" ? "↓" : "↑";
   };
-  const columns: ColumnDef<SuspiciousContract>[] = [
+  const columns: DataTableColumnDef<SuspiciousContract>[] = [
     {
       accessorKey: "contractNumber",
       header: copy.contractNumber,

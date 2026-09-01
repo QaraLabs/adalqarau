@@ -1,0 +1,65 @@
+# Release process
+
+The backend and frontend are separate release-please components. Their current
+versions are recorded in `.release-please/manifest.json`, and each keeps its own
+changelog:
+
+- [`src/backend/CHANGELOG.md`](../src/backend/CHANGELOG.md);
+- [`src/frontend/CHANGELOG.md`](../src/frontend/CHANGELOG.md).
+
+Release Please reads Conventional Commit subjects on `trunk`, opens independent
+release pull requests, updates the relevant changelog and version files, and
+creates `backend-vX.Y.Z` or `frontend-vX.Y.Z` tags after a release pull request
+is merged. A change that affects both components may therefore produce two
+different versions.
+
+## Before merging a release
+
+Run the repository preflight from the pinned development environment:
+
+```bash
+nix develop
+just release
+```
+
+This regenerates and formats code, runs the linters and backend tests, and
+builds both components. Contract and migration changes also require the
+compatibility checks described in [compatibility.md](compatibility.md).
+
+Release notes must call out incompatible operational requirements, migration
+ordering, new environment variables, security impact, and any manual upgrade
+step. Do not describe a planned artifact as published until the tagged release
+actually contains it.
+
+## Current deployment path
+
+The existing workflow is also the production deployment path:
+
+- a frontend release advances the `frontend-production` branch, which triggers
+  the configured Cloudflare build;
+- a backend release invokes the self-hosted backend workflow, builds a tagged
+  image into the deployment's local registry, performs migration preflight and
+  backup preparation, applies forward migrations, and starts the candidate;
+- workload rollback is available only before a forward migration starts. After
+  that boundary, recovery keeps the compatible candidate schema/application
+  path rather than reversing database history.
+
+These workflows are installation-specific. Self-hosters should use
+[`infra`](../infra/README.md) and supply their own protected environment,
+registry, DNS, OAuth, and external-service credentials.
+
+## Public distribution roadmap
+
+The project does not yet claim the following public release artifacts. Add them
+only when the workflow creates and verifies them reproducibly:
+
+- multi-architecture backend images in GHCR, tagged by immutable semantic
+  version and digest;
+- release checksums;
+- SPDX or CycloneDX SBOMs for shipped images and distributable bundles;
+- signed images and build provenance/attestations;
+- versioned protobuf and OpenAPI artifacts.
+
+Public artifact publication should be separate from production deployment so a
+release can be consumed by self-hosters without access to project production
+infrastructure.

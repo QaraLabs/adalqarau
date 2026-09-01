@@ -27,7 +27,7 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 			require.NotNil(t, topicID)
 			assert.Equal(t, unloadsTopic, *topicID)
 			assert.Contains(t, text, "Логин пользователя: wsehl")
-			assert.Contains(t, text, "БИН: 971240017311")
+			assert.Contains(t, text, "БИН: 000000000001")
 			assert.Contains(t, text, "Ссылка на выгрузку: https://example.com/report.docx")
 			return nil
 		})
@@ -42,7 +42,7 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 		err := service.NotifyCompanyReportGenerated(
 			t.Context(),
 			"wsehl",
-			"971240017311",
+			"000000000001",
 			"https://example.com/report.docx",
 		)
 		require.NoError(t, err)
@@ -62,7 +62,7 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 		err := service.NotifyCompanyReportGenerated(
 			t.Context(),
 			"wsehl",
-			"971240017311",
+			"000000000001",
 			"https://example.com/report.docx",
 		)
 		require.Error(t, err)

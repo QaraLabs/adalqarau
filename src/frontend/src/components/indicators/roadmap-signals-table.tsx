@@ -1,8 +1,8 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { ContractIdsDialog } from "@/components/indicators/contract-ids-dialog";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import type {
   RoadmapIndicator,
@@ -151,7 +151,7 @@ export function RoadmapSignalsTable({
   });
   const columnsByID: Record<
     Exclude<RoadmapColumnID, "dimension">,
-    ColumnDef<RoadmapSignal>
+    DataTableColumnDef<RoadmapSignal>
   > = {
     id: {
       id: "id",

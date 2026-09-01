@@ -1,9 +1,8 @@
-# Self-hosting
+# Self-hosting the backend stack
 
-This directory contains the minimal Docker Compose deployment used by
-AdalQarau. It is a reference for operators who want to run the application on a
-single Docker host; adapt resource limits, TLS, backups, and secret management
-to your environment.
+This directory contains the Docker Compose backend stack used by AdalQarau. It
+is a reference for operators who want to run the service on a single Docker
+host; the frontend is built and deployed separately.
 
 For local backend development, use
 [`src/backend/docker-compose.yaml`](../src/backend/docker-compose.yaml) instead.
@@ -15,19 +14,101 @@ For local backend development, use
 - `postgres/postgresql.conf` contains the PostgreSQL settings mounted by
   Compose.
 
-Create a private `.env` beside the Compose file and provide every required
-value. Never commit credentials. Images are pinned in the Compose definition so
-upgrades remain explicit and reviewable.
+Create a private `.env` beside the Compose file from the documented backend
+template. Never commit credentials or reuse the example placeholders.
 
 ```bash
-docker compose config
-docker compose up -d
+cp src/backend/.env.example infra/.env
+chmod 600 infra/.env
+```
+
+For a public deployment, set `ENVIRONMENT=production` and replace all
+`replace-with-...` values. In particular:
+
+- obtain `GZ_TOKEN` from the GosZakup Open API provider;
+- create a Google OAuth web client and register
+  `https://<api-host>/api/auth/oauth2/callback/google` as an authorized redirect
+  URI;
+- set `AUTHULA_BASE_URL` to that public HTTPS API origin and
+  `AUTHULA_FRONTEND_URL` to the frontend origin;
+- set `ADMIN_EMAIL` to the Google identity that should receive the initial
+  administrator role;
+- generate independent high-entropy values for the database, JWT, Authula, and
+  RustFS secrets;
+- set `RUSTFS_PUBLIC_URL` to the browser-reachable HTTPS storage origin.
+
+The checked-in production image name uses the project's local-registry tag so
+existing deployments retain their current behavior. Other operators can build
+and tag the same image locally without editing Compose:
+
+```bash
+docker build -t localhost:5000/adalqarau-backend:2.14.5 \
+  -f src/backend/Dockerfile .
+```
+
+Render the model before starting it. Bring up dependencies, apply forward-only
+migrations, and only then start the runtime:
+
+```bash
+cd infra
+docker compose --env-file .env config --quiet
+docker compose --env-file .env up -d db pgbouncer rustfs
+docker compose --env-file .env --profile migrations run --rm migrator
+docker compose --env-file .env up -d adalqarau
 docker compose ps
 ```
 
+Terminate TLS at a reverse proxy and expose only the API, frontend, and the
+RustFS public endpoint. PostgreSQL, PgBouncer, and the RustFS console should not
+be internet-facing. The example environment binds every published container
+port to loopback. If the reverse proxy runs on another host, change
+`HOST_BIND_ADDRESS` only together with firewall rules that allow the intended
+source addresses.
+
+## Frontend
+
+The frontend targets Cloudflare Workers and is intentionally not part of the
+backend Compose lifecycle. Configure Wrangler with a Cloudflare account, then
+build and deploy it with the public API origin:
+
+```bash
+cd src/frontend
+pnpm install --frozen-lockfile
+API_BASE_URL=https://api.example.org \
+  VITE_API_BASE_URL=https://api.example.org \
+  pnpm deploy
+```
+
+Register the deployed frontend origin in `AUTHULA_FRONTEND_URL` and the Google
+OAuth configuration. Operators using another frontend runtime must adapt the
+TanStack Start deployment target; the backend API remains the same.
+
+## Backup and upgrades
+
+Create both application and Authula database dumps before every upgrade:
+
+```bash
+mkdir -p backups
+docker compose --env-file .env exec -T db \
+  sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
+  > backups/adalqarau.dump
+docker compose --env-file .env exec -T db \
+  sh -c 'pg_dump -U "$POSTGRES_USER" -d authula -Fc' \
+  > backups/authula.dump
+```
+
+Back up the RustFS bucket with an S3-compatible client and verify that the
+database dumps and exported objects can be restored into an isolated instance.
+Named Docker volumes alone are not a portable backup.
+
+For an upgrade, preserve the reviewed `.env`, pull or build the exact target
+images, stop the application writer, run the target migrator, and then start
+the new runtime. Migrations are forward-only: rolling the container image back
+does not reverse the database schema. Restore into a separate instance and
+validate it before switching traffic when a database rollback is required.
+
 Exports use RustFS through its S3-compatible API in single-node, single-disk
-mode. Back up the RustFS and database volumes before upgrades; named volumes are
-not source-controlled.
+mode.
 
 Release automation lives in
 [`backend-docker.yml`](../.github/workflows/backend-docker.yml). The repository

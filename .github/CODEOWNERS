@@ -2,3 +2,10 @@
 
 /src/backend/ @RomanVassilchenko
 /src/frontend/ @wsehl
+/src/protobuf/ @RomanVassilchenko
+/infra/ @RomanVassilchenko
+/docs/ @RomanVassilchenko @wsehl
+/*.md @RomanVassilchenko @wsehl
+/flake.nix @RomanVassilchenko
+/flake.lock @RomanVassilchenko
+/justfile @RomanVassilchenko

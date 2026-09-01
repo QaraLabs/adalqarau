@@ -1,5 +1,7 @@
 # Environment variables with sensitive data
 .env
+.env.*
+!.env.example
 
 # OS files
 .DS_Store

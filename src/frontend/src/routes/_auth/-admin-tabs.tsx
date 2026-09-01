@@ -1,4 +1,3 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { AlertTriangle, Play, Trash2, UserPen } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -20,6 +19,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -171,7 +171,7 @@ export function AdminUsersTab() {
       value.toLowerCase().includes(searchQuery),
     );
   });
-  const columns: ColumnDef<(typeof filteredUsers)[number]>[] = [
+  const columns: DataTableColumnDef<(typeof filteredUsers)[number]>[] = [
     {
       accessorKey: "name",
       header: copy.users.user,
@@ -451,7 +451,7 @@ export function AdminExportsTab() {
   const clearAllMutation = useClearAllExports();
   const unloads = adminUnloads?.unloads ?? [];
   const reports = adminReports?.reports ?? [];
-  const unloadColumns: ColumnDef<(typeof unloads)[number]>[] = [
+  const unloadColumns: DataTableColumnDef<(typeof unloads)[number]>[] = [
     {
       accessorKey: "author",
       header: copy.exports.user,
@@ -503,7 +503,7 @@ export function AdminExportsTab() {
       ),
     },
   ];
-  const reportColumns: ColumnDef<(typeof reports)[number]>[] = [
+  const reportColumns: DataTableColumnDef<(typeof reports)[number]>[] = [
     {
       accessorKey: "bin",
       header: copy.exports.bin,

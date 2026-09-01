@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: >-
+  If you use AdalQarau in research, cite this software and the preferred
+  scientific publication below. Cite the exact release or commit used.
+title: AdalQarau
+type: software
+authors:
+  - family-names: Vassilchenko
+    given-names: Roman
+  - family-names: Kazbekova
+    given-names: Aissulu
+  - family-names: Orynbek
+    given-names: Alibek
+  - family-names: Khan
+    given-names: Vitaliy
+  - family-names: Mamyrkulov
+    given-names: Dauren
+repository-code: https://github.com/QaraLabs/adalqarau
+url: https://adalqarau.kz
+license: PolyForm-Noncommercial-1.0.0
+keywords:
+  - public procurement
+  - risk indicators
+  - anomaly detection
+  - Kazakhstan
+  - explainable analytics
+preferred-citation:
+  type: conference-paper
+  title: >-
+    Intelligent Tender Procurement Analysis: Comparative Study of
+    International Systems and Kazakhstan's Adalqarau Platform
+  authors:
+    - family-names: Vassilchenko
+      given-names: Roman
+    - family-names: Goncharov
+      given-names: Vladislav
+    - family-names: Orynbek
+      given-names: Alibek
+  collection-title: >-
+    2026 IEEE 6th International Conference on Smart Information Systems and
+    Technologies (SIST)
+  year: 2026
+  start: 1
+  end: 5
+  publisher:
+    name: IEEE
+  doi: 10.1109/SIST61674.2026.11596143

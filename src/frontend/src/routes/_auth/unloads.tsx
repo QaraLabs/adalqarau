@@ -1,11 +1,11 @@
 import type { UnloadInfo } from "@proto/unload_excel/v1/unload_excel_pb";
-import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download, List, Loader2, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import {
   Dialog,
@@ -307,7 +307,7 @@ function getRequestChips(
 function createCompanyReportColumns(
   copy: UnloadsCopy,
   onSelectReport: (report: MyCompanyReport) => void,
-): ColumnDef<MyCompanyReport>[] {
+): DataTableColumnDef<MyCompanyReport>[] {
   return [
     {
       accessorKey: "companyName",
@@ -408,7 +408,7 @@ function createDataUnloadColumns({
   onRepeat: (unload: UnloadInfo) => void;
   onCancel: (id: bigint) => void;
   onDownload: (id: bigint) => void;
-}): ColumnDef<UnloadInfo>[] {
+}): DataTableColumnDef<UnloadInfo>[] {
   return [
     {
       accessorKey: "indicator",
@@ -551,7 +551,7 @@ function CompanyReportsSection({
 }: {
   copy: UnloadsCopy;
   reports: MyCompanyReport[];
-  columns: ColumnDef<MyCompanyReport>[];
+  columns: DataTableColumnDef<MyCompanyReport>[];
 }) {
   return (
     <section className="space-y-3">
@@ -576,7 +576,7 @@ function DataUnloadsSection({
 }: {
   copy: UnloadsCopy;
   unloads: UnloadInfo[];
-  columns: ColumnDef<UnloadInfo>[];
+  columns: DataTableColumnDef<UnloadInfo>[];
 }) {
   return (
     <section className="space-y-3">

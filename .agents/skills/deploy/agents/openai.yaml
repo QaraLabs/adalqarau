@@ -1,4 +1,4 @@
 interface:
   display_name: "Deploy"
-  short_description: "Deploy AdalQarau and log release."
-  default_prompt: "Deploy AdalQarau frontend, backend, or both with local preflight checks, release-please workflow monitoring, production verification, and an Obsidian log."
+  short_description: "Deploy AdalQarau safely."
+  default_prompt: "Deploy AdalQarau frontend, backend, or both with local preflight checks, release-please workflow monitoring, and production verification."

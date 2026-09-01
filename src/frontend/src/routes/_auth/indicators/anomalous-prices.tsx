@@ -1,5 +1,4 @@
 import type { AnomalousPrice } from "@proto/indicators/v1/anomalous_prices_pb";
-import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { FileText, Files, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -11,6 +10,7 @@ import { buildIndicatorDimensionColumns } from "@/components/indicators/indicato
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { Button } from "@/components/ui/button";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import {
   Dialog,
@@ -334,7 +334,7 @@ function createAnomalousPriceColumns({
   locale: ReturnType<typeof getLocale>;
   sort: string;
   onSort: (sort: string) => void;
-}): ColumnDef<AnomalousPrice>[] {
+}): DataTableColumnDef<AnomalousPrice>[] {
   return [
     {
       id: "id",
@@ -480,7 +480,7 @@ function createAnomalousPriceColumns({
         return <AnomalousPriceComparisonDialog id={row.original.id} />;
       },
     },
-  ] as ColumnDef<AnomalousPrice>[];
+  ] as DataTableColumnDef<AnomalousPrice>[];
 }
 
 type AnomalousPricesSearch = ReturnType<typeof Route.useSearch>;

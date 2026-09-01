@@ -31,6 +31,7 @@ From the repository root:
 ```bash
 just frontend-type-check  # route/paraglide generation + TypeScript check
 just frontend-lint        # oxlint/eslint
+just frontend-test        # Vitest unit tests
 just frontend-build       # production build
 just frontend-generate    # protobuf TS + Paraglide generation
 ```
@@ -41,15 +42,17 @@ From `src/frontend/` when working directly there:
 pnpm dev
 pnpm type-check
 pnpm lint
+pnpm test
 pnpm build
 ```
 
-Node.js 24+ and pnpm 11+ are expected.
+Node.js 26+ and pnpm 11+ are expected.
 
 ## API And State
 
 - Prefer generated protobuf/Connect types over `any` or hand-written DTOs.
-- Use `transport` for authenticated calls and `publicTransport` for public calls.
+- Use `transport` for authenticated calls and
+  `createGoClient(..., { private: false })` for public calls.
 - Keep reusable domain API calls in `src/lib/api/*`.
 - Use existing query key helpers from `src/lib/api/query-keys.ts`.
 - Run `just frontend-generate` after protobuf changes that affect frontend types.
@@ -78,5 +81,6 @@ Node.js 24+ and pnpm 11+ are expected.
 - Small UI or hook change: run `just frontend-type-check`.
 - API wrapper, route, or shared component change: add `just frontend-lint`.
 - Build/runtime-sensitive change: add `just frontend-build`.
-- Frontend behavior is validated through type checking, linting, formatting, and
-  production builds; this repository intentionally has no frontend test suite.
+- Frontend behavior is validated through unit tests, type checking, linting,
+  formatting, and production builds. Add focused tests for reusable non-visual
+  behavior; avoid brittle snapshots.

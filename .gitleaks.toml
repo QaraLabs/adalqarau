@@ -1,0 +1,20 @@
+title = "AdalQarau secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic bearer token used by the logger redaction test"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^src/backend/internal/tools/logger/logger_test\.go$''']
+regexes = ['''input:\s+"Bearer token: abc123def456"''']
+
+[[allowlists]]
+description = "Synthetic lease token used by unload worker tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^src/backend/internal/service/unload_excel/process_unload_requests_test\.go$''']
+regexes = ['''LeaseToken:\s+"notification-lease-42"''']

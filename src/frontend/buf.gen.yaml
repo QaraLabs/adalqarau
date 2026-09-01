@@ -1,7 +1,7 @@
 version: v2
+clean: true
 inputs:
   - directory: ../protobuf
-  - module: buf.build/googleapis/googleapis
 plugins:
   - local: protoc-gen-es
     out: proto

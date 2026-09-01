@@ -1,4 +1,3 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
@@ -8,6 +7,7 @@ import { buildIndicatorDimensionColumns } from "@/components/indicators/indicato
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RelatedContractsDialog } from "@/components/indicators/related-contracts-dialog";
 import { SortableHeader } from "@/components/indicators/sortable-header";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import {
   usePartnershipContracts,
@@ -158,7 +158,7 @@ function PartnershipIntensityPage() {
     onSortChange: (value) => update({ sort: value || undefined }),
     regionLabels,
   });
-  const columns: ColumnDef<(typeof items)[number]>[] = [
+  const columns: DataTableColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
       header: () => (

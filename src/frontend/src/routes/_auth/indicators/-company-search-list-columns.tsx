@@ -1,10 +1,10 @@
 import type { CompanyWithIndicators } from "@proto/company_indicators/v1/company_indicators_pb";
-import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight, Copy, Eye, FileText, Loader2 } from "lucide-react";
 import { useMemo } from "react";
 import { RiskScore } from "@/components/risk-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import {
   Tooltip,
   TooltipContent,
@@ -35,7 +35,7 @@ export function useCompanySearchColumns({
   const copy = COMPANY_SEARCH_COPY[locale];
   const reportMutation = useGenerateCompanyReport();
 
-  return useMemo<ColumnDef<CompanyWithIndicators>[]>(
+  return useMemo<DataTableColumnDef<CompanyWithIndicators>[]>(
     () => [
       {
         id: "expand",

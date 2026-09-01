@@ -1,8 +1,10 @@
-import type { ColumnDef, Row } from "@tanstack/react-table";
+import type { ColumnDef, Row, RowData } from "@tanstack/react-table";
 import {
+  columnVisibilityFeature,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  metaHelper,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import { Fragment } from "react";
 import { cn } from "@/lib/utils";
@@ -15,18 +17,38 @@ import {
   TableRow,
 } from "./table";
 
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[];
+type DataTableColumnMeta = {
+  headerClassName?: string;
+  cellClassName?: string;
+};
+
+const dataTableFeatures = tableFeatures({
+  columnVisibilityFeature,
+  columnMeta: metaHelper<DataTableColumnMeta>(),
+});
+
+export type DataTableColumnDef<
+  TData extends RowData,
+  TValue = unknown,
+> = ColumnDef<typeof dataTableFeatures, TData, TValue>;
+
+export type DataTableRow<TData extends RowData> = Row<
+  typeof dataTableFeatures,
+  TData
+>;
+
+interface DataTableProps<TData extends RowData> {
+  columns: DataTableColumnDef<TData>[];
   data: TData[];
   getRowId?: (row: TData, index: number) => string;
   emptyMessage?: React.ReactNode;
   className?: string;
-  getRowClassName?: (row: Row<TData>) => string | undefined;
-  onRowClick?: (row: Row<TData>) => void;
-  renderSubRow?: (row: Row<TData>) => React.ReactNode;
+  getRowClassName?: (row: DataTableRow<TData>) => string | undefined;
+  onRowClick?: (row: DataTableRow<TData>) => void;
+  renderSubRow?: (row: DataTableRow<TData>) => React.ReactNode;
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends RowData>({
   columns,
   data,
   getRowId,
@@ -35,12 +57,12 @@ export function DataTable<TData, TValue>({
   getRowClassName,
   onRowClick,
   renderSubRow,
-}: DataTableProps<TData, TValue>) {
-  const table = useReactTable({
+}: DataTableProps<TData>) {
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
     getRowId,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   return (

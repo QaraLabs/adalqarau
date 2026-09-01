@@ -6,41 +6,53 @@ on:
       - opened
       - synchronize
       - reopened
+  push:
+    branches:
+      - trunk
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
-  pull-requests: read
   contents: read
 
 env:
-  JUST_VERSION: "1.53.0"
+  JUST_VERSION: "1.58.0"
 
 jobs:
   ci:
     name: CI
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       require_backend_checks: ${{ steps.filter.outputs.backend }}
       require_frontend_checks: ${{ steps.filter.outputs.frontend }}
       require_generation_checks: ${{ steps.filter.outputs.any }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320  # v5
         with:
-          version: 11
-      - uses: actions/setup-node@v7
+          version: 11.22.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
         with:
-          node-version: 24
+          node-version: 26.8.1
 
       - name: Validate PR title
+        if: github.event_name == 'pull_request'
         run: >-
           printf '%s\n' "$PR_TITLE" |
-          pnpm --package=@commitlint/cli --package=@commitlint/config-conventional dlx
+          pnpm --package=@commitlint/cli@21.2.2
+          --package=@commitlint/config-conventional@21.2.2 dlx
           commitlint --config .commitlint/commitlint.config.js
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
 
       - id: filter
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4
         with:
           list-files: shell
           filters: |
@@ -70,10 +82,11 @@ jobs:
     needs: ci
     if: needs.ci.outputs.require_generation_checks == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24  # v31
       - name: Install frontend dependencies
         run: nix develop --command pnpm --dir src/frontend install --frozen-lockfile --ignore-scripts
       - name: Generate and format
@@ -87,10 +100,11 @@ jobs:
     name: Backend Mandatory Checks
     needs: [ci, generation_checks]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     if: always() && needs.ci.result == 'success' && needs.ci.outputs.require_backend_checks == 'true'
     services:
       postgres:
-        image: postgres:18.4-alpine
+        image: postgres:18.4-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
         env:
           POSTGRES_DB: adalqarau_migration_ci
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -107,11 +121,11 @@ jobs:
         run: |
           echo "generation_checks finished with ${{ needs.generation_checks.result }}"
           exit 1
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           fetch-depth: 0
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24  # v31
 
       - name: Generate backend code
         run: nix develop --command just backend-generate
@@ -128,7 +142,7 @@ jobs:
           docker exec "$POSTGRES_CONTAINER" psql -U postgres -d adalqarau_migration_ci -v ON_ERROR_STOP=1 \
             -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
           docker restart "$POSTGRES_CONTAINER"
-          for attempt in {1..30}; do
+          for _ in {1..30}; do
             docker exec "$POSTGRES_CONTAINER" pg_isready -U postgres -d adalqarau_migration_ci && exit 0
             sleep 1
           done
@@ -163,6 +177,7 @@ jobs:
     name: Frontend Mandatory Checks
     needs: [ci, generation_checks]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: always() && needs.ci.result == 'success' && needs.ci.outputs.require_frontend_checks == 'true'
     steps:
       - name: Require generation checks
@@ -170,19 +185,21 @@ jobs:
         run: |
           echo "generation_checks finished with ${{ needs.generation_checks.result }}"
           exit 1
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320  # v5
         with:
-          version: 11
+          version: 11.22.0
       - name: Setup node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
         with:
-          node-version: 24
+          node-version: 26.8.1
           cache: "pnpm"
           cache-dependency-path: "src/frontend/pnpm-lock.yaml"
       - name: Install dependencies
         run: cd src/frontend && pnpm install --frozen-lockfile --ignore-scripts
-      - uses: taiki-e/install-action@v2
+      - name: Test
+        run: pnpm --dir src/frontend test
+      - uses: taiki-e/install-action@1ed6d7be6168f6c9046541087ff549b6bc581fdf  # v2
         with:
           tool: just@${{ env.JUST_VERSION }}
 

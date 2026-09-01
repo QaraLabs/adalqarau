@@ -1,4 +1,3 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useState } from "react";
@@ -11,6 +10,7 @@ import { RelatedContractsDialog } from "@/components/indicators/related-contract
 import { SortableHeader } from "@/components/indicators/sortable-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import {
@@ -258,7 +258,7 @@ function JointBiddersPage() {
     onSortChange: (value) => update({ sort: value || undefined }),
     regionLabels,
   });
-  const columns: ColumnDef<(typeof items)[number]>[] = [
+  const columns: DataTableColumnDef<(typeof items)[number]>[] = [
     {
       id: "id",
       header: () => (
@@ -318,7 +318,7 @@ function JointBiddersPage() {
                 row.original.participant3,
                 row.original.participantBin3,
               ),
-          } satisfies ColumnDef<(typeof items)[number]>,
+          } satisfies DataTableColumnDef<(typeof items)[number]>,
         ]
       : []),
     ...(effectiveParticipantCount >= 4
@@ -335,7 +335,7 @@ function JointBiddersPage() {
                 row.original.participant4,
                 row.original.participantBin4,
               ),
-          } satisfies ColumnDef<(typeof items)[number]>,
+          } satisfies DataTableColumnDef<(typeof items)[number]>,
         ]
       : []),
     {
@@ -435,7 +435,7 @@ function JointBiddersPage() {
                   : "—"}
               </span>
             ),
-          } satisfies ColumnDef<(typeof items)[number]>,
+          } satisfies DataTableColumnDef<(typeof items)[number]>,
         ]
       : []),
     {

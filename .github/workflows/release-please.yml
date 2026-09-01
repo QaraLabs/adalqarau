@@ -4,20 +4,26 @@ on:
   push:
     branches: [trunk]
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     outputs:
       frontend-release-created: ${{ steps.release.outputs['src/frontend--release_created'] }}
       frontend-version: ${{ steps.release.outputs['src/frontend--version'] }}
       backend-release-created: ${{ steps.release.outputs['src/backend--release_created'] }}
       backend-version: ${{ steps.release.outputs['src/backend--version'] }}
     steps:
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5
         id: release
         with:
           config-file: .release-please/config.json
@@ -27,10 +33,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: release-please
     if: ${{ needs.release-please.outputs.frontend-release-created }}
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Push to frontend-production branch to trigger Cloudflare release
-        uses: ad-m/github-push-action@v1.1.0
+        uses: ad-m/github-push-action@4cc74773234f74829a8c21bc4d69dd4be9cfa599  # v1.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           branch: frontend-production
@@ -41,5 +49,7 @@ jobs:
     needs: release-please
     if: ${{ needs.release-please.outputs.backend-release-created }}
     uses: ./.github/workflows/backend-docker.yml
+    permissions:
+      contents: read
     with:
       version: ${{ needs.release-please.outputs.backend-version }}

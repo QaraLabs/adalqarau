@@ -1,0 +1,48 @@
+name: Risk indicator proposal
+description: Propose an explainable signal for human review.
+title: "indicator: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: risk
+    attributes:
+      label: Review question
+      description: What observed procurement pattern should a reviewer inspect?
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: Proposed rule and evidence
+      description: Describe inputs, calculation, threshold, and evidence shown to a reviewer.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Lawful data sources and coverage
+      description: Identify sources, availability, observation period, and known gaps.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: False positives and limitations
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation approach
+      description: Explain how positives and matched negatives could be reviewed.
+    validations:
+      required: true
+  - type: checkboxes
+    id: claims
+    attributes:
+      label: Interpretation
+      options:
+        - label: I understand that a risk signal is not proof of corruption or another legal violation.
+          required: true
+        - label: I will not open an implementation pull request unless a maintainer requests it and provides contribution terms.
+          required: true

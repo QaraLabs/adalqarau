@@ -23,9 +23,9 @@ x-app-env: &app-env
   GZ_BASE_URL: ${GZ_BASE_URL}
   GZ_TOKEN: ${GZ_TOKEN}
   JWT_AUTH_KEY: ${JWT_AUTH_KEY}
-  ADMIN_EMAIL: ${ADMIN_EMAIL:-roman.vassilchenko.work@gmail.com}
-  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
-  TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+  ADMIN_EMAIL: ${ADMIN_EMAIL}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
   TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
   TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
   E2E_PASSWORD_AUTH_ENABLED: ${E2E_PASSWORD_AUTH_ENABLED:-false}
@@ -36,6 +36,7 @@ x-app-env: &app-env
   E2E_LIFECYCLE_DATABASE_URL: ${E2E_LIFECYCLE_DATABASE_URL:-postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?sslmode=disable}
   E2E_LIFECYCLE_DB_MAX_CONNS: ${E2E_LIFECYCLE_DB_MAX_CONNS:-8}
   AUTHULA_BASE_URL: ${AUTHULA_BASE_URL}
+  AUTHULA_FRONTEND_URL: ${AUTHULA_FRONTEND_URL}
   AUTHULA_SECRET: ${AUTHULA_SECRET}
   AUTHULA_DATABASE_URL: ${AUTHULA_DATABASE_URL}
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
@@ -69,7 +70,7 @@ services:
     image: postgres:18.4@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-db
     ports:
-      - "${DB_PORT_EXTERNAL:-5432}:5432"
+      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${DB_PORT_EXTERNAL:-5432}:5432"
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -96,7 +97,7 @@ services:
           memory: 5120M
 
   pgbouncer:
-    image: edoburu/pgbouncer:latest
+    image: edoburu/pgbouncer:latest@sha256:4c1ca296ef525f108f5d3552cc337c0c09587cf8dae7f0067fd93349e47dc1cd
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-pgbouncer
     environment:
       DATABASE_URL: "postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"
@@ -140,8 +141,8 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      - "${RUSTFS_PORT_API:-9000}:9000"
-      - "${RUSTFS_PORT_CONSOLE:-9001}:9001"
+      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${RUSTFS_PORT_API:-9000}:9000"
+      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${RUSTFS_PORT_CONSOLE:-9001}:9001"
     environment:
       RUSTFS_VOLUMES: /data
       RUSTFS_ADDRESS: 0.0.0.0:9000
@@ -174,7 +175,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-adalqarau
     command: ./adalqarau-runtime
     ports:
-      - "${API_PORT:-7000}:7000"
+      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${API_PORT:-7000}:7000"
     environment:
       <<: *app-env
     depends_on:

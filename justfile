@@ -63,15 +63,20 @@ format: backend-format frontend-format
 build: backend-build frontend-build
     @echo "✓ All builds complete"
 
-# Run backend unit tests
+# Run backend and frontend unit tests
 [group('combined')]
-test: backend-test
-    @echo "✓ Backend tests complete"
+test: backend-test frontend-test
+    @echo "✓ All tests complete"
 
 # Full release preparation (generate/format → lint → test → build)
 [group('combined')]
 release: generate lint test build
     @echo "✓ Release preparation complete"
+
+# Prepare local configuration and install frontend dependencies
+[group('combined')]
+bootstrap: backend-config-init frontend-install
+    @echo "Edit src/backend/.env, then run: just backend-config-check"
 
 # ==============================================================================
 # Backend Commands
@@ -83,6 +88,54 @@ backend-generate: _buf-gen _fix-imports _sqlc-gen _gen-stubs _gen-config _go-gen
     just backend-format
     just _check-service-mock-tracking
     @echo "✓ Backend code generation and formatting complete"
+
+# Create the ignored local backend environment file without overwriting one
+[group('backend')]
+backend-config-init:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{BACKEND_DIR}}"
+    if [ -e .env ]; then
+      echo "src/backend/.env already exists; leaving it unchanged"
+      exit 0
+    fi
+    install -m 600 .env.example .env
+    echo "Created src/backend/.env with owner-only permissions"
+
+# Validate required backend settings and render the Compose model
+[group('backend')]
+backend-config-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{BACKEND_DIR}}"
+    if [ ! -f .env ]; then
+      echo "src/backend/.env is missing; run: just backend-config-init" >&2
+      exit 1
+    fi
+    required=(
+      DB_USER DB_PASSWORD DB_NAME GZ_BASE_URL GZ_TOKEN JWT_AUTH_KEY ADMIN_EMAIL
+      AUTHULA_BASE_URL AUTHULA_FRONTEND_URL AUTHULA_SECRET AUTHULA_DATABASE_URL
+      GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET RUSTFS_BUCKET RUSTFS_ACCESS_KEY
+      RUSTFS_SECRET_KEY RUSTFS_PUBLIC_URL
+    )
+    invalid=()
+    for key in "${required[@]}"; do
+      value=$(awk -v key="$key" 'index($0, key "=") == 1 { value=substr($0, length(key) + 2) } END { print value }' .env)
+      case "$value" in
+        ""|*replace-with-*|*.example) invalid+=("$key") ;;
+      esac
+    done
+    if [ "${#invalid[@]}" -ne 0 ]; then
+      echo "Configure these variables in src/backend/.env:" >&2
+      printf '  %s\n' "${invalid[@]}" >&2
+      exit 1
+    fi
+    command -v docker >/dev/null || {
+      echo "docker is required to validate the Compose model" >&2
+      exit 1
+    }
+    docker compose --env-file .env config --quiet
+    echo "✓ Backend configuration is complete and Compose is valid"
 
 
 # Generate code and build backend binaries
@@ -164,39 +217,7 @@ frontend-install:
 # Start frontend dev server
 [group('frontend')]
 frontend-dev:
-    cd "{{FRONTEND_DIR}}" && pnpm dev
-
-# Start frontend dev server against production API
-[group('frontend')]
-frontend-dev-prod:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    health() {
-    curl -fs --max-time 2 http://127.0.0.1:7000/health >/dev/null 2>&1
-    }
-    if ! health; then
-    echo "Starting production API tunnel: ssh -N -L 7000:localhost:7000 aq"
-    ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -N -L 7000:localhost:7000 aq &
-    tunnel_pid=$!
-    trap 'kill "$tunnel_pid" 2>/dev/null || true' EXIT INT TERM
-    for _ in {1..20}; do
-    if health; then
-    break
-    fi
-    if ! kill -0 "$tunnel_pid" 2>/dev/null; then
-    wait "$tunnel_pid" || true
-    echo "Production API tunnel exited before becoming ready"
-    exit 1
-    fi
-    sleep 0.5
-    done
-    if ! health; then
-    echo "Production API tunnel did not become ready at http://127.0.0.1:7000"
-    exit 1
-    fi
-    fi
-    cd "{{FRONTEND_DIR}}"
-    VITE_API_BASE_URL=http://127.0.0.1:7000 pnpm dev
+    cd "{{FRONTEND_DIR}}" && API_BASE_URL=http://localhost:7000 VITE_API_BASE_URL=http://localhost:7000 pnpm dev
 
 # Build frontend
 [group('frontend')]
@@ -222,6 +243,11 @@ frontend-format-check:
 [group('frontend')]
 frontend-type-check:
     cd "{{FRONTEND_DIR}}" && pnpm routes-gen && pnpm paraglide-gen && pnpm type-check
+
+# Run frontend unit tests
+[group('frontend')]
+frontend-test:
+    cd "{{FRONTEND_DIR}}" && pnpm test
 
 
 # Generate frontend Connect types from proto

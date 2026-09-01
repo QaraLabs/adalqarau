@@ -1,14 +1,33 @@
 # Contributing
 
-Thank you for your interest in AdalQarau.
+Thank you for helping improve AdalQarau. Participation is governed by the
+[code of conduct](.github/CODE_OF_CONDUCT.md).
 
-## Current contribution policy
+## What is currently welcome
 
-Bug reports, security reports, reproducible diagnostics, documentation feedback, and design discussions are welcome.
+- reproducible bug reports;
+- documentation corrections proposed in an issue;
+- design discussions and focused feature proposals;
+- proposals for risk indicators that state their evidence and limitations;
+- private, responsible security reports.
 
-The project does not currently accept external code contributions. AdalQarau has five joint licensors and supports separate commercial licensing. A contributor agreement must be approved before third-party code can be incorporated without making the ownership and licensing model ambiguous.
+Use the matching issue form where possible. Search existing issues first and
+keep each report focused on one problem. For a larger design, open an issue
+before preparing implementation work.
 
-Do not open a pull request containing code until the maintainers have published and requested the applicable contributor agreement. Unsolicited code contributions may be closed without review.
+## Pull request status
+
+The project does not currently accept unsolicited external code or
+documentation pull requests. AdalQarau has five joint licensors and supports
+separate commercial licensing. The licensors have not yet published an approved
+contributor agreement for third-party copyrightable contributions.
+
+Do not open a pull request unless a maintainer has explicitly requested it and
+provided the applicable contribution terms. An invitation to discuss or
+prototype a change is not by itself permission to incorporate it. Unsolicited
+pull requests may be closed without review. This policy avoids implying a
+license grant that has not been agreed; it does not announce or substitute for
+a CLA.
 
 ## Reporting bugs
 
@@ -21,6 +40,22 @@ Open an issue with:
 - sanitized logs or screenshots.
 
 Never include credentials, access tokens, personal data, production procurement records that are not already public, or other sensitive information.
+
+For vulnerabilities, do not open an issue. Follow [`SECURITY.md`](SECURITY.md).
+
+## Design and indicator proposals
+
+A useful proposal explains:
+
+- the user problem and who is affected;
+- the smallest useful behavior;
+- source-data availability and lawful-use constraints;
+- authorization, privacy, and operational implications;
+- how the result remains explainable and testable.
+
+An indicator proposal must also describe the rule, evidence shown to a reviewer,
+likely false positives, missing-data behavior, and a validation approach. A risk
+signal must never be presented as proof of corruption or another legal finding.
 
 ## Development environment
 
@@ -35,7 +70,12 @@ just test
 just build
 ```
 
-`just test` runs backend unit tests. Frontend verification consists of type checking, linting, formatting checks, and a production build.
+`just test` runs backend and frontend unit tests. Frontend verification also
+includes type checking, linting, formatting checks, and a production build.
+
+Generated protobuf, Connect, sqlc, and Paraglide output must be regenerated with
+the repository commands rather than edited by hand. Released migrations are
+forward-only and immutable.
 
 ## License
 

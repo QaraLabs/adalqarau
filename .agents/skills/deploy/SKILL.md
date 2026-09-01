@@ -1,11 +1,11 @@
 ---
 name: deploy
-description: Deploy AdalQarau frontend, backend, or both through the repository GitHub/release-please workflows with local preflight checks and an Obsidian log entry. Use when the user asks to deploy, release, push to production, wait for release-please, deploy backend/frontend, or deploy and log from /home/romanv/Projects/adalqarau.
+description: Deploy AdalQarau frontend, backend, or both through the repository GitHub and release-please workflows with local preflight checks. Use when the user asks to deploy, release, push to production, wait for release-please, or deploy the backend or frontend.
 ---
 
 # Deploy
 
-Use this skill for AdalQarau release follow-through. Keep code release and Obsidian logging as separate deliverables.
+Use this skill for AdalQarau release follow-through.
 
 ## Decision
 
@@ -132,7 +132,10 @@ gh run watch <backend-docker-run-id> --exit-status
 curl -fsS https://api.adalqarau.kz/health
 ```
 
-If a backend deploy fails, inspect `[backend] Docker Build` logs first. For production host checks use `ssh aq`, but keep credentials and `.env` values out of summaries.
+If a backend deploy fails, inspect `[backend] Docker Build` logs first. Do not
+connect to a production host unless the user explicitly requests an
+operator-level check and provides an approved access path. Never print
+credentials or `.env` values.
 
 ## Failure Handling
 
@@ -140,13 +143,3 @@ If a backend deploy fails, inspect `[backend] Docker Build` logs first. For prod
 - If PR title commitlint fails, create a new PR or edit the title to a conventional form such as `chore(frontend): deploy analytics improvements`; do not merge failed PRs.
 - If a PR was merged before checks completed and checks later failed, treat it as a bad deploy attempt: fix the root cause on `trunk`, push, and deploy through release-please again.
 - Never force-push production branches unless the workflow explicitly did it and the repository workflow owns that branch update.
-
-## Log
-
-At the end, invoke the log workflow for Obsidian:
-
-- Write in Russian.
-- Use `Daily/YYYY-MM/YYYY-MM-DD Описание.md`.
-- Link to `[AdalQarau](Projects/AdalQarau/README.md)`.
-- Include changed files, verification commands, commit hashes, PR numbers, deploy workflow run IDs, and the production verification result.
-- Do not commit or push the vault unless the user explicitly asked for a vault commit or push.

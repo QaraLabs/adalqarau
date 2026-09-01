@@ -23,14 +23,16 @@
         {
           default = pkgs.mkShell {
             packages = with pkgs; [
-              nodejs_24
-              pnpm_11
+              nodejs_26
+              (pnpm_11.override { nodejs-slim = nodejs-slim_26; })
               go_1_26
               just
               git
               direnv
               buf
               golangci-lint
+              govulncheck
+              gitleaks
               sqlc
               protolint
               squawk

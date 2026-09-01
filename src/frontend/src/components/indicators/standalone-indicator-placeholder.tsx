@@ -1,4 +1,3 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 import { BinLabel } from "@/components/indicators/bin-label";
 import { ContractLink } from "@/components/indicators/contract-link";
@@ -6,6 +5,7 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
@@ -70,7 +70,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   metricColumns: (ctx: {
     sort: string;
     updateSort: (sort: string) => void;
-  }) => ColumnDef<TItem>[];
+  }) => DataTableColumnDef<TItem>[];
   filters?: ReactNode;
   evidenceLabel?: string;
   evidenceSortField?: string;
@@ -134,7 +134,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
     regionLabels,
   });
 
-  const columns: ColumnDef<TItem>[] = [
+  const columns: DataTableColumnDef<TItem>[] = [
     {
       id: "id",
       header: () => (
@@ -260,13 +260,13 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   );
 }
 
-export function sortableMetricColumn<TItem>(
+export function sortableMetricColumn<TItem extends StandaloneIndicatorRow>(
   id: string,
   label: string,
   sort: string,
   updateSort: (sort: string) => void,
-  cell: ColumnDef<TItem>["cell"],
-): ColumnDef<TItem> {
+  cell: DataTableColumnDef<TItem>["cell"],
+): DataTableColumnDef<TItem> {
   return {
     id,
     header: () => (

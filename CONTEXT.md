@@ -25,5 +25,6 @@ AdalQarau analyzes Kazakhstan public procurement data and produces evidence-back
 - Region and role access come from authenticated context, never from trusted request fields.
 - Risk indicators are decision-support signals, not legal findings.
 - Database migrations are forward-only for deployed environments and are not rewritten after release.
-- Frontend code is verified by static checks and production builds; automated tests are backend unit tests only.
+- Frontend code is verified by unit tests, static checks, and production builds;
+  backend behavior is covered by unit and integration tests.
 - Repository tooling is supplied by `flake.nix`; do not add ad hoc `go get` or `go install` bootstrap paths.

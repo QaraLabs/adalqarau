@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.26.5@sha256:705e964a93a2fd2e75c7d59bb7d781b57e30f12293ffde5175c69229e18fb678 AS builder
+FROM golang:1.26.7@sha256:e30143be198ab04cf7ba25fba83ab3a692ca584c994aad0bf131fa0eb32dd8c1 AS builder
 
 WORKDIR /app/src/backend
 
@@ -26,14 +26,14 @@ WORKDIR /app/src/backend
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go install github.com/bufbuild/buf/cmd/buf@v1.50.0 && \
-    go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.10 && \
-    go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.28.0 && \
-    go install github.com/envoyproxy/protoc-gen-validate@v1.2.1 && \
-    go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@v0.6.1-0.20240319094008-0393e58bdf10 && \
-    go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.19.1 && \
+    go install github.com/bufbuild/buf/cmd/buf@v1.72.0 && \
+    go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 && \
+    go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.29.0 && \
+    go install github.com/envoyproxy/protoc-gen-validate@v1.3.3 && \
+    go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@v0.6.0 && \
+    go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.20.0 && \
     go install github.com/gojuno/minimock/v3/cmd/minimock@v3.4.7 && \
-    go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0
+    go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
