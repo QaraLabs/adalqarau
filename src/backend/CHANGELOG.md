@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.14.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.5...backend-v2.14.6) (2026-09-01)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump the backend-images group in /src/backend with 2 updates ([#433](https://github.com/QaraLabs/adalqarau/issues/433)) ([79c53dc](https://github.com/QaraLabs/adalqarau/commit/79c53dc368b8bf352add4f8d0e85df002f237902))
+* prepare repository for public release ([#431](https://github.com/QaraLabs/adalqarau/issues/431)) ([28511a5](https://github.com/QaraLabs/adalqarau/commit/28511a5e62f49d02c3e19187a56dc5f20e0db764))
+
 ## [2.14.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.4...backend-v2.14.5) (2026-09-01)
 
 
