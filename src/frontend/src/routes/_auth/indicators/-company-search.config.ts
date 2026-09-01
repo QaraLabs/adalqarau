@@ -7,7 +7,6 @@ import {
   Copy,
   FileWarning,
   Ruler,
-  ShieldAlert,
   Scissors,
   TrendingDown,
   UserCheck,
@@ -18,111 +17,14 @@ import { CompanyRole } from "@/lib/api/company-indicators";
 import { SortIndicator } from "@/lib/api/proto";
 import type { useIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
+import { PRODUCT_INDICATORS } from "@/lib/product-catalog";
 
-export const INDICATOR_CONFIG = [
-  {
-    key: "contractSumIncrease" as const,
-    sortIndicator: SortIndicator.CONTRACT_SUM_INCREASE,
-    labelKey: "contract_sum_increase" as const,
-    icon: ArrowDownUp,
-  },
-  {
-    key: "partnershipIntensity" as const,
-    sortIndicator: SortIndicator.PARTNERSHIP_INTENSITY,
-    labelKey: "partnership_intensity" as const,
-    icon: Users,
-  },
-  {
-    key: "acceleratedPayments" as const,
-    sortIndicator: SortIndicator.ACCELERATED_PAYMENTS,
-    labelKey: "accelerated_payments" as const,
-    icon: AlertTriangle,
-  },
-  {
-    key: "superDumping" as const,
-    sortIndicator: SortIndicator.SUPER_DUMPING,
-    labelKey: "super_dumping" as const,
-    icon: TrendingDown,
-  },
-  {
-    key: "minimalDumping" as const,
-    sortIndicator: SortIndicator.MINIMAL_DUMPING,
-    labelKey: "minimal_dumping" as const,
-    icon: FileWarning,
-  },
-  {
-    key: "jointBidders" as const,
-    sortIndicator: SortIndicator.JOINT_BIDDERS,
-    labelKey: "joint_bidders" as const,
-    icon: UserCheck,
-  },
-  {
-    key: "anomalousPrices" as const,
-    sortIndicator: SortIndicator.ANOMALOUS_PRICES,
-    labelKey: "anomalous_prices" as const,
-    icon: CircleDollarSign,
-  },
-  {
-    key: "contractFragmentation" as const,
-    sortIndicator: SortIndicator.CONTRACT_FRAGMENTATION,
-    labelKey: "contract_fragmentation" as const,
-    icon: Scissors,
-  },
-  {
-    key: "seasonalYearEndSpike" as const,
-    sortIndicator: SortIndicator.SEASONAL_YEAR_END_SPIKE,
-    labelKey: "seasonal_year_end_spike" as const,
-    icon: CalendarClock,
-  },
-  {
-    key: "duplicatePlanCosts" as const,
-    sortIndicator: SortIndicator.DUPLICATE_PLAN_COSTS,
-    labelKey: "duplicate_plan_costs" as const,
-    icon: Copy,
-  },
-  {
-    key: "unitQuantityAnomalies" as const,
-    sortIndicator: SortIndicator.UNIT_QUANTITY_ANOMALIES,
-    labelKey: "unit_quantity_anomalies" as const,
-    icon: Ruler,
-  },
-  {
-    key: "directAwardConcentration" as const,
-    sortIndicator: SortIndicator.DIRECT_AWARD_CONCENTRATION,
-    labelKey: "direct_award_concentration" as const,
-    icon: ShieldAlert,
-  },
-  {
-    key: "repeatedNeed" as const,
-    sortIndicator: SortIndicator.REPEATED_NEED,
-    labelKey: "repeated_need" as const,
-    icon: ShieldAlert,
-  },
-  {
-    key: "multiSupplierFragmentation" as const,
-    sortIndicator: SortIndicator.MULTI_SUPPLIER_FRAGMENTATION,
-    labelKey: "multi_supplier_fragmentation" as const,
-    icon: ShieldAlert,
-  },
-  {
-    key: "paymentWithoutAct" as const,
-    sortIndicator: SortIndicator.PAYMENT_WITHOUT_ACT,
-    labelKey: "payment_without_act" as const,
-    icon: ShieldAlert,
-  },
-  {
-    key: "sharedSupplierContacts" as const,
-    sortIndicator: SortIndicator.SHARED_SUPPLIER_CONTACTS,
-    labelKey: "shared_supplier_contacts" as const,
-    icon: ShieldAlert,
-  },
-  {
-    key: "anomalousPrepayment" as const,
-    sortIndicator: SortIndicator.ANOMALOUS_PREPAYMENT,
-    labelKey: "anomalous_prepayment" as const,
-    icon: ShieldAlert,
-  },
-] as const;
+export const INDICATOR_CONFIG = PRODUCT_INDICATORS.map((indicator) => ({
+  key: indicator.companyCountKey,
+  sortIndicator: indicator.sortIndicator,
+  labelKey: indicator.labelKey,
+  icon: indicator.icon,
+}));
 
 export type IndicatorKey = (typeof INDICATOR_CONFIG)[number]["key"];
 export type CompanySearchIndicatorConfig = (typeof INDICATOR_CONFIG)[number];

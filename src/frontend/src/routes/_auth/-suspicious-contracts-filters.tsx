@@ -480,6 +480,7 @@ export function SuspiciousContractsFilters({
               variant="outline"
               size="icon"
               title={copied ? copy.copied : copy.copyFilterLink}
+              aria-label={copied ? copy.copied : copy.copyFilterLink}
               onClick={copyLink}
             >
               {copied ? (

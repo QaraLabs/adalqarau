@@ -32,6 +32,26 @@ const config = defineConfig({
   define: {
     __BUILD_INFO__: JSON.stringify(buildInfo),
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "zrender-vendor",
+              test: /node_modules[\\/]zrender[\\/]/,
+              priority: 2,
+            },
+            {
+              name: "echarts-vendor",
+              test: /node_modules[\\/]echarts[\\/]/,
+              priority: 1,
+            },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     devtools(),
     paraglideVitePlugin({

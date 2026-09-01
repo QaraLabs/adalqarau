@@ -99,31 +99,31 @@ export function DatePicker({
         if (nextOpen) setViewDate(selectedDate ?? new Date());
       }}
     >
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className={cn(
-            "h-9 w-full justify-between rounded-xl px-3 text-sm font-normal",
-            !displayValue && "text-muted-foreground",
-            className,
-          )}
-        >
-          <span>{displayValue || placeholder}</span>
-          {value ? (
-            <span
-              aria-label={m.date_picker_clear_date()}
-              className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onChange("");
-              }}
-            >
-              <X className="size-3.5" />
-            </span>
-          ) : null}
-        </Button>
-      </PopoverTrigger>
+      <div className={cn("flex min-w-0 items-center gap-1", className)}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className={cn(
+              "h-9 min-w-0 flex-1 justify-between rounded-xl px-3 text-sm font-normal",
+              !displayValue && "text-muted-foreground",
+            )}
+          >
+            <span>{displayValue || placeholder}</span>
+          </Button>
+        </PopoverTrigger>
+        {value ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={m.date_picker_clear_date()}
+            onClick={() => onChange("")}
+          >
+            <X className="size-3.5" />
+          </Button>
+        ) : null}
+      </div>
       <PopoverContent className="w-[19rem] rounded-2xl p-3" align="start">
         <div className="flex items-center justify-between pb-3">
           <Button
@@ -131,6 +131,7 @@ export function DatePicker({
             variant="ghost"
             size="icon-sm"
             className="rounded-full"
+            aria-label={m.date_picker_previous_month()}
             onClick={() =>
               setViewDate(
                 new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1),
@@ -147,6 +148,7 @@ export function DatePicker({
             variant="ghost"
             size="icon-sm"
             className="rounded-full"
+            aria-label={m.date_picker_next_month()}
             onClick={() =>
               setViewDate(
                 new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1),
@@ -184,6 +186,8 @@ export function DatePicker({
                   "rounded-full text-sm",
                   !isCurrentMonth && "text-muted-foreground/45",
                 )}
+                aria-label={formatDisplayDate(dateValue)}
+                aria-pressed={isSelected}
                 onClick={() => {
                   onChange(dateValue);
                   setOpen(false);

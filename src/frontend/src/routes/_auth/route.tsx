@@ -5,6 +5,7 @@ import { getCookie } from "@tanstack/react-start/server";
 import { Newspaper, Send } from "lucide-react";
 import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
+import { RouteError } from "@/components/route-error";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/_auth")({
     return await getSidebarStateFn();
   },
   component: AuthLayout,
+  errorComponent: (props) => <RouteError {...props} authenticated />,
 });
 
 function AuthLayout() {
@@ -67,26 +69,26 @@ function AppFooter() {
     <footer className="mt-auto px-4 py-3 lg:px-6">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
         <nav className="flex flex-wrap items-center gap-2">
-          <FooterLinkButton
+          <FooterExternalLink
             href="https://t.me/daca_news"
             className={linkClassName}
           >
             <Newspaper className="h-4 w-4" />
             <span>{m.common_news()}</span>
-          </FooterLinkButton>
-          <FooterLinkButton
+          </FooterExternalLink>
+          <FooterExternalLink
             href="https://t.me/daca_news_chat"
             className={linkClassName}
           >
             <span>{m.common_support()}</span>
-          </FooterLinkButton>
-          <FooterLinkButton
+          </FooterExternalLink>
+          <FooterExternalLink
             href="https://t.me/daca_info_bot"
             className={linkClassName}
           >
             <Send className="h-4 w-4" />
             <span>Telegram</span>
-          </FooterLinkButton>
+          </FooterExternalLink>
         </nav>
         <p className="text-xs text-muted-foreground">{m.footer_tagline()}</p>
       </div>
@@ -94,7 +96,7 @@ function AppFooter() {
   );
 }
 
-function FooterLinkButton({
+function FooterExternalLink({
   children,
   className,
   href,
@@ -104,12 +106,13 @@ function FooterLinkButton({
   href: string;
 }) {
   return (
-    <button
-      type="button"
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       className={className}
-      onClick={() => window.open(href, "_blank", "noopener,noreferrer")}
     >
       {children}
-    </button>
+    </a>
   );
 }

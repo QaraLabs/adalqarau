@@ -1,6 +1,7 @@
 import { ContractSumIncreaseService } from "@proto/indicators/v1/contract_sum_increase_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type {
   CommonFiltersInput,
   PaginationInput,
@@ -8,6 +9,10 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
+import {
+  indicatorListFiltersSchema,
+  positiveBigIntSchema,
+} from "../validation";
 
 const QK = "contract-sum-increase";
 
@@ -18,7 +23,7 @@ export type ContractSumIncreaseFilters = {
 };
 
 export const getContractSumIncreasesFn = createServerFn({ method: "POST" })
-  .validator((data: ContractSumIncreaseFilters) => data)
+  .validator(indicatorListFiltersSchema)
   .handler(async ({ data }) => {
     const client = createGoClient(ContractSumIncreaseService);
     return client.getContractSumIncreases(data);
@@ -55,7 +60,7 @@ export function useContractSumIncreaseFilterOptions() {
 export const getContractSumIncreaseHistoryFn = createServerFn({
   method: "POST",
 })
-  .validator((data: { rootContractId: bigint }) => data)
+  .validator(z.object({ rootContractId: positiveBigIntSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(ContractSumIncreaseService);
     return client.getContractSumIncreasesByRootContractIds({

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isKeyboardActivation } from "@/lib/accessibility";
 import type { CompanyRiskSummary } from "@/lib/api/company-indicators";
 import {
   RiskLevel,
@@ -226,10 +227,19 @@ export function CompanySummaryCards({
               <Card
                 key={card.key}
                 className={cn(
-                  "min-w-32 flex-1 cursor-pointer transition-all hover:bg-secondary/50",
+                  "min-w-32 flex-1 cursor-pointer transition-all hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   isSelected && "ring-2 ring-primary",
                 )}
                 onClick={() => onSelect(isSelected ? null : card.key)}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
+                aria-label={`${card.label}: ${card.count}`}
+                onKeyDown={(event) => {
+                  if (!isKeyboardActivation(event.key)) return;
+                  event.preventDefault();
+                  onSelect(isSelected ? null : card.key);
+                }}
               >
                 <CardContent className="p-4">
                   <div className="mb-3 flex items-start justify-between gap-3">

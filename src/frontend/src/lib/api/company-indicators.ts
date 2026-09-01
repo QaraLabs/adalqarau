@@ -15,11 +15,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { z } from "zod";
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { SortIndicator, SortOrder } from "./proto";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
+import { binSchema, positiveIntegerSchema, yearSchema } from "./validation";
 
 export { CompanyRole };
 export { CompanySearchSort, RiskLevel };
@@ -39,8 +41,22 @@ type SearchCompaniesInput = {
   sortBy?: CompanySearchSort;
 };
 
+const searchCompaniesInputSchema: z.ZodType<SearchCompaniesInput> = z.object({
+  query: z.string().trim().max(500),
+  page: positiveIntegerSchema.max(100_000).optional(),
+  indicators: z.array(z.number().int().nonnegative()).max(20).optional(),
+  minimumSignalCount: z.number().int().nonnegative().max(20).optional(),
+  sortBy: z
+    .union([
+      z.literal(CompanySearchSort.UNSPECIFIED),
+      z.literal(CompanySearchSort.TOTAL_INDICATORS),
+      z.literal(CompanySearchSort.RISK_SCORE),
+    ])
+    .optional(),
+});
+
 export const searchCompaniesFn = createServerFn({ method: "POST" })
-  .validator((data: SearchCompaniesInput) => data)
+  .validator(searchCompaniesInputSchema)
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.searchCompanies({
@@ -85,8 +101,16 @@ type CompanyIndicatorsInput = {
   indicatorType?: number;
 };
 
+const companyIndicatorsInputSchema: z.ZodType<CompanyIndicatorsInput> =
+  z.object({
+    bin: binSchema,
+    page: positiveIntegerSchema.max(100_000).optional(),
+    year: yearSchema,
+    indicatorType: z.number().int().nonnegative().optional(),
+  });
+
 export const getCompanyIndicatorsFn = createServerFn({ method: "POST" })
-  .validator((data: CompanyIndicatorsInput) => data)
+  .validator(companyIndicatorsInputSchema)
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.getCompanyIndicators({
@@ -116,7 +140,7 @@ export function useCompanyIndicators(
 }
 
 export const getCompanyIndicatorsSummaryFn = createServerFn({ method: "POST" })
-  .validator((data: { bin: string; year: number }) => data)
+  .validator(z.object({ bin: binSchema, year: yearSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.getCompanyIndicatorsSummary(data);
@@ -162,7 +186,11 @@ export function useListMyCompanyReports(
 
 export const generateCompanyReportFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { bin: string; year: number; indicators?: number[] }) => data,
+    z.object({
+      bin: binSchema,
+      year: yearSchema,
+      indicators: z.array(z.number().int().nonnegative()).max(20).optional(),
+    }),
   )
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);

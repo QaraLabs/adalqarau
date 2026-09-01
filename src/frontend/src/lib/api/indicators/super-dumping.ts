@@ -1,24 +1,19 @@
 import { SuperDumpingService } from "@proto/indicators/v1/super_dumping_pb";
-import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import type {
-  CommonFiltersInput,
-  PaginationInput,
-  SortCriteriaInput,
-} from "../proto";
-import { privateKey } from "../query-keys";
+import type { DumpingFilters } from "./dumping";
 import { createGoClient } from "../transport";
+import { indicatorListFiltersSchema } from "../validation";
+import {
+  useDumpingContractsQuery,
+  useDumpingFilterOptionsQuery,
+} from "./dumping";
 
 const QK = "super-dumping";
 
-export type SuperDumpingFilters = {
-  pagination: PaginationInput;
-  commonFilters?: CommonFiltersInput;
-  sort?: SortCriteriaInput;
-};
+export type SuperDumpingFilters = DumpingFilters;
 
 export const getSuperDumpingContractsFn = createServerFn({ method: "POST" })
-  .validator((data: SuperDumpingFilters) => data)
+  .validator(indicatorListFiltersSchema)
   .handler(async ({ data }) => {
     const client = createGoClient(SuperDumpingService);
     return client.getSuperDumpingContracts(data);
@@ -26,12 +21,9 @@ export const getSuperDumpingContractsFn = createServerFn({ method: "POST" })
 
 export function useSuperDumpingContracts(req: SuperDumpingFilters | null) {
   const getSuperDumpingContracts = useServerFn(getSuperDumpingContractsFn);
-  return useQuery({
-    queryKey: privateKey(QK, req),
-    queryFn: () => getSuperDumpingContracts({ data: req! }),
-    enabled: !!req,
-    placeholderData: (prev) => prev,
-  });
+  return useDumpingContractsQuery(QK, req, (data) =>
+    getSuperDumpingContracts({ data }),
+  );
 }
 
 export const getSuperDumpingFilterOptionsFn = createServerFn({
@@ -43,9 +35,5 @@ export const getSuperDumpingFilterOptionsFn = createServerFn({
 
 export function useSuperDumpingFilterOptions() {
   const getFilterOptions = useServerFn(getSuperDumpingFilterOptionsFn);
-  return useQuery({
-    queryKey: privateKey(QK, "filter-options"),
-    queryFn: () => getFilterOptions(),
-    staleTime: Infinity,
-  });
+  return useDumpingFilterOptionsQuery(QK, () => getFilterOptions());
 }

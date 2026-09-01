@@ -7,6 +7,7 @@ import { RepeatedNeedService } from "@proto/indicators/v1/repeated_need_pb";
 import { SharedSupplierContactsService } from "@proto/indicators/v1/shared_supplier_contacts_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type {
   CommonFiltersInput,
   PaginationInput,
@@ -14,6 +15,12 @@ import type {
 } from "@/lib/api/proto";
 import { privateKey } from "@/lib/api/query-keys";
 import { createGoClient } from "@/lib/api/transport";
+import {
+  boundedTextSchema,
+  commonFiltersSchema,
+  paginationSchema,
+  sortOrderSchema,
+} from "@/lib/api/validation";
 
 export const ROADMAP_INDICATORS = [
   "direct_award_concentration",
@@ -36,6 +43,16 @@ export type RoadmapSignalsInput = {
 
 export type { RoadmapSignal };
 
+const roadmapIndicatorSchema = z.enum(ROADMAP_INDICATORS);
+const roadmapSignalsInputSchema = z.object({
+  indicator: roadmapIndicatorSchema,
+  pagination: paginationSchema,
+  commonFilters: commonFiltersSchema.optional(),
+  sortField: boundedTextSchema.optional(),
+  sortOrder: sortOrderSchema.optional(),
+  truCode: boundedTextSchema.optional(),
+});
+
 function indicatorClient<T extends Parameters<typeof createGoClient>[0]>(
   service: T,
 ) {
@@ -43,7 +60,7 @@ function indicatorClient<T extends Parameters<typeof createGoClient>[0]>(
 }
 
 export const listRoadmapSignalsFn = createServerFn({ method: "POST" })
-  .validator((data: RoadmapSignalsInput) => data)
+  .validator(roadmapSignalsInputSchema)
   .handler(async ({ data }) => {
     const { indicator, ...request } = data;
     switch (indicator) {
@@ -73,7 +90,7 @@ export const listRoadmapSignalsFn = createServerFn({ method: "POST" })
   });
 
 export const getRoadmapFilterOptionsFn = createServerFn({ method: "GET" })
-  .validator((indicator: RoadmapIndicator) => indicator)
+  .validator(roadmapIndicatorSchema)
   .handler(async ({ data: indicator }) => {
     switch (indicator) {
       case "direct_award_concentration":

@@ -4,6 +4,7 @@ import {
 } from "@proto/indicators/v1/anomalous_prices_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type {
   CommonFiltersInput,
   PaginationInput,
@@ -11,6 +12,13 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
+import {
+  boundedTextSchema,
+  commonFiltersSchema,
+  paginationSchema,
+  positiveBigIntSchema,
+  sortCriteriaSchema,
+} from "../validation";
 
 const QK = "anomalous-prices";
 
@@ -26,7 +34,17 @@ export type AnomalousPricesFilters = {
 };
 
 export const getAnomalousPricesFn = createServerFn({ method: "POST" })
-  .validator((data: AnomalousPricesFilters) => data)
+  .validator(
+    z.object({
+      pagination: paginationSchema,
+      commonFilters: commonFiltersSchema.optional(),
+      truCode: boundedTextSchema.optional(),
+      deviationType: z.number().int().nonnegative().optional(),
+      minDeviation: z.number().finite().optional(),
+      maxDeviation: z.number().finite().optional(),
+      sort: sortCriteriaSchema.optional(),
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(AnomalousPricesService);
     return client.getAnomalousPrices(data);
@@ -43,7 +61,7 @@ export function useAnomalousPrices(req: AnomalousPricesFilters | null) {
 }
 
 export const getAnomalousPriceComparisonFn = createServerFn({ method: "POST" })
-  .validator((data: { id: bigint }) => data)
+  .validator(z.object({ id: positiveBigIntSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(AnomalousPricesService);
     return client.getAnomalousPriceComparison(data);

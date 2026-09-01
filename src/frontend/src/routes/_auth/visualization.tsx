@@ -3,11 +3,9 @@ import { useState } from "react";
 import { z } from "zod";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import {
-  getVisualizationCopy,
-  VISUALIZATION_PAGE_TABS,
-} from "@/components/visualization/page/visualization-model";
-import type { VisualizationSearch } from "@/components/visualization/page/visualization-model";
+import { getVisualizationCopy } from "@/components/visualization/page/visualization-model";
+import type { VisualizationSearch } from "@/components/visualization/page/visualization-route";
+import { VISUALIZATION_PAGE_TABS } from "@/components/visualization/page/visualization-route";
 import { VisualizationTabs } from "@/components/visualization/page/visualization-tabs";
 
 export const Route = createFileRoute("/_auth/visualization")({

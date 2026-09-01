@@ -118,6 +118,8 @@ function BinFilter({
         <Badge key={bin} variant="secondary" className="gap-1 pr-1">
           {bin}
           <button
+            type="button"
+            aria-label={`${m.common_delete()} ${bin}`}
             onClick={() => removeBin(bin)}
             className="rounded p-0.5 hover:bg-muted-foreground/20"
           >

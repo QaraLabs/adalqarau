@@ -1,4 +1,8 @@
-import * as echarts from "echarts";
+import type {
+  EChartsOption,
+  XAxisComponentOption,
+  YAxisComponentOption,
+} from "echarts";
 import type {
   IndicatorYearData,
   MarketYearStats,
@@ -10,7 +14,17 @@ import { formatNumber } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
 import { parseMessageJson } from "@/lib/message-json";
+import type {
+  IndicatorAnalyticsKey,
+  IndicatorRoute,
+} from "@/lib/product-catalog";
+import {
+  PRODUCT_INDICATORS,
+  PRODUCT_INDICATORS_BY_FAMILY,
+} from "@/lib/product-catalog";
 import { m } from "@/paraglide/messages.js";
+import type { VisualizationPageTab } from "./visualization-route";
+import { graphic } from "./echarts-runtime";
 
 export type IndicatorType =
   | "all"
@@ -18,32 +32,6 @@ export type IndicatorType =
   | "planningFragmentation"
   | "relationshipsConcentration"
   | "paymentsExecution";
-export const VISUALIZATION_PAGE_TABS = [
-  "overview",
-  "risk",
-  "regions",
-  "methods",
-  "networks",
-] as const;
-export type VisualizationPageTab = (typeof VISUALIZATION_PAGE_TABS)[number];
-export type VisualizationSearch = {
-  tab?: VisualizationPageTab;
-};
-
-type IndicatorRoute =
-  | "/indicators/contract-sum-increase"
-  | "/indicators/contract-fragmentation"
-  | "/indicators/super-dumping"
-  | "/indicators/minimal-dumping"
-  | "/indicators/accelerated-payments"
-  | "/indicators/anomalous-prices"
-  | "/indicators/partnership-intensity"
-  | "/indicators/joint-bidders"
-  | "/indicators/seasonal-year-end-spike"
-  | "/indicators/duplicate-plan-costs"
-  | "/indicators/unit-quantity-anomalies"
-  | "/indicators/roadmap-signals"
-  | "/suspicious-contracts";
 
 export const CHART_COLORS = {
   blue: "#3b82f6",
@@ -78,109 +66,51 @@ const CATEGORICAL_COLORS = [
   "#818cf8",
 ];
 
-const COST_PRICE_INDICATORS = [
-  "CONTRACT_SUM_INCREASE",
-  "SUPER_DUMPING",
-  "MINIMAL_DUMPING",
-  "ANOMALOUS_PRICES",
-  "UNIT_QUANTITY_ANOMALIES",
-];
-
-const PLANNING_FRAGMENTATION_INDICATORS = [
-  "CONTRACT_FRAGMENTATION",
-  "DUPLICATE_PLAN_COSTS",
-  "REPEATED_NEED",
-  "MULTI_SUPPLIER_FRAGMENTATION",
-];
-
-const RELATIONSHIPS_CONCENTRATION_INDICATORS = [
-  "PARTNERSHIP_INTENSITY",
-  "JOINT_BIDDERS",
-  "DIRECT_AWARD_CONCENTRATION",
-  "SHARED_SUPPLIER_CONTACTS",
-];
-
-const PAYMENTS_EXECUTION_INDICATORS = [
-  "ACCELERATED_PAYMENTS",
-  "SEASONAL_YEAR_END_SPIKE",
-  "PAYMENT_WITHOUT_ACT",
-  "ANOMALOUS_PREPAYMENT",
-];
-
-const INDICATORS_BY_TYPE: Record<Exclude<IndicatorType, "all">, string[]> = {
-  costPrices: COST_PRICE_INDICATORS,
-  planningFragmentation: PLANNING_FRAGMENTATION_INDICATORS,
-  relationshipsConcentration: RELATIONSHIPS_CONCENTRATION_INDICATORS,
-  paymentsExecution: PAYMENTS_EXECUTION_INDICATORS,
+const INDICATORS_BY_TYPE: Record<
+  Exclude<IndicatorType, "all">,
+  readonly IndicatorAnalyticsKey[]
+> = {
+  costPrices: PRODUCT_INDICATORS_BY_FAMILY.costPrices.map(
+    (indicator) => indicator.analyticsKey,
+  ),
+  planningFragmentation: PRODUCT_INDICATORS_BY_FAMILY.planningFragmentation.map(
+    (indicator) => indicator.analyticsKey,
+  ),
+  relationshipsConcentration:
+    PRODUCT_INDICATORS_BY_FAMILY.relationshipsConcentration.map(
+      (indicator) => indicator.analyticsKey,
+    ),
+  paymentsExecution: PRODUCT_INDICATORS_BY_FAMILY.paymentsExecution.map(
+    (indicator) => indicator.analyticsKey,
+  ),
 };
 
-const INDICATOR_ROUTES: Record<string, IndicatorRoute> = {
-  CONTRACT_SUM_INCREASE: "/indicators/contract-sum-increase",
-  CONTRACT_FRAGMENTATION: "/indicators/contract-fragmentation",
-  SUPER_DUMPING: "/indicators/super-dumping",
-  MINIMAL_DUMPING: "/indicators/minimal-dumping",
-  ACCELERATED_PAYMENTS: "/indicators/accelerated-payments",
-  ANOMALOUS_PRICES: "/indicators/anomalous-prices",
-  PARTNERSHIP_INTENSITY: "/indicators/partnership-intensity",
-  JOINT_BIDDERS: "/indicators/joint-bidders",
-  SEASONAL_YEAR_END_SPIKE: "/indicators/seasonal-year-end-spike",
-  DUPLICATE_PLAN_COSTS: "/indicators/duplicate-plan-costs",
-  UNIT_QUANTITY_ANOMALIES: "/indicators/unit-quantity-anomalies",
-  DIRECT_AWARD_CONCENTRATION: "/indicators/roadmap-signals",
-  REPEATED_NEED: "/indicators/roadmap-signals",
-  MULTI_SUPPLIER_FRAGMENTATION: "/indicators/roadmap-signals",
-  PAYMENT_WITHOUT_ACT: "/indicators/roadmap-signals",
-  SHARED_SUPPLIER_CONTACTS: "/indicators/roadmap-signals",
-  ANOMALOUS_PREPAYMENT: "/indicators/roadmap-signals",
-};
+const INDICATOR_ROUTES = Object.fromEntries(
+  PRODUCT_INDICATORS.map((indicator) => [
+    indicator.analyticsKey,
+    indicator.route,
+  ]),
+) as Record<string, IndicatorRoute>;
 
-const INDICATOR_COLORS: Record<string, string> = {
-  CONTRACT_SUM_INCREASE: CHART_COLORS.blue,
-  CONTRACT_FRAGMENTATION: CHART_COLORS.lime,
-  SUPER_DUMPING: CHART_COLORS.red,
-  MINIMAL_DUMPING: CHART_COLORS.orange,
-  ACCELERATED_PAYMENTS: CHART_COLORS.violet,
-  ANOMALOUS_PRICES: CHART_COLORS.pink,
-  PARTNERSHIP_INTENSITY: CHART_COLORS.green,
-  JOINT_BIDDERS: CHART_COLORS.cyan,
-  SEASONAL_YEAR_END_SPIKE: CHART_COLORS.indigo,
-  DUPLICATE_PLAN_COSTS: CHART_COLORS.gray,
-  UNIT_QUANTITY_ANOMALIES: CHART_COLORS.amber,
-  DIRECT_AWARD_CONCENTRATION: "#0f766e",
-  REPEATED_NEED: "#a21caf",
-  MULTI_SUPPLIER_FRAGMENTATION: "#0369a1",
-  PAYMENT_WITHOUT_ACT: "#be123c",
-  SHARED_SUPPLIER_CONTACTS: "#4d7c0f",
-  ANOMALOUS_PREPAYMENT: "#c2410c",
-};
+const INDICATOR_COLORS = Object.fromEntries(
+  PRODUCT_INDICATORS.map((indicator) => [
+    indicator.analyticsKey,
+    indicator.color,
+  ]),
+) as Record<string, string>;
 
-export const DEFAULT_HIDDEN_YEAR_INDICATORS = ["ANOMALOUS_PRICES"];
+export const DEFAULT_HIDDEN_YEAR_INDICATORS = PRODUCT_INDICATORS.filter(
+  (indicator) =>
+    "hiddenByDefaultInYearChart" in indicator &&
+    indicator.hiddenByDefaultInYearChart,
+).map((indicator) => indicator.analyticsKey);
 
-function parseIndicatorLabels(value: string): Record<IndicatorKey, string> {
-  const decoded = parseMessageJson<unknown>(value);
-  if (!decoded || typeof decoded !== "object") {
-    throw new Error("Invalid visualization indicator labels");
-  }
-  const labels: Record<string, unknown> = {
-    ...(decoded as Record<string, unknown>),
-    DIRECT_AWARD_CONCENTRATION:
-      m.suspicious_contracts_factor_direct_award_concentration(),
-    REPEATED_NEED: m.suspicious_contracts_factor_repeated_need(),
-    MULTI_SUPPLIER_FRAGMENTATION:
-      m.suspicious_contracts_factor_multi_supplier_fragmentation(),
-    PAYMENT_WITHOUT_ACT: m.suspicious_contracts_factor_payment_without_act(),
-    SHARED_SUPPLIER_CONTACTS:
-      m.suspicious_contracts_factor_shared_supplier_contacts(),
-    ANOMALOUS_PREPAYMENT: m.suspicious_contracts_factor_anomalous_prepayment(),
-  };
+function getIndicatorLabels(): Record<string, string> {
   return Object.fromEntries(
-    Object.keys(INDICATOR_ROUTES).map((indicator) => {
-      const label = labels[indicator];
-      if (typeof label !== "string") {
-        throw new Error(`Missing visualization label for ${indicator}`);
-      }
-      return [indicator, label];
-    }),
+    PRODUCT_INDICATORS.map((indicator) => [
+      indicator.analyticsKey,
+      indicator.message(),
+    ]),
   );
 }
 
@@ -293,11 +223,11 @@ export function getVisualizationCopy(): VisualizationCopy {
         m.indicator_group_relationships_concentration(),
       paymentsExecution: m.indicator_group_payments_execution(),
     },
-    indicators: parseIndicatorLabels(m.visualization_indicators_json()),
+    indicators: getIndicatorLabels(),
   };
 }
 
-type IndicatorKey = keyof typeof INDICATOR_ROUTES;
+type IndicatorKey = string;
 export type RegionLabels = Record<number, string>;
 export type VisualizationCopy = {
   title: string;
@@ -397,7 +327,7 @@ const SPLIT_LINE_COLOR = "rgba(255,255,255,0.12)";
 const TOOLTIP_BG = "rgba(17,24,39,0.96)";
 const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
 
-function getChartBaseOption(): echarts.EChartsOption {
+function getChartBaseOption(): EChartsOption {
   return {
     backgroundColor: "transparent",
     animationDuration: 300,
@@ -437,7 +367,7 @@ function categoryAxis(
     axisTick: { show: false },
     splitLine: { show: false },
     ...extra,
-  } as echarts.XAXisComponentOption;
+  } as XAxisComponentOption;
 }
 
 function valueAxis(extra: Record<string, unknown> = {}) {
@@ -448,7 +378,7 @@ function valueAxis(extra: Record<string, unknown> = {}) {
     axisTick: { show: false },
     splitLine: { lineStyle: { color: SPLIT_LINE_COLOR } },
     ...extra,
-  } as echarts.YAXisComponentOption;
+  } as YAxisComponentOption;
 }
 
 export function buildMarketGrowthChart(
@@ -456,7 +386,7 @@ export function buildMarketGrowthChart(
   showCurrentYear: boolean,
   currentYear: number,
   copy: VisualizationCopy,
-): echarts.EChartsOption {
+): EChartsOption {
   const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
     (a, b) => a.year - b.year,
   );
@@ -508,7 +438,7 @@ export function buildCumulativeMarketChart(
   showCurrentYear: boolean,
   currentYear: number,
   copy: VisualizationCopy,
-): echarts.EChartsOption {
+): EChartsOption {
   const sorted = filterYearSeries(years, showCurrentYear, currentYear).sort(
     (a, b) => a.year - b.year,
   );
@@ -564,7 +494,7 @@ export function buildCumulativeMarketChart(
           borderWidth: 3,
         },
         areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          color: new graphic.LinearGradient(0, 0, 0, 1, [
             { offset: 0, color: "rgba(59,130,246,0.22)" },
             { offset: 1, color: "rgba(59,130,246,0.03)" },
           ]),
@@ -621,7 +551,7 @@ export function buildIndicatorYearChart(
   showCurrentYear: boolean,
   currentYear: number,
   copy: VisualizationCopy,
-): echarts.EChartsOption {
+): EChartsOption {
   const allowedIndicators = getAllowedIndicators(indicatorType);
   const filteredIndicators = indicators
     .filter((item) => allowedIndicators.includes(item.indicator))
@@ -689,7 +619,7 @@ export function buildRegionStackedChart(
   showLogScale: boolean,
   copy: VisualizationCopy,
   regionLabels: RegionLabels,
-): echarts.EChartsOption {
+): EChartsOption {
   const allowedIndicators = getAllowedIndicators(indicatorType);
   const indicators = Array.from(
     new Set(
@@ -794,7 +724,7 @@ export function buildRegionalTrendsChart(
   showCurrentYear: boolean,
   currentYear: number,
   copy: VisualizationCopy,
-): echarts.EChartsOption {
+): EChartsOption {
   const allowedIndicators = getAllowedIndicators(indicatorType);
   const filteredIndicators = indicators
     .filter((indicator) => allowedIndicators.includes(indicator.indicator))
@@ -862,7 +792,7 @@ export function buildTradeMethodStackedBarChart(
   currentYear: number,
   locale: Locale,
   copy: VisualizationCopy,
-): echarts.EChartsOption {
+): EChartsOption {
   const years = getTradeMethodYears(methods, showCurrentYear, currentYear);
   return {
     ...getChartBaseOption(),
@@ -912,7 +842,7 @@ export function buildTradeMethodAreaChart(
   currentYear: number,
   locale: Locale,
   copy: VisualizationCopy,
-): echarts.EChartsOption {
+): EChartsOption {
   const years = getTradeMethodYears(methods, showCurrentYear, currentYear);
   const totals = new Map<number, number>();
   years.forEach((year) => {
@@ -1175,7 +1105,9 @@ function getAllYears(indicators: IndicatorYearData[]) {
   ).sort((left, right) => left - right);
 }
 
-export function getAllowedIndicators(indicatorType: IndicatorType) {
+export function getAllowedIndicators(
+  indicatorType: IndicatorType,
+): readonly string[] {
   return indicatorType === "all"
     ? Object.values(INDICATORS_BY_TYPE).flat()
     : INDICATORS_BY_TYPE[indicatorType];

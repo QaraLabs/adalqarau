@@ -1,28 +1,14 @@
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import { RiskBadge } from "@/components/risk-badge";
 import { RiskLevel } from "@/lib/api/company-indicators";
-import { getLocale } from "@/paraglide/runtime.js";
+import { m } from "@/paraglide/messages.js";
 
-const LABELS = {
-  ru: {
-    [RiskLevel.UNSPECIFIED]: "Не определен",
-    [RiskLevel.LOW]: "Низкий риск",
-    [RiskLevel.MEDIUM]: "Средний риск",
-    [RiskLevel.HIGH]: "Высокий риск",
-  },
-  en: {
-    [RiskLevel.UNSPECIFIED]: "Not defined",
-    [RiskLevel.LOW]: "Low risk",
-    [RiskLevel.MEDIUM]: "Medium risk",
-    [RiskLevel.HIGH]: "High risk",
-  },
-  kk: {
-    [RiskLevel.UNSPECIFIED]: "Анықталмаған",
-    [RiskLevel.LOW]: "Төмен тәуекел",
-    [RiskLevel.MEDIUM]: "Орташа тәуекел",
-    [RiskLevel.HIGH]: "Жоғары тәуекел",
-  },
-} as const;
+const LABELS: Record<RiskLevel, () => string> = {
+  [RiskLevel.UNSPECIFIED]: m.suspicious_contracts_undefined_risk,
+  [RiskLevel.LOW]: m.risk_score_low,
+  [RiskLevel.MEDIUM]: m.risk_score_medium,
+  [RiskLevel.HIGH]: m.risk_score_high,
+};
 
 const LEVEL_STYLES: Record<
   number,
@@ -62,10 +48,9 @@ export function RiskScore({
   display = "full",
   className,
 }: RiskScoreProps) {
-  const locale = getLocale();
   const resolved = LEVEL_STYLES[level] ?? LEVEL_STYLES[RiskLevel.UNSPECIFIED];
   const Icon = resolved.Icon;
-  const label = LABELS[locale][level] ?? LABELS[locale][RiskLevel.UNSPECIFIED];
+  const label = (LABELS[level] ?? LABELS[RiskLevel.UNSPECIFIED])();
 
   return (
     <RiskBadge tone={resolved.tone} className={className}>

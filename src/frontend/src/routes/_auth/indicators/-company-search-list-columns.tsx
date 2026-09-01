@@ -47,6 +47,8 @@ export function useCompanySearchColumns({
               variant="ghost"
               size="icon"
               className="size-8"
+              aria-label={copy.indicatorDetails}
+              aria-expanded={isExpanded}
               onClick={(event) => {
                 event.stopPropagation();
                 toggleRow(row.index);
@@ -137,6 +139,7 @@ export function useCompanySearchColumns({
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label={copy.indicatorDetails}
                       onClick={(event) => {
                         event.stopPropagation();
                         onOpenIndicators(bin);
@@ -155,6 +158,7 @@ export function useCompanySearchColumns({
                       variant="ghost"
                       size="icon"
                       disabled={!bin || reportMutation.isPending}
+                      aria-label={copy.createDocxReport}
                       onClick={(event) => {
                         event.stopPropagation();
                         if (bin) {
@@ -181,6 +185,7 @@ export function useCompanySearchColumns({
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label={copy.copyBin}
                       onClick={(event) => {
                         event.stopPropagation();
                         void navigator.clipboard.writeText(bin);

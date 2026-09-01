@@ -1,6 +1,7 @@
 import { PartnershipIntensityService } from "@proto/indicators/v1/partnership_intensity_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type {
   CommonFiltersInput,
   PaginationInput,
@@ -8,6 +9,12 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
+import {
+  binSchema,
+  indicatorListFiltersSchema,
+  paginationSchema,
+  yearSchema,
+} from "../validation";
 
 const QK = "partnership-intensity";
 
@@ -18,7 +25,7 @@ export type PartnershipIntensityFilters = {
 };
 
 export const getPartnershipIntensitiesFn = createServerFn({ method: "POST" })
-  .validator((data: PartnershipIntensityFilters) => data)
+  .validator(indicatorListFiltersSchema)
   .handler(async ({ data }) => {
     const client = createGoClient(PartnershipIntensityService);
     return client.getPartnershipIntensities(data);
@@ -60,7 +67,14 @@ type PartnershipContractsInput = {
 };
 
 export const getPartnershipContractsFn = createServerFn({ method: "POST" })
-  .validator((data: PartnershipContractsInput) => data)
+  .validator(
+    z.object({
+      customerBin: binSchema,
+      supplierBin: binSchema,
+      year: yearSchema,
+      pagination: paginationSchema,
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(PartnershipIntensityService);
     return client.getPartnershipContracts(data);

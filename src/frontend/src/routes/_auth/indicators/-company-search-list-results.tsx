@@ -92,6 +92,10 @@ export function CompanySearchResults({
             cn("cursor-pointer", expandedRows.has(row.index) && "bg-muted/40")
           }
           onRowClick={(row) => toggleRow(row.index)}
+          getRowAriaLabel={(row) =>
+            `${copy.indicatorDetails}: ${row.original.company?.name || row.original.company?.bin || copy.company}`
+          }
+          getRowAriaExpanded={(row) => expandedRows.has(row.index)}
           renderSubRow={(row) => {
             if (!expandedRows.has(row.index)) return null;
             return (

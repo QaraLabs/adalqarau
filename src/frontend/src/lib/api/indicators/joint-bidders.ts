@@ -1,6 +1,7 @@
 import { JointBiddersService } from "@proto/indicators/v1/joint_bidders_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type {
   CommonFiltersInput,
   PaginationInput,
@@ -8,6 +9,14 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
+import {
+  binSchema,
+  commonFiltersSchema,
+  paginationSchema,
+  positiveIntegerSchema,
+  sortCriteriaSchema,
+  yearSchema,
+} from "../validation";
 
 const QK = "joint-bidders";
 
@@ -21,7 +30,16 @@ export type JointBiddersFilters = {
 };
 
 export const getJointBiddersFn = createServerFn({ method: "POST" })
-  .validator((data: JointBiddersFilters) => data)
+  .validator(
+    z.object({
+      pagination: paginationSchema,
+      commonFilters: commonFiltersSchema.optional(),
+      filterBins: z.array(binSchema).max(10).optional(),
+      participantCount: positiveIntegerSchema.max(10).optional(),
+      minimumJointTenderCount: positiveIntegerSchema.optional(),
+      sort: sortCriteriaSchema.optional(),
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(JointBiddersService);
     return client.getJointBidders(data);
@@ -60,7 +78,13 @@ type JointBidderContractsInput = {
 };
 
 export const getJointBidderContractsFn = createServerFn({ method: "POST" })
-  .validator((data: JointBidderContractsInput) => data)
+  .validator(
+    z.object({
+      participantBins: z.array(binSchema).min(2).max(10),
+      year: yearSchema,
+      pagination: paginationSchema,
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(JointBiddersService);
     return client.getJointBidderContracts(data);

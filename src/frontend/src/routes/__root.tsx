@@ -9,6 +9,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, useState } from "react";
 import { CommandPalette } from "@/components/command-palette";
 import { AsyncJobNotifier } from "@/components/layout/async-job-notifier";
+import { RouteError } from "@/components/route-error";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
@@ -44,6 +45,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     ],
   }),
   shellComponent: RootDocument,
+  errorComponent: RouteError,
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
@@ -78,18 +80,20 @@ function RootDocumentContent({ children }: { children: React.ReactNode }) {
               <Toaster position="top-right" />
             </AuthProvider>
           </TooltipProvider>
-          <TanStackDevtools
-            config={{
-              position: "bottom-right",
-            }}
-            plugins={[
-              {
-                name: "Tanstack Router",
-                render: <TanStackRouterDevtoolsPanel />,
-              },
-              TanStackQueryDevtools,
-            ]}
-          />
+          {import.meta.env.DEV ? (
+            <TanStackDevtools
+              config={{
+                position: "bottom-right",
+              }}
+              plugins={[
+                {
+                  name: "Tanstack Router",
+                  render: <TanStackRouterDevtoolsPanel />,
+                },
+                TanStackQueryDevtools,
+              ]}
+            />
+          ) : null}
         </TanStackQueryProvider>
         <Scripts />
       </body>

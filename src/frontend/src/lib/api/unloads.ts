@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { z } from "zod";
 import { m } from "@/paraglide/messages.js";
 import type {
   CommonFiltersInput,
@@ -16,6 +17,17 @@ import type {
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
+import {
+  binSchema,
+  boundedTextSchema,
+  commonFiltersSchema,
+  numericEnumSchema,
+  paginationSchema,
+  percentageSchema,
+  positiveBigIntSchema,
+  positiveIntegerSchema,
+  sortCriteriaSchema,
+} from "./validation";
 
 export { Indicator };
 export type { UnloadRequest };
@@ -40,8 +52,30 @@ export type CreateUnloadParams = {
   request: UnloadRequestInput;
 };
 
+const unloadRequestSchema: z.ZodType<UnloadRequestInput> = z.object({
+  isFetchAll: z.boolean().optional(),
+  commonFilters: commonFiltersSchema.optional(),
+  sort: sortCriteriaSchema.optional(),
+  pagination: paginationSchema.optional(),
+  truCode: boundedTextSchema.optional(),
+  participantCount: positiveIntegerSchema.max(10).optional(),
+  participantBins: z.array(binSchema).max(10).optional(),
+  minRiskScore: percentageSchema.optional(),
+  maxRiskScore: percentageSchema.optional(),
+  deviationType: z.number().int().nonnegative().optional(),
+  minDeviation: z.number().finite().optional(),
+  maxDeviation: z.number().finite().optional(),
+  minimumJointTenderCount: positiveIntegerSchema.optional(),
+});
+
+const createUnloadParamsSchema: z.ZodType<CreateUnloadParams> = z.object({
+  indicator: numericEnumSchema<Indicator>(Indicator),
+  author: z.string().trim().min(1).max(500),
+  request: unloadRequestSchema,
+});
+
 export const getUnloadListFn = createServerFn({ method: "POST" })
-  .validator((data: { login: string }) => data)
+  .validator(z.object({ login: z.string().trim().min(1).max(500) }))
   .handler(async ({ data }) => {
     const client = createGoClient(UnloadExcelService);
     return client.getUnloadList(data);
@@ -67,7 +101,7 @@ export function useUnloadList(
 }
 
 export const createUnloadFn = createServerFn({ method: "POST" })
-  .validator((data: CreateUnloadParams) => data)
+  .validator(createUnloadParamsSchema)
   .handler(async ({ data }) => {
     const client = createGoClient(UnloadExcelService);
     return client.createUnload({
@@ -97,7 +131,7 @@ export function useCreateUnload(opts?: { onSuccess?: () => void }) {
 }
 
 export const cancelUnloadFn = createServerFn({ method: "POST" })
-  .validator((data: { unloadId: bigint }) => data)
+  .validator(z.object({ unloadId: positiveBigIntSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(UnloadExcelService);
     return client.cancelUnload(data);
@@ -118,7 +152,7 @@ export function useCancelUnload() {
 }
 
 export const downloadUnloadFn = createServerFn({ method: "POST" })
-  .validator((data: { unloadId: bigint }) => data)
+  .validator(z.object({ unloadId: positiveBigIntSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(UnloadExcelService);
     return client.downloadUnload(data);

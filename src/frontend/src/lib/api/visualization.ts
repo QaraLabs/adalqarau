@@ -20,8 +20,10 @@ import {
 } from "@proto/visualization/v1/visualization_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
+import { binSchema, emptyInputSchema, yearSchema } from "./validation";
 import { useRoleVaryingQueryAuthorization } from "./viewer-authorization";
 
 const STALE = 10 * 60 * 1000;
@@ -50,7 +52,7 @@ export function useMarketStats() {
 }
 
 export const getTenderCompetitionFn = createServerFn({ method: "POST" })
-  .validator((data: { excludeDirectProcurement: boolean }) => data)
+  .validator(z.object({ excludeDirectProcurement: z.boolean() }))
   .handler(async ({ data }) =>
     createGoClient(VisualizationService).getTenderCompetition(data),
   );
@@ -68,7 +70,7 @@ export function useTenderCompetition(excludeDirectProcurement = false) {
 }
 
 export const getIndicatorsByRegionFn = createServerFn({ method: "POST" })
-  .validator((data: { year: number }) => data)
+  .validator(z.object({ year: yearSchema }))
   .handler(async ({ data }) =>
     createGoClient(VisualizationService).getIndicatorsByRegion(data),
   );
@@ -93,7 +95,7 @@ export function useIndicatorsByRegion(year: number | undefined) {
 }
 
 export const getIndicatorsByYearFn = createServerFn({ method: "POST" })
-  .validator((data: Record<string, never>) => data)
+  .validator(emptyInputSchema)
   .handler(async () =>
     createGoClient(VisualizationService).getIndicatorsByYear({}),
   );
@@ -111,7 +113,7 @@ export function useIndicatorsByYear() {
 }
 
 export const getProcurementByTradeMethodFn = createServerFn({ method: "POST" })
-  .validator((data: Record<string, never>) => data)
+  .validator(emptyInputSchema)
   .handler(async () =>
     createGoClient(VisualizationService).getProcurementByTradeMethod({}),
   );
@@ -132,7 +134,7 @@ export function useProcurementByTradeMethod() {
 
 export const getTenderDistributionFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { year: number; excludeDirectProcurement: boolean }) => data,
+    z.object({ year: yearSchema, excludeDirectProcurement: z.boolean() }),
   )
   .handler(async ({ data }) =>
     createGoClient(VisualizationService).getTenderDistribution(data),
@@ -160,7 +162,7 @@ export function useTenderDistribution(
 }
 
 export const getRegionalTrendsFn = createServerFn({ method: "POST" })
-  .validator((data: { regionId: number }) => data)
+  .validator(z.object({ regionId: z.number().int().min(1).max(20) }))
   .handler(async ({ data }) =>
     createGoClient(VisualizationService).getRegionalTrends(data),
   );
@@ -203,6 +205,18 @@ export type CompanyGraphInput = {
   focusBin?: string;
 };
 
+const companyGraphInputSchema: z.ZodType<CompanyGraphInput> = z.object({
+  graphType: z
+    .union([
+      z.literal(GraphType.UNSPECIFIED),
+      z.literal(GraphType.PARTNERSHIP),
+      z.literal(GraphType.JOINT_BIDDERS),
+    ])
+    .optional(),
+  year: yearSchema,
+  focusBin: binSchema.optional(),
+});
+
 type CompanyGraphTransportFactory = (options: {
   private: true;
 }) => Pick<
@@ -222,7 +236,7 @@ export function requestCompanyGraph(
 }
 
 export const getCompanyGraphFn = createServerFn({ method: "POST" })
-  .validator((data: CompanyGraphInput) => data)
+  .validator(companyGraphInputSchema)
   .handler(async ({ data }) =>
     requestCompanyGraph(data, (options) =>
       createGoClient(VisualizationService, options),

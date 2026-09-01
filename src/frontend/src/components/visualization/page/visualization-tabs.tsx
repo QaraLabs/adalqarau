@@ -3,16 +3,14 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIndicatorsByYear, useMarketStats } from "@/lib/api/visualization";
 import { useAuth } from "@/lib/auth-context";
 import type { VisualizationAccess } from "./visualization-access";
-import type {
-  VisualizationCopy,
-  VisualizationPageTab,
-} from "./visualization-model";
+import type { VisualizationCopy } from "./visualization-model";
+import type { VisualizationPageTab } from "./visualization-route";
 import { MethodsTab } from "./methods-tab";
 import { NetworksTab } from "./networks-tab";
 import { OverviewTab } from "./overview-tab";
 import { RegionsTab } from "./regions-tab";
 import { RiskTab } from "./risk-tab";
-import { VISUALIZATION_PAGE_TABS } from "./visualization-model";
+import { VISUALIZATION_PAGE_TABS } from "./visualization-route";
 
 type VisualizationTabsProps = {
   activeTab: VisualizationPageTab;

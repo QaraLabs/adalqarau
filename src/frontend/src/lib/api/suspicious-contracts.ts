@@ -2,6 +2,7 @@ import type { SuspiciousContract } from "@proto/suspicious_contracts/v1/suspicio
 import { SuspiciousContractsService } from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type {
   CommonFiltersInput,
   PaginationInput,
@@ -9,6 +10,13 @@ import type {
 } from "./proto";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
+import {
+  commonFiltersSchema,
+  paginationSchema,
+  percentageSchema,
+  positiveBigIntSchema,
+  sortCriteriaSchema,
+} from "./validation";
 
 export type SuspiciousContractsParams = {
   pagination: PaginationInput;
@@ -20,7 +28,15 @@ export type SuspiciousContractsParams = {
 export type { SuspiciousContract };
 
 export const getSuspiciousContractsFn = createServerFn({ method: "POST" })
-  .validator((data: SuspiciousContractsParams) => data)
+  .validator(
+    z.object({
+      pagination: paginationSchema,
+      commonFilters: commonFiltersSchema.optional(),
+      minRiskScore: percentageSchema.optional(),
+      maxRiskScore: percentageSchema.optional(),
+      sort: sortCriteriaSchema.optional(),
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(SuspiciousContractsService);
     return client.getSuspiciousContracts(data);
@@ -55,7 +71,7 @@ export function useSuspiciousContractsFilterOptions() {
 }
 
 export const getSuspiciousContractHistoryFn = createServerFn({ method: "POST" })
-  .validator((data: { contractId: bigint }) => data)
+  .validator(z.object({ contractId: positiveBigIntSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(SuspiciousContractsService);
     return client.getSuspiciousContractScoreHistory(data);

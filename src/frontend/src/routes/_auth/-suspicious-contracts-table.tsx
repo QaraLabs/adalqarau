@@ -340,6 +340,10 @@ export function SuspiciousContractsTable({
             const id = row.original.contractId;
             selectContract(id === selectedId ? null : id);
           }}
+          getRowAriaLabel={(row) =>
+            `${copy.contractNumber}: ${row.original.contractId.toString()}`
+          }
+          getRowAriaExpanded={(row) => row.original.contractId === selectedId}
         />
       )}
 

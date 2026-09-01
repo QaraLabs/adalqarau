@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 interface FilterGridProps {
@@ -49,9 +50,13 @@ function FilterGrid({ className, children }: FilterGridProps) {
 }
 
 function FilterField({ label, className, children }: FilterFieldProps) {
+  const labelId = useId();
+
   return (
-    <Field className={cn("min-w-0 gap-1", className)}>
-      <FieldLabel className="text-xs">{label}</FieldLabel>
+    <Field className={cn("min-w-0 gap-1", className)} aria-labelledby={labelId}>
+      <span id={labelId} className="text-xs leading-none font-medium">
+        {label}
+      </span>
       {children}
     </Field>
   );

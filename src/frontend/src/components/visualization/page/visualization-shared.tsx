@@ -1,7 +1,7 @@
+import type { ECharts, EChartsOption } from "echarts";
 import type { TrendingUp } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import * as echarts from "echarts";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -36,6 +36,7 @@ import type {
   TopIndicatorYearStat,
   VisualizationCopy,
 } from "./visualization-model";
+import { init } from "./echarts-runtime";
 import { generateDistinctColor } from "./visualization-model";
 
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
@@ -192,7 +193,7 @@ export function ChartCard({
 }: {
   title: string;
   description: string;
-  option: echarts.EChartsOption;
+  option: EChartsOption;
   height: string;
   loading?: boolean;
   defaultHiddenNames?: readonly string[];
@@ -281,7 +282,7 @@ export function LegendAwareChart({
   style,
   defaultHiddenNames = EMPTY_DEFAULT_HIDDEN_NAMES,
 }: {
-  option: echarts.EChartsOption;
+  option: EChartsOption;
   className?: string;
   style?: CSSProperties;
   defaultHiddenNames?: readonly string[];
@@ -365,17 +366,17 @@ function EChart({
   className,
   style,
 }: {
-  option: echarts.EChartsOption;
+  option: EChartsOption;
   className?: string;
   style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<echarts.ECharts | null>(null);
+  const chartRef = useRef<ECharts | null>(null);
 
   useEffect(() => {
     if (!ref.current) return;
     if (!chartRef.current) {
-      chartRef.current = echarts.init(ref.current, undefined, {
+      chartRef.current = init(ref.current, undefined, {
         renderer: "canvas",
       });
     }

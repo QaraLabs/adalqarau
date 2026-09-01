@@ -1,4 +1,3 @@
-import type { Region } from "@proto/shared/v1/shared_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { AuthService } from "@proto/auth/v1/auth_pb";
 import { UserRole } from "@proto/shared/v1/shared_pb";
@@ -6,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { redirect, useRouter } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { z } from "zod";
 import { env } from "@/env";
 import { m } from "@/paraglide/messages.js";
 import type { User } from "./proto";
@@ -13,6 +13,11 @@ import { getErrorMessage } from "./errors";
 import { privateKey, resetRoleVaryingQueries } from "./query-keys";
 import { getAuthSession, refreshAuthSession } from "./session";
 import { createGoClient } from "./transport";
+import {
+  boundedTextSchema,
+  nonEmptyTextSchema,
+  regionSchema,
+} from "./validation";
 
 export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
   return (
@@ -91,7 +96,7 @@ export function useCurrentSession() {
 }
 
 export const completeGoogleOAuthFn = createServerFn({ method: "POST" })
-  .validator((data: { code: string }) => data)
+  .validator(z.object({ code: z.string().trim().min(1).max(4_096) }))
   .handler(async ({ data }) => {
     const code = data.code.trim();
     if (!code) {
@@ -192,7 +197,7 @@ export function useGetUsers() {
 }
 
 export const deleteUserFn = createServerFn({ method: "POST" })
-  .validator((data: { username: string }) => data)
+  .validator(z.object({ username: nonEmptyTextSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
     return client.deleteUser({ username: data.username });
@@ -212,12 +217,25 @@ export function useDeleteUser() {
 }
 
 export const setUserRolesFn = createServerFn({ method: "POST" })
-  .validator((data: { username: string; roles: number[] }) => data)
+  .validator(
+    z.object({
+      username: nonEmptyTextSchema,
+      roles: z
+        .array(
+          z.union([
+            z.literal(UserRole.USER),
+            z.literal(UserRole.ADMIN),
+            z.literal(UserRole.VIEWER),
+          ]),
+        )
+        .max(3),
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
     return client.setUserRoles({
       username: data.username,
-      roles: data.roles as unknown as UserRole[],
+      roles: data.roles,
     });
   });
 
@@ -239,12 +257,17 @@ export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
 }
 
 export const updateUserRegionsFn = createServerFn({ method: "POST" })
-  .validator((data: { username: string; regions: number[] }) => data)
+  .validator(
+    z.object({
+      username: nonEmptyTextSchema,
+      regions: z.array(regionSchema).max(21),
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
     return client.updateUserRegions({
       username: data.username,
-      regions: data.regions as unknown as Region[],
+      regions: data.regions,
     });
   });
 
@@ -266,7 +289,12 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
 }
 
 export const updateUserNameFn = createServerFn({ method: "POST" })
-  .validator((data: { username: string; name: string }) => data)
+  .validator(
+    z.object({
+      username: nonEmptyTextSchema,
+      name: boundedTextSchema.min(1).max(200),
+    }),
+  )
   .handler(async ({ data }) => {
     const client = createGoClient(AuthService);
     return client.updateUserName(data);

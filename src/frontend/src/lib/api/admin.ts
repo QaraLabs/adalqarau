@@ -2,10 +2,12 @@ import { AdminService } from "@proto/admin/v1/admin_pb";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { z } from "zod";
 import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
+import { nonEmptyTextSchema, positiveBigIntSchema } from "./validation";
 
 export const getAdminUnloadsFn = createServerFn({ method: "GET" }).handler(
   async () => {
@@ -38,7 +40,7 @@ export function useAdminCompanyReports() {
 }
 
 export const deleteUnloadFn = createServerFn({ method: "POST" })
-  .validator((data: { id: bigint }) => data)
+  .validator(z.object({ id: positiveBigIntSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(AdminService);
     return client.deleteUnload(data);
@@ -59,7 +61,7 @@ export function useDeleteUnload() {
 }
 
 export const deleteCompanyReportFn = createServerFn({ method: "POST" })
-  .validator((data: { id: bigint }) => data)
+  .validator(z.object({ id: positiveBigIntSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(AdminService);
     return client.deleteCompanyReport(data);
@@ -123,7 +125,7 @@ export function useCronJobs() {
 }
 
 export const runCronJobFn = createServerFn({ method: "POST" })
-  .validator((data: { jobName: string }) => data)
+  .validator(z.object({ jobName: nonEmptyTextSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(AdminService);
     return client.runCronJob(data);

@@ -47,6 +47,7 @@ import {
   formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
+import { PRODUCT_INDICATORS } from "@/lib/product-catalog";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/unloads")({
@@ -62,25 +63,9 @@ const UNLOAD_STATUS_COLORS: Record<number, string> = {
 };
 
 const CREATE_UNLOAD_INDICATORS = [
-  Indicator.CONTRACT_SUM_INCREASE,
-  Indicator.PARTNERSHIP_INTENSITY,
-  Indicator.ACCELERATED_PAYMENTS,
+  ...PRODUCT_INDICATORS.map((indicator) => indicator.unloadIndicator),
   Indicator.ALL,
-  Indicator.SUPER_DUMPING,
-  Indicator.MINIMAL_DUMPING,
-  Indicator.JOINT_BIDDERS,
-  Indicator.ANOMALOUS_PRICES,
-  Indicator.CONTRACT_FRAGMENTATION,
   Indicator.SUSPICIOUS_CONTRACTS,
-  Indicator.SEASONAL_YEAR_END_SPIKE,
-  Indicator.DUPLICATE_PLAN_COSTS,
-  Indicator.UNIT_QUANTITY_ANOMALIES,
-  Indicator.DIRECT_AWARD_CONCENTRATION,
-  Indicator.REPEATED_NEED,
-  Indicator.MULTI_SUPPLIER_FRAGMENTATION,
-  Indicator.PAYMENT_WITHOUT_ACT,
-  Indicator.SHARED_SUPPLIER_CONTACTS,
-  Indicator.ANOMALOUS_PREPAYMENT,
 ] as const;
 
 const DEFAULT_UNLOAD_YEAR = new Date().getFullYear() - 1;
@@ -161,31 +146,15 @@ function buildUnloadIndicatorLabels(
   indicatorLabels: ReturnType<typeof useIndicatorLabels>,
 ): Partial<Record<Indicator, string>> {
   return {
+    ...Object.fromEntries(
+      PRODUCT_INDICATORS.map((indicator) => [
+        indicator.unloadIndicator,
+        indicatorLabels[indicator.labelKey],
+      ]),
+    ),
     [Indicator.UNSPECIFIED]: copy.indicatorUnknown,
-    [Indicator.CONTRACT_SUM_INCREASE]: indicatorLabels.contract_sum_increase,
-    [Indicator.PARTNERSHIP_INTENSITY]: indicatorLabels.partnership_intensity,
-    [Indicator.ACCELERATED_PAYMENTS]: indicatorLabels.accelerated_payments,
     [Indicator.ALL]: copy.allIndicators,
-    [Indicator.SUPER_DUMPING]: indicatorLabels.super_dumping,
-    [Indicator.MINIMAL_DUMPING]: indicatorLabels.minimal_dumping,
-    [Indicator.JOINT_BIDDERS]: indicatorLabels.joint_bidders,
-    [Indicator.ANOMALOUS_PRICES]: indicatorLabels.anomalous_prices,
-    [Indicator.CONTRACT_FRAGMENTATION]: indicatorLabels.contract_fragmentation,
     [Indicator.SUSPICIOUS_CONTRACTS]: copy.suspiciousContracts,
-    [Indicator.SEASONAL_YEAR_END_SPIKE]:
-      indicatorLabels.seasonal_year_end_spike,
-    [Indicator.DUPLICATE_PLAN_COSTS]: indicatorLabels.duplicate_plan_costs,
-    [Indicator.UNIT_QUANTITY_ANOMALIES]:
-      indicatorLabels.unit_quantity_anomalies,
-    [Indicator.DIRECT_AWARD_CONCENTRATION]:
-      indicatorLabels.direct_award_concentration,
-    [Indicator.REPEATED_NEED]: indicatorLabels.repeated_need,
-    [Indicator.MULTI_SUPPLIER_FRAGMENTATION]:
-      indicatorLabels.multi_supplier_fragmentation,
-    [Indicator.PAYMENT_WITHOUT_ACT]: indicatorLabels.payment_without_act,
-    [Indicator.SHARED_SUPPLIER_CONTACTS]:
-      indicatorLabels.shared_supplier_contacts,
-    [Indicator.ANOMALOUS_PREPAYMENT]: indicatorLabels.anomalous_prepayment,
   };
 }
 
@@ -215,28 +184,10 @@ function reportIndicators(
   indicatorLabels: ReturnType<typeof useIndicatorLabels>,
   unloadIndicatorTokenLabels: ReturnType<typeof useUnloadIndicatorTokenLabels>,
 ): Array<{ name: string; count: number }> {
-  const indicatorCountFields: Array<{
-    label: string;
-    key: keyof IndicatorCounts;
-  }> = [
-    {
-      label: indicatorLabels.contract_sum_increase,
-      key: "contractSumIncrease",
-    },
-    {
-      label: indicatorLabels.partnership_intensity,
-      key: "partnershipIntensity",
-    },
-    { label: indicatorLabels.accelerated_payments, key: "acceleratedPayments" },
-    { label: indicatorLabels.super_dumping, key: "superDumping" },
-    { label: indicatorLabels.minimal_dumping, key: "minimalDumping" },
-    { label: indicatorLabels.joint_bidders, key: "jointBidders" },
-    { label: indicatorLabels.anomalous_prices, key: "anomalousPrices" },
-    {
-      label: indicatorLabels.contract_fragmentation,
-      key: "contractFragmentation",
-    },
-  ];
+  const indicatorCountFields = PRODUCT_INDICATORS.map((indicator) => ({
+    label: indicatorLabels[indicator.labelKey],
+    key: indicator.companyCountKey,
+  }));
   if (report.indicatorCounts) {
     return indicatorCountFields.map((f) => ({
       name: f.label,
@@ -372,16 +323,15 @@ function createCompanyReportColumns(
       },
       cell: ({ row }) =>
         row.original.url ? (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 text-xs"
-            onClick={() =>
-              window.open(row.original.url, "_blank", "noopener,noreferrer")
-            }
-          >
-            <Download className="mr-1 h-3 w-3" />
-            {copy.download}
+          <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+            <a
+              href={row.original.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Download className="mr-1 h-3 w-3" />
+              {copy.download}
+            </a>
           </Button>
         ) : null,
     },
@@ -501,7 +451,7 @@ function createDataUnloadColumns({
         const canRepeat = unload.indicator !== 0;
         return (
           <div className="flex justify-end gap-2">
-            {unload.status === 3 && (
+            {unload.status === 3 && unload.downloadAvailable && (
               <Button
                 size="sm"
                 variant="outline"

@@ -10,6 +10,7 @@ import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLocale } from "@/lib/locale-context";
+import { parseMessageJson } from "@/lib/message-json";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { getFaqEvidence } from "./-faq-evidence";
@@ -22,11 +23,6 @@ type FaqItem = {
   question: string;
   answer: string;
 };
-
-function parseMessageJson<T>(value: string): T {
-  const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes)) as T;
-}
 
 function getFaqCopy() {
   return {
@@ -62,7 +58,7 @@ function MathFormula({ value }: { value: string }) {
   );
 }
 
-function SupportButton({
+function SupportLink({
   children,
   href,
 }: {
@@ -70,13 +66,14 @@ function SupportButton({
   href: string;
 }) {
   return (
-    <button
-      type="button"
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       className="block w-full rounded-lg border p-3 text-left transition-colors hover:bg-muted/50"
-      onClick={() => window.open(href, "_blank", "noopener,noreferrer")}
     >
       {children}
-    </button>
+    </a>
   );
 }
 
@@ -240,18 +237,18 @@ function FaqPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
-                <SupportButton href="https://t.me/daca_news_chat">
+                <SupportLink href="https://t.me/daca_news_chat">
                   {copy.supportChat}
-                </SupportButton>
-                <SupportButton href="https://t.me/daca_news">
+                </SupportLink>
+                <SupportLink href="https://t.me/daca_news">
                   {copy.newsChannel}
-                </SupportButton>
-                <SupportButton href="https://t.me/daca_info_bot">
+                </SupportLink>
+                <SupportLink href="https://t.me/daca_info_bot">
                   <span className="flex items-center gap-2">
                     <Send className="h-4 w-4 text-primary" />
                     {copy.telegramBot}
                   </span>
-                </SupportButton>
+                </SupportLink>
               </CardContent>
             </Card>
           </div>

@@ -69,10 +69,12 @@ function MethodPickerSelect({
       </Select>
       {value && (
         <Button
+          type="button"
           variant="ghost"
           size="sm"
           className="h-10 w-10 p-0"
           onClick={() => onChange(undefined)}
+          aria-label={m.visualization_clear()}
         >
           <X className="h-3.5 w-3.5" />
         </Button>

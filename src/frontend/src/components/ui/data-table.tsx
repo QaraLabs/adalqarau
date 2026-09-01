@@ -7,7 +7,9 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { Fragment } from "react";
+import { isKeyboardActivation } from "@/lib/accessibility";
 import { cn } from "@/lib/utils";
+import * as m from "@/paraglide/messages.js";
 import {
   Table,
   TableBody,
@@ -37,25 +39,40 @@ export type DataTableRow<TData extends RowData> = Row<
   TData
 >;
 
-interface DataTableProps<TData extends RowData> {
+interface DataTableBaseProps<TData extends RowData> {
   columns: DataTableColumnDef<TData>[];
   data: TData[];
   getRowId?: (row: TData, index: number) => string;
   emptyMessage?: React.ReactNode;
   className?: string;
   getRowClassName?: (row: DataTableRow<TData>) => string | undefined;
-  onRowClick?: (row: DataTableRow<TData>) => void;
   renderSubRow?: (row: DataTableRow<TData>) => React.ReactNode;
 }
+
+type DataTableProps<TData extends RowData> = DataTableBaseProps<TData> &
+  (
+    | {
+        onRowClick: (row: DataTableRow<TData>) => void;
+        getRowAriaLabel: (row: DataTableRow<TData>) => string;
+        getRowAriaExpanded?: (row: DataTableRow<TData>) => boolean;
+      }
+    | {
+        onRowClick?: undefined;
+        getRowAriaLabel?: undefined;
+        getRowAriaExpanded?: undefined;
+      }
+  );
 
 export function DataTable<TData extends RowData>({
   columns,
   data,
   getRowId,
-  emptyMessage = "No results.",
+  emptyMessage = m.common_no_results(),
   className,
   getRowClassName,
   onRowClick,
+  getRowAriaLabel,
+  getRowAriaExpanded,
   renderSubRow,
 }: DataTableProps<TData>) {
   const table = useTable({
@@ -95,8 +112,29 @@ export function DataTable<TData extends RowData>({
               return (
                 <Fragment key={row.id}>
                   <TableRow
-                    className={getRowClassName?.(row)}
+                    className={cn(
+                      onRowClick &&
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                      getRowClassName?.(row),
+                    )}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    aria-label={getRowAriaLabel?.(row)}
+                    aria-expanded={getRowAriaExpanded?.(row)}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    onKeyDown={
+                      onRowClick
+                        ? (event) => {
+                            if (
+                              event.target !== event.currentTarget ||
+                              !isKeyboardActivation(event.key)
+                            ) {
+                              return;
+                            }
+                            event.preventDefault();
+                            onRowClick(row);
+                          }
+                        : undefined
+                    }
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell

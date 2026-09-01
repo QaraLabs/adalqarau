@@ -1,24 +1,19 @@
 import { MinimalDumpingService } from "@proto/indicators/v1/minimal_dumping_pb";
-import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import type {
-  CommonFiltersInput,
-  PaginationInput,
-  SortCriteriaInput,
-} from "../proto";
-import { privateKey } from "../query-keys";
+import type { DumpingFilters } from "./dumping";
 import { createGoClient } from "../transport";
+import { indicatorListFiltersSchema } from "../validation";
+import {
+  useDumpingContractsQuery,
+  useDumpingFilterOptionsQuery,
+} from "./dumping";
 
 const QK = "minimal-dumping";
 
-export type MinimalDumpingFilters = {
-  pagination: PaginationInput;
-  commonFilters?: CommonFiltersInput;
-  sort?: SortCriteriaInput;
-};
+export type MinimalDumpingFilters = DumpingFilters;
 
 export const getMinimalDumpingContractsFn = createServerFn({ method: "POST" })
-  .validator((data: MinimalDumpingFilters) => data)
+  .validator(indicatorListFiltersSchema)
   .handler(async ({ data }) => {
     const client = createGoClient(MinimalDumpingService);
     return client.getMinimalDumpingContracts(data);
@@ -26,12 +21,9 @@ export const getMinimalDumpingContractsFn = createServerFn({ method: "POST" })
 
 export function useMinimalDumpingContracts(req: MinimalDumpingFilters | null) {
   const getMinimalDumpingContracts = useServerFn(getMinimalDumpingContractsFn);
-  return useQuery({
-    queryKey: privateKey(QK, req),
-    queryFn: () => getMinimalDumpingContracts({ data: req! }),
-    enabled: !!req,
-    placeholderData: (prev) => prev,
-  });
+  return useDumpingContractsQuery(QK, req, (data) =>
+    getMinimalDumpingContracts({ data }),
+  );
 }
 
 export const getMinimalDumpingFilterOptionsFn = createServerFn({
@@ -43,9 +35,5 @@ export const getMinimalDumpingFilterOptionsFn = createServerFn({
 
 export function useMinimalDumpingFilterOptions() {
   const getFilterOptions = useServerFn(getMinimalDumpingFilterOptionsFn);
-  return useQuery({
-    queryKey: privateKey(QK, "filter-options"),
-    queryFn: () => getFilterOptions(),
-    staleTime: Infinity,
-  });
+  return useDumpingFilterOptionsQuery(QK, () => getFilterOptions());
 }

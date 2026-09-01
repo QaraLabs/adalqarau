@@ -263,6 +263,7 @@ export function AdminUsersTab() {
               variant="ghost"
               className="h-7 w-7 p-0"
               onClick={() => setEditingUser(userInfo)}
+              aria-label={`${m.account_edit_profile()}: ${user.username}`}
             >
               <UserPen className="h-3.5 w-3.5" />
             </Button>
@@ -272,6 +273,7 @@ export function AdminUsersTab() {
               className="h-7 w-7 p-0 text-destructive hover:text-destructive"
               onClick={() => setUserToDelete(userInfo)}
               disabled={deleteMutation.isPending}
+              aria-label={`${copy.common.delete}: ${user.username}`}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
