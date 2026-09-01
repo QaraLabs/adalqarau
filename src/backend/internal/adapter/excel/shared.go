@@ -327,7 +327,7 @@ func buildDumpingContractRowGeneric[T DumpingContractLike](contract T) []any {
 	regionName := region.FromInt32(int32(contract.GetRegionID())).String()
 
 	// Build contract URL
-	contractURL := "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
+	contractURL := "https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
 		contract.GetID(),
 		10,
 	)

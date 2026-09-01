@@ -137,8 +137,8 @@ func createContractDiffStyles(f *excelize.File) (*contractDiffStyles, error) {
 }
 
 func buildContractDiffRow(diff analysis.ContractDiff) []any {
-	firstURL := fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.FirstID)
-	lastURL := fmt.Sprintf("https://goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.LastID)
+	firstURL := fmt.Sprintf("https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.FirstID)
+	lastURL := fmt.Sprintf("https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.LastID)
 
 	return []any{
 		diff.ID,

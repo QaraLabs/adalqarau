@@ -130,7 +130,7 @@ func buildAnomalousPriceRow(price anomalousprices.AnomalousPrice) []any {
 	goszakupDeviation := formatters.FloatValueOrDash(price.GoszakupDeviationPct)
 
 	// Build contract URL
-	contractURL := "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
+	contractURL := "https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(
 		price.ContractID,
 		10,
 	)

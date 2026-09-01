@@ -33,7 +33,7 @@ func TestSingleIndicatorStreamingWorkbookPreservesRowsStylesAndHyperlinks(t *tes
 	require.NoError(t, err)
 	require.Len(t, rows, 2)
 	require.Equal(t, "7", rows[1][0])
-	require.Equal(t, "https://goszakup.gov.kz/ru/egzcontract/cpublic/show/11", rows[1][2])
+	require.Equal(t, "https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/11", rows[1][2])
 	link, target, err := workbook.GetCellHyperLink("Sheet1_1", "C2")
 	require.NoError(t, err)
 	require.True(t, link)
