@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.15.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.15.2...frontend-v6.15.3) (2026-09-01)
+
+
+### Miscellaneous Chores
+
+* prepare repository for public release ([#431](https://github.com/QaraLabs/adalqarau/issues/431)) ([28511a5](https://github.com/QaraLabs/adalqarau/commit/28511a5e62f49d02c3e19187a56dc5f20e0db764))
+
 ## [6.15.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.15.1...frontend-v6.15.2) (2026-09-01)
 
 
