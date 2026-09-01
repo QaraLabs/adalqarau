@@ -1,13 +1,13 @@
 export const GOSZAKUP_SUPPLIER_URL =
-  "https://goszakup.gov.kz/ru/registry/show_supplier";
+  "https://old.goszakup.gov.kz/ru/registry/show_supplier";
 
 export const GOSZAKUP_CONTRACT_URL =
-  "https://goszakup.gov.kz/ru/egzcontract/cpublic/show";
+  "https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show";
 
 export const GOSZAKUP_COMPANY_URL =
-  "https://goszakup.gov.kz/ru/registry/company";
+  "https://old.goszakup.gov.kz/ru/registry/company";
 
-export const GOSZAKUP_SEARCH_URL = "https://goszakup.gov.kz/ru/search/lots";
+export const GOSZAKUP_SEARCH_URL = "https://old.goszakup.gov.kz/ru/search/lots";
 
 export function createSupplierURL(pid: string): string {
   return `${GOSZAKUP_SUPPLIER_URL}/${pid}`;
