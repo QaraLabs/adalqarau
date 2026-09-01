@@ -1,18 +1,11 @@
 package telegrambot
 
 import (
-	"bytes"
 	"context"
-	"crypto/subtle"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -20,11 +13,7 @@ import (
 
 const (
 	// WebhookPath is the public endpoint registered with Telegram.
-	WebhookPath                = "/telegram/webhook"
-	_telegramAPIBaseURL        = "https://api.telegram.org"
-	_telegramSecretHeader      = "X-Telegram-Bot-Api-Secret-Token"
-	_telegramMaxUpdateBodySize = 1 << 20
-	_telegramWebhookTimeout    = 10 * time.Second
+	WebhookPath = "/telegram/webhook"
 )
 
 var _telegramSecretPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,256}$`)
@@ -33,24 +22,38 @@ type connectCodeGenerator interface {
 	GenerateConnectCode(ctx context.Context, telegramID int64) (string, error)
 }
 
+// BotAPI is the outbound port used by the bot command service.
+type BotAPI interface {
+	SetWebhook(ctx context.Context, webhookURL, secret string) error
+	SendMessage(
+		ctx context.Context,
+		chatID int64,
+		text string,
+		keyboard telegram.InlineKeyboardMarkup,
+	) error
+	AnswerCallbackQuery(ctx context.Context, queryID string) error
+	EditMessageReplyMarkup(
+		ctx context.Context,
+		chatID int64,
+		messageID int,
+		keyboard telegram.InlineKeyboardMarkup,
+	) error
+}
+
 // Service represents the Telegram bot service.
 type Service struct {
-	token           string
+	botAPI          BotAPI
 	telegramService connectCodeGenerator
-	apiBaseURL      string
-	httpClient      *http.Client
 }
 
 // New creates a new Service instance.
 func New(
-	token string,
+	botAPI BotAPI,
 	telegramService connectCodeGenerator,
 ) *Service {
 	return &Service{
-		token:           token,
+		botAPI:          botAPI,
 		telegramService: telegramService,
-		apiBaseURL:      _telegramAPIBaseURL,
-		httpClient:      http.DefaultClient,
 	}
 }
 
@@ -67,90 +70,17 @@ func (s *Service) SetWebhook(ctx context.Context, webhookURL, secret string) err
 		return fmt.Errorf("%s: invalid webhook secret", op)
 	}
 
-	payload, err := json.Marshal(map[string]any{
-		"url":             webhookURL,
-		"secret_token":    secret,
-		"allowed_updates": []string{"message", "callback_query"},
-	})
-	if err != nil {
-		return fmt.Errorf("%s: marshal request: %w", op, err)
+	if s.botAPI == nil {
+		return fmt.Errorf("%s: Telegram API is unavailable", op)
 	}
-	requestCtx, cancel := context.WithTimeout(ctx, _telegramWebhookTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(
-		requestCtx,
-		http.MethodPost,
-		s.apiURL("setWebhook"),
-		bytes.NewReader(payload),
-	)
-	if err != nil {
-		return fmt.Errorf("%s: create request: %w", op, err)
-	}
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("%s: request: %w", op, s.sanitizeTelegramError(err))
-	}
-	defer resp.Body.Close()
-
-	var response struct {
-		OK          bool   `json:"ok"`
-		Description string `json:"description"`
-	}
-	if err = json.NewDecoder(resp.Body).Decode(&response); err != nil {
-		return fmt.Errorf("%s: decode response: %w", op, err)
-	}
-	if resp.StatusCode != http.StatusOK || !response.OK {
-		return fmt.Errorf("%s: Telegram API rejected webhook: %s", op, response.Description)
+	if err = s.botAPI.SetWebhook(ctx, webhookURL, secret); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
 }
 
-// WebhookHandler authenticates and handles Telegram updates.
-func (s *Service) WebhookHandler(secret string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			w.Header().Set("Allow", http.MethodPost)
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		if subtle.ConstantTimeCompare(
-			[]byte(r.Header.Get(_telegramSecretHeader)),
-			[]byte(secret),
-		) != 1 {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-
-		var update telegram.Update
-		r.Body = http.MaxBytesReader(w, r.Body, _telegramMaxUpdateBodySize)
-		if err := json.NewDecoder(r.Body).Decode(&update); err != nil {
-			http.Error(w, "invalid update", http.StatusBadRequest)
-			return
-		}
-		s.handleUpdate(r.Context(), update)
-		w.WriteHeader(http.StatusNoContent)
-	})
-}
-
-func (s *Service) sanitizeTelegramError(err error) error {
-	if err == nil {
-		return nil
-	}
-
-	message := err.Error()
-	if s.token != "" {
-		message = strings.ReplaceAll(message, s.token, "<redacted>")
-	}
-	return errors.New(message)
-}
-
-func (s *Service) apiURL(method string) string {
-	return fmt.Sprintf("%s/bot%s/%s", s.apiBaseURL, s.token, method)
-}
-
-func (s *Service) handleUpdate(ctx context.Context, update telegram.Update) {
+// HandleUpdate processes an authenticated update delivered by the inbound adapter.
+func (s *Service) HandleUpdate(ctx context.Context, update telegram.Update) {
 	// Handle callback queries (inline button presses)
 	if update.CallbackQuery.ID != "" {
 		s.handleCallbackQuery(ctx, update.CallbackQuery)
@@ -276,7 +206,7 @@ func (s *Service) handleCallbackQuery(ctx context.Context, query telegram.Callba
 	case "connect":
 		s.handleConnectCommand(ctx, chatID, userID)
 		// Edit the original message to remove the button
-		s.editMessageReplyMarkup(ctx, chatID, query.Message.MessageID, nil)
+		s.editMessageReplyMarkup(ctx, chatID, query.Message.MessageID, telegram.InlineKeyboardMarkup{})
 	default:
 		logger.Info(ctx, "Unknown callback query", "data", query.Data)
 	}
@@ -295,89 +225,22 @@ func (s *Service) sendMessageWithKeyboard(
 	text string,
 	keyboard telegram.InlineKeyboardMarkup,
 ) {
-	url := s.apiURL("sendMessage")
-
-	payload := map[string]any{
-		"chat_id": chatID,
-		"text":    text,
-	}
-
-	// Add keyboard if provided
-	if len(keyboard.InlineKeyboard) > 0 {
-		payload["reply_markup"] = keyboard
-	}
-
-	jsonPayload, err := json.Marshal(payload)
-	if err != nil {
-		logger.Error(ctx, "Error marshaling payload", logger.WithError(err))
+	if s.botAPI == nil {
+		logger.Error(ctx, "Telegram API is unavailable")
 		return
 	}
-
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodPost,
-		url,
-		strings.NewReader(string(jsonPayload)),
-	)
-	if err != nil {
-		logger.Error(ctx, "Error creating request", logger.WithError(err))
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
+	if err := s.botAPI.SendMessage(ctx, chatID, text, keyboard); err != nil {
 		logger.Error(ctx, "Error sending message", logger.WithError(err))
-		return
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		logger.Error(ctx, "Error response from Telegram", "response", string(body))
 	}
 }
 
 func (s *Service) answerCallbackQuery(ctx context.Context, queryID string) {
-	url := s.apiURL("answerCallbackQuery")
-
-	payload := map[string]any{
-		"callback_query_id": queryID,
-	}
-
-	jsonPayload, err := json.Marshal(payload)
-	if err != nil {
-		logger.Error(ctx, "Error marshaling callback query answer", logger.WithError(err))
+	if s.botAPI == nil {
+		logger.Error(ctx, "Telegram API is unavailable")
 		return
 	}
-
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodPost,
-		url,
-		strings.NewReader(string(jsonPayload)),
-	)
-	if err != nil {
-		logger.Error(ctx, "Error creating callback query answer request", logger.WithError(err))
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
+	if err := s.botAPI.AnswerCallbackQuery(ctx, queryID); err != nil {
 		logger.Error(ctx, "Error answering callback query", logger.WithError(err))
-		return
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		logger.Error(
-			ctx,
-			"Error response from Telegram callback query answer",
-			"response",
-			string(body),
-		)
 	}
 }
 
@@ -385,48 +248,13 @@ func (s *Service) editMessageReplyMarkup(
 	ctx context.Context,
 	chatID int64,
 	messageID int,
-	keyboard *telegram.InlineKeyboardMarkup,
+	keyboard telegram.InlineKeyboardMarkup,
 ) {
-	url := s.apiURL("editMessageReplyMarkup")
-
-	payload := map[string]any{
-		"chat_id":    chatID,
-		"message_id": messageID,
-	}
-
-	if keyboard != nil {
-		payload["reply_markup"] = keyboard
-	} else {
-		payload["reply_markup"] = telegram.InlineKeyboardMarkup{}
-	}
-
-	jsonPayload, err := json.Marshal(payload)
-	if err != nil {
-		logger.Error(ctx, "Error marshaling edit message payload", logger.WithError(err))
+	if s.botAPI == nil {
+		logger.Error(ctx, "Telegram API is unavailable")
 		return
 	}
-
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodPost,
-		url,
-		strings.NewReader(string(jsonPayload)),
-	)
-	if err != nil {
-		logger.Error(ctx, "Error creating edit message request", logger.WithError(err))
-		return
-	}
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
+	if err := s.botAPI.EditMessageReplyMarkup(ctx, chatID, messageID, keyboard); err != nil {
 		logger.Error(ctx, "Error editing message", logger.WithError(err))
-		return
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		logger.Error(ctx, "Error response from Telegram edit message", "response", string(body))
 	}
 }

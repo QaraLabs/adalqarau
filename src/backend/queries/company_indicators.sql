@@ -235,18 +235,19 @@ ORDER BY updated_at DESC
 LIMIT 1;
 
 -- name: GetDailyCompanyReport :one
-SELECT bucket, object_key, created_at
+SELECT bucket, object_key, created_at, expires_at
 FROM company_reports
 WHERE bin = sqlc.arg(bin)::text
 	AND report_date = sqlc.arg(report_date)::date
 	AND regions_scope = sqlc.arg(regions_scope)::text
 	AND indicators_scope = sqlc.arg(indicators_scope)::text
 	AND is_deleted = false
+	AND expires_at > NOW()
 LIMIT 1;
 
 
 -- name: ListUserCompanyReports :many
-SELECT id, bin, report_date, indicators_scope, bucket, object_key, created_at
+SELECT id, bin, report_date, indicators_scope, bucket, object_key, created_at, expires_at
 FROM company_reports
 WHERE created_by = sqlc.arg(created_by)::text
 	AND is_deleted = false
@@ -263,7 +264,8 @@ INSERT INTO company_reports (
 	is_deleted,
 	created_by,
 	created_at,
-	updated_at
+	updated_at,
+	expires_at
 )
 VALUES (
 	sqlc.arg(bin)::text,
@@ -275,7 +277,8 @@ VALUES (
 	false,
 	sqlc.arg(created_by)::text,
 	NOW(),
-	NOW()
+	NOW(),
+	NOW() + INTERVAL '24 hours'
 )
 ON CONFLICT (bin, report_date, regions_scope, indicators_scope)
 DO UPDATE SET
@@ -283,6 +286,8 @@ DO UPDATE SET
 	object_key = EXCLUDED.object_key,
 	is_deleted = false,
 	created_by = EXCLUDED.created_by,
+	created_at = EXCLUDED.created_at,
+	expires_at = EXCLUDED.expires_at,
 	updated_at = NOW();
 
 

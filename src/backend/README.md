@@ -20,6 +20,11 @@ PostgreSQL owns transactional, operational, and analytics state. RustFS stores
 generated files through its S3-compatible API. See
 [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and dependency rules.
 
+Generated Excel exports and company reports are private, retained for at most
+24 hours, and downloaded through authorization-time presigned URLs. A durable
+scheduled cleanup removes expired objects and finalizes their metadata; failed
+storage deletion remains retryable instead of being acknowledged as complete.
+
 ## Local development
 
 Use the repository Nix shell so Go, Buf, sqlc, linters, and generators match CI.

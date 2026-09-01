@@ -3,6 +3,7 @@ package home
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -19,14 +20,6 @@ const (
 	visualizationIndicatorsSummaryCacheTTL = 2 * time.Minute
 )
 
-type protectedIndicatorsByYearRepository interface {
-	GetProtectedIndicatorsByYear(
-		ctx context.Context,
-		fromYear, toYear int32,
-		allowedIndicatorIDs []string,
-	) ([]homemodel.IndicatorYearData, error)
-}
-
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	GetIndicatorsSummary(
@@ -42,6 +35,11 @@ type Repository interface {
 	GetIndicatorsByYear(
 		ctx context.Context,
 		fromYear, toYear int32,
+	) ([]homemodel.IndicatorYearData, error)
+	GetProtectedIndicatorsByYear(
+		ctx context.Context,
+		fromYear, toYear int32,
+		allowedIndicatorIDs []string,
 	) ([]homemodel.IndicatorYearData, error)
 	GetIndicatorsByRegion(
 		ctx context.Context,
@@ -95,7 +93,6 @@ type Repository interface {
 // Service provides business logic for home/dashboard functionality.
 type Service struct {
 	repo                      Repository
-	protectedIndicatorsByYear protectedIndicatorsByYearRepository
 	cache                     *cache.Cache
 	indicatorsSummaryCache    map[string]cachedIndicatorsSummary
 	indicatorsSummaryMu       sync.RWMutex
@@ -115,10 +112,8 @@ type cachedVisualizationSummary struct {
 
 // NewService creates a new home service instance.
 func NewService(repo Repository, cache *cache.Cache) *Service {
-	protectedRepo, _ := repo.(protectedIndicatorsByYearRepository)
 	return &Service{
 		repo:                      repo,
-		protectedIndicatorsByYear: protectedRepo,
 		cache:                     cache,
 		indicatorsSummaryCache:    make(map[string]cachedIndicatorsSummary),
 		visualizationSummaryCache: make(map[int32]cachedVisualizationSummary),
@@ -308,7 +303,7 @@ func (s *Service) getCachedIndicatorsSummary(key string) *GetIndicatorsSummaryRe
 		return nil
 	}
 
-	return cached.result
+	return cloneIndicatorsSummaryResult(cached.result)
 }
 
 func (s *Service) getPersistentIndicatorsSummary(
@@ -325,10 +320,29 @@ func (s *Service) getPersistentIndicatorsSummary(
 func (s *Service) setCachedIndicatorsSummary(key string, result *GetIndicatorsSummaryResult) {
 	s.indicatorsSummaryMu.Lock()
 	s.indicatorsSummaryCache[key] = cachedIndicatorsSummary{
-		result:    result,
+		result:    cloneIndicatorsSummaryResult(result),
 		expiresAt: time.Now().Add(indicatorsSummaryCacheTTL),
 	}
 	s.indicatorsSummaryMu.Unlock()
+}
+
+func cloneIndicatorsSummaryResult(result *GetIndicatorsSummaryResult) *GetIndicatorsSummaryResult {
+	if result == nil {
+		return nil
+	}
+
+	clone := &GetIndicatorsSummaryResult{
+		Indicators:     slices.Clone(result.Indicators),
+		AvailableYears: slices.Clone(result.AvailableYears),
+	}
+	for i := range clone.Indicators {
+		if lastUpdated := clone.Indicators[i].LastUpdated; lastUpdated != nil {
+			value := *lastUpdated
+			clone.Indicators[i].LastUpdated = &value
+		}
+	}
+
+	return clone
 }
 
 // IndicatorYearData holds counts per year for an indicator.
@@ -404,11 +418,11 @@ func (s *Service) GetProtectedIndicatorsByYear(
 	allowedIndicatorIDs []string,
 ) ([]IndicatorYearData, error) {
 	const op = "home.Service.GetProtectedIndicatorsByYear"
-	if s.protectedIndicatorsByYear == nil {
+	if s.repo == nil {
 		return nil, fmt.Errorf("%s: repository is unavailable", op)
 	}
 
-	data, err := s.protectedIndicatorsByYear.GetProtectedIndicatorsByYear(
+	data, err := s.repo.GetProtectedIndicatorsByYear(
 		ctx,
 		fromYear,
 		toYear,

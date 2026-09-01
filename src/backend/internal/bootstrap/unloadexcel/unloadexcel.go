@@ -3,15 +3,16 @@ package unloadexcel
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel/unloadrenderer"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
 	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
@@ -29,7 +30,6 @@ import (
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	anomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	contractfragmentationservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
@@ -42,7 +42,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -78,15 +77,19 @@ type Dependencies struct {
 	WorkerID     string
 }
 
-// BuildService constructs the unload excel service with all required dependencies.
-func BuildService(
+// BuildWorker constructs the unload export worker with its complete runtime graph.
+func BuildWorker(
 	ctx context.Context,
 	cfg *config.Config,
 	deps Dependencies,
 ) (*unload_excel.Service, error) {
-	const op = "unloadexcelwiring.BuildService"
+	const op = "unloadexcelwiring.BuildWorker"
 	if deps.WorkerID == "" {
 		return nil, fmt.Errorf("%s: worker ID is required", op)
+	}
+	telegramValues, err := telegramconfig.Parse(cfg.Telegram)
+	if err != nil {
+		return nil, fmt.Errorf("%s: telegram configuration: %w", op, err)
 	}
 	services := buildAnalysisServices(cfg, deps)
 	spoolSettings, err := cfg.ExportSpoolSettings()
@@ -113,47 +116,48 @@ func BuildService(
 		return nil, fmt.Errorf("%s: create object storage client: %w", op, err)
 	}
 
-	telegramSvc, err := buildTelegramService(ctx, cfg.Telegram, deps.Queries)
-	if err != nil {
-		return nil, fmt.Errorf("%s: parse telegram chat ID: %w", op, err)
-	}
+	telegramSvc := buildTelegramService(cfg.Telegram, telegramValues, deps.Queries)
 
 	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(
 		deps.TxSource,
 		deps.Queries,
 		func(tx pgx.Tx) unloadexcelrepo.Queries { return deps.QueriesForTx(tx) },
 	)
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(
-		unloadExcelRepo,
-		services.contractDiff,
-		services.pair,
-		services.problematicContracts,
-		services.dumping,
-		services.minimalDumping,
-		services.frequentCobidders,
-		services.anomalousPrices,
-		services.contractFragmentation,
-		services.suspiciousContracts,
-		services.contract,
-		s3,
-		cfg.ObjectStorage,
-		telegramSvc,
-		cfg.AuthSecretKey,
-	)
-
 	snapshotRepository := unloadexcelrepo.NewAllIndicatorsSnapshotRepository(
 		deps.TxSource,
 		func(tx pgx.Tx) unloadexcelrepo.AllIndicatorsQueries { return deps.QueriesForTx(tx) },
 	)
-	return unloadExcelSvc.WithWorkerID(deps.WorkerID).
-		WithRiskIndicatorExports(riskindicatorsrepo.NewRepository(deps.Queries)).
-		WithAllIndicatorsSnapshot(
-			func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
-				return snapshotRepository.Open(ctx, deadline)
-			},
-			spoolBudget,
-			snapshotDeadline,
-		), nil
+	worker, err := unload_excel.NewWorker(unload_excel.WorkerDependencies{
+		Service: unload_excel.ServiceDependencies{
+			Repository: unloadExcelRepo,
+			Storage:    s3,
+		},
+		Indicators: unload_excel.IndicatorExportSources{
+			ContractDiff:          services.contractDiff,
+			CustomerSupplierPair:  services.pair,
+			ProblematicContracts:  services.problematicContracts,
+			DumpingContracts:      services.dumping,
+			MinimalDumping:        services.minimalDumping,
+			FrequentCobidders:     services.frequentCobidders,
+			AnomalousPrices:       services.anomalousPrices,
+			ContractFragmentation: services.contractFragmentation,
+			SuspiciousContracts:   services.suspiciousContracts,
+		},
+		RiskIndicators: riskindicatorsrepo.NewRepository(deps.Queries),
+		Renderer:       unloadrenderer.New(spoolBudget),
+		SpoolBudget:    spoolBudget,
+		OpenSnapshot: func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
+			return snapshotRepository.Open(ctx, deadline)
+		},
+		AllIndicatorsDeadline: snapshotDeadline,
+		Telegram:              telegramSvc,
+		WorkerID:              deps.WorkerID,
+		SecretKey:             cfg.AuthSecretKey,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: construct worker: %w", op, err)
+	}
+	return worker, nil
 }
 
 type analysisServices struct {
@@ -166,7 +170,6 @@ type analysisServices struct {
 	anomalousPrices       *anomalouspricesservice.Service
 	contractFragmentation *contractfragmentationservice.Service
 	suspiciousContracts   *suspiciouscontractsservice.Service
-	contract              *contract.Service
 }
 
 func buildAnalysisServices(
@@ -197,14 +200,6 @@ func buildAnalysisServices(
 
 		nil)
 
-	contractService := contract.NewContractService(
-		contractrepo.NewRepository(
-			deps.Queries,
-			deps.TxSource,
-			func(tx pgx.Tx) contractrepo.Queries { return deps.QueriesForTx(tx) },
-		),
-		configRepo,
-	)
 	dumpingService := dumpingservice.NewDumpingContractsService(
 		superdumpingrepo.NewRepository(deps.Queries),
 		customerSupplierRepo,
@@ -255,7 +250,6 @@ func buildAnalysisServices(
 			cfg,
 			deps,
 		),
-		contract: contractService,
 	}
 }
 
@@ -280,45 +274,17 @@ func buildS3(ctx context.Context, cfg config.ObjectStorage) (unload_excel.S3, er
 }
 
 func buildTelegramService(
-	ctx context.Context,
 	cfg config.ConfigTelegram,
+	values telegramconfig.Values,
 	queries Queries,
-) (unload_excel.TelegramService, error) {
-	chatID, err := strconv.ParseInt(cfg.ChatId, 10, 64)
-	if err != nil {
-		return nil, err
-	}
-	telegramAdapter := tgAdapter.New(cfg.Token, chatID)
+) unload_excel.TelegramService {
+	telegramAdapter := tgAdapter.New(cfg.Token, values.ChatID)
 	kvStore := postgreskv.NewClient(queries)
-	topicIDs := parseTelegramTopicIDs(ctx, cfg.Topics)
-	telegramSvc := telegram.New(telegramAdapter, telegramrepo.NewRepository(queries), kvStore, topicIDs)
-	return telegramimpl.New(telegramSvc), nil
-}
-
-// parseTelegramTopicIDs parses topic IDs from config strings to telegram.TopicIDs.
-func parseTelegramTopicIDs(
-	ctx context.Context,
-	topics config.ConfigTelegramTopics,
-) telegram.TopicIDs {
-	result := telegram.TopicIDs{}
-
-	if v, err := strconv.Atoi(topics.Errors); err == nil {
-		result.Errors = v
-	} else if topics.Errors != "" && topics.Errors != "0" {
-		logger.Warnf(ctx, "Error parsing telegram errors topic ID: %v", err)
-	}
-
-	if v, err := strconv.Atoi(topics.Unloads); err == nil {
-		result.Unloads = v
-	} else if topics.Unloads != "" && topics.Unloads != "0" {
-		logger.Warnf(ctx, "Error parsing telegram unloads topic ID: %v", err)
-	}
-
-	if v, err := strconv.Atoi(topics.UserActions); err == nil {
-		result.UserActions = v
-	} else if topics.UserActions != "" && topics.UserActions != "0" {
-		logger.Warnf(ctx, "Error parsing telegram user_actions topic ID: %v", err)
-	}
-
-	return result
+	telegramSvc := telegram.New(
+		telegramAdapter,
+		telegramrepo.NewRepository(queries),
+		kvStore,
+		values.TopicIDs,
+	)
+	return telegramimpl.New(telegramSvc)
 }

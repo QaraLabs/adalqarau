@@ -5,8 +5,9 @@ import (
 	"errors"
 
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1/homev1connect"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	homeservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
@@ -16,8 +17,12 @@ type indicatorAccessService interface {
 	AccessibleIndicators(ctx context.Context) (map[string]bool, error)
 }
 
+type homeService interface {
+	GetIndicatorsSummary(context.Context, region.Regions, int32) (*homeservice.GetIndicatorsSummaryResult, error)
+}
+
 type Implementation struct {
-	svc             *home.Service
+	svc             homeService
 	indicatorAccess indicatorAccessService
 }
 
@@ -25,7 +30,7 @@ type Implementation struct {
 var _ homev1connect.HomeServiceHandler = (*Implementation)(nil)
 
 func NewHomeServiceServer(
-	svc *home.Service,
+	svc homeService,
 	indicatorAccess indicatorAccessService,
 ) *Implementation {
 	return &Implementation{svc: svc, indicatorAccess: indicatorAccess}

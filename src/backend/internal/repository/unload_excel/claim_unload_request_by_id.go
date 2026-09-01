@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -45,6 +46,9 @@ func (r *Repository) ClaimUnloadRequestByID(
 		row.CreatedAt,
 		row.UpdatedAt,
 		row.Indicator,
+		nil,
+		nil,
+		pgtype.Timestamptz{},
 	)
 	if err != nil {
 		return export.Unload{}, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)

@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (s *Service) UpsertGoogleUser(ctx context.Context, subject, email, name string) (authmodel.User, error) {
@@ -21,9 +21,6 @@ func (s *Service) UpsertGoogleUser(ctx context.Context, subject, email, name str
 	}
 	if user.Name == "" {
 		user.Name = user.GoogleEmail
-	}
-	if s.googleUsers == nil {
-		return authmodel.User{}, fmt.Errorf("%s: repository is unavailable", op)
 	}
 	stored, err := s.googleUsers.UpsertGoogleUser(ctx, user)
 	if err != nil {
@@ -57,13 +54,13 @@ func (s *Service) getUserByUsername(ctx context.Context, username string) (authm
 	const op = "auth.Service.getUserByUsername"
 	user, err := s.repository.GetUserByUsername(ctx, username)
 	if errors.Is(err, authmodel.ErrUserNotFound) {
-		return authmodel.User{}, human_error.Unauthorized(fmt.Errorf("%s: %w", op, err), human_error.MsgUserNotFound)
+		return authmodel.User{}, apperror.Unauthorized(fmt.Errorf("%s: %w", op, err), apperror.ReasonUserNotFound)
 	}
 	if err != nil {
 		return authmodel.User{}, fmt.Errorf("%s: %w", op, err)
 	}
 	if !isSupportedAuthProvider(user.Provider) {
-		return authmodel.User{}, human_error.Unauthorized(fmt.Errorf("%s: legacy user provider %q is not supported", op, user.Provider), human_error.MsgUserNotFound)
+		return authmodel.User{}, apperror.Unauthorized(fmt.Errorf("%s: legacy user provider %q is not supported", op, user.Provider), apperror.ReasonUserNotFound)
 	}
 	return user, nil
 }

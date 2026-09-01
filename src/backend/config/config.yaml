@@ -195,6 +195,14 @@ cron:
       singleton: true
       timeout: "10m"
 
+    cleanup_expired_exports:
+      enabled: true
+      schedule: "0 * * * * *"
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "10m"
+
     sync_contracts:
       enabled: true
       schedule: "0 15 7-22 * * *"

@@ -2,6 +2,7 @@ package companyindicators
 
 import (
 	"testing"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
@@ -63,6 +64,46 @@ func TestIndicatorTypeMappings(t *testing.T) {
 	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED, toProtoIndicatorType(companyindicatorsmodel.IndicatorType("unknown")))
 }
 
+func TestToGenerateReportCommand(t *testing.T) {
+	t.Parallel()
+
+	command, err := toGenerateReportCommand(&pb.GenerateCompanyReportRequest{
+		Bin: "000000000001",
+		Body: &pb.GenerateCompanyReportBody{
+			Year: new(int32(2024)),
+			Indicators: []pbshared.SortIndicator{
+				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+				pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	assert.Equal(t, "000000000001", command.BIN)
+	assert.Equal(t, int32(2024), command.Year)
+	assert.Equal(t, []companyindicatorsmodel.IndicatorType{
+		companyindicatorsmodel.IndicatorSuperDumping,
+		companyindicatorsmodel.IndicatorAnomalousPrices,
+	}, command.Indicators)
+
+	empty, err := toGenerateReportCommand(&pb.GenerateCompanyReportRequest{Bin: "000000000002"})
+	require.NoError(t, err)
+	assert.Equal(t, "000000000002", empty.BIN)
+	assert.Zero(t, empty.Year)
+	assert.Empty(t, empty.Indicators)
+}
+
+func TestToGenerateReportCommandRejectsUnknownIndicator(t *testing.T) {
+	t.Parallel()
+
+	command, err := toGenerateReportCommand(&pb.GenerateCompanyReportRequest{
+		Body: &pb.GenerateCompanyReportBody{Indicators: []pbshared.SortIndicator{pbshared.SortIndicator(999)}},
+	})
+
+	require.Error(t, err)
+	assert.Empty(t, command)
+}
+
 func TestToProtoCompanyIndicatorsResult(t *testing.T) {
 	t.Parallel()
 
@@ -113,4 +154,73 @@ func TestToProtoCompanyIndicatorsSummaryResult(t *testing.T) {
 	assert.Equal(t, pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS, got.GetSummary().GetIndicatorStats()[0].GetIndicatorType())
 	assert.Equal(t, pb.RiskLevel_RISK_LEVEL_MEDIUM, got.GetRisk().GetRiskLevel())
 	assert.Equal(t, int32(42), got.GetCompany().GetRiskScore())
+}
+
+func TestToProtoSearchCompaniesResultPreservesWireFields(t *testing.T) {
+	t.Parallel()
+
+	lastUpdated := time.Date(2026, 8, 31, 12, 30, 0, 0, time.UTC)
+	got := toProtoSearchCompaniesResult(&companyindicatorsmodel.SearchCompaniesResult{
+		Companies: []companyindicatorsmodel.CompanyWithIndicatorCounts{{
+			BIN: "123456789012", NameRu: "Компания", RiskScore: 73, RiskLevel: "high",
+			SeasonalYearEndSpike: 3, AnomalousPrepayment: 2, TotalCount: 5,
+		}},
+		TotalCount: 21, Page: 2, Limit: 10, TotalPages: 3, LastUpdated: &lastUpdated,
+	})
+
+	require.Len(t, got.GetCompanies(), 1)
+	company := got.GetCompanies()[0]
+	assert.Equal(t, "123456789012", company.GetCompany().GetBin())
+	assert.Equal(t, pb.RiskLevel_RISK_LEVEL_HIGH, company.GetCompany().GetRiskLevel())
+	assert.Equal(t, int32(3), company.GetIndicatorCounts().GetSeasonalYearEndSpike())
+	assert.Equal(t, int32(2), company.GetIndicatorCounts().GetAnomalousPrepayment())
+	assert.Equal(t, int32(5), company.GetTotalIndicatorCount())
+	assert.Equal(t, int32(2), got.GetPage().GetCurrentPage())
+	assert.Equal(t, int32(3), got.GetPage().GetTotalPages())
+	assert.Equal(t, int32(21), got.GetPage().GetTotalCount())
+	assert.Equal(t, int32(10), got.GetPage().GetCurrentLimit())
+	assert.True(t, got.GetLastUpdated().AsTime().Equal(lastUpdated))
+}
+
+func TestToDomainSearchIndicatorsPreservesNonEmptyUnknownSelection(t *testing.T) {
+	t.Parallel()
+
+	got := toDomainSearchIndicators([]pbshared.SortIndicator{pbshared.SortIndicator(999)})
+
+	require.Len(t, got, 1)
+	assert.Equal(t, companyindicatorsmodel.IndicatorUnspecified, got[0])
+}
+
+func TestToProtoUserReportsMapsPublicMetadataAndAllCounts(t *testing.T) {
+	t.Parallel()
+
+	reportDate := time.Date(2026, 8, 31, 0, 0, 0, 0, time.UTC)
+	createdAt := time.Date(2026, 8, 31, 12, 0, 0, 0, time.UTC)
+	got := toProtoUserReports([]companyindicatorsmodel.UserReportResult{{
+		ID: 42, BIN: "123", ReportDate: reportDate, IndicatorsScope: "all",
+		URL: "https://download", CreatedAt: createdAt, CompanyName: "Компания",
+		IndicatorCounts: companyindicatorsmodel.IndicatorCounts{
+			ContractSumIncrease: 1, PartnershipIntensity: 2, AcceleratedPayments: 3,
+			SuperDumping: 4, MinimalDumping: 5, JointBidders: 6, AnomalousPrices: 7,
+			ContractFragmentation: 8, SeasonalYearEndSpike: 9, DuplicatePlanCosts: 10,
+			UnitQuantityAnomalies: 11, DirectAwardConcentration: 12, RepeatedNeed: 13,
+			MultiSupplierFragmentation: 14, PaymentWithoutAct: 15,
+			SharedSupplierContacts: 16, AnomalousPrepayment: 17,
+		},
+	}})
+
+	require.Len(t, got.GetReports(), 1)
+	report := got.GetReports()[0]
+	assert.Equal(t, int64(42), report.GetId())
+	assert.Equal(t, "Компания", report.GetCompanyName())
+	assert.True(t, report.GetReportDate().AsTime().Equal(reportDate))
+	assert.True(t, report.GetCreatedAt().AsTime().Equal(createdAt))
+	assert.Equal(t, &pb.IndicatorCounts{
+		ContractSumIncrease: 1, PartnershipIntensity: 2, AcceleratedPayments: 3,
+		SuperDumping: 4, MinimalDumping: 5, JointBidders: 6, AnomalousPrices: 7,
+		ContractFragmentation: 8, SeasonalYearEndSpike: 9, DuplicatePlanCosts: 10,
+		UnitQuantityAnomalies: 11, DirectAwardConcentration: 12, RepeatedNeed: 13,
+		MultiSupplierFragmentation: 14, PaymentWithoutAct: 15,
+		SharedSupplierContacts: 16, AnomalousPrepayment: 17,
+	}, report.GetIndicatorCounts())
 }

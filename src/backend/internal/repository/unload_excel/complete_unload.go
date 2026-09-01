@@ -10,13 +10,14 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (r *Repository) CompleteUnload(ctx context.Context, id int64, url, workerID, leaseToken string) (bool, error) {
+func (r *Repository) CompleteUnload(ctx context.Context, id int64, bucket, key, workerID, leaseToken string) (bool, error) {
 	const op = "repository.Repository.CompleteUnload"
 
 	_, err := r.queries.CompleteUnload(ctx, db.CompleteUnloadParams{
 		ID:               int32(id),
 		Status:           int32(export.UnloadStatusCompleted),
-		Url:              url,
+		Bucket:           bucket,
+		Key:              key,
 		StatusInProgress: int32(export.UnloadStatusInProgress),
 		WorkerID:         workerID,
 		LeaseToken:       leaseToken,

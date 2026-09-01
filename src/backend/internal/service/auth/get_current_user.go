@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (s *Service) GetCurrentUser(ctx context.Context) (auth.User, bool, error) {
@@ -14,9 +14,9 @@ func (s *Service) GetCurrentUser(ctx context.Context) (auth.User, bool, error) {
 
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return auth.User{}, false, human_error.AccessDenied(
+		return auth.User{}, false, apperror.AccessDenied(
 			err,
-			human_error.MsgAccessDeniedAuthenticationRequired,
+			apperror.ReasonAuthenticationRequired,
 		)
 	}
 

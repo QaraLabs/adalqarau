@@ -2,12 +2,13 @@ package auth
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -21,27 +22,34 @@ type Repository interface {
 	DeleteUser(context.Context, int32) error
 }
 
-type googleUserRepository interface {
+type GoogleUserRepository interface {
 	UpsertGoogleUser(context.Context, authmodel.User) (authmodel.User, error)
+}
+
+type Dependencies struct {
+	Repository  Repository
+	GoogleUsers GoogleUserRepository
+	AdminEmail  string
 }
 
 type Service struct {
 	repository  Repository
-	googleUsers googleUserRepository
+	googleUsers GoogleUserRepository
 	adminEmail  string
 }
 
-func NewAuthService(repository Repository, adminEmails ...string) *Service {
-	googleUsers, _ := repository.(googleUserRepository)
-	var adminEmail string
-	if len(adminEmails) > 0 {
-		adminEmail = strings.TrimSpace(adminEmails[0])
+func NewAuthService(dependencies Dependencies) (*Service, error) {
+	if dependencies.Repository == nil {
+		return nil, fmt.Errorf("auth.NewAuthService: repository is required")
+	}
+	if dependencies.GoogleUsers == nil {
+		return nil, fmt.Errorf("auth.NewAuthService: google user repository is required")
 	}
 	return &Service{
-		repository:  repository,
-		googleUsers: googleUsers,
-		adminEmail:  adminEmail,
-	}
+		repository:  dependencies.Repository,
+		googleUsers: dependencies.GoogleUsers,
+		adminEmail:  strings.TrimSpace(dependencies.AdminEmail),
+	}, nil
 }
 
 func (s *Service) ensureMutableUser(authmodel.User) error {
@@ -51,7 +59,7 @@ func (s *Service) ensureMutableUser(authmodel.User) error {
 func (s *Service) ensureCanManageUser(ctx context.Context, target authmodel.User) error {
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAdminRightsRequired)
+		return apperror.AccessDenied(err, apperror.ReasonAdminRightsRequired)
 	}
 	if contextInfo.Roles.IsAdmin() {
 		return nil
@@ -60,18 +68,18 @@ func (s *Service) ensureCanManageUser(ctx context.Context, target authmodel.User
 		strings.EqualFold(target.GoogleEmail, s.adminEmail) {
 		return nil
 	}
-	return human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRightsRequired)
+	return apperror.AccessDenied(nil, apperror.ReasonAdminRightsRequired)
 }
 
 func (s *Service) ensureCanAttemptManageUser(ctx context.Context) error {
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAdminRightsRequired)
+		return apperror.AccessDenied(err, apperror.ReasonAdminRightsRequired)
 	}
 	if contextInfo.Roles.IsAdmin() || s.adminEmail != "" {
 		return nil
 	}
-	return human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRightsRequired)
+	return apperror.AccessDenied(nil, apperror.ReasonAdminRightsRequired)
 }
 
 func (s *Service) canManageUser(ctx context.Context, target authmodel.User) bool {

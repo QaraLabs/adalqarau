@@ -17,6 +17,90 @@ func firstYear(years []int32) int32 {
 	return years[0]
 }
 
+func toDomainSearchIndicators(values []pbshared.SortIndicator) []companyindicatorsmodel.IndicatorType {
+	if len(values) == 0 {
+		return nil
+	}
+	result := make([]companyindicatorsmodel.IndicatorType, 0, len(values))
+	for _, value := range values {
+		indicator, supported := toDomainIndicatorType(value)
+		if !supported {
+			// Preserve legacy semantics: a non-empty list containing only unknown
+			// values still excludes every supported indicator.
+			indicator = companyindicatorsmodel.IndicatorUnspecified
+		}
+		result = append(result, indicator)
+	}
+	return result
+}
+
+func toDomainCompanySearchSort(value *pbshared.SortCriteria) companyindicatorsmodel.CompanySearchSort {
+	if value.GetSortField() == "risk_score" {
+		return companyindicatorsmodel.CompanySearchSortRiskScore
+	}
+	return companyindicatorsmodel.CompanySearchSortTotalIndicators
+}
+
+func toProtoSearchCompaniesResult(result *companyindicatorsmodel.SearchCompaniesResult) *pb.SearchCompaniesResponse {
+	companies := make([]*pb.CompanyWithIndicators, 0, len(result.Companies))
+	for _, item := range result.Companies {
+		companies = append(companies, &pb.CompanyWithIndicators{
+			Company: &pb.CompanyInfo{
+				Bin: item.BIN, Name: item.NameRu, FullName: item.FullNameRu,
+				NameKk: item.NameKk, FullNameKk: item.FullNameKk, Pid: item.PID,
+				RiskScore: item.RiskScore, RiskLevel: toProtoRiskLevel(item.RiskLevel),
+			},
+			TotalIndicatorCount: item.TotalCount,
+			IndicatorCounts: toProtoIndicatorCounts(companyindicatorsmodel.IndicatorCounts{
+				ContractSumIncrease: item.ContractSumIncrease, PartnershipIntensity: item.PartnershipIntensity,
+				AcceleratedPayments: item.AcceleratedPayments, SuperDumping: item.SuperDumping,
+				MinimalDumping: item.MinimalDumping, JointBidders: item.JointBidders,
+				AnomalousPrices: item.AnomalousPrices, ContractFragmentation: item.ContractFragmentation,
+				SeasonalYearEndSpike: item.SeasonalYearEndSpike, DuplicatePlanCosts: item.DuplicatePlanCosts,
+				UnitQuantityAnomalies: item.UnitQuantityAnomalies, DirectAwardConcentration: item.DirectAwardConcentration,
+				RepeatedNeed: item.RepeatedNeed, MultiSupplierFragmentation: item.MultiSupplierFragmentation,
+				PaymentWithoutAct: item.PaymentWithoutAct, SharedSupplierContacts: item.SharedSupplierContacts,
+				AnomalousPrepayment: item.AnomalousPrepayment,
+			}),
+		})
+	}
+	return &pb.SearchCompaniesResponse{
+		Companies: companies,
+		Page: &pbshared.PageDescriptor{
+			CurrentPage: result.Page, TotalPages: result.TotalPages,
+			TotalCount: result.TotalCount, CurrentLimit: result.Limit,
+		},
+		LastUpdated: handlers.ToProtoTimestamp(result.LastUpdated),
+	}
+}
+
+func toProtoUserReports(items []companyindicatorsmodel.UserReportResult) *pb.ListMyCompanyReportsResponse {
+	reports := make([]*pb.MyCompanyReport, 0, len(items))
+	for _, item := range items {
+		reports = append(reports, &pb.MyCompanyReport{
+			Id: item.ID, Bin: item.BIN, ReportDate: handlers.ToProtoTimestamp(&item.ReportDate),
+			IndicatorsScope: item.IndicatorsScope, Url: item.URL,
+			CreatedAt: handlers.ToProtoTimestamp(&item.CreatedAt), CompanyName: item.CompanyName,
+			IndicatorCounts: toProtoIndicatorCounts(item.IndicatorCounts),
+		})
+	}
+	return &pb.ListMyCompanyReportsResponse{Reports: reports}
+}
+
+func toProtoIndicatorCounts(value companyindicatorsmodel.IndicatorCounts) *pb.IndicatorCounts {
+	return &pb.IndicatorCounts{
+		ContractSumIncrease: value.ContractSumIncrease, PartnershipIntensity: value.PartnershipIntensity,
+		AcceleratedPayments: value.AcceleratedPayments, SuperDumping: value.SuperDumping,
+		MinimalDumping: value.MinimalDumping, JointBidders: value.JointBidders,
+		AnomalousPrices: value.AnomalousPrices, ContractFragmentation: value.ContractFragmentation,
+		SeasonalYearEndSpike: value.SeasonalYearEndSpike, DuplicatePlanCosts: value.DuplicatePlanCosts,
+		UnitQuantityAnomalies: value.UnitQuantityAnomalies, DirectAwardConcentration: value.DirectAwardConcentration,
+		RepeatedNeed: value.RepeatedNeed, MultiSupplierFragmentation: value.MultiSupplierFragmentation,
+		PaymentWithoutAct: value.PaymentWithoutAct, SharedSupplierContacts: value.SharedSupplierContacts,
+		AnomalousPrepayment: value.AnomalousPrepayment,
+	}
+}
+
 func toDomainIndicatorType(
 	value pbshared.SortIndicator,
 ) (companyindicatorsmodel.IndicatorType, bool) {

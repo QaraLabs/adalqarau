@@ -135,7 +135,7 @@ WHERE (sqlc.narg('status')::text IS NULL OR r.status = sqlc.narg('status')::text
 GROUP BY r.id
 ORDER BY r.created_at DESC, r.id DESC
 LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
+OFFSET sqlc.arg('offset_count')::bigint;
 
 -- name: CountAdminContractSyncRuns :one
 SELECT COUNT(*)::bigint
@@ -163,7 +163,7 @@ WHERE (sqlc.narg('run_id')::bigint IS NULL OR run_id = sqlc.narg('run_id')::bigi
     AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status')::text)
 ORDER BY created_at DESC, id DESC
 LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
+OFFSET sqlc.arg('offset_count')::bigint;
 
 -- name: CountAdminContractSyncTasks :one
 SELECT COUNT(*)::bigint

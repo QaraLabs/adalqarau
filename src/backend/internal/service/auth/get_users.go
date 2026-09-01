@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 // GetUsers returns all users from the database.
@@ -17,17 +17,17 @@ func (s *Service) GetUsers(ctx context.Context) ([]auth.User, error) {
 	// Get context information to check admin privileges
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.AccessDenied(
+		return nil, apperror.AccessDenied(
 			err,
-			human_error.MsgAccessDeniedAuthenticationRequired,
+			apperror.ReasonAuthenticationRequired,
 		)
 	}
 
 	// Only admins can get user list
 	if !contextInfo.Roles.IsAdmin() {
-		return nil, human_error.AccessDenied(
+		return nil, apperror.AccessDenied(
 			nil,
-			human_error.MsgAccessDeniedAdminRequired,
+			apperror.ReasonAdminRequired,
 		)
 	}
 

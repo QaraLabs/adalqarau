@@ -7,7 +7,6 @@ import (
 
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/gojuno/minimock/v3"
@@ -224,7 +223,7 @@ func TestService_SetUserRoles(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo)
+			service := newAuthService(t, repo)
 
 			gotRoles, err := service.SetUserRoles(tt.args.ctx, tt.args.username, tt.args.roles)
 
@@ -271,7 +270,7 @@ func TestService_SetUserRolesAllowsSelfManagement(t *testing.T) {
 				userID,
 				authmodel.UserRoles{authmodel.UserRoleAdmin},
 			).Return(nil)
-			service := auth.NewAuthService(repo, tt.adminEmail)
+			service := newAuthService(t, repo, tt.adminEmail)
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID: userID, Username: "self", Roles: tt.roles,
 			})

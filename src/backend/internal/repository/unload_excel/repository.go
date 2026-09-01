@@ -63,6 +63,8 @@ func unloadFromDB(
 	createdAt pgtype.Timestamp,
 	updatedAt pgtype.Timestamp,
 	indicator int32,
+	outputBucket, outputKey *string,
+	outputExpiresAt pgtype.Timestamptz,
 ) (export.Unload, error) {
 	unload := export.Unload{
 		ID:        id,
@@ -72,6 +74,15 @@ func unloadFromDB(
 		CreatedAt: createdAt.Time,
 		UpdatedAt: updatedAt.Time,
 		Indicator: export.Indicator(indicator),
+	}
+	if outputBucket != nil {
+		unload.OutputBucket = *outputBucket
+	}
+	if outputKey != nil {
+		unload.OutputKey = *outputKey
+	}
+	if outputExpiresAt.Valid {
+		unload.OutputExpiresAt = &outputExpiresAt.Time
 	}
 
 	if err := unload.FromRequestJSONB(requestJSON); err != nil {

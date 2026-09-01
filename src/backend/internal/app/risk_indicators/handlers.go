@@ -8,6 +8,7 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -43,7 +44,7 @@ func (i *Implementation) listRoadmapSignals(
 	}
 
 	return &pbshared.RoadmapSignalsResponse{
-		Signals: items,
+		Signals: roadmapSignalsToProto(items),
 		Page:    pageDescriptor(total, filter),
 	}, nil
 }
@@ -70,9 +71,9 @@ func (i *Implementation) ListSeasonalYearEndSpikes(
 	}
 
 	return connect.NewResponse(&pb.ListSeasonalYearEndSpikesResponse{
-		SeasonalYearEndSpikes: items,
+		SeasonalYearEndSpikes: seasonalYearEndSpikesToProto(items),
 		Page:                  pageDescriptor(total, filter),
-		LastUpdated:           lastUpdated,
+		LastUpdated:           timeToProto(lastUpdated),
 	}), nil
 }
 
@@ -99,9 +100,9 @@ func (i *Implementation) ListDuplicatePlanCosts(
 	}
 
 	return connect.NewResponse(&pb.ListDuplicatePlanCostsResponse{
-		DuplicatePlanCosts: items,
+		DuplicatePlanCosts: duplicatePlanCostsToProto(items),
 		Page:               pageDescriptor(total, filter),
-		LastUpdated:        lastUpdated,
+		LastUpdated:        timeToProto(lastUpdated),
 	}), nil
 }
 
@@ -127,9 +128,9 @@ func (i *Implementation) ListUnitQuantityAnomalies(
 	}
 
 	return connect.NewResponse(&pb.ListUnitQuantityAnomaliesResponse{
-		UnitQuantityAnomalies: items,
+		UnitQuantityAnomalies: unitQuantityAnomaliesToProto(items),
 		Page:                  pageDescriptor(total, filter),
-		LastUpdated:           lastUpdated,
+		LastUpdated:           timeToProto(lastUpdated),
 	}), nil
 }
 
@@ -145,20 +146,14 @@ func buildListFilter(
 		return service.ListFilter{}, err
 	}
 
-	page := int32(1)
-	limit := int32(20)
-	if pagination != nil {
-		if pagination.GetPage() > 0 {
-			page = pagination.GetPage()
-		}
-		if pagination.GetLimit() > 0 {
-			limit = pagination.GetLimit()
-		}
+	normalized, err := filters.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
+	if err != nil {
+		return service.ListFilter{}, human_error.BadRequest(err, "Некорректные параметры пагинации")
 	}
 
 	filter := service.ListFilter{
-		Page:  page,
-		Limit: limit,
+		Page:  normalized.Page,
+		Limit: normalized.Limit,
 	}
 	if len(commonFilters.GetYears()) > 0 {
 		filter.Year = commonFilters.GetYears()[0]

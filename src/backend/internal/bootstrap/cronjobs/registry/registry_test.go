@@ -18,12 +18,13 @@ import (
 func TestRegistryContract(t *testing.T) {
 	cfg := &config.Config{}
 	jobs := All(cfg)
-	if len(jobs) != 21 {
-		t.Fatalf("All() returned %d jobs, want 21", len(jobs))
+	if len(jobs) != 22 {
+		t.Fatalf("All() returned %d jobs, want 22", len(jobs))
 	}
 
 	expectedNames := []string{
 		"cleanup_expired_cache",
+		"cleanup_expired_exports",
 		"collect_enstru_prices",
 		"process_accelerated_payments",
 		"process_anomalous_prepayment",
@@ -45,7 +46,7 @@ func TestRegistryContract(t *testing.T) {
 		"process_unit_quantity_anomalies",
 		"sync_contracts",
 	}
-	if got, want := len(expectedNames)-4, len(indicatormodel.Catalog()); got != want {
+	if got, want := len(expectedNames)-5, len(indicatormodel.Catalog()); got != want {
 		t.Fatalf("indicator cron jobs = %d, catalog indicators = %d", got, want)
 	}
 	sort.Strings(expectedNames)

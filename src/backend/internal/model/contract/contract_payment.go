@@ -28,7 +28,7 @@ func (cp *Payment) UnmarshalJSON(data []byte) error {
 	cp.ContractID = aux.ContractID
 	cp.PayDate = aux.PayDate
 
-	paySum, err := parseFloat(op, "paySum", aux.PaySum)
+	paySum, err := parseFloat("paySum", aux.PaySum)
 	if err != nil {
 		return fmt.Errorf("%s: parse PaySum: %w", op, err)
 	}

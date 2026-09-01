@@ -1,72 +1,50 @@
 package companyindicators
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"net/url"
 	"slices"
-
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/gomutex/godocx"
-	"github.com/gomutex/godocx/docx"
-
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-
 	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
-	reportPageLimit = int32(200)
-
+	reportPageLimit       = int32(200)
 	reportContentTypeDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-
-	reportSectionHeadingLevel   = uint(2)
-	reportIndicatorHeadingLevel = uint(3)
 )
 
-func reportDomainIndicatorType(indicator pbshared.SortIndicator) companyindicatorsmodel.IndicatorType {
-	value := strings.ToLower(strings.TrimPrefix(indicator.String(), "SORT_INDICATOR_"))
-	indicatorType, _ := companyindicatorsmodel.ParseIndicatorType(value)
-	return indicatorType
+type GenerateReportCommand struct {
+	BIN        string
+	Year       int32
+	Indicators []companyindicatorsmodel.IndicatorType
 }
 
-func reportIndicatorsInOrder() []pbshared.SortIndicator {
-	return []pbshared.SortIndicator{
-		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
-		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
-		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
-		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
-		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
-	}
+type GenerateReportResult struct {
+	URL string
+}
+
+type CompanyReportDocument struct {
+	Company     *company.Company
+	Summary     *companyindicatorsmodel.IndicatorSummary
+	Appearances []companyindicatorsmodel.IndicatorAppearance
+	Author      string
+	Indicators  []companyindicatorsmodel.IndicatorType
+	GeneratedAt time.Time
 }
 
 type companyReportPlan struct {
 	bin                string
 	year               int32
-	selectedIndicators []pbshared.SortIndicator
+	selectedIndicators []companyindicatorsmodel.IndicatorType
 	author             string
 	reportDate         time.Time
 	regionsScope       string
@@ -74,333 +52,182 @@ type companyReportPlan struct {
 	bucket             string
 }
 
-func (s *Service) GenerateCompanyReport(
-	ctx context.Context,
-	req *pb.GenerateCompanyReportRequest,
-) (*pb.GenerateCompanyReportResponse, error) {
+func (s *Service) GenerateCompanyReport(ctx context.Context, command GenerateReportCommand) (*GenerateReportResult, error) {
 	const op = "company_indicators.Service.GenerateCompanyReport"
-
-	plan, err := s.normalizeCompanyReportRequest(ctx, req)
+	plan, err := s.normalizeCompanyReportCommand(ctx, command)
 	if err != nil {
 		return nil, err
 	}
-
-	cachedResp, foundInCache, err := s.tryGetCachedCompanyReport(
-		ctx,
-		plan.bin,
-		plan.author,
-		plan.reportDate,
-		plan.regionsScope,
-		plan.indicatorsScope,
-		plan.bucket,
+	cachedURL, found, err := s.tryGetCachedCompanyReport(
+		ctx, plan.bin, plan.author, plan.reportDate, plan.regionsScope, plan.indicatorsScope, plan.bucket,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	if foundInCache {
-		return cachedResp, nil
+	if found {
+		return &GenerateReportResult{URL: cachedURL}, nil
 	}
-
 	reportURL, err := s.generateAndStoreCompanyReport(ctx, plan)
 	if err != nil {
 		return nil, err
 	}
-
 	s.notifyCompanyReportGenerated(ctx, plan.author, plan.bin, reportURL)
-	return &pb.GenerateCompanyReportResponse{Url: reportURL}, nil
+	return &GenerateReportResult{URL: reportURL}, nil
 }
 
-func (s *Service) normalizeCompanyReportRequest(
-	ctx context.Context,
-	req *pb.GenerateCompanyReportRequest,
-) (companyReportPlan, error) {
+func (s *Service) normalizeCompanyReportCommand(ctx context.Context, command GenerateReportCommand) (companyReportPlan, error) {
 	const op = "company_indicators.Service.GenerateCompanyReport"
-
 	if s.reportStorage == nil {
-		return companyReportPlan{}, human_error.Internal(nil, "Хранилище отчетов не настроено")
+		return companyReportPlan{}, apperror.Internal(nil, apperror.ReasonReportStorageUnavailable)
 	}
-
-	bin := strings.TrimSpace(req.GetBin())
+	bin := strings.TrimSpace(command.BIN)
 	if bin == "" {
-		return companyReportPlan{}, human_error.BadRequest(nil, "БИН компании не может быть пустым")
+		return companyReportPlan{}, apperror.BadRequest(nil, apperror.ReasonCompanyBINRequired)
 	}
-
-	requestedIndicators := normalizeRequestedIndicators(nil)
-	year := int32(0)
-	if req.GetBody() != nil {
-		requestedIndicators = normalizeRequestedIndicators(req.GetBody().GetIndicators())
-		year = req.GetBody().GetYear()
+	if command.Year <= 0 {
+		return companyReportPlan{}, apperror.BadRequest(nil, apperror.ReasonReportYearRequired)
 	}
-	if year <= 0 {
-		return companyReportPlan{}, human_error.BadRequest(nil, "Необходимо указать год")
+	normalizedIndicators, err := normalizeRequestedIndicators(command.Indicators)
+	if err != nil {
+		return companyReportPlan{}, err
 	}
-
-	selectedIndicators, accessScope, err := s.effectiveReportIndicators(ctx, requestedIndicators)
+	selectedIndicators, accessScope, err := s.effectiveReportIndicators(ctx, normalizedIndicators)
 	if err != nil {
 		return companyReportPlan{}, fmt.Errorf("%s: indicator access: %w", op, err)
 	}
 	if len(selectedIndicators) == 0 {
-		return companyReportPlan{}, human_error.AccessDenied(
-			nil,
-			"Запрошенные индикаторы недоступны для вашей роли",
-		)
+		return companyReportPlan{}, apperror.AccessDenied(nil, apperror.ReasonReportIndicatorsUnavailable)
 	}
-
 	author, regionsScope := reportRequestContext(ctx)
 	return companyReportPlan{
-		bin:                bin,
-		year:               year,
-		selectedIndicators: selectedIndicators,
-		author:             author,
-		reportDate:         currentUTCDate(),
-		regionsScope:       regionsScope,
-		indicatorsScope: fmt.Sprintf(
-			"%d:%s:%s",
-			year,
-			accessScope,
-			indicatorsScopeKey(selectedIndicators),
-		),
-		bucket: s.reportStorage.GetBucket(),
+		bin: bin, year: command.Year, selectedIndicators: selectedIndicators,
+		author: author, reportDate: currentUTCDate(), regionsScope: regionsScope,
+		indicatorsScope: fmt.Sprintf("%d:%s:%s", command.Year, accessScope, indicatorsScopeKey(selectedIndicators)),
+		bucket:          s.reportStorage.GetBucket(),
 	}, nil
 }
 
-func (s *Service) generateAndStoreCompanyReport(
-	ctx context.Context,
-	plan companyReportPlan,
-) (string, error) {
+func (s *Service) generateAndStoreCompanyReport(ctx context.Context, plan companyReportPlan) (string, error) {
 	const op = "company_indicators.Service.GenerateCompanyReport"
-
-	summaryResp, err := s.GetCompanyIndicatorsSummary(
-		ctx,
-		GetCompanyIndicatorsSummaryRequest{BIN: plan.bin, Year: plan.year},
-	)
+	if s.reportRenderer == nil {
+		return "", apperror.Internal(nil, apperror.ReasonReportRendererUnavailable)
+	}
+	summaryResp, err := s.GetCompanyIndicatorsSummary(ctx, GetCompanyIndicatorsSummaryRequest{BIN: plan.bin, Year: plan.year})
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
-
-	appearances, err := s.getAllAppearancesForReport(
-		ctx,
-		plan.bin,
-		plan.year,
-		plan.selectedIndicators,
-	)
+	appearances, err := s.getAllAppearancesForReport(ctx, plan.bin, plan.year, plan.selectedIndicators)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
-
-	reportBytes, err := buildCompanyReportDOCX(
-		summaryResp,
-		appearances,
-		plan.author,
-		plan.selectedIndicators,
-	)
-	if err != nil {
-		return "", human_error.Internal(err, "Не удалось сформировать DOCX-отчет")
-	}
-
-	dateKey := plan.reportDate.Format("20060102")
 	createdAt := time.Now().UTC()
+	reportBytes, err := s.reportRenderer.RenderCompanyReport(CompanyReportDocument{
+		Company: summaryResp.Company, Summary: summaryResp.Summary, Appearances: appearances,
+		Author: plan.author, Indicators: plan.selectedIndicators, GeneratedAt: createdAt,
+	})
+	if err != nil {
+		return "", apperror.Internal(err, apperror.ReasonReportRenderingFailed)
+	}
+	dateKey := plan.reportDate.Format("20060102")
 	key := fmt.Sprintf(
 		"reports/company/%s/%s/company_report_%s_%s_%s_%d.docx",
-		plan.bin,
-		dateKey,
-		plan.bin,
-		dateKey,
-		reportScopeHash(plan.regionsScope, plan.indicatorsScope),
-		createdAt.Unix(),
+		plan.bin, dateKey, plan.bin, dateKey,
+		reportScopeHash(plan.regionsScope, plan.indicatorsScope), createdAt.Unix(),
 	)
-
-	if _, err = s.reportStorage.UploadFile(
-		ctx,
-		plan.bucket,
-		key,
-		reportBytes,
-		reportContentTypeDOCX,
-	); err != nil {
-		return "", human_error.Internal(err, "Не удалось сохранить DOCX-отчет")
+	if _, err = s.reportStorage.UploadFile(ctx, plan.bucket, key, reportBytes, reportContentTypeDOCX); err != nil {
+		return "", apperror.Internal(err, apperror.ReasonReportStorageFailed)
 	}
-
 	s.saveCompanyReportCache(
-		ctx,
-		plan.bin,
-		plan.reportDate,
-		plan.regionsScope,
-		plan.indicatorsScope,
-		plan.bucket,
-		key,
-		plan.author,
+		ctx, plan.bin, plan.reportDate, plan.regionsScope, plan.indicatorsScope,
+		plan.bucket, key, plan.author,
 	)
-
-	reportURL, err := s.reportStorage.GetPermanentFileURL(plan.bucket, key)
+	reportURL, err := s.reportStorage.PresignFileDownload(ctx, plan.bucket, key, CompanyReportDownloadURLTTL)
 	if err != nil {
-		return "", human_error.Internal(err, "Не удалось получить ссылку на DOCX-отчет")
+		return "", apperror.Internal(err, apperror.ReasonReportLinkFailed)
 	}
-	return appendCreatedAtUnix(reportURL, createdAt), nil
+	return reportURL, nil
 }
 
 func (s *Service) tryGetCachedCompanyReport(
 	ctx context.Context,
-	bin string,
-	author string,
+	bin, author string,
 	reportDate time.Time,
-	regionsScope string,
-	indicatorsScope string,
-	defaultBucket string,
-) (*pb.GenerateCompanyReportResponse, bool, error) {
+	regionsScope, indicatorsScope, defaultBucket string,
+) (string, bool, error) {
 	if s.reportCacheRepo == nil {
-		return nil, false, nil
+		return "", false, nil
 	}
-
 	cachedBucket, cachedObjectKey, cachedCreatedAt, cacheErr := s.reportCacheRepo.GetDailyCompanyReport(
-		ctx,
-		bin,
-		reportDate,
-		regionsScope,
-		indicatorsScope,
+		ctx, bin, reportDate, regionsScope, indicatorsScope,
 	)
 	if cacheErr != nil {
-		logger.Warn(
-			ctx,
-			"Failed to read cached company report, generating a new one",
-			logger.WithError(cacheErr),
-			logger.WithSafeString("bin", bin),
-		)
-		return nil, false, nil
+		logger.Warn(ctx, "Failed to read cached company report, generating a new one", logger.WithError(cacheErr), logger.WithSafeString("bin", bin))
+		return "", false, nil
 	}
-
 	if strings.TrimSpace(cachedObjectKey) == "" {
-		return nil, false, nil
+		return "", false, nil
 	}
-
 	bucket := defaultBucket
 	if strings.TrimSpace(cachedBucket) != "" {
 		bucket = cachedBucket
 	}
-
 	exists, existsErr := s.reportStorage.FileExists(ctx, bucket, cachedObjectKey)
 	if existsErr != nil {
-		logger.Warn(
-			ctx,
-			"Failed to check cached company report existence, generating a new one",
-			logger.WithError(existsErr),
-			logger.WithSafeString("bin", bin),
-		)
-		return nil, false, nil
+		logger.Warn(ctx, "Failed to check cached company report existence, generating a new one", logger.WithError(existsErr), logger.WithSafeString("bin", bin))
+		return "", false, nil
 	}
-
 	if !exists {
-		logger.Warn(
-			ctx,
-			"Cached company report missing in storage, generating a new one",
-			logger.WithSafeString("bin", bin),
-		)
-		return nil, false, nil
+		logger.Warn(ctx, "Cached company report missing in storage, generating a new one", logger.WithSafeString("bin", bin))
+		return "", false, nil
 	}
-
-	url, err := s.reportStorage.GetPermanentFileURL(bucket, cachedObjectKey)
+	expires := min(time.Until(cachedCreatedAt.Add(CompanyReportDownloadURLTTL)), CompanyReportDownloadURLTTL)
+	if expires <= 0 {
+		return "", false, nil
+	}
+	url, err := s.reportStorage.PresignFileDownload(ctx, bucket, cachedObjectKey, expires)
 	if err != nil {
-		return nil, false, human_error.Internal(
-			err,
-			"Не удалось получить ссылку на кэшированный DOCX-отчет",
-		)
+		return "", false, apperror.Internal(err, apperror.ReasonCachedReportLinkFailed)
 	}
-	if !cachedCreatedAt.IsZero() {
-		url = appendCreatedAtUnix(url, cachedCreatedAt)
-	}
-
 	s.notifyCompanyReportGenerated(ctx, author, bin, url)
-
-	return &pb.GenerateCompanyReportResponse{Url: url}, true, nil
-}
-
-func appendCreatedAtUnix(rawURL string, createdAt time.Time) string {
-	if rawURL == "" || createdAt.IsZero() {
-		return rawURL
-	}
-
-	parsed, err := url.Parse(rawURL)
-	if err != nil {
-		return rawURL
-	}
-
-	query := parsed.Query()
-	query.Set("v", strconv.FormatInt(createdAt.Unix(), 10))
-	parsed.RawQuery = query.Encode()
-
-	return parsed.String()
+	return url, true, nil
 }
 
 func (s *Service) saveCompanyReportCache(
 	ctx context.Context,
 	bin string,
 	reportDate time.Time,
-	regionsScope string,
-	indicatorsScope string,
-	bucket string,
-	objectKey string,
-	author string,
+	regionsScope, indicatorsScope, bucket, objectKey, author string,
 ) {
 	if s.reportCacheRepo == nil {
 		return
 	}
-
-	if cacheErr := s.reportCacheRepo.UpsertDailyCompanyReport(
-		ctx,
-		bin,
-		reportDate,
-		regionsScope,
-		indicatorsScope,
-		bucket,
-		objectKey,
-		author,
-	); cacheErr != nil {
-		logger.Warn(
-			ctx,
-			"Failed to save company report cache entry",
-			logger.WithError(cacheErr),
-			logger.WithSafeString("bin", bin),
-		)
+	if err := s.reportCacheRepo.UpsertDailyCompanyReport(
+		ctx, bin, reportDate, regionsScope, indicatorsScope, bucket, objectKey, author,
+	); err != nil {
+		logger.Warn(ctx, "Failed to save company report cache entry", logger.WithError(err), logger.WithSafeString("bin", bin))
 	}
 }
 
-func (s *Service) notifyCompanyReportGenerated(
-	ctx context.Context,
-	author string,
-	bin string,
-	url string,
-) {
-	if s.reportNotifier == nil {
-		return
-	}
-
+func (s *Service) notifyCompanyReportGenerated(ctx context.Context, author, bin, url string) {
 	if err := s.reportNotifier.NotifyCompanyReportGenerated(ctx, author, bin, url); err != nil {
-		logger.Error(
-			ctx,
-			"Failed to send telegram notification for company report generation",
-			logger.WithError(err),
-			logger.WithSafeString("bin", bin),
-		)
+		logger.Error(ctx, "Failed to send telegram notification for company report generation", logger.WithError(err), logger.WithSafeString("bin", bin))
 	}
 }
 
 func reportRequestContext(ctx context.Context) (string, string) {
 	author := "system"
 	var regionsScope string
-
-	if info, infoErr := contextinfo.GetContextInfo(ctx); infoErr == nil && info != nil {
+	if info, err := contextinfo.GetContextInfo(ctx); err == nil && info != nil {
 		if strings.TrimSpace(info.Username) != "" {
 			author = info.Username
 		}
-
 		regionsScope = regionsScopeKey(info.Regions.ToInt32s())
 	} else if regions, ok := contextinfo.GetRegions(ctx); ok {
 		regionsScope = regionsScopeKey(regions.ToInt32s())
 	}
-
 	if regionsScope == "" {
 		regionsScope = "no_regions"
 	}
-
 	return author, regionsScope
 }
 
@@ -408,47 +235,87 @@ func regionsScopeKey(regions []int32) string {
 	if len(regions) == 0 {
 		return ""
 	}
-
 	unique := make(map[int32]struct{}, len(regions))
 	for _, regionID := range regions {
 		unique[regionID] = struct{}{}
 	}
-
 	sortedRegions := make([]int32, 0, len(unique))
 	for regionID := range unique {
 		sortedRegions = append(sortedRegions, regionID)
 	}
 	slices.Sort(sortedRegions)
-
 	parts := make([]string, 0, len(sortedRegions))
 	for _, regionID := range sortedRegions {
 		parts = append(parts, strconv.FormatInt(int64(regionID), 10))
 	}
-
 	return strings.Join(parts, ",")
 }
 
 func (s *Service) effectiveReportIndicators(
 	_ context.Context,
-	requested []pbshared.SortIndicator,
-) ([]pbshared.SortIndicator, string, error) {
+	requested []companyindicatorsmodel.IndicatorType,
+) ([]companyindicatorsmodel.IndicatorType, string, error) {
 	return requested, "public", nil
 }
 
-func indicatorsScopeKey(indicators []pbshared.SortIndicator) string {
+func indicatorsScopeKey(indicators []companyindicatorsmodel.IndicatorType) string {
 	if len(indicators) == 0 {
 		return "all"
 	}
-
 	parts := make([]string, 0, len(indicators))
 	for _, indicator := range indicators {
-		parts = append(parts, strconv.FormatInt(int64(indicator), 10))
+		parts = append(parts, strconv.Itoa(indicatorScopeID(indicator)))
 	}
-
 	return strings.Join(parts, ",")
 }
 
-func reportScopeHash(regionsScope string, indicatorsScope string) string {
+// indicatorScopeID preserves the existing persisted cache-key format while
+// keeping the use case independent of the protobuf enum that originally
+// supplied these numeric values.
+func indicatorScopeID(indicator companyindicatorsmodel.IndicatorType) int {
+	switch indicator {
+	case companyindicatorsmodel.IndicatorContractSumIncrease:
+		return 1
+	case companyindicatorsmodel.IndicatorPartnershipIntensity:
+		return 2
+	case companyindicatorsmodel.IndicatorAcceleratedPayments:
+		return 3
+	case companyindicatorsmodel.IndicatorSuperDumping:
+		return 4
+	case companyindicatorsmodel.IndicatorMinimalDumping:
+		return 5
+	case companyindicatorsmodel.IndicatorJointBidders:
+		return 6
+	case companyindicatorsmodel.IndicatorAnomalousPrices:
+		return 7
+	case companyindicatorsmodel.IndicatorContractFragmentation:
+		return 8
+	case companyindicatorsmodel.IndicatorSeasonalYearEndSpike:
+		return 9
+	case companyindicatorsmodel.IndicatorDuplicatePlanCosts:
+		return 10
+	case companyindicatorsmodel.IndicatorUnitQuantityAnomalies:
+		return 11
+	case companyindicatorsmodel.IndicatorDirectAwardConcentration:
+		return 15
+	case companyindicatorsmodel.IndicatorRepeatedNeed:
+		return 16
+	case companyindicatorsmodel.IndicatorMultiSupplierFragmentation:
+		return 17
+	case companyindicatorsmodel.IndicatorPaymentWithoutAct:
+		return 18
+	case companyindicatorsmodel.IndicatorSharedSupplierContacts:
+		return 19
+	case companyindicatorsmodel.IndicatorAnomalousPrepayment:
+		return 20
+	case companyindicatorsmodel.IndicatorAll:
+		return 99
+	default:
+		return 0
+	}
+}
+
+func reportScopeHash(regionsScope, indicatorsScope string) string {
 	sum := sha256.Sum256([]byte(regionsScope + "|" + indicatorsScope))
 	return hex.EncodeToString(sum[:8])
 }
@@ -458,430 +325,80 @@ func currentUTCDate() time.Time {
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-func (s *Service) getAllAppearancesForReport(
-	ctx context.Context,
-	bin string,
-	year int32,
-	indicators []pbshared.SortIndicator,
-) ([]companyindicatorsmodel.IndicatorAppearance, error) {
-	all := make([]companyindicatorsmodel.IndicatorAppearance, 0, reportPageLimit)
-
-	for _, indicator := range indicators {
-		for page := int32(1); ; page++ {
-			indicatorType := reportDomainIndicatorType(indicator)
-			resp, err := s.GetCompanyIndicators(
-				ctx,
-				GetCompanyIndicatorsRequest{
-					BIN: bin, Year: year, IndicatorType: &indicatorType,
-					Page: page, Limit: reportPageLimit,
-				},
-			)
-			if err != nil {
-				return nil, err
-			}
-
-			all = append(all, resp.Appearances...)
-
-			totalPages := resp.Page.TotalPages
-			if totalPages <= 0 {
-				totalPages = 1
-			}
-
-			if page >= totalPages {
-				break
-			}
-		}
+func reportIndicatorsInOrder() []companyindicatorsmodel.IndicatorType {
+	return []companyindicatorsmodel.IndicatorType{
+		companyindicatorsmodel.IndicatorSuperDumping,
+		companyindicatorsmodel.IndicatorMinimalDumping,
+		companyindicatorsmodel.IndicatorContractSumIncrease,
+		companyindicatorsmodel.IndicatorContractFragmentation,
+		companyindicatorsmodel.IndicatorPartnershipIntensity,
+		companyindicatorsmodel.IndicatorAcceleratedPayments,
+		companyindicatorsmodel.IndicatorJointBidders,
+		companyindicatorsmodel.IndicatorAnomalousPrices,
+		companyindicatorsmodel.IndicatorSeasonalYearEndSpike,
+		companyindicatorsmodel.IndicatorDuplicatePlanCosts,
+		companyindicatorsmodel.IndicatorUnitQuantityAnomalies,
+		companyindicatorsmodel.IndicatorDirectAwardConcentration,
+		companyindicatorsmodel.IndicatorRepeatedNeed,
+		companyindicatorsmodel.IndicatorMultiSupplierFragmentation,
+		companyindicatorsmodel.IndicatorPaymentWithoutAct,
+		companyindicatorsmodel.IndicatorSharedSupplierContacts,
+		companyindicatorsmodel.IndicatorAnomalousPrepayment,
 	}
-
-	return all, nil
 }
 
-func buildCompanyReportDOCX(
-	summaryResp *GetCompanyIndicatorsSummaryResult,
-	appearances []companyindicatorsmodel.IndicatorAppearance,
-	author string,
-	selectedIndicators []pbshared.SortIndicator,
-) ([]byte, error) {
-	doc, err := godocx.NewDocument()
-	if err != nil {
-		return nil, fmt.Errorf("create docx document: %w", err)
-	}
-	defer func() {
-		_ = doc.Close()
-	}()
-
-	if _, err = doc.AddHeading("Отчет по индикаторам коррупционных рисков", 1); err != nil {
-		return nil, fmt.Errorf("add report title: %w", err)
-	}
-
-	doc.AddParagraph(fmt.Sprintf("БИН: %s", summaryResp.Company.BIN))
-	doc.AddParagraph(fmt.Sprintf("Организация: %s", summaryResp.Company.FullNameRu))
-	doc.AddParagraph(fmt.Sprintf("Дата формирования: %s", time.Now().Format("2006-01-02 15:04")))
-	doc.AddParagraph(fmt.Sprintf("Автор: %s", author))
-	doc.AddEmptyParagraph()
-
-	if err = writeSummarySection(doc, summaryResp.Summary, selectedIndicators); err != nil {
-		return nil, err
-	}
-
-	if err = writeIndicatorSections(doc, appearances); err != nil {
-		return nil, err
-	}
-
-	var buf bytes.Buffer
-	if _, err = doc.WriteTo(&buf); err != nil {
-		return nil, fmt.Errorf("write docx output: %w", err)
-	}
-
-	return buf.Bytes(), nil
-}
-
-func writeSummarySection(
-	doc *docx.RootDoc,
-	summary *companyindicatorsmodel.IndicatorSummary,
-	selectedIndicators []pbshared.SortIndicator,
-) error {
-	if _, err := doc.AddHeading("Общая статистика", reportSectionHeadingLevel); err != nil {
-		return fmt.Errorf("add summary heading: %w", err)
-	}
-
-	table := doc.AddTable()
-	table.Style("TableGrid")
-
-	header := table.AddRow()
-	headerIndicator := header.AddCell().AddParagraph("")
-	headerIndicator.AddText("Индикатор").Bold(true)
-	headerCount := header.AddCell().AddParagraph("")
-	headerCount.AddText("Количество").Bold(true)
-
-	rows, totalForSelected := buildSummaryRows(summary, selectedIndicators)
-
-	for _, row := range rows {
-		tableRow := table.AddRow()
-		tableRow.AddCell().AddParagraph(row.name)
-		tableRow.AddCell().AddParagraph(strconv.Itoa(int(row.count)))
-	}
-
-	totalRow := table.AddRow()
-	totalLabel := totalRow.AddCell().AddParagraph("")
-	totalLabel.AddText("ИТОГО").Bold(true)
-	totalCountValue := strconv.Itoa(int(totalForSelected))
-	totalCount := totalRow.AddCell().AddParagraph("")
-	totalCount.AddText(totalCountValue).Bold(true)
-
-	doc.AddEmptyParagraph()
-
-	return nil
-}
-
-func normalizeRequestedIndicators(requested []pbshared.SortIndicator) []pbshared.SortIndicator {
+func normalizeRequestedIndicators(requested []companyindicatorsmodel.IndicatorType) ([]companyindicatorsmodel.IndicatorType, error) {
 	allIndicators := reportIndicatorsInOrder()
-
 	if len(requested) == 0 {
-		return allIndicators
+		return allIndicators, nil
 	}
-
-	if containsSortIndicator(requested, pbshared.SortIndicator_SORT_INDICATOR_ALL) {
-		return allIndicators
-	}
-
-	allowed := make(map[pbshared.SortIndicator]struct{}, len(requested))
+	allowed := make(map[companyindicatorsmodel.IndicatorType]struct{}, len(requested))
 	for _, indicator := range requested {
-		if !isReportIndicatorSupported(indicator) {
+		if indicator == companyindicatorsmodel.IndicatorAll {
 			continue
 		}
-
+		if indicator == companyindicatorsmodel.IndicatorUnspecified || !slices.Contains(allIndicators, indicator) {
+			return nil, apperror.BadRequest(nil, apperror.ReasonInvalidIndicator)
+		}
 		allowed[indicator] = struct{}{}
 	}
-
-	if len(allowed) == 0 {
-		return allIndicators
+	if slices.Contains(requested, companyindicatorsmodel.IndicatorAll) {
+		return allIndicators, nil
 	}
-
-	result := make([]pbshared.SortIndicator, 0, len(allowed))
+	result := make([]companyindicatorsmodel.IndicatorType, 0, len(allowed))
 	for _, indicator := range allIndicators {
 		if _, ok := allowed[indicator]; ok {
 			result = append(result, indicator)
 		}
 	}
-
-	return result
+	return result, nil
 }
 
-func containsSortIndicator(
-	values []pbshared.SortIndicator,
-	target pbshared.SortIndicator,
-) bool {
-	return slices.Contains(values, target)
-}
-
-func isReportIndicatorSupported(indicator pbshared.SortIndicator) bool {
-	label, ok := indicatorSummaryLabels()[indicator]
-	return ok && label != ""
-}
-
-type reportSummaryRow struct {
-	name  string
-	count int32
-}
-
-func buildSummaryRows(
-	summary *companyindicatorsmodel.IndicatorSummary,
-	selectedIndicators []pbshared.SortIndicator,
-) ([]reportSummaryRow, int32) {
-	rows := make([]reportSummaryRow, 0, len(selectedIndicators))
-	var total int32
-
-	for _, indicator := range selectedIndicators {
-		row := reportSummaryRow{
-			name:  summaryLabel(indicator),
-			count: indicatorCountFromSummary(summary, indicator),
-		}
-		rows = append(rows, row)
-		total += row.count
-	}
-
-	return rows, total
-}
-
-func summaryLabel(indicator pbshared.SortIndicator) string {
-	if label, ok := indicatorSummaryLabels()[indicator]; ok && label != "" {
-		return label
-	}
-
-	return indicatorLabel(indicator)
-}
-
-func indicatorCountFromSummary(
-	summary *companyindicatorsmodel.IndicatorSummary,
-	indicator pbshared.SortIndicator,
-) int32 {
-	if summary == nil {
-		return 0
-	}
-
-	if counter, ok := indicatorSummaryCounters()[indicator]; ok {
-		return counter(summary)
-	}
-
-	return 0
-}
-
-func indicatorSummaryLabels() map[pbshared.SortIndicator]string {
-	return map[pbshared.SortIndicator]string{
-		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:                  "",
-		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:                "Значительная скидка от плановой суммы",
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:              "Цена почти без снижения",
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:        "Рост суммы договора после заключения",
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:       "Дробление договоров у одного поставщика",
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:        "Концентрация договоров заказчик–поставщик",
-		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:         "Первый платёж вскоре после заключения",
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:                "Повторное совместное участие поставщиков",
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:             "Отклонение от медианной цены",
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:      "Концентрация платежей в конце года",
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:         "Дублирующиеся позиции плана",
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:      "Статистический выброс цены за единицу ТРУ",
-		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:   "Концентрация прямых закупок у поставщика",
-		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:                "Точное повторение оплаченной потребности",
-		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: "Краткосрочное дробление потребности",
-		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:          "Оплата при отсутствии акта в данных",
-		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:     "Совпадающие контакты поставщиков",
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:         "Выброс высокой предоплаты",
-		pbshared.SortIndicator_SORT_INDICATOR_ALL:                          "",
-	}
-}
-
-func indicatorSummaryCounters() map[pbshared.SortIndicator]func(*companyindicatorsmodel.IndicatorSummary) int32 {
-	return map[pbshared.SortIndicator]func(*companyindicatorsmodel.IndicatorSummary) int32{
-		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:   func(*companyindicatorsmodel.IndicatorSummary) int32 { return 0 },
-		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING: func(summary *companyindicatorsmodel.IndicatorSummary) int32 { return summary.DumpingContractsCount },
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return summary.MinimalDumpingContractsCount
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE: func(summary *companyindicatorsmodel.IndicatorSummary) int32 { return summary.ContractDiffCount },
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return summary.ContractFragmentationCount
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY: func(summary *companyindicatorsmodel.IndicatorSummary) int32 { return summary.CustomerSupplierPairCount },
-		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:  func(summary *companyindicatorsmodel.IndicatorSummary) int32 { return summary.ProblematicContractsCount },
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:         func(summary *companyindicatorsmodel.IndicatorSummary) int32 { return summary.FrequentCobiddersCount },
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:      func(summary *companyindicatorsmodel.IndicatorSummary) int32 { return summary.AnomalousPricesCount },
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(
-				summary,
-				pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-			)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(
-				summary,
-				pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-			)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(
-				summary,
-				pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
-			)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT: func(summary *companyindicatorsmodel.IndicatorSummary) int32 {
-			return indicatorStatCount(summary, pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT)
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_ALL: func(*companyindicatorsmodel.IndicatorSummary) int32 { return 0 },
-	}
-}
-
-func indicatorStatCount(
-	summary *companyindicatorsmodel.IndicatorSummary,
-	indicator pbshared.SortIndicator,
-) int32 {
-	for _, stat := range summary.IndicatorStats {
-		if stat.IndicatorType == reportDomainIndicatorType(indicator) {
-			return stat.SelectedYearCount
+func (s *Service) getAllAppearancesForReport(
+	ctx context.Context,
+	bin string,
+	year int32,
+	indicators []companyindicatorsmodel.IndicatorType,
+) ([]companyindicatorsmodel.IndicatorAppearance, error) {
+	all := make([]companyindicatorsmodel.IndicatorAppearance, 0, reportPageLimit)
+	for _, indicator := range indicators {
+		for page := int32(1); ; page++ {
+			indicatorType := indicator
+			resp, err := s.GetCompanyIndicators(ctx, GetCompanyIndicatorsRequest{
+				BIN: bin, Year: year, IndicatorType: &indicatorType, Page: page, Limit: reportPageLimit,
+			})
+			if err != nil {
+				return nil, err
+			}
+			all = append(all, resp.Appearances...)
+			totalPages := resp.Page.TotalPages
+			if totalPages <= 0 {
+				totalPages = 1
+			}
+			if page >= totalPages {
+				break
+			}
 		}
 	}
-	return 0
-}
-
-func writeIndicatorSections(
-	doc *docx.RootDoc,
-	appearances []companyindicatorsmodel.IndicatorAppearance,
-) error {
-	if _, err := doc.AddHeading(
-		"Детализация по индикаторам",
-		reportSectionHeadingLevel,
-	); err != nil {
-		return fmt.Errorf("add details heading: %w", err)
-	}
-
-	if len(appearances) == 0 {
-		doc.AddParagraph("По компании не найдено детальных вхождений индикаторов.")
-		return nil
-	}
-
-	grouped := make(map[companyindicatorsmodel.IndicatorType][]companyindicatorsmodel.IndicatorAppearance)
-	for _, appearance := range appearances {
-		grouped[appearance.IndicatorType] = append(grouped[appearance.IndicatorType], appearance)
-	}
-
-	keys := make([]companyindicatorsmodel.IndicatorType, 0, len(grouped))
-	for key := range grouped {
-		keys = append(keys, key)
-	}
-	sort.Slice(keys, func(i, j int) bool {
-		return domainIndicatorLabel(keys[i]) < domainIndicatorLabel(keys[j])
-	})
-
-	for _, key := range keys {
-		items := grouped[key]
-		sort.Slice(items, func(i, j int) bool {
-			return items[i].CreatedAt > items[j].CreatedAt
-		})
-		if _, err := doc.AddHeading(
-			fmt.Sprintf("%s (%d)", domainIndicatorLabel(key), len(items)),
-			reportIndicatorHeadingLevel,
-		); err != nil {
-			return fmt.Errorf("add indicator heading: %w", err)
-		}
-		for idx := range items {
-			doc.AddParagraph(fmt.Sprintf("%d) %s", idx+1, formatAppearanceLine(items[idx])))
-		}
-		doc.AddEmptyParagraph()
-	}
-	return nil
-}
-
-func indicatorLabel(indicator pbshared.SortIndicator) string {
-	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
-		return "Рост суммы договора после заключения"
-	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
-		return "Концентрация договоров заказчик–поставщик"
-	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
-		return "Первый платёж вскоре после заключения"
-	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
-		return "Значительная скидка от плановой суммы"
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
-		return "Цена почти без снижения"
-	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
-		return "Повторное совместное участие поставщиков"
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-		return "Отклонение от медианной цены"
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
-		return "Дробление договоров у одного поставщика"
-	case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
-		return "Концентрация платежей в конце года"
-	case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
-		return "Дублирующиеся позиции плана"
-	case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
-		return "Статистический выброс цены за единицу ТРУ"
-	case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
-		return "Концентрация прямых закупок у поставщика"
-	case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
-		return "Точное повторение оплаченной потребности"
-	case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
-		return "Краткосрочное дробление потребности"
-	case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
-		return "Оплата при отсутствии акта в данных"
-	case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
-		return "Совпадающие контакты поставщиков"
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
-		return "Выброс высокой предоплаты"
-	case pbshared.SortIndicator_SORT_INDICATOR_ALL:
-		return "Все индикаторы"
-	case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED:
-		return "Индикатор не указан"
-	default:
-		return "Неизвестный индикатор"
-	}
-}
-
-func domainIndicatorLabel(indicator companyindicatorsmodel.IndicatorType) string {
-	for transportIndicator, label := range indicatorSummaryLabels() {
-		if reportDomainIndicatorType(transportIndicator) == indicator && label != "" {
-			return label
-		}
-	}
-	return "Неизвестный индикатор"
-}
-
-func formatAppearanceLine(appearance companyindicatorsmodel.IndicatorAppearance) string {
-	base := fmt.Sprintf("год: %d, роль: %s", appearance.Year, appearance.Role)
-	if appearance.CounterpartyBIN != "" || appearance.CounterpartyName != "" {
-		base += fmt.Sprintf(", контрагент: %s (%s)", appearance.CounterpartyName, appearance.CounterpartyBIN)
-	}
-
-	switch details := appearance.Details.(type) {
-	case companyindicatorsmodel.DumpingContractAppearance:
-		return fmt.Sprintf("%s, демпинг: %.2f%%, план: %.2f, контракт: %.2f", base, details.DumpingPercentage, details.TotalPlannedSum, details.TotalContractSum)
-	case companyindicatorsmodel.ContractDiffAppearance:
-		return fmt.Sprintf("%s, изменение: %.2f%%, договоров в цепочке: %d", base, details.ContractSumDiffPercent, details.ContractCount)
-	case companyindicatorsmodel.ContractFragmentationAppearance:
-		return fmt.Sprintf("%s, код ТРУ: %s, сумма: %.2f, договоров: %d", base, details.RefEnstruCode, details.TotalSum, details.ContractCount)
-	case companyindicatorsmodel.CustomerSupplierPairAppearance:
-		return fmt.Sprintf("%s, контрактов: %d, %% заказчика: %.2f, %% поставщика: %.2f", base, details.Count, details.CustomerPercentage, details.SupplierPercentage)
-	case companyindicatorsmodel.ProblematicContractAppearance:
-		return fmt.Sprintf("%s, договор: %s, дата оплаты: %s, сумма оплаты: %.2f", base, details.ContractNumberSys, details.PayDate, details.PaySum)
-	case companyindicatorsmodel.FrequentCobiddersAppearance:
-		return fmt.Sprintf("%s, совместных тендеров: %d, max %%: %.2f", base, details.JointTenderCount, details.MaxPercentage)
-	case companyindicatorsmodel.AnomalousPricesAppearance:
-		return fmt.Sprintf("%s, договор ID: %d, фактическая цена: %.2f", base, details.ContractID, details.ActualPrice)
-	default:
-		return base
-	}
+	return all, nil
 }

@@ -1,5 +1,5 @@
 -- name: GetAdminUnloadByID :one
-SELECT id::bigint AS id, url
+SELECT id::bigint AS id, url, output_bucket, output_key
 FROM unload_requests
 WHERE id = sqlc.arg('id')::bigint
 LIMIT 1;
@@ -9,13 +9,13 @@ DELETE FROM unload_requests
 WHERE id = sqlc.arg('id')::bigint
 RETURNING id::bigint;
 
--- name: ListAdminUnloadURLs :many
-SELECT url
+-- name: ListAdminUnloadStorageObjects :many
+SELECT output_bucket, output_key
 FROM unload_requests
-WHERE url IS NOT NULL AND TRIM(url) <> '';
+WHERE output_bucket IS NOT NULL AND output_key IS NOT NULL;
 
 -- name: GetAdminUnloads :many
-SELECT id, author, status, indicator, url, created_at, updated_at,
+SELECT id, author, status, indicator, url, output_bucket, output_key, created_at, updated_at,
     publication_bucket, publication_key, publication_cleanup_attempts, publication_cleanup_retry_not_before,
     (publication_key IS NOT NULL AND publication_cleanup_last_error IS NOT NULL) AS publication_reconciliation_failed
 FROM unload_requests
@@ -23,7 +23,7 @@ WHERE (sqlc.narg('author')::text IS NULL
     OR author ILIKE '%' || sqlc.narg('author')::text || '%')
 ORDER BY created_at DESC
 LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
+OFFSET sqlc.arg('offset_count')::bigint;
 
 -- name: CountAdminUnloads :one
 SELECT COUNT(*)::bigint
@@ -60,7 +60,7 @@ WHERE (sqlc.narg('bin')::text IS NULL
     AND (sqlc.narg('is_deleted')::bool IS NULL OR is_deleted = sqlc.narg('is_deleted')::bool)
 ORDER BY created_at DESC
 LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
+OFFSET sqlc.arg('offset_count')::bigint;
 
 -- name: CountAdminCompanyReports :one
 SELECT COUNT(*)::bigint
@@ -80,7 +80,7 @@ WHERE (sqlc.narg('job_name')::text IS NULL
         OR status = sqlc.narg('status')::text)
 ORDER BY scheduled_at DESC, id DESC
 LIMIT sqlc.arg('limit_count')
-OFFSET sqlc.arg('offset_count');
+OFFSET sqlc.arg('offset_count')::bigint;
 
 -- name: ListAdminCronJobs :many
 SELECT job.job_name, job.schedule, job.enabled, job.max_attempts,

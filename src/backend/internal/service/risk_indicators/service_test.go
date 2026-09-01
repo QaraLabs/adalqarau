@@ -9,21 +9,34 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	riskrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
+	duplicateplancosts "github.com/QaraLabs/adalqarau/src/backend/internal/service/duplicate_plan_costs"
+	roadmapsignals "github.com/QaraLabs/adalqarau/src/backend/internal/service/roadmap_signals"
 	seasonalyearendspike "github.com/QaraLabs/adalqarau/src/backend/internal/service/seasonal_year_end_spike"
+	unitquantityanomalies "github.com/QaraLabs/adalqarau/src/backend/internal/service/unit_quantity_anomalies"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
+
+func newTestService(database db.DBTX) *Service {
+	repository := riskrepo.NewRepository(db.New(database))
+	return NewService(
+		repository,
+		seasonalyearendspike.NewService(repository, nil),
+		duplicateplancosts.NewService(repository, nil),
+		unitquantityanomalies.NewService(repository, nil),
+		roadmapsignals.NewService(repository, nil),
+	)
+}
 
 type unexpectedRiskIndicatorDB struct {
 	calls int
@@ -256,7 +269,7 @@ func (emptyRiskIndicatorRows) Conn() *pgx.Conn                              { re
 
 func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
 	database := &comparisonRiskIndicatorDB{anomalyErr: pgx.ErrNoRows}
-	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
+	service := newTestService(database)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
 		Username: "admin",
@@ -267,10 +280,10 @@ func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
 	_, _, _, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 50, []int32{1})
 
 	require.Error(t, err)
-	var humanErr *human_error.HumanError
-	require.ErrorAs(t, err, &humanErr)
-	assert.Equal(t, connect.CodeNotFound, humanErr.ConnectCode())
-	assert.Equal(t, "Аномалия не найдена", humanErr.Description())
+	var applicationError *apperror.Error
+	require.ErrorAs(t, err, &applicationError)
+	assert.Equal(t, apperror.CategoryNotFound, applicationError.Category())
+	assert.Equal(t, apperror.ReasonAnomalyNotFound, applicationError.Reason())
 	assert.Equal(t, []any{int64(1), []int32{1}}, database.targetArgs)
 	assert.Zero(t, database.countCalls)
 	assert.Empty(t, database.listArgs)
@@ -278,7 +291,7 @@ func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
 
 func TestUnitQuantityComparisonUsesStoredGroupSizeWithoutCountWhenUnrestricted(t *testing.T) {
 	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
+	service := newTestService(database)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
 		Username: "admin",
@@ -296,7 +309,7 @@ func TestUnitQuantityComparisonUsesStoredGroupSizeWithoutCountWhenUnrestricted(t
 
 func TestUnitQuantityComparisonKeepsScopedTotalForOutOfRangePage(t *testing.T) {
 	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
+	service := newTestService(database)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
 		Username: "admin",
@@ -341,7 +354,7 @@ func TestUnitQuantityComparisonKeepsScopedTotalForOutOfRangePage(t *testing.T) {
 
 func TestUnitQuantityComparisonWidensPageBeforeOffsetMultiplication(t *testing.T) {
 	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
+	service := newTestService(database)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID:   1,
 		Username: "admin",
@@ -414,35 +427,6 @@ func TestSelectListSortRejectsUnsupportedFields(t *testing.T) {
 	assert.Nil(t, asc)
 }
 
-func TestSeasonalContractsAggregatesLegacyPaymentsByContract(t *testing.T) {
-	t.Parallel()
-
-	contracts := seasonalContracts([]byte(`[
-		{"contract_id":10,"plan_sum":100,"plan_created_at":"2025-12-01","normalized_description":"Payment for contract ABC"},
-		{"contract_id":10,"plan_sum":250,"plan_created_at":"2025-12-15","normalized_description":"Payment for contract ABC"}
-	]`))
-
-	require.Len(t, contracts, 1)
-	assert.Equal(t, int64(10), contracts[0].GetContractId())
-	assert.Equal(t, "ABC", contracts[0].GetContractNumberSys())
-	assert.Equal(t, 350.0, contracts[0].GetPaymentSum())
-	require.Len(t, contracts[0].GetPayments(), 2)
-}
-
-func TestSeasonalContractsReadsTypedEvidence(t *testing.T) {
-	t.Parallel()
-
-	contracts := seasonalContracts(
-		[]byte(
-			`[{"contract_id":12,"contract_number_sys":"XYZ","payment_sum":90,"payments":[{"sum":40,"date":"2025-12-01"},{"sum":50,"date":"2025-12-02"}]}]`,
-		),
-	)
-
-	require.Len(t, contracts, 1)
-	assert.Equal(t, "XYZ", contracts[0].GetContractNumberSys())
-	assert.Equal(t, 90.0, contracts[0].GetPaymentSum())
-}
-
 func TestSelectListSortReturnsSupportedField(t *testing.T) {
 	t.Parallel()
 
@@ -456,36 +440,6 @@ func TestSelectListSortReturnsSupportedField(t *testing.T) {
 	require.NotNil(t, asc)
 	assert.Equal(t, "UNIT_PRICE", *field)
 	assert.False(t, *asc)
-}
-
-func TestRoadmapEvidenceDoesNotExposeContactValue(t *testing.T) {
-	t.Parallel()
-
-	evidence := roadmapEvidence(indicatormodel.RoadmapSignal{
-		Indicator: indicatormodel.KeySharedSupplierContacts,
-		CountMetrics: map[string]int64{
-			"supplier_count": 3,
-		},
-	})
-
-	assert.Equal(t, "Общий контакт обнаружен у 3 поставщиков", evidence)
-	assert.NotContains(t, evidence, "@")
-}
-
-func TestRoadmapEvidenceUsesSupplierContractCount(t *testing.T) {
-	t.Parallel()
-
-	evidence := roadmapEvidence(indicatormodel.RoadmapSignal{
-		Indicator:    indicatormodel.KeyDirectAwardConcentration,
-		ShareMetrics: map[string]float64{"supplier_share": 0.75},
-		CountMetrics: map[string]int64{
-			"supplier_contract_count": 3,
-			"direct_contract_count":   8,
-		},
-	})
-
-	assert.Contains(t, evidence, "его договоров: 3")
-	assert.Contains(t, evidence, "прямых договоров категории: 8")
 }
 
 func TestRoadmapIndicatorWhitelist(t *testing.T) {
@@ -517,7 +471,7 @@ func TestListRoadmapSignalsIsAvailableWithoutFeatureFlag(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			database := &roadmapRiskIndicatorDB{}
-			service := NewService(riskrepo.NewRepository(db.New(database)), nil)
+			service := newTestService(database)
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID: 1, Username: "viewer", Roles: tt.roles,
 				Regions: region.Regions{region.Unspecified},
@@ -539,7 +493,7 @@ func TestPublicRiskIndicatorsDoNotRequireFeatureFlags(t *testing.T) {
 	t.Parallel()
 
 	database := &unexpectedRiskIndicatorDB{}
-	service := NewService(riskrepo.NewRepository(db.New(database)), nil)
+	service := newTestService(database)
 	for _, definition := range indicatormodel.Catalog() {
 		if definition.Access != indicatormodel.AccessPublic || definition.JobName == "" {
 			continue
@@ -661,33 +615,4 @@ func TestRiskIndicatorProcessingSQLContracts(t *testing.T) {
 		3,
 		strings.Count(sql, "(SELECT COUNT(*) FROM valid)::bigint AS processed_count"),
 	)
-}
-
-func TestEvidenceListParsesProcessingEvidenceArrays(t *testing.T) {
-	t.Parallel()
-
-	raw := []byte(
-		`[{"contract_id":42,"contract_plan_id":7,"ref_enstru_code":"123","ref_enstru_name":"Cable","ref_units_code":"M","plan_quantity":1000,"plan_price":25,"plan_sum":25000,"prepayment":5000,"plan_created_at":"2026-01-02"}]`,
-	)
-
-	items := evidenceList(raw)
-
-	require.Len(t, items, 1)
-	item := items[0]
-	assert.Equal(t, int64(42), item.GetContractId())
-	assert.Equal(t, int64(7), item.GetContractPlanId())
-	assert.Equal(t, "123", item.GetRefEnstruCode())
-	assert.Equal(t, "Cable", item.GetRefEnstruName())
-	assert.Equal(t, "M", item.GetRefUnitsCode())
-	assert.Equal(t, 1000.0, item.GetPlanQuantity())
-	assert.Equal(t, 25.0, item.GetPlanPrice())
-	assert.Equal(t, 25000.0, item.GetPlanSum())
-	assert.Equal(t, 5000.0, item.GetPrepayment())
-}
-
-func TestDuplicatePriceUsesTotalDuplicateCost(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, 12500.0, duplicatePrice(25000, 2))
-	assert.Zero(t, duplicatePrice(25000, 0))
 }

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -17,6 +18,7 @@ import (
 	oauth2plugintypes "github.com/Authula/authula/plugins/oauth2/types"
 
 	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -156,7 +158,9 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 	core := h.auth.CoreServices()
 	user, err := core.UserService.GetByID(reqCtx.Request.Context(), actor.ID)
 	if err != nil || user == nil {
-		_ = core.SessionService.Delete(reqCtx.Request.Context(), sessionID)
+		cleanupOAuthSession(
+			reqCtx.Request.Context(), sessionID, "user_lookup_failed", core.SessionService.Delete,
+		)
 		setAuthulaError(reqCtx, http.StatusUnauthorized, "OAuth authentication failed")
 		return nil
 	}
@@ -166,7 +170,9 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 		user.Email,
 		user.Name,
 	); err != nil {
-		_ = core.SessionService.Delete(reqCtx.Request.Context(), sessionID)
+		cleanupOAuthSession(
+			reqCtx.Request.Context(), sessionID, "user_provisioning_failed", core.SessionService.Delete,
+		)
 		setAuthulaError(reqCtx, http.StatusInternalServerError, "OAuth authentication failed")
 		return nil
 	}
@@ -198,6 +204,25 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 	reqCtx.ResponseStatus = http.StatusFound
 	reqCtx.Handled = true
 	return nil
+}
+
+func cleanupOAuthSession(
+	ctx context.Context,
+	sessionID string,
+	reason string,
+	deleteSession func(context.Context, string) error,
+) {
+	// Cleanup is best-effort: its failure must not replace the primary OAuth
+	// response, but it is a security-relevant event and must remain observable.
+	if err := deleteSession(ctx, sessionID); err != nil {
+		logger.Error(
+			ctx,
+			"OAuth session cleanup failed",
+			logger.WithError(err),
+			logger.WithSafeString("reason", reason),
+			logger.WithOperation("api.oauthHandoff.cleanupSession"),
+		)
+	}
 }
 
 func (h *oauthHandoff) exchangeCode(_ http.ResponseWriter, r *http.Request) {

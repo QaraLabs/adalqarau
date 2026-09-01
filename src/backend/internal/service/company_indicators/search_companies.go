@@ -5,10 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"connectrpc.com/connect"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
+	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 )
 
 const (
@@ -16,6 +13,8 @@ const (
 	maxSearchLimit     = 100
 	minQueryLength     = 2
 )
+
+var ErrCompanySearchQueryTooShort = errors.New("query must be at least 2 characters")
 
 type normalizedCompanySearch struct {
 	query  string
@@ -28,95 +27,47 @@ type normalizedCompanySearch struct {
 // them sorted by total indicator count. If query is empty, returns top companies.
 func (s *Service) SearchCompanies(
 	ctx context.Context,
-	req *connect.Request[pb.SearchCompaniesRequest],
-) (*connect.Response[pb.SearchCompaniesResponse], error) {
+	req companyindicatorsmodel.SearchCompaniesRequest,
+) (*companyindicatorsmodel.SearchCompaniesResult, error) {
 	const op = "company_indicators.Service.SearchCompanies"
 
-	normalized, err := normalizeCompanySearch(req.Msg)
+	normalized, err := normalizeCompanySearch(req)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		return nil, err
 	}
 
-	excludedIndicators := excludedCompanyIndicators(req.Msg.GetIndicators())
-	sortBy := int32(pb.CompanySearchSort_COMPANY_SEARCH_SORT_TOTAL_INDICATORS)
-	if req.Msg.GetSort().GetSortField() == "risk_score" {
-		sortBy = int32(pb.CompanySearchSort_COMPANY_SEARCH_SORT_RISK_SCORE)
+	sortBy := req.Sort
+	if sortBy != companyindicatorsmodel.CompanySearchSortRiskScore {
+		sortBy = companyindicatorsmodel.CompanySearchSortTotalIndicators
 	}
 
-	// Search companies
 	result, err := s.repo.SearchCompanies(
 		ctx,
 		normalized.query,
-		excludedIndicators,
+		excludedCompanyIndicators(req.IncludedIndicators),
 		sortBy,
-		req.Msg.GetMinimumSignalCount(),
+		req.MinimumSignalCount,
 		uint64(normalized.limit),
 		normalized.offset,
 	)
 	if err != nil {
-		return nil, connect.NewError(
-			connect.CodeInternal,
-			fmt.Errorf("%s: search: %w", op, err),
-		)
+		return nil, fmt.Errorf("%s: search: %w", op, err)
 	}
-
-	// Build response
-	companies := make([]*pb.CompanyWithIndicators, 0, len(result.Companies))
-	for _, c := range result.Companies {
-		companies = append(companies, &pb.CompanyWithIndicators{
-			Company: &pb.CompanyInfo{
-				Bin:        c.BIN,
-				Name:       c.NameRu,
-				FullName:   c.FullNameRu,
-				NameKk:     c.NameKk,
-				FullNameKk: c.FullNameKk,
-				Pid:        c.PID,
-				RiskScore:  c.RiskScore,
-				RiskLevel:  riskLevelToProto(c.RiskLevel),
-			},
-			TotalIndicatorCount: c.TotalCount,
-			IndicatorCounts: &pb.IndicatorCounts{
-				ContractSumIncrease:        c.ContractSumIncrease,
-				PartnershipIntensity:       c.PartnershipIntensity,
-				AcceleratedPayments:        c.AcceleratedPayments,
-				SuperDumping:               c.SuperDumping,
-				MinimalDumping:             c.MinimalDumping,
-				JointBidders:               c.JointBidders,
-				AnomalousPrices:            c.AnomalousPrices,
-				ContractFragmentation:      c.ContractFragmentation,
-				SeasonalYearEndSpike:       c.SeasonalYearEndSpike,
-				DuplicatePlanCosts:         c.DuplicatePlanCosts,
-				UnitQuantityAnomalies:      c.UnitQuantityAnomalies,
-				DirectAwardConcentration:   c.DirectAwardConcentration,
-				RepeatedNeed:               c.RepeatedNeed,
-				MultiSupplierFragmentation: c.MultiSupplierFragmentation,
-				PaymentWithoutAct:          c.PaymentWithoutAct,
-				SharedSupplierContacts:     c.SharedSupplierContacts,
-				AnomalousPrepayment:        c.AnomalousPrepayment,
-			},
-		})
-	}
-
-	totalPages := companySearchTotalPages(result.TotalCount, normalized.limit)
 
 	lastUpdated, ok := s.cachedLastUpdated()
 	if !ok {
-		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
+		lastUpdated, err = s.repo.GetLastUpdatedAt(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("%s: get last updated: %w", op, err)
+		}
 		s.cacheLastUpdated(lastUpdated)
 	}
 
-	resp := &pb.SearchCompaniesResponse{
-		Companies: companies,
-		Page: &pbshared.PageDescriptor{
-			CurrentPage:  normalized.page,
-			TotalPages:   totalPages,
-			TotalCount:   result.TotalCount,
-			CurrentLimit: normalized.limit,
-		},
-		LastUpdated: handlers.ToProtoTimestamp(lastUpdated),
-	}
-
-	return connect.NewResponse(resp), nil
+	result.Page = normalized.page
+	result.Limit = normalized.limit
+	result.TotalPages = companySearchTotalPages(result.TotalCount, normalized.limit)
+	result.LastUpdated = lastUpdated
+	return result, nil
 }
 
 func companySearchTotalPages(totalCount, limit int32) int32 {
@@ -127,66 +78,61 @@ func companySearchTotalPages(totalCount, limit int32) int32 {
 	return totalPages
 }
 
-func normalizeCompanySearch(req *pb.SearchCompaniesRequest) (normalizedCompanySearch, error) {
-	query := req.GetCommonFilters().GetSearch().GetCustomer()
-	if query == "" {
-		query = req.GetCommonFilters().GetSearch().GetCustomerBin()
-	}
-	if query != "" && len(query) < minQueryLength {
-		return normalizedCompanySearch{}, errors.New("query must be at least 2 characters")
+func normalizeCompanySearch(req companyindicatorsmodel.SearchCompaniesRequest) (normalizedCompanySearch, error) {
+	if req.Query != "" && len(req.Query) < minQueryLength {
+		return normalizedCompanySearch{}, ErrCompanySearchQueryTooShort
 	}
 
 	page := int32(1)
 	limit := int32(defaultSearchLimit)
-	if pagination := req.GetPagination(); pagination != nil {
-		if pagination.GetPage() > 0 {
-			page = pagination.GetPage()
-		}
-		if pagination.GetLimit() > 0 {
-			limit = pagination.GetLimit()
-		}
+	if req.Page > 0 {
+		page = req.Page
+	}
+	if req.Limit > 0 {
+		limit = req.Limit
 	}
 	if limit > maxSearchLimit {
 		limit = maxSearchLimit
 	}
 
-	offset := uint64(int64(page-1) * int64(limit))
 	return normalizedCompanySearch{
-		query:  query,
+		query:  req.Query,
 		page:   page,
 		limit:  limit,
-		offset: offset,
+		offset: uint64(int64(page-1) * int64(limit)),
 	}, nil
 }
 
-func excludedCompanyIndicators(included []pbshared.SortIndicator) []pbshared.SortIndicator {
+func excludedCompanyIndicators(
+	included []companyindicatorsmodel.IndicatorType,
+) []companyindicatorsmodel.IndicatorType {
 	if len(included) == 0 {
 		return nil
 	}
-	includedSet := make(map[pbshared.SortIndicator]struct{}, len(included))
+	includedSet := make(map[companyindicatorsmodel.IndicatorType]struct{}, len(included))
 	for _, indicator := range included {
 		includedSet[indicator] = struct{}{}
 	}
-	all := []pbshared.SortIndicator{
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
-		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION,
-		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED,
-		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT,
-		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT,
+	all := []companyindicatorsmodel.IndicatorType{
+		companyindicatorsmodel.IndicatorContractSumIncrease,
+		companyindicatorsmodel.IndicatorPartnershipIntensity,
+		companyindicatorsmodel.IndicatorAcceleratedPayments,
+		companyindicatorsmodel.IndicatorSuperDumping,
+		companyindicatorsmodel.IndicatorMinimalDumping,
+		companyindicatorsmodel.IndicatorJointBidders,
+		companyindicatorsmodel.IndicatorAnomalousPrices,
+		companyindicatorsmodel.IndicatorContractFragmentation,
+		companyindicatorsmodel.IndicatorSeasonalYearEndSpike,
+		companyindicatorsmodel.IndicatorDuplicatePlanCosts,
+		companyindicatorsmodel.IndicatorUnitQuantityAnomalies,
+		companyindicatorsmodel.IndicatorDirectAwardConcentration,
+		companyindicatorsmodel.IndicatorRepeatedNeed,
+		companyindicatorsmodel.IndicatorMultiSupplierFragmentation,
+		companyindicatorsmodel.IndicatorPaymentWithoutAct,
+		companyindicatorsmodel.IndicatorSharedSupplierContacts,
+		companyindicatorsmodel.IndicatorAnomalousPrepayment,
 	}
-	excluded := make([]pbshared.SortIndicator, 0, len(all))
+	excluded := make([]companyindicatorsmodel.IndicatorType, 0, len(all))
 	for _, indicator := range all {
 		if _, ok := includedSet[indicator]; !ok {
 			excluded = append(excluded, indicator)

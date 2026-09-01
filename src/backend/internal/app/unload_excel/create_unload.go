@@ -35,9 +35,13 @@ func (impl *Implementation) CreateUnload(
 		return nil, err
 	}
 
-	var unload export.Unload
-	unload.FromProto(req.Msg, filter)
-	unload.OwnerUserID = contextInfo.UserID
+	unload := export.Unload{
+		Status:      export.UnloadStatusCreated,
+		Author:      req.Msg.GetAuthor(),
+		Request:     filter,
+		Indicator:   export.Indicator(req.Msg.GetIndicator()),
+		OwnerUserID: contextInfo.UserID,
+	}
 
 	unloadID, err := impl.svc.CreateUnload(ctx, unload)
 	if err != nil {
@@ -90,14 +94,14 @@ func buildCreateUnloadFilter(
 	req *pb.CreateUnloadRequest,
 	regions region.Regions,
 ) (export.GetIndicatorFilter, error) {
-	var sortRequest []*shared.SortCriteria
-	if req.GetRequest().GetSort() != nil {
-		sortRequest = []*shared.SortCriteria{req.GetRequest().GetSort()}
-	}
-	sortCriteria, err := new(export.SortCriteria).FromProto(sortRequest)
+	sort, err := sortCriteriaFromProto(req.GetRequest().GetSort())
 	if err != nil {
 		logger.Error(ctx, "Failed to extract sort criteria", logger.WithError(err))
 		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Неверные параметры сортировки")
+	}
+	var sortCriteria []export.SortCriteria
+	if sort != nil {
+		sortCriteria = []export.SortCriteria{*sort}
 	}
 
 	searchText := export.SortOption{}
@@ -154,8 +158,15 @@ func buildCreateUnloadFilter(
 
 	requestedLimit := pagination.GetLimit()
 	if requestedLimit > filters.MaxLimit && requestedLimit <= exportMaxLimit {
+		offset, offsetErr := filters.CalculateOffset(filter.Page, requestedLimit)
+		if offsetErr != nil {
+			return export.GetIndicatorFilter{}, human_error.BadRequest(
+				offsetErr,
+				"Некорректные параметры пагинации",
+			)
+		}
 		filter.Limit = requestedLimit
-		filter.Offset = (filter.Page - 1) * filter.Limit
+		filter.Offset = offset
 	}
 	filter.TruCode = req.GetRequest().GetTruCode()
 	filter.Years = append([]int32(nil), commonFilters.GetYears()...)
@@ -169,7 +180,7 @@ func buildCreateUnloadFilter(
 	filter.MaxDeviation = req.GetRequest().MaxDeviation
 	filter.MinRiskScore = req.GetRequest().MinRiskScore
 	filter.MaxRiskScore = req.GetRequest().MaxRiskScore
-	filter.Sort = req.GetRequest().GetSort()
+	filter.Sort = sort
 	return filter, nil
 }
 

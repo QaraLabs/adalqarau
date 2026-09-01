@@ -1,23 +1,29 @@
 package anomalousprices
 
 import (
+	"errors"
 	"testing"
 
+	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/require"
 )
 
 func TestBuildParamsCombinesCommonSearchFilters(t *testing.T) {
 	t.Parallel()
 
-	params := buildParams(&pb.GetAnomalousPricesRequest{CommonFilters: &pbshared.CommonFilters{
+	params, err := buildParams(&pb.GetAnomalousPricesRequest{CommonFilters: &pbshared.CommonFilters{
 		Search: &pbshared.SearchFilter{
 			Customer: "customer", CustomerBin: "customer-bin",
 			Supplier: "supplier", SupplierBin: "supplier-bin",
 			Id: "indicator-id", ContractId: "contract-id", TenderId: "ignored-without-relation",
 		},
 	}})
+	require.NoError(t, err)
 
 	require.Equal(t, "customer", params.CustomerSearch)
 	require.Equal(t, "customer-bin", params.CustomerBIN)
@@ -31,10 +37,11 @@ func TestBuildParamsMapsDeviationRange(t *testing.T) {
 	t.Parallel()
 
 	minDeviation, maxDeviation := 15.0, 250.0
-	params := buildParams(&pb.GetAnomalousPricesRequest{
+	params, err := buildParams(&pb.GetAnomalousPricesRequest{
 		MinDeviation: &minDeviation,
 		MaxDeviation: &maxDeviation,
 	})
+	require.NoError(t, err)
 
 	if params.MinDeviation == nil || *params.MinDeviation != minDeviation {
 		t.Fatal("expected minimum deviation")
@@ -42,4 +49,41 @@ func TestBuildParamsMapsDeviationRange(t *testing.T) {
 	if params.MaxDeviation == nil || *params.MaxDeviation != maxDeviation {
 		t.Fatal("expected maximum deviation")
 	}
+}
+
+func TestBuildParamsBoundsPagination(t *testing.T) {
+	t.Parallel()
+
+	params, err := buildParams(&pb.GetAnomalousPricesRequest{Pagination: &pbshared.PaginationRequest{
+		Page: 2, Limit: 1001,
+	}})
+	require.NoError(t, err)
+	require.Equal(t, 2, params.Page)
+	require.Equal(t, 1000, params.Limit)
+}
+
+func TestBuildParamsRejectsOffsetOverflow(t *testing.T) {
+	t.Parallel()
+
+	_, err := buildParams(&pb.GetAnomalousPricesRequest{Pagination: &pbshared.PaginationRequest{
+		Page: 1<<31 - 1, Limit: 2,
+	}})
+	require.Error(t, err)
+}
+
+func TestGetAnomalousPricesMapsOffsetOverflowToInvalidArgument(t *testing.T) {
+	t.Parallel()
+
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		Username: "viewer", Regions: region.Regions{region.Astana},
+	})
+	_, err := (&Implementation{}).GetAnomalousPrices(ctx, connect.NewRequest(
+		&pb.GetAnomalousPricesRequest{Pagination: &pbshared.PaginationRequest{
+			Page: 1<<31 - 1, Limit: 2,
+		}},
+	))
+	require.Error(t, err)
+	var got *human_error.HumanError
+	require.True(t, errors.As(err, &got))
+	require.Equal(t, connect.CodeInvalidArgument, got.ConnectCode())
 }

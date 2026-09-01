@@ -5,18 +5,17 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
-	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 )
 
 func TestProcessArchivalContractTaskPagesStopsAfterLimit(t *testing.T) {
 	t.Parallel()
 
 	callCount := 0
-	fetch := func(_ context.Context, _ config.Config, _ int, cursorAfter int64) (contractservice.SyncPageResult, error) {
+	fetch := func(_ context.Context, _ int, cursorAfter int64) (syncmodel.SyncPageResult, error) {
 		callCount++
 		if cursorAfter == 0 {
-			return contractservice.SyncPageResult{
+			return syncmodel.SyncPageResult{
 				Done:       false,
 				NextCursor: 11,
 				Synced:     2,
@@ -24,7 +23,7 @@ func TestProcessArchivalContractTaskPagesStopsAfterLimit(t *testing.T) {
 			}, nil
 		}
 
-		return contractservice.SyncPageResult{
+		return syncmodel.SyncPageResult{
 			Done:       false,
 			NextCursor: 22,
 			Synced:     3,
@@ -40,7 +39,6 @@ func TestProcessArchivalContractTaskPagesStopsAfterLimit(t *testing.T) {
 
 	_, err := processArchivalContractTaskPages(
 		context.Background(),
-		config.Config{},
 		archivalTask{ID: 1, FinYear: 2020},
 		1,
 		fetch,
@@ -65,18 +63,18 @@ func TestProcessArchivalContractTaskPagesKeepsTaskClaimableAfterPartialBatch(t *
 	t.Parallel()
 
 	callCount := 0
-	fetch := func(_ context.Context, _ config.Config, _ int, cursorAfter int64) (contractservice.SyncPageResult, error) {
+	fetch := func(_ context.Context, _ int, cursorAfter int64) (syncmodel.SyncPageResult, error) {
 		callCount++
 		switch callCount {
 		case 1:
-			return contractservice.SyncPageResult{
+			return syncmodel.SyncPageResult{
 				Done:       false,
 				NextCursor: cursorAfter + 10,
 				Synced:     2,
 				TrdBuyIDs:  []int64{1},
 			}, nil
 		case 2:
-			return contractservice.SyncPageResult{
+			return syncmodel.SyncPageResult{
 				Done:       false,
 				NextCursor: cursorAfter + 20,
 				Synced:     3,
@@ -84,7 +82,7 @@ func TestProcessArchivalContractTaskPagesKeepsTaskClaimableAfterPartialBatch(t *
 			}, nil
 		default:
 			t.Fatalf("unexpected fetch call %d", callCount)
-			return contractservice.SyncPageResult{}, nil
+			return syncmodel.SyncPageResult{}, nil
 		}
 	}
 
@@ -93,7 +91,6 @@ func TestProcessArchivalContractTaskPagesKeepsTaskClaimableAfterPartialBatch(t *
 	completeCalls := 0
 	pages, err := processArchivalContractTaskPages(
 		context.Background(),
-		config.Config{},
 		archivalTask{ID: 4, FinYear: 2023},
 		2,
 		fetch,
@@ -140,17 +137,17 @@ func TestProcessArchivalContractTaskPagesReturnsDoneTaskWhenLimitExceeded(t *tes
 	completeCalls := 0
 	enqueueCalls := 0
 	callCount := 0
-	fetch := func(_ context.Context, _ config.Config, _ int, _ int64) (contractservice.SyncPageResult, error) {
+	fetch := func(_ context.Context, _ int, _ int64) (syncmodel.SyncPageResult, error) {
 		callCount++
 		if callCount == 1 {
-			return contractservice.SyncPageResult{
+			return syncmodel.SyncPageResult{
 				Done:       false,
 				NextCursor: 11,
 				Synced:     2,
 				TrdBuyIDs:  []int64{123},
 			}, nil
 		}
-		return contractservice.SyncPageResult{
+		return syncmodel.SyncPageResult{
 			Done:      true,
 			Synced:    3,
 			TrdBuyIDs: []int64{456},
@@ -159,7 +156,6 @@ func TestProcessArchivalContractTaskPagesReturnsDoneTaskWhenLimitExceeded(t *tes
 
 	pages, err := processArchivalContractTaskPages(
 		context.Background(),
-		config.Config{},
 		archivalTask{ID: 2, FinYear: 2021, CursorAfter: 5},
 		2,
 		fetch,
@@ -200,23 +196,22 @@ func TestProcessArchivalContractTaskPagesReturnsErrorFromFetchAndKeepsProgress(t
 
 	fetchErr := errors.New("boom")
 	callCount := 0
-	fetch := func(_ context.Context, _ config.Config, _ int, _ int64) (contractservice.SyncPageResult, error) {
+	fetch := func(_ context.Context, _ int, _ int64) (syncmodel.SyncPageResult, error) {
 		callCount++
 		if callCount == 1 {
-			return contractservice.SyncPageResult{
+			return syncmodel.SyncPageResult{
 				Done:       false,
 				NextCursor: 11,
 				Synced:     2,
 				TrdBuyIDs:  []int64{1},
 			}, nil
 		}
-		return contractservice.SyncPageResult{}, fetchErr
+		return syncmodel.SyncPageResult{}, fetchErr
 	}
 
 	checkpointCalls := 0
 	_, err := processArchivalContractTaskPages(
 		context.Background(),
-		config.Config{},
 		archivalTask{ID: 3, FinYear: 2022},
 		5,
 		fetch,

@@ -5,7 +5,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,9 +24,9 @@ func TestAnomalousExportParamsPreserveListFiltersAndSort(t *testing.T) {
 		},
 		TruCode: "01.11", DeviationType: 1,
 		MinDeviation: &minDeviation, MaxDeviation: &maxDeviation,
-		Sort: &shared.SortCriteria{
-			Indicator: shared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-			SortField: "ACTUAL_PRICE", SortOrder: shared.SortOrder_SORT_ORDER_DESC,
+		Sort: &export.SortCriteria{
+			Indicator: export.SortIndicatorAnomalousPrices,
+			SortField: "ACTUAL_PRICE", SortOrder: export.SortOrderDescending,
 		},
 	}
 

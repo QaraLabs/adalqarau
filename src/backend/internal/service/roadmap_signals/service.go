@@ -46,9 +46,17 @@ func (s *Service) Process(ctx context.Context, indicator string) (int32, *time.T
 	case indicatormodel.KeyRepeatedNeed:
 		count, err = s.repository.ProcessRepeatedNeeds(ctx)
 	case indicatormodel.KeyMultiSupplierFragmentation:
+		minSum, configErr := s.configFloat(ctx, modelconfig.KeyContractFragmentationMinSum, modelconfig.DefaultContractFragmentationMinSum)
+		if configErr != nil {
+			return 0, nil, configErr
+		}
+		maxSum, configErr := s.configFloat(ctx, modelconfig.KeyContractFragmentationMaxSum, modelconfig.DefaultContractFragmentationMaxSum)
+		if configErr != nil {
+			return 0, nil, configErr
+		}
 		count, err = s.repository.ProcessMultiSupplierFragmentation(ctx, indicatormodel.MultiSupplierFragmentationProcessInput{
-			MinSum: s.configFloat(ctx, modelconfig.KeyContractFragmentationMinSum, modelconfig.DefaultContractFragmentationMinSum),
-			MaxSum: s.configFloat(ctx, modelconfig.KeyContractFragmentationMaxSum, modelconfig.DefaultContractFragmentationMaxSum),
+			MinSum: minSum,
+			MaxSum: maxSum,
 		})
 	case indicatormodel.KeyPaymentWithoutAct:
 		count, err = s.repository.ProcessPaymentWithoutAct(ctx, indicatormodel.PaymentWithoutActProcessInput{
@@ -84,13 +92,17 @@ func (s *Service) LastUpdated(ctx context.Context, indicator string) (*time.Time
 	return s.repository.LastUpdated(ctx, indicator)
 }
 
-func (s *Service) configFloat(ctx context.Context, key string, fallback float64) float64 {
+func (s *Service) configFloat(ctx context.Context, key string, fallback float64) (float64, error) {
 	if s.configRepo == nil {
-		return fallback
+		return fallback, nil
 	}
 	value, err := s.configRepo.GetByKey(ctx, key)
 	if err != nil || value == nil {
-		return fallback
+		return fallback, nil
 	}
-	return value.AsFloat()
+	parsed, err := value.AsFloat()
+	if err != nil {
+		return 0, fmt.Errorf("roadmap signals config: %w", err)
+	}
+	return parsed, nil
 }

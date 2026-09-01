@@ -2,17 +2,17 @@
 package admin_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func TestGetCompanyReports_Success(t *testing.T) {
@@ -57,13 +57,33 @@ func TestGetCompanyReports_Success(t *testing.T) {
 	assert.Equal(t, "9712", optionalStringValue(dbStub.companyReportsArgs[0]))
 	require.NotNil(t, dbStub.companyReportsArgs[1])
 	assert.Equal(t, isDeleted, *dbStub.companyReportsArgs[1].(*bool))
-	assert.Equal(t, int32(10), dbStub.companyReportsArgs[2])
+	assert.Equal(t, int64(10), dbStub.companyReportsArgs[2])
 	assert.Equal(t, int32(10), dbStub.companyReportsArgs[3])
 	assert.Equal(t, int64(11), result.TotalCount)
 	assert.Equal(t, int32(2), result.CurrentPage)
 	assert.Equal(t, int32(2), result.TotalPages)
 	assert.Equal(t, int32(10), result.CurrentLimit)
 	assert.Equal(t, int64(10), result.Reports[0].ID)
+}
+
+func TestGetCompanyReportsClampsLimitAndRejectsOffsetOverflow(t *testing.T) {
+	t.Parallel()
+
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
+	})
+	dbStub := &adminDBStub{}
+	svc := newAdminService(dbStub)
+
+	result, err := svc.GetCompanyReports(ctx, admin.CompanyReportsFilter{Page: 2, Limit: 1001})
+	require.NoError(t, err)
+	assert.Equal(t, int32(1000), result.CurrentLimit)
+	assert.Equal(t, int64(1000), dbStub.companyReportsArgs[2])
+	assert.Equal(t, int32(1000), dbStub.companyReportsArgs[3])
+
+	_, err = svc.GetCompanyReports(ctx, admin.CompanyReportsFilter{Page: math.MaxInt32, Limit: 2})
+	require.Error(t, err)
+	assertApplicationError(t, err, apperror.CategoryInvalidArgument, apperror.ReasonInvalidPagination)
 }
 
 func TestGetCompanyReports_AccessDenied(t *testing.T) {
@@ -81,7 +101,5 @@ func TestGetCompanyReports_AccessDenied(t *testing.T) {
 
 	_, err := svc.GetCompanyReports(ctx, admin.CompanyReportsFilter{})
 	require.Error(t, err)
-	st, ok := status.FromError(err)
-	require.True(t, ok)
-	assert.Equal(t, codes.PermissionDenied, st.Code())
+	assertApplicationError(t, err, apperror.CategoryPermissionDenied, apperror.ReasonAdminRequired)
 }

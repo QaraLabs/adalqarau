@@ -6,11 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,7 +17,80 @@ type mockRepository struct {
 	getCompanyIndicators func(context.Context, string, int32, *companyindicators.IndicatorType, uint64, uint64) ([]companyindicators.IndicatorAppearance, error)
 	getSummary           func(context.Context, string, int32) (*companyindicators.IndicatorSummary, error)
 	getRisk              func(context.Context, string, int32) (*companyindicators.RiskSummary, error)
-	searchCompanies      func(context.Context, string, []pbshared.SortIndicator, int32, int32, uint64, uint64) (*companyindicators.SearchCompaniesResult, error)
+	searchCompanies      func(context.Context, string, []companyindicators.IndicatorType, companyindicators.CompanySearchSort, int32, uint64, uint64) (*companyindicators.SearchCompaniesResult, error)
+	getLastUpdated       func(context.Context) (*time.Time, error)
+}
+
+type testReportDependencies struct{}
+
+func (*testReportDependencies) UploadFile(context.Context, string, string, []byte, string) (string, error) {
+	return "", nil
+}
+func (*testReportDependencies) PresignFileDownload(context.Context, string, string, time.Duration) (string, error) {
+	return "", nil
+}
+func (*testReportDependencies) FileExists(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+func (*testReportDependencies) GetBucket() string { return "test" }
+func (*testReportDependencies) GetDailyCompanyReport(context.Context, string, time.Time, string, string) (string, string, time.Time, error) {
+	return "", "", time.Time{}, nil
+}
+func (*testReportDependencies) UpsertDailyCompanyReport(context.Context, string, time.Time, string, string, string, string, string) error {
+	return nil
+}
+func (*testReportDependencies) ListUserReports(context.Context, string) ([]companyindicators.UserReport, error) {
+	return nil, nil
+}
+func (*testReportDependencies) RenderCompanyReport(svc.CompanyReportDocument) ([]byte, error) {
+	return nil, nil
+}
+
+func newTestCompanyIndicatorsService(t *testing.T, repo svc.Repository, companies svc.CustomerSupplierRepository) *svc.Service {
+	t.Helper()
+	reportDeps := &testReportDependencies{}
+	service, err := svc.NewCompanyIndicatorsService(svc.ServiceDependencies{
+		Repository: repo, CustomerSupplierRepository: companies,
+		ReportStorage: reportDeps, ReportCacheRepository: reportDeps, ReportRenderer: reportDeps,
+		ReportNotifier: svc.NoopCompanyReportNotifier{},
+	})
+	require.NoError(t, err)
+	return service
+}
+
+func TestNewCompanyIndicatorsServiceValidatesDependencies(t *testing.T) {
+	t.Parallel()
+
+	reportDeps := &testReportDependencies{}
+	valid := svc.ServiceDependencies{
+		Repository: &mockRepository{}, CustomerSupplierRepository: successfulCompanyRepository(),
+		ReportStorage: reportDeps, ReportCacheRepository: reportDeps, ReportRenderer: reportDeps,
+		ReportNotifier: svc.NoopCompanyReportNotifier{},
+	}
+	tests := []struct {
+		name   string
+		mutate func(*svc.ServiceDependencies)
+	}{
+		{name: "repository", mutate: func(deps *svc.ServiceDependencies) { deps.Repository = nil }},
+		{name: "company repository", mutate: func(deps *svc.ServiceDependencies) { deps.CustomerSupplierRepository = nil }},
+		{name: "storage", mutate: func(deps *svc.ServiceDependencies) { deps.ReportStorage = nil }},
+		{name: "cache repository", mutate: func(deps *svc.ServiceDependencies) { deps.ReportCacheRepository = nil }},
+		{name: "renderer", mutate: func(deps *svc.ServiceDependencies) { deps.ReportRenderer = nil }},
+		{name: "notifier", mutate: func(deps *svc.ServiceDependencies) { deps.ReportNotifier = nil }},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			deps := valid
+			test.mutate(&deps)
+			service, err := svc.NewCompanyIndicatorsService(deps)
+			require.Error(t, err)
+			assert.Nil(t, service)
+		})
+	}
+
+	service, err := svc.NewCompanyIndicatorsService(valid)
+	require.NoError(t, err)
+	require.NotNil(t, service)
 }
 
 func (*mockRepository) AccessibleAdminGatedIndicators(context.Context) (map[companyindicators.IndicatorType]bool, error) {
@@ -48,14 +118,17 @@ func (m *mockRepository) GetCompanyRiskSummary(ctx context.Context, bin string, 
 	return m.getRisk(ctx, bin, year)
 }
 
-func (m *mockRepository) SearchCompanies(ctx context.Context, query string, excluded []pbshared.SortIndicator, sortBy, minimumSignalCount int32, limit, offset uint64) (*companyindicators.SearchCompaniesResult, error) {
+func (m *mockRepository) SearchCompanies(ctx context.Context, query string, excluded []companyindicators.IndicatorType, sortBy companyindicators.CompanySearchSort, minimumSignalCount int32, limit, offset uint64) (*companyindicators.SearchCompaniesResult, error) {
 	if m.searchCompanies == nil {
 		return nil, errors.New("not implemented")
 	}
 	return m.searchCompanies(ctx, query, excluded, sortBy, minimumSignalCount, limit, offset)
 }
 
-func (*mockRepository) GetLastUpdatedAt(context.Context) (*time.Time, error) {
+func (m *mockRepository) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	if m.getLastUpdated != nil {
+		return m.getLastUpdated(ctx)
+	}
 	value := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
 	return &value, nil
 }
@@ -111,7 +184,7 @@ func TestServiceGetCompanyIndicators(t *testing.T) {
 		},
 	}
 
-	service := svc.NewCompanyIndicatorsService(repo, companies)
+	service := newTestCompanyIndicatorsService(t, repo, companies)
 	result, err := service.GetCompanyIndicators(t.Context(), svc.GetCompanyIndicatorsRequest{
 		BIN: "123", Year: 2024, IndicatorType: &indicatorType, Page: 2, Limit: 25,
 	})
@@ -134,7 +207,7 @@ func TestSearchCompaniesIncludesPublishedIndicatorsForEveryUser(t *testing.T) {
 	t.Parallel()
 
 	repo := &mockRepository{
-		searchCompanies: func(_ context.Context, _ string, excluded []pbshared.SortIndicator, _ int32, _ int32, _ uint64, _ uint64) (*companyindicators.SearchCompaniesResult, error) {
+		searchCompanies: func(_ context.Context, _ string, excluded []companyindicators.IndicatorType, _ companyindicators.CompanySearchSort, _ int32, _ uint64, _ uint64) (*companyindicators.SearchCompaniesResult, error) {
 			require.Empty(t, excluded)
 			return &companyindicators.SearchCompaniesResult{
 				Companies: []companyindicators.CompanyWithIndicatorCounts{{
@@ -146,16 +219,39 @@ func TestSearchCompaniesIncludesPublishedIndicatorsForEveryUser(t *testing.T) {
 			}, nil
 		},
 	}
-	response, err := svc.NewCompanyIndicatorsService(repo, successfulCompanyRepository()).SearchCompanies(
+	response, err := newTestCompanyIndicatorsService(t, repo, successfulCompanyRepository()).SearchCompanies(
 		t.Context(),
-		connect.NewRequest(&pb.SearchCompaniesRequest{}),
+		companyindicators.SearchCompaniesRequest{},
 	)
 
 	require.NoError(t, err)
-	require.Len(t, response.Msg.GetCompanies(), 1)
-	counts := response.Msg.GetCompanies()[0].GetIndicatorCounts()
-	assert.Equal(t, int32(3), counts.GetSeasonalYearEndSpike())
-	assert.Equal(t, int32(2), counts.GetAnomalousPrepayment())
+	require.Len(t, response.Companies, 1)
+	assert.Equal(t, int32(3), response.Companies[0].SeasonalYearEndSpike)
+	assert.Equal(t, int32(2), response.Companies[0].AnomalousPrepayment)
+}
+
+func TestSearchCompaniesReturnsLastUpdatedRepositoryFailure(t *testing.T) {
+	t.Parallel()
+
+	repositoryErr := errors.New("last updated unavailable")
+	repo := &mockRepository{
+		searchCompanies: func(context.Context, string, []companyindicators.IndicatorType, companyindicators.CompanySearchSort, int32, uint64, uint64) (*companyindicators.SearchCompaniesResult, error) {
+			return &companyindicators.SearchCompaniesResult{}, nil
+		},
+		getLastUpdated: func(context.Context) (*time.Time, error) {
+			return nil, repositoryErr
+		},
+	}
+
+	response, err := newTestCompanyIndicatorsService(t, repo, successfulCompanyRepository()).SearchCompanies(
+		t.Context(),
+		companyindicators.SearchCompaniesRequest{},
+	)
+
+	require.Error(t, err)
+	assert.Nil(t, response)
+	assert.ErrorIs(t, err, repositoryErr)
+	assert.ErrorContains(t, err, "company_indicators.Service.SearchCompanies: get last updated")
 }
 
 func TestServiceGetCompanyIndicatorsValidationAndErrors(t *testing.T) {
@@ -183,7 +279,7 @@ func TestServiceGetCompanyIndicatorsValidationAndErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			result, err := svc.NewCompanyIndicatorsService(tt.repo, tt.companies).GetCompanyIndicators(t.Context(), tt.request)
+			result, err := newTestCompanyIndicatorsService(t, tt.repo, tt.companies).GetCompanyIndicators(t.Context(), tt.request)
 			require.Error(t, err)
 			assert.Nil(t, result)
 		})
@@ -203,7 +299,7 @@ func TestServiceGetCompanyIndicatorsSummary(t *testing.T) {
 			return &companyindicators.RiskSummary{RiskScore: 42, RiskLevel: "medium"}, nil
 		},
 	}
-	service := svc.NewCompanyIndicatorsService(repo, successfulCompanyRepository())
+	service := newTestCompanyIndicatorsService(t, repo, successfulCompanyRepository())
 
 	result, err := service.GetCompanyIndicatorsSummary(t.Context(), svc.GetCompanyIndicatorsSummaryRequest{BIN: "123", Year: 2024})
 
@@ -212,6 +308,54 @@ func TestServiceGetCompanyIndicatorsSummary(t *testing.T) {
 	assert.Equal(t, int32(7), result.Summary.TotalCount)
 	assert.Equal(t, int32(42), result.Risk.RiskScore)
 	assert.Equal(t, "123", result.Company.BIN)
+}
+
+func TestGetCompanyIndicatorsFailsClosedWhenFreshnessUnavailable(t *testing.T) {
+	t.Parallel()
+
+	freshnessErr := errors.New("freshness unavailable")
+	repo := &mockRepository{
+		getCompanyIndicators: func(context.Context, string, int32, *companyindicators.IndicatorType, uint64, uint64) ([]companyindicators.IndicatorAppearance, error) {
+			return nil, nil
+		},
+		getSummary: func(context.Context, string, int32) (*companyindicators.IndicatorSummary, error) {
+			return &companyindicators.IndicatorSummary{}, nil
+		},
+		getLastUpdated: func(context.Context) (*time.Time, error) { return nil, freshnessErr },
+	}
+
+	result, err := newTestCompanyIndicatorsService(t, repo, successfulCompanyRepository()).GetCompanyIndicators(
+		t.Context(), svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024},
+	)
+
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.ErrorIs(t, err, freshnessErr)
+	assert.ErrorContains(t, err, "company_indicators.Service.GetCompanyIndicators: freshness")
+}
+
+func TestGetCompanyIndicatorsSummaryFailsClosedWhenFreshnessUnavailable(t *testing.T) {
+	t.Parallel()
+
+	freshnessErr := errors.New("freshness unavailable")
+	repo := &mockRepository{
+		getSummary: func(context.Context, string, int32) (*companyindicators.IndicatorSummary, error) {
+			return &companyindicators.IndicatorSummary{}, nil
+		},
+		getRisk: func(context.Context, string, int32) (*companyindicators.RiskSummary, error) {
+			return &companyindicators.RiskSummary{}, nil
+		},
+		getLastUpdated: func(context.Context) (*time.Time, error) { return nil, freshnessErr },
+	}
+
+	result, err := newTestCompanyIndicatorsService(t, repo, successfulCompanyRepository()).GetCompanyIndicatorsSummary(
+		t.Context(), svc.GetCompanyIndicatorsSummaryRequest{BIN: "123", Year: 2024},
+	)
+
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.ErrorIs(t, err, freshnessErr)
+	assert.ErrorContains(t, err, "company_indicators.Service.GetCompanyIndicatorsSummary: freshness")
 }
 
 func successfulCompanyRepository() *mockCompanyRepository {

@@ -42,12 +42,24 @@ func (s *Service) Process(ctx context.Context) (int32, *time.Time, error) {
 	if err != nil {
 		return 0, nil, fmt.Errorf("seasonal year-end spike payment window: %w", err)
 	}
+	minTotalSum, err := configFloat(ctx, s.configRepo, modelconfig.KeySeasonalYearEndMinTotalSum, modelconfig.DefaultSeasonalYearEndMinTotalSum)
+	if err != nil {
+		return 0, nil, err
+	}
+	minPaymentCount, err := configInt(ctx, s.configRepo, modelconfig.KeySeasonalYearEndMinPaymentCount, modelconfig.DefaultSeasonalYearEndMinPaymentCount)
+	if err != nil {
+		return 0, nil, err
+	}
+	decemberShare, err := configFloat(ctx, s.configRepo, modelconfig.KeySeasonalYearEndDecemberShareThreshold, modelconfig.DefaultSeasonalYearEndDecemberShareThreshold)
+	if err != nil {
+		return 0, nil, err
+	}
 	count, err := s.repository.ProcessSeasonal(ctx, indicatormodel.SeasonalProcessInput{
 		BusinessTimezone: businessTimezone, MinPaymentDate: minDate,
 		AsOfExclusive:          asOfExclusive,
-		MinTotalSum:            configFloat(ctx, s.configRepo, modelconfig.KeySeasonalYearEndMinTotalSum, modelconfig.DefaultSeasonalYearEndMinTotalSum),
-		MinPaymentCount:        int32(configInt(ctx, s.configRepo, modelconfig.KeySeasonalYearEndMinPaymentCount, modelconfig.DefaultSeasonalYearEndMinPaymentCount)),
-		DecemberShareThreshold: configFloat(ctx, s.configRepo, modelconfig.KeySeasonalYearEndDecemberShareThreshold, modelconfig.DefaultSeasonalYearEndDecemberShareThreshold),
+		MinTotalSum:            minTotalSum,
+		MinPaymentCount:        int32(minPaymentCount),
+		DecemberShareThreshold: decemberShare,
 	})
 	if err != nil {
 		return 0, nil, err
@@ -77,24 +89,32 @@ func PaymentWindow(now time.Time) (time.Time, time.Time, error) {
 	return minimum, asOfExclusive, nil
 }
 
-func configInt(ctx context.Context, repository ConfigRepository, key string, fallback int) int {
+func configInt(ctx context.Context, repository ConfigRepository, key string, fallback int) (int, error) {
 	if repository == nil {
-		return fallback
+		return fallback, nil
 	}
 	value, err := repository.GetByKey(ctx, key)
 	if err != nil || value == nil {
-		return fallback
+		return fallback, nil
 	}
-	return int(value.AsInt())
+	parsed, err := value.AsInt()
+	if err != nil {
+		return 0, fmt.Errorf("seasonal year-end spike config: %w", err)
+	}
+	return int(parsed), nil
 }
 
-func configFloat(ctx context.Context, repository ConfigRepository, key string, fallback float64) float64 {
+func configFloat(ctx context.Context, repository ConfigRepository, key string, fallback float64) (float64, error) {
 	if repository == nil {
-		return fallback
+		return fallback, nil
 	}
 	value, err := repository.GetByKey(ctx, key)
 	if err != nil || value == nil {
-		return fallback
+		return fallback, nil
 	}
-	return value.AsFloat()
+	parsed, err := value.AsFloat()
+	if err != nil {
+		return 0, fmt.Errorf("seasonal year-end spike config: %w", err)
+	}
+	return parsed, nil
 }

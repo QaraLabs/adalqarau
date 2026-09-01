@@ -49,14 +49,14 @@ func TestMarkUnloadFailedNotifiesTerminalAttempt(t *testing.T) {
 	repo.FailUnloadMock.Return(export.UnloadStatusFailed, true, nil)
 	telegram.NotifyUserUnloadCompletedMock.Expect(minimock.AnyContext, export.Unload{ID: 42, Status: export.UnloadStatusFailed, LeaseToken: "lease-42"}).Return(nil)
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	service.markUnloadFailed(t.Context(), export.Unload{ID: 42, LeaseToken: "lease-42"}, errors.New("terminal failure"))
 }
@@ -70,14 +70,14 @@ func TestMarkUnloadFailedDoesNotNotifyBeforeDeadLetter(t *testing.T) {
 	s3Mock := mocks.NewS3Mock(mc)
 	repo.FailUnloadMock.Return(export.UnloadStatusCreated, true, nil)
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	service.markUnloadFailed(t.Context(), export.Unload{ID: 42}, errors.New("temporary failure"))
 }
@@ -85,7 +85,7 @@ func TestMarkUnloadFailedDoesNotNotifyBeforeDeadLetter(t *testing.T) {
 func TestProcessSingleUnloadRequestRequiresLeaseToken(t *testing.T) {
 	t.Parallel()
 
-	service := NewUnloadExcelService(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret")
+	service := newTestService(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret")
 	err := service.ProcessSingleUnloadRequest(t.Context(), export.Unload{ID: 42})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "lease token is required")
@@ -111,14 +111,14 @@ func TestCreationNotificationFailureUsesIndependentRetryState(t *testing.T) {
 		"notification-lease-42",
 		UnloadCreationNotificationRetryDelay,
 	).Return(true, nil)
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 	err := service.processUnloadCreationNotification(t.Context(), export.UnloadCreationNotification{
 		Unload:     export.Unload{ID: 42},
 		LeaseToken: "notification-lease-42",
@@ -141,14 +141,14 @@ func TestCreationNotificationSuccessCompletesItsOwnLease(t *testing.T) {
 		testWorkerID,
 		"notification-lease-42",
 	).Return(true, nil)
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	require.NoError(t, service.processUnloadCreationNotification(t.Context(), export.UnloadCreationNotification{
 		Unload:     unload,
@@ -223,14 +223,14 @@ func TestProcessUnloadRequestsPrioritizesExportAndBoundsFailingNotificationBackl
 	) (bool, error) {
 		return true, nil
 	})
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	processed, err := service.ProcessUnloadRequestsOnce(t.Context())
 	require.NoError(t, err)
@@ -271,14 +271,14 @@ func TestCreationNotificationBatchStopsAtDeadline(t *testing.T) {
 	) (bool, error) {
 		return false, ctx.Err()
 	})
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	startedAt := time.Now()
 	processed, err := service.processUnloadCreationNotifications(
@@ -299,7 +299,7 @@ func TestProcessWithLeaseReturnsRenewalLoss(t *testing.T) {
 	repo.RenewUnloadLeaseMock.Set(func(context.Context, int64, string, string, time.Duration) (bool, error) {
 		return false, nil
 	})
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").WithWorkerID(testWorkerID)
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").withWorkerID(testWorkerID)
 
 	err := service.processWithLeaseInterval(
 		t.Context(),
@@ -329,7 +329,7 @@ func TestProcessWithLeaseCancelsInFlightRenewalAfterWork(t *testing.T) {
 		close(renewalCanceled)
 		return false, ctx.Err()
 	})
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").WithWorkerID(testWorkerID)
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").withWorkerID(testWorkerID)
 
 	err := service.processWithLeaseInterval(
 		t.Context(),
@@ -358,7 +358,7 @@ func TestProcessWithLeaseSuccessfulWorkWinsLateRenewalLoss(t *testing.T) {
 		close(renewed)
 		return false, nil
 	})
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").WithWorkerID(testWorkerID)
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").withWorkerID(testWorkerID)
 
 	err := service.processWithLeaseInterval(
 		t.Context(),
@@ -382,7 +382,7 @@ func TestProcessWithLeasePreservesWorkErrorAfterRenewalLoss(t *testing.T) {
 		close(renewed)
 		return false, nil
 	})
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").WithWorkerID(testWorkerID)
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "secret").withWorkerID(testWorkerID)
 	expectedErr := errors.New("work failed")
 
 	err := service.processWithLeaseInterval(
@@ -415,18 +415,18 @@ func TestUploadAndCompleteUnloadStreamsAndPropagatesReaderErrors(t *testing.T) {
 		assert.Equal(t, []byte("xlsx"), data)
 		return "object-key", nil
 	})
-	s3Mock.GetPermanentFileURLMock.Expect("bucket", "report.xlsx").Return("https://files/report.xlsx", nil)
 	s3Mock.PublishObjectMock.Return(nil)
 	s3Mock.DeleteObjectMock.Return(nil)
 	repo.PublishUnloadMock.Set(func(
 		publishCtx context.Context,
 		id int64,
-		url, workerID, leaseToken string,
+		bucket, key, workerID, leaseToken string,
 		leaseDuration time.Duration,
 		publish func(context.Context) error,
 	) (bool, error) {
 		require.Equal(t, int64(42), id)
-		require.Equal(t, "https://files/report.xlsx", url)
+		require.Equal(t, "bucket", bucket)
+		require.Equal(t, "report.xlsx", key)
 		require.Equal(t, testWorkerID, workerID)
 		require.Equal(t, "lease-42", leaseToken)
 		require.Equal(t, UnloadLeaseDuration, leaseDuration)
@@ -436,14 +436,14 @@ func TestUploadAndCompleteUnloadStreamsAndPropagatesReaderErrors(t *testing.T) {
 	telegram.NotifyUnloadCompletedMock.Return(nil)
 	telegram.NotifyUserUnloadCompletedMock.Return(nil)
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	reader, writer := io.Pipe()
 	go func() {
@@ -473,7 +473,6 @@ func TestUploadAndCompleteUnloadLeaseLossDeletesUniqueStagingWithoutPublishing(t
 		_, err := io.ReadAll(body)
 		return key, err
 	})
-	s3Mock.GetPermanentFileURLMock.Return("https://files/report.xlsx", nil)
 	s3Mock.DeleteObjectMock.Set(func(_ context.Context, _ string, key string) error {
 		deletedKey = key
 		return nil
@@ -484,19 +483,20 @@ func TestUploadAndCompleteUnloadLeaseLossDeletesUniqueStagingWithoutPublishing(t
 		string,
 		string,
 		string,
+		string,
 		time.Duration,
 		func(context.Context) error,
 	) (bool, error) {
 		return false, nil
 	})
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		nil,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	reader, writer := io.Pipe()
 	go func() {
@@ -527,7 +527,6 @@ func TestUploadAndCompleteUnloadPublicationFailureCleansStaging(t *testing.T) {
 		_, err := io.ReadAll(body)
 		return key, err
 	})
-	s3Mock.GetPermanentFileURLMock.Return("https://files/report.xlsx", nil)
 	s3Mock.PublishObjectMock.Return(errors.New("copy failed"))
 	s3Mock.DeleteObjectMock.Set(func(_ context.Context, _ string, key string) error {
 		require.Equal(t, stagingKey, key)
@@ -536,20 +535,20 @@ func TestUploadAndCompleteUnloadPublicationFailureCleansStaging(t *testing.T) {
 	repo.PublishUnloadMock.Set(func(
 		ctx context.Context,
 		_ int64,
-		_, _, _ string,
+		_, _, _, _ string,
 		_ time.Duration,
 		publish func(context.Context) error,
 	) (bool, error) {
 		return false, publish(ctx)
 	})
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		nil,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	reader, writer := io.Pipe()
 	go func() {
@@ -585,14 +584,14 @@ func TestUploadAndCompleteUnloadCancellationClosesReader(t *testing.T) {
 		return "", err
 	})
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		nil,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	reader, writer := io.Pipe()
 	result := make(chan error, 1)
@@ -729,14 +728,14 @@ func TestProcessUnloadRequests_NoRowsError(t *testing.T) {
 		UnloadLeaseExpiredDiagnostic,
 	).Return(export.Unload{}, export.ErrNoPendingWork)
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	err := service.ProcessUnloadRequests(t.Context())
 
@@ -760,14 +759,14 @@ func TestProcessUnloadRequests_RepositoryError(t *testing.T) {
 		UnloadLeaseExpiredDiagnostic,
 	).Return(export.Unload{}, expectedErr)
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	err := service.ProcessUnloadRequests(t.Context())
 
@@ -800,14 +799,14 @@ func TestProcessUnloadRequests_UnknownIndicator(t *testing.T) {
 	repo.FailUnloadMock.Return(export.UnloadStatusFailed, true, nil)
 	telegram.NotifyUserUnloadCompletedMock.Return(nil)
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	count, err := service.ProcessUnloadRequestsOnce(t.Context())
 
@@ -839,14 +838,14 @@ func TestProcessUnloadRequests_CountFromErrors(t *testing.T) {
 	repo.FailUnloadMock.Return(export.UnloadStatusFailed, true, nil)
 	telegram.NotifyUserUnloadCompletedMock.Return(nil)
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	count, err := service.ProcessUnloadRequestsOnce(t.Context())
 
@@ -872,14 +871,14 @@ func TestProcessUnloadRequests_NoRowsAfterClaim(t *testing.T) {
 		UnloadLeaseExpiredDiagnostic,
 	).Return(export.Unload{}, export.ErrNoPendingWork)
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		config.ObjectStorage{},
 		telegram,
 		"test-secret",
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	err := service.ProcessUnloadRequests(t.Context())
 
@@ -901,18 +900,17 @@ func TestService_Fields(t *testing.T) {
 	}
 	secretKey := "file-secret"
 
-	service := NewUnloadExcelService(
+	service := newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
 		s3Mock,
 		objectStorage,
 		telegram,
 		secretKey,
-	).WithWorkerID(testWorkerID)
+	).withWorkerID(testWorkerID)
 
 	assert.NotNil(t, service.repo)
 	assert.NotNil(t, service.s3)
 	assert.NotNil(t, service.telegram)
-	assert.Equal(t, objectStorage, service.objectStorage)
 	assert.Equal(t, secretKey, service.secretKey)
 }

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 // UpdateUserRegions updates a user the actor is allowed to manage.
@@ -17,7 +17,7 @@ func (s *Service) UpdateUserRegions(
 	const op = "auth.Service.UpdateUserRegions"
 
 	if username == "" {
-		return nil, human_error.BadRequest(nil, human_error.MsgUsernameRequired)
+		return nil, apperror.BadRequest(nil, apperror.ReasonUsernameRequired)
 	}
 	if err := s.ensureCanAttemptManageUser(ctx); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -25,9 +25,9 @@ func (s *Service) UpdateUserRegions(
 
 	// Validate regions array
 	if validationErr := validateUserRegions(regions); validationErr != nil {
-		return nil, human_error.BadRequest(
+		return nil, apperror.BadRequest(
 			validationErr,
-			fmt.Sprintf("Неверные регионы: %v", validationErr),
+			apperror.ReasonInvalidUserRegions,
 		)
 	}
 

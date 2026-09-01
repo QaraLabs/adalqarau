@@ -1,17 +1,28 @@
 package minimaldumping
 
 import (
+	"context"
+	"time"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1/indicatorsv1connect"
-	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 )
 
+type minimalDumpingService interface {
+	GetMinimalDumpingContracts(context.Context, export.GetIndicatorFilter) ([]analysis.MinimalDumpingContract, int, error)
+	GetAvailableYears(context.Context) ([]int32, error)
+	GetAvailableFaktTradeMethods(context.Context) ([]string, error)
+	GetLastUpdatedAt(context.Context) (*time.Time, error)
+}
+
 type Implementation struct {
-	svc *minimaldumping.Service
+	svc minimalDumpingService
 }
 
 // Ensure Implementation implements the Connect handler interface.
 var _ indicatorsv1connect.MinimalDumpingServiceHandler = (*Implementation)(nil)
 
-func NewMinimalDumpingContractServiceServer(svc *minimaldumping.Service) *Implementation {
+func NewMinimalDumpingContractServiceServer(svc minimalDumpingService) *Implementation {
 	return &Implementation{svc: svc}
 }

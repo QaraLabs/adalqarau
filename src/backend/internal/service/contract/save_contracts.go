@@ -4,12 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
 
-func (s *Service) SaveContracts(ctx context.Context, _ config.Config, contracts []contractmodel.Contract) error {
+func (s *Service) SaveContracts(ctx context.Context, contracts []contractmodel.Contract) error {
 	const op = "contract.Service.SaveContracts"
 
 	businessCfg := serviceconfig.DefaultBusinessConfig()

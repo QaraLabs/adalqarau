@@ -60,20 +60,28 @@ jobs:
               - "src/backend/**"
               - "src/protobuf/**"
               - "infra/**"
+              - "scripts/**"
               - "justfile"
+              - "flake.nix"
+              - "flake.lock"
               - ".github/workflows/backend-docker.yml"
               - ".github/workflows/ci.yml"
             frontend:
               - "src/frontend/**"
               - "src/protobuf/**"
               - "justfile"
+              - "flake.nix"
+              - "flake.lock"
               - ".github/workflows/ci.yml"
             any:
               - "src/backend/**"
               - "src/frontend/**"
               - "src/protobuf/**"
               - "infra/**"
+              - "scripts/**"
               - "justfile"
+              - "flake.nix"
+              - "flake.lock"
               - ".github/workflows/backend-docker.yml"
               - ".github/workflows/ci.yml"
 
@@ -127,6 +135,19 @@ jobs:
 
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24  # v31
 
+      - name: Protobuf lint and compatibility
+        run: |
+          set -euo pipefail
+          baseline=$(mktemp -d)
+          git archive "${{ github.event.pull_request.base.sha || github.event.before }}" src/protobuf | tar -x -C "$baseline"
+          nix develop --command buf lint src/protobuf
+          nix develop --command protolint lint src/protobuf/api
+          nix develop --command buf breaking src/protobuf --against "$baseline/src/protobuf"
+      - name: Protect released migrations
+        run: src/backend/scripts/check-released-migrations.sh "${{ github.event.pull_request.base.sha || github.event.before }}"
+      - name: Lint migrations
+        run: nix develop --command src/backend/scripts/lint-migrations.sh squawk "$PWD/src/backend"
+
       - name: Generate backend code
         run: nix develop --command just backend-generate
       - name: Go lint
@@ -172,6 +193,27 @@ jobs:
         timeout-minutes: 7
       - name: Build
         run: cd src/backend && go build ./...
+
+  container_checks:
+    name: Container Mandatory Checks
+    needs: ci
+    if: needs.ci.outputs.require_backend_checks == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - name: Validate development and production Compose models
+        run: |
+          docker compose --env-file src/backend/.env.example --project-directory src/backend -f src/backend/docker-compose.yaml config --quiet
+          docker compose --env-file src/backend/.env.example --project-directory infra -f infra/docker-compose.yml config --quiet
+      - name: Build production backend image
+        run: |
+          docker build \
+            -f src/backend/Dockerfile \
+            --build-arg BUILD_VERSION=ci \
+            --build-arg BUILD_COMMIT="$GITHUB_SHA" \
+            -t adalqarau-backend:ci \
+            .
 
   frontend_checks:
     name: Frontend Mandatory Checks

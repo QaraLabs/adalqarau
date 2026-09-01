@@ -9,8 +9,8 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	authservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -229,14 +229,20 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			repoMock := mocks.NewRepositoryMock(mc)
 			tt.setupMock(repoMock)
 
-			service := authservice.NewAuthService(repoMock)
+			service := newAuthService(t, repoMock)
 			ctx := tt.setupContext()
 
 			result, err := service.UpdateUserRegions(ctx, tt.username, tt.regions)
 
 			if tt.expectedError != "" {
 				require.Error(t, err)
-				assert.Contains(t, err.Error(), tt.expectedError)
+				if ok, mapped := human_error.FromApplicationError(err); ok {
+					var humanErr *human_error.HumanError
+					require.ErrorAs(t, mapped, &humanErr)
+					assert.Contains(t, humanErr.Description(), tt.expectedError)
+				} else {
+					assert.Contains(t, err.Error(), tt.expectedError)
+				}
 				assert.Nil(t, result)
 			} else {
 				require.NoError(t, err)
@@ -347,7 +353,7 @@ func TestValidateUserRegions(t *testing.T) {
 					Return(nil)
 			}
 
-			service := authservice.NewAuthService(repoMock)
+			service := newAuthService(t, repoMock)
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				Username: "admin",
 				Roles:    auth.UserRoles{auth.UserRoleAdmin},

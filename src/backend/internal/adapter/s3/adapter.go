@@ -43,7 +43,7 @@ const (
 
 type Adapter struct {
 	client           *s3.Client
-	publicURL        string
+	presigner        *s3.PresignClient
 	bucket           string
 	retrier          *retry.Retrier
 	operationTimeout time.Duration
@@ -61,9 +61,16 @@ func NewAdapter(client *s3.Client, publicURL, bucket string) *Adapter {
 
 	s3Retrier := retry.New(defaultConfig)
 
+	var presigner *s3.PresignClient
+	if strings.TrimSpace(publicURL) != "" {
+		publicOptions := client.Options()
+		publicOptions.BaseEndpoint = aws.String(strings.TrimRight(publicURL, "/"))
+		presigner = s3.NewPresignClient(s3.New(publicOptions))
+	}
+
 	return &Adapter{
 		client:           client,
-		publicURL:        publicURL,
+		presigner:        presigner,
 		bucket:           bucket,
 		retrier:          s3Retrier,
 		operationTimeout: s3OperationTimeout,
@@ -382,19 +389,35 @@ func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 	return nil
 }
 
-func (a *Adapter) GetPermanentFileURL(bucket, key string) (string, error) {
-	const op = "s3.Adapter.GetPermanentFileURL"
+func (a *Adapter) PresignFileDownload(
+	ctx context.Context,
+	bucket, key string,
+	expires time.Duration,
+) (string, error) {
+	const op = "s3.Adapter.PresignFileDownload"
 
-	// Use path-style URLs for the configured S3-compatible storage endpoint.
-	// The AWS SDK S3 presigner is more for generating temporary signed URLs.
-	// If storage is fronted by a CDN or reverse proxy, that URL should be used.
-	if a.publicURL == "" {
+	if a.presigner == nil {
 		return "", fmt.Errorf("%s: public URL for S3 adapter is not configured", op)
 	}
-	// Ensure no double slashes and include bucket in path
-	base, _ := url.Parse(a.publicURL)
-	path, _ := url.Parse(bucket + "/" + key)
-	return base.ResolveReference(path).String(), nil
+	if strings.TrimSpace(bucket) == "" || strings.TrimSpace(key) == "" {
+		return "", fmt.Errorf("%s: bucket and key must not be empty", op)
+	}
+	if expires <= 0 {
+		return "", fmt.Errorf("%s: expiry must be positive", op)
+	}
+
+	presignCtx, cancel := context.WithTimeout(ctx, a.operationTimeout)
+	defer cancel()
+	result, err := a.presigner.PresignGetObject(
+		presignCtx,
+		&s3.GetObjectInput{Bucket: aws.String(bucket), Key: aws.String(key)},
+		func(options *s3.PresignOptions) { options.Expires = expires },
+	)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", op, err)
+	}
+
+	return result.URL, nil
 }
 
 func isObjectNotFound(err error) bool {

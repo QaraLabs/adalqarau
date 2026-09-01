@@ -7,8 +7,8 @@ import (
 	"fmt"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 type Unload = adminmodel.Unload
@@ -27,18 +27,18 @@ type UnloadsResult struct {
 
 func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (UnloadsResult, error) {
 	const op = "admin.Service.GetUnloads"
-	if filter.Page <= 0 {
-		filter.Page = 1
+	pagination, err := normalizeAdminPagination(filter.Page, filter.Limit)
+	if err != nil {
+		return UnloadsResult{}, err
 	}
-	if filter.Limit <= 0 {
-		filter.Limit = 20
-	}
+	filter.Page, filter.Limit = pagination.Page, pagination.Limit
+	filter.Offset = int64(pagination.Offset)
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return UnloadsResult{}, human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
+		return UnloadsResult{}, apperror.AccessDenied(err, apperror.ReasonAuthenticationRequired)
 	}
 	if !ctxInfo.Roles.IsAdmin() {
-		return UnloadsResult{}, human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRequired)
+		return UnloadsResult{}, apperror.AccessDenied(nil, apperror.ReasonAdminRequired)
 	}
 	unloads, total, err := s.repository.GetUnloads(ctx, filter)
 	if err != nil {

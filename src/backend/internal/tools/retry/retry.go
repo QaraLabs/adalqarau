@@ -53,14 +53,15 @@ func (r *Retrier) Do(ctx context.Context, operation func(context.Context) error)
 	return nil
 }
 
-func (r *Retrier) DoWithResult(
+func DoWithResult[T any](
 	ctx context.Context,
-	operation func(context.Context) (any, error),
-) (any, error) {
-	const op = "retry.Retrier.DoWithResult"
+	retrier *Retrier,
+	operation func(context.Context) (T, error),
+) (T, error) {
+	const op = "retry.DoWithResult"
 
-	var result any
-	err := r.run(ctx, func(runCtx context.Context) error {
+	var result T
+	err := retrier.run(ctx, func(runCtx context.Context) error {
 		var err error
 		result, err = operation(runCtx)
 		return err

@@ -10,6 +10,10 @@ if [ "$VERIFICATION_MODE" != "managed" ] && [ "$VERIFICATION_MODE" != "restore" 
   echo "verification mode must be managed or restore" >&2
   exit 1
 fi
+if [ "$INSTALLED_POSTGRES_DIR" = "/" ]; then
+  echo "installed PostgreSQL directory must not be the filesystem root" >&2
+  exit 1
+fi
 
 compose() {
   docker compose --project-directory "$PROJECT_DIRECTORY" -f "$COMPOSE_FILE" "$@"
@@ -34,12 +38,10 @@ else
   cp "$SOURCE_POSTGRES_DIR/postgresql.conf" "$INSTALLED_POSTGRES_DIR/postgresql.conf"
 fi
 rm -f "$INSTALLED_POSTGRES_DIR/Dockerfile"
-for entry in init; do
-  rm -rf "$INSTALLED_POSTGRES_DIR/$entry"
-  if [ -e "$SOURCE_POSTGRES_DIR/$entry" ]; then
-    cp -a "$SOURCE_POSTGRES_DIR/$entry" "$INSTALLED_POSTGRES_DIR/$entry"
-  fi
-done
+rm -rf "${INSTALLED_POSTGRES_DIR:?}/init"
+if [ -e "$SOURCE_POSTGRES_DIR/init" ]; then
+  cp -a "$SOURCE_POSTGRES_DIR/init" "$INSTALLED_POSTGRES_DIR/init"
+fi
 
 wait_for_database() {
   local health running
@@ -81,7 +83,7 @@ psql_in_container() {
 }
 
 psql_scalar() {
-  psql_in_container -Atq "$@"
+  psql_in_container -Atq
 }
 
 if [ "$VERIFICATION_MODE" = "managed" ]; then

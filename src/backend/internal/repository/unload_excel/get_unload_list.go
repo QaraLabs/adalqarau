@@ -32,6 +32,9 @@ func (r *Repository) GetUnloadList(ctx context.Context, scope export.AccessScope
 			row.CreatedAt,
 			row.UpdatedAt,
 			row.Indicator,
+			row.OutputBucket,
+			row.OutputKey,
+			row.OutputExpiresAt,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)

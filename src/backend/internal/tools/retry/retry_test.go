@@ -155,12 +155,12 @@ func TestRetrier_DoWithResult_Success(t *testing.T) {
 
 	expectedResult := "success"
 	callCount := 0
-	operation := func(_ context.Context) (any, error) {
+	operation := func(_ context.Context) (string, error) {
 		callCount++
 		return expectedResult, nil
 	}
 
-	result, err := retrier.DoWithResult(ctx, operation)
+	result, err := DoWithResult(ctx, retrier, operation)
 
 	require.NoError(t, err)
 	assert.Equal(t, expectedResult, result)
@@ -174,15 +174,15 @@ func TestRetrier_DoWithResult_SuccessAfterRetries(t *testing.T) {
 
 	expectedResult := 42
 	callCount := 0
-	operation := func(_ context.Context) (any, error) {
+	operation := func(_ context.Context) (int, error) {
 		callCount++
 		if callCount < 3 {
-			return nil, errors.New("temporary error")
+			return 0, errors.New("temporary error")
 		}
 		return expectedResult, nil
 	}
 
-	result, err := retrier.DoWithResult(ctx, operation)
+	result, err := DoWithResult(ctx, retrier, operation)
 
 	require.NoError(t, err)
 	assert.Equal(t, expectedResult, result)
@@ -201,15 +201,15 @@ func TestRetrier_DoWithResult_AllRetriesFail(t *testing.T) {
 
 	callCount := 0
 	expectedErr := errors.New("persistent error")
-	operation := func(_ context.Context) (any, error) {
+	operation := func(_ context.Context) (string, error) {
 		callCount++
-		return nil, expectedErr
+		return "", expectedErr
 	}
 
-	result, err := retrier.DoWithResult(ctx, operation)
+	result, err := DoWithResult(ctx, retrier, operation)
 
 	require.Error(t, err)
-	assert.Nil(t, result)
+	assert.Empty(t, result)
 	assert.Equal(t, int(cfg.MaxRetries), callCount)
 }
 
@@ -230,15 +230,15 @@ func TestRetrier_DoWithResult_WithOnRetryCallback(t *testing.T) {
 
 	callCount := 0
 	expectedResult := "success"
-	operation := func(_ context.Context) (any, error) {
+	operation := func(_ context.Context) (string, error) {
 		callCount++
 		if callCount < 3 {
-			return nil, errors.New("test error")
+			return "", errors.New("test error")
 		}
 		return expectedResult, nil
 	}
 
-	result, err := retrier.DoWithResult(ctx, operation)
+	result, err := DoWithResult(ctx, retrier, operation)
 
 	require.NoError(t, err)
 	assert.Equal(t, expectedResult, result)

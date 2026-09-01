@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -14,10 +15,10 @@ func TestSearchCompaniesPassesRiskLabelsToEveryQueryPath(t *testing.T) {
 	tests := []struct {
 		name   string
 		query  string
-		sortBy int32
+		sortBy companyindicatorsmodel.CompanySearchSort
 	}{
-		{name: "top by count", sortBy: 1},
-		{name: "top by risk", sortBy: 2},
+		{name: "top by count", sortBy: companyindicatorsmodel.CompanySearchSortTotalIndicators},
+		{name: "top by risk", sortBy: companyindicatorsmodel.CompanySearchSortRiskScore},
 		{name: "exact BIN", query: "123456789012"},
 		{name: "BIN prefix", query: "1234"},
 		{name: "company name", query: "company"},

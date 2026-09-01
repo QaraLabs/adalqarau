@@ -7,7 +7,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
@@ -113,7 +112,7 @@ func TestService_CreateUnload(t *testing.T) {
 			// Create other mocks (they won't be used in this test)
 			s3Mock := mocks.NewS3Mock(mc)
 
-			service := unload_excel.NewUnloadExcelService(
+			service := newTestService(
 				repo,
 				nil, // contractDiff
 				nil, // customerSupplierPair
@@ -124,7 +123,6 @@ func TestService_CreateUnload(t *testing.T) {
 				nil, // anomalousPrices
 				nil, // contractFragmentation
 				nil, // suspiciousContracts
-				nil, // contract
 				s3Mock,
 				config.ObjectStorage{},
 				telegramService,

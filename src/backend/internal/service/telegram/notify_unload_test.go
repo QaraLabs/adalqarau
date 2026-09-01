@@ -60,7 +60,7 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 		URL:       "https://example.com/file.xlsx",
 	}
 
-	t.Run("sends completion fields and URL to the unloads topic", func(t *testing.T) {
+	t.Run("sends completion fields without a bearer URL to the unloads topic", func(t *testing.T) {
 		t.Parallel()
 
 		service, sent := newNotificationService(t, telegram.TopicIDs{Unloads: 5}, nil)
@@ -73,7 +73,7 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 		assert.Contains(t, sent.text, "Логин пользователя: testuser")
 		assert.Contains(t, sent.text, "Индикатор: Значительная скидка от плановой суммы")
 		assert.Contains(t, sent.text, "Статус: Завершена")
-		assert.Contains(t, sent.text, "Ссылка на выгрузку: https://example.com/file.xlsx")
+		assert.NotContains(t, sent.text, "https://example.com/file.xlsx")
 	})
 
 	t.Run("wraps adapter errors", func(t *testing.T) {

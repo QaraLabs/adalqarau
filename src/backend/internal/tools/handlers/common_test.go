@@ -52,7 +52,8 @@ func TestParseSortCriteria_Success(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, result, 1)
 	assert.Equal(t, "ID", result[0].SortField)
-	assert.Equal(t, pbshared.SortOrder_SORT_ORDER_ASC, result[0].SortOrder)
+	assert.Equal(t, export.SortOrderAscending, result[0].SortOrder)
+	assert.Equal(t, export.SortIndicatorContractSumIncrease, result[0].Indicator)
 }
 
 func TestParseSortCriteria_Empty(t *testing.T) {
@@ -122,7 +123,7 @@ func TestBuildIndicatorFilter_Success(t *testing.T) {
 	ctx := context_info.SetContextInfo(t.Context(), ctxInfo)
 
 	sortCriteria := []export.SortCriteria{
-		{SortField: "customer_name", SortOrder: pbshared.SortOrder_SORT_ORDER_ASC},
+		{SortField: "customer_name", SortOrder: export.SortOrderAscending},
 	}
 	searchText := export.SortOption{
 		Customer: "Test",

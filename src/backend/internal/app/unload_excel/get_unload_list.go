@@ -2,6 +2,7 @@ package unloadexcel
 
 import (
 	"context"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -44,8 +45,9 @@ func (impl *Implementation) GetUnloadList(
 	}
 
 	var unloadInfos []*pb.UnloadInfo
+	now := time.Now()
 	for _, unload := range unloads {
-		unloadInfos = append(unloadInfos, unload.ToProto())
+		unloadInfos = append(unloadInfos, unloadToProto(unload, now))
 	}
 
 	return connect.NewResponse(&pb.GetUnloadListResponse{

@@ -28,7 +28,7 @@ type adminDBStub struct {
 	unloadsTotal     int64
 	unloadsCountArgs []any
 
-	unloadURLs    []string
+	unloadObjects [][]any
 	reportObjects [][]any
 	truncated     bool
 
@@ -44,8 +44,23 @@ type adminDBStub struct {
 }
 
 func newAdminService(dbStub *adminDBStub, storage ...admin.ReportStorage) *admin.Service {
-	return admin.NewService(adminrepo.NewRepository(db.New(dbStub)), storage...)
+	reportStorage := admin.ReportStorage(noopReportStorage{})
+	if len(storage) > 0 {
+		reportStorage = storage[0]
+	}
+	service, err := admin.NewService(admin.Dependencies{
+		Repository: adminrepo.NewRepository(db.New(dbStub)), ReportStorage: reportStorage,
+	})
+	if err != nil {
+		panic(err)
+	}
+	return service
 }
+
+type noopReportStorage struct{}
+
+func (noopReportStorage) DeleteFile(context.Context, string, string) error { return nil }
+func (noopReportStorage) GetBucket() string                                { return "reports" }
 
 func (s *adminDBStub) Exec(
 	_ context.Context,
@@ -77,12 +92,8 @@ func (s *adminDBStub) Query(
 			return nil, s.unloadsErr
 		}
 		return &adminRows{values: s.unloads}, nil
-	case strings.Contains(query, "SELECT url") && strings.Contains(query, "FROM unload_requests"):
-		values := make([][]any, len(s.unloadURLs))
-		for i, rawURL := range s.unloadURLs {
-			values[i] = []any{rawURL}
-		}
-		return &adminRows{values: values}, nil
+	case strings.Contains(query, "SELECT output_bucket, output_key") && strings.Contains(query, "FROM unload_requests"):
+		return &adminRows{values: s.unloadObjects}, nil
 	case strings.Contains(query, "SELECT bucket, object_key") && strings.Contains(query, "FROM company_reports"):
 		return &adminRows{values: s.reportObjects}, nil
 	default:

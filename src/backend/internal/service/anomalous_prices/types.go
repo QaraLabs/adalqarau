@@ -1,30 +1,10 @@
 package anomalousprices
 
-import "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+import exportmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
-type AnomalousPrice struct {
-	ID                   int64
-	ContractID           int64
-	ContractPlanID       int64
-	RefEnstruCode        string
-	RefEnstruName        *string
-	RefUnitsCode         string
-	ActualPrice          float64
-	ComparedPrice        *float64
-	ComparedUnitCode     string
-	ComparedToSource     *string
-	ComparedTo           *string
-	EnstruMedianPrice    *float64
-	EnstruDeviationPct   *float64
-	GoszakupMedianPrice  *float64
-	GoszakupDeviationPct *float64
-	CustomerBin          string
-	SupplierBin          string
-	Customer             *company.Company
-	Supplier             *company.Company
-	RegionID             int
-	Year                 int
-}
+// AnomalousPrice is kept as an alias for existing application consumers.
+// Shared producer/export boundaries use export.AnomalousPrice directly.
+type AnomalousPrice = exportmodel.AnomalousPrice
 
 type PriceContract struct {
 	ContractID       int64
@@ -50,24 +30,6 @@ type PriceComparison struct {
 	ComparedTo          *string
 }
 
-type GetParams struct {
-	Page           int
-	Limit          int
-	Year           *int
-	Years          []int32
-	Months         []int32
-	TradeMethods   []string
-	CustomerSearch string
-	CustomerBIN    string
-	SupplierSearch string
-	SupplierBIN    string
-	IDSearch       string
-	ContractID     string
-	DeviationType  *int
-	SortField      *string
-	SortOrder      *string
-	TruCode        *string
-	Regions        []int
-	MinDeviation   *float64
-	MaxDeviation   *float64
-}
+// GetParams is kept as an alias for existing application consumers.
+// Shared producer/export boundaries use export.AnomalousPriceCriteria directly.
+type GetParams = exportmodel.AnomalousPriceCriteria

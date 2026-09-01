@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 type CompanyReport = adminmodel.CompanyReport
@@ -19,18 +19,18 @@ type CompanyReportsResult struct {
 
 func (s *Service) GetCompanyReports(ctx context.Context, filter CompanyReportsFilter) (CompanyReportsResult, error) {
 	const op = "admin.Service.GetCompanyReports"
-	if filter.Page <= 0 {
-		filter.Page = 1
+	pagination, err := normalizeAdminPagination(filter.Page, filter.Limit)
+	if err != nil {
+		return CompanyReportsResult{}, err
 	}
-	if filter.Limit <= 0 {
-		filter.Limit = 20
-	}
+	filter.Page, filter.Limit = pagination.Page, pagination.Limit
+	filter.Offset = int64(pagination.Offset)
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return CompanyReportsResult{}, human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
+		return CompanyReportsResult{}, apperror.AccessDenied(err, apperror.ReasonAuthenticationRequired)
 	}
 	if !ctxInfo.Roles.IsAdmin() {
-		return CompanyReportsResult{}, human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRequired)
+		return CompanyReportsResult{}, apperror.AccessDenied(nil, apperror.ReasonAdminRequired)
 	}
 	reports, total, err := s.repository.GetCompanyReports(ctx, filter)
 	if err != nil {

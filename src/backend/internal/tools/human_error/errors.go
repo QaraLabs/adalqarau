@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -44,6 +46,8 @@ type HumanError struct {
 func (e *HumanError) Error() string {
 	return e.err.Error()
 }
+
+func (e *HumanError) Unwrap() error { return e.err }
 
 // GRPCStatus возвращает gRPC статус ошибки для использования в gRPC сервисах.
 func (e *HumanError) GRPCStatus() *status.Status {
@@ -322,10 +326,166 @@ func GetHumanErrorOrWrap(operation string, err error, msg string, fn WrapperFunc
 	if _, ok := errors.AsType[*HumanError](err); ok {
 		return fmt.Errorf("%s: %w", operation, err)
 	}
+	if ok, mapped := FromApplicationError(err); ok {
+		return fmt.Errorf("%s: %w", operation, mapped)
+	}
 
 	// If not a HumanError - wrap using provided wrapper function
 	if err == nil {
 		return fn(errors.New(operation), msg)
 	}
 	return fn(fmt.Errorf("%s: %w", operation, err), msg)
+}
+
+// FromApplicationError maps a transport-neutral application failure to the
+// existing public RPC contract at the presentation boundary.
+func FromApplicationError(err error) (bool, error) {
+	var applicationError *apperror.Error
+	if !errors.As(err, &applicationError) {
+		return false, nil
+	}
+	code := applicationCategoryCode(applicationError.Category())
+	message := applicationReasonMessage(applicationError)
+	mapped := NewHumanError(applicationError.Cause(), message, code)
+	if humanError, ok := errors.AsType[*HumanError](mapped); ok {
+		// Keep the complete application error chain for logging and errors.Is/As,
+		// while NewHumanError retains the legacy RPC status and user description.
+		humanError.err = err
+	}
+	return true, mapped
+}
+
+func applicationCategoryCode(category apperror.Category) codes.Code {
+	switch category {
+	case apperror.CategoryUnauthenticated:
+		return codes.Unauthenticated
+	case apperror.CategoryPermissionDenied:
+		return codes.PermissionDenied
+	case apperror.CategoryNotFound:
+		return codes.NotFound
+	case apperror.CategoryInvalidArgument:
+		return codes.InvalidArgument
+	case apperror.CategoryAlreadyExists:
+		return codes.AlreadyExists
+	default:
+		return codes.Internal
+	}
+}
+
+func applicationReasonMessage(err *apperror.Error) string {
+	switch err.Reason() {
+	case apperror.ReasonAuthenticationRequired:
+		return MsgAccessDeniedAuthenticationRequired
+	case apperror.ReasonAdminRequired:
+		return MsgAccessDeniedAdminRequired
+	case apperror.ReasonAdminRightsRequired:
+		return MsgAccessDeniedAdminRightsRequired
+	case apperror.ReasonUsernameRequired:
+		return MsgUsernameRequired
+	case apperror.ReasonUserNotFound:
+		return MsgUserNotFound
+	case apperror.ReasonSelfDeletionForbidden:
+		return "Нельзя удалить собственный аккаунт"
+	case apperror.ReasonNewNameRequired:
+		return "Новое имя обязательно"
+	case apperror.ReasonInvalidUserRegions:
+		if err.Cause() != nil {
+			return fmt.Sprintf("Неверные регионы: %v", err.Cause())
+		}
+		return "Неверные регионы"
+	case apperror.ReasonUnknownIndicator:
+		return "Неизвестный индикатор"
+	case apperror.ReasonInvalidIndicator:
+		return "Недопустимый индикатор"
+	case apperror.ReasonIndicatorUnavailable:
+		return "Индикатор отключен или недоступен для вашей роли"
+	case apperror.ReasonAnomalyNotFound:
+		return "Аномалия не найдена"
+	case apperror.ReasonInvalidReportID:
+		return "Некорректный идентификатор отчета"
+	case apperror.ReasonReportNotFound:
+		return "Отчет не найден"
+	case apperror.ReasonInvalidUnloadID:
+		return "Некорректный идентификатор выгрузки"
+	case apperror.ReasonUnloadNotFound:
+		return "Выгрузка не найдена"
+	case apperror.ReasonReportStorageUnavailable:
+		return "Хранилище отчетов не настроено"
+	case apperror.ReasonCompanyBINRequired:
+		return "БИН компании не может быть пустым"
+	case apperror.ReasonReportYearRequired:
+		return "Необходимо указать год"
+	case apperror.ReasonReportIndicatorsUnavailable:
+		return "Запрошенные индикаторы недоступны для вашей роли"
+	case apperror.ReasonReportRendererUnavailable:
+		return "Генератор отчетов не настроен"
+	case apperror.ReasonReportRenderingFailed:
+		return "Не удалось сформировать DOCX-отчет"
+	case apperror.ReasonReportStorageFailed:
+		return "Не удалось сохранить DOCX-отчет"
+	case apperror.ReasonReportLinkFailed:
+		return "Не удалось получить ссылку на DOCX-отчет"
+	case apperror.ReasonCachedReportLinkFailed:
+		return "Не удалось получить ссылку на кэшированный DOCX-отчет"
+	case apperror.ReasonCompanyInformationFailed:
+		return "Не удалось получить информацию о компании"
+	case apperror.ReasonCompanyAppearancesFailed:
+		return "Не удалось получить появления компании в индикаторах"
+	case apperror.ReasonCompanySummaryFailed:
+		return "Не удалось получить сводку по компании"
+	case apperror.ReasonCompanyRiskIndexFailed:
+		return "Не удалось получить индекс риска компании"
+	case apperror.ReasonInvalidPagination:
+		return "Некорректные параметры пагинации"
+	case apperror.ReasonCounterpartyInformationFailed:
+		return "Не удалось получить информацию о контрагентах"
+	case apperror.ReasonUserNotAuthenticated:
+		return "Пользователь не авторизован"
+	case apperror.ReasonReportListFailed:
+		return "Не удалось получить список отчетов"
+	case apperror.ReasonNoRetryTasks:
+		return "Не указаны задачи для повтора"
+	case apperror.ReasonInvalidScheduledRunStatus:
+		return "Некорректный статус задания"
+	case apperror.ReasonInvalidScheduledRunID:
+		return "Некорректный идентификатор задания"
+	case apperror.ReasonFailedScheduledRunNotFound:
+		return "Завершённое с ошибкой задание не найдено"
+	case apperror.ReasonCronJobRequired:
+		return "Не указано cron-задание"
+	case apperror.ReasonEnabledCronJobNotFound:
+		return "Включённое cron-задание не найдено"
+	case apperror.ReasonContractSumNegative:
+		return "сумма договора не может быть отрицательной"
+	case apperror.ReasonActualSumNegative:
+		return "фактическая сумма не может быть отрицательной"
+	case apperror.ReasonContractIDNegative:
+		return "ID договора не может быть отрицательным"
+	case apperror.ReasonRootContractIDNegative:
+		return "ID корневого договора не может быть отрицательным"
+	case apperror.ReasonParentContractIDNegative:
+		return "ID родительского договора не может быть отрицательным"
+	case apperror.ReasonContractYearTypeIDNotPositive:
+		return "ID типа года договора должен быть положительным"
+	case apperror.ReasonCustomerBINRequired:
+		return "БИН заказчика не может быть пустым"
+	case apperror.ReasonSupplierBINRequired:
+		return "БИН поставщика не может быть пустым"
+	case apperror.ReasonCreatedAtRequired:
+		return "дата создания не может быть пустой"
+	case apperror.ReasonFinancialYearNotPositive:
+		return "финансовый год должен быть положительным"
+	case apperror.ReasonFinancialYearOutOfRange:
+		return fmt.Sprintf("финансовый год должен быть между 2016 и %d", time.Now().Year())
+	case apperror.ReasonContractStatusIDNotPositive:
+		return "ID статуса договора должен быть положительным"
+	case apperror.ReasonSubjectTypeIDNotPositive:
+		return "ID типа предмета должен быть положительным"
+	case apperror.ReasonContractTypeIDNotPositive:
+		return "ID типа договора должен быть положительным"
+	case apperror.ReasonInvalidRegion:
+		return "недопустимое значение региона"
+	default:
+		return MsgUnexpectedError
+	}
 }

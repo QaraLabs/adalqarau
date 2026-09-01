@@ -38,7 +38,7 @@ func TestPublicationCleanupDeletesUncommittedFinalObject(t *testing.T) {
 	storage.DeleteObjectMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(nil)
 	repo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
 
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").WithWorkerID("worker")
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
 	processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
@@ -64,7 +64,7 @@ func TestPublicationCleanupCompletesWhenUncommittedFinalObjectIsMissing(t *testi
 	storage.FileExistsMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(false, nil)
 	repo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
 
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").WithWorkerID("worker")
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
 	processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
@@ -90,7 +90,7 @@ func TestPublicationCleanupRetainsCommittedFinalObjectAndMarksReconciled(t *test
 	storage.FileExistsMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(true, nil)
 	repo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
 
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").WithWorkerID("worker")
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
 	processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
@@ -124,7 +124,7 @@ func TestPublicationCleanupRetriesMissingCommittedObject(t *testing.T) {
 		return export.UnloadPublicationFailure{Attempts: cleanup.Attempts, NextRetryAt: nextRetryAt}, nil
 	})
 
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").WithWorkerID("worker")
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
 	processed, err := service.ProcessUnloadPublicationCleanupOnce(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
@@ -192,7 +192,7 @@ func TestCommittedPublicationReconciliationRetriesBeyondStagingLifecycleWindowWi
 		return export.UnloadPublicationFailure{Attempts: cleanup.Attempts, NextRetryAt: time.Now().Add(retryDelay)}, nil
 	})
 
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").WithWorkerID("worker")
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
 	const stagingLifecycleWindow = 24 * time.Hour
 	attempts := int(stagingLifecycleWindow/UnloadPublicationCleanupRetryDelay) + 2
 	for range attempts {

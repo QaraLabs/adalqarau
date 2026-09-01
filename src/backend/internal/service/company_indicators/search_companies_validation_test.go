@@ -3,8 +3,7 @@ package companyindicators
 import (
 	"testing"
 
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 )
 
 func TestNormalizeCompanySearchPreservesRawQueryCompatibility(t *testing.T) {
@@ -22,11 +21,7 @@ func TestNormalizeCompanySearchPreservesRawQueryCompatibility(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := normalizeCompanySearch(&pb.SearchCompaniesRequest{
-				CommonFilters: &pbshared.CommonFilters{
-					Search: &pbshared.SearchFilter{Customer: tt.query},
-				},
-			})
+			got, err := normalizeCompanySearch(companyindicatorsmodel.SearchCompaniesRequest{Query: tt.query})
 			if tt.wantErr {
 				if err == nil {
 					t.Fatal("expected validation error")
@@ -46,9 +41,7 @@ func TestNormalizeCompanySearchPreservesRawQueryCompatibility(t *testing.T) {
 func TestNormalizeCompanySearchUsesOverflowSafeOffset(t *testing.T) {
 	const maxInt32 = int32(1<<31 - 1)
 
-	got, err := normalizeCompanySearch(&pb.SearchCompaniesRequest{
-		Pagination: &pbshared.PaginationRequest{Page: maxInt32, Limit: 500},
-	})
+	got, err := normalizeCompanySearch(companyindicatorsmodel.SearchCompaniesRequest{Page: maxInt32, Limit: 500})
 	if err != nil {
 		t.Fatalf("normalize search: %v", err)
 	}

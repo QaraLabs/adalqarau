@@ -1,11 +1,17 @@
 package api
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	authulamodels "github.com/Authula/authula/models"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/stretchr/testify/require"
 )
 
@@ -101,6 +107,46 @@ func TestOAuthHandoffValidatedRedirectURL(t *testing.T) {
 			require.Equal(t, tt.wantRedirectTo, redirectTo)
 		})
 	}
+}
+
+func TestCleanupOAuthSessionLogsFailureWithoutExposingSession(t *testing.T) {
+	t.Parallel()
+	var output bytes.Buffer
+	ctx := logger.WithLogger(
+		context.Background(),
+		slog.New(slog.NewJSONHandler(&output, nil)),
+	)
+	cleanupErr := errors.New("session store unavailable")
+	called := false
+
+	cleanupOAuthSession(ctx, "sensitive-session-id", "user_lookup_failed", func(_ context.Context, sessionID string) error {
+		called = true
+		require.Equal(t, "sensitive-session-id", sessionID)
+		return cleanupErr
+	})
+
+	require.True(t, called)
+	logEntry := output.String()
+	require.Contains(t, logEntry, "OAuth session cleanup failed")
+	require.Contains(t, logEntry, "session store unavailable")
+	require.Contains(t, logEntry, "user_lookup_failed")
+	require.Contains(t, logEntry, "api.oauthHandoff.cleanupSession")
+	require.False(t, strings.Contains(logEntry, "sensitive-session-id"))
+}
+
+func TestCleanupOAuthSessionSuccessDoesNotLog(t *testing.T) {
+	t.Parallel()
+	var output bytes.Buffer
+	ctx := logger.WithLogger(
+		context.Background(),
+		slog.New(slog.NewJSONHandler(&output, nil)),
+	)
+
+	cleanupOAuthSession(ctx, "session-id", "user_provisioning_failed", func(context.Context, string) error {
+		return nil
+	})
+
+	require.Empty(t, output.String())
 }
 
 func TestAppendQueryValue(t *testing.T) {

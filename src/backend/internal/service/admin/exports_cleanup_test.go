@@ -5,11 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func TestDeleteUnload_Success(t *testing.T) {
@@ -24,7 +23,7 @@ func TestDeleteUnload_Success(t *testing.T) {
 	)
 
 	dbStub := &adminDBStub{
-		unloadByID: []any{int64(15), "https://storage.local/daca/reports/file.xlsx"},
+		unloadByID: []any{int64(15), "", new("daca"), new("reports/file.xlsx")},
 	}
 
 	storage := &ReportStorageMock{
@@ -54,9 +53,7 @@ func TestDeleteUnload_NotFound(t *testing.T) {
 	svc := newAdminService(&adminDBStub{unloadByIDErr: pgx.ErrNoRows}, &ReportStorageMock{})
 	err := svc.DeleteUnload(ctx, 1)
 	require.Error(t, err)
-	st, ok := status.FromError(err)
-	require.True(t, ok)
-	assert.Equal(t, codes.NotFound, st.Code())
+	assertApplicationError(t, err, apperror.CategoryNotFound, apperror.ReasonUnloadNotFound)
 }
 
 func TestClearAllExports_Success(t *testing.T) {
@@ -68,9 +65,7 @@ func TestClearAllExports_Success(t *testing.T) {
 	truncated := false
 
 	dbStub := &adminDBStub{
-		unloadURLs: []string{
-			"https://storage.local/minio/daca/unloads/u1.xlsx",
-		},
+		unloadObjects: [][]any{{new("daca"), new("unloads/u1.xlsx")}},
 		reportObjects: [][]any{{"daca", "reports/r1.pdf"}},
 	}
 
@@ -98,7 +93,7 @@ func TestClearAllExports_DeleteError(t *testing.T) {
 	ctx := adminContext(t.Context())
 
 	dbStub := &adminDBStub{
-		unloadURLs: []string{"https://storage.local/daca/unloads/u1.xlsx"},
+		unloadObjects: [][]any{{new("daca"), new("unloads/u1.xlsx")}},
 	}
 
 	storage := &ReportStorageMock{

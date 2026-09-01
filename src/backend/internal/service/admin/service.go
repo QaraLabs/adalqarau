@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"fmt"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 )
@@ -13,7 +14,7 @@ type Repository interface {
 	GetUnloads(context.Context, adminmodel.UnloadsFilter) ([]adminmodel.Unload, int64, error)
 	GetUnloadByID(context.Context, int64) (adminmodel.Unload, error)
 	DeleteUnloadByID(context.Context, int64) error
-	ListUnloadURLs(context.Context) ([]string, error)
+	ListUnloadStorageObjects(context.Context) ([]adminmodel.StorageObject, error)
 	ListCompanyReportStorageObjects(context.Context) ([]adminmodel.StorageObject, error)
 	TruncateExportTables(context.Context) error
 	ListIndicatorAccessFlags(context.Context) ([]adminmodel.IndicatorAccessFlag, error)
@@ -39,10 +40,17 @@ type Service struct {
 	reportStorage ReportStorage
 }
 
-func NewService(repository Repository, reportStorage ...ReportStorage) *Service {
-	var storage ReportStorage
-	if len(reportStorage) > 0 {
-		storage = reportStorage[0]
+type Dependencies struct {
+	Repository    Repository
+	ReportStorage ReportStorage
+}
+
+func NewService(dependencies Dependencies) (*Service, error) {
+	if dependencies.Repository == nil {
+		return nil, fmt.Errorf("admin.NewService: repository is required")
 	}
-	return &Service{repository: repository, reportStorage: storage}
+	if dependencies.ReportStorage == nil {
+		return nil, fmt.Errorf("admin.NewService: report storage is required")
+	}
+	return &Service{repository: dependencies.Repository, reportStorage: dependencies.ReportStorage}, nil
 }

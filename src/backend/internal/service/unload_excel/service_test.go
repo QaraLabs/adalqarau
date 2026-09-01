@@ -21,7 +21,7 @@ type MockRepository struct {
 	createUnload                 func(ctx context.Context, unload export.Unload) (int64, error)
 	getUnloadList                func(ctx context.Context) ([]export.Unload, error)
 	getUnloadListByLogin         func(ctx context.Context, login string) ([]export.Unload, error)
-	getDownloadURL               func(ctx context.Context, unloadID int64) (string, error)
+	getDownloadObject            func(ctx context.Context, unloadID int64) (export.StorageObject, error)
 	cancelUnload                 func(ctx context.Context, unloadID int64) error
 	claimNextUnloadRequest       func(ctx context.Context, workerID string, leaseDuration time.Duration, maxAttempts, deadLetterBatchSize int, leaseExpiredDiagnostic string) (export.Unload, error)
 	claimUnloadRequestByID       func(ctx context.Context, unloadID int64, workerID string, leaseDuration time.Duration, maxAttempts int, leaseExpiredDiagnostic string) (export.Unload, error)
@@ -30,7 +30,7 @@ type MockRepository struct {
 	completeCreationNotification func(ctx context.Context, unloadID int64, workerID, leaseToken string) (bool, error)
 	failCreationNotification     func(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, retryDelay time.Duration) (bool, error)
 	failUnload                   func(ctx context.Context, unloadID int64, err error, workerID, leaseToken string, maxAttempts int, retryDelay time.Duration) (export.Status, bool, error)
-	publishUnload                func(ctx context.Context, unloadID int64, url string, workerID, leaseToken string, leaseDuration time.Duration, publish func(context.Context) error) (bool, error)
+	publishUnload                func(ctx context.Context, unloadID int64, bucket, key, workerID, leaseToken string, leaseDuration time.Duration, publish func(context.Context) error) (bool, error)
 }
 
 func (m *MockRepository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
@@ -58,11 +58,11 @@ func (m *MockRepository) GetUnloadListByLogin(
 	return nil, errors.New("not implemented")
 }
 
-func (m *MockRepository) GetDownloadURL(ctx context.Context, unloadID int64, _ export.AccessScope) (string, error) {
-	if m.getDownloadURL != nil {
-		return m.getDownloadURL(ctx, unloadID)
+func (m *MockRepository) GetDownloadObject(ctx context.Context, unloadID int64, _ export.AccessScope) (export.StorageObject, error) {
+	if m.getDownloadObject != nil {
+		return m.getDownloadObject(ctx, unloadID)
 	}
-	return "", errors.New("not implemented")
+	return export.StorageObject{}, errors.New("not implemented")
 }
 
 func (m *MockRepository) CancelUnload(ctx context.Context, unloadID int64, _ export.AccessScope) error {
@@ -157,12 +157,12 @@ func (m *MockRepository) FailUnload(ctx context.Context, unloadID int64, err err
 func (m *MockRepository) PublishUnload(
 	ctx context.Context,
 	unloadID int64,
-	url, workerID, leaseToken string,
+	bucket, key, workerID, leaseToken string,
 	leaseDuration time.Duration,
 	publish func(context.Context) error,
 ) (bool, error) {
 	if m.publishUnload != nil {
-		return m.publishUnload(ctx, unloadID, url, workerID, leaseToken, leaseDuration, publish)
+		return m.publishUnload(ctx, unloadID, bucket, key, workerID, leaseToken, leaseDuration, publish)
 	}
 	return false, errors.New("not implemented")
 }
@@ -202,7 +202,7 @@ func (m *MockRepository) FailUnloadPublicationCleanup(context.Context, export.Un
 type MockS3 struct {
 	uploadObject        func(ctx context.Context, bucket, key string, body io.Reader, contentType string) (string, error)
 	getFile             func(ctx context.Context, bucket, key string) ([]byte, error)
-	getPermanentFileURL func(bucket, key string) (string, error)
+	presignFileDownload func(ctx context.Context, bucket, key string, expires time.Duration) (string, error)
 }
 
 func (m *MockS3) UploadObject(
@@ -236,9 +236,9 @@ func (m *MockS3) GetFile(ctx context.Context, bucket, key string) ([]byte, error
 	return nil, errors.New("not implemented")
 }
 
-func (m *MockS3) GetPermanentFileURL(bucket, key string) (string, error) {
-	if m.getPermanentFileURL != nil {
-		return m.getPermanentFileURL(bucket, key)
+func (m *MockS3) PresignFileDownload(ctx context.Context, bucket, key string, expires time.Duration) (string, error) {
+	if m.presignFileDownload != nil {
+		return m.presignFileDownload(ctx, bucket, key, expires)
 	}
 	return "", errors.New("not implemented")
 }
@@ -279,7 +279,7 @@ func TestMockRepository_Methods(t *testing.T) {
 	_, err = repo.GetUnloadListByLogin(ctx, "testuser", export.AccessScope{})
 	require.Error(t, err)
 
-	_, err = repo.GetDownloadURL(ctx, 1, export.AccessScope{})
+	_, err = repo.GetDownloadObject(ctx, 1, export.AccessScope{})
 	require.Error(t, err)
 
 	err = repo.CancelUnload(ctx, 1, export.AccessScope{})
@@ -295,7 +295,7 @@ func TestMockRepository_Methods(t *testing.T) {
 	)
 	require.Error(t, err)
 
-	_, err = repo.PublishUnload(ctx, 1, "http://example.com", testWorkerID, "lease-token", time.Minute, func(context.Context) error { return nil })
+	_, err = repo.PublishUnload(ctx, 1, "bucket", "key", testWorkerID, "lease-token", time.Minute, func(context.Context) error { return nil })
 	require.Error(t, err)
 }
 
@@ -312,67 +312,51 @@ func TestMockS3_Methods(t *testing.T) {
 	_, err = s3.GetFile(ctx, "bucket", "key")
 	require.Error(t, err)
 
-	_, err = s3.GetPermanentFileURL("bucket", "key")
+	_, err = s3.PresignFileDownload(ctx, "bucket", "key", time.Hour)
 	require.Error(t, err)
 }
 
-func TestNewUnloadExcelService(t *testing.T) {
+func TestNewService(t *testing.T) {
 	t.Parallel()
 
 	repo := &MockRepository{}
 	s3 := &MockS3{}
-	objectStorage := config.ObjectStorage{
-		Endpoint: "localhost:9000",
-		Bucket:   "test-bucket",
-	}
-	telegram := &MockTelegramService{}
-	secretKey := "test-secret-key"
+	service, err := unload_excel.NewService(unload_excel.ServiceDependencies{
+		Repository: repo,
+		Storage:    s3,
+	})
 
-	service := unload_excel.NewUnloadExcelService(
-		repo,
-		nil, // contractDiff
-		nil, // customerSupplierPair
-		nil, // problematicContracts
-		nil, // dumpingContracts
-		nil, // minimalDumpingContracts
-		nil, // frequentCobidders
-		nil, // anomalousPrices
-		nil, // contractFragmentation
-		nil, // suspiciousContracts
-		nil, // contract
-		s3,
-		objectStorage,
-		telegram,
-		secretKey,
-	)
-
+	require.NoError(t, err)
 	require.NotNil(t, service)
 }
 
-func TestNewUnloadExcelService_NilDependencies(t *testing.T) {
+func TestNewServiceRejectsMissingDependencies(t *testing.T) {
 	t.Parallel()
 
-	// Test that service can be created with nil dependencies
-	// This is useful for tests that only need specific functionality
-	service := unload_excel.NewUnloadExcelService(
-		nil, // repo
-		nil, // contractDiff
-		nil, // customerSupplierPair
-		nil, // problematicContracts
-		nil, // dumpingContracts
-		nil, // minimalDumpingContracts
-		nil, // frequentCobidders
-		nil, // anomalousPrices
-		nil, // contractFragmentation
-		nil, // suspiciousContracts
-		nil, // contract
-		nil, // s3
-		config.ObjectStorage{},
-		nil, // telegram
-		"",  // secretKey
-	)
+	service, err := unload_excel.NewService(unload_excel.ServiceDependencies{})
+	require.Nil(t, service)
+	require.ErrorContains(t, err, "repository is required")
+}
 
-	require.NotNil(t, service)
+func TestNewWorkerRejectsIncompleteRuntimeGraph(t *testing.T) {
+	t.Parallel()
+
+	worker, err := unload_excel.NewWorker(unload_excel.WorkerDependencies{})
+	require.Nil(t, worker)
+	for _, dependency := range []string{
+		"telegram",
+		"worker ID",
+		"workbook renderer",
+		"spool budget",
+		"all-indicators snapshot opener",
+		"all-indicators deadline",
+		"secret key",
+		"risk indicator source",
+		"contract diff source",
+		"suspicious contracts source",
+	} {
+		require.ErrorContains(t, err, dependency)
+	}
 }
 
 // MockTelegramService mocks the TelegramService interface.
@@ -510,7 +494,7 @@ func TestMockS3_WithImplementation(t *testing.T) {
 		getFile: func(_ context.Context, bucket, key string) ([]byte, error) {
 			return []byte("file content for " + bucket + "/" + key), nil
 		},
-		getPermanentFileURL: func(bucket, key string) (string, error) {
+		presignFileDownload: func(_ context.Context, bucket, key string, _ time.Duration) (string, error) {
 			return "https://s3.example.com/" + bucket + "/" + key, nil
 		},
 	}
@@ -525,8 +509,8 @@ func TestMockS3_WithImplementation(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []byte("file content for test-bucket/test-key"), data)
 
-	// Test GetPermanentFileURL
-	url, err := s3.GetPermanentFileURL("test-bucket", "test-key")
+	// Test PresignFileDownload
+	url, err := s3.PresignFileDownload(ctx, "test-bucket", "test-key", time.Hour)
 	require.NoError(t, err)
 	assert.Equal(t, "https://s3.example.com/test-bucket/test-key", url)
 }

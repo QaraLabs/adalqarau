@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 )
 
-const defaultPageLimit = 20
+const defaultPageLimit = filters.DefaultLimit
 
 type GetCompanyIndicatorsRequest struct {
 	BIN           string
@@ -41,7 +42,7 @@ func (s *Service) GetCompanyIndicators(
 	const op = "company_indicators.Service.GetCompanyIndicators"
 
 	if req.BIN == "" {
-		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
+		return nil, apperror.BadRequest(nil, apperror.ReasonCompanyBINRequired)
 	}
 
 	companyInfo, ok := s.cachedCompanyInfo(req.BIN)
@@ -49,7 +50,7 @@ func (s *Service) GetCompanyIndicators(
 		var err error
 		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.BIN)
 		if err != nil {
-			return nil, human_error.NotFound(err, "Не удалось получить информацию о компании")
+			return nil, apperror.NotFound(err, apperror.ReasonCompanyInformationFailed)
 		}
 		s.cacheCompanyInfo(companyInfo)
 	}
@@ -68,10 +69,7 @@ func (s *Service) GetCompanyIndicators(
 		uint64((normalized.Page-1)*normalized.Limit),
 	)
 	if err != nil {
-		return nil, human_error.Internal(
-			err,
-			"Не удалось получить появления компании в индикаторах",
-		)
+		return nil, apperror.Internal(err, apperror.ReasonCompanyAppearancesFailed)
 	}
 
 	appearances, err = s.enrichAppearancesWithCounterparties(ctx, appearances)
@@ -81,12 +79,16 @@ func (s *Service) GetCompanyIndicators(
 
 	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, normalized.BIN, normalized.Year)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить сводку по компании")
+		return nil, apperror.Internal(err, apperror.ReasonCompanySummaryFailed)
 	}
 
 	lastUpdated, ok := s.cachedLastUpdated()
 	if !ok {
-		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
+		lastUpdated, err = s.repo.GetLastUpdatedAt(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("%s: freshness: %w", op, apperror.Internal(err, apperror.ReasonCompanySummaryFailed))
+		}
+		s.cacheLastUpdated(lastUpdated)
 	}
 
 	totalCount := s.calculateTotalCount(summary, normalized.IndicatorType)
@@ -109,14 +111,14 @@ func normalizeIndicatorDetailsRequest(
 	req GetCompanyIndicatorsRequest,
 ) (GetCompanyIndicatorsRequest, error) {
 	if req.Year <= 0 {
-		return GetCompanyIndicatorsRequest{}, human_error.BadRequest(nil, "Необходимо указать год")
+		return GetCompanyIndicatorsRequest{}, apperror.BadRequest(nil, apperror.ReasonReportYearRequired)
 	}
-	if req.Page <= 0 {
-		req.Page = 1
+	pagination, err := filters.NormalizePagination(req.Page, req.Limit)
+	if err != nil {
+		return GetCompanyIndicatorsRequest{}, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}
-	if req.Limit <= 0 {
-		req.Limit = defaultPageLimit
-	}
+	req.Page = pagination.Page
+	req.Limit = pagination.Limit
 	if req.IndicatorType != nil && *req.IndicatorType == companyindicators.IndicatorUnspecified {
 		req.IndicatorType = nil
 	}
@@ -139,7 +141,7 @@ func (s *Service) enrichAppearancesWithCounterparties(
 
 	companies, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, bins)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить информацию о контрагентах")
+		return nil, apperror.Internal(err, apperror.ReasonCounterpartyInformationFailed)
 	}
 
 	result := make([]companyindicators.IndicatorAppearance, len(appearances))

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 )
 
 // UpdateUserName updates the display name for a user the actor is allowed to manage.
@@ -16,14 +16,14 @@ func (s *Service) UpdateUserName(
 	const op = "auth.Service.UpdateUserName"
 
 	if username == "" {
-		return "", human_error.BadRequest(nil, human_error.MsgUsernameRequired)
+		return "", apperror.BadRequest(nil, apperror.ReasonUsernameRequired)
 	}
 	if err := s.ensureCanAttemptManageUser(ctx); err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
 	if name == "" {
-		return "", human_error.BadRequest(nil, "Новое имя обязательно")
+		return "", apperror.BadRequest(nil, apperror.ReasonNewNameRequired)
 	}
 
 	// Get user by username to find their ID

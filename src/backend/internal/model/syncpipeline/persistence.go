@@ -39,3 +39,12 @@ type TenderJob struct {
 	TrdBuyID   int64
 	LeaseOwner string
 }
+
+// SyncPageResult describes the durable progress made by one procurement page.
+// It belongs to the pipeline contract rather than either service implementation.
+type SyncPageResult struct {
+	Done       bool
+	NextCursor int64
+	Synced     int
+	TrdBuyIDs  []int64
+}

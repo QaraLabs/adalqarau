@@ -1,6 +1,7 @@
 package serviceconfig
 
 import (
+	"fmt"
 	"strconv"
 	"time"
 )
@@ -109,21 +110,30 @@ type ServiceConfig struct {
 }
 
 // AsInt returns the value as int64.
-func (c *ServiceConfig) AsInt() int64 {
-	v, _ := strconv.ParseInt(c.Value, 10, 64)
-	return v
+func (c *ServiceConfig) AsInt() (int64, error) {
+	v, err := strconv.ParseInt(c.Value, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("parse config %q as int: %w", c.Key, err)
+	}
+	return v, nil
 }
 
 // AsFloat returns the value as float64.
-func (c *ServiceConfig) AsFloat() float64 {
-	v, _ := strconv.ParseFloat(c.Value, 64)
-	return v
+func (c *ServiceConfig) AsFloat() (float64, error) {
+	v, err := strconv.ParseFloat(c.Value, 64)
+	if err != nil {
+		return 0, fmt.Errorf("parse config %q as float: %w", c.Key, err)
+	}
+	return v, nil
 }
 
 // AsBool returns the value as bool.
-func (c *ServiceConfig) AsBool() bool {
-	v, _ := strconv.ParseBool(c.Value)
-	return v
+func (c *ServiceConfig) AsBool() (bool, error) {
+	v, err := strconv.ParseBool(c.Value)
+	if err != nil {
+		return false, fmt.Errorf("parse config %q as bool: %w", c.Key, err)
+	}
+	return v, nil
 }
 
 // AsString returns the value as string.
@@ -135,19 +145,20 @@ func (c *ServiceConfig) AsString() string {
 type ConfigMap map[string]*ServiceConfig
 
 // GetFloat returns a float value with a default fallback.
-func (m ConfigMap) GetFloat(key string, defaultVal float64) float64 {
+func (m ConfigMap) GetFloat(key string, defaultVal float64) (float64, error) {
 	if cfg, ok := m[key]; ok {
 		return cfg.AsFloat()
 	}
-	return defaultVal
+	return defaultVal, nil
 }
 
 // GetInt returns an int value with a default fallback.
-func (m ConfigMap) GetInt(key string, defaultVal int) int {
+func (m ConfigMap) GetInt(key string, defaultVal int) (int, error) {
 	if cfg, ok := m[key]; ok {
-		return int(cfg.AsInt())
+		value, err := cfg.AsInt()
+		return int(value), err
 	}
-	return defaultVal
+	return defaultVal, nil
 }
 
 // GetString returns a string value with a default fallback.
@@ -159,11 +170,11 @@ func (m ConfigMap) GetString(key, defaultVal string) string {
 }
 
 // GetBool returns a bool value with a default fallback.
-func (m ConfigMap) GetBool(key string, defaultVal bool) bool {
+func (m ConfigMap) GetBool(key string, defaultVal bool) (bool, error) {
 	if cfg, ok := m[key]; ok {
 		return cfg.AsBool()
 	}
-	return defaultVal
+	return defaultVal, nil
 }
 
 // BusinessConfig provides strongly-typed access to business configuration.
@@ -229,88 +240,58 @@ func DefaultBusinessConfig() BusinessConfig {
 }
 
 // NewBusinessConfigFromMap creates BusinessConfig from ConfigMap with defaults.
-func NewBusinessConfigFromMap(m ConfigMap) BusinessConfig {
-	defaults := DefaultBusinessConfig()
-	return BusinessConfig{
-		ContractDiffPercentageThreshold: m.GetFloat(
-			KeyContractDiffPercentageThreshold,
-			defaults.ContractDiffPercentageThreshold,
-		),
-		DumpingPercentageThreshold: m.GetFloat(
-			KeyDumpingPercentageThreshold,
-			defaults.DumpingPercentageThreshold,
-		),
-		MinimalDumpingPercentageThreshold: m.GetFloat(
-			KeyMinimalDumpingPercentageThreshold,
-			defaults.MinimalDumpingPercentageThreshold,
-		),
-		FrequentCobiddersThreshold: m.GetFloat(
-			KeyFrequentCobiddersThreshold,
-			defaults.FrequentCobiddersThreshold,
-		),
-		FetchContractsBatchSize: m.GetInt(
-			KeyFetchContractsBatchSize,
-			defaults.FetchContractsBatchSize,
-		),
-		SaveContractsBatchSize: m.GetInt(
-			KeySaveContractsBatchSize,
-			defaults.SaveContractsBatchSize,
-		),
-		ContractSyncPipelineEnabled: m.GetBool(
-			KeyContractSyncPipelineEnabled,
-			defaults.ContractSyncPipelineEnabled,
-		),
-		ContractSyncChunkDays: m.GetInt(
-			KeyContractSyncChunkDays,
-			defaults.ContractSyncChunkDays,
-		),
-		ContractSyncWorkerCount: m.GetInt(
-			KeyContractSyncWorkerCount,
-			defaults.ContractSyncWorkerCount,
-		),
-		ContractSyncTenderWorkerCount: m.GetInt(
-			KeyContractSyncTenderWorkerCount,
-			defaults.ContractSyncTenderWorkerCount,
-		),
-		CustomerSupplierPairsThreshold: m.GetFloat(
-			KeyCustomerSupplierPairsThreshold,
-			defaults.CustomerSupplierPairsThreshold,
-		),
-		CustomerSupplierPairsMinCount: m.GetInt(
-			KeyCustomerSupplierPairsMinCount,
-			defaults.CustomerSupplierPairsMinCount,
-		),
-		ProblematicContractsPaymentDays: m.GetInt(
-			KeyProblematicContractsPaymentDays,
-			defaults.ProblematicContractsPaymentDays,
-		),
-		AnomalousPricePercentageThreshold: m.GetFloat(
-			KeyAnomalousPricePercentageThreshold,
-			defaults.AnomalousPricePercentageThreshold,
-		),
-		AnomalousPriceMinPrice: m.GetFloat(
-			KeyAnomalousPriceMinPrice,
-			defaults.AnomalousPriceMinPrice,
-		),
-		IndicatorSumThreshold: m.GetFloat(
-			KeyIndicatorSumThreshold,
-			defaults.IndicatorSumThreshold,
-		),
-		ContractFragmentationMinSum: m.GetFloat(
-			KeyContractFragmentationMinSum,
-			defaults.ContractFragmentationMinSum,
-		),
-		ContractFragmentationMaxSum: m.GetFloat(
-			KeyContractFragmentationMaxSum,
-			defaults.ContractFragmentationMaxSum,
-		),
-		ContractFragmentationMonthRange: m.GetInt(
-			KeyContractFragmentationMonthRange,
-			defaults.ContractFragmentationMonthRange,
-		),
-		ParallelWorkersEnabled: m.GetBool(
-			KeyParallelWorkersEnabled,
-			defaults.ParallelWorkersEnabled,
-		),
+func NewBusinessConfigFromMap(m ConfigMap) (BusinessConfig, error) {
+	result := DefaultBusinessConfig()
+	floatValues := []struct {
+		key         string
+		destination *float64
+	}{
+		{KeyContractDiffPercentageThreshold, &result.ContractDiffPercentageThreshold},
+		{KeyDumpingPercentageThreshold, &result.DumpingPercentageThreshold},
+		{KeyMinimalDumpingPercentageThreshold, &result.MinimalDumpingPercentageThreshold},
+		{KeyFrequentCobiddersThreshold, &result.FrequentCobiddersThreshold},
+		{KeyCustomerSupplierPairsThreshold, &result.CustomerSupplierPairsThreshold},
+		{KeyAnomalousPricePercentageThreshold, &result.AnomalousPricePercentageThreshold},
+		{KeyAnomalousPriceMinPrice, &result.AnomalousPriceMinPrice},
+		{KeyIndicatorSumThreshold, &result.IndicatorSumThreshold},
+		{KeyContractFragmentationMinSum, &result.ContractFragmentationMinSum},
+		{KeyContractFragmentationMaxSum, &result.ContractFragmentationMaxSum},
 	}
+	for _, item := range floatValues {
+		value, err := m.GetFloat(item.key, *item.destination)
+		if err != nil {
+			return BusinessConfig{}, err
+		}
+		*item.destination = value
+	}
+	intValues := []struct {
+		key         string
+		destination *int
+	}{
+		{KeyFetchContractsBatchSize, &result.FetchContractsBatchSize},
+		{KeySaveContractsBatchSize, &result.SaveContractsBatchSize},
+		{KeyContractSyncChunkDays, &result.ContractSyncChunkDays},
+		{KeyContractSyncWorkerCount, &result.ContractSyncWorkerCount},
+		{KeyContractSyncTenderWorkerCount, &result.ContractSyncTenderWorkerCount},
+		{KeyCustomerSupplierPairsMinCount, &result.CustomerSupplierPairsMinCount},
+		{KeyProblematicContractsPaymentDays, &result.ProblematicContractsPaymentDays},
+		{KeyContractFragmentationMonthRange, &result.ContractFragmentationMonthRange},
+	}
+	for _, item := range intValues {
+		value, err := m.GetInt(item.key, *item.destination)
+		if err != nil {
+			return BusinessConfig{}, err
+		}
+		*item.destination = value
+	}
+	var err error
+	result.ContractSyncPipelineEnabled, err = m.GetBool(KeyContractSyncPipelineEnabled, result.ContractSyncPipelineEnabled)
+	if err != nil {
+		return BusinessConfig{}, err
+	}
+	result.ParallelWorkersEnabled, err = m.GetBool(KeyParallelWorkersEnabled, result.ParallelWorkersEnabled)
+	if err != nil {
+		return BusinessConfig{}, err
+	}
+	return result, nil
 }

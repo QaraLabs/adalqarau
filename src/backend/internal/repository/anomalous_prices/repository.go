@@ -13,7 +13,9 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
@@ -48,10 +50,10 @@ func NewRepository(
 
 func (s *Repository) ListExportBatch(
 	ctx context.Context,
-	params serviceanomalousprices.GetParams,
+	params export.AnomalousPriceCriteria,
 	afterID int64,
 	limit int32,
-) ([]serviceanomalousprices.AnomalousPrice, error) {
+) ([]export.AnomalousPrice, error) {
 	query := buildQueryParams(params)
 	rows, err := s.queries.ListAnomalousPricesExportBatch(ctx, db.ListAnomalousPricesExportBatchParams{
 		AfterID: afterID, GoszakupSource: priceSourceGoszakup, EnstruSource: priceSourceEnstru,
@@ -65,7 +67,7 @@ func (s *Repository) ListExportBatch(
 	if err != nil {
 		return nil, fmt.Errorf("list anomalous prices export batch: %w", err)
 	}
-	items := make([]serviceanomalousprices.AnomalousPrice, 0, len(rows))
+	items := make([]export.AnomalousPrice, 0, len(rows))
 	for _, row := range rows {
 		item, mapErr := mapAnomalousPrice(db.GetAnomalousPricesRow(row))
 		if mapErr != nil {
@@ -78,8 +80,8 @@ func (s *Repository) ListExportBatch(
 
 func (s *Repository) List(
 	ctx context.Context,
-	params serviceanomalousprices.GetParams,
-) ([]serviceanomalousprices.AnomalousPrice, int, error) {
+	params export.AnomalousPriceCriteria,
+) ([]export.AnomalousPrice, int, error) {
 	const op = "anomalous_prices.Service.getAnomalousPrices"
 
 	queryParams := buildQueryParams(params)
@@ -89,7 +91,7 @@ func (s *Repository) List(
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	results := make([]serviceanomalousprices.AnomalousPrice, 0, len(rows))
+	results := make([]export.AnomalousPrice, 0, len(rows))
 	for _, row := range rows {
 		item, mapErr := mapAnomalousPrice(row)
 		if mapErr != nil {
@@ -400,9 +402,9 @@ func (s *Repository) LastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	return sqlcutil.TimestamptzPtr(updatedAt), nil
 }
 
-func buildQueryParams(params serviceanomalousprices.GetParams) db.GetAnomalousPricesParams {
+func buildQueryParams(params export.AnomalousPriceCriteria) db.GetAnomalousPricesParams {
 	page := max(params.Page, 1)
-	limit := max(params.Limit, 1)
+	limit := min(max(params.Limit, 1), filters.MaxLimit)
 
 	queryParams := db.GetAnomalousPricesParams{
 		GoszakupSource: priceSourceGoszakup, EnstruSource: priceSourceEnstru,
@@ -458,29 +460,29 @@ func normalizeSortField(sortField *string) string {
 	return defaultDeviationSortField
 }
 
-func mapAnomalousPrice(row db.GetAnomalousPricesRow) (serviceanomalousprices.AnomalousPrice, error) {
+func mapAnomalousPrice(row db.GetAnomalousPricesRow) (export.AnomalousPrice, error) {
 	comparedPrice, err := numericPtr(row.ComparedPrice)
 	if err != nil {
-		return serviceanomalousprices.AnomalousPrice{}, fmt.Errorf("compared price: %w", err)
+		return export.AnomalousPrice{}, fmt.Errorf("compared price: %w", err)
 	}
 	enstruMedianPrice, err := numericPtr(row.EnstruMedianPrice)
 	if err != nil {
-		return serviceanomalousprices.AnomalousPrice{}, fmt.Errorf("enstru median price: %w", err)
+		return export.AnomalousPrice{}, fmt.Errorf("enstru median price: %w", err)
 	}
 	enstruDeviationPct, err := numericPtr(row.EnstruDeviationPct)
 	if err != nil {
-		return serviceanomalousprices.AnomalousPrice{}, fmt.Errorf("enstru deviation pct: %w", err)
+		return export.AnomalousPrice{}, fmt.Errorf("enstru deviation pct: %w", err)
 	}
 	goszakupMedianPrice, err := numericPtr(row.GoszakupMedianPrice)
 	if err != nil {
-		return serviceanomalousprices.AnomalousPrice{}, fmt.Errorf("goszakup median price: %w", err)
+		return export.AnomalousPrice{}, fmt.Errorf("goszakup median price: %w", err)
 	}
 	goszakupDeviationPct, err := numericPtr(row.GoszakupDeviationPct)
 	if err != nil {
-		return serviceanomalousprices.AnomalousPrice{}, fmt.Errorf("goszakup deviation pct: %w", err)
+		return export.AnomalousPrice{}, fmt.Errorf("goszakup deviation pct: %w", err)
 	}
 
-	return serviceanomalousprices.AnomalousPrice{
+	return export.AnomalousPrice{
 		ID:                   row.ID,
 		ContractID:           row.ContractID,
 		ContractPlanID:       row.ContractPlanID,

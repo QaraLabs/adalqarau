@@ -7,7 +7,6 @@ import (
 
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/gojuno/minimock/v3"
@@ -261,7 +260,7 @@ func TestService_SetUserRegions(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			repo := tt.prepare(mc)
-			service := auth.NewAuthService(repo)
+			service := newAuthService(t, repo)
 
 			gotRegions, err := service.SetUserRegions(
 				tt.args.ctx,

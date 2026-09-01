@@ -6,7 +6,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -184,7 +184,7 @@ func (impl *Implementation) processRootContractID(
 	return &pb.ContractSumIncreasesByRootContractIdResponse{
 		RootContractId:       rootContractID,
 		ContractSumIncreases: []*pb.ContractSumIncrease{toProtoContractDiff(*contractDiff)},
-		Contracts:            new(contract.Contract).ToContractsProto(contracts),
+		Contracts:            protomapping.ContractsToProto(contracts),
 	}
 }
 

@@ -7,7 +7,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	authService "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -113,7 +112,7 @@ func TestService_DeleteUser(t *testing.T) {
 			t.Parallel()
 
 			repo := mocks.NewRepositoryMock(t)
-			svc := authService.NewAuthService(repo)
+			svc := newAuthService(t, repo)
 
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID:   tt.contextUser.ID,
@@ -131,6 +130,9 @@ func TestService_DeleteUser(t *testing.T) {
 
 			if tt.expectedError != "" {
 				require.Error(t, err)
+				if ok, mapped := human_error.FromApplicationError(err); ok {
+					err = mapped
+				}
 				if he, ok := errors.AsType[*human_error.HumanError](err); ok {
 					assert.Contains(t, he.Description(), tt.expectedError)
 				} else {
@@ -146,12 +148,15 @@ func TestService_DeleteUser(t *testing.T) {
 func TestService_DeleteUser_NoContext(t *testing.T) {
 	t.Parallel()
 	repo := mocks.NewRepositoryMock(t)
-	svc := authService.NewAuthService(repo)
+	svc := newAuthService(t, repo)
 
 	// Use context without user info
 	err := svc.DeleteUser(t.Context(), "targetuser")
 
 	require.Error(t, err)
+	if ok, mapped := human_error.FromApplicationError(err); ok {
+		err = mapped
+	}
 	var he *human_error.HumanError
 	require.True(t, errors.As(err, &he))
 	assert.Contains(t, he.Description(), "Доступ запрещен")

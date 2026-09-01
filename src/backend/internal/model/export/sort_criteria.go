@@ -1,40 +1,44 @@
 package export
 
-import (
-	"fmt"
+type SortOrder int32
 
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+const (
+	SortOrderUnspecified SortOrder = iota
+	SortOrderAscending
+	SortOrderDescending
 )
 
+type SortIndicator int32
+
+const (
+	SortIndicatorUnspecified SortIndicator = iota
+	SortIndicatorContractSumIncrease
+	SortIndicatorPartnershipIntensity
+	SortIndicatorAcceleratedPayments
+	SortIndicatorSuperDumping
+	SortIndicatorMinimalDumping
+	SortIndicatorJointBidders
+	SortIndicatorAnomalousPrices
+	SortIndicatorContractFragmentation
+	SortIndicatorSeasonalYearEndSpike
+	SortIndicatorDuplicatePlanCosts
+	SortIndicatorUnitQuantityAnomalies
+	SortIndicatorDeprecatedPrepaymentMultiplier
+	SortIndicatorPaymentContractDelta
+	SortIndicatorSuspiciousContracts
+	SortIndicatorDirectAwardConcentration
+	SortIndicatorRepeatedNeed
+	SortIndicatorMultiSupplierFragmentation
+	SortIndicatorPaymentWithoutAct
+	SortIndicatorSharedSupplierContacts
+	SortIndicatorAnomalousPrepayment
+)
+
+const SortIndicatorAll SortIndicator = 99
+
 type SortCriteria struct {
-	SortField string                 `json:"sortField"`
-	SortOrder pbshared.SortOrder     `json:"sortOrder"`
-	Indicator pbshared.SortIndicator `json:"indicator"`
-}
-
-func (sc *SortCriteria) FromProto(criteria []*pbshared.SortCriteria) ([]SortCriteria, error) {
-	const op = "export.SortCriteria.FromProto"
-
-	if len(criteria) == 0 {
-		return nil, nil
-	}
-
-	extractedCriteria := make([]SortCriteria, 0, len(criteria))
-
-	for _, crit := range criteria {
-		indicator := crit.GetIndicator()
-		sortField := crit.GetSortField()
-
-		if sortField == "" {
-			return nil, fmt.Errorf("%s: sort field cannot be empty", op)
-		}
-
-		extractedCriteria = append(extractedCriteria, SortCriteria{
-			SortField: sortField,
-			SortOrder: crit.GetSortOrder(),
-			Indicator: indicator,
-		})
-	}
-
-	return extractedCriteria, nil
+	// Snake-case keys preserve the JSON shape historically written by protobuf SortCriteria.
+	SortField string        `json:"sort_field"`
+	SortOrder SortOrder     `json:"sort_order"`
+	Indicator SortIndicator `json:"indicator"`
 }

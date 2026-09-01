@@ -5,7 +5,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
-	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 )
 
 type unloadService interface {
@@ -22,6 +21,6 @@ type Implementation struct {
 
 var _ unload_excelv1connect.UnloadExcelServiceHandler = (*Implementation)(nil)
 
-func NewUnloadExcelServiceServer(svc *unload_excel.Service) *Implementation {
+func NewUnloadExcelServiceServer(svc unloadService) *Implementation {
 	return &Implementation{svc: svc}
 }

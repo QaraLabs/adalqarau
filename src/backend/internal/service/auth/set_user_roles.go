@@ -6,7 +6,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 )
 
 // SetUserRoles sets the roles for a user the actor is allowed to manage.
@@ -18,7 +18,7 @@ func (s *Service) SetUserRoles(
 	const op = "auth.Service.SetUserRoles"
 
 	if username == "" {
-		return nil, human_error.BadRequest(nil, human_error.MsgUsernameRequired)
+		return nil, apperror.BadRequest(nil, apperror.ReasonUsernameRequired)
 	}
 	if err := s.ensureCanAttemptManageUser(ctx); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)

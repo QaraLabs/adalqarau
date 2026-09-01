@@ -6,9 +6,9 @@ import (
 	"io"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	exportmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
-	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 )
 
 type BatchSource[T any] func(context.Context, func([]T) error) error
@@ -111,7 +111,7 @@ func GenerateFrequentCobidderBatchesExcelStream(ctx context.Context, participant
 		func(item analysis.FrequentCobidder) []any { return buildFrequentCobidderRow(item, participantCount) }, styles, nil)
 }
 
-func GenerateAnomalousPriceBatchesExcelStream(ctx context.Context, source BatchSource[anomalousprices.AnomalousPrice]) (*io.PipeReader, error) {
+func GenerateAnomalousPriceBatchesExcelStream(ctx context.Context, source BatchSource[exportmodel.AnomalousPrice]) (*io.PipeReader, error) {
 	return generateSingleIndicatorExcelStream(ctx, "Sheet1", 65000, []string{
 		"ID", "ID Договора", "Ссылка", "Код ТРУ", "Наименование ТРУ", "Ед. изм.",
 		"Цена договора", "Медиана ЕНС-ТРУ", "Отклонение ЕНС-ТРУ %",

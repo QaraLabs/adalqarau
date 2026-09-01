@@ -5,10 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
@@ -38,14 +37,20 @@ func (impl *Implementation) GetJointBidderContracts(
 	if err != nil {
 		return nil, err
 	}
-	page, limit := jointContractPage(req.Msg.GetPagination())
+	pagination, err := filters.NormalizePagination(
+		req.Msg.GetPagination().GetPage(),
+		req.Msg.GetPagination().GetLimit(),
+	)
+	if err != nil {
+		return nil, human_error.BadRequest(err, "Некорректные параметры пагинации")
+	}
 	items, total, err := impl.svc.GetJointBidderContracts(
 		ctx,
 		req.Msg.GetParticipantBins(),
 		year,
 		info.Regions.ToInt32s(),
-		limit,
-		(page-1)*limit,
+		pagination.Limit,
+		pagination.Offset,
 	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -55,23 +60,9 @@ func (impl *Implementation) GetJointBidderContracts(
 			human_error.Internal,
 		)
 	}
-	filter := export.GetIndicatorFilter{Page: page, Limit: limit}
+	filter := export.GetIndicatorFilter{Page: pagination.Page, Limit: pagination.Limit}
 	return connect.NewResponse(&pb.GetJointBidderContractsResponse{
-		Contracts: new(contract.Contract).ToContractsProto(items),
+		Contracts: protomapping.ContractsToProto(items),
 		Page:      handlers.BuildPageDescriptor(int(total), &filter),
 	}), nil
-}
-
-func jointContractPage(pagination *pbshared.PaginationRequest) (int32, int32) {
-	page := int32(filters.DefaultPage)
-	limit := int32(filters.DefaultLimit)
-	if pagination != nil {
-		if pagination.GetPage() > 0 {
-			page = pagination.GetPage()
-		}
-		if pagination.GetLimit() >= filters.MinLimit && pagination.GetLimit() <= filters.MaxLimit {
-			limit = pagination.GetLimit()
-		}
-	}
-	return page, limit
 }

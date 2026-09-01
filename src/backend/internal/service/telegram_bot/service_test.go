@@ -2,128 +2,104 @@ package telegrambot
 
 import (
 	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
-	"strings"
+	"errors"
 	"testing"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
 )
 
 func TestSetWebhook(t *testing.T) {
 	t.Parallel()
 
-	var payload map[string]any
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-			t.Fatal(err)
-		}
-		_, _ = w.Write([]byte(`{"ok":true}`))
-	}))
-	defer server.Close()
-
-	service := New("test-token", nil)
-	service.apiBaseURL = server.URL
-	service.httpClient = server.Client()
-	if err := service.SetWebhook(
-		t.Context(),
-		"https://api.adalqarau.kz"+WebhookPath,
-		"test_secret",
-	); err != nil {
+	api := &botAPIFake{}
+	service := New(api, nil)
+	err := service.SetWebhook(t.Context(), "https://api.adalqarau.kz"+WebhookPath, "test_secret")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if payload["secret_token"] != "test_secret" {
-		t.Fatalf("payload = %#v", payload)
+	if api.webhookURL != "https://api.adalqarau.kz"+WebhookPath || api.secret != "test_secret" {
+		t.Fatalf("webhook URL = %q, secret = %q", api.webhookURL, api.secret)
 	}
 }
 
 func TestSetWebhookRejectsInvalidConfiguration(t *testing.T) {
 	t.Parallel()
 
-	service := New("test-token", nil)
+	service := New(&botAPIFake{}, nil)
 	if err := service.SetWebhook(t.Context(), "http://example.com", "test_secret"); err == nil {
 		t.Fatal("SetWebhook() error = nil, want invalid URL error")
 	}
-	if err := service.SetWebhook(
-		t.Context(),
-		"https://example.com/telegram/webhook",
-		"invalid secret",
-	); err == nil {
+	if err := service.SetWebhook(t.Context(), "https://example.com/telegram/webhook", "invalid secret"); err == nil {
 		t.Fatal("SetWebhook() error = nil, want invalid secret error")
 	}
 }
 
-func TestWebhookHandler(t *testing.T) {
+func TestSetWebhookPropagatesAdapterError(t *testing.T) {
 	t.Parallel()
 
-	const secret = "test_secret"
-	tests := []struct {
-		name       string
-		method     string
-		secret     string
-		body       string
-		wantStatus int
-	}{
-		{
-			name: "valid update", method: http.MethodPost, secret: secret,
-			body: `{"update_id":1}`, wantStatus: http.StatusNoContent,
-		},
-		{
-			name: "wrong method", method: http.MethodGet, secret: secret,
-			body: `{}`, wantStatus: http.StatusMethodNotAllowed,
-		},
-		{
-			name: "wrong secret", method: http.MethodPost, secret: "wrong",
-			body: `{}`, wantStatus: http.StatusUnauthorized,
-		},
-		{
-			name: "invalid JSON", method: http.MethodPost, secret: secret,
-			body: `{`, wantStatus: http.StatusBadRequest,
-		},
-	}
-
-	service := New("test-token", nil)
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(tt.method, WebhookPath, strings.NewReader(tt.body))
-			req.Header.Set(_telegramSecretHeader, tt.secret)
-			response := httptest.NewRecorder()
-
-			service.WebhookHandler(secret).ServeHTTP(response, req)
-
-			if response.Code != tt.wantStatus {
-				t.Fatalf("status = %d, want %d", response.Code, tt.wantStatus)
-			}
-		})
+	service := New(&botAPIFake{err: errors.New("Telegram unavailable")}, nil)
+	err := service.SetWebhook(t.Context(), "https://api.adalqarau.kz"+WebhookPath, "test_secret")
+	if err == nil {
+		t.Fatal("SetWebhook() error = nil")
 	}
 }
 
-func TestWebhookHandlerProcessesConnectCommand(t *testing.T) {
+func TestHandleUpdateProcessesConnectCommand(t *testing.T) {
 	t.Parallel()
 
 	generator := &connectCodeGeneratorFake{code: "123456"}
-	service := New("test-token", generator)
-	request := httptest.NewRequest(
-		http.MethodPost,
-		WebhookPath,
-		strings.NewReader(`{
-			"update_id": 1,
-			"message": {
-				"text": "/start connect",
-				"chat": {"id": 12345},
-				"from": {"id": 67890}
-			}
-		}`),
-	)
-	request.Header.Set(_telegramSecretHeader, "test_secret")
-	ctx, cancel := context.WithCancel(request.Context())
-	cancel()
-	request = request.WithContext(ctx)
-
-	service.WebhookHandler("test_secret").ServeHTTP(httptest.NewRecorder(), request)
+	api := &botAPIFake{}
+	service := New(api, generator)
+	service.HandleUpdate(t.Context(), telegram.Update{
+		Message: telegram.Message{
+			Text: "/start connect",
+			Chat: telegram.Chat{ID: 12345},
+			From: telegram.User{ID: 67890},
+		},
+	})
 
 	if generator.calls != 1 || generator.telegramID != 67890 {
-		t.Fatalf("generator calls = %d, telegram ID = %d", generator.calls, generator.telegramID)
+		t.Fatalf("generator calls = %d, Telegram ID = %d", generator.calls, generator.telegramID)
 	}
+	if api.messageChatID != 12345 || api.messageText == "" {
+		t.Fatalf("message chat ID = %d, text = %q", api.messageChatID, api.messageText)
+	}
+}
+
+type botAPIFake struct {
+	err           error
+	webhookURL    string
+	secret        string
+	messageChatID int64
+	messageText   string
+}
+
+func (f *botAPIFake) SetWebhook(_ context.Context, webhookURL, secret string) error {
+	f.webhookURL = webhookURL
+	f.secret = secret
+	return f.err
+}
+
+func (f *botAPIFake) SendMessage(
+	_ context.Context,
+	chatID int64,
+	text string,
+	_ telegram.InlineKeyboardMarkup,
+) error {
+	f.messageChatID = chatID
+	f.messageText = text
+	return f.err
+}
+
+func (f *botAPIFake) AnswerCallbackQuery(context.Context, string) error { return f.err }
+
+func (f *botAPIFake) EditMessageReplyMarkup(
+	context.Context,
+	int64,
+	int,
+	telegram.InlineKeyboardMarkup,
+) error {
+	return f.err
 }
 
 type connectCodeGeneratorFake struct {

@@ -14,7 +14,7 @@ import (
 func (r *Repository) PublishUnload(
 	ctx context.Context,
 	id int64,
-	url, workerID, leaseToken string,
+	bucket, key, workerID, leaseToken string,
 	leaseDuration time.Duration,
 	publish func(context.Context) error,
 ) (bool, error) {
@@ -44,7 +44,8 @@ func (r *Repository) PublishUnload(
 	_, err = queries.CompleteUnload(ctx, db.CompleteUnloadParams{
 		ID:               int32(id),
 		Status:           int32(export.UnloadStatusCompleted),
-		Url:              url,
+		Bucket:           bucket,
+		Key:              key,
 		StatusInProgress: int32(export.UnloadStatusInProgress),
 		WorkerID:         workerID,
 		LeaseToken:       leaseToken,

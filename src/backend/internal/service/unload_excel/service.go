@@ -2,27 +2,16 @@ package unloadexcel
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"strings"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	modelcompany "github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
-	serviceproblematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
-	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
-	servicecontractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
-	servicecontractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
-	servicefrequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
-	serviceminimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
-	servicepair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
-	servicedumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
-	servicesuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
+	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
 const (
@@ -44,34 +33,100 @@ const (
 	UnloadPublicationCleanupRetryDelay      = time.Minute
 	UnloadPublicationCleanupMaxRetryDelay   = time.Hour
 	UnloadPublicationCleanupBatchSize       = 100
+	DownloadURLTTL                          = 24 * time.Hour
 )
 
 type Service struct {
 	repo                    Repository
-	contractDiff            *servicecontractdiff.Service
-	customerSupplierPair    *servicepair.Service
-	problematicContracts    *serviceproblematic.Service
-	dumpingContracts        *servicedumping.Service
-	minimalDumpingContracts *serviceminimaldumping.Service
-	frequentCobidders       *servicefrequentcobidders.Service
-	anomalousPrices         *serviceanomalousprices.Service
-	contractFragmentation   *servicecontractfragmentation.Service
-	suspiciousContracts     *servicesuspiciouscontracts.Service
+	contractDiff            ContractDiffExportSource
+	customerSupplierPair    CustomerSupplierPairExportSource
+	problematicContracts    ProblematicContractExportSource
+	dumpingContracts        DumpingContractExportSource
+	minimalDumpingContracts MinimalDumpingContractExportSource
+	frequentCobidders       FrequentCobidderExportSource
+	anomalousPrices         AnomalousPriceExportSource
+	contractFragmentation   ContractFragmentationExportSource
+	suspiciousContracts     SuspiciousContractExportSource
 	riskIndicators          RiskIndicatorExportSource
-	contract                *contract.Service
+	workbookRenderer        WorkbookRenderer
 	s3                      S3
-	objectStorage           config.ObjectStorage
 	telegram                TelegramService
 	secretKey               string
 	workerID                string
-	companyReportRepo       CompanyReportRepository
-	companyReportStorage    CompanyReportStorage
-	companyInfoRepo         CompanyInfoRepository
-	companySummaryRepo      CompanySummaryRepository
 
 	openAllIndicatorsSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error)
-	allIndicatorsSpool        *excel.SpoolBudget
+	allIndicatorsSpool        SpoolBudget
 	allIndicatorsDeadline     time.Duration
+}
+
+type BatchSource[T any] func(context.Context, func([]T) error) error
+
+type WorkbookRenderer interface {
+	ContractDiffs(context.Context, BatchSource[analysis.ContractDiff]) (*io.PipeReader, error)
+	CustomerSupplierPairs(context.Context, BatchSource[analysis.CustomerSupplierPair]) (*io.PipeReader, error)
+	ProblematicContracts(context.Context, BatchSource[analysis.ProblematicContract]) (*io.PipeReader, error)
+	AllIndicators(context.Context, AllIndicatorsSources) (*io.PipeReader, error)
+	DumpingContracts(context.Context, BatchSource[analysis.DumpingContract]) (*io.PipeReader, error)
+	MinimalDumpingContracts(context.Context, BatchSource[analysis.MinimalDumpingContract]) (*io.PipeReader, error)
+	FrequentCobidders(context.Context, int32, BatchSource[analysis.FrequentCobidder]) (*io.PipeReader, error)
+	AnomalousPrices(context.Context, BatchSource[export.AnomalousPrice]) (*io.PipeReader, error)
+	ContractFragmentations(context.Context, BatchSource[analysis.ContractFragmentation]) (*io.PipeReader, error)
+	SuspiciousContracts(context.Context, BatchSource[suspiciouscontracts.Contract]) (*io.PipeReader, error)
+	SeasonalYearEndSpikes(context.Context, BatchSource[indicatormodel.SeasonalYearEndSpikeRecord]) (*io.PipeReader, error)
+	DuplicatePlanCosts(context.Context, BatchSource[indicatormodel.DuplicatePlanCost]) (*io.PipeReader, error)
+	UnitQuantityAnomalies(context.Context, BatchSource[indicatormodel.UnitQuantityAnomaly]) (*io.PipeReader, error)
+	RoadmapIndicator(context.Context, BatchSource[indicatormodel.RoadmapExportRow]) (*io.PipeReader, error)
+}
+
+type SpoolBudget interface {
+	Begin(context.Context) (context.Context, func() error, error)
+}
+
+type ContractDiffExportSource interface {
+	GetContractDiffs(context.Context, export.GetIndicatorFilter) ([]analysis.ContractDiff, int, error)
+}
+
+type CustomerSupplierPairExportSource interface {
+	GetCustomerSupplierPairs(context.Context, export.GetIndicatorFilter) ([]analysis.CustomerSupplierPair, int, error)
+}
+
+type ProblematicContractExportSource interface {
+	GetProblematicContracts(context.Context, export.GetIndicatorFilter) ([]analysis.ProblematicContract, int, error)
+}
+
+type DumpingContractExportSource interface {
+	GetDumpingContracts(context.Context, export.GetIndicatorFilter) ([]analysis.DumpingContract, int, error)
+}
+
+type MinimalDumpingContractExportSource interface {
+	GetMinimalDumpingContracts(context.Context, export.GetIndicatorFilter) ([]analysis.MinimalDumpingContract, int, error)
+}
+
+type FrequentCobidderExportSource interface {
+	GetFrequentCobidders(context.Context, export.GetIndicatorFilter) ([]analysis.FrequentCobidder, int, error)
+}
+
+type AnomalousPriceExportSource interface {
+	GetAnomalousPricesForExport(context.Context, export.AnomalousPriceCriteria) ([]export.AnomalousPrice, int, error)
+}
+
+type ContractFragmentationExportSource interface {
+	GetContractFragmentations(context.Context, export.GetIndicatorFilter) ([]analysis.ContractFragmentation, int, error)
+}
+
+type SuspiciousContractExportSource interface {
+	ListContracts(context.Context, suspiciouscontracts.ListFilter) ([]suspiciouscontracts.Contract, int64, *time.Time, bool, error)
+}
+
+type AllIndicatorsSources struct {
+	Open                    func(context.Context) (AllIndicatorsSources, func() error, error)
+	ContractDiffs           BatchSource[analysis.ContractDiff]
+	CustomerSupplierPairs   BatchSource[analysis.CustomerSupplierPair]
+	ProblematicContracts    BatchSource[analysis.ProblematicContract]
+	DumpingContracts        BatchSource[analysis.DumpingContract]
+	MinimalDumpingContracts BatchSource[analysis.MinimalDumpingContract]
+	Contracts               BatchSource[modelcontract.Contract]
+	ContractPayments        BatchSource[modelcontract.Payment]
 }
 
 type AllIndicatorsSnapshot interface {
@@ -93,12 +148,44 @@ type RiskIndicatorExportSource interface {
 	ListRoadmapExport(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapExportRow, error)
 }
 
+type ServiceDependencies struct {
+	Repository Repository
+	Storage    S3
+}
+
+type IndicatorExportSources struct {
+	ContractDiff          ContractDiffExportSource
+	CustomerSupplierPair  CustomerSupplierPairExportSource
+	ProblematicContracts  ProblematicContractExportSource
+	DumpingContracts      DumpingContractExportSource
+	MinimalDumping        MinimalDumpingContractExportSource
+	FrequentCobidders     FrequentCobidderExportSource
+	AnomalousPrices       AnomalousPriceExportSource
+	ContractFragmentation ContractFragmentationExportSource
+	SuspiciousContracts   SuspiciousContractExportSource
+}
+
+type AllIndicatorsSnapshotOpener func(context.Context, time.Duration) (AllIndicatorsSnapshot, error)
+
+type WorkerDependencies struct {
+	Service               ServiceDependencies
+	Indicators            IndicatorExportSources
+	RiskIndicators        RiskIndicatorExportSource
+	Renderer              WorkbookRenderer
+	SpoolBudget           SpoolBudget
+	OpenSnapshot          AllIndicatorsSnapshotOpener
+	AllIndicatorsDeadline time.Duration
+	Telegram              TelegramService
+	WorkerID              string
+	SecretKey             string
+}
+
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	CreateUnload(ctx context.Context, unload export.Unload) (int64, error)
 	GetUnloadList(ctx context.Context, scope export.AccessScope) ([]export.Unload, error)
 	GetUnloadListByLogin(ctx context.Context, login string, scope export.AccessScope) ([]export.Unload, error)
-	GetDownloadURL(ctx context.Context, unloadID int64, scope export.AccessScope) (string, error)
+	GetDownloadObject(ctx context.Context, unloadID int64, scope export.AccessScope) (export.StorageObject, error)
 	CancelUnload(ctx context.Context, unloadID int64, scope export.AccessScope) error
 	ClaimNextUnloadRequest(
 		ctx context.Context,
@@ -133,7 +220,7 @@ type Repository interface {
 	PublishUnload(
 		ctx context.Context,
 		unloadID int64,
-		url, workerID, leaseToken string,
+		bucket, key, workerID, leaseToken string,
 		leaseDuration time.Duration,
 		publish func(context.Context) error,
 	) (bool, error)
@@ -178,7 +265,7 @@ type S3 interface {
 	PublishObject(ctx context.Context, bucket, stagingKey, finalKey string) error
 	FileExists(ctx context.Context, bucket, key string) (bool, error)
 	DeleteObject(ctx context.Context, bucket, key string) error
-	GetPermanentFileURL(bucket, key string) (string, error)
+	PresignFileDownload(ctx context.Context, bucket, key string, expires time.Duration) (string, error)
 	GetBucket() string
 }
 
@@ -191,101 +278,91 @@ type TelegramService interface {
 	NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error
 }
 
-type CompanyReportRepository interface {
-	ListUserReports(
-		ctx context.Context,
-		createdBy string,
-	) ([]modelcompanyindicators.UserReport, error)
-}
-
-type CompanyReportStorage interface {
-	GetPermanentFileURL(bucket, key string) (string, error)
-}
-
-type CompanyInfoRepository interface {
-	GetCompanyByBIN(ctx context.Context, bin string) (*modelcompany.Company, error)
-}
-
-type CompanySummaryRepository interface {
-	GetCompanyIndicatorsSummary(
-		ctx context.Context,
-		bin string,
-		year int32,
-	) (*modelcompanyindicators.IndicatorSummary, error)
-}
-
-func NewUnloadExcelService(
-	repo Repository,
-	contractDiff *servicecontractdiff.Service,
-	customerSupplierPair *servicepair.Service,
-	problematicContracts *serviceproblematic.Service,
-	dumpingContracts *servicedumping.Service,
-	minimalDumpingContracts *serviceminimaldumping.Service,
-	frequentCobidders *servicefrequentcobidders.Service,
-	anomalousPrices *serviceanomalousprices.Service,
-	contractFragmentation *servicecontractfragmentation.Service,
-	suspiciousContracts *servicesuspiciouscontracts.Service,
-	contract *contract.Service,
-	s3 S3,
-	objectStorage config.ObjectStorage,
-	telegram TelegramService,
-	secretKey string,
-) *Service {
-	return &Service{
-		repo:                    repo,
-		contractDiff:            contractDiff,
-		customerSupplierPair:    customerSupplierPair,
-		problematicContracts:    problematicContracts,
-		dumpingContracts:        dumpingContracts,
-		minimalDumpingContracts: minimalDumpingContracts,
-		frequentCobidders:       frequentCobidders,
-		anomalousPrices:         anomalousPrices,
-		contractFragmentation:   contractFragmentation,
-		suspiciousContracts:     suspiciousContracts,
-		contract:                contract,
-		s3:                      s3,
-		objectStorage:           objectStorage,
-		telegram:                telegram,
-		secretKey:               secretKey,
+func NewService(deps ServiceDependencies) (*Service, error) {
+	if deps.Repository == nil {
+		return nil, fmt.Errorf("unload excel service: repository is required")
 	}
-}
-
-func (s *Service) WithWorkerID(workerID string) *Service {
-	if workerID != "" {
-		s.workerID = workerID
+	if deps.Storage == nil {
+		return nil, fmt.Errorf("unload excel service: storage is required")
 	}
-	return s
+	return &Service{repo: deps.Repository, s3: deps.Storage}, nil
 }
 
-func (s *Service) WithCompanyReports(
-	repo CompanyReportRepository,
-	storage CompanyReportStorage,
-	companyInfoRepo CompanyInfoRepository,
-	companySummaryRepo CompanySummaryRepository,
-) *Service {
-	s.companyReportRepo = repo
-	s.companyReportStorage = storage
-	s.companyInfoRepo = companyInfoRepo
-	s.companySummaryRepo = companySummaryRepo
-
-	return s
-}
-
-func (s *Service) WithAllIndicatorsSnapshot(
-	openSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error),
-	spool *excel.SpoolBudget,
-	deadline ...time.Duration,
-) *Service {
-	s.openAllIndicatorsSnapshot = openSnapshot
-	s.allIndicatorsSpool = spool
-	s.allIndicatorsDeadline = 2 * time.Minute
-	if len(deadline) > 0 {
-		s.allIndicatorsDeadline = deadline[0]
+func NewWorker(deps WorkerDependencies) (*Service, error) {
+	var missing []string
+	if deps.Telegram == nil {
+		missing = append(missing, "telegram")
 	}
-	return s
+	if strings.TrimSpace(deps.WorkerID) == "" {
+		missing = append(missing, "worker ID")
+	}
+	if deps.Renderer == nil {
+		missing = append(missing, "workbook renderer")
+	}
+	if deps.SpoolBudget == nil {
+		missing = append(missing, "spool budget")
+	}
+	if deps.OpenSnapshot == nil {
+		missing = append(missing, "all-indicators snapshot opener")
+	}
+	if deps.AllIndicatorsDeadline <= 0 {
+		missing = append(missing, "all-indicators deadline")
+	}
+	if strings.TrimSpace(deps.SecretKey) == "" {
+		missing = append(missing, "secret key")
+	}
+	if deps.RiskIndicators == nil {
+		missing = append(missing, "risk indicator source")
+	}
+	missing = append(missing, deps.Indicators.missing()...)
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("unload excel worker: required dependencies are missing: %s", strings.Join(missing, ", "))
+	}
+
+	service, err := NewService(deps.Service)
+	if err != nil {
+		return nil, err
+	}
+	service.contractDiff = deps.Indicators.ContractDiff
+	service.customerSupplierPair = deps.Indicators.CustomerSupplierPair
+	service.problematicContracts = deps.Indicators.ProblematicContracts
+	service.dumpingContracts = deps.Indicators.DumpingContracts
+	service.minimalDumpingContracts = deps.Indicators.MinimalDumping
+	service.frequentCobidders = deps.Indicators.FrequentCobidders
+	service.anomalousPrices = deps.Indicators.AnomalousPrices
+	service.contractFragmentation = deps.Indicators.ContractFragmentation
+	service.suspiciousContracts = deps.Indicators.SuspiciousContracts
+	service.riskIndicators = deps.RiskIndicators
+	service.workbookRenderer = deps.Renderer
+	service.telegram = deps.Telegram
+	service.secretKey = deps.SecretKey
+	service.workerID = deps.WorkerID
+	service.openAllIndicatorsSnapshot = deps.OpenSnapshot
+	service.allIndicatorsSpool = deps.SpoolBudget
+	service.allIndicatorsDeadline = deps.AllIndicatorsDeadline
+	return service, nil
 }
 
-func (s *Service) WithRiskIndicatorExports(source RiskIndicatorExportSource) *Service {
-	s.riskIndicators = source
-	return s
+func (sources IndicatorExportSources) missing() []string {
+	checks := []struct {
+		name    string
+		missing bool
+	}{
+		{"contract diff source", sources.ContractDiff == nil},
+		{"customer-supplier pair source", sources.CustomerSupplierPair == nil},
+		{"problematic contracts source", sources.ProblematicContracts == nil},
+		{"dumping contracts source", sources.DumpingContracts == nil},
+		{"minimal dumping source", sources.MinimalDumping == nil},
+		{"frequent cobidders source", sources.FrequentCobidders == nil},
+		{"anomalous prices source", sources.AnomalousPrices == nil},
+		{"contract fragmentation source", sources.ContractFragmentation == nil},
+		{"suspicious contracts source", sources.SuspiciousContracts == nil},
+	}
+	missing := make([]string, 0, len(checks))
+	for _, check := range checks {
+		if check.missing {
+			missing = append(missing, check.name)
+		}
+	}
+	return missing
 }

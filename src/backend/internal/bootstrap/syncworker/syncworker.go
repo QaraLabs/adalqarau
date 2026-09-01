@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	goszakupadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
@@ -34,6 +36,7 @@ const (
 	unloadLoopInterval     = 5 * time.Second
 	workerProcessName      = "sync_worker"
 	processHeartbeatPeriod = 30 * time.Second
+	goszakupRequestTimeout = 30 * time.Second
 )
 
 type unloadRequestsProcessor interface {
@@ -76,8 +79,19 @@ func run(
 		return db.New(tx)
 	}
 	configRepository := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
-	svc := newSyncPipelineService(pool, configRepository, queries, queriesForTx)
-	unloadSvc, err := unloadexcelbootstrap.BuildService(ctx, cfg, unloadexcelbootstrap.Dependencies{
+	procurementClient := goszakupadapter.NewProcurementClient(
+		cfg.Api.BaseUrl,
+		cfg.Api.Token,
+		&http.Client{Timeout: goszakupRequestTimeout},
+	)
+	svc := newSyncPipelineService(
+		pool,
+		configRepository,
+		queries,
+		queriesForTx,
+		procurementClient,
+	)
+	unloadSvc, err := unloadexcelbootstrap.BuildWorker(ctx, cfg, unloadexcelbootstrap.Dependencies{
 		TxSource: pool,
 		Queries:  queries,
 		QueriesForTx: func(tx pgx.Tx) unloadexcelbootstrap.Queries {
@@ -108,7 +122,7 @@ func run(
 			workerLoopInterval,
 			"contract_chunks",
 			func(ctx context.Context) (int, error) {
-				return svc.ProcessContractChunksOnce(ctx, *cfg, workerID)
+				return svc.ProcessContractChunksOnce(ctx, workerID)
 			},
 		)
 	})
@@ -118,7 +132,7 @@ func run(
 			workerLoopInterval,
 			"archival_tasks",
 			func(ctx context.Context) (int, error) {
-				return svc.ProcessArchivalContractSyncTasksOnce(ctx, *cfg, workerID)
+				return svc.ProcessArchivalContractSyncTasksOnce(ctx, workerID)
 			},
 		)
 	})
@@ -128,7 +142,7 @@ func run(
 			workerLoopInterval,
 			"tender_jobs",
 			func(ctx context.Context) (int, error) {
-				return svc.ProcessTenderParticipantsOnce(ctx, *cfg, workerID)
+				return svc.ProcessTenderParticipantsOnce(ctx, workerID)
 			},
 		)
 	})
@@ -232,14 +246,16 @@ func newSyncPipelineService(
 	configRepository *serviceconfigsvc.Service,
 	queries Queries,
 	queriesForTx func(pgx.Tx) Queries,
+	procurementClient contractservice.ProcurementClient,
 ) *syncpipelineservice.Service {
-	contractService := contractservice.NewContractService(
+	contractService := contractservice.NewIngestionService(
 		contractrepo.NewRepository(
 			queries,
 			txSource,
 			func(tx pgx.Tx) contractrepo.Queries { return queriesForTx(tx) },
 		),
 		configRepository,
+		procurementClient,
 	)
 	return syncpipelineservice.NewService(
 		configRepository,

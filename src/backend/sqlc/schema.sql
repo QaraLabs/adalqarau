@@ -288,6 +288,9 @@ CREATE TABLE IF NOT EXISTS unload_requests (
     publication_cleanup_lease_token TEXT,
     publication_cleanup_lease_expires_at TIMESTAMPTZ,
     publication_cleanup_last_error TEXT,
+    output_bucket TEXT,
+    output_key TEXT,
+    output_expires_at TIMESTAMPTZ,
     e2e_actor_id INTEGER,
     e2e_run_id UUID,
     created_notification_sent_at TIMESTAMPTZ DEFAULT NOW(),
@@ -330,6 +333,7 @@ CREATE TABLE IF NOT EXISTS company_reports (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '24 hours'),
     UNIQUE (bin, report_date, regions_scope, indicators_scope)
 );
 

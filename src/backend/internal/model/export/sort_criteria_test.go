@@ -5,247 +5,34 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestSortCriteria_FieldValidation(t *testing.T) {
+func TestSortCriteriaJSONCompatibility(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name     string
-		criteria export.SortCriteria
-		expected export.SortCriteria
-	}{
-		{
-			name: "valid sort criteria with ascending order",
-			criteria: export.SortCriteria{
-				SortField: "name",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-			},
-			expected: export.SortCriteria{
-				SortField: "name",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-			},
-		},
-		{
-			name: "valid sort criteria with descending order",
-			criteria: export.SortCriteria{
-				SortField: "date",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-			},
-			expected: export.SortCriteria{
-				SortField: "date",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-			},
-		},
-		{
-			name: "empty sort field",
-			criteria: export.SortCriteria{
-				SortField: "",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-			},
-			expected: export.SortCriteria{
-				SortField: "",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-			},
-		},
-		{
-			name: "unspecified sort order",
-			criteria: export.SortCriteria{
-				SortField: "id",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_UNSPECIFIED,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ALL,
-			},
-			expected: export.SortCriteria{
-				SortField: "id",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_UNSPECIFIED,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_ALL,
-			},
-		},
-		{
-			name: "unspecified indicator",
-			criteria: export.SortCriteria{
-				SortField: "value",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-			},
-			expected: export.SortCriteria{
-				SortField: "value",
-				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			assert.Equal(t, tt.expected, tt.criteria)
-		})
-	}
-}
-
-func TestSortCriteria_JSONMarshaling(t *testing.T) {
-	t.Parallel()
-
-	criteria := export.SortCriteria{
-		SortField: "contract_id",
-		SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-		Indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-	}
-
-	data, err := json.Marshal(criteria)
-	require.NoError(t, err)
-	assert.NotEmpty(t, data)
-
-	var unmarshaled export.SortCriteria
-	err = json.Unmarshal(data, &unmarshaled)
-	require.NoError(t, err)
-	assert.Equal(t, criteria, unmarshaled)
-}
-
-func TestSortCriteria_ZeroValues(t *testing.T) {
-	t.Parallel()
-
+	stored := []byte(`{"sort_field":"ACTUAL_PRICE","sort_order":2,"indicator":7}`)
 	var criteria export.SortCriteria
+	require.NoError(t, json.Unmarshal(stored, &criteria))
+	assert.Equal(t, export.SortCriteria{
+		SortField: "ACTUAL_PRICE",
+		SortOrder: export.SortOrderDescending,
+		Indicator: export.SortIndicatorAnomalousPrices,
+	}, criteria)
 
-	assert.Empty(t, criteria.SortField)
-	assert.Equal(t, pbshared.SortOrder(0), criteria.SortOrder)
-	assert.Equal(t, pbshared.SortIndicator(0), criteria.Indicator)
-
-	data, err := json.Marshal(criteria)
+	encoded, err := json.Marshal(criteria)
 	require.NoError(t, err)
-	assert.NotEmpty(t, data)
-
-	var unmarshaled export.SortCriteria
-	err = json.Unmarshal(data, &unmarshaled)
-	require.NoError(t, err)
-	assert.Equal(t, criteria, unmarshaled)
+	assert.JSONEq(t, string(stored), string(encoded))
 }
 
-func TestSortCriteria_EnumValues(t *testing.T) {
+func TestSortEnumValuesRemainWireCompatible(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name      string
-		sortOrder pbshared.SortOrder
-		indicator pbshared.SortIndicator
-	}{
-		{
-			name:      "ascending order with contract diff",
-			sortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-		},
-		{
-			name:      "descending order with customer supplier pairs",
-			sortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-		},
-		{
-			name:      "unspecified order with problematic contracts",
-			sortOrder: pbshared.SortOrder_SORT_ORDER_UNSPECIFIED,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-		},
-		{
-			name:      "ascending order with all indicators",
-			sortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_ALL,
-		},
-		{
-			name:      "descending order with dumping contracts",
-			sortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-			indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			criteria := export.SortCriteria{
-				SortField: "test_field",
-				SortOrder: tt.sortOrder,
-				Indicator: tt.indicator,
-			}
-
-			assert.Equal(t, tt.sortOrder, criteria.SortOrder)
-			assert.Equal(t, tt.indicator, criteria.Indicator)
-
-			data, err := json.Marshal(criteria)
-			require.NoError(t, err)
-			assert.NotEmpty(t, data)
-
-			var unmarshaled export.SortCriteria
-			err = json.Unmarshal(data, &unmarshaled)
-			require.NoError(t, err)
-			assert.Equal(t, criteria, unmarshaled)
-		})
-	}
-}
-
-func TestSortCriteria_SortFieldValues(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name      string
-		sortField string
-	}{
-		{
-			name:      "simple field name",
-			sortField: "id",
-		},
-		{
-			name:      "snake_case field name",
-			sortField: "contract_id",
-		},
-		{
-			name:      "camelCase field name",
-			sortField: "contractId",
-		},
-		{
-			name:      "dot notation field name",
-			sortField: "contract.id",
-		},
-		{
-			name:      "complex field path",
-			sortField: "contract.supplier.company.name",
-		},
-		{
-			name:      "field with numbers",
-			sortField: "field123",
-		},
-		{
-			name:      "field with underscores and numbers",
-			sortField: "field_123_test",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			criteria := export.SortCriteria{
-				SortField: tt.sortField,
-				SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-				Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-			}
-
-			assert.Equal(t, tt.sortField, criteria.SortField)
-
-			data, err := json.Marshal(criteria)
-			require.NoError(t, err)
-			assert.Contains(t, string(data), tt.sortField)
-
-			var unmarshaled export.SortCriteria
-			err = json.Unmarshal(data, &unmarshaled)
-			require.NoError(t, err)
-			assert.Equal(t, tt.sortField, unmarshaled.SortField)
-		})
-	}
+	assert.Equal(t, int32(0), int32(export.SortOrderUnspecified))
+	assert.Equal(t, int32(1), int32(export.SortOrderAscending))
+	assert.Equal(t, int32(2), int32(export.SortOrderDescending))
+	assert.Equal(t, int32(7), int32(export.SortIndicatorAnomalousPrices))
+	assert.Equal(t, int32(20), int32(export.SortIndicatorAnomalousPrepayment))
+	assert.Equal(t, int32(99), int32(export.SortIndicatorAll))
 }

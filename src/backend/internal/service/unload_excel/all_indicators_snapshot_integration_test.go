@@ -15,14 +15,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
-	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
 	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
 	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
 	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	serviceproblematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
-	servicecontract "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	servicecontractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	serviceminimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	servicepair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
@@ -55,14 +53,9 @@ func TestAllIndicatorsSnapshotSurvivesConcurrentMutationWithoutMissingOrDuplicat
 		dumpingContracts: servicedumping.NewDumpingContractsService(superdumpingrepo.NewRepository(queries), nil, nil, nil),
 		minimalDumpingContracts: serviceminimaldumping.NewMinimalDumpingContractsService(
 			minimaldumpingrepo.NewRepository(queries), nil, nil, nil),
-
-		contract: servicecontract.NewContractService(
-			contractrepo.NewRepository(queries, pool, func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) }),
-			nil,
-		),
 	}
 	spoolBudget := newAllIndicatorsIntegrationSpoolBudget(t)
-	service.WithAllIndicatorsSnapshot(
+	service.withAllIndicatorsSnapshot(
 		newAllIndicatorsSnapshotOpener(pool),
 		spoolBudget,
 	)
@@ -120,7 +113,12 @@ func TestAllIndicatorsSnapshotSurvivesConcurrentMutationWithoutMissingOrDuplicat
 				return yield(batch)
 			})
 		}
-		return opened, closeOpened, nil
+		return excel.AllIndicatorsSources{
+			ContractDiffs: opened.ContractDiffs, CustomerSupplierPairs: opened.CustomerSupplierPairs,
+			ProblematicContracts: opened.ProblematicContracts, DumpingContracts: opened.DumpingContracts,
+			MinimalDumpingContracts: opened.MinimalDumpingContracts, Contracts: opened.Contracts,
+			ContractPayments: opened.ContractPayments,
+		}, closeOpened, nil
 	}}
 	reader, err := excel.GenerateAllIndicatorsExcelStream(cancelCtx, cancelSources)
 	require.NoError(t, err)
@@ -143,9 +141,8 @@ func TestAllIndicatorsSnapshotDeadlineRollsBackAndAllowsRetry(t *testing.T) {
 		problematicContracts:    serviceproblematic.NewProblematicContractService(acceleratedpaymentsrepo.NewRepository(queries), nil, nil, nil),
 		dumpingContracts:        servicedumping.NewDumpingContractsService(superdumpingrepo.NewRepository(queries), nil, nil, nil),
 		minimalDumpingContracts: serviceminimaldumping.NewMinimalDumpingContractsService(minimaldumpingrepo.NewRepository(queries), nil, nil, nil),
-		contract:                servicecontract.NewContractService(contractrepo.NewRepository(queries, pool, func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) }), nil),
 	}
-	service.WithAllIndicatorsSnapshot(
+	service.withAllIndicatorsSnapshot(
 		newAllIndicatorsSnapshotOpener(pool),
 		newAllIndicatorsIntegrationSpoolBudget(t),
 		50*time.Millisecond,
@@ -159,7 +156,7 @@ func TestAllIndicatorsSnapshotDeadlineRollsBackAndAllowsRetry(t *testing.T) {
 	require.NoError(t, closeSnapshot())
 	require.Eventually(t, func() bool { return pool.Stat().AcquiredConns() == 0 }, time.Second, 10*time.Millisecond)
 
-	service.WithAllIndicatorsSnapshot(newAllIndicatorsSnapshotOpener(pool), nil, time.Second)
+	service.withAllIndicatorsSnapshot(newAllIndicatorsSnapshotOpener(pool), nil, time.Second)
 	retrySources, closeRetry, err := service.openAllIndicatorsSources(t.Context(), requests)
 	require.NoError(t, err)
 	var retried int

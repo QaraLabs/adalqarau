@@ -5,14 +5,12 @@ import (
 	"fmt"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
-func (s *Service) ListIndicatorAccessFlags(ctx context.Context) ([]*pb.IndicatorAccessFlag, error) {
+func (s *Service) ListIndicatorAccessFlags(ctx context.Context) ([]adminmodel.IndicatorAccessFlag, error) {
 	const op = "admin.Service.ListIndicatorAccessFlags"
 
 	if err := ensureAdmin(ctx); err != nil {
@@ -24,164 +22,75 @@ func (s *Service) ListIndicatorAccessFlags(ctx context.Context) ([]*pb.Indicator
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	flags := make([]*pb.IndicatorAccessFlag, 0, len(rows))
-	for _, row := range rows {
-		flags = append(flags, adminAccessFlagToProto(row))
-	}
-
-	return flags, nil
+	return rows, nil
 }
 
 func (s *Service) UpdateIndicatorAccessFlag(
 	ctx context.Context,
-	indicator pbshared.SortIndicator,
+	indicator adminmodel.Indicator,
 	enabled bool,
-	allowedRoles []pbshared.UserRole,
-) (*pb.IndicatorAccessFlag, error) {
+	allowedRoles auth.UserRoles,
+) (adminmodel.IndicatorAccessFlag, error) {
 	const op = "admin.Service.UpdateIndicatorAccessFlag"
 
 	if err := ensureAdmin(ctx); err != nil {
-		return nil, err
+		return adminmodel.IndicatorAccessFlag{}, err
 	}
 
-	indicatorKey := indicatorKey(indicator)
-	if indicatorKey == "" {
-		return nil, human_error.BadRequest(
+	description := indicatorDescription(indicator)
+	if description == "" {
+		return adminmodel.IndicatorAccessFlag{}, apperror.BadRequest(
 			fmt.Errorf("%s: unsupported indicator %v", op, indicator),
-			"Неизвестный индикатор",
+			apperror.ReasonUnknownIndicator,
 		)
 	}
 
 	row, err := s.repository.UpdateIndicatorAccessFlag(ctx, adminmodel.IndicatorAccessFlag{
-		Enabled: enabled, AllowedRoleIDs: adminRoleIDs(allowedRoles), Indicator: indicatorKey,
-	}, indicatorDescription(indicator))
+		Enabled: enabled, AllowedRoleIDs: roleIDs(allowedRoles), Indicator: indicator,
+	}, description)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return adminmodel.IndicatorAccessFlag{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	flag := adminAccessFlagToProto(row)
-	return flag, nil
+	return row, nil
 }
 
 func ensureAdmin(ctx context.Context) error {
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return human_error.AccessDenied(err, human_error.MsgAccessDeniedAuthenticationRequired)
+		return apperror.AccessDenied(err, apperror.ReasonAuthenticationRequired)
 	}
 	if !ctxInfo.Roles.IsAdmin() {
-		return human_error.AccessDenied(nil, human_error.MsgAccessDeniedAdminRequired)
+		return apperror.AccessDenied(nil, apperror.ReasonAdminRequired)
 	}
 	return nil
 }
 
-func adminAccessFlagToProto(row adminmodel.IndicatorAccessFlag) *pb.IndicatorAccessFlag {
-	updatedAt := ""
-	if row.UpdatedAt != nil {
-		updatedAt = row.UpdatedAt.Format("2006-01-02 15:04:05")
-	}
-	return &pb.IndicatorAccessFlag{
-		Indicator:    protoIndicator(row.Indicator),
-		Enabled:      row.Enabled,
-		AllowedRoles: adminRoleIDsToProto(row.AllowedRoleIDs),
-		UpdatedAt:    updatedAt,
-	}
-}
-
-func adminRoleIDs(roles []pbshared.UserRole) []int32 {
+func roleIDs(roles auth.UserRoles) []int32 {
 	ids := make([]int32, 0, len(roles))
 	for _, role := range roles {
-		switch role {
-		case pbshared.UserRole_USER_ROLE_ADMIN:
-			ids = append(ids, int32(auth.UserRoleAdmin))
-		case pbshared.UserRole_USER_ROLE_VIEWER:
-			ids = append(ids, int32(auth.UserRoleViewer))
-		default:
-			ids = append(ids, int32(auth.UserRoleUser))
-		}
+		ids = append(ids, int32(role))
 	}
 	return ids
 }
 
-func adminRoleIDsToProto(roleIDs []int32) []pbshared.UserRole {
-	roles := make([]pbshared.UserRole, 0, len(roleIDs))
-	for _, roleID := range roleIDs {
-		switch auth.UserRole(roleID) {
-		case auth.UserRoleUser:
-			roles = append(roles, pbshared.UserRole_USER_ROLE_USER)
-		case auth.UserRoleAdmin:
-			roles = append(roles, pbshared.UserRole_USER_ROLE_ADMIN)
-		case auth.UserRoleViewer:
-			roles = append(roles, pbshared.UserRole_USER_ROLE_VIEWER)
-		default:
-			roles = append(roles, pbshared.UserRole_USER_ROLE_UNSPECIFIED)
-		}
-	}
-	return roles
-}
-
-func protoIndicator(indicator string) pbshared.SortIndicator {
+func indicatorDescription(indicator adminmodel.Indicator) string {
 	switch indicator {
-	case "contract_sum_increase":
-		return pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE
-	case "partnership_intensity":
-		return pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY
-	case "accelerated_payments":
-		return pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS
-	case "super_dumping":
-		return pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING
-	case "minimal_dumping":
-		return pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING
-	case "joint_bidders":
-		return pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS
-	case "anomalous_prices":
-		return pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES
-	case "contract_fragmentation":
-		return pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION
-	default:
-		return pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED
-	}
-}
-
-func indicatorKey(indicator pbshared.SortIndicator) string {
-	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
-		return "contract_sum_increase"
-	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
-		return "partnership_intensity"
-	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
-		return "accelerated_payments"
-	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
-		return "super_dumping"
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
-		return "minimal_dumping"
-	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
-		return "joint_bidders"
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
-		return "anomalous_prices"
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
-		return "contract_fragmentation"
-	default:
-		return ""
-	}
-}
-
-func indicatorDescription(indicator pbshared.SortIndicator) string {
-	switch indicator {
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
+	case adminmodel.IndicatorContractSumIncrease:
 		return "Contract sum increase"
-	case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
+	case adminmodel.IndicatorPartnershipIntensity:
 		return "Partnership intensity"
-	case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
+	case adminmodel.IndicatorAcceleratedPayments:
 		return "Accelerated payments"
-	case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
+	case adminmodel.IndicatorSuperDumping:
 		return "Super dumping"
-	case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
+	case adminmodel.IndicatorMinimalDumping:
 		return "Minimal dumping"
-	case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
+	case adminmodel.IndicatorJointBidders:
 		return "Joint bidders"
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+	case adminmodel.IndicatorAnomalousPrices:
 		return "Anomalous prices"
-	case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+	case adminmodel.IndicatorContractFragmentation:
 		return "Contract fragmentation"
 	default:
 		return ""

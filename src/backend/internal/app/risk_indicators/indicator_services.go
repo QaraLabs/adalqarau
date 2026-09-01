@@ -33,39 +33,39 @@ var (
 	_ indicatorsv1connect.AnomalousPrepaymentServiceHandler        = (*AnomalousPrepaymentImplementation)(nil)
 )
 
-func NewSeasonalYearEndSpikeServiceServer(svc *riskindicatorssvc.Service) *SeasonalYearEndSpikeImplementation {
+func NewSeasonalYearEndSpikeServiceServer(svc riskIndicatorsService) *SeasonalYearEndSpikeImplementation {
 	return &SeasonalYearEndSpikeImplementation{Implementation: &Implementation{svc: svc}}
 }
 
-func NewDuplicatePlanCostsServiceServer(svc *riskindicatorssvc.Service) *DuplicatePlanCostsImplementation {
+func NewDuplicatePlanCostsServiceServer(svc riskIndicatorsService) *DuplicatePlanCostsImplementation {
 	return &DuplicatePlanCostsImplementation{Implementation: &Implementation{svc: svc}}
 }
 
-func NewUnitQuantityAnomaliesServiceServer(svc *riskindicatorssvc.Service) *UnitQuantityAnomaliesImplementation {
+func NewUnitQuantityAnomaliesServiceServer(svc riskIndicatorsService) *UnitQuantityAnomaliesImplementation {
 	return &UnitQuantityAnomaliesImplementation{Implementation: &Implementation{svc: svc}}
 }
 
-func NewDirectAwardConcentrationServiceServer(svc *riskindicatorssvc.Service) *DirectAwardConcentrationImplementation {
+func NewDirectAwardConcentrationServiceServer(svc riskIndicatorsService) *DirectAwardConcentrationImplementation {
 	return &DirectAwardConcentrationImplementation{Implementation: &Implementation{svc: svc}}
 }
 
-func NewRepeatedNeedServiceServer(svc *riskindicatorssvc.Service) *RepeatedNeedImplementation {
+func NewRepeatedNeedServiceServer(svc riskIndicatorsService) *RepeatedNeedImplementation {
 	return &RepeatedNeedImplementation{Implementation: &Implementation{svc: svc}}
 }
 
-func NewMultiSupplierFragmentationServiceServer(svc *riskindicatorssvc.Service) *MultiSupplierFragmentationImplementation {
+func NewMultiSupplierFragmentationServiceServer(svc riskIndicatorsService) *MultiSupplierFragmentationImplementation {
 	return &MultiSupplierFragmentationImplementation{Implementation: &Implementation{svc: svc}}
 }
 
-func NewPaymentWithoutActServiceServer(svc *riskindicatorssvc.Service) *PaymentWithoutActImplementation {
+func NewPaymentWithoutActServiceServer(svc riskIndicatorsService) *PaymentWithoutActImplementation {
 	return &PaymentWithoutActImplementation{Implementation: &Implementation{svc: svc}}
 }
 
-func NewSharedSupplierContactsServiceServer(svc *riskindicatorssvc.Service) *SharedSupplierContactsImplementation {
+func NewSharedSupplierContactsServiceServer(svc riskIndicatorsService) *SharedSupplierContactsImplementation {
 	return &SharedSupplierContactsImplementation{Implementation: &Implementation{svc: svc}}
 }
 
-func NewAnomalousPrepaymentServiceServer(svc *riskindicatorssvc.Service) *AnomalousPrepaymentImplementation {
+func NewAnomalousPrepaymentServiceServer(svc riskIndicatorsService) *AnomalousPrepaymentImplementation {
 	return &AnomalousPrepaymentImplementation{Implementation: &Implementation{svc: svc}}
 }
 

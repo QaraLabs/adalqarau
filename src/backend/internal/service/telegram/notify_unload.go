@@ -44,11 +44,10 @@ func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unloa
 	statusName := s.getStatusName(unload.Status)
 
 	message := fmt.Sprintf(
-		"Логин пользователя: %s\nИндикатор: %s\nСтатус: %s\nСсылка на выгрузку: %s",
+		"Логин пользователя: %s\nИндикатор: %s\nСтатус: %s",
 		unload.Author,
 		indicatorName,
 		statusName,
-		unload.URL,
 	)
 
 	err := s.telegram.SendMessage(ctx, message, s.getUnloadTopicID())
@@ -72,10 +71,9 @@ func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload export.U
 			"✅ Ваша выгрузка завершена!\n\n"+
 				"Индикатор: %s\n"+
 				"Статус: %s\n"+
-				"Ссылка для скачивания: %s",
+				"Скачивание доступно в разделе выгрузок.",
 			indicatorName,
 			statusName,
-			unload.URL,
 		)
 	case export.UnloadStatusFailed:
 		message = fmt.Sprintf(

@@ -14,6 +14,14 @@ type ConfigRepository interface {
 	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
 }
 
+// ProcurementClient is the outbound port used by contract ingestion. Transport,
+// authentication, GraphQL documents, and response decoding belong to its adapter.
+type ProcurementClient interface {
+	FetchContracts(context.Context, ProcurementFilter) ([]contract.Contract, error)
+	FetchArchivalContracts(context.Context, ProcurementFilter) ([]contract.Contract, error)
+	FetchTenderParticipants(context.Context, int64, int) ([]contract.TenderParticipant, error)
+}
+
 type Repository interface {
 	GetContracts(context.Context, export.GetIndicatorFilter) ([]contract.Contract, int, error)
 	ListContractsExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]contract.Contract, error)
@@ -27,12 +35,28 @@ type Repository interface {
 }
 
 type Service struct {
-	repository Repository
-	configRepo ConfigRepository
+	repository        Repository
+	configRepo        ConfigRepository
+	procurementClient ProcurementClient
 }
 
 func NewContractService(repository Repository, configRepo ConfigRepository) *Service {
-	return &Service{repository: repository, configRepo: configRepo}
+	return &Service{
+		repository: repository,
+		configRepo: configRepo,
+	}
+}
+
+// NewIngestionService creates the contract service with its procurement source.
+// Use NewContractService for read-only API and export composition.
+func NewIngestionService(
+	repository Repository,
+	configRepo ConfigRepository,
+	procurementClient ProcurementClient,
+) *Service {
+	service := NewContractService(repository, configRepo)
+	service.procurementClient = procurementClient
+	return service
 }
 
 func (s *Service) GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error) {

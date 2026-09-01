@@ -25,5 +25,9 @@ func (impl *Implementation) ListIndicatorAccessFlags(
 		)
 	}
 
-	return connect.NewResponse(&pb.ListIndicatorAccessFlagsResponse{Flags: flags}), nil
+	protoFlags := make([]*pb.IndicatorAccessFlag, 0, len(flags))
+	for _, flag := range flags {
+		protoFlags = append(protoFlags, indicatorAccessFlagToProto(flag))
+	}
+	return connect.NewResponse(&pb.ListIndicatorAccessFlagsResponse{Flags: protoFlags}), nil
 }

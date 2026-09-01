@@ -51,6 +51,11 @@ func (r *Repository) ListUserReports(
 
 	reports := make([]company_indicators.UserReport, 0, len(rows))
 	for _, row := range rows {
+		var expiresAt *time.Time
+		if row.ExpiresAt.Valid {
+			value := row.ExpiresAt.Time
+			expiresAt = &value
+		}
 		reports = append(reports, company_indicators.UserReport{
 			ID:              row.ID,
 			BIN:             row.Bin,
@@ -59,6 +64,7 @@ func (r *Repository) ListUserReports(
 			Bucket:          row.Bucket,
 			ObjectKey:       row.ObjectKey,
 			CreatedAt:       row.CreatedAt.Time,
+			ExpiresAt:       expiresAt,
 		})
 	}
 

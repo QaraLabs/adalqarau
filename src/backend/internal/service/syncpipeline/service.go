@@ -7,10 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
-	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -29,6 +27,15 @@ type ContractRepository interface {
 
 type ConfigRepository interface {
 	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
+}
+
+// ContractIngestion is the pipeline-owned boundary to procurement ingestion.
+// Bootstrap composes its implementation; the pipeline does not depend on a
+// sibling service package or concrete implementation.
+type ContractIngestion interface {
+	FetchAndSaveContractsPage(context.Context, time.Time, time.Time, int64) (syncmodel.SyncPageResult, error)
+	FetchAndSaveArchivalContractsPage(context.Context, int, int64) (syncmodel.SyncPageResult, error)
+	FetchAndSaveTenderParticipantsByTrdBuyID(context.Context, int64) error
 }
 
 type chunk = syncmodel.Chunk
@@ -58,16 +65,16 @@ type Service struct {
 	cfgRepo      ConfigRepository
 	contractRepo ContractRepository
 	repository   Repository
-	contractSvc  *contractservice.Service
+	ingestion    ContractIngestion
 }
 
 func NewService(
 	cfgRepo ConfigRepository,
 	contractRepo ContractRepository,
 	repository Repository,
-	contractSvc *contractservice.Service,
+	ingestion ContractIngestion,
 ) *Service {
-	return &Service{cfgRepo: cfgRepo, contractRepo: contractRepo, repository: repository, contractSvc: contractSvc}
+	return &Service{cfgRepo: cfgRepo, contractRepo: contractRepo, repository: repository, ingestion: ingestion}
 }
 
 func (s *Service) BusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error) {
@@ -123,7 +130,6 @@ func (s *Service) EnqueueRange(
 
 func (s *Service) ProcessContractChunksOnce(
 	ctx context.Context,
-	cfg config.Config,
 	workerID string,
 ) (int, error) {
 	const op = "syncpipeline.Service.ProcessContractChunksOnce"
@@ -141,7 +147,7 @@ func (s *Service) ProcessContractChunksOnce(
 		return 0, fmt.Errorf("%s: claim chunks: %w", op, err)
 	}
 
-	processed, err := s.processClaimedChunks(ctx, cfg, chunks)
+	processed, err := s.processClaimedChunks(ctx, chunks)
 	if err != nil {
 		return processed, fmt.Errorf("%s: %w", op, err)
 	}
@@ -155,7 +161,6 @@ func (s *Service) ProcessContractChunksOnce(
 
 func (s *Service) ProcessArchivalContractSyncTasksOnce(
 	ctx context.Context,
-	cfg config.Config,
 	workerID string,
 ) (int, error) {
 	const op = "syncpipeline.Service.ProcessArchivalContractSyncTasksOnce"
@@ -190,12 +195,11 @@ func (s *Service) ProcessArchivalContractSyncTasksOnce(
 		return 0, nil
 	}
 
-	return s.processClaimedArchivalTasks(ctx, cfg, tasks)
+	return s.processClaimedArchivalTasks(ctx, tasks)
 }
 
 func (s *Service) ProcessTenderParticipantsOnce(
 	ctx context.Context,
-	cfg config.Config,
 	workerID string,
 ) (int, error) {
 	const op = "syncpipeline.Service.ProcessTenderParticipantsOnce"
@@ -226,7 +230,7 @@ func (s *Service) ProcessTenderParticipantsOnce(
 	for _, job := range jobs {
 		wg.Go(func() {
 
-			completed, processErr := s.processTenderJob(ctx, cfg, job)
+			completed, processErr := s.processTenderJob(ctx, job)
 			if processErr != nil {
 				mu.Lock()
 				if firstErr == nil {
@@ -278,16 +282,14 @@ func (s *Service) enqueueRange(
 
 func (s *Service) processChunk(
 	ctx context.Context,
-	cfg config.Config,
 	chunk chunk,
 ) error {
 	const op = "syncpipeline.Service.processChunk"
 
 	cursorAfter := chunk.CursorAfter
 	for {
-		result, err := s.contractSvc.FetchAndSaveContractsPage(
+		result, err := s.ingestion.FetchAndSaveContractsPage(
 			ctx,
-			cfg,
 			chunk.SyncFrom,
 			chunk.SyncTo,
 			cursorAfter,
@@ -321,7 +323,6 @@ func (s *Service) processChunk(
 
 func (s *Service) processClaimedChunks(
 	ctx context.Context,
-	cfg config.Config,
 	chunks []chunk,
 ) (int, error) {
 	if len(chunks) == 0 {
@@ -337,7 +338,7 @@ func (s *Service) processClaimedChunks(
 	for _, claimedChunk := range chunks {
 		wg.Go(func() {
 
-			if err := s.processChunk(ctx, cfg, claimedChunk); err != nil {
+			if err := s.processChunk(ctx, claimedChunk); err != nil {
 				logger.Error(ctx, "Contract sync chunk failed",
 					slog.Int64("chunk_id", claimedChunk.ID),
 					logger.WithError(err))
@@ -363,22 +364,19 @@ func (s *Service) processClaimedChunks(
 
 func (s *Service) processArchivalContractTask(
 	ctx context.Context,
-	cfg config.Config,
 	task archivalTask,
 	maxPages int,
 ) (int, error) {
 	pageProcessor := func(
 		ctx context.Context,
-		cfg config.Config,
 		finYear int,
 		cursorAfter int64,
-	) (contractservice.SyncPageResult, error) {
-		return s.contractSvc.FetchAndSaveArchivalContractsPage(ctx, cfg, finYear, cursorAfter)
+	) (syncmodel.SyncPageResult, error) {
+		return s.ingestion.FetchAndSaveArchivalContractsPage(ctx, finYear, cursorAfter)
 	}
 
 	processedPages, err := processArchivalContractTaskPages(
 		ctx,
-		cfg,
 		task,
 		maxPages,
 		pageProcessor,
@@ -415,7 +413,6 @@ func (s *Service) processArchivalContractTask(
 
 func (s *Service) processClaimedArchivalTasks(
 	ctx context.Context,
-	cfg config.Config,
 	tasks []archivalTask,
 ) (int, error) {
 	if len(tasks) == 0 {
@@ -433,7 +430,6 @@ func (s *Service) processClaimedArchivalTasks(
 
 			processedPages, err := s.processArchivalContractTask(
 				ctx,
-				cfg,
 				task,
 				maxArchivalPagesPerCall,
 			)
@@ -469,14 +465,12 @@ func (s *Service) processClaimedArchivalTasks(
 
 func (s *Service) processTenderJob(
 	ctx context.Context,
-	cfg config.Config,
 	job tenderJob,
 ) (bool, error) {
 	const op = "syncpipeline.Service.processTenderJob"
 
-	if err := s.contractSvc.FetchAndSaveTenderParticipantsByTrdBuyID(
+	if err := s.ingestion.FetchAndSaveTenderParticipantsByTrdBuyID(
 		ctx,
-		cfg,
 		job.TrdBuyID,
 	); err != nil {
 		logger.Warn(ctx, "Tender participant sync job failed",
@@ -495,10 +489,9 @@ func (s *Service) processTenderJob(
 
 func processArchivalContractTaskPages(
 	ctx context.Context,
-	cfg config.Config,
 	task archivalTask,
 	maxPages int,
-	fetchPageFn func(context.Context, config.Config, int, int64) (contractservice.SyncPageResult, error),
+	fetchPageFn func(context.Context, int, int64) (syncmodel.SyncPageResult, error),
 	enqueueTenderParticipantsFn func(context.Context, []int64) error,
 	checkpointFn func(context.Context, int64, int64, int) error,
 	releaseFn func(context.Context, int64) error,
@@ -512,7 +505,7 @@ func processArchivalContractTaskPages(
 	processedPages := 0
 
 	for processedPages < maxPages {
-		result, err := fetchPageFn(ctx, cfg, int(task.FinYear), cursorAfter)
+		result, err := fetchPageFn(ctx, int(task.FinYear), cursorAfter)
 		if err != nil {
 			return processedPages, err
 		}

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/samber/lo"
 )
@@ -15,40 +14,24 @@ const (
 	trdAppQueryLimit = 200
 )
 
-// queryTenderParticipants fetches tender participants for a given trdBuyId.
-func (s *Service) queryTenderParticipants(
-	ctx context.Context,
-	cfg config.Config,
-	trdBuyID int64,
-) ([]contract.TenderParticipant, error) {
-	if trdBuyID <= 0 {
-		return nil, nil
-	}
-
-	var respData contract.TrdAppResponse
-	if err := runGraphQL(ctx, cfg, trdAppQuery, map[string]any{
-		"buyId": trdBuyID,
-		"limit": trdAppQueryLimit,
-	}, &respData); err != nil {
-		return nil, fmt.Errorf("fetch tender participants: %w", err)
-	}
-
-	// Set trdBuyID for all participants
-	for i := range respData.TrdApp {
-		respData.TrdApp[i].TrdBuyID = trdBuyID
-	}
-
-	return respData.TrdApp, nil
-}
-
 func (s *Service) FetchAndSaveTenderParticipantsByTrdBuyID(
 	ctx context.Context,
-	cfg config.Config,
 	trdBuyID int64,
 ) error {
 	const op = "contract.Service.FetchAndSaveTenderParticipantsByTrdBuyID"
 
-	participants, err := s.queryTenderParticipants(ctx, cfg, trdBuyID)
+	if trdBuyID <= 0 {
+		return nil
+	}
+	if s.procurementClient == nil {
+		return fmt.Errorf("%s: procurement client is not configured", op)
+	}
+
+	participants, err := s.procurementClient.FetchTenderParticipants(
+		ctx,
+		trdBuyID,
+		trdAppQueryLimit,
+	)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

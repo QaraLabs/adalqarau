@@ -14,6 +14,8 @@ import (
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type createUnloadServiceStub struct {
@@ -93,6 +95,19 @@ func TestBuildCreateUnloadFilterLimitBoundaries(t *testing.T) {
 	}
 }
 
+func TestBuildCreateUnloadFilterRejectsExtendedLimitOffsetOverflow(t *testing.T) {
+	t.Parallel()
+
+	request := &pb.CreateUnloadRequest{
+		Indicator: pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE,
+		Request:   testExportRequest(600_000, exportMaxLimit, 2024),
+	}
+
+	_, err := buildCreateUnloadFilter(t.Context(), request, region.Regions{7})
+	require.Error(t, err)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
 func TestBuildCreateUnloadFilterPreservesListFiltersAndSort(t *testing.T) {
 	t.Parallel()
 
@@ -131,7 +146,10 @@ func TestBuildCreateUnloadFilterPreservesListFiltersAndSort(t *testing.T) {
 		Customer: "customer", CustomerBIN: "customer-bin", Supplier: "supplier",
 		SupplierBIN: "supplier-bin", ID: "42", ContractID: "contract-42", TenderID: "tender-42",
 	}, filter.SearchText)
-	assert.Equal(t, request.GetRequest().GetSort(), filter.Sort)
+	assert.Equal(t, &export.SortCriteria{
+		SortField: "ACTUAL_PRICE", SortOrder: export.SortOrderAscending,
+		Indicator: export.SortIndicatorAnomalousPrices,
+	}, filter.Sort)
 	assert.Equal(t, "01.11", filter.TruCode)
 	assert.Equal(t, int32(pbanomalous.DeviationType_DEVIATION_TYPE_OVERPRICED), filter.DeviationType)
 	assert.Equal(t, &minDeviation, filter.MinDeviation)

@@ -17,7 +17,8 @@ RETURNING id::bigint;
 SELECT pg_notify(sqlc.arg('channel'), sqlc.arg('payload'));
 
 -- name: ListUnloadRequests :many
-SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
+SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
+  output_bucket, output_key, output_expires_at
 FROM unload_requests
 WHERE sqlc.arg('admin_override')::boolean
   AND e2e_run_id IS NULL
@@ -36,7 +37,8 @@ WHERE sqlc.arg('admin_override')::boolean
 ORDER BY updated_at DESC;
 
 -- name: ListUnloadRequestsByAuthor :many
-SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator
+SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
+  output_bucket, output_key, output_expires_at
 FROM unload_requests
 WHERE e2e_run_id IS NULL
   AND (
@@ -123,10 +125,14 @@ WHERE ur.id = next_request.id
 RETURNING ur.id::bigint AS id, ur.request, ur.status, ur.url, ur.author, ur.created_at, ur.updated_at, ur.indicator,
 			ur.lease_token;
 
--- name: GetUnloadDownloadURL :one
-SELECT url
+-- name: GetUnloadDownloadObject :one
+SELECT output_bucket, output_key, output_expires_at
 FROM unload_requests
 WHERE id = sqlc.arg('id')
+  AND status = sqlc.arg('status_completed')
+  AND output_bucket IS NOT NULL
+  AND output_key IS NOT NULL
+  AND output_expires_at > NOW()
   AND e2e_run_id IS NULL
   AND (
     owner_user_id = sqlc.arg('user_id')
@@ -394,7 +400,10 @@ FOR UPDATE;
 -- name: CompleteUnload :one
 UPDATE unload_requests
 SET status = sqlc.arg('status'),
-    url = sqlc.arg('url'),
+    url = '',
+    output_bucket = sqlc.arg('bucket')::text,
+    output_key = sqlc.arg('key')::text,
+    output_expires_at = NOW() + INTERVAL '24 hours',
     last_error = NULL,
     locked_at = NULL,
     locked_by = NULL,

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -18,7 +18,7 @@ func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 	pool := &queryPoolStub{}
 	repository := NewCompanyIndicatorsRepository(db.New(pool))
 
-	_, err := repository.SearchCompanies(t.Context(), "", nil, 1, 0, 20, 0)
+	_, err := repository.SearchCompanies(t.Context(), "", nil, companyindicatorsmodel.CompanySearchSortTotalIndicators, 0, 20, 0)
 	require.NoError(t, err)
 	require.Len(t, pool.queryCalls, 1)
 	assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCountNoExclusions")
@@ -27,8 +27,8 @@ func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 	_, err = repository.SearchCompanies(
 		t.Context(),
 		"",
-		[]pbshared.SortIndicator{pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
-		1, 0,
+		[]companyindicatorsmodel.IndicatorType{companyindicatorsmodel.IndicatorContractSumIncrease},
+		companyindicatorsmodel.CompanySearchSortTotalIndicators, 0,
 
 		20,
 		0)
@@ -41,25 +41,25 @@ func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 		"-- name: ListTopCompaniesByCountWithoutContractSumIncrease",
 	)
 
-	otherIndicators := []pbshared.SortIndicator{
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-		pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-		pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-		pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-		pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
-		pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-		pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS,
-		pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES,
+	otherIndicators := []companyindicatorsmodel.IndicatorType{
+		companyindicatorsmodel.IndicatorPartnershipIntensity,
+		companyindicatorsmodel.IndicatorAcceleratedPayments,
+		companyindicatorsmodel.IndicatorSuperDumping,
+		companyindicatorsmodel.IndicatorMinimalDumping,
+		companyindicatorsmodel.IndicatorJointBidders,
+		companyindicatorsmodel.IndicatorAnomalousPrices,
+		companyindicatorsmodel.IndicatorContractFragmentation,
+		companyindicatorsmodel.IndicatorSeasonalYearEndSpike,
+		companyindicatorsmodel.IndicatorDuplicatePlanCosts,
+		companyindicatorsmodel.IndicatorUnitQuantityAnomalies,
 	}
 	for _, indicator := range otherIndicators {
-		for _, excluded := range [][]pbshared.SortIndicator{
+		for _, excluded := range [][]companyindicatorsmodel.IndicatorType{
 			{indicator},
-			{pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, indicator},
+			{companyindicatorsmodel.IndicatorContractSumIncrease, indicator},
 		} {
 			pool.queryCalls = nil
-			_, err = repository.SearchCompanies(t.Context(), "", excluded, 1, 0, 20, 0)
+			_, err = repository.SearchCompanies(t.Context(), "", excluded, companyindicatorsmodel.CompanySearchSortTotalIndicators, 0, 20, 0)
 			require.NoError(t, err)
 			require.Len(t, pool.queryCalls, 1)
 			assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCount")
@@ -72,11 +72,11 @@ func TestSearchCompaniesUsesIndexedEmptyCountPaths(t *testing.T) {
 	}
 
 	allIndicators := append(
-		[]pbshared.SortIndicator{pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
+		[]companyindicatorsmodel.IndicatorType{companyindicatorsmodel.IndicatorContractSumIncrease},
 		otherIndicators...,
 	)
 	pool.queryCalls = nil
-	_, err = repository.SearchCompanies(t.Context(), "", allIndicators, 1, 0, 20, 0)
+	_, err = repository.SearchCompanies(t.Context(), "", allIndicators, companyindicatorsmodel.CompanySearchSortTotalIndicators, 0, 20, 0)
 	require.NoError(t, err)
 	require.Len(t, pool.queryCalls, 1)
 	assert.Contains(t, pool.queryCalls[0].query, "-- name: ListTopCompaniesByCount")

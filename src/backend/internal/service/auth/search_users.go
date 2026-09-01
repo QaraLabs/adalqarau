@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 // SearchUsers returns a filtered list of users (admin only).
@@ -21,16 +21,16 @@ func (s *Service) SearchUsers(
 	// Check if the current user has admin privileges
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.AccessDenied(
+		return nil, apperror.AccessDenied(
 			err,
-			human_error.MsgAccessDeniedAdminRightsRequired,
+			apperror.ReasonAdminRightsRequired,
 		)
 	}
 
 	if !contextInfo.Roles.IsAdmin() {
-		return nil, human_error.AccessDenied(
+		return nil, apperror.AccessDenied(
 			nil,
-			human_error.MsgAccessDeniedAdminRightsRequired,
+			apperror.ReasonAdminRightsRequired,
 		)
 	}
 

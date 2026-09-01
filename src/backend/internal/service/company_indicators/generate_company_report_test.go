@@ -10,8 +10,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,17 +21,19 @@ func TestNormalizeRequestedIndicators(t *testing.T) {
 	t.Run("empty request returns all indicators", func(t *testing.T) {
 		t.Parallel()
 
-		got := normalizeRequestedIndicators(nil)
+		got, err := normalizeRequestedIndicators(nil)
+		require.NoError(t, err)
 		assert.Equal(t, reportIndicatorsInOrder(), got)
 	})
 
 	t.Run("all indicator returns all indicators", func(t *testing.T) {
 		t.Parallel()
 
-		got := normalizeRequestedIndicators([]pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-			pbshared.SortIndicator_SORT_INDICATOR_ALL,
+		got, err := normalizeRequestedIndicators([]modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorContractSumIncrease,
+			modelcompanyindicators.IndicatorAll,
 		})
+		require.NoError(t, err)
 
 		assert.Equal(t, reportIndicatorsInOrder(), got)
 	})
@@ -41,68 +41,48 @@ func TestNormalizeRequestedIndicators(t *testing.T) {
 	t.Run("keeps only supported values with stable order and dedupe", func(t *testing.T) {
 		t.Parallel()
 
-		got := normalizeRequestedIndicators([]pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-			pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+		got, err := normalizeRequestedIndicators([]modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorAnomalousPrices,
+			modelcompanyindicators.IndicatorSuperDumping,
+			modelcompanyindicators.IndicatorAnomalousPrices,
 		})
+		require.NoError(t, err)
 
-		assert.Equal(t, []pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+		assert.Equal(t, []modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
+			modelcompanyindicators.IndicatorAnomalousPrices,
 		}, got)
 	})
 
-	t.Run("only unsupported values fallback to all indicators", func(t *testing.T) {
+	t.Run("rejects unsupported values", func(t *testing.T) {
 		t.Parallel()
 
-		got := normalizeRequestedIndicators([]pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
+		got, err := normalizeRequestedIndicators([]modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorType("future_indicator"),
 		})
+		require.Error(t, err)
+		assert.Nil(t, got)
+	})
 
-		assert.Equal(t, reportIndicatorsInOrder(), got)
+	t.Run("rejects explicit unspecified", func(t *testing.T) {
+		t.Parallel()
+		got, err := normalizeRequestedIndicators([]modelcompanyindicators.IndicatorType{modelcompanyindicators.IndicatorUnspecified})
+		require.Error(t, err)
+		assert.Nil(t, got)
 	})
 }
 
-func TestBuildSummaryRows(t *testing.T) {
+func TestGenerateCompanyReportRejectsUnknownDomainIndicator(t *testing.T) {
 	t.Parallel()
 
-	t.Run("selected indicators are reflected in rows and total", func(t *testing.T) {
-		t.Parallel()
-
-		summary := &modelcompanyindicators.IndicatorSummary{
-			DumpingContractsCount:     11,
-			ProblematicContractsCount: 7,
-			AnomalousPricesCount:      4,
-		}
-
-		rows, total := buildSummaryRows(summary, []pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-		})
-
-		assert.Equal(t, []reportSummaryRow{
-			{name: "Отклонение от медианной цены", count: 4},
-			{name: "Значительная скидка от плановой суммы", count: 11},
-			{name: "Первый платёж вскоре после заключения", count: 7},
-		}, rows)
-		assert.Equal(t, int32(22), total)
+	service := &Service{reportStorage: &stubReportStorage{}}
+	result, err := service.GenerateCompanyReport(t.Context(), GenerateReportCommand{
+		BIN: "123", Year: 2024,
+		Indicators: []modelcompanyindicators.IndicatorType{modelcompanyindicators.IndicatorType("future_indicator")},
 	})
 
-	t.Run("nil summary returns zero counts", func(t *testing.T) {
-		t.Parallel()
-
-		rows, total := buildSummaryRows(nil, []pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-		})
-
-		assert.Equal(t, []reportSummaryRow{
-			{name: "Значительная скидка от плановой суммы", count: 0},
-		}, rows)
-		assert.Equal(t, int32(0), total)
-	})
+	require.Error(t, err)
+	assert.Nil(t, result)
 }
 
 func TestGenerateCompanyReport_CacheHit(t *testing.T) {
@@ -116,10 +96,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 			_ string,
 			_ string,
 		) (string, string, time.Time, error) {
-			return "reports-bucket", "reports/company/123/cached.docx", time.Unix(
-				1_770_000_000,
-				0,
-			), nil
+			return "reports-bucket", "reports/company/123/cached.docx", time.Now(), nil
 		},
 	}
 
@@ -138,14 +115,11 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 		Regions: region.Regions{3, 1, 3, 2},
 	})
 
-	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
-		Bin: "000000000001",
-		Body: &pb.GenerateCompanyReportBody{
-			Year: new(int32(2024)),
-			Indicators: []pbshared.SortIndicator{
-				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-				pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
-			},
+	resp, err := service.GenerateCompanyReport(ctx, GenerateReportCommand{
+		BIN: "000000000001", Year: 2024,
+		Indicators: []modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
+			modelcompanyindicators.IndicatorAnomalousPrices,
 		},
 	})
 
@@ -153,19 +127,18 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	require.NotNil(t, resp)
 	assert.Contains(
 		t,
-		resp.GetUrl(),
+		resp.URL,
 		"https://example.local/reports-bucket/reports/company/123/cached.docx",
 	)
-	assert.Contains(t, resp.GetUrl(), "?v=")
 	assert.Equal(t, 0, storage.uploadCalls)
 
 	assert.Equal(t, "000000000001", cache.capturedBin)
 	assert.Equal(t, "1,2,3", cache.capturedRegionsScope)
 	assert.Equal(
 		t,
-		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES,
+		"2024:public:"+indicatorsScopeKey([]modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
+			modelcompanyindicators.IndicatorAnomalousPrices,
 		}),
 		cache.capturedIndicatorsScope,
 	)
@@ -177,7 +150,6 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 		notifier.url,
 		"https://example.local/reports-bucket/reports/company/123/cached.docx",
 	)
-	assert.Contains(t, notifier.url, "?v=")
 }
 
 func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
@@ -238,6 +210,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 		reportStorage:        storage,
 		reportCacheRepo:      cache,
 		reportNotifier:       notifier,
+		reportRenderer:       &stubCompanyReportRenderer{},
 	}
 
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
@@ -246,13 +219,10 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 		Regions:  region.Regions{2, 1, 2},
 	})
 
-	resp, err := service.GenerateCompanyReport(ctx, &pb.GenerateCompanyReportRequest{
-		Bin: "000000000001",
-		Body: &pb.GenerateCompanyReportBody{
-			Year: new(int32(2024)),
-			Indicators: []pbshared.SortIndicator{
-				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			},
+	resp, err := service.GenerateCompanyReport(ctx, GenerateReportCommand{
+		BIN: "000000000001", Year: 2024,
+		Indicators: []modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
 		},
 	})
 
@@ -264,8 +234,8 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	assert.Equal(t, "1,2", cache.capturedRegionsScope)
 	assert.Equal(
 		t,
-		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+		"2024:public:"+indicatorsScopeKey([]modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
 		}),
 		cache.capturedIndicatorsScope,
 	)
@@ -281,7 +251,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	assert.Equal(t, 1, notifier.calls)
 	assert.Equal(t, "tester", notifier.username)
 	assert.Equal(t, "000000000001", notifier.bin)
-	assert.Equal(t, resp.GetUrl(), notifier.url)
+	assert.Equal(t, resp.URL, notifier.url)
 }
 
 func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testing.T) {
@@ -296,22 +266,20 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 			_ string,
 			indicatorsScope string,
 		) (string, string, time.Time, error) {
-			return "reports-bucket", indicatorsScope + ".docx", time.Unix(1_770_000_000, 0), nil
+			return "reports-bucket", indicatorsScope + ".docx", time.Now(), nil
 		},
 	}
 	service := &Service{
 		repo:            repo,
 		reportStorage:   &stubReportStorage{bucket: "reports-bucket"},
 		reportCacheRepo: cache,
+		reportNotifier:  NoopCompanyReportNotifier{},
 	}
-	request := &pb.GenerateCompanyReportRequest{
-		Bin: "000000000001",
-		Body: &pb.GenerateCompanyReportBody{
-			Year: new(int32(2024)),
-			Indicators: []pbshared.SortIndicator{
-				pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-				pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
-			},
+	request := GenerateReportCommand{
+		BIN: "000000000001", Year: 2024,
+		Indicators: []modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
+			modelcompanyindicators.IndicatorSeasonalYearEndSpike,
 		},
 	}
 
@@ -335,30 +303,36 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 	require.Len(t, cache.capturedScopes, 3)
 	assert.Equal(
 		t,
-		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		"2024:public:"+indicatorsScopeKey([]modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
+			modelcompanyindicators.IndicatorSeasonalYearEndSpike,
 		}),
 		cache.capturedScopes[0],
 	)
 	assert.Equal(
 		t,
-		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		"2024:public:"+indicatorsScopeKey([]modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
+			modelcompanyindicators.IndicatorSeasonalYearEndSpike,
 		}),
 		cache.capturedScopes[1],
 	)
 	assert.Equal(
 		t,
-		"2024:public:"+indicatorsScopeKey([]pbshared.SortIndicator{
-			pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
-			pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE,
+		"2024:public:"+indicatorsScopeKey([]modelcompanyindicators.IndicatorType{
+			modelcompanyindicators.IndicatorSuperDumping,
+			modelcompanyindicators.IndicatorSeasonalYearEndSpike,
 		}),
 		cache.capturedScopes[2],
 	)
-	assert.Equal(t, adminEnabled.GetUrl(), adminDisabled.GetUrl())
-	assert.Equal(t, adminDisabled.GetUrl(), userReport.GetUrl())
+	assert.Equal(t, adminEnabled.URL, adminDisabled.URL)
+	assert.Equal(t, adminDisabled.URL, userReport.URL)
+}
+
+type stubCompanyReportRenderer struct{}
+
+func (*stubCompanyReportRenderer) RenderCompanyReport(CompanyReportDocument) ([]byte, error) {
+	return []byte("docx"), nil
 }
 
 type stubReportStorage struct {
@@ -380,7 +354,7 @@ func (s *stubReportStorage) UploadFile(
 	return key, nil
 }
 
-func (s *stubReportStorage) GetPermanentFileURL(bucket, key string) (string, error) {
+func (s *stubReportStorage) PresignFileDownload(_ context.Context, bucket, key string, _ time.Duration) (string, error) {
 	return "https://example.local/" + bucket + "/" + key, nil
 }
 
@@ -514,8 +488,8 @@ func (s *stubRepository) GetCompanyIndicatorsSummary(
 func (s *stubRepository) SearchCompanies(
 	_ context.Context,
 	_ string,
-	_ []pbshared.SortIndicator,
-	_ int32,
+	_ []modelcompanyindicators.IndicatorType,
+	_ modelcompanyindicators.CompanySearchSort,
 	_ int32,
 	_, _ uint64,
 ) (*modelcompanyindicators.SearchCompaniesResult, error) {

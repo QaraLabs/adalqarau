@@ -2,12 +2,12 @@ package companyindicators
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -38,8 +38,8 @@ type Repository interface {
 	SearchCompanies(
 		ctx context.Context,
 		query string,
-		excludedIndicators []pbshared.SortIndicator,
-		sortBy int32,
+		excludedIndicators []company_indicators.IndicatorType,
+		sortBy company_indicators.CompanySearchSort,
 		minimumSignalCount int32,
 		limit, offset uint64,
 	) (*company_indicators.SearchCompaniesResult, error)
@@ -56,11 +56,13 @@ type Service struct {
 	repo                 Repository
 	customerSupplierRepo CustomerSupplierRepository
 	reportStorage        ReportStorage
+	reportRenderer       CompanyReportRenderer
 	reportCacheRepo      ReportCacheRepository
 	reportNotifier       CompanyReportNotifier
 	summaryCacheMu       sync.RWMutex
 	companyByBINCache    map[string]cachedCompanyInfo
 	lastUpdatedCache     cachedLastUpdated
+	now                  func() time.Time
 }
 
 func (s *Service) ListFilterYears(ctx context.Context) ([]int32, error) {
@@ -78,6 +80,7 @@ type cachedLastUpdated struct {
 }
 
 const summarySupportCacheTTL = 2 * time.Minute
+const CompanyReportDownloadURLTTL = 24 * time.Hour
 
 //go:generate minimock -i ReportStorage -o ./mocks -s "_mock.go"
 type ReportStorage interface {
@@ -87,7 +90,7 @@ type ReportStorage interface {
 		data []byte,
 		contentType string,
 	) (string, error)
-	GetPermanentFileURL(bucket, key string) (string, error)
+	PresignFileDownload(ctx context.Context, bucket, key string, expires time.Duration) (string, error)
 	FileExists(ctx context.Context, bucket, key string) (bool, error)
 	GetBucket() string
 }
@@ -120,33 +123,58 @@ type CompanyReportNotifier interface {
 	NotifyCompanyReportGenerated(ctx context.Context, username, bin, url string) error
 }
 
-func NewCompanyIndicatorsService(
-	repo Repository,
-	customerSupplierRepo CustomerSupplierRepository,
-	reportStorage ...ReportStorage,
-) *Service {
-	var storage ReportStorage
-	if len(reportStorage) > 0 {
-		storage = reportStorage[0]
-	}
+// NoopCompanyReportNotifier explicitly disables optional report notifications.
+type NoopCompanyReportNotifier struct{}
 
-	var cacheRepo ReportCacheRepository
-	if typedCacheRepo, ok := repo.(ReportCacheRepository); ok {
-		cacheRepo = typedCacheRepo
+func (NoopCompanyReportNotifier) NotifyCompanyReportGenerated(context.Context, string, string, string) error {
+	return nil
+}
+
+// CompanyReportRenderer converts report data into a document. The service owns
+// this port; document-format dependencies belong to an outbound adapter.
+type CompanyReportRenderer interface {
+	RenderCompanyReport(CompanyReportDocument) ([]byte, error)
+}
+
+type ServiceDependencies struct {
+	Repository                 Repository
+	CustomerSupplierRepository CustomerSupplierRepository
+	ReportStorage              ReportStorage
+	ReportCacheRepository      ReportCacheRepository
+	ReportRenderer             CompanyReportRenderer
+	ReportNotifier             CompanyReportNotifier
+}
+
+func NewCompanyIndicatorsService(deps ServiceDependencies) (*Service, error) {
+	if deps.Repository == nil {
+		return nil, errors.New("company indicators repository is required")
+	}
+	if deps.CustomerSupplierRepository == nil {
+		return nil, errors.New("company repository is required")
+	}
+	if deps.ReportStorage == nil {
+		return nil, errors.New("company report storage is required")
+	}
+	if deps.ReportCacheRepository == nil {
+		return nil, errors.New("company report cache repository is required")
+	}
+	if deps.ReportRenderer == nil {
+		return nil, errors.New("company report renderer is required")
+	}
+	if deps.ReportNotifier == nil {
+		return nil, errors.New("company report notifier is required; use NoopCompanyReportNotifier to disable notifications")
 	}
 
 	return &Service{
-		repo:                 repo,
-		customerSupplierRepo: customerSupplierRepo,
-		reportStorage:        storage,
-		reportCacheRepo:      cacheRepo,
+		repo:                 deps.Repository,
+		customerSupplierRepo: deps.CustomerSupplierRepository,
+		reportStorage:        deps.ReportStorage,
+		reportCacheRepo:      deps.ReportCacheRepository,
+		reportRenderer:       deps.ReportRenderer,
+		reportNotifier:       deps.ReportNotifier,
 		companyByBINCache:    make(map[string]cachedCompanyInfo),
-	}
-}
-
-func (s *Service) WithCompanyReportNotifier(notifier CompanyReportNotifier) *Service {
-	s.reportNotifier = notifier
-	return s
+		now:                  time.Now,
+	}, nil
 }
 
 func (s *Service) cacheCompanyInfo(item *company.Company) {

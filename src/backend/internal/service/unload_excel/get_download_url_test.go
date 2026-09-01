@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -24,10 +25,10 @@ func TestService_GetDownloadURL(t *testing.T) {
 		const unloadID int64 = 123
 		const expectedURL = "https://s3.example.com/bucket/file123.xlsx"
 
-		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64, _ export.AccessScope) (string, error) {
+		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64, _ export.AccessScope) (export.StorageObject, error) {
 			assert.Same(t, ctx, gotCtx)
 			assert.Equal(t, unloadID, gotID)
-			return expectedURL, nil
+			return export.StorageObject{Bucket: "bucket", Key: "file123.xlsx", ExpiresAt: time.Now().Add(time.Hour)}, nil
 		})
 
 		url, err := service.GetDownloadURL(ctx, unloadID, export.AccessScope{})
@@ -40,8 +41,8 @@ func TestService_GetDownloadURL(t *testing.T) {
 		t.Parallel()
 
 		repositoryErr := errors.New("repository unavailable")
-		service := newDownloadURLService(t, func(context.Context, int64, export.AccessScope) (string, error) {
-			return "ignored URL", repositoryErr
+		service := newDownloadURLService(t, func(context.Context, int64, export.AccessScope) (export.StorageObject, error) {
+			return export.StorageObject{}, repositoryErr
 		})
 
 		url, err := service.GetDownloadURL(t.Context(), 456, export.AccessScope{})
@@ -58,11 +59,11 @@ func TestService_GetDownloadURL(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64, _ export.AccessScope) (string, error) {
+		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64, _ export.AccessScope) (export.StorageObject, error) {
 			assert.Same(t, ctx, gotCtx)
 			assert.Equal(t, int64(789), gotID)
 			assert.ErrorIs(t, gotCtx.Err(), context.Canceled)
-			return "", gotCtx.Err()
+			return export.StorageObject{}, gotCtx.Err()
 		})
 
 		url, err := service.GetDownloadURL(ctx, 789, export.AccessScope{})
@@ -75,15 +76,24 @@ func TestService_GetDownloadURL(t *testing.T) {
 
 func newDownloadURLService(
 	t *testing.T,
-	getDownloadURL func(context.Context, int64, export.AccessScope) (string, error),
+	getDownloadObject func(context.Context, int64, export.AccessScope) (export.StorageObject, error),
 ) *unload_excel.Service {
 	t.Helper()
 
 	repo := mocks.NewRepositoryMock(minimock.NewController(t))
-	repo.GetDownloadURLMock.Set(getDownloadURL)
+	repo.GetDownloadObjectMock.Set(getDownloadObject)
+	storage := mocks.NewS3Mock(minimock.NewController(t))
+	storage.PresignFileDownloadMock.Set(func(_ context.Context, bucket, key string, expires time.Duration) (string, error) {
+		assert.Equal(t, "bucket", bucket)
+		assert.Equal(t, "file123.xlsx", key)
+		assert.Positive(t, expires)
+		assert.LessOrEqual(t, expires, time.Hour)
+		return "https://s3.example.com/bucket/file123.xlsx", nil
+	})
+	storage.PresignFileDownloadMock.Optional()
 
-	return unload_excel.NewUnloadExcelService(
+	return newTestService(
 		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, config.ObjectStorage{}, nil, "",
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "",
 	)
 }

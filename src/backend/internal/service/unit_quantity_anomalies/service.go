@@ -42,10 +42,18 @@ func (s *Service) Process(ctx context.Context) (int32, *time.Time, error) {
 	zscore := modelconfig.DefaultUnitQuantityAnomalyZscoreThreshold
 	if s.configRepo != nil {
 		if value, err := s.configRepo.GetByKey(ctx, modelconfig.KeyUnitQuantityAnomalyMinGroupSize); err == nil && value != nil {
-			minGroupSize = int(value.AsInt())
+			parsed, parseErr := value.AsInt()
+			if parseErr != nil {
+				return 0, nil, fmt.Errorf("unit quantity anomalies config: %w", parseErr)
+			}
+			minGroupSize = int(parsed)
 		}
 		if value, err := s.configRepo.GetByKey(ctx, modelconfig.KeyUnitQuantityAnomalyZscoreThreshold); err == nil && value != nil {
-			zscore = value.AsFloat()
+			parsed, parseErr := value.AsFloat()
+			if parseErr != nil {
+				return 0, nil, fmt.Errorf("unit quantity anomalies config: %w", parseErr)
+			}
+			zscore = parsed
 		}
 	}
 	count, err := s.repository.ProcessUnitQuantity(ctx, indicatormodel.UnitQuantityProcessInput{

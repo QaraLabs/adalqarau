@@ -19,12 +19,15 @@ type CompanyReportsFilter struct {
 	Bin         string
 	IsDeleted   *bool
 	Page, Limit int32
+	Offset      int64
 }
 type Unload struct {
 	ID                              int64
 	Author                          string
 	Status, Indicator               int32
 	URL                             string
+	OutputBucket                    string
+	OutputKey                       string
 	CreatedAt, UpdatedAt            time.Time
 	PublicationReconciliationFailed bool
 	PublicationObjectID             string
@@ -34,10 +37,25 @@ type Unload struct {
 type UnloadsFilter struct {
 	Author      string
 	Page, Limit int32
+	Offset      int64
 }
 type StorageObject struct{ Bucket, Key string }
+
+type Indicator string
+
+const (
+	IndicatorContractSumIncrease   Indicator = "contract_sum_increase"
+	IndicatorPartnershipIntensity  Indicator = "partnership_intensity"
+	IndicatorAcceleratedPayments   Indicator = "accelerated_payments"
+	IndicatorSuperDumping          Indicator = "super_dumping"
+	IndicatorMinimalDumping        Indicator = "minimal_dumping"
+	IndicatorJointBidders          Indicator = "joint_bidders"
+	IndicatorAnomalousPrices       Indicator = "anomalous_prices"
+	IndicatorContractFragmentation Indicator = "contract_fragmentation"
+)
+
 type IndicatorAccessFlag struct {
-	Indicator      string
+	Indicator      Indicator
 	Enabled        bool
 	AllowedRoleIDs []int32
 	UpdatedAt      *time.Time
@@ -45,6 +63,7 @@ type IndicatorAccessFlag struct {
 type SyncRunsFilter struct {
 	Status      string
 	Page, Limit int32
+	Offset      int64
 }
 type SyncRun struct {
 	ID                                                                 int64
@@ -59,6 +78,7 @@ type SyncTasksFilter struct {
 	RunID       *int64
 	Status      string
 	Page, Limit int32
+	Offset      int64
 }
 type SyncTask struct {
 	ID, RunID            int64
@@ -77,6 +97,7 @@ type ScheduledRunsFilter struct {
 	JobName     string
 	Status      string
 	Page, Limit int32
+	Offset      int64
 }
 type ScheduledRun struct {
 	ID                          int64

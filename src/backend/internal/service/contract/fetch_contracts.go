@@ -1,20 +1,15 @@
 package contract
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"log/slog"
-	"net/http"
-	"strings"
 	"sync"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 )
@@ -26,398 +21,15 @@ const (
 	archivalFetchBatchSize = 200
 )
 
-const graphqlQuery = `
-	query Contract($ids: [Int!], $limit: Int, $after: Int, $lastUpdateDate: [String!], $finYear: Int) {
-		Contract(filter: { id: $ids, lastUpdateDate: $lastUpdateDate, finYear: $finYear }, limit: $limit, after: $after) {
-			id
-			contractSum
-			faktSum
-			rootId
-			parentId
-			refContractYearTypeId
-			customerBin
-			supplierBiin
-			crdate
-			lastUpdateDate
-			finYear
-			refContractStatusId
-			refSubjectTypeId
-			refContractTypeId
-			customerLegalAddress
-			supplierLegalAddress
-			trdBuyId
-			trdBuyNumberAnno
-			Supplier {
-				pid
-				bin
-				iin
-				inn
-				unp
-				nameRu
-				fullNameRu
-				email
-				phone
-				website
-				countryCode
-				qvazi
-				customer
-				organizer
-				markNationalCompany
-				year
-				supplier
-				typeSupplier
-				nameKk: nameKz
-				fullNameKk: fullNameKz
-			}
-			Customer {
-				pid
-				bin
-				iin
-				inn
-				unp
-				nameRu
-				fullNameRu
-				email
-				phone
-				website
-				countryCode
-				qvazi
-				customer
-				organizer
-				markNationalCompany
-				year
-				supplier
-				typeSupplier
-				nameKk: nameKz
-				fullNameKk: fullNameKz
-			}
-			Acts {
-				typeAct
-			}
-			contractNumberSys
-			ContractPayment {
-				payDate
-				paySum
-			}
-			FaktTradeMethods {
-				nameRu
-				nameKk: nameKz
-			}
-			ContractUnits {
-				Plans {
-					id
-					rootrecordId
-					refTradeMethodsId
-					refUnitsCode
-					codeGu
-					count
-					price
-					amount
-					refMonthsId
-					refPlnPointStatusId
-					refSubjectTypeId
-					refEnstruCode
-					refEnstruId
-					dateCreate
-					timestamp
-					refPointTypeId
-					descRu
-					extraDescRu
-					descKk: descKz
-					extraDescKk: extraDescKz
-					sum1
-					supplyDateRu
-					prepayment
-					refJustificationId
-					refAmendmentAgreemTypeId
-					createdinActId
-					isActive
-					activeActId
-					isDeleted
-					plnPointYear
-					refAmendmAgreemJustifId
-				}
-			}
-		}
-	}
-`
-
-const archivalContractsQuery = `
-	query ObContract($limit: Int, $after: Int, $finYear: Int) {
-		ObContract(filter: { finYear: $finYear }, limit: $limit, after: $after) {
-			id
-			contractSum
-			faktSum
-			rootId
-			parentId
-			refContractYearTypeId
-			customerBin
-			supplierBiin
-			crdate
-			lastUpdateDate
-			finYear
-			refContractStatusId
-			refSubjectTypeId
-			refContractTypeId
-			customerLegalAddress
-			supplierLegalAddress
-			trdBuyId
-			trdBuyNumberAnno
-			Supplier {
-				pid
-				bin
-				iin
-				inn
-				unp
-				nameRu
-				fullNameRu
-				email
-				phone
-				website
-				countryCode
-				qvazi
-				customer
-				organizer
-				markNationalCompany
-				year
-				supplier
-				typeSupplier
-				nameKk: nameKz
-				fullNameKk: fullNameKz
-			}
-			Customer {
-				pid
-				bin
-				iin
-				inn
-				unp
-				nameRu
-				fullNameRu
-				email
-				phone
-				website
-				countryCode
-				qvazi
-				customer
-				organizer
-				markNationalCompany
-				year
-				supplier
-				typeSupplier
-				nameKk: nameKz
-				fullNameKk: fullNameKz
-			}
-			Acts {
-				typeAct
-			}
-			contractNumberSys
-			ContractPayment {
-				payDate
-				paySum
-			}
-			FaktTradeMethods {
-				nameRu
-				nameKk: nameKz
-			}
-			ContractUnits: ObContractUnits {
-				Plans: ObPlans {
-					id
-					rootrecordId
-					refTradeMethodsId
-					refUnitsCode
-					codeGu
-					count
-					price
-					amount
-					refMonthsId
-					refPlnPointStatusId
-					refSubjectTypeId
-					refEnstruCode
-					refEnstruId
-					dateCreate
-					timestamp
-					refPointTypeId
-					descRu
-					extraDescRu
-					descKk: descKz
-					extraDescKk: extraDescKz
-					sum1
-					supplyDateRu
-					prepayment
-					refJustificationId
-					refAmendmentAgreemTypeId
-					createdinActId
-					isActive
-					activeActId
-					isDeleted
-					plnPointYear
-					refAmendmAgreemJustifId
-				}
-			}
-		}
-	}
-`
-
-const trdAppQuery = `
-	query TrdApp($buyId: Int!, $limit: Int, $after: Int) {
-		TrdApp(filter: { buyId: $buyId }, limit: $limit, after: $after) {
-			id
-			supplierId
-			supplierBinIin
-			dateApply
-			Supplier {
-				pid
-				bin
-				iin
-				nameRu
-				fullNameRu
-			}
-		}
-	}
-`
-
-type Filter struct {
-	IDs            []int64  `json:"ids,omitempty"`
-	Limit          int      `json:"limit,omitempty"`
-	After          int64    `json:"after,omitempty"`
-	LastUpdateDate []string `json:"lastUpdateDate,omitempty"`
-	FinYear        int      `json:"finYear,omitempty"`
+type ProcurementFilter struct {
+	IDs            []int64
+	Limit          int
+	After          int64
+	LastUpdateDate []string
+	FinYear        int
 }
 
-type GraphQLResponse struct {
-	Contract []contract.Contract `json:"Contract"`
-}
-
-type archivalContractsResponse struct {
-	Contracts []contract.Contract `json:"ObContract"`
-}
-
-type SyncPageResult struct {
-	Done       bool
-	NextCursor int64
-	Synced     int
-	TrdBuyIDs  []int64
-}
-
-type graphQLRequest struct {
-	Query     string         `json:"query"`
-	Variables map[string]any `json:"variables"`
-}
-
-type graphQLError struct {
-	Message string `json:"message"`
-}
-
-type graphQLResponse struct {
-	Data   json.RawMessage `json:"data"`
-	Errors []graphQLError  `json:"errors"`
-}
-
-func (s *Service) queryContracts(
-	ctx context.Context,
-	cfg config.Config,
-	filter Filter,
-) ([]contract.Contract, error) {
-	variables := make(map[string]any, 5)
-	if len(filter.IDs) > 0 {
-		variables["ids"] = filter.IDs
-	}
-	if filter.Limit > 0 {
-		variables["limit"] = filter.Limit
-	}
-	if filter.After > 0 || len(filter.IDs) == 0 {
-		variables["after"] = filter.After
-	}
-	if len(filter.LastUpdateDate) > 0 {
-		variables["lastUpdateDate"] = filter.LastUpdateDate
-	}
-	if filter.FinYear > 0 {
-		variables["finYear"] = filter.FinYear
-	}
-
-	var respData GraphQLResponse
-	if err := runGraphQL(ctx, cfg, graphqlQuery, variables, &respData); err != nil {
-		return nil, fmt.Errorf("fetch data: %w", err)
-	}
-
-	return respData.Contract, nil
-}
-
-func (s *Service) queryArchivalContracts(
-	ctx context.Context,
-	cfg config.Config,
-	filter Filter,
-) ([]contract.Contract, error) {
-	variables := make(map[string]any, 3)
-	if filter.Limit > 0 {
-		variables["limit"] = filter.Limit
-	}
-	if filter.After > 0 {
-		variables["after"] = filter.After
-	}
-	if filter.FinYear > 0 {
-		variables["finYear"] = filter.FinYear
-	}
-
-	var respData archivalContractsResponse
-	if err := runGraphQL(ctx, cfg, archivalContractsQuery, variables, &respData); err != nil {
-		return nil, fmt.Errorf("fetch archival contracts: %w", err)
-	}
-
-	return respData.Contracts, nil
-}
-
-func runGraphQL(
-	ctx context.Context,
-	cfg config.Config,
-	query string,
-	variables map[string]any,
-	result any,
-) error {
-	payload, err := json.Marshal(graphQLRequest{Query: query, Variables: variables})
-	if err != nil {
-		return fmt.Errorf("marshal request: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodPost,
-		cfg.Api.BaseUrl+"/v3/graphql",
-		bytes.NewReader(payload),
-	)
-	if err != nil {
-		return fmt.Errorf("create request: %w", err)
-	}
-	req.Header.Set("Authorization", "Bearer "+cfg.Api.Token)
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("send request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
-		return fmt.Errorf("unexpected HTTP status %s: %s", resp.Status, strings.TrimSpace(string(body)))
-	}
-
-	var envelope graphQLResponse
-	if decodeErr := json.NewDecoder(resp.Body).Decode(&envelope); decodeErr != nil {
-		return fmt.Errorf("decode response: %w", decodeErr)
-	}
-	if len(envelope.Errors) > 0 {
-		messages := make([]string, 0, len(envelope.Errors))
-		for _, graphQLErr := range envelope.Errors {
-			messages = append(messages, graphQLErr.Message)
-		}
-		return fmt.Errorf("graphql errors: %s", strings.Join(messages, "; "))
-	}
-	if decodeErr := json.Unmarshal(envelope.Data, result); decodeErr != nil {
-		return fmt.Errorf("decode response data: %w", decodeErr)
-	}
-	return nil
-}
+type SyncPageResult = syncmodel.SyncPageResult
 
 const (
 	// contractEntityType is the entity type for contracts in cron_info table.
@@ -428,7 +40,7 @@ const (
 	syncBufferDays = 3
 )
 
-func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
+func (s *Service) FetchContracts(ctx context.Context) error {
 	const op = "contract.Service.FetchContracts"
 
 	logger.Info(ctx, "Fetching contracts by lastUpdateDate...")
@@ -457,7 +69,7 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 		syncTo.Format("2006-01-02"),
 	}
 
-	if err = s.fetchContractsByDateLoop(ctx, cfg, dateFilter, progress); err != nil {
+	if err = s.fetchContractsByDateLoop(ctx, dateFilter, progress); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err = ctx.Err(); err != nil {
@@ -478,7 +90,6 @@ func (s *Service) FetchContracts(ctx context.Context, cfg config.Config) error {
 
 func (s *Service) fetchContractsByDateLoop(
 	ctx context.Context,
-	cfg config.Config,
 	dateFilter []string,
 	progress *progressTracker,
 ) error {
@@ -491,7 +102,7 @@ func (s *Service) fetchContractsByDateLoop(
 			return err
 		}
 
-		contracts, err := s.fetchBatchByDate(ctx, cfg, dateFilter, after)
+		contracts, err := s.fetchBatchByDate(ctx, dateFilter, after)
 		if err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
@@ -508,7 +119,7 @@ func (s *Service) fetchContractsByDateLoop(
 			return nil
 		}
 
-		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+		if err = s.SaveContracts(ctx, contracts); err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
 			}
@@ -541,7 +152,6 @@ func (s *Service) fetchContractsByDateLoop(
 
 func (s *Service) fetchBatchByDate(
 	ctx context.Context,
-	cfg config.Config,
 	dateFilter []string,
 	after int64,
 ) ([]contract.Contract, error) {
@@ -550,7 +160,7 @@ func (s *Service) fetchBatchByDate(
 		businessCfg = serviceconfig.DefaultBusinessConfig()
 	}
 
-	filter := Filter{
+	filter := ProcurementFilter{
 		Limit:          businessCfg.FetchContractsBatchSize,
 		After:          after,
 		LastUpdateDate: dateFilter,
@@ -571,16 +181,14 @@ func (s *Service) fetchBatchByDate(
 		},
 	})
 
-	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (any, error) {
-		return s.queryContracts(runCtx, cfg, filter)
+	contracts, err := retry.DoWithResult(ctx, retrier, func(runCtx context.Context) ([]contract.Contract, error) {
+		if s.procurementClient == nil {
+			return nil, fmt.Errorf("procurement client is not configured")
+		}
+		return s.procurementClient.FetchContracts(runCtx, filter)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("query contracts: %w", err)
-	}
-
-	contracts, ok := result.([]contract.Contract)
-	if !ok {
-		return nil, fmt.Errorf("query contracts: unexpected result type %T", result)
 	}
 
 	return contracts, nil
@@ -588,7 +196,6 @@ func (s *Service) fetchBatchByDate(
 
 func (s *Service) fetchBatchByFinYear(
 	ctx context.Context,
-	cfg config.Config,
 	finYear int,
 	after int64,
 ) ([]contract.Contract, error) {
@@ -597,7 +204,7 @@ func (s *Service) fetchBatchByFinYear(
 		businessCfg = serviceconfig.DefaultBusinessConfig()
 	}
 
-	filter := Filter{
+	filter := ProcurementFilter{
 		Limit:   max(businessCfg.FetchContractsBatchSize, archivalFetchBatchSize),
 		After:   after,
 		FinYear: finYear,
@@ -619,16 +226,14 @@ func (s *Service) fetchBatchByFinYear(
 		},
 	})
 
-	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (any, error) {
-		return s.queryContracts(runCtx, cfg, filter)
+	contracts, err := retry.DoWithResult(ctx, retrier, func(runCtx context.Context) ([]contract.Contract, error) {
+		if s.procurementClient == nil {
+			return nil, fmt.Errorf("procurement client is not configured")
+		}
+		return s.procurementClient.FetchContracts(runCtx, filter)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("query contracts: %w", err)
-	}
-
-	contracts, ok := result.([]contract.Contract)
-	if !ok {
-		return nil, fmt.Errorf("query contracts: unexpected result type %T", result)
 	}
 
 	return contracts, nil
@@ -638,7 +243,6 @@ func (s *Service) fetchBatchByFinYear(
 // It fetches all contracts updated between syncFrom and syncTo dates.
 func (s *Service) FetchContractsForDateRange(
 	ctx context.Context,
-	cfg config.Config,
 	syncFrom time.Time,
 	syncTo time.Time,
 ) error {
@@ -657,7 +261,7 @@ func (s *Service) FetchContractsForDateRange(
 		syncTo.Format("2006-01-02"),
 	}
 
-	if err := s.fetchContractsByDateLoop(ctx, cfg, dateFilter, progress); err != nil {
+	if err := s.fetchContractsByDateLoop(ctx, dateFilter, progress); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -670,7 +274,6 @@ func (s *Service) FetchContractsForDateRange(
 
 func (s *Service) FetchContractsForFinYear(
 	ctx context.Context,
-	cfg config.Config,
 	finYear int,
 ) error {
 	const op = "contract.Service.FetchContractsForFinYear"
@@ -682,7 +285,7 @@ func (s *Service) FetchContractsForFinYear(
 	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
 
-	if err := s.fetchContractsByFinYearLoop(ctx, cfg, finYear, progress); err != nil {
+	if err := s.fetchContractsByFinYearLoop(ctx, finYear, progress); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -696,7 +299,6 @@ func (s *Service) FetchContractsForFinYear(
 
 func (s *Service) FetchArchivalContractsForFinYear(
 	ctx context.Context,
-	cfg config.Config,
 	finYear int,
 ) error {
 	const op = "contract.Service.FetchArchivalContractsForFinYear"
@@ -708,7 +310,7 @@ func (s *Service) FetchArchivalContractsForFinYear(
 	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
 
-	if err := s.fetchArchivalContractsByFinYearLoop(ctx, cfg, finYear, progress); err != nil {
+	if err := s.fetchArchivalContractsByFinYearLoop(ctx, finYear, progress); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -722,7 +324,6 @@ func (s *Service) FetchArchivalContractsForFinYear(
 
 func (s *Service) fetchArchivalContractsByFinYearLoop(
 	ctx context.Context,
-	cfg config.Config,
 	finYear int,
 	progress *progressTracker,
 ) error {
@@ -735,7 +336,7 @@ func (s *Service) fetchArchivalContractsByFinYearLoop(
 			return err
 		}
 
-		contracts, err := s.fetchArchivalBatchByFinYear(ctx, cfg, finYear, after)
+		contracts, err := s.fetchArchivalBatchByFinYear(ctx, finYear, after)
 		if err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
@@ -753,7 +354,7 @@ func (s *Service) fetchArchivalContractsByFinYearLoop(
 			return nil
 		}
 
-		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+		if err = s.SaveContracts(ctx, contracts); err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
 			}
@@ -785,7 +386,6 @@ func (s *Service) fetchArchivalContractsByFinYearLoop(
 
 func (s *Service) fetchArchivalBatchByFinYear(
 	ctx context.Context,
-	cfg config.Config,
 	finYear int,
 	after int64,
 ) ([]contract.Contract, error) {
@@ -794,7 +394,7 @@ func (s *Service) fetchArchivalBatchByFinYear(
 		businessCfg = serviceconfig.DefaultBusinessConfig()
 	}
 
-	filter := Filter{
+	filter := ProcurementFilter{
 		Limit:   businessCfg.FetchContractsBatchSize,
 		After:   after,
 		FinYear: finYear,
@@ -816,16 +416,14 @@ func (s *Service) fetchArchivalBatchByFinYear(
 		},
 	})
 
-	result, err := retrier.DoWithResult(ctx, func(runCtx context.Context) (any, error) {
-		return s.queryArchivalContracts(runCtx, cfg, filter)
+	contracts, err := retry.DoWithResult(ctx, retrier, func(runCtx context.Context) ([]contract.Contract, error) {
+		if s.procurementClient == nil {
+			return nil, fmt.Errorf("procurement client is not configured")
+		}
+		return s.procurementClient.FetchArchivalContracts(runCtx, filter)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("query archival contracts: %w", err)
-	}
-
-	contracts, ok := result.([]contract.Contract)
-	if !ok {
-		return nil, fmt.Errorf("query archival contracts: unexpected result type %T", result)
 	}
 
 	return contracts, nil
@@ -833,7 +431,6 @@ func (s *Service) fetchArchivalBatchByFinYear(
 
 func (s *Service) fetchContractsByFinYearLoop(
 	ctx context.Context,
-	cfg config.Config,
 	finYear int,
 	progress *progressTracker,
 ) error {
@@ -846,7 +443,7 @@ func (s *Service) fetchContractsByFinYearLoop(
 			return err
 		}
 
-		contracts, err := s.fetchBatchByFinYear(ctx, cfg, finYear, after)
+		contracts, err := s.fetchBatchByFinYear(ctx, finYear, after)
 		if err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
@@ -863,7 +460,7 @@ func (s *Service) fetchContractsByFinYearLoop(
 			return nil
 		}
 
-		if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+		if err = s.SaveContracts(ctx, contracts); err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
 			}
@@ -895,7 +492,6 @@ func (s *Service) fetchContractsByFinYearLoop(
 
 func (s *Service) FetchAndSaveContractsPage(
 	ctx context.Context,
-	cfg config.Config,
 	syncFrom time.Time,
 	syncTo time.Time,
 	cursorAfter int64,
@@ -907,7 +503,7 @@ func (s *Service) FetchAndSaveContractsPage(
 		syncTo.Format("2006-01-02"),
 	}
 
-	contracts, err := s.fetchBatchByDate(ctx, cfg, dateFilter, cursorAfter)
+	contracts, err := s.fetchBatchByDate(ctx, dateFilter, cursorAfter)
 	if err != nil {
 		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
 	}
@@ -918,7 +514,7 @@ func (s *Service) FetchAndSaveContractsPage(
 		return SyncPageResult{Done: true}, nil
 	}
 
-	if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+	if err = s.SaveContracts(ctx, contracts); err != nil {
 		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
 	}
 	if err = ctx.Err(); err != nil {
@@ -943,13 +539,12 @@ func (s *Service) FetchAndSaveContractsPage(
 
 func (s *Service) FetchAndSaveArchivalContractsPage(
 	ctx context.Context,
-	cfg config.Config,
 	finYear int,
 	cursorAfter int64,
 ) (SyncPageResult, error) {
 	const op = "contract.Service.FetchAndSaveArchivalContractsPage"
 
-	contracts, err := s.fetchArchivalBatchByFinYear(ctx, cfg, finYear, cursorAfter)
+	contracts, err := s.fetchArchivalBatchByFinYear(ctx, finYear, cursorAfter)
 	if err != nil {
 		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
 	}
@@ -960,7 +555,7 @@ func (s *Service) FetchAndSaveArchivalContractsPage(
 		return SyncPageResult{Done: true}, nil
 	}
 
-	if err = s.SaveContracts(ctx, cfg, contracts); err != nil {
+	if err = s.SaveContracts(ctx, contracts); err != nil {
 		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
 	}
 	if err = ctx.Err(); err != nil {

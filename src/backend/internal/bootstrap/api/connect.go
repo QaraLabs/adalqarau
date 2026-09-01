@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/vanguard"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	telegrambotadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegrambot"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1/adminv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1/authv1connect"
@@ -22,7 +23,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1/telegramv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1/visualizationv1connect"
-	telegrambot "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
+	telegrambotsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
@@ -34,12 +35,13 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	const op = "internal.SetupConnectServer"
 
 	mux := http.NewServeMux()
-	var bot *telegrambot.Service
+	var bot *telegrambotsvc.Service
 	if deps.Config.Telegram.WebhookUrl != "" || deps.Config.Telegram.WebhookSecret != "" {
-		bot = telegrambot.New(deps.Config.Telegram.Token, deps.TelegramSvc)
+		botAPI := telegrambotadapter.NewClient(deps.Config.Telegram.Token)
+		bot = telegrambotsvc.New(botAPI, deps.TelegramSvc)
 		mux.Handle(
-			telegrambot.WebhookPath,
-			bot.WebhookHandler(deps.Config.Telegram.WebhookSecret),
+			telegrambotsvc.WebhookPath,
+			telegrambotadapter.NewWebhookHandler(deps.Config.Telegram.WebhookSecret, bot),
 		)
 	}
 	latencyPolicies, err := rpcLatencyInventory()

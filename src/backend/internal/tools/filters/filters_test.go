@@ -1,6 +1,7 @@
 package filters_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -9,6 +10,50 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/stretchr/testify/assert"
 )
+
+func TestNormalizePagination(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		page      int32
+		limit     int32
+		want      filters.Pagination
+		wantError error
+	}{
+		{name: "zero values use defaults", want: filters.Pagination{Page: 1, Limit: 20}},
+		{name: "maximum limit is retained", page: 2, limit: 1000, want: filters.Pagination{Page: 2, Limit: 1000, Offset: 1000}},
+		{name: "limit above maximum is clamped", page: 2, limit: 1001, want: filters.Pagination{Page: 2, Limit: 1000, Offset: 1000}},
+		{name: "largest safe offset", page: math.MaxInt32, limit: 1, want: filters.Pagination{Page: math.MaxInt32, Limit: 1, Offset: math.MaxInt32 - 1}},
+		{name: "offset overflow is rejected", page: math.MaxInt32, limit: 2, wantError: filters.ErrPaginationOffsetOverflow},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := filters.NormalizePagination(tt.page, tt.limit)
+			if tt.wantError != nil {
+				assert.ErrorIs(t, err, tt.wantError)
+				assert.Equal(t, filters.Pagination{}, got)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+
+}
+
+func TestCalculateOffsetSupportsExportLimitsAndRejectsOverflow(t *testing.T) {
+	t.Parallel()
+
+	offset, err := filters.CalculateOffset(3, 4000)
+	assert.NoError(t, err)
+	assert.Equal(t, int32(8000), offset)
+
+	_, err = filters.CalculateOffset(600_000, 4000)
+	assert.ErrorIs(t, err, filters.ErrPaginationOffsetOverflow)
+}
 
 func TestSelectDefaultSortCriteria(t *testing.T) {
 	t.Parallel()
@@ -24,13 +69,13 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+					SortOrder: export.SortOrderAscending,
+					Indicator: export.SortIndicatorContractSumIncrease,
 				},
 				{
 					SortField: "cd.last_contract_sum",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+					SortOrder: export.SortOrderDescending,
+					Indicator: export.SortIndicatorContractSumIncrease,
 				},
 			},
 		},
@@ -40,13 +85,13 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN customer_bin IS NULL OR TRIM(customer_bin) = '' OR supplier_bin IS NULL OR TRIM(supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+					SortOrder: export.SortOrderAscending,
+					Indicator: export.SortIndicatorPartnershipIntensity,
 				},
 				{
 					SortField: "customer_percentage",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+					SortOrder: export.SortOrderDescending,
+					Indicator: export.SortIndicatorPartnershipIntensity,
 				},
 			},
 		},
@@ -56,13 +101,13 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN pc.customer_bin IS NULL OR TRIM(pc.customer_bin) = '' OR pc.supplier_bin IS NULL OR TRIM(pc.supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+					SortOrder: export.SortOrderAscending,
+					Indicator: export.SortIndicatorAcceleratedPayments,
 				},
 				{
 					SortField: "pc.pay_date",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+					SortOrder: export.SortOrderDescending,
+					Indicator: export.SortIndicatorAcceleratedPayments,
 				},
 			},
 		},
@@ -72,13 +117,13 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN dc.customer_bin IS NULL OR TRIM(dc.customer_bin) = '' OR dc.supplier_bin IS NULL OR TRIM(dc.supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+					SortOrder: export.SortOrderAscending,
+					Indicator: export.SortIndicatorSuperDumping,
 				},
 				{
 					SortField: "dc.dumping_percentage",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING,
+					SortOrder: export.SortOrderDescending,
+					Indicator: export.SortIndicatorSuperDumping,
 				},
 			},
 		},
@@ -88,13 +133,13 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 			want: []export.SortCriteria{
 				{
 					SortField: "CASE WHEN mdc.customer_bin IS NULL OR TRIM(mdc.customer_bin) = '' OR mdc.supplier_bin IS NULL OR TRIM(mdc.supplier_bin) = '' THEN 1 ELSE 0 END",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+					SortOrder: export.SortOrderAscending,
+					Indicator: export.SortIndicatorMinimalDumping,
 				},
 				{
 					SortField: "mdc.dumping_percentage",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING,
+					SortOrder: export.SortOrderDescending,
+					Indicator: export.SortIndicatorMinimalDumping,
 				},
 			},
 		},
@@ -122,8 +167,8 @@ func TestRepackGetIndicatorFilterUsesSingleAllowlistedStableIDSort(t *testing.T)
 	t.Parallel()
 
 	got, err := filters.RepackGetIndicatorFilter(t.Context(), -1, 2000, []export.SortCriteria{
-		{SortField: "ignored", SortOrder: pbshared.SortOrder_SORT_ORDER_DESC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS},
-		{SortField: "ID", SortOrder: pbshared.SortOrder_SORT_ORDER_ASC, Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
+		{SortField: "ignored", SortOrder: export.SortOrderDescending, Indicator: export.SortIndicatorJointBidders},
+		{SortField: "ID", SortOrder: export.SortOrderAscending, Indicator: export.SortIndicatorContractSumIncrease},
 	}, export.SortOption{}, nil, 0, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, "", 0)
 
 	assert.NoError(t, err)
@@ -155,65 +200,6 @@ func TestIndicatorDimensionSortFieldsAreAllowed(t *testing.T) {
 	}
 }
 
-func TestExtractSortCriteria(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name     string
-		criteria []*pbshared.SortCriteria
-		want     []export.SortCriteria
-		wantErr  assert.ErrorAssertionFunc
-	}{
-		{
-			name: "valid sort criteria",
-			criteria: []*pbshared.SortCriteria{
-				{
-					SortField: "contract_sum",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-				},
-			},
-			want: []export.SortCriteria{
-				{
-					SortField: "contract_sum",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-				},
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "empty sort field error",
-			criteria: []*pbshared.SortCriteria{
-				{
-					SortField: "",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-				},
-			},
-			want:    nil,
-			wantErr: assert.Error,
-		},
-		{
-			name:     "empty criteria list",
-			criteria: []*pbshared.SortCriteria{},
-			want:     nil,
-			wantErr:  assert.NoError,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			got, err := new(export.SortCriteria).FromProto(tt.criteria)
-
-			tt.wantErr(t, err)
-			assert.Equal(t, tt.want, got)
-		})
-	}
-}
-
 func TestRepackGetIndicatorFilter(t *testing.T) {
 	t.Parallel()
 
@@ -238,8 +224,8 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			sortCriteria: []export.SortCriteria{
 				{
 					SortField: "ID",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_DESC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+					SortOrder: export.SortOrderDescending,
+					Indicator: export.SortIndicatorContractSumIncrease,
 				},
 			},
 			searchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
@@ -316,8 +302,8 @@ func TestRepackGetIndicatorFilter(t *testing.T) {
 			sortCriteria: []export.SortCriteria{
 				{
 					SortField: "ID",
-					SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
-					Indicator: pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
+					SortOrder: export.SortOrderAscending,
+					Indicator: export.SortIndicatorAcceleratedPayments,
 				},
 			},
 			searchText:      export.SortOption{},

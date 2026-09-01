@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 // DeleteUser removes a user from the system.
@@ -16,31 +16,31 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 
 	// Validate username
 	if strings.TrimSpace(username) == "" {
-		return human_error.BadRequest(nil, human_error.MsgUsernameRequired)
+		return apperror.BadRequest(nil, apperror.ReasonUsernameRequired)
 	}
 
 	// Get context information to check admin privileges
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return human_error.AccessDenied(
+		return apperror.AccessDenied(
 			err,
-			human_error.MsgAccessDeniedAuthenticationRequired,
+			apperror.ReasonAuthenticationRequired,
 		)
 	}
 
 	// Only admins can delete users
 	if !contextInfo.Roles.IsAdmin() {
-		return human_error.AccessDenied(
+		return apperror.AccessDenied(
 			nil,
-			human_error.MsgAccessDeniedAdminRequired,
+			apperror.ReasonAdminRequired,
 		)
 	}
 
 	// Prevent self-deletion
 	if contextInfo.Username == username {
-		return human_error.BadRequest(
+		return apperror.BadRequest(
 			nil,
-			"Нельзя удалить собственный аккаунт",
+			apperror.ReasonSelfDeletionForbidden,
 		)
 	}
 

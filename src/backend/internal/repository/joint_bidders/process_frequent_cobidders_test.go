@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -202,6 +203,28 @@ func TestProcessFrequentCobiddersFailsSafelyOnResourceGates(t *testing.T) {
 				t.Fatal("resource rejection did not preserve a failed resumable generation")
 			}
 		})
+	}
+}
+
+func TestPreflightFrequentCobiddersPreservesFailureStateError(t *testing.T) {
+	t.Parallel()
+
+	markErr := errors.New("write failed state")
+	queries := &processQueriesStub{
+		preflight: func(int64) (db.PreflightJointBiddersRecalculationRow, error) {
+			return db.PreflightJointBiddersRecalculationRow{Allowed: false, Reason: "capacity exceeded"}, nil
+		},
+		markFail: func(db.MarkJointBiddersRecalculationFailedParams) (bool, error) {
+			return false, markErr
+		},
+	}
+
+	_, err := NewRepository(queries).preflightFrequentCobidders(t.Context(), 42)
+	if !errors.Is(err, markErr) {
+		t.Fatalf("preflight error = %v, want joined mark error", err)
+	}
+	if !strings.Contains(err.Error(), "capacity exceeded") || !strings.Contains(err.Error(), "recalculation 42") {
+		t.Fatalf("preflight error lacks context: %v", err)
 	}
 }
 

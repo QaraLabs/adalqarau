@@ -22,6 +22,15 @@ type ConfigCronJobsCleanupExpiredCache struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsCleanupExpiredExports struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsCollectEnstruPrices struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -205,6 +214,7 @@ type ConfigCronJobsSyncContracts struct {
 
 type ConfigCronJobs struct {
 	CleanupExpiredCache               ConfigCronJobsCleanupExpiredCache               `yaml:"cleanup_expired_cache"`
+	CleanupExpiredExports             ConfigCronJobsCleanupExpiredExports             `yaml:"cleanup_expired_exports"`
 	CollectEnstruPrices               ConfigCronJobsCollectEnstruPrices               `yaml:"collect_enstru_prices"`
 	ProcessAnomalousPrepayment        ConfigCronJobsProcessAnomalousPrepayment        `yaml:"process_anomalous_prepayment"`
 	ProcessAnomalousPrices            ConfigCronJobsProcessAnomalousPrices            `yaml:"process_anomalous_prices"`
@@ -354,6 +364,10 @@ func (c ConfigCronJobsCleanupExpiredCache) IsEnabled() bool                   { 
 func (c ConfigCronJobsCleanupExpiredCache) GetSchedule() string               { return c.Schedule }
 func (c ConfigCronJobsCleanupExpiredCache) GetTimeout() string                { return c.Timeout }
 func (c ConfigCronJobsCleanupExpiredCache) GetRetryAttempts() int             { return c.RetryAttempts }
+func (c ConfigCronJobsCleanupExpiredExports) IsEnabled() bool                 { return c.Enabled }
+func (c ConfigCronJobsCleanupExpiredExports) GetSchedule() string             { return c.Schedule }
+func (c ConfigCronJobsCleanupExpiredExports) GetTimeout() string              { return c.Timeout }
+func (c ConfigCronJobsCleanupExpiredExports) GetRetryAttempts() int           { return c.RetryAttempts }
 func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool                   { return c.Enabled }
 func (c ConfigCronJobsCollectEnstruPrices) GetSchedule() string               { return c.Schedule }
 func (c ConfigCronJobsCollectEnstruPrices) GetTimeout() string                { return c.Timeout }

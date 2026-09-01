@@ -2,14 +2,11 @@ package contract
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"runtime"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/stretchr/testify/assert"
@@ -26,13 +23,13 @@ func TestContractIntakeLoopsReturnContextErrorOnCancellation(t *testing.T) {
 		{
 			name: "date range",
 			run: func(ctx context.Context, service *Service, progress *progressTracker) error {
-				return service.fetchContractsByDateLoop(ctx, config.Config{}, nil, progress)
+				return service.fetchContractsByDateLoop(ctx, nil, progress)
 			},
 		},
 		{
 			name: "fin year",
 			run: func(ctx context.Context, service *Service, progress *progressTracker) error {
-				return service.fetchContractsByFinYearLoop(ctx, config.Config{}, 2025, progress)
+				return service.fetchContractsByFinYearLoop(ctx, 2025, progress)
 			},
 		},
 		{
@@ -40,7 +37,6 @@ func TestContractIntakeLoopsReturnContextErrorOnCancellation(t *testing.T) {
 			run: func(ctx context.Context, service *Service, progress *progressTracker) error {
 				return service.fetchArchivalContractsByFinYearLoop(
 					ctx,
-					config.Config{},
 					2025,
 					progress,
 				)
@@ -65,22 +61,18 @@ func TestContractIntakeLoopsReturnContextErrorOnCancellation(t *testing.T) {
 func TestFetchContractsCancellationDoesNotAdvanceCheckpoint(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"data":{"Contract":[{"id":1}]}}`))
-	}))
-	t.Cleanup(server.Close)
-
 	ctx, cancel := context.WithCancel(t.Context())
 	repository := &checkpointRepositoryStub{
 		lastSyncTime: time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC),
 		onSave:       cancel,
 	}
-	service := NewContractService(repository, businessConfigRepositoryStub{})
-
-	err := service.FetchContracts(ctx, config.Config{
-		Api: config.ConfigApi{BaseUrl: server.URL},
+	service := NewIngestionService(repository, businessConfigRepositoryStub{}, procurementClientStub{
+		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
+			return []contractmodel.Contract{{ID: 1}}, nil
+		},
 	})
+
+	err := service.FetchContracts(ctx)
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Equal(t, 1, repository.saveCalls)
@@ -90,43 +82,22 @@ func TestFetchContractsCancellationDoesNotAdvanceCheckpoint(t *testing.T) {
 func TestFetchAndSaveContractsPageReturnsContextErrorAfterSaveCancellation(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"data":{"Contract":[{"id":1}]}}`))
-	}))
-	t.Cleanup(server.Close)
-
 	ctx, cancel := context.WithCancel(t.Context())
 	repository := &checkpointRepositoryStub{onSave: cancel}
-	service := NewContractService(repository, businessConfigRepositoryStub{})
+	service := NewIngestionService(repository, businessConfigRepositoryStub{}, procurementClientStub{
+		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
+			return []contractmodel.Contract{{ID: 1}}, nil
+		},
+	})
 
 	_, err := service.FetchAndSaveContractsPage(
 		ctx,
-		config.Config{Api: config.ConfigApi{BaseUrl: server.URL}},
 		time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC),
 		time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC),
 		0,
 	)
 
 	require.ErrorIs(t, err, context.Canceled)
-}
-
-func TestQueryContractsReturnsGraphQLErrors(t *testing.T) {
-	t.Parallel()
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"errors":[{"message":"invalid filter"}]}`))
-	}))
-	t.Cleanup(server.Close)
-
-	_, err := new(Service).queryContracts(
-		t.Context(),
-		config.Config{Api: config.ConfigApi{BaseUrl: server.URL}},
-		Filter{Limit: 1},
-	)
-
-	require.EqualError(t, err, "fetch data: graphql errors: invalid filter")
 }
 
 func TestProgressTrackerConcurrentUpdates(t *testing.T) {
@@ -210,4 +181,30 @@ func (businessConfigRepositoryStub) GetBusinessConfig(
 	context.Context,
 ) (serviceconfig.BusinessConfig, error) {
 	return serviceconfig.DefaultBusinessConfig(), nil
+}
+
+type procurementClientStub struct {
+	fetchContracts func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error)
+}
+
+func (s procurementClientStub) FetchContracts(
+	ctx context.Context,
+	filter ProcurementFilter,
+) ([]contractmodel.Contract, error) {
+	return s.fetchContracts(ctx, filter)
+}
+
+func (procurementClientStub) FetchArchivalContracts(
+	context.Context,
+	ProcurementFilter,
+) ([]contractmodel.Contract, error) {
+	return nil, nil
+}
+
+func (procurementClientStub) FetchTenderParticipants(
+	context.Context,
+	int64,
+	int,
+) ([]contractmodel.TenderParticipant, error) {
+	return nil, nil
 }

@@ -6,7 +6,8 @@ import (
 	"fmt"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 )
 
 type SyncRunsFilter = adminmodel.SyncRunsFilter
@@ -37,28 +38,34 @@ func (s *Service) ListSyncRuns(ctx context.Context, filter SyncRunsFilter) (Sync
 	if err := s.ensureAdmin(ctx); err != nil {
 		return SyncRunsResult{}, err
 	}
-	page, limit, _ := normalizeSyncPagination(filter.Page, filter.Limit)
-	filter.Page = page
-	filter.Limit = limit
+	pagination, err := normalizeAdminPagination(filter.Page, filter.Limit)
+	if err != nil {
+		return SyncRunsResult{}, err
+	}
+	filter.Page, filter.Limit = pagination.Page, pagination.Limit
+	filter.Offset = int64(pagination.Offset)
 	runs, total, err := s.repository.ListSyncRuns(ctx, filter)
 	if err != nil {
 		return SyncRunsResult{}, fmt.Errorf("%s: %w", op, err)
 	}
-	return SyncRunsResult{Runs: runs, TotalCount: total, CurrentPage: page, TotalPages: syncTotalPages(total, limit), CurrentLimit: limit}, nil
+	return SyncRunsResult{Runs: runs, TotalCount: total, CurrentPage: pagination.Page, TotalPages: syncTotalPages(total, pagination.Limit), CurrentLimit: pagination.Limit}, nil
 }
 func (s *Service) ListSyncTasks(ctx context.Context, filter SyncTasksFilter) (SyncTasksResult, error) {
 	const op = "admin.Service.ListSyncTasks"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return SyncTasksResult{}, err
 	}
-	page, limit, _ := normalizeSyncPagination(filter.Page, filter.Limit)
-	filter.Page = page
-	filter.Limit = limit
+	pagination, err := normalizeAdminPagination(filter.Page, filter.Limit)
+	if err != nil {
+		return SyncTasksResult{}, err
+	}
+	filter.Page, filter.Limit = pagination.Page, pagination.Limit
+	filter.Offset = int64(pagination.Offset)
 	tasks, total, err := s.repository.ListSyncTasks(ctx, filter)
 	if err != nil {
 		return SyncTasksResult{}, fmt.Errorf("%s: %w", op, err)
 	}
-	return SyncTasksResult{Tasks: tasks, TotalCount: total, CurrentPage: page, TotalPages: syncTotalPages(total, limit), CurrentLimit: limit}, nil
+	return SyncTasksResult{Tasks: tasks, TotalCount: total, CurrentPage: pagination.Page, TotalPages: syncTotalPages(total, pagination.Limit), CurrentLimit: pagination.Limit}, nil
 }
 func (s *Service) RetryDeadLetterSyncTasks(ctx context.Context, taskIDs []int64) (int64, error) {
 	const op = "admin.Service.RetryDeadLetterSyncTasks"
@@ -67,7 +74,7 @@ func (s *Service) RetryDeadLetterSyncTasks(ctx context.Context, taskIDs []int64)
 	}
 	taskIDs = positiveUniqueIDs(taskIDs)
 	if len(taskIDs) == 0 {
-		return 0, human_error.BadRequest(nil, "Не указаны задачи для повтора")
+		return 0, apperror.BadRequest(nil, apperror.ReasonNoRetryTasks)
 	}
 	count, err := s.repository.RetryDeadLetterSyncTasks(ctx, taskIDs)
 	if err != nil {
@@ -95,14 +102,17 @@ func (s *Service) ListScheduledRuns(
 		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, err
 	}
 	if filter.Status != "" && !validScheduledRunStatus(filter.Status) {
-		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, human_error.BadRequest(
+		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, apperror.BadRequest(
 			nil,
-			"Некорректный статус задания",
+			apperror.ReasonInvalidScheduledRunStatus,
 		)
 	}
-	page, limit, _ := normalizeSyncPagination(filter.Page, filter.Limit)
-	filter.Page = page
-	filter.Limit = limit
+	pagination, err := normalizeAdminPagination(filter.Page, filter.Limit)
+	if err != nil {
+		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, err
+	}
+	filter.Page, filter.Limit = pagination.Page, pagination.Limit
+	filter.Offset = int64(pagination.Offset)
 	runs, total, err := s.repository.ListScheduledRuns(ctx, filter)
 	if err != nil {
 		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, fmt.Errorf("%s: %w", op, err)
@@ -114,9 +124,9 @@ func (s *Service) ListScheduledRuns(
 	return ScheduledRunsResult{
 		Runs:         runs,
 		TotalCount:   total,
-		CurrentPage:  page,
-		TotalPages:   syncTotalPages(total, limit),
-		CurrentLimit: limit,
+		CurrentPage:  pagination.Page,
+		TotalPages:   syncTotalPages(total, pagination.Limit),
+		CurrentLimit: pagination.Limit,
 	}, health, nil
 }
 
@@ -126,11 +136,11 @@ func (s *Service) RetryScheduledRun(ctx context.Context, id int64) (ScheduledRun
 		return ScheduledRun{}, err
 	}
 	if id <= 0 {
-		return ScheduledRun{}, human_error.BadRequest(nil, "Некорректный идентификатор задания")
+		return ScheduledRun{}, apperror.BadRequest(nil, apperror.ReasonInvalidScheduledRunID)
 	}
 	run, err := s.repository.RetryScheduledRun(ctx, id)
 	if errors.Is(err, adminmodel.ErrNotFound) {
-		return ScheduledRun{}, human_error.NotFound(err, "Завершённое с ошибкой задание не найдено")
+		return ScheduledRun{}, apperror.NotFound(err, apperror.ReasonFailedScheduledRunNotFound)
 	}
 	if err != nil {
 		return ScheduledRun{}, fmt.Errorf("%s: %w", op, err)
@@ -156,11 +166,11 @@ func (s *Service) RunCronJob(ctx context.Context, jobName string) (ScheduledRun,
 		return ScheduledRun{}, err
 	}
 	if jobName == "" {
-		return ScheduledRun{}, human_error.BadRequest(nil, "Не указано cron-задание")
+		return ScheduledRun{}, apperror.BadRequest(nil, apperror.ReasonCronJobRequired)
 	}
 	run, err := s.repository.RunCronJob(ctx, jobName)
 	if errors.Is(err, adminmodel.ErrNotFound) {
-		return ScheduledRun{}, human_error.NotFound(err, "Включённое cron-задание не найдено")
+		return ScheduledRun{}, apperror.NotFound(err, apperror.ReasonEnabledCronJobNotFound)
 	}
 	if err != nil {
 		return ScheduledRun{}, fmt.Errorf("%s: %w", op, err)
@@ -176,14 +186,12 @@ func validScheduledRunStatus(status string) bool {
 		return false
 	}
 }
-func normalizeSyncPagination(page, limit int32) (int32, int32, int32) {
-	if page <= 0 {
-		page = 1
+func normalizeAdminPagination(page, limit int32) (filters.Pagination, error) {
+	pagination, err := filters.NormalizePagination(page, limit)
+	if err != nil {
+		return filters.Pagination{}, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}
-	if limit <= 0 {
-		limit = 20
-	}
-	return page, limit, (page - 1) * limit
+	return pagination, nil
 }
 func syncTotalPages(total int64, limit int32) int32 { return totalPages(total, limit) }
 func positiveUniqueIDs(ids []int64) []int64 {

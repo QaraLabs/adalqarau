@@ -37,7 +37,7 @@ func TestUnloadStagingCleanupRetriesTransientDeleteFailure(t *testing.T) {
 		return nil
 	})
 
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").WithWorkerID("worker")
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
 	processed, err := service.ProcessUnloadStagingCleanupOnce(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
@@ -59,7 +59,7 @@ func TestUnloadStagingCleanupCompletesAfterDelete(t *testing.T) {
 	storage.DeleteObjectMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(nil)
 	repo.CompleteUnloadStagingCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
 
-	service := NewUnloadExcelService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").WithWorkerID("worker")
+	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
 	processed, err := service.ProcessUnloadStagingCleanupOnce(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 type GetCompanyIndicatorsSummaryRequest struct {
@@ -29,10 +29,10 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	const op = "company_indicators.Service.GetCompanyIndicatorsSummary"
 
 	if req.BIN == "" {
-		return nil, human_error.BadRequest(nil, "БИН компании не может быть пустым")
+		return nil, apperror.BadRequest(nil, apperror.ReasonCompanyBINRequired)
 	}
 	if req.Year <= 0 {
-		return nil, human_error.BadRequest(nil, "Необходимо указать год")
+		return nil, apperror.BadRequest(nil, apperror.ReasonReportYearRequired)
 	}
 
 	companyInfo, ok := s.cachedCompanyInfo(req.BIN)
@@ -43,7 +43,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 			return nil, fmt.Errorf(
 				"%s: %w",
 				op,
-				human_error.NotFound(err, "Не удалось получить информацию о компании"),
+				apperror.NotFound(err, apperror.ReasonCompanyInformationFailed),
 			)
 		}
 		s.cacheCompanyInfo(companyInfo)
@@ -54,7 +54,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		return nil, fmt.Errorf(
 			"%s: %w",
 			op,
-			human_error.Internal(err, "Не удалось получить сводку по компании"),
+			apperror.Internal(err, apperror.ReasonCompanySummaryFailed),
 		)
 	}
 
@@ -63,13 +63,17 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		return nil, fmt.Errorf(
 			"%s: %w",
 			op,
-			human_error.Internal(err, "Не удалось получить индекс риска компании"),
+			apperror.Internal(err, apperror.ReasonCompanyRiskIndexFailed),
 		)
 	}
 
 	lastUpdated, ok := s.cachedLastUpdated()
 	if !ok {
-		lastUpdated, _ = s.repo.GetLastUpdatedAt(ctx)
+		lastUpdated, err = s.repo.GetLastUpdatedAt(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("%s: freshness: %w", op, apperror.Internal(err, apperror.ReasonCompanySummaryFailed))
+		}
+		s.cacheLastUpdated(lastUpdated)
 	}
 
 	return &GetCompanyIndicatorsSummaryResult{

@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	cleanupexportobjects "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/cleanup_export_objects"
 	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/collect_enstru_prices"
 	processacceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_accelerated_payments"
 	processanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_anomalous_prices"
@@ -56,6 +57,7 @@ type Queries interface {
 	serviceconfigrepo.Queries
 	syncpipelinerepo.Queries
 	unloadexcelbootstrap.Queries
+	cleanupexportobjects.Queries
 	DeleteExpiredCacheBatch(context.Context, int32) (int64, error)
 }
 

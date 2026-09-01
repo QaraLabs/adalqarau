@@ -139,6 +139,10 @@ message UnloadInfo {
   google.protobuf.Timestamp updated_at = 7 [(google.api.field_behavior) = REQUIRED];
   // Type of analysis data being exported.
   Indicator indicator = 8 [(google.api.field_behavior) = REQUIRED];
+  // Whether the generated file is still within its download retention window.
+  bool download_available = 9 [(google.api.field_behavior) = REQUIRED];
+  // When the generated file becomes unavailable and is scheduled for deletion.
+  google.protobuf.Timestamp expires_at = 10 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Request defines data filtering and export parameters.

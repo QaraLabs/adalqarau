@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,6 +15,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
@@ -21,14 +23,29 @@ type Repository struct{ queries Queries }
 
 func NewRepository(queries Queries) *Repository { return &Repository{queries: queries} }
 
+func repositoryPagination(limit int32, offset int64) (int32, error) {
+	if limit < filters.MinLimit {
+		limit = filters.DefaultLimit
+	} else if limit > filters.MaxLimit {
+		limit = filters.MaxLimit
+	}
+	if offset < 0 || offset > math.MaxInt32 {
+		return 0, fmt.Errorf("pagination offset outside supported range: %d", offset)
+	}
+	return limit, nil
+}
+
 func publicationObjectID(bucket, key string) string {
 	hash := sha256.Sum256([]byte(bucket + "\x00" + key))
 	return hex.EncodeToString(hash[:16])
 }
 
 func (r *Repository) GetCompanyReports(ctx context.Context, filter adminmodel.CompanyReportsFilter) ([]adminmodel.CompanyReport, int64, error) {
-	offset := (filter.Page - 1) * filter.Limit
-	params := db.GetAdminCompanyReportsParams{Bin: lo.EmptyableToPtr(filter.Bin), IsDeleted: filter.IsDeleted, LimitCount: filter.Limit, OffsetCount: offset}
+	limit, err := repositoryPagination(filter.Limit, filter.Offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.GetCompanyReports: %w", err)
+	}
+	params := db.GetAdminCompanyReportsParams{Bin: lo.EmptyableToPtr(filter.Bin), IsDeleted: filter.IsDeleted, LimitCount: limit, OffsetCount: filter.Offset}
 	rows, err := r.queries.GetAdminCompanyReports(ctx, params)
 	if err != nil {
 		return nil, 0, fmt.Errorf("admin.Repository.GetCompanyReports: list: %w", err)
@@ -39,12 +56,9 @@ func (r *Repository) GetCompanyReports(ctx context.Context, filter adminmodel.Co
 	}
 	result := make([]adminmodel.CompanyReport, len(rows))
 	for i, row := range rows {
-		result[i] = companyReport(row)
+		result[i] = adminmodel.CompanyReport{ID: row.ID, Bin: row.Bin, ReportDate: row.ReportDate.Time, RegionsScope: row.RegionsScope, IndicatorsScope: row.IndicatorsScope, Bucket: row.Bucket, ObjectKey: row.ObjectKey, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, IsDeleted: row.IsDeleted}
 	}
 	return result, total, nil
-}
-func companyReport(row db.CompanyReport) adminmodel.CompanyReport {
-	return adminmodel.CompanyReport{ID: row.ID, Bin: row.Bin, ReportDate: row.ReportDate.Time, RegionsScope: row.RegionsScope, IndicatorsScope: row.IndicatorsScope, Bucket: row.Bucket, ObjectKey: row.ObjectKey, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, IsDeleted: row.IsDeleted}
 }
 func (r *Repository) GetCompanyReportByID(ctx context.Context, id int64) (adminmodel.CompanyReport, error) {
 	row, err := r.queries.GetCompanyReportByID(ctx, id)
@@ -54,7 +68,7 @@ func (r *Repository) GetCompanyReportByID(ctx context.Context, id int64) (adminm
 	if err != nil {
 		return adminmodel.CompanyReport{}, fmt.Errorf("admin.Repository.GetCompanyReportByID: %w", err)
 	}
-	return companyReport(row), nil
+	return adminmodel.CompanyReport{ID: row.ID, Bin: row.Bin, ReportDate: row.ReportDate.Time, RegionsScope: row.RegionsScope, IndicatorsScope: row.IndicatorsScope, Bucket: row.Bucket, ObjectKey: row.ObjectKey, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, IsDeleted: row.IsDeleted}, nil
 }
 func (r *Repository) DeleteCompanyReportByID(ctx context.Context, id int64) error {
 	_, err := r.queries.DeleteCompanyReportByID(ctx, id)
@@ -68,9 +82,12 @@ func (r *Repository) DeleteCompanyReportByID(ctx context.Context, id int64) erro
 }
 
 func (r *Repository) GetUnloads(ctx context.Context, filter adminmodel.UnloadsFilter) ([]adminmodel.Unload, int64, error) {
-	offset := (filter.Page - 1) * filter.Limit
+	limit, err := repositoryPagination(filter.Limit, filter.Offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.GetUnloads: %w", err)
+	}
 	author := lo.EmptyableToPtr(filter.Author)
-	rows, err := r.queries.GetAdminUnloads(ctx, db.GetAdminUnloadsParams{Author: author, LimitCount: filter.Limit, OffsetCount: offset})
+	rows, err := r.queries.GetAdminUnloads(ctx, db.GetAdminUnloadsParams{Author: author, LimitCount: limit, OffsetCount: filter.Offset})
 	if err != nil {
 		return nil, 0, fmt.Errorf("admin.Repository.GetUnloads: list: %w", err)
 	}
@@ -81,6 +98,12 @@ func (r *Repository) GetUnloads(ctx context.Context, filter adminmodel.UnloadsFi
 	result := make([]adminmodel.Unload, len(rows))
 	for i, row := range rows {
 		u := adminmodel.Unload{ID: int64(row.ID), Author: row.Author, Status: row.Status, Indicator: row.Indicator, URL: row.Url, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, PublicationReconciliationFailed: row.PublicationReconciliationFailed != nil && *row.PublicationReconciliationFailed, PublicationAttempts: row.PublicationCleanupAttempts}
+		if row.OutputBucket != nil {
+			u.OutputBucket = *row.OutputBucket
+		}
+		if row.OutputKey != nil {
+			u.OutputKey = *row.OutputKey
+		}
 		if row.PublicationBucket != nil && row.PublicationKey != nil {
 			u.PublicationObjectID = publicationObjectID(*row.PublicationBucket, *row.PublicationKey)
 		}
@@ -97,7 +120,14 @@ func (r *Repository) GetUnloadByID(ctx context.Context, id int64) (adminmodel.Un
 	if err != nil {
 		return adminmodel.Unload{}, fmt.Errorf("admin.Repository.GetUnloadByID: %w", err)
 	}
-	return adminmodel.Unload{ID: row.ID, URL: row.Url}, nil
+	unload := adminmodel.Unload{ID: row.ID, URL: row.Url}
+	if row.OutputBucket != nil {
+		unload.OutputBucket = *row.OutputBucket
+	}
+	if row.OutputKey != nil {
+		unload.OutputKey = *row.OutputKey
+	}
+	return unload, nil
 }
 func (r *Repository) DeleteUnloadByID(ctx context.Context, id int64) error {
 	_, err := r.queries.DeleteAdminUnloadByID(ctx, id)
@@ -109,10 +139,14 @@ func (r *Repository) DeleteUnloadByID(ctx context.Context, id int64) error {
 	}
 	return nil
 }
-func (r *Repository) ListUnloadURLs(ctx context.Context) ([]string, error) {
-	v, e := r.queries.ListAdminUnloadURLs(ctx)
+func (r *Repository) ListUnloadStorageObjects(ctx context.Context) ([]adminmodel.StorageObject, error) {
+	rows, e := r.queries.ListAdminUnloadStorageObjects(ctx)
 	if e != nil {
-		return nil, fmt.Errorf("admin.Repository.ListUnloadURLs: %w", e)
+		return nil, fmt.Errorf("admin.Repository.ListUnloadStorageObjects: %w", e)
+	}
+	v := make([]adminmodel.StorageObject, len(rows))
+	for i, row := range rows {
+		v[i] = adminmodel.StorageObject{Bucket: *row.OutputBucket, Key: *row.OutputKey}
 	}
 	return v, nil
 }
@@ -146,18 +180,22 @@ func (r *Repository) ListIndicatorAccessFlags(ctx context.Context) ([]adminmodel
 	return v, nil
 }
 func (r *Repository) UpdateIndicatorAccessFlag(ctx context.Context, flag adminmodel.IndicatorAccessFlag, description string) (adminmodel.IndicatorAccessFlag, error) {
-	row, e := r.queries.UpdateIndicatorAccessFlag(ctx, db.UpdateIndicatorAccessFlagParams{Enabled: flag.Enabled, AllowedRoleIds: flag.AllowedRoleIDs, Description: description, Indicator: flag.Indicator})
+	row, e := r.queries.UpdateIndicatorAccessFlag(ctx, db.UpdateIndicatorAccessFlagParams{Enabled: flag.Enabled, AllowedRoleIds: flag.AllowedRoleIDs, Description: description, Indicator: string(flag.Indicator)})
 	if e != nil {
 		return adminmodel.IndicatorAccessFlag{}, fmt.Errorf("admin.Repository.UpdateIndicatorAccessFlag: %w", e)
 	}
 	return accessFlag(row), nil
 }
 func accessFlag(row db.IndicatorAccessFlag) adminmodel.IndicatorAccessFlag {
-	return adminmodel.IndicatorAccessFlag{Indicator: row.Indicator, Enabled: row.Enabled, AllowedRoleIDs: row.AllowedRoleIds, UpdatedAt: sqlcutil.TimestamptzPtr(row.UpdatedAt)}
+	return adminmodel.IndicatorAccessFlag{Indicator: adminmodel.Indicator(row.Indicator), Enabled: row.Enabled, AllowedRoleIDs: row.AllowedRoleIds, UpdatedAt: sqlcutil.TimestamptzPtr(row.UpdatedAt)}
 }
 
 func (r *Repository) ListSyncRuns(ctx context.Context, filter adminmodel.SyncRunsFilter) ([]adminmodel.SyncRun, int64, error) {
-	rows, e := r.queries.ListAdminContractSyncRuns(ctx, db.ListAdminContractSyncRunsParams{PendingStatus: "pending", RunningStatus: "running", CompletedStatus: "completed", ErrorStatus: "error", Status: lo.EmptyableToPtr(filter.Status), LimitCount: filter.Limit, OffsetCount: (filter.Page - 1) * filter.Limit})
+	limit, err := repositoryPagination(filter.Limit, filter.Offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListSyncRuns: %w", err)
+	}
+	rows, e := r.queries.ListAdminContractSyncRuns(ctx, db.ListAdminContractSyncRunsParams{PendingStatus: "pending", RunningStatus: "running", CompletedStatus: "completed", ErrorStatus: "error", Status: lo.EmptyableToPtr(filter.Status), LimitCount: limit, OffsetCount: filter.Offset})
 	if e != nil {
 		return nil, 0, fmt.Errorf("admin.Repository.ListSyncRuns: list: %w", e)
 	}
@@ -172,7 +210,11 @@ func (r *Repository) ListSyncRuns(ctx context.Context, filter adminmodel.SyncRun
 	return v, total, nil
 }
 func (r *Repository) ListSyncTasks(ctx context.Context, filter adminmodel.SyncTasksFilter) ([]adminmodel.SyncTask, int64, error) {
-	params := db.ListAdminContractSyncTasksParams{RunID: filter.RunID, Status: lo.EmptyableToPtr(filter.Status), LimitCount: filter.Limit, OffsetCount: (filter.Page - 1) * filter.Limit}
+	limit, err := repositoryPagination(filter.Limit, filter.Offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListSyncTasks: %w", err)
+	}
+	params := db.ListAdminContractSyncTasksParams{RunID: filter.RunID, Status: lo.EmptyableToPtr(filter.Status), LimitCount: limit, OffsetCount: filter.Offset}
 	rows, e := r.queries.ListAdminContractSyncTasks(ctx, params)
 	if e != nil {
 		return nil, 0, fmt.Errorf("admin.Repository.ListSyncTasks: list: %w", e)
@@ -210,11 +252,15 @@ func (r *Repository) ListScheduledRuns(
 	ctx context.Context,
 	filter adminmodel.ScheduledRunsFilter,
 ) ([]adminmodel.ScheduledRun, int64, error) {
+	limit, err := repositoryPagination(filter.Limit, filter.Offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("admin.Repository.ListScheduledRuns: %w", err)
+	}
 	params := db.ListAdminScheduledRunsParams{
 		JobName:     lo.EmptyableToPtr(filter.JobName),
 		Status:      lo.EmptyableToPtr(filter.Status),
-		LimitCount:  filter.Limit,
-		OffsetCount: (filter.Page - 1) * filter.Limit,
+		LimitCount:  limit,
+		OffsetCount: filter.Offset,
 	}
 	rows, err := r.queries.ListAdminScheduledRuns(ctx, params)
 	if err != nil {

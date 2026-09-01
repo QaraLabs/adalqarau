@@ -33,6 +33,9 @@ func ErrHandler(
 }
 
 func setHTTPError(w http.ResponseWriter, err error) {
+	if ok, mapped := FromApplicationError(err); ok {
+		err = mapped
+	}
 	st := status.Convert(err)
 	if hErr, ok := errors.AsType[*HumanError](err); ok {
 		st = hErr.status

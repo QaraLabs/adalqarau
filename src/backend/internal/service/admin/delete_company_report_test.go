@@ -6,14 +6,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type ReportStorageMock struct {
@@ -163,9 +165,7 @@ func TestDeleteCompanyReport_NotFound(t *testing.T) {
 
 	err := service.DeleteCompanyReport(ctx, 5)
 	require.Error(t, err)
-	st, ok := status.FromError(err)
-	require.True(t, ok)
-	assert.Equal(t, codes.NotFound, st.Code())
+	assertApplicationError(t, err, apperror.CategoryNotFound, apperror.ReasonReportNotFound)
 }
 
 func TestDeleteCompanyReport_InvalidID(t *testing.T) {
@@ -175,9 +175,7 @@ func TestDeleteCompanyReport_InvalidID(t *testing.T) {
 
 	err := service.DeleteCompanyReport(t.Context(), 0)
 	require.Error(t, err)
-	st, ok := status.FromError(err)
-	require.True(t, ok)
-	assert.Equal(t, codes.InvalidArgument, st.Code())
+	assertApplicationError(t, err, apperror.CategoryInvalidArgument, apperror.ReasonInvalidReportID)
 }
 
 func TestDeleteCompanyReport_NoAdminRole(t *testing.T) {
@@ -189,9 +187,7 @@ func TestDeleteCompanyReport_NoAdminRole(t *testing.T) {
 
 	err := service.DeleteCompanyReport(ctx, 1)
 	require.Error(t, err)
-	st, ok := status.FromError(err)
-	require.True(t, ok)
-	assert.Equal(t, codes.PermissionDenied, st.Code())
+	assertApplicationError(t, err, apperror.CategoryPermissionDenied, apperror.ReasonAdminRequired)
 }
 
 func TestDeleteCompanyReport_StorageDeleteError(t *testing.T) {
@@ -223,15 +219,26 @@ func TestDeleteCompanyReport_StorageDeleteError(t *testing.T) {
 	assert.Contains(t, err.Error(), "delete report file")
 }
 
-func TestDeleteCompanyReport_StorageNotConfigured(t *testing.T) {
+func TestNewServiceRequiresReportStorage(t *testing.T) {
 	t.Parallel()
 
-	ctx := adminContext(t.Context())
-	service := newAdminService(&adminDBStub{})
-
-	err := service.DeleteCompanyReport(ctx, 5)
+	service, err := admin.NewService(admin.Dependencies{})
+	require.Nil(t, service)
 	require.Error(t, err)
-	st, ok := status.FromError(err)
-	require.True(t, ok)
-	assert.Equal(t, codes.Internal, st.Code())
+	assert.Contains(t, err.Error(), "repository is required")
+
+	service, err = admin.NewService(admin.Dependencies{
+		Repository: adminrepo.NewRepository(db.New(&adminDBStub{})),
+	})
+	require.Nil(t, service)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "report storage is required")
+}
+
+func assertApplicationError(t *testing.T, err error, category apperror.Category, reason apperror.Reason) {
+	t.Helper()
+	var applicationError *apperror.Error
+	require.ErrorAs(t, err, &applicationError)
+	assert.Equal(t, category, applicationError.Category())
+	assert.Equal(t, reason, applicationError.Reason())
 }

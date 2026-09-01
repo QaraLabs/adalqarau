@@ -80,7 +80,7 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 			repo.PublishUnloadMock.Set(func(
 				ctx context.Context,
 				_ int64,
-				_, _, _ string,
+				_, _, _, _ string,
 				_ time.Duration,
 				publish func(context.Context) error,
 			) (bool, error) {
@@ -88,10 +88,10 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 				return false, errors.New(test.failure)
 			})
 
-			crashedWorker := NewUnloadExcelService(
-				repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+			crashedWorker := newTestService(
+				repo, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 				storage, config.ObjectStorage{}, mocks.NewTelegramServiceMock(mc), "secret",
-			).WithWorkerID("crashed-worker")
+			).withWorkerID("crashed-worker")
 			reader, writer := io.Pipe()
 			go func() {
 				_, _ = io.Copy(writer, bytes.NewReader([]byte("workbook")))
@@ -129,10 +129,10 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 				return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 			})
 			retryRepo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "retry-worker").Return(nil)
-			retryWorker := NewUnloadExcelService(
-				retryRepo, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+			retryWorker := newTestService(
+				retryRepo, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 				storage, config.ObjectStorage{}, mocks.NewTelegramServiceMock(retryMC), "secret",
-			).WithWorkerID("retry-worker")
+			).withWorkerID("retry-worker")
 			var processed int
 			processed, err = retryWorker.ProcessUnloadPublicationCleanupOnce(t.Context())
 			require.NoError(t, err)

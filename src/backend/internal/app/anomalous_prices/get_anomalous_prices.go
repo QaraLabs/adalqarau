@@ -10,6 +10,7 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
@@ -27,7 +28,10 @@ func (impl *Implementation) GetAnomalousPrices(
 		return nil, err
 	}
 
-	params := buildParams(req.Msg)
+	params, err := buildParams(req.Msg)
+	if err != nil {
+		return nil, human_error.BadRequest(err, "Некорректные параметры пагинации")
+	}
 	if params.Year != nil {
 		resolvedYear, resolveErr := handlers.ResolveHistoricalYear(ctx, int32(*params.Year))
 		if resolveErr != nil {
@@ -79,19 +83,20 @@ func (impl *Implementation) GetAnomalousPrices(
 	}), nil
 }
 
-func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
+func buildParams(req *pb.GetAnomalousPricesRequest) (anomalousprices.GetParams, error) {
 	params := anomalousprices.GetParams{
 		Page:  1,
 		Limit: defaultLimit,
 	}
-	if pagination := req.GetPagination(); pagination != nil {
-		if pagination.GetPage() > 0 {
-			params.Page = int(pagination.GetPage())
-		}
-		if pagination.GetLimit() > 0 {
-			params.Limit = int(pagination.GetLimit())
-		}
+	normalized, err := filters.NormalizePagination(
+		req.GetPagination().GetPage(),
+		req.GetPagination().GetLimit(),
+	)
+	if err != nil {
+		return anomalousprices.GetParams{}, err
 	}
+	params.Page = int(normalized.Page)
+	params.Limit = int(normalized.Limit)
 
 	commonFilters := req.GetCommonFilters()
 	params.Years = append([]int32(nil), commonFilters.GetYears()...)
@@ -122,7 +127,7 @@ func buildParams(req *pb.GetAnomalousPricesRequest) anomalousprices.GetParams {
 		params.MaxDeviation = req.MaxDeviation
 	}
 
-	return params
+	return params, nil
 }
 
 func (impl *Implementation) GetFilterOptions(

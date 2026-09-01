@@ -153,23 +153,16 @@ func TestContract_ValidateInvariants(t *testing.T) {
 			if tt.wantError {
 				require.Error(t, err)
 
-				// Check that error is HumanError with proper gRPC code
+				ok, mapped := human_error.FromApplicationError(err)
+				require.True(t, ok)
+
+				// The presentation boundary preserves the established human message.
 				var humanErr *human_error.HumanError
-				require.ErrorAs(t, err, &humanErr)
+				require.ErrorAs(t, mapped, &humanErr)
 				assert.NotNil(t, humanErr.GRPCStatus())
 				assert.NotEmpty(t, humanErr.Description())
 
-				// Check that either the error message or description contains our expected text
-				errContains := assert.Contains(t, err.Error(), tt.errorMsg) ||
-					assert.Contains(t, humanErr.Description(), tt.errorMsg)
-				assert.True(
-					t,
-					errContains,
-					"Expected error to contain '%s', got: err='%s', desc='%s'",
-					tt.errorMsg,
-					err.Error(),
-					humanErr.Description(),
-				)
+				assert.Contains(t, humanErr.Description(), tt.errorMsg)
 			} else {
 				assert.NoError(t, err)
 			}

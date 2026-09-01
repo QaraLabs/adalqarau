@@ -37,7 +37,11 @@ func (s *Service) Process(ctx context.Context) (int32, *time.Time, error) {
 	if s.configRepo != nil {
 		value, err := s.configRepo.GetByKey(ctx, modelconfig.KeyDuplicatePlanCostsMinDuplicateCount)
 		if err == nil && value != nil {
-			minimum = int(value.AsInt())
+			parsed, parseErr := value.AsInt()
+			if parseErr != nil {
+				return 0, nil, fmt.Errorf("duplicate plan costs config: %w", parseErr)
+			}
+			minimum = int(parsed)
 		}
 	}
 	count, err := s.repository.ProcessDuplicate(ctx, int32(minimum))

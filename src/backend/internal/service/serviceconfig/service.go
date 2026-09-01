@@ -55,5 +55,9 @@ func (s *Service) GetBusinessConfig(ctx context.Context) (model.BusinessConfig, 
 	if err != nil {
 		return model.DefaultBusinessConfig(), fmt.Errorf("get business config: %w", err)
 	}
-	return model.NewBusinessConfigFromMap(configMap), nil
+	config, err := model.NewBusinessConfigFromMap(configMap)
+	if err != nil {
+		return model.BusinessConfig{}, fmt.Errorf("get business config: %w", err)
+	}
+	return config, nil
 }

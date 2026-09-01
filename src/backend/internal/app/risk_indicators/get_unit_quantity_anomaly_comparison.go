@@ -48,8 +48,8 @@ func (i *Implementation) GetUnitQuantityAnomalyComparison(
 		return nil, listError(op, err)
 	}
 	return connect.NewResponse(&pb.GetUnitQuantityAnomalyComparisonResponse{
-		Anomaly:   anomaly,
-		Positions: positions,
+		Anomaly:   unitQuantityAnomalyToProto(anomaly),
+		Positions: comparisonPositionsToProto(positions),
 		Page: &pbshared.PageDescriptor{
 			CurrentPage:  page,
 			CurrentLimit: limit,

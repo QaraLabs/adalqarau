@@ -2,6 +2,7 @@ package jointbidders
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -140,11 +141,7 @@ func (r *Repository) preflightFrequentCobidders(
 		return preflight, nil
 	}
 	reason := fmt.Sprintf("capacity preflight paused generation: %s", preflight.Reason)
-	_, _ = r.queries.MarkJointBiddersRecalculationFailed(
-		ctx,
-		db.MarkJointBiddersRecalculationFailedParams{RunID: runID, FailureReason: reason},
-	)
-	return preflight, fmt.Errorf("%s", reason)
+	return preflight, r.markRecalculationFailed(ctx, runID, reason)
 }
 
 func (r *Repository) processCombinationBatches(
@@ -220,24 +217,28 @@ func (r *Repository) processCombinationBatches(
 				}
 				if !gate.Allowed {
 					reason := fmt.Sprintf("packet capacity gate paused generation: %s", gate.Reason)
-					_, _ = r.queries.MarkJointBiddersRecalculationFailed(
-						ctx,
-						db.MarkJointBiddersRecalculationFailedParams{RunID: runID, FailureReason: reason},
-					)
-					return false, fmt.Errorf("%s: %s", op, reason)
+					return false, fmt.Errorf("%s: %w", op, r.markRecalculationFailed(ctx, runID, reason))
 				}
 			}
 			if processedCandidates <= 0 {
 				reason := fmt.Sprintf("batch %d-%02d size %d made no progress", batch.Year, batch.Month, combinationSize)
-				_, _ = r.queries.MarkJointBiddersRecalculationFailed(
-					ctx,
-					db.MarkJointBiddersRecalculationFailedParams{RunID: runID, FailureReason: reason},
-				)
-				return false, fmt.Errorf("%s: %s", op, reason)
+				return false, fmt.Errorf("%s: %w", op, r.markRecalculationFailed(ctx, runID, reason))
 			}
 		}
 	}
 	return false, nil
+}
+
+func (r *Repository) markRecalculationFailed(ctx context.Context, runID int64, reason string) error {
+	reasonErr := errors.New(reason)
+	_, err := r.queries.MarkJointBiddersRecalculationFailed(
+		ctx,
+		db.MarkJointBiddersRecalculationFailedParams{RunID: runID, FailureReason: reason},
+	)
+	if err != nil {
+		return errors.Join(reasonErr, fmt.Errorf("mark joint bidders recalculation %d failed: %w", runID, err))
+	}
+	return reasonErr
 }
 
 func jointBiddersWindowElapsed(windowEnd time.Time) bool {

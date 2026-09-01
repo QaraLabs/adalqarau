@@ -8,7 +8,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 // SearchCompanies searches for companies by BIN prefix or name (fuzzy search)
@@ -17,8 +16,8 @@ import (
 func (r *Repository) SearchCompanies(
 	ctx context.Context,
 	query string,
-	excludedIndicators []pbshared.SortIndicator,
-	sortBy int32,
+	excludedIndicators []company_indicators.IndicatorType,
+	sortBy company_indicators.CompanySearchSort,
 	minimumSignalCount int32,
 	limit, offset uint64,
 ) (*company_indicators.SearchCompaniesResult, error) {
@@ -81,7 +80,7 @@ func (r *Repository) SearchCompanies(
 				MediumRiskLabel:                   riskLevelMedium,
 				LowRiskLabel:                      riskLevelLow,
 				MinimumSignalCount:                minimumSignalCount,
-				SortBy:                            sortBy,
+				SortBy:                            int32(sortBy),
 				OffsetCount:                       offsetCount,
 				LimitCount:                        limitCount,
 				ExcludeContractSumIncrease:        exclusions.excludeContractSumIncrease,
@@ -118,7 +117,7 @@ func (r *Repository) SearchCompanies(
 				MediumRiskLabel:                   riskLevelMedium,
 				LowRiskLabel:                      riskLevelLow,
 				MinimumSignalCount:                minimumSignalCount,
-				SortBy:                            sortBy,
+				SortBy:                            int32(sortBy),
 				OffsetCount:                       offsetCount,
 				LimitCount:                        limitCount,
 				ExcludeContractSumIncrease:        exclusions.excludeContractSumIncrease,
@@ -163,11 +162,11 @@ func isNumericQuery(query string) bool {
 func (r *Repository) searchTopCompanies(
 	ctx context.Context,
 	exclusions companyIndicatorExclusions,
-	sortBy int32,
+	sortBy company_indicators.CompanySearchSort,
 	minimumSignalCount int32,
 	limitCount, offsetCount int64,
 ) (*company_indicators.SearchCompaniesResult, error) {
-	if sortBy != 2 && exclusions == (companyIndicatorExclusions{}) {
+	if sortBy != company_indicators.CompanySearchSortRiskScore && exclusions == (companyIndicatorExclusions{}) {
 		rows, err := r.queries.ListTopCompaniesByCountNoExclusions(
 			ctx,
 			db.ListTopCompaniesByCountNoExclusionsParams{
@@ -187,7 +186,7 @@ func (r *Repository) searchTopCompanies(
 		return topCountNoExclusionsRowsToResult(rows), nil
 	}
 
-	if sortBy != 2 && exclusions == (companyIndicatorExclusions{excludeContractSumIncrease: true}) {
+	if sortBy != company_indicators.CompanySearchSortRiskScore && exclusions == (companyIndicatorExclusions{excludeContractSumIncrease: true}) {
 		rows, err := r.queries.ListTopCompaniesByCountWithoutContractSumIncrease(
 			ctx,
 			db.ListTopCompaniesByCountWithoutContractSumIncreaseParams{
@@ -207,7 +206,7 @@ func (r *Repository) searchTopCompanies(
 		return topCountWithoutContractSumIncreaseRowsToResult(rows), nil
 	}
 
-	if sortBy == 2 {
+	if sortBy == company_indicators.CompanySearchSortRiskScore {
 		rows, err := r.queries.ListTopCompaniesByRisk(
 			ctx,
 			db.ListTopCompaniesByRiskParams{
@@ -301,47 +300,46 @@ type companyIndicatorExclusions struct {
 }
 
 func buildCompanyIndicatorExclusions(
-	excludedIndicators []pbshared.SortIndicator,
+	excludedIndicators []company_indicators.IndicatorType,
 ) companyIndicatorExclusions {
 	exclusions := companyIndicatorExclusions{}
 	for _, indicator := range excludedIndicators {
 		switch indicator {
-		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE:
+		case company_indicators.IndicatorContractSumIncrease:
 			exclusions.excludeContractSumIncrease = true
-		case pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY:
+		case company_indicators.IndicatorPartnershipIntensity:
 			exclusions.excludePartnershipIntensity = true
-		case pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS:
+		case company_indicators.IndicatorAcceleratedPayments:
 			exclusions.excludeAcceleratedPayments = true
-		case pbshared.SortIndicator_SORT_INDICATOR_SUPER_DUMPING:
+		case company_indicators.IndicatorSuperDumping:
 			exclusions.excludeSuperDumping = true
-		case pbshared.SortIndicator_SORT_INDICATOR_MINIMAL_DUMPING:
+		case company_indicators.IndicatorMinimalDumping:
 			exclusions.excludeMinimalDumping = true
-		case pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS:
+		case company_indicators.IndicatorJointBidders:
 			exclusions.excludeJointBidders = true
-		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES:
+		case company_indicators.IndicatorAnomalousPrices:
 			exclusions.excludeAnomalousPrices = true
-		case pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION:
+		case company_indicators.IndicatorContractFragmentation:
 			exclusions.excludeContractFragmentation = true
-		case pbshared.SortIndicator_SORT_INDICATOR_SEASONAL_YEAR_END_SPIKE:
+		case company_indicators.IndicatorSeasonalYearEndSpike:
 			exclusions.excludeSeasonalYearEndSpike = true
-		case pbshared.SortIndicator_SORT_INDICATOR_DUPLICATE_PLAN_COSTS:
+		case company_indicators.IndicatorDuplicatePlanCosts:
 			exclusions.excludeDuplicatePlanCosts = true
-		case pbshared.SortIndicator_SORT_INDICATOR_UNIT_QUANTITY_ANOMALIES:
+		case company_indicators.IndicatorUnitQuantityAnomalies:
 			exclusions.excludeUnitQuantityAnomalies = true
-		case pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:
+		case company_indicators.IndicatorDirectAwardConcentration:
 			exclusions.excludeDirectAwardConcentration = true
-		case pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:
+		case company_indicators.IndicatorRepeatedNeed:
 			exclusions.excludeRepeatedNeed = true
-		case pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION:
+		case company_indicators.IndicatorMultiSupplierFragmentation:
 			exclusions.excludeMultiSupplierFragmentation = true
-		case pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:
+		case company_indicators.IndicatorPaymentWithoutAct:
 			exclusions.excludePaymentWithoutAct = true
-		case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
+		case company_indicators.IndicatorSharedSupplierContacts:
 			exclusions.excludeSharedSupplierContacts = true
-		case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
+		case company_indicators.IndicatorAnomalousPrepayment:
 			exclusions.excludeAnomalousPrepayment = true
-		case pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-			pbshared.SortIndicator_SORT_INDICATOR_ALL:
+		case company_indicators.IndicatorUnspecified, company_indicators.IndicatorAll:
 		}
 	}
 	return exclusions

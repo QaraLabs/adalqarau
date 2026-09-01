@@ -4,62 +4,120 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
-	"google.golang.org/protobuf/types/known/timestamppb"
-
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
+	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-func (s *Service) ListMyCompanyReports(
-	ctx context.Context,
-	_ *pb.ListMyCompanyReportsRequest,
-) (*pb.ListMyCompanyReportsResponse, error) {
+func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicatorsmodel.UserReportResult, error) {
 	const op = "company_indicators.Service.ListMyCompanyReports"
-
-	if s.reportCacheRepo == nil || s.reportStorage == nil {
-		return &pb.ListMyCompanyReportsResponse{}, nil
+	if s.reportCacheRepo == nil || s.reportStorage == nil || s.customerSupplierRepo == nil {
+		return []companyindicatorsmodel.UserReportResult{}, nil
 	}
-
-	info, err := context_info.GetContextInfo(ctx)
+	info, err := contextinfo.GetContextInfo(ctx)
 	if err != nil || strings.TrimSpace(info.Username) == "" {
-		return nil, human_error.Unauthorized(err, "Пользователь не авторизован")
+		return nil, apperror.Unauthorized(err, apperror.ReasonUserNotAuthenticated)
 	}
-
 	rows, err := s.reportCacheRepo.ListUserReports(ctx, info.Username)
 	if err != nil {
-		return nil, human_error.Internal(
-			fmt.Errorf("%s: %w", op, err),
-			"Не удалось получить список отчетов",
-		)
+		return nil, apperror.Internal(fmt.Errorf("%s: %w", op, err), apperror.ReasonReportListFailed)
+	}
+	if len(rows) == 0 {
+		return []companyindicatorsmodel.UserReportResult{}, nil
 	}
 
-	reports := make([]*pb.MyCompanyReport, 0, len(rows))
-	for _, row := range rows {
-		url, urlErr := s.reportStorage.GetPermanentFileURL(row.Bucket, row.ObjectKey)
-		if urlErr != nil {
-			logger.Warn(
-				ctx,
-				"Failed to generate URL for user report",
-				logger.WithError(urlErr),
-				logger.WithSafeString("bin", row.BIN),
-				logger.WithOperation(op),
-			)
+	bins := uniqueReportBINs(rows)
+	companies, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, bins)
+	if err != nil {
+		return nil, apperror.Internal(fmt.Errorf("%s: load companies: %w", op, err), apperror.ReasonReportListFailed)
+	}
 
-			continue
+	countsByBIN := make(map[string]companyindicatorsmodel.IndicatorCounts, len(bins))
+	for _, bin := range bins {
+		summary, summaryErr := s.repo.GetCompanyIndicatorsSummary(ctx, bin, 0)
+		if summaryErr != nil {
+			return nil, apperror.Internal(fmt.Errorf("%s: load indicator summary for %s: %w", op, bin, summaryErr), apperror.ReasonReportListFailed)
+		}
+		countsByBIN[bin] = reportIndicatorCounts(summary)
+	}
+
+	now := time.Now()
+	if s.now != nil {
+		now = s.now()
+	}
+	reports := make([]companyindicatorsmodel.UserReportResult, 0, len(rows))
+	for _, row := range rows {
+		url := ""
+		if row.ExpiresAt != nil {
+			expires := min(row.ExpiresAt.Sub(now), CompanyReportDownloadURLTTL)
+			if expires > 0 {
+				url, err = s.reportStorage.PresignFileDownload(ctx, row.Bucket, row.ObjectKey, expires)
+				if err != nil {
+					logger.Warn(ctx, "Failed to generate URL for user report", logger.WithError(err), logger.WithSafeString("bin", row.BIN), logger.WithOperation(op))
+					url = ""
+				}
+			}
 		}
 
-		reports = append(reports, &pb.MyCompanyReport{
-			Id:              row.ID,
-			Bin:             row.BIN,
-			ReportDate:      timestamppb.New(row.ReportDate),
-			IndicatorsScope: row.IndicatorsScope,
-			Url:             appendCreatedAtUnix(url, row.CreatedAt),
-			CreatedAt:       timestamppb.New(row.CreatedAt),
+		companyName := ""
+		if company := companies[row.BIN]; company != nil {
+			companyName = company.NameRu
+			if companyName == "" {
+				companyName = company.FullNameRu
+			}
+		}
+		reports = append(reports, companyindicatorsmodel.UserReportResult{
+			ID: row.ID, BIN: row.BIN, ReportDate: row.ReportDate,
+			IndicatorsScope: row.IndicatorsScope, URL: url, CreatedAt: row.CreatedAt,
+			CompanyName: companyName, IndicatorCounts: countsByBIN[row.BIN],
 		})
 	}
+	return reports, nil
+}
 
-	return &pb.ListMyCompanyReportsResponse{Reports: reports}, nil
+func uniqueReportBINs(rows []companyindicatorsmodel.UserReport) []string {
+	seen := make(map[string]struct{}, len(rows))
+	bins := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if _, ok := seen[row.BIN]; ok {
+			continue
+		}
+		seen[row.BIN] = struct{}{}
+		bins = append(bins, row.BIN)
+	}
+	return bins
+}
+
+func reportIndicatorCounts(summary *companyindicatorsmodel.IndicatorSummary) companyindicatorsmodel.IndicatorCounts {
+	if summary == nil {
+		return companyindicatorsmodel.IndicatorCounts{}
+	}
+	counts := companyindicatorsmodel.IndicatorCounts{
+		ContractSumIncrease: summary.ContractDiffCount, PartnershipIntensity: summary.CustomerSupplierPairCount,
+		AcceleratedPayments: summary.ProblematicContractsCount, SuperDumping: summary.DumpingContractsCount,
+		MinimalDumping: summary.MinimalDumpingContractsCount, JointBidders: summary.FrequentCobiddersCount,
+		AnomalousPrices: summary.AnomalousPricesCount, ContractFragmentation: summary.ContractFragmentationCount,
+		SeasonalYearEndSpike: summary.SeasonalYearEndSpikeCount, DuplicatePlanCosts: summary.DuplicatePlanCostsCount,
+		UnitQuantityAnomalies: summary.UnitQuantityAnomaliesCount,
+	}
+	for _, stat := range summary.IndicatorStats {
+		switch stat.IndicatorType {
+		case companyindicatorsmodel.IndicatorDirectAwardConcentration:
+			counts.DirectAwardConcentration = stat.TotalCount
+		case companyindicatorsmodel.IndicatorRepeatedNeed:
+			counts.RepeatedNeed = stat.TotalCount
+		case companyindicatorsmodel.IndicatorMultiSupplierFragmentation:
+			counts.MultiSupplierFragmentation = stat.TotalCount
+		case companyindicatorsmodel.IndicatorPaymentWithoutAct:
+			counts.PaymentWithoutAct = stat.TotalCount
+		case companyindicatorsmodel.IndicatorSharedSupplierContacts:
+			counts.SharedSupplierContacts = stat.TotalCount
+		case companyindicatorsmodel.IndicatorAnomalousPrepayment:
+			counts.AnomalousPrepayment = stat.TotalCount
+		}
+	}
+	return counts
 }

@@ -27,7 +27,7 @@ type Queries interface {
 	CompleteUnloadPublicationCleanup(ctx context.Context, arg db.CompleteUnloadPublicationCleanupParams) (int64, error)
 	FailUnloadPublicationCleanup(ctx context.Context, arg db.FailUnloadPublicationCleanupParams) (db.FailUnloadPublicationCleanupRow, error)
 	CreateUnloadRequest(ctx context.Context, arg db.CreateUnloadRequestParams) (int64, error)
-	GetUnloadDownloadURL(ctx context.Context, arg db.GetUnloadDownloadURLParams) (string, error)
+	GetUnloadDownloadObject(ctx context.Context, arg db.GetUnloadDownloadObjectParams) (db.GetUnloadDownloadObjectRow, error)
 	ListUnloadRequests(ctx context.Context, arg db.ListUnloadRequestsParams) ([]db.ListUnloadRequestsRow, error)
 	ListUnloadRequestsByAuthor(ctx context.Context, arg db.ListUnloadRequestsByAuthorParams) ([]db.ListUnloadRequestsByAuthorRow, error)
 	LockUnloadForPublication(ctx context.Context, arg db.LockUnloadForPublicationParams) (int64, error)

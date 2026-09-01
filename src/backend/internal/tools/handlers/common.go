@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"math"
 	"time"
@@ -68,16 +69,22 @@ func ParseSortCriteria(
 		)
 	}
 
-	criteria, err := new(export.SortCriteria).FromProto(sortCriteria)
-	if err != nil {
+	if len(sortCriteria) == 1 && sortCriteria[0].GetSortField() == "" {
 		return nil, human_error.GetHumanErrorOrWrap(
 			operation,
-			err,
+			errors.New("sort field cannot be empty"),
 			"Неверные параметры сортировки",
 			human_error.BadRequest,
 		)
 	}
-	return criteria, nil
+	if len(sortCriteria) == 0 {
+		return nil, nil
+	}
+	return []export.SortCriteria{{
+		SortField: sortCriteria[0].GetSortField(),
+		SortOrder: export.SortOrder(sortCriteria[0].GetSortOrder()),
+		Indicator: export.SortIndicator(sortCriteria[0].GetIndicator()),
+	}}, nil
 }
 
 func BuildSearchText(searchText *pbshared.SearchFilter) export.SortOption {

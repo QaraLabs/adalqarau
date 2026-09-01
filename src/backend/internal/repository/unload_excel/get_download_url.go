@@ -10,23 +10,28 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (r *Repository) GetDownloadURL(ctx context.Context, id int64, scope export.AccessScope) (string, error) {
-	const op = "repository.Repository.GetDownloadURL"
+func (r *Repository) GetDownloadObject(ctx context.Context, id int64, scope export.AccessScope) (export.StorageObject, error) {
+	const op = "repository.Repository.GetDownloadObject"
 
-	url, err := r.queries.GetUnloadDownloadURL(ctx, db.GetUnloadDownloadURLParams{
-		ID:            int32(id),
-		UserID:        &scope.UserID,
-		ContextLogin:  scope.Login,
-		AdminOverride: scope.AdminOverride,
-		AllRegions:    scope.AllRegions,
-		RegionIds:     scope.RegionIDs,
+	object, err := r.queries.GetUnloadDownloadObject(ctx, db.GetUnloadDownloadObjectParams{
+		ID:              int32(id),
+		StatusCompleted: int32(export.UnloadStatusCompleted),
+		UserID:          &scope.UserID,
+		ContextLogin:    scope.Login,
+		AdminOverride:   scope.AdminOverride,
+		AllRegions:      scope.AllRegions,
+		RegionIds:       scope.RegionIDs,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return "", export.ErrUnloadNotFound
+			return export.StorageObject{}, export.ErrUnloadNotFound
 		}
-		return "", fmt.Errorf("%s: %w", op, err)
+		return export.StorageObject{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return url, nil
+	return export.StorageObject{
+		Bucket:    *object.OutputBucket,
+		Key:       *object.OutputKey,
+		ExpiresAt: object.OutputExpiresAt.Time,
+	}, nil
 }

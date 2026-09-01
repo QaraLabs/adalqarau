@@ -59,7 +59,7 @@ func TestServiceCanManageUser(t *testing.T) {
 		},
 	}
 
-	service := NewAuthService(nil, adminEmail)
+	service := &Service{adminEmail: adminEmail}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

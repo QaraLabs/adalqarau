@@ -35,7 +35,8 @@ For a public deployment, set `ENVIRONMENT=production` and replace all
   administrator role;
 - generate independent high-entropy values for the database, JWT, Authula, and
   RustFS secrets;
-- set `RUSTFS_PUBLIC_URL` to the browser-reachable HTTPS storage origin.
+- set `RUSTFS_PUBLIC_URL` to the browser-reachable HTTPS storage origin used to
+  issue short-lived presigned download URLs; do not make the bucket public.
 
 The checked-in production image name uses the project's local-registry tag so
 existing deployments retain their current behavior. Other operators can build

@@ -138,9 +138,9 @@ backend-config-check:
     echo "✓ Backend configuration is complete and Compose is valid"
 
 
-# Generate code and build backend binaries
+# Build backend binaries from the checked-in generated sources
 [group('backend')]
-backend-build: backend-generate
+backend-build:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
@@ -178,10 +178,10 @@ backend-lint: backend-generate
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ROOT_DIR}}"
-    BUF=$(command -v buf)
-    GOLANGCI_LINT=$(if [ -x "{{BIN_DIR}}/golangci-lint" ]; then echo "{{BIN_DIR}}/golangci-lint"; else command -v golangci-lint; fi)
-    PROTOLINT=$(command -v protolint)
-    SQUAWK=$(command -v squawk)
+    BUF=$(scripts/require-tool.sh buf "{{BIN_DIR}}/buf")
+    GOLANGCI_LINT=$(scripts/require-tool.sh golangci-lint "{{BIN_DIR}}/golangci-lint")
+    PROTOLINT=$(scripts/require-tool.sh protolint "{{BIN_DIR}}/protolint")
+    SQUAWK=$(scripts/require-tool.sh squawk "{{BIN_DIR}}/squawk")
     cd "{{BACKEND_DIR}}"
     $GOLANGCI_LINT run --config=.golangci.pipeline.yaml ./...
     cd "{{ROOT_DIR}}"
@@ -196,7 +196,7 @@ backend-format:
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
     find . -type d \( -path ./internal/db -o -path ./internal/pb \) -prune -o -type f -name '*.go' -exec gofmt -s -w {} +
-    GOIMPORTS=$(if [ -x "{{BIN_DIR}}/goimports" ]; then echo "{{BIN_DIR}}/goimports"; else command -v goimports; fi)
+    GOIMPORTS=$("{{ROOT_DIR}}/scripts/require-tool.sh" goimports "{{BIN_DIR}}/goimports")
     find . -type d \( -path ./internal/db -o -path ./internal/pb \) -prune -o -type f -name '*.go' -exec "$GOIMPORTS" -w {} +
     go mod tidy
 
@@ -270,7 +270,7 @@ _buf-gen:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    BUF=$(if [ -x "bin/buf" ]; then echo "bin/buf"; else command -v buf; fi)
+    BUF=$("{{ROOT_DIR}}/scripts/require-tool.sh" buf "{{BIN_DIR}}/buf")
     PATH="$(pwd)/bin:$PATH" $BUF generate
 
 # Fix proto import paths
@@ -295,7 +295,7 @@ _sqlc-gen:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    SQLC=$(if [ -x "bin/sqlc" ]; then echo "bin/sqlc"; else command -v sqlc; fi)
+    SQLC=$("{{ROOT_DIR}}/scripts/require-tool.sh" sqlc "{{BIN_DIR}}/sqlc")
     $SQLC generate
 
 # Generate RPC stubs

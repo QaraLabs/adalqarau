@@ -89,8 +89,8 @@ func (q *reliabilityQueriesStub) CompleteUnload(_ context.Context, arg db.Comple
 func (q *reliabilityQueriesStub) CreateUnloadRequest(context.Context, db.CreateUnloadRequestParams) (int64, error) {
 	return 0, errors.New("unexpected create")
 }
-func (q *reliabilityQueriesStub) GetUnloadDownloadURL(context.Context, db.GetUnloadDownloadURLParams) (string, error) {
-	return "", errors.New("unexpected url")
+func (q *reliabilityQueriesStub) GetUnloadDownloadObject(context.Context, db.GetUnloadDownloadObjectParams) (db.GetUnloadDownloadObjectRow, error) {
+	return db.GetUnloadDownloadObjectRow{}, errors.New("unexpected object")
 }
 func (q *reliabilityQueriesStub) ListUnloadRequests(context.Context, db.ListUnloadRequestsParams) ([]db.ListUnloadRequestsRow, error) {
 	return nil, errors.New("unexpected list")
@@ -186,7 +186,8 @@ func TestPublishUnloadFencesCopyAndCompletionInOneTransaction(t *testing.T) {
 	changed, err := repo.PublishUnload(
 		t.Context(),
 		42,
-		"https://files/report.xlsx",
+		"exports",
+		"report.xlsx",
 		"worker",
 		"lease",
 		30*time.Minute,
@@ -216,7 +217,8 @@ func TestPublishUnloadDoesNotCopyAfterLeaseLoss(t *testing.T) {
 	changed, err := repo.PublishUnload(
 		t.Context(),
 		42,
-		"https://files/report.xlsx",
+		"exports",
+		"report.xlsx",
 		"worker",
 		"stale-lease",
 		30*time.Minute,
@@ -241,7 +243,7 @@ func TestPublishUnloadLeavesCopiedObjectForReconciliationWhenCompleteFails(t *te
 	)
 
 	changed, err := repo.PublishUnload(
-		t.Context(), 42, "https://files/report.xlsx", "worker", "lease", 30*time.Minute,
+		t.Context(), 42, "exports", "report.xlsx", "worker", "lease", 30*time.Minute,
 		func(context.Context) error {
 			events = append(events, "copy")
 			return nil
@@ -263,7 +265,7 @@ func TestPublishUnloadLeavesUncertainCopiedObjectForReconciliationWhenCommitFail
 	)
 
 	changed, err := repo.PublishUnload(
-		t.Context(), 42, "https://files/report.xlsx", "worker", "lease", 30*time.Minute,
+		t.Context(), 42, "exports", "report.xlsx", "worker", "lease", 30*time.Minute,
 		func(context.Context) error {
 			events = append(events, "copy")
 			return nil
@@ -355,13 +357,15 @@ func TestRepositoryCompletionPassesLeaseOwnerAndReportsChange(t *testing.T) {
 	queries := &reliabilityQueriesStub{}
 	repo := NewUnloadExcelRepository(nil, queries, nil)
 
-	changed, err := repo.CompleteUnload(t.Context(), 42, "https://files/report.xlsx", "worker-1", "lease-token")
+	changed, err := repo.CompleteUnload(t.Context(), 42, "exports", "report.xlsx", "worker-1", "lease-token")
 
 	require.NoError(t, err)
 	require.True(t, changed)
 	require.Equal(t, int32(42), queries.completeParams.ID)
 	require.Equal(t, "worker-1", queries.completeParams.WorkerID)
 	require.Equal(t, "lease-token", queries.completeParams.LeaseToken)
+	require.Equal(t, "exports", queries.completeParams.Bucket)
+	require.Equal(t, "report.xlsx", queries.completeParams.Key)
 	require.Equal(t, int32(export.UnloadStatusInProgress), queries.completeParams.StatusInProgress)
 }
 
@@ -369,7 +373,7 @@ func TestRepositoryCompletionReportsLostLease(t *testing.T) {
 	queries := &reliabilityQueriesStub{completeErr: pgx.ErrNoRows}
 	repo := NewUnloadExcelRepository(nil, queries, nil)
 
-	changed, err := repo.CompleteUnload(t.Context(), 42, "https://files/report.xlsx", "worker-1", "lease-token")
+	changed, err := repo.CompleteUnload(t.Context(), 42, "exports", "report.xlsx", "worker-1", "lease-token")
 
 	require.NoError(t, err)
 	require.False(t, changed)

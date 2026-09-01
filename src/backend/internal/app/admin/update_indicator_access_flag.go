@@ -17,9 +17,9 @@ func (impl *Implementation) UpdateIndicatorAccessFlag(
 
 	flag, err := impl.svc.UpdateIndicatorAccessFlag(
 		ctx,
-		req.Msg.GetIndicator(),
+		indicatorFromProto(req.Msg.GetIndicator()),
 		req.Msg.GetEnabled(),
-		req.Msg.GetAllowedRoles(),
+		userRolesFromProto(req.Msg.GetAllowedRoles()),
 	)
 	if err != nil {
 		return nil, human_error.GetHumanErrorOrWrap(
@@ -30,5 +30,7 @@ func (impl *Implementation) UpdateIndicatorAccessFlag(
 		)
 	}
 
-	return connect.NewResponse(&pb.UpdateIndicatorAccessFlagResponse{Flag: flag}), nil
+	return connect.NewResponse(&pb.UpdateIndicatorAccessFlagResponse{
+		Flag: indicatorAccessFlagToProto(flag),
+	}), nil
 }

@@ -4,17 +4,26 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	serviceanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestBuildQueryParamsIncludesPriceSources(t *testing.T) {
 	t.Parallel()
 
-	params := buildQueryParams(serviceanomalousprices.GetParams{})
+	params := buildQueryParams(export.AnomalousPriceCriteria{})
 
 	assert.Equal(t, priceSourceGoszakup, params.GoszakupSource)
 	assert.Equal(t, priceSourceEnstru, params.EnstruSource)
+}
+
+func TestBuildQueryParamsReceivesBoundedPublicLimit(t *testing.T) {
+	t.Parallel()
+
+	params := buildQueryParams(export.AnomalousPriceCriteria{Page: 2, Limit: 1001})
+
+	assert.Equal(t, int32(1000), params.LimitCount)
+	assert.Equal(t, int32(1000), params.OffsetCount)
 }
 
 func TestDefaultFastPath(t *testing.T) {

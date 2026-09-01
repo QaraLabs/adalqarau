@@ -4,12 +4,11 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
+	docxadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/docx"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
@@ -62,19 +61,22 @@ import (
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
+	duplicateplancosts "github.com/QaraLabs/adalqarau/src/backend/internal/service/duplicate_plan_costs"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	pair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
+	roadmapsignals "github.com/QaraLabs/adalqarau/src/backend/internal/service/roadmap_signals"
+	seasonalyearendspike "github.com/QaraLabs/adalqarau/src/backend/internal/service/seasonal_year_end_spike"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
+	unitquantityanomalies "github.com/QaraLabs/adalqarau/src/backend/internal/service/unit_quantity_anomalies"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -225,8 +227,12 @@ func SetupDependencies(
 	queriesForTx func(pgx.Tx) Queries,
 ) (*Dependencies, error) {
 	const op = "internal.SetupDependencies"
+	telegramValues, err := telegramconfig.Parse(cfg.Telegram)
+	if err != nil {
+		return nil, fmt.Errorf("%s: telegram configuration: %w", op, err)
+	}
 
-	err := ensureDatabaseReadiness(
+	err = ensureDatabaseReadiness(
 		ctx,
 		queries,
 		cfg.SuspiciousContracts,
@@ -247,28 +253,10 @@ func SetupDependencies(
 		return nil, fmt.Errorf("%s: create object storage client: %w", op, err)
 	}
 	s3 := adapter.NewAdapter(storageClient, cfg.ObjectStorage.PublicUrl, cfg.ObjectStorage.Bucket)
-	spoolSettings, err := cfg.ExportSpoolSettings()
-	if err != nil {
-		return nil, fmt.Errorf("%s: export spool settings: %w", op, err)
-	}
-	snapshotDeadline, err := cfg.AllIndicatorsSnapshotDeadline()
-	if err != nil {
-		return nil, fmt.Errorf("%s: all-indicators snapshot deadline: %w", op, err)
-	}
-	spoolBudget, err := excel.NewSpoolBudget(excel.SpoolBudgetConfig{
-		Directory:         spoolSettings.Directory,
-		PerExportMaxBytes: spoolSettings.PerExportMaxBytes,
-		GlobalMaxBytes:    spoolSettings.GlobalMaxBytes,
-		MinFreeBytes:      spoolSettings.MinFreeBytes,
-		MaxConcurrent:     spoolSettings.MaxConcurrent,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("%s: export spool budget: %w", op, err)
-	}
 	kvStore := postgreskv.NewClient(queries)
 
 	repos := setupRepositories(pool, queries, queriesForTx)
-	services := setupServices(
+	services, err := setupServices(
 		ctx,
 		cfg,
 		pool,
@@ -277,9 +265,11 @@ func SetupDependencies(
 		repos,
 		s3,
 		kvStore,
-		spoolBudget,
-		snapshotDeadline,
+		telegramValues,
 	)
+	if err != nil {
+		return nil, fmt.Errorf("%s: setup services: %w", op, err)
+	}
 	servers := setupServiceServers(services)
 
 	// Setup health checker and handler
@@ -490,18 +480,15 @@ func setupServices(
 	},
 	s3 *adapter.Adapter,
 	kvStore *postgreskv.Client,
-	spoolBudget *excel.SpoolBudget,
-	snapshotDeadline time.Duration,
-) *Services {
-	chatID, err := strconv.ParseInt(cfg.Telegram.ChatId, 10, 64)
-	if err != nil {
-		// Handle error - for now, just log and use 0
-		logger.Warnf(ctx, "Error parsing telegram chat ID, using 0: %v", err)
-		chatID = 0
-	}
-	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, chatID)
-	topicIDs := telegramconfig.TopicIDs(ctx, cfg.Telegram.Topics)
-	telegramSvc := telegram.New(telegramAdapter, telegramrepo.NewRepository(queries), kvStore, topicIDs)
+	telegramValues telegramconfig.Values,
+) (*Services, error) {
+	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, telegramValues.ChatID)
+	telegramSvc := telegram.New(
+		telegramAdapter,
+		telegramrepo.NewRepository(queries),
+		kvStore,
+		telegramValues.TopicIDs,
+	)
 	telegramAppSvc := telegramimpl.New(telegramSvc)
 
 	// Create cache service
@@ -535,7 +522,13 @@ func setupServices(
 
 		cacheSvc)
 
-	authSvc := auth.NewAuthService(authrepo.NewRepository(queries), cfg.AdminEmail)
+	authRepository := authrepo.NewRepository(queries)
+	authSvc, err := auth.NewAuthService(auth.Dependencies{
+		Repository: authRepository, GoogleUsers: authRepository, AdminEmail: cfg.AdminEmail,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("setup auth service: %w", err)
+	}
 	contractSvc := contract.NewContractService(
 		contractrepo.NewRepository(
 			queries,
@@ -558,11 +551,16 @@ func setupServices(
 
 		cacheSvc)
 
-	companyIndicatorsSvc := companyindicators.NewCompanyIndicatorsService(
-		repos.CompanyIndicators,
-		repos.CustomerSupplier,
-		s3,
-	).WithCompanyReportNotifier(telegramAppSvc)
+	companyIndicatorsSvc, err := companyindicators.NewCompanyIndicatorsService(
+		companyindicators.ServiceDependencies{
+			Repository: repos.CompanyIndicators, CustomerSupplierRepository: repos.CustomerSupplier,
+			ReportStorage: s3, ReportCacheRepository: repos.CompanyIndicators,
+			ReportRenderer: docxadapter.NewCompanyReportRenderer(), ReportNotifier: telegramAppSvc,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("company indicators service: %w", err)
+	}
 
 	frequentCobiddersSvc := frequentcobidders.NewService(
 		jointbiddersrepo.NewRepository(queries),
@@ -586,48 +584,31 @@ func setupServices(
 		cfg.SuspiciousContracts,
 	)
 	homeService := homesvc.NewService(repos.Home, cacheSvc)
+	riskIndicatorsRepository := riskindicatorsrepo.NewRepository(queries)
 	riskIndicatorsSvc := riskindicators.NewService(
-		riskindicatorsrepo.NewRepository(queries),
-		repos.ServiceConfig,
+		riskIndicatorsRepository,
+		seasonalyearendspike.NewService(riskIndicatorsRepository, repos.ServiceConfig),
+		duplicateplancosts.NewService(riskIndicatorsRepository, repos.ServiceConfig),
+		unitquantityanomalies.NewService(riskIndicatorsRepository, repos.ServiceConfig),
+		roadmapsignals.NewService(riskIndicatorsRepository, repos.ServiceConfig),
 		riskindicators.WithIndicatorCacheInvalidator(cacheSvc),
 		riskindicators.WithHomeSummaryInvalidator(homeService),
 	)
 
-	adminSvc := adminsvc.NewService(adminrepo.NewRepository(queries), s3)
+	adminSvc, err := adminsvc.NewService(adminsvc.Dependencies{
+		Repository: adminrepo.NewRepository(queries), ReportStorage: s3,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("setup admin service: %w", err)
+	}
 
-	unloadExcelSvc := unload_excel.NewUnloadExcelService(
-		repos.UnloadExcel,
-		contractDiffSvc,
-		pairSvc,
-		problematicSvc,
-		dumpingSvc,
-		minimalDumpingSvc,
-		frequentCobiddersSvc,
-		anomalousPricesSvc,
-		contractFragmentationSvc,
-		suspiciousContractsSvc,
-		contractSvc,
-		s3,
-		cfg.ObjectStorage,
-		telegramAppSvc,
-		cfg.AuthSecretKey,
-	)
-	snapshotRepository := unloadexcelrepo.NewAllIndicatorsSnapshotRepository(
-		txSource,
-		func(tx pgx.Tx) unloadexcelrepo.AllIndicatorsQueries { return queriesForTx(tx) },
-	)
-	unloadExcelSvc.WithAllIndicatorsSnapshot(
-		func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
-			return snapshotRepository.Open(ctx, deadline)
-		},
-		spoolBudget,
-		snapshotDeadline,
-	).WithCompanyReports(
-		repos.CompanyIndicators,
-		s3,
-		repos.CustomerSupplier,
-		repos.CompanyIndicators,
-	)
+	unloadExcelSvc, err := unload_excel.NewService(unload_excel.ServiceDependencies{
+		Repository: repos.UnloadExcel,
+		Storage:    s3,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("setup unload excel service: %w", err)
+	}
 
 	return &Services{
 		Admin:                 adminSvc,
@@ -648,7 +629,7 @@ func setupServices(
 		CompanyIndicators:     companyIndicatorsSvc,
 		SuspiciousContracts:   suspiciousContractsSvc,
 		RiskIndicators:        riskIndicatorsSvc,
-	}
+	}, nil
 }
 
 func setupServiceServers(services *Services) *Servers {

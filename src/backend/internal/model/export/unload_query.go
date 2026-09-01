@@ -4,23 +4,29 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
-
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Unload struct {
-	ID          int64              `json:"id"`
-	Status      Status             `json:"status"`
-	URL         string             `json:"url"`
-	Author      string             `json:"author"`
-	CreatedAt   time.Time          `json:"created_at"`
-	UpdatedAt   time.Time          `json:"updated_at"`
-	CompletedAt *time.Time         `json:"completed_at"`
-	Request     GetIndicatorFilter `json:"request"`
-	Indicator   Indicator          `json:"indicator"`
-	LeaseToken  string             `json:"-"`
-	OwnerUserID int32              `json:"-"`
+	ID              int64              `json:"id"`
+	Status          Status             `json:"status"`
+	URL             string             `json:"url"`
+	Author          string             `json:"author"`
+	CreatedAt       time.Time          `json:"created_at"`
+	UpdatedAt       time.Time          `json:"updated_at"`
+	CompletedAt     *time.Time         `json:"completed_at"`
+	Request         GetIndicatorFilter `json:"request"`
+	Indicator       Indicator          `json:"indicator"`
+	LeaseToken      string             `json:"-"`
+	OwnerUserID     int32              `json:"-"`
+	OutputBucket    string             `json:"-"`
+	OutputKey       string             `json:"-"`
+	OutputExpiresAt *time.Time         `json:"-"`
+}
+
+type StorageObject struct {
+	Bucket    string
+	Key       string
+	ExpiresAt time.Time
 }
 
 type UnloadCreationNotification struct {
@@ -48,25 +54,6 @@ type UnloadPublicationCleanup struct {
 type UnloadPublicationFailure struct {
 	Attempts    int32
 	NextRetryAt time.Time
-}
-
-func (u *Unload) ToProto() *pb.UnloadInfo {
-	return &pb.UnloadInfo{
-		UnloadId:  u.ID,
-		Author:    u.Author,
-		Request:   (&u.Request).ToProto(),
-		Status:    pb.UnloadStatus(u.Status),
-		CreatedAt: timestamppb.New(u.CreatedAt),
-		UpdatedAt: timestamppb.New(u.UpdatedAt),
-		Indicator: pb.Indicator(u.Indicator),
-	}
-}
-
-func (u *Unload) FromProto(req *pb.CreateUnloadRequest, filter GetIndicatorFilter) {
-	u.Status = UnloadStatusCreated
-	u.Author = req.GetAuthor()
-	u.Indicator = Indicator(req.GetIndicator())
-	u.Request = filter
 }
 
 func (u *Unload) ToRequestJSONB() (json.RawMessage, error) {
