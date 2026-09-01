@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.15.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.15.1...frontend-v6.15.2) (2026-09-01)
+
+
+### Bug Fixes
+
+* **frontend:** use legacy goszakup links ([c27574b](https://github.com/QaraLabs/adalqarau/commit/c27574be0f949cecc66ff03224d550e02cecaddf))
+
 ## [6.15.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.15.0...frontend-v6.15.1) (2026-08-29)
 
 
