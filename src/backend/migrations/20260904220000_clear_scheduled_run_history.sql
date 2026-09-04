@@ -1,4 +1,5 @@
 -- +goose Up
+-- +goose StatementBegin
 DO $$
 DECLARE
     deleted_rows INTEGER;
@@ -27,6 +28,7 @@ BEGIN
         RAISE EXCEPTION 'scheduled run history exceeds cleanup limit';
     END IF;
 END $$;
+-- +goose StatementEnd
 
 -- +goose Down
 -- Intentionally irreversible: cleared execution history cannot be restored.
