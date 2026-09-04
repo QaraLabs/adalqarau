@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.15.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.6...backend-v2.15.0) (2026-09-04)
+
+
+### Features
+
+* **backend:** harden production architecture ([234aec2](https://github.com/QaraLabs/adalqarau/commit/234aec2a7ffc0b73e0fdf0c3cc34e2bf82db3eac))
+* **backend:** strengthen procurement ingestion and operations ([415506a](https://github.com/QaraLabs/adalqarau/commit/415506ad54851bc0db01471095f16969893b250f))
+
+
+### Bug Fixes
+
+* **backend:** preserve migration statement boundaries ([f950044](https://github.com/QaraLabs/adalqarau/commit/f950044c0ce7f31c08bde9855afdd1a3b1a22b41))
+* **backend:** protect only released migration history ([f658c20](https://github.com/QaraLabs/adalqarau/commit/f658c200432763b81899672a293585e1ec73db72))
+
 ## [2.14.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.5...backend-v2.14.6) (2026-09-01)
 
 
