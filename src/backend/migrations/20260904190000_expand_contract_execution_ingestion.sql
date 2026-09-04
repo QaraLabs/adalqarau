@@ -58,6 +58,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS contract_payments_contract_id_pay_date_i
 -- A failed concurrent build can leave a same-named INVALID index which IF NOT
 -- EXISTS would skip on retry. Never remove the old uniqueness guarantees until
 -- every replacement identity index is both ready and valid.
+-- +goose StatementBegin
 DO $$
 DECLARE
     invalid_index TEXT;
@@ -90,6 +91,7 @@ BEGIN
             invalid_index;
     END IF;
 END $$;
+-- +goose StatementEnd
 
 -- These are short metadata lock operations because all replacement identity indexes are ready.
 ALTER TABLE acts DROP CONSTRAINT IF EXISTS acts_pkey;
