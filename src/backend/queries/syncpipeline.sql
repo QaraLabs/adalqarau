@@ -3,6 +3,13 @@ INSERT INTO contract_sync_runs (mode, sync_from, sync_to, status)
 VALUES (sqlc.arg('mode'), sqlc.arg('sync_from'), sqlc.arg('sync_to'), sqlc.arg('status'))
 RETURNING id;
 
+-- name: HasActiveIncrementalContractSyncRun :one
+SELECT EXISTS (
+    SELECT 1
+    FROM contract_sync_runs
+    WHERE mode = 'incremental' AND status IN ('pending', 'running')
+)::bool;
+
 -- name: EnqueueContractSyncChunk :exec
 INSERT INTO contract_sync_chunks (run_id, sync_from, sync_to, status)
 VALUES (sqlc.arg('run_id'), sqlc.arg('sync_from'), sqlc.arg('sync_to'), sqlc.arg('status'))
@@ -29,7 +36,8 @@ WITH exhausted AS (
     SELECT id
     FROM contract_sync_chunks c
     WHERE c.attempts < 3
-      AND (c.status IN (sqlc.arg('pending_status'), sqlc.arg('error_status'))
+      AND (c.status = sqlc.arg('pending_status')
+        OR (c.status = sqlc.arg('error_status') AND (c.leased_until IS NULL OR c.leased_until < NOW()))
         OR (c.status = sqlc.arg('running_status') AND c.leased_until < NOW()))
     ORDER BY id
     LIMIT sqlc.arg('limit')
@@ -61,6 +69,7 @@ UPDATE contract_sync_chunks
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
     leased_until = NULL,
+    last_error = NULL,
     completed_at = NOW(),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')
@@ -71,8 +80,16 @@ WHERE id = sqlc.arg('id')
 -- name: FailContractSyncChunk :execrows
 UPDATE contract_sync_chunks
 SET status = sqlc.arg('status'),
+    attempts = CASE WHEN sqlc.arg('terminal')::bool THEN 3 ELSE attempts END,
     lease_owner = NULL,
-    leased_until = NULL,
+    leased_until = CASE WHEN sqlc.arg('terminal')::bool THEN NULL ELSE
+        NOW() + make_interval(
+            secs => GREATEST(
+                sqlc.arg('retry_delay_seconds')::int * power(2, GREATEST(attempts - 1, 0)),
+                sqlc.arg('retry_after_seconds')::int
+            )::int
+        )
+    END,
     last_error = sqlc.arg('last_error'),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')
@@ -81,7 +98,31 @@ WHERE id = sqlc.arg('id')
     AND leased_until >= NOW();
 
 -- name: CompleteReadyContractSyncRuns :exec
-WITH ready AS (
+WITH failed AS (
+    SELECT r.id, (
+        SELECT c.last_error
+        FROM contract_sync_chunks c
+        WHERE c.run_id = r.id AND c.status = sqlc.arg('error_status') AND c.attempts >= 3
+        ORDER BY c.id
+        LIMIT 1
+    ) AS error_message
+    FROM contract_sync_runs r
+    WHERE r.status = sqlc.arg('running_status')
+      AND EXISTS (
+          SELECT 1 FROM contract_sync_chunks c
+          WHERE c.run_id = r.id AND c.status = sqlc.arg('error_status') AND c.attempts >= 3
+      )
+    FOR UPDATE SKIP LOCKED
+), marked_failed AS (
+    UPDATE contract_sync_runs r
+    SET status = sqlc.arg('error_status'),
+        error_message = COALESCE(failed.error_message, 'contract sync chunk exhausted retries'),
+        completed_at = NOW(),
+        updated_at = NOW()
+    FROM failed
+    WHERE r.id = failed.id
+    RETURNING r.id
+), ready AS (
     SELECT r.id
     FROM contract_sync_runs r
     WHERE r.status = sqlc.arg('running_status')
@@ -212,15 +253,29 @@ SELECT COUNT(*)::bigint
 FROM retried;
 
 -- name: EnqueueTenderParticipantSyncJobs :exec
-INSERT INTO tender_participant_sync_queue (trd_buy_id, status)
-SELECT unnest(sqlc.arg('trd_buy_ids')::bigint[]), sqlc.arg('pending_status')
+INSERT INTO tender_participant_sync_queue (trd_buy_id, source_updated_at, status)
+SELECT
+    (sqlc.arg('trd_buy_ids')::bigint[])[position],
+    (sqlc.arg('observed_ats')::timestamptz[])[position],
+    sqlc.arg('pending_status')
+FROM generate_subscripts(sqlc.arg('trd_buy_ids')::bigint[], 1) AS position
 ON CONFLICT (trd_buy_id) DO UPDATE
-SET status = CASE
-        WHEN tender_participant_sync_queue.status IN (sqlc.arg('completed_status'), sqlc.arg('running_status'))
-            THEN tender_participant_sync_queue.status
-        ELSE sqlc.arg('pending_status')
-    END,
-    updated_at = NOW();
+SET status = sqlc.arg('pending_status'),
+    source_updated_at = EXCLUDED.source_updated_at,
+    attempts = 0,
+    lease_owner = NULL,
+    leased_until = NULL,
+    last_error = NULL,
+    completed_at = NULL,
+    updated_at = NOW()
+WHERE (tender_participant_sync_queue.status = sqlc.arg('error_status')
+        AND EXCLUDED.source_updated_at IS NOT NULL
+        AND tender_participant_sync_queue.source_updated_at IS NOT NULL
+        AND EXCLUDED.source_updated_at > tender_participant_sync_queue.source_updated_at)
+    OR (tender_participant_sync_queue.status = sqlc.arg('completed_status')
+        AND EXCLUDED.source_updated_at IS NOT NULL
+        AND (tender_participant_sync_queue.source_updated_at IS NULL
+            OR EXCLUDED.source_updated_at > tender_participant_sync_queue.source_updated_at));
 
 -- name: ClaimTenderParticipantSyncJobs :many
 WITH exhausted AS (
@@ -288,6 +343,7 @@ UPDATE tender_participant_sync_queue
 SET status = sqlc.arg('status'),
     lease_owner = NULL,
     leased_until = NULL,
+    last_error = NULL,
     completed_at = NOW(),
     updated_at = NOW()
 WHERE trd_buy_id = sqlc.arg('trd_buy_id')
@@ -298,8 +354,14 @@ WHERE trd_buy_id = sqlc.arg('trd_buy_id')
 -- name: FailTenderParticipantSyncJob :execrows
 UPDATE tender_participant_sync_queue
 SET status = sqlc.arg('status'),
+    attempts = CASE WHEN sqlc.arg('terminal')::bool THEN 3 ELSE attempts END,
     lease_owner = NULL,
-    leased_until = NOW() + make_interval(secs => sqlc.arg('retry_delay_seconds')::int),
+    leased_until = CASE WHEN sqlc.arg('terminal')::bool THEN NULL ELSE
+        NOW() + make_interval(secs => GREATEST(
+            sqlc.arg('retry_delay_seconds')::int,
+            sqlc.arg('retry_after_seconds')::int
+        ))
+    END,
     last_error = sqlc.arg('last_error'),
     updated_at = NOW()
 WHERE trd_buy_id = sqlc.arg('trd_buy_id')

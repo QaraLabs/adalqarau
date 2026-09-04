@@ -21,6 +21,10 @@ service SuspiciousContractsService {
     option (google.api.http) = {get: "/private/suspicious-contracts/{contract_id}/score-history"};
   }
 
+  rpc GetContractExecutionDetails(GetContractExecutionDetailsRequest) returns (GetContractExecutionDetailsResponse) {
+    option (google.api.http) = {get: "/private/suspicious-contracts/{contract_id}/execution"};
+  }
+
   rpc GetIndicatorWeights(GetIndicatorWeightsRequest) returns (GetIndicatorWeightsResponse) {
     option (google.api.http) = {get: "/private/suspicious-contracts/indicator-weights"};
   }
@@ -103,6 +107,66 @@ message SuspiciousContractScoreHistoryItem {
   int32 score = 1 [(google.api.field_behavior) = REQUIRED];
   string risk_level = 2 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp calculated_at = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetContractExecutionDetailsRequest {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetContractExecutionDetailsResponse {
+  ContractExecutionDetails details = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ContractExecutionDetails {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 status_id = 2 [(google.api.field_behavior) = REQUIRED];
+  string status_name = 3 [(google.api.field_behavior) = OPTIONAL];
+  string status_name_kk = 4 [(google.api.field_behavior) = OPTIONAL];
+  bool deleted = 5 [(google.api.field_behavior) = REQUIRED];
+  double actual_sum = 6 [(google.api.field_behavior) = REQUIRED];
+  int64 cancellation_basis_id = 7 [(google.api.field_behavior) = OPTIONAL];
+  string cancellation_basis = 8 [(google.api.field_behavior) = OPTIONAL];
+  string cancellation_basis_kk = 9 [(google.api.field_behavior) = OPTIONAL];
+  string signed_at = 10 [(google.api.field_behavior) = OPTIONAL];
+  string electronic_end_at = 11 [(google.api.field_behavior) = OPTIONAL];
+  string planned_execution_at = 12 [(google.api.field_behavior) = OPTIONAL];
+  string actual_execution_at = 13 [(google.api.field_behavior) = OPTIONAL];
+  string ended_at = 14 [(google.api.field_behavior) = OPTIONAL];
+  string currency = 15 [(google.api.field_behavior) = OPTIONAL];
+  double exchange_rate = 16 [(google.api.field_behavior) = OPTIONAL];
+  repeated ContractExecutionEvent events = 17 [(google.api.field_behavior) = REQUIRED];
+  repeated ContractAmendment amendments = 18 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ContractExecutionEvent {
+  string type = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 source_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 contract_id = 3 [(google.api.field_behavior) = REQUIRED];
+  string date = 4 [(google.api.field_behavior) = OPTIONAL];
+  double amount = 5 [(google.api.field_behavior) = OPTIONAL];
+  string currency = 6 [(google.api.field_behavior) = OPTIONAL];
+  double exchange_rate = 7 [(google.api.field_behavior) = OPTIONAL];
+  string number = 8 [(google.api.field_behavior) = OPTIONAL];
+  int64 status_id = 9 [(google.api.field_behavior) = OPTIONAL];
+  string status_name = 10 [(google.api.field_behavior) = OPTIONAL];
+  string status_name_kk = 11 [(google.api.field_behavior) = OPTIONAL];
+  bool revoked = 12 [(google.api.field_behavior) = REQUIRED];
+  int32 overdue_days = 13 [(google.api.field_behavior) = OPTIONAL];
+  double fine_sum = 14 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ContractAmendment {
+  int64 contract_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 parent_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 contract_type_id = 3 [(google.api.field_behavior) = REQUIRED];
+  double contract_sum = 4 [(google.api.field_behavior) = REQUIRED];
+  double actual_sum = 5 [(google.api.field_behavior) = REQUIRED];
+  int64 status_id = 6 [(google.api.field_behavior) = REQUIRED];
+  string status_name = 7 [(google.api.field_behavior) = OPTIONAL];
+  string status_name_kk = 8 [(google.api.field_behavior) = OPTIONAL];
+  string signed_at = 9 [(google.api.field_behavior) = OPTIONAL];
+  string updated_at = 10 [(google.api.field_behavior) = OPTIONAL];
+  bool deleted = 11 [(google.api.field_behavior) = REQUIRED];
 }
 
 message GetIndicatorWeightsRequest {}

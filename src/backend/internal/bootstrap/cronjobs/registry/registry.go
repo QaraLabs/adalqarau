@@ -9,6 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	cleanupexportobjects "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/cleanup_export_objects"
 	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/collect_enstru_prices"
+	compareowsjournalshadow "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/compare_ows_journal_shadow"
 	processacceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_accelerated_payments"
 	processanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_anomalous_prices"
 	processcontractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_contract_fragmentation"
@@ -20,8 +21,10 @@ import (
 	processsuperdumping "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_super_dumping"
 	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_suspicious_contracts"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
+	activetendersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/active_tenders"
 	analyticsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/analytics"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
+	rnurepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/rnu"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
@@ -41,7 +44,9 @@ type TxSource interface {
 }
 
 type Queries interface {
+	activetendersrepo.Queries
 	collectenstruprices.Queries
+	compareowsjournalshadow.Queries
 	processacceleratedpayments.Queries
 	analyticsrepo.Queries
 	processanomalousprices.Queries
@@ -55,6 +60,7 @@ type Queries interface {
 	processsuspiciouscontracts.Queries
 	contractrepo.Queries
 	serviceconfigrepo.Queries
+	rnurepo.Queries
 	syncpipelinerepo.Queries
 	unloadexcelbootstrap.Queries
 	cleanupexportobjects.Queries

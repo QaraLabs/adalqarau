@@ -296,3 +296,40 @@ func TestRetrier_Do_ContextDeadline(t *testing.T) {
 	// Should stop due to context timeout, not complete all retries
 	assert.Less(t, callCount, int(cfg.MaxRetries))
 }
+
+func TestRetrier_RetryDelayHonorsLongerErrorDelayBeyondBackoffCap(t *testing.T) {
+	t.Parallel()
+
+	expectedErr := errors.New("rate limited")
+	retrier := New(Config{
+		BaseDelay: 10 * time.Millisecond,
+		MaxDelay:  20 * time.Millisecond,
+		DelayForError: func(err error) time.Duration {
+			assert.ErrorIs(t, err, expectedErr)
+			return time.Minute
+		},
+	})
+
+	assert.Equal(t, time.Minute, retrier.retryDelay(4, expectedErr))
+}
+
+func TestRetrier_ErrorDelayRemainsContextCancellable(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer cancel()
+	attempts := 0
+	retrier := New(Config{
+		MaxRetries:    2,
+		BaseDelay:     time.Millisecond,
+		DelayForError: func(error) time.Duration { return time.Hour },
+	})
+
+	err := retrier.Do(ctx, func(context.Context) error {
+		attempts++
+		return errors.New("rate limited")
+	})
+
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.Equal(t, 1, attempts)
+}

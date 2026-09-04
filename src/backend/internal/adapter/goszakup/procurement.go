@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const graphqlEndpoint = "/v3/graphql"
@@ -30,12 +33,21 @@ const graphqlQuery = `
 			lastUpdateDate
 			finYear
 			refContractStatusId
+			deleted
 			refSubjectTypeId
 			refContractTypeId
 			customerLegalAddress
 			supplierLegalAddress
 			trdBuyId
 			trdBuyNumberAnno
+			signDate
+			ecEndDate
+			planExecDate
+			faktExecDate
+			contractEndDate
+			refContractCancelId
+			refCurrencyCode
+			exchangeRate
 			Supplier {
 				pid
 				bin
@@ -81,14 +93,42 @@ const graphqlQuery = `
 				fullNameKk: fullNameKz
 			}
 			Acts {
+				id
+				aktDate
+				numberAct
+				approveDate
+				revokeDate
+				createDateAct
+				statusId
+				statusNameRu
+				statusNameKz
+				isDeleted
+				dayOverdue
+				sumAvans
+				sumBeginning
+				sumFine
+				sumPreviously
 				typeAct
 			}
 			contractNumberSys
 			ContractPayment {
+				id
+				actId
+				createDate
 				payDate
 				paySum
+				currency
+				rate
 			}
 			FaktTradeMethods {
+				nameRu
+				nameKk: nameKz
+			}
+			RefContractStatus {
+				nameRu
+				nameKk: nameKz
+			}
+			RefContractCancel {
 				nameRu
 				nameKk: nameKz
 			}
@@ -146,12 +186,21 @@ const archivalContractsQuery = `
 			lastUpdateDate
 			finYear
 			refContractStatusId
+			deleted
 			refSubjectTypeId
 			refContractTypeId
 			customerLegalAddress
 			supplierLegalAddress
 			trdBuyId
 			trdBuyNumberAnno
+			signDate
+			ecEndDate
+			planExecDate
+			faktExecDate
+			contractEndDate
+			refContractCancelId
+			refCurrencyCode
+			exchangeRate
 			Supplier {
 				pid
 				bin
@@ -197,14 +246,42 @@ const archivalContractsQuery = `
 				fullNameKk: fullNameKz
 			}
 			Acts {
+				id
+				aktDate
+				numberAct
+				approveDate
+				revokeDate
+				createDateAct
+				statusId
+				statusNameRu
+				statusNameKz
+				isDeleted
+				dayOverdue
+				sumAvans
+				sumBeginning
+				sumFine
+				sumPreviously
 				typeAct
 			}
 			contractNumberSys
 			ContractPayment {
+				id
+				actId
+				createDate
 				payDate
 				paySum
+				currency
+				rate
 			}
 			FaktTradeMethods {
+				nameRu
+				nameKk: nameKz
+			}
+			RefContractStatus {
+				nameRu
+				nameKk: nameKz
+			}
+			RefContractCancel {
 				nameRu
 				nameKk: nameKz
 			}
@@ -254,6 +331,7 @@ const trdAppQuery = `
 			supplierId
 			supplierBinIin
 			dateApply
+			isDeleted
 			Supplier {
 				pid
 				bin
@@ -357,17 +435,40 @@ func (c *ProcurementClient) FetchTenderParticipants(
 		return nil, nil
 	}
 
-	var response contractmodel.TrdAppResponse
-	if err := c.runGraphQL(ctx, trdAppQuery, map[string]any{
-		"buyId": trdBuyID,
-		"limit": limit,
-	}, &response); err != nil {
-		return nil, fmt.Errorf("fetch tender participants: %w", err)
+	if limit <= 0 || limit > 200 {
+		limit = 200
 	}
-	for i := range response.TrdApp {
-		response.TrdApp[i].TrdBuyID = trdBuyID
+
+	var participants []contractmodel.TenderParticipant
+	var after int64
+	seen := map[int64]struct{}{0: {}}
+	for {
+		var response contractmodel.TrdAppResponse
+		if err := c.runGraphQL(ctx, trdAppQuery, map[string]any{
+			"buyId": trdBuyID,
+			"limit": limit,
+			"after": after,
+		}, &response); err != nil {
+			return nil, fmt.Errorf("fetch tender participants: %w", err)
+		}
+		if len(response.TrdApp) == 0 {
+			return participants, nil
+		}
+		for i := range response.TrdApp {
+			response.TrdApp[i].TrdBuyID = trdBuyID
+		}
+		participants = append(participants, response.TrdApp...)
+
+		next := response.TrdApp[len(response.TrdApp)-1].ID
+		if next <= after {
+			return nil, fmt.Errorf("fetch tender participants: pagination cursor did not advance: previous_after=%d, next_after=%d", after, next)
+		}
+		if _, ok := seen[next]; ok {
+			return nil, fmt.Errorf("fetch tender participants: pagination cursor loop detected: next_after=%d", next)
+		}
+		after = next
+		seen[after] = struct{}{}
 	}
-	return response.TrdApp, nil
 }
 
 func (c *ProcurementClient) runGraphQL(
@@ -377,7 +478,9 @@ func (c *ProcurementClient) runGraphQL(
 	result any,
 ) error {
 	if c.httpClient == nil {
-		return fmt.Errorf("HTTP client is not configured")
+		return contractservice.NewProcurementError(
+			fmt.Errorf("HTTP client is not configured"), false, 0, false,
+		)
 	}
 
 	payload, err := json.Marshal(map[string]any{
@@ -401,13 +504,24 @@ func (c *ProcurementClient) runGraphQL(
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("send request: %w", err)
+		return contractservice.NewProcurementError(fmt.Errorf("send request: %w", err), true, 0, false)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
-		return fmt.Errorf("unexpected HTTP status %s: %s", resp.Status, strings.TrimSpace(string(body)))
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
+		authRejected := resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden
+		if authRejected {
+			logger.Warn(ctx, "Goszakup authentication rejected", "status_code", resp.StatusCode)
+		}
+		retryable := resp.StatusCode == http.StatusRequestTimeout ||
+			resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
+		return contractservice.NewProcurementError(
+			fmt.Errorf("unexpected HTTP status %s", resp.Status),
+			retryable,
+			parseRetryAfter(resp.Header.Get("Retry-After"), time.Now()),
+			authRejected,
+		)
 	}
 
 	var envelope graphQLResponse
@@ -419,10 +533,46 @@ func (c *ProcurementClient) runGraphQL(
 		for _, graphQLErr := range envelope.Errors {
 			messages = append(messages, graphQLErr.Message)
 		}
-		return fmt.Errorf("graphql errors: %s", strings.Join(messages, "; "))
+		message := strings.Join(messages, "; ")
+		authRejected := isGraphQLAuthenticationError(message)
+		if authRejected {
+			logger.Warn(ctx, "Goszakup GraphQL authentication rejected")
+		}
+		return contractservice.NewProcurementError(
+			fmt.Errorf("graphql errors: %s", message),
+			!authRejected && !isGraphQLValidationError(message),
+			0,
+			authRejected,
+		)
 	}
 	if err = json.Unmarshal(envelope.Data, result); err != nil {
 		return fmt.Errorf("decode response data: %w", err)
 	}
 	return nil
+}
+
+func isGraphQLAuthenticationError(message string) bool {
+	message = strings.ToLower(message)
+	return strings.Contains(message, "unauthenticated") ||
+		strings.Contains(message, "unauthorized") ||
+		strings.Contains(message, "token expired") ||
+		strings.Contains(message, "invalid token")
+}
+
+func isGraphQLValidationError(message string) bool {
+	message = strings.ToLower(message)
+	return strings.Contains(message, "cannot query field") ||
+		strings.Contains(message, "unknown argument") ||
+		strings.Contains(message, "validation") ||
+		strings.Contains(message, "variable $")
+}
+
+func parseRetryAfter(value string, now time.Time) time.Duration {
+	if seconds, err := strconv.Atoi(strings.TrimSpace(value)); err == nil && seconds > 0 {
+		return time.Duration(seconds) * time.Second
+	}
+	if retryAt, err := http.ParseTime(value); err == nil && retryAt.After(now) {
+		return retryAt.Sub(now)
+	}
+	return 0
 }

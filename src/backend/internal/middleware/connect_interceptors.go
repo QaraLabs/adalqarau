@@ -129,6 +129,33 @@ func requestAccessToken(header http.Header) (string, error) {
 
 const adminServiceProcedurePrefix = "/admin.v1.AdminService/"
 
+var participantProcedures = map[string]struct{}{
+	"/active_tenders.v1.ActiveTendersService/ListActiveTenders": {},
+	"/auth.v1.AuthService/GetCurrentUser":                       {},
+}
+
+func participantProcedureAllowed(procedure string) bool {
+	_, allowed := participantProcedures[procedure]
+	return allowed
+}
+
+// ParticipantAuthorizationConnectInterceptor enforces the participant-only
+// product boundary server-side, including for direct Connect clients.
+func ParticipantAuthorizationConnectInterceptor() connect.UnaryInterceptorFunc {
+	return func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			ctxInfo, err := context_info.GetContextInfo(ctx)
+			if err != nil || !ctxInfo.Roles.IsParticipantOnly() {
+				return next(ctx, req)
+			}
+			if !participantProcedureAllowed(req.Spec().Procedure) {
+				return nil, connect.NewError(connect.CodePermissionDenied, errors.New("participant role cannot access risk data"))
+			}
+			return next(ctx, req)
+		}
+	}
+}
+
 func AdminAuthorizationConnectInterceptor() connect.UnaryInterceptorFunc {
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {

@@ -2,12 +2,59 @@ package contract
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
+
+// ProcurementError carries retry semantics across the ingestion port without
+// coupling the service to a particular HTTP adapter.
+type ProcurementError struct {
+	Err          error
+	CanRetry     bool
+	After        time.Duration
+	AuthRejected bool
+}
+
+func (e *ProcurementError) Error() string             { return e.Err.Error() }
+func (e *ProcurementError) Unwrap() error             { return e.Err }
+func (e *ProcurementError) Retryable() bool           { return e.CanRetry }
+func (e *ProcurementError) RetryAfter() time.Duration { return e.After }
+func (e *ProcurementError) Authentication() bool      { return e.AuthRejected }
+
+// NewProcurementError classifies a procurement source failure for retries.
+func NewProcurementError(err error, retryable bool, retryAfter time.Duration, authRejected bool) error {
+	if err == nil {
+		return nil
+	}
+	return &ProcurementError{Err: err, CanRetry: retryable, After: retryAfter, AuthRejected: authRejected}
+}
+
+// IsProcurementRetryable defaults unknown failures to retryable.
+func IsProcurementRetryable(err error) bool {
+	var classified interface{ Retryable() bool }
+	return !errors.As(err, &classified) || classified.Retryable()
+}
+
+// ProcurementRetryAfter returns an upstream-requested delay when present.
+func ProcurementRetryAfter(err error) time.Duration {
+	var classified interface{ RetryAfter() time.Duration }
+	if errors.As(err, &classified) {
+		return classified.RetryAfter()
+	}
+	return 0
+}
+
+// IsProcurementAuthenticationError reports rejected or expired source credentials.
+func IsProcurementAuthenticationError(err error) bool {
+	var classified interface{ Authentication() bool }
+	return errors.As(err, &classified) && classified.Authentication()
+}
+
+var _ error = (*ProcurementError)(nil)
 
 //go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 type ConfigRepository interface {
@@ -28,7 +75,7 @@ type Repository interface {
 	ListContractPaymentsExportBatch(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]contract.Payment, error)
 	GetContractPayments(context.Context) ([]contract.Payment, int, error)
 	Save(context.Context, []contract.Contract, int) error
-	SaveTenderParticipants(context.Context, []contract.TenderParticipant) error
+	SaveTenderParticipants(context.Context, int64, []contract.TenderParticipant) error
 	GetLastSyncTime(context.Context, string) (time.Time, error)
 	UpdateLastSyncTime(context.Context, string, time.Time) error
 	BackfillRegionIDs(context.Context, int) (contract.RegionBackfillResult, error)

@@ -9,8 +9,9 @@ import (
 )
 
 type ConfigApi struct {
-	BaseUrl string `yaml:"base_url"`
-	Token   string `yaml:"token"`
+	BaseUrl        string `yaml:"base_url"`
+	Token          string `yaml:"token"`
+	TokenExpiresAt string `yaml:"token_expires_at"`
 }
 
 type ConfigCronJobsCleanupExpiredCache struct {
@@ -33,6 +34,17 @@ type ConfigCronJobsCleanupExpiredExports struct {
 
 type ConfigCronJobsCollectEnstruPrices struct {
 	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsCompareOwsJournalShadow struct {
+	Enabled       bool   `yaml:"enabled"`
+	MaxPages      int    `yaml:"max_pages"`
+	RetentionDays int    `yaml:"retention_days"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
@@ -203,7 +215,25 @@ type ConfigCronJobsProcessUnitQuantityAnomalies struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsSyncActiveTenders struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsSyncContracts struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsSyncRnuRegistry struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
@@ -216,6 +246,7 @@ type ConfigCronJobs struct {
 	CleanupExpiredCache               ConfigCronJobsCleanupExpiredCache               `yaml:"cleanup_expired_cache"`
 	CleanupExpiredExports             ConfigCronJobsCleanupExpiredExports             `yaml:"cleanup_expired_exports"`
 	CollectEnstruPrices               ConfigCronJobsCollectEnstruPrices               `yaml:"collect_enstru_prices"`
+	CompareOwsJournalShadow           ConfigCronJobsCompareOwsJournalShadow           `yaml:"compare_ows_journal_shadow"`
 	ProcessAnomalousPrepayment        ConfigCronJobsProcessAnomalousPrepayment        `yaml:"process_anomalous_prepayment"`
 	ProcessAnomalousPrices            ConfigCronJobsProcessAnomalousPrices            `yaml:"process_anomalous_prices"`
 	ProcessContractDiff               ConfigCronJobsProcessContractDiff               `yaml:"process_contract_diff"`
@@ -234,7 +265,9 @@ type ConfigCronJobs struct {
 	ProcessSharedSupplierContacts     ConfigCronJobsProcessSharedSupplierContacts     `yaml:"process_shared_supplier_contacts"`
 	ProcessSuspiciousContracts        ConfigCronJobsProcessSuspiciousContracts        `yaml:"process_suspicious_contracts"`
 	ProcessUnitQuantityAnomalies      ConfigCronJobsProcessUnitQuantityAnomalies      `yaml:"process_unit_quantity_anomalies"`
+	SyncActiveTenders                 ConfigCronJobsSyncActiveTenders                 `yaml:"sync_active_tenders"`
 	SyncContracts                     ConfigCronJobsSyncContracts                     `yaml:"sync_contracts"`
+	SyncRnuRegistry                   ConfigCronJobsSyncRnuRegistry                   `yaml:"sync_rnu_registry"`
 }
 
 type ConfigCronScheduler struct {
@@ -372,6 +405,10 @@ func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool                   { 
 func (c ConfigCronJobsCollectEnstruPrices) GetSchedule() string               { return c.Schedule }
 func (c ConfigCronJobsCollectEnstruPrices) GetTimeout() string                { return c.Timeout }
 func (c ConfigCronJobsCollectEnstruPrices) GetRetryAttempts() int             { return c.RetryAttempts }
+func (c ConfigCronJobsCompareOwsJournalShadow) IsEnabled() bool               { return c.Enabled }
+func (c ConfigCronJobsCompareOwsJournalShadow) GetSchedule() string           { return c.Schedule }
+func (c ConfigCronJobsCompareOwsJournalShadow) GetTimeout() string            { return c.Timeout }
+func (c ConfigCronJobsCompareOwsJournalShadow) GetRetryAttempts() int         { return c.RetryAttempts }
 func (c ConfigCronJobsProcessAnomalousPrepayment) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsProcessAnomalousPrepayment) GetSchedule() string        { return c.Schedule }
 func (c ConfigCronJobsProcessAnomalousPrepayment) GetTimeout() string         { return c.Timeout }
@@ -446,10 +483,18 @@ func (c ConfigCronJobsProcessUnitQuantityAnomalies) IsEnabled() bool        { re
 func (c ConfigCronJobsProcessUnitQuantityAnomalies) GetSchedule() string    { return c.Schedule }
 func (c ConfigCronJobsProcessUnitQuantityAnomalies) GetTimeout() string     { return c.Timeout }
 func (c ConfigCronJobsProcessUnitQuantityAnomalies) GetRetryAttempts() int  { return c.RetryAttempts }
+func (c ConfigCronJobsSyncActiveTenders) IsEnabled() bool                   { return c.Enabled }
+func (c ConfigCronJobsSyncActiveTenders) GetSchedule() string               { return c.Schedule }
+func (c ConfigCronJobsSyncActiveTenders) GetTimeout() string                { return c.Timeout }
+func (c ConfigCronJobsSyncActiveTenders) GetRetryAttempts() int             { return c.RetryAttempts }
 func (c ConfigCronJobsSyncContracts) IsEnabled() bool                       { return c.Enabled }
 func (c ConfigCronJobsSyncContracts) GetSchedule() string                   { return c.Schedule }
 func (c ConfigCronJobsSyncContracts) GetTimeout() string                    { return c.Timeout }
 func (c ConfigCronJobsSyncContracts) GetRetryAttempts() int                 { return c.RetryAttempts }
+func (c ConfigCronJobsSyncRnuRegistry) IsEnabled() bool                     { return c.Enabled }
+func (c ConfigCronJobsSyncRnuRegistry) GetSchedule() string                 { return c.Schedule }
+func (c ConfigCronJobsSyncRnuRegistry) GetTimeout() string                  { return c.Timeout }
+func (c ConfigCronJobsSyncRnuRegistry) GetRetryAttempts() int               { return c.RetryAttempts }
 
 // IsLocal determines if the application is running in local development mode
 func (c *Config) IsLocal() bool {

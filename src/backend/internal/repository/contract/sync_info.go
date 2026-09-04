@@ -47,7 +47,11 @@ type tenderParticipantJSONRow struct {
 	DateApply        string `json:"date_apply"`
 }
 
-func (r *Repository) SaveTenderParticipants(ctx context.Context, participants []contractmodel.TenderParticipant) error {
+func (r *Repository) SaveTenderParticipants(
+	ctx context.Context,
+	trdBuyID int64,
+	participants []contractmodel.TenderParticipant,
+) error {
 	rows := make([]tenderParticipantJSONRow, 0, len(participants))
 	for _, participant := range participants {
 		rows = append(rows, tenderParticipantJSONRow{
@@ -60,7 +64,13 @@ func (r *Repository) SaveTenderParticipants(ctx context.Context, participants []
 	if err != nil {
 		return fmt.Errorf("marshal tender participants: %w", err)
 	}
-	if err = r.queries.UpsertTenderParticipantsFromJSON(ctx, string(payload)); err != nil {
+	if err = r.queries.ReconcileTenderParticipantsFromJSON(
+		ctx,
+		db.ReconcileTenderParticipantsFromJSONParams{
+			TrdBuyID:     trdBuyID,
+			Participants: string(payload),
+		},
+	); err != nil {
 		return fmt.Errorf("save tender participants: %w", err)
 	}
 	return nil

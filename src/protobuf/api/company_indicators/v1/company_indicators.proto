@@ -115,6 +115,26 @@ message GetCompanyIndicatorsSummaryResponse {
   IndicatorSummary summary = 2 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp last_updated = 3;
   CompanyRiskSummary risk = 4;
+  // Public organization-level entries in the unreliable-suppliers register.
+  // Entries are returned only when the company is visible in the caller's region scope.
+  repeated RnuEntry rnu_entries = 5;
+}
+
+enum RnuStatus {
+  RNU_STATUS_UNSPECIFIED = 0;
+  RNU_STATUS_ACTIVE = 1;
+  RNU_STATUS_EXPIRED = 2;
+}
+
+message RnuEntry {
+  string source_entry_id = 1 [(google.api.field_behavior) = REQUIRED];
+  int64 rnu_id = 2 [(google.api.field_behavior) = REQUIRED];
+  int64 reason_id = 3;
+  int64 source_system_id = 4;
+  google.protobuf.Timestamp start_date = 5;
+  google.protobuf.Timestamp end_date = 6;
+  google.protobuf.Timestamp index_date = 7;
+  RnuStatus status = 8 [(google.api.field_behavior) = REQUIRED];
 }
 
 // CompanyInfo contains basic information about the company.
@@ -133,6 +153,12 @@ message CompanyInfo {
   string name_kk = 7 [(google.api.field_behavior) = OPTIONAL];
   // Full legal name in Kazakh, when available.
   string full_name_kk = 8 [(google.api.field_behavior) = OPTIONAL];
+  // ISO country code from the procurement organization registry.
+  string country_code = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Registry year, when provided by the source.
+  int32 registration_year = 10 [(google.api.field_behavior) = OPTIONAL];
+  bool is_customer = 11 [(google.api.field_behavior) = REQUIRED];
+  bool is_supplier = 12 [(google.api.field_behavior) = REQUIRED];
 }
 
 enum RiskLevel {

@@ -185,6 +185,26 @@ CREATE TABLE IF NOT EXISTS contract_sync_runs (
     completed_at TIMESTAMPTZ
 );
 
+CREATE TABLE IF NOT EXISTS ows_journal_shadow_daily (
+    observed_date DATE PRIMARY KEY,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    pages INTEGER NOT NULL CHECK (pages > 0),
+    events BIGINT NOT NULL CHECK (events >= 0),
+    contract_events BIGINT NOT NULL CHECK (contract_events >= 0),
+    invalid_contract_events BIGINT NOT NULL CHECK (invalid_contract_events >= 0),
+    updated_contracts BIGINT NOT NULL CHECK (updated_contracts >= 0),
+    deleted_contracts BIGINT NOT NULL CHECK (deleted_contracts >= 0),
+    current_contracts BIGINT NOT NULL CHECK (current_contracts >= 0),
+    stale_contracts BIGINT NOT NULL CHECK (stale_contracts >= 0),
+    missing_contracts BIGINT NOT NULL CHECK (missing_contracts >= 0),
+    unreconciled_deletions BIGINT NOT NULL CHECK (unreconciled_deletions >= 0),
+    network_retries INTEGER NOT NULL CHECK (network_retries >= 0),
+    timeout_retries INTEGER NOT NULL CHECK (timeout_retries >= 0),
+    rate_limit_retries INTEGER NOT NULL CHECK (rate_limit_retries >= 0),
+    server_retries INTEGER NOT NULL CHECK (server_retries >= 0),
+    decode_retries INTEGER NOT NULL CHECK (decode_retries >= 0)
+);
+
 CREATE TABLE IF NOT EXISTS contract_sync_chunks (
     id BIGSERIAL PRIMARY KEY,
     run_id BIGINT NOT NULL REFERENCES contract_sync_runs(id) ON DELETE CASCADE,
@@ -221,6 +241,7 @@ CREATE TABLE IF NOT EXISTS archival_contract_sync_tasks (
 
 CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
     trd_buy_id BIGINT PRIMARY KEY,
+    source_updated_at TIMESTAMPTZ,
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
     attempts INT NOT NULL DEFAULT 0,
     lease_owner TEXT,
@@ -576,6 +597,7 @@ CREATE TABLE IF NOT EXISTS contracts (
     fin_year INTEGER NOT NULL DEFAULT 0,
     ref_contract_year_type_id BIGINT NOT NULL DEFAULT 0,
     ref_contract_status_id BIGINT NOT NULL DEFAULT 0,
+    deleted INTEGER NOT NULL DEFAULT 0,
     ref_subject_type_id BIGINT NOT NULL DEFAULT 0,
     ref_contract_type_id BIGINT NOT NULL DEFAULT 0,
     organizer BOOLEAN NOT NULL DEFAULT false,
@@ -586,21 +608,63 @@ CREATE TABLE IF NOT EXISTS contracts (
     region_id INTEGER NOT NULL DEFAULT 0,
     trade_method_id BIGINT,
     fakt_trade_name TEXT NOT NULL DEFAULT '',
-    fakt_trade_name_kk TEXT NOT NULL DEFAULT ''
+    fakt_trade_name_kk TEXT NOT NULL DEFAULT '',
+    sign_date TIMESTAMPTZ,
+    ec_end_date TIMESTAMPTZ,
+    plan_exec_date TIMESTAMPTZ,
+    fakt_exec_date TIMESTAMPTZ,
+    contract_end_date TIMESTAMPTZ,
+    ref_contract_cancel_id BIGINT,
+    ref_currency_code TEXT NOT NULL DEFAULT '',
+    exchange_rate NUMERIC NOT NULL DEFAULT 0,
+    ref_contract_status_name TEXT NOT NULL DEFAULT '',
+    ref_contract_status_name_kk TEXT NOT NULL DEFAULT '',
+    ref_contract_cancel_name TEXT NOT NULL DEFAULT '',
+    ref_contract_cancel_name_kk TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS acts (
+    id BIGINT,
     contract_id BIGINT NOT NULL,
     type_act TEXT NOT NULL,
-    PRIMARY KEY (contract_id, type_act)
+    akt_date TIMESTAMPTZ,
+    number_act TEXT NOT NULL DEFAULT '',
+    approve_date TIMESTAMPTZ,
+    revoke_date TIMESTAMPTZ,
+    create_date_act TIMESTAMPTZ,
+    status_id BIGINT NOT NULL DEFAULT 0,
+    status_name_ru TEXT NOT NULL DEFAULT '',
+    status_name_kk TEXT NOT NULL DEFAULT '',
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    day_overdue INTEGER NOT NULL DEFAULT 0,
+    sum_avans NUMERIC NOT NULL DEFAULT 0,
+    sum_beginning NUMERIC NOT NULL DEFAULT 0,
+    sum_fine NUMERIC NOT NULL DEFAULT 0,
+    sum_previously NUMERIC NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS contract_payments (
+    id BIGINT,
     contract_id BIGINT NOT NULL,
-    pay_date TIMESTAMPTZ,
+    act_id BIGINT,
+    create_date TIMESTAMPTZ,
+    pay_date TIMESTAMPTZ NOT NULL,
     pay_sum NUMERIC NOT NULL DEFAULT 0,
-    PRIMARY KEY (contract_id, pay_date)
+    currency TEXT NOT NULL DEFAULT '',
+    rate NUMERIC NOT NULL DEFAULT 0
 );
+
+CREATE INDEX IF NOT EXISTS acts_contract_id_idx ON acts (contract_id);
+CREATE UNIQUE INDEX IF NOT EXISTS acts_source_id_uidx
+    ON acts (id) WHERE id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS acts_legacy_identity_uidx
+    ON acts (contract_id, type_act) WHERE id IS NULL;
+CREATE INDEX IF NOT EXISTS contract_payments_contract_id_pay_date_idx
+    ON contract_payments (contract_id, pay_date);
+CREATE UNIQUE INDEX IF NOT EXISTS contract_payments_source_id_uidx
+    ON contract_payments (id) WHERE id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS contract_payments_legacy_identity_uidx
+    ON contract_payments (contract_id, pay_date) WHERE id IS NULL;
 
 CREATE TABLE IF NOT EXISTS contract_plans (
     id BIGINT,
@@ -1649,3 +1713,50 @@ RETURNS JSONB
 LANGUAGE sql
 STABLE
 AS $$ SELECT '[]'::jsonb $$;
+
+CREATE TABLE active_tenders (
+    id BIGINT PRIMARY KEY,
+    number TEXT NOT NULL,
+    name_ru TEXT NOT NULL DEFAULT '',
+    name_kk TEXT NOT NULL DEFAULT '',
+    customer_bin TEXT NOT NULL DEFAULT '',
+    customer_name_ru TEXT NOT NULL DEFAULT '',
+    customer_name_kk TEXT NOT NULL DEFAULT '',
+    customer_region_id INTEGER NOT NULL DEFAULT 0 CHECK (customer_region_id BETWEEN 0 AND 20),
+    published_at TIMESTAMPTZ NOT NULL,
+    application_deadline TIMESTAMPTZ NOT NULL,
+    status_id INTEGER NOT NULL,
+    status_ru TEXT NOT NULL DEFAULT '',
+    status_kk TEXT NOT NULL DEFAULT '',
+    total_sum NUMERIC NOT NULL DEFAULT 0,
+    synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE active_tender_items (
+    id BIGINT PRIMARY KEY,
+    tender_id BIGINT NOT NULL REFERENCES active_tenders(id) ON DELETE CASCADE,
+    name_ru TEXT NOT NULL DEFAULT '',
+    name_kk TEXT NOT NULL DEFAULT '',
+    enstru_code TEXT NOT NULL DEFAULT '',
+    unit_code TEXT NOT NULL DEFAULT '',
+    quantity DOUBLE PRECISION NOT NULL DEFAULT 0,
+    amount NUMERIC NOT NULL DEFAULT 0
+);
+
+CREATE TABLE rnu_entries (
+    source_entry_id TEXT PRIMARY KEY,
+    rnu_id BIGINT NOT NULL,
+    supplier_bin TEXT NOT NULL,
+    supplier_name_ru TEXT NOT NULL DEFAULT '',
+    supplier_name_kk TEXT NOT NULL DEFAULT '',
+    reason_id BIGINT NOT NULL DEFAULT 0,
+    source_system_id BIGINT NOT NULL DEFAULT 0,
+    start_date TIMESTAMPTZ,
+    end_date TIMESTAMPTZ,
+    index_date TIMESTAMPTZ,
+    synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT rnu_entries_supplier_bin_format CHECK (supplier_bin ~ '^[0-9]{12}$')
+);
+
+CREATE INDEX rnu_entries_supplier_bin_idx
+    ON rnu_entries (supplier_bin, end_date DESC NULLS FIRST, rnu_id DESC);

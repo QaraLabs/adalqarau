@@ -8,7 +8,10 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
+	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,6 +25,16 @@ type mockRepository struct {
 }
 
 type testReportDependencies struct{}
+
+type rnuRepositoryStub struct {
+	regions []int32
+	all     bool
+}
+
+func (r *rnuRepositoryStub) ListCompany(_ context.Context, _ string, regions []int32, all bool) ([]rnumodel.Entry, error) {
+	r.regions, r.all = regions, all
+	return []rnumodel.Entry{{SourceEntryID: "rnu-1"}}, nil
+}
 
 func (*testReportDependencies) UploadFile(context.Context, string, string, []byte, string) (string, error) {
 	return "", nil
@@ -308,6 +321,35 @@ func TestServiceGetCompanyIndicatorsSummary(t *testing.T) {
 	assert.Equal(t, int32(7), result.Summary.TotalCount)
 	assert.Equal(t, int32(42), result.Risk.RiskScore)
 	assert.Equal(t, "123", result.Company.BIN)
+}
+
+func TestCompanySummaryScopesRNUToAuthenticatedRegions(t *testing.T) {
+	repo := &mockRepository{
+		getSummary: func(context.Context, string, int32) (*companyindicators.IndicatorSummary, error) {
+			return &companyindicators.IndicatorSummary{}, nil
+		},
+		getRisk: func(context.Context, string, int32) (*companyindicators.RiskSummary, error) {
+			return &companyindicators.RiskSummary{}, nil
+		},
+	}
+	reportDeps := &testReportDependencies{}
+	rnuRepo := &rnuRepositoryStub{}
+	service, err := svc.NewCompanyIndicatorsService(svc.ServiceDependencies{
+		Repository: repo, CustomerSupplierRepository: successfulCompanyRepository(),
+		ReportStorage: reportDeps, ReportCacheRepository: reportDeps, ReportRenderer: reportDeps,
+		ReportNotifier: svc.NoopCompanyReportNotifier{}, RNURepository: rnuRepo,
+	})
+	require.NoError(t, err)
+	ctx := contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+		UserID: 1, Username: "user", Regions: region.Regions{region.Astana},
+	})
+
+	result, err := service.GetCompanyIndicatorsSummary(ctx, svc.GetCompanyIndicatorsSummaryRequest{BIN: "123", Year: 2024})
+
+	require.NoError(t, err)
+	require.Len(t, result.RNUEntries, 1)
+	require.Equal(t, []int32{int32(region.Astana)}, rnuRepo.regions)
+	require.False(t, rnuRepo.all)
 }
 
 func TestGetCompanyIndicatorsFailsClosedWhenFreshnessUnavailable(t *testing.T) {

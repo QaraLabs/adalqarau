@@ -64,6 +64,8 @@ func userRolesFromProto(roles []pbshared.UserRole) authmodel.UserRoles {
 			result = append(result, authmodel.UserRoleAdmin)
 		case pbshared.UserRole_USER_ROLE_VIEWER:
 			result = append(result, authmodel.UserRoleViewer)
+		case pbshared.UserRole_USER_ROLE_PARTICIPANT:
+			result = append(result, authmodel.UserRoleParticipant)
 		default:
 			result = append(result, authmodel.UserRoleUser)
 		}
@@ -81,6 +83,8 @@ func userRolesToProto(roleIDs []int32) []pbshared.UserRole {
 			roles = append(roles, pbshared.UserRole_USER_ROLE_ADMIN)
 		case authmodel.UserRoleViewer:
 			roles = append(roles, pbshared.UserRole_USER_ROLE_VIEWER)
+		case authmodel.UserRoleParticipant:
+			roles = append(roles, pbshared.UserRole_USER_ROLE_PARTICIPANT)
 		default:
 			roles = append(roles, pbshared.UserRole_USER_ROLE_UNSPECIFIED)
 		}

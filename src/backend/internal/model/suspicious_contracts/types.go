@@ -7,6 +7,8 @@ import (
 
 var ErrUnknownStatusID = errors.New("unknown suspicious contract status ID")
 
+var ErrContractNotFound = errors.New("contract not found")
+
 type FactorBreakdown struct {
 	Factor       string  `json:"factor"`
 	Weight       float64 `json:"weight"`
@@ -52,6 +54,58 @@ type ScoreHistoryPoint struct {
 	Score        int       `json:"score"`
 	RiskLevel    string    `json:"riskLevel"`
 	CalculatedAt time.Time `json:"calculatedAt"`
+}
+
+type ExecutionDetails struct {
+	ContractID          int64
+	StatusID            int64
+	StatusName          string
+	StatusNameKk        string
+	Deleted             bool
+	ActualSum           float64
+	CancellationBasisID int64
+	CancellationBasis   string
+	CancellationBasisKk string
+	SignedAt            string
+	ElectronicEndAt     string
+	PlannedExecutionAt  string
+	ActualExecutionAt   string
+	EndedAt             string
+	Currency            string
+	ExchangeRate        float64
+	Events              []ExecutionEvent
+	Amendments          []Amendment
+}
+
+type ExecutionEvent struct {
+	Type         string
+	SourceID     int64
+	ContractID   int64
+	Date         string
+	Amount       float64
+	Currency     string
+	ExchangeRate float64
+	Number       string
+	StatusID     int64
+	StatusName   string
+	StatusNameKk string
+	Revoked      bool
+	OverdueDays  int32
+	FineSum      float64
+}
+
+type Amendment struct {
+	ContractID     int64
+	ParentID       int64
+	ContractTypeID int64
+	ContractSum    float64
+	ActualSum      float64
+	StatusID       int64
+	StatusName     string
+	StatusNameKk   string
+	SignedAt       string
+	UpdatedAt      string
+	Deleted        bool
 }
 
 type ListFilter struct {

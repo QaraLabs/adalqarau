@@ -2,6 +2,7 @@
 WITH acts_presence AS MATERIALIZED (
     SELECT DISTINCT contract_id
     FROM acts
+    WHERE is_deleted = 0
 ), method_coverage AS MATERIALIZED (
     SELECT
         c.fin_year,
@@ -79,6 +80,7 @@ WITH acts_presence AS MATERIALIZED (
             SELECT 1
             FROM acts a
             WHERE a.contract_id = c.id
+                AND a.is_deleted = 0
         )
         AND (
             (

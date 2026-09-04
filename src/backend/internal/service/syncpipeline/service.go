@@ -55,7 +55,7 @@ type Repository interface {
 	CompleteChunk(context.Context, syncmodel.Chunk) error
 	FailChunk(context.Context, syncmodel.Chunk, error) error
 	CompleteReadyRuns(context.Context) error
-	EnqueueTenderParticipants(context.Context, []int64) error
+	EnqueueTenderParticipants(context.Context, []syncmodel.TenderObservation) error
 	ClaimTenderJobs(context.Context, string, int) ([]syncmodel.TenderJob, error)
 	CompleteTenderJob(context.Context, syncmodel.TenderJob) error
 	FailTenderJob(context.Context, syncmodel.TenderJob, error) error
@@ -304,7 +304,7 @@ func (s *Service) processChunk(
 			return nil
 		}
 
-		if err = s.enqueueTenderParticipants(ctx, result.TrdBuyIDs); err != nil {
+		if err = s.enqueueTenderParticipants(ctx, tenderObservations(result)); err != nil {
 			return fmt.Errorf("%s: enqueue tender participants: %w", op, err)
 		}
 		if err = s.checkpointChunk(
@@ -492,7 +492,7 @@ func processArchivalContractTaskPages(
 	task archivalTask,
 	maxPages int,
 	fetchPageFn func(context.Context, int, int64) (syncmodel.SyncPageResult, error),
-	enqueueTenderParticipantsFn func(context.Context, []int64) error,
+	enqueueTenderParticipantsFn func(context.Context, []syncmodel.TenderObservation) error,
 	checkpointFn func(context.Context, int64, int64, int) error,
 	releaseFn func(context.Context, int64) error,
 	completeFn func(context.Context, int64) error,
@@ -518,7 +518,7 @@ func processArchivalContractTaskPages(
 			return processedPages, nil
 		}
 
-		if err = enqueueTenderParticipantsFn(ctx, result.TrdBuyIDs); err != nil {
+		if err = enqueueTenderParticipantsFn(ctx, tenderObservations(result)); err != nil {
 			return processedPages, fmt.Errorf("enqueue tender participants: %w", err)
 		}
 		if err = checkpointFn(ctx, task.ID, result.NextCursor, result.Synced); err != nil {
@@ -582,8 +582,23 @@ func (s *Service) failChunk(ctx context.Context, chunkID int64, leaseOwner strin
 	return s.repository.FailChunk(ctx, chunk{ID: chunkID, LeaseOwner: leaseOwner}, runErr)
 }
 
-func (s *Service) enqueueTenderParticipants(ctx context.Context, ids []int64) error {
-	return s.repository.EnqueueTenderParticipants(ctx, ids)
+func (s *Service) enqueueTenderParticipants(ctx context.Context, observations []syncmodel.TenderObservation) error {
+	return s.repository.EnqueueTenderParticipants(ctx, observations)
+}
+
+func tenderObservations(result syncmodel.SyncPageResult) []syncmodel.TenderObservation {
+	observations := append([]syncmodel.TenderObservation(nil), result.TenderObservations...)
+	seen := make(map[int64]struct{}, len(observations))
+	for _, observation := range observations {
+		seen[observation.TrdBuyID] = struct{}{}
+	}
+	for _, id := range result.TrdBuyIDs {
+		if _, exists := seen[id]; exists {
+			continue
+		}
+		observations = append(observations, syncmodel.TenderObservation{TrdBuyID: id})
+	}
+	return observations
 }
 
 func (s *Service) claimTenderJobs(ctx context.Context, workerID string, limit int) ([]tenderJob, error) {

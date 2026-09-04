@@ -40,11 +40,20 @@ type TenderJob struct {
 	LeaseOwner string
 }
 
+// TenderObservation ties a tender to the newest source contract update that
+// caused it to be observed. A zero ObservedAt remains valid for first-time
+// ingestion but cannot refresh an already completed job.
+type TenderObservation struct {
+	TrdBuyID   int64
+	ObservedAt time.Time
+}
+
 // SyncPageResult describes the durable progress made by one procurement page.
 // It belongs to the pipeline contract rather than either service implementation.
 type SyncPageResult struct {
-	Done       bool
-	NextCursor int64
-	Synced     int
-	TrdBuyIDs  []int64
+	Done               bool
+	NextCursor         int64
+	Synced             int
+	TrdBuyIDs          []int64
+	TenderObservations []TenderObservation
 }

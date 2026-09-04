@@ -1,11 +1,14 @@
 package contract
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	contractModel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCollectUniqueTrdBuyIDs(t *testing.T) {
@@ -78,6 +81,60 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 			assert.Equal(t, tt.expected, result)
 		})
 	}
+}
+
+func TestCollectTenderObservationsKeepsFallbackAndNewestSourceTime(t *testing.T) {
+	t.Parallel()
+
+	observations := collectTenderObservations([]contractModel.Contract{
+		{TrdBuyID: 10, LastUpdateDate: "bad"},
+		{TrdBuyID: 20},
+		{TrdBuyID: 10, LastUpdateDate: "2026-09-04T10:00:00Z"},
+		{TrdBuyID: 10, LastUpdateDate: "2026-09-04T09:00:00Z"},
+		{TrdBuyID: 30, LastUpdateDate: "2026-09-04T12:30:00"},
+		{TrdBuyID: 0, LastUpdateDate: "2026-09-04T11:00:00Z"},
+	})
+
+	require.Len(t, observations, 3)
+	assert.Equal(t, int64(10), observations[0].TrdBuyID)
+	assert.Equal(t, time.Date(2026, 9, 4, 10, 0, 0, 0, time.UTC), observations[0].ObservedAt)
+	assert.Equal(t, int64(20), observations[1].TrdBuyID)
+	assert.True(t, observations[1].ObservedAt.IsZero())
+	assert.Equal(t, int64(30), observations[2].TrdBuyID)
+	assert.Equal(t, "2026-09-04T12:30:00+05:00", observations[2].ObservedAt.Format(time.RFC3339))
+}
+
+type tenderRepositoryStub struct {
+	Repository
+	trdBuyID     int64
+	participants []contractModel.TenderParticipant
+	calls        int
+}
+
+func (r *tenderRepositoryStub) SaveTenderParticipants(
+	_ context.Context,
+	trdBuyID int64,
+	participants []contractModel.TenderParticipant,
+) error {
+	r.calls++
+	r.trdBuyID = trdBuyID
+	r.participants = participants
+	return nil
+}
+
+func TestFetchTenderParticipantsReconcilesEmptyAndDeletedSnapshot(t *testing.T) {
+	t.Parallel()
+
+	repository := &tenderRepositoryStub{}
+	client := procurementClientStub{fetchTenderParticipants: func(context.Context, int64, int) ([]contractModel.TenderParticipant, error) {
+		return []contractModel.TenderParticipant{{ID: 1, IsDeleted: 1}}, nil
+	}}
+	service := NewIngestionService(repository, businessConfigRepositoryStub{}, client)
+
+	require.NoError(t, service.FetchAndSaveTenderParticipantsByTrdBuyID(t.Context(), 42))
+	assert.Equal(t, 1, repository.calls)
+	assert.Equal(t, int64(42), repository.trdBuyID)
+	assert.Empty(t, repository.participants)
 }
 
 func TestResolveTenderParticipantBIN(t *testing.T) {

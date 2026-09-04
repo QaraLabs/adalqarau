@@ -222,7 +222,7 @@ WITH valid_contracts AS (
         ORDER BY cp.pay_date ASC
         LIMIT 1
     ) cp ON TRUE
-    LEFT JOIN acts a ON a.contract_id = c.id
+    LEFT JOIN acts a ON a.contract_id = c.id AND a.is_deleted = 0
     WHERE c.ref_contract_status_id = sqlc.arg('contract_status_id')::int
         AND c.ref_contract_year_type_id = sqlc.arg('contract_year_type_id')::int
         AND c.ref_contract_type_id = sqlc.arg('contract_type_id')::int

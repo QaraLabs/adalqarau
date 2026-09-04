@@ -14,6 +14,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	telegrambotadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegrambot"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1/active_tendersv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1/adminv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1/authv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1/company_indicatorsv1connect"
@@ -62,6 +63,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		middleware.ServerTimingConnectInterceptor(rpcSLOClassifier(latencyPolicies)),
 		middleware.RequestIDConnectInterceptor(),
 		middleware.AuthConnectInterceptor(authulaJWTValidator.ValidateToken),
+		middleware.ParticipantAuthorizationConnectInterceptor(),
 		middleware.LoggingConnectInterceptor(),
 		middleware.HumanErrorConnectInterceptor(),
 		middleware.AdminAuthorizationConnectInterceptor(),
@@ -189,6 +191,9 @@ type vanguardServiceRegistration struct {
 }
 
 var _vanguardServiceRegistrations = []vanguardServiceRegistration{
+	{name: active_tendersv1connect.ActiveTendersServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
+		return vanguard.NewService(active_tendersv1connect.NewActiveTendersServiceHandler(s.ActiveTenders, opts...))
+	}},
 	{name: authv1connect.AuthServiceName, factory: func(s *Servers, opts []connect.HandlerOption) *vanguard.Service {
 		return vanguard.NewService(authv1connect.NewAuthServiceHandler(s.Auth, opts...))
 	}},

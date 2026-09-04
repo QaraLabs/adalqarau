@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package active_tenders.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "shared/v1/shared.proto";
+
+option go_package =
+  "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
+  "active_tenders/v1";
+
+// ActiveTendersService exposes currently open public procurements to
+// participants and administrators. It never returns risk-indicator data.
+service ActiveTendersService {
+  // ListActiveTenders returns tenders whose application deadline has not passed.
+  rpc ListActiveTenders(ListActiveTendersRequest) returns (ListActiveTendersResponse) {
+    option (google.api.http) = {get: "/v1/active-tenders"};
+  }
+}
+
+message ListActiveTendersRequest {
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+  int64 after_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ListActiveTendersResponse {
+  repeated ActiveTender tenders = 1 [(google.api.field_behavior) = REQUIRED];
+  optional int64 next_after_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+message ActiveTender {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string number = 2 [(google.api.field_behavior) = REQUIRED];
+  string name_ru = 3 [(google.api.field_behavior) = REQUIRED];
+  string name_kk = 4 [(google.api.field_behavior) = REQUIRED];
+  string customer_bin = 5 [(google.api.field_behavior) = REQUIRED];
+  string customer_name_ru = 6 [(google.api.field_behavior) = REQUIRED];
+  string customer_name_kk = 7 [(google.api.field_behavior) = REQUIRED];
+  string published_at = 8 [(google.api.field_behavior) = REQUIRED];
+  string application_deadline = 9 [(google.api.field_behavior) = REQUIRED];
+  int32 status_id = 10 [(google.api.field_behavior) = REQUIRED];
+  string status_ru = 11 [(google.api.field_behavior) = REQUIRED];
+  string status_kk = 12 [(google.api.field_behavior) = REQUIRED];
+  double total_sum = 13 [(google.api.field_behavior) = REQUIRED];
+  repeated ActiveTenderItem items = 14 [(google.api.field_behavior) = REQUIRED];
+  shared.v1.Region customer_region = 15 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ActiveTenderItem {
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  string name_ru = 2 [(google.api.field_behavior) = REQUIRED];
+  string name_kk = 3 [(google.api.field_behavior) = REQUIRED];
+  string enstru_code = 4 [(google.api.field_behavior) = REQUIRED];
+  string unit_code = 5 [(google.api.field_behavior) = REQUIRED];
+  double quantity = 6 [(google.api.field_behavior) = REQUIRED];
+  double amount = 7 [(google.api.field_behavior) = REQUIRED];
+  optional double historical_average_price = 8 [(google.api.field_behavior) = OPTIONAL];
+}

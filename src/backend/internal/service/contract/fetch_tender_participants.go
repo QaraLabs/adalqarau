@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 	"github.com/samber/lo"
 )
 
@@ -35,12 +37,8 @@ func (s *Service) FetchAndSaveTenderParticipantsByTrdBuyID(
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	if len(participants) == 0 {
-		return nil
-	}
-
 	enrichedParticipants := s.enrichTenderParticipants(participants)
-	if err = s.upsertTenderParticipants(ctx, enrichedParticipants); err != nil {
+	if err = s.reconcileTenderParticipants(ctx, trdBuyID, enrichedParticipants); err != nil {
 		return fmt.Errorf("%s: save tender participants: %w", op, err)
 	}
 
@@ -60,6 +58,32 @@ func (s *Service) collectUniqueTrdBuyIDs(contracts []contract.Contract) []int64 
 	})
 }
 
+func collectTenderObservations(contracts []contract.Contract) []syncmodel.TenderObservation {
+	observed := make(map[int64]time.Time)
+	order := make([]int64, 0)
+	for _, item := range contracts {
+		if item.TrdBuyID <= 0 {
+			continue
+		}
+		current, exists := observed[item.TrdBuyID]
+		if !exists {
+			order = append(order, item.TrdBuyID)
+			observed[item.TrdBuyID] = time.Time{}
+		}
+		if updatedAt, ok := contract.ParseOWSTime(item.LastUpdateDate); ok && updatedAt.After(current) {
+			observed[item.TrdBuyID] = updatedAt
+		}
+	}
+
+	result := make([]syncmodel.TenderObservation, 0, len(order))
+	for _, trdBuyID := range order {
+		result = append(result, syncmodel.TenderObservation{
+			TrdBuyID: trdBuyID, ObservedAt: observed[trdBuyID],
+		})
+	}
+	return result
+}
+
 // enrichTenderParticipants enriches participants with resolved BINs.
 func (s *Service) enrichTenderParticipants(
 	participants []contract.TenderParticipant,
@@ -76,7 +100,9 @@ func (s *Service) enrichTenderParticipants(
 			participants[i].SupplierFullName = participants[i].Supplier.FullNameRu
 		}
 	}
-	return participants
+	return lo.Filter(participants, func(participant contract.TenderParticipant, _ int) bool {
+		return participant.IsDeleted == 0
+	})
 }
 
 // resolveTenderParticipantBIN resolves BIN from various sources.
@@ -94,12 +120,10 @@ func (s *Service) resolveTenderParticipantBIN(p contract.TenderParticipant) stri
 	return strings.TrimSpace(p.Supplier.IIN)
 }
 
-func (s *Service) upsertTenderParticipants(
+func (s *Service) reconcileTenderParticipants(
 	ctx context.Context,
+	trdBuyID int64,
 	participants []contract.TenderParticipant,
 ) error {
-	if len(participants) == 0 {
-		return nil
-	}
-	return s.repository.SaveTenderParticipants(ctx, participants)
+	return s.repository.SaveTenderParticipants(ctx, trdBuyID, participants)
 }

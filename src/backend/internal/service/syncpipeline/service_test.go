@@ -4,9 +4,27 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 )
+
+func TestTenderObservationsPreserveSourceFreshnessAndLegacyIDs(t *testing.T) {
+	t.Parallel()
+	observedAt := time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC)
+	got := tenderObservations(syncmodel.SyncPageResult{
+		TrdBuyIDs:          []int64{1},
+		TenderObservations: []syncmodel.TenderObservation{{TrdBuyID: 2, ObservedAt: observedAt}},
+	})
+	if len(got) != 2 || got[0].TrdBuyID != 2 || !got[0].ObservedAt.Equal(observedAt) ||
+		got[1].TrdBuyID != 1 || !got[1].ObservedAt.IsZero() {
+		t.Fatalf("source observations = %+v", got)
+	}
+	legacy := tenderObservations(syncmodel.SyncPageResult{TrdBuyIDs: []int64{3}})
+	if len(legacy) != 1 || legacy[0].TrdBuyID != 3 || !legacy[0].ObservedAt.IsZero() {
+		t.Fatalf("legacy observations = %+v", legacy)
+	}
+}
 
 func TestProcessArchivalContractTaskPagesStopsAfterLimit(t *testing.T) {
 	t.Parallel()
@@ -42,7 +60,7 @@ func TestProcessArchivalContractTaskPagesStopsAfterLimit(t *testing.T) {
 		archivalTask{ID: 1, FinYear: 2020},
 		1,
 		fetch,
-		func(_ context.Context, _ []int64) error { return nil },
+		func(_ context.Context, _ []syncmodel.TenderObservation) error { return nil },
 		checkpoint,
 		func(_ context.Context, _ int64) error { return nil },
 		func(_ context.Context, _ int64) error { return nil },
@@ -94,7 +112,7 @@ func TestProcessArchivalContractTaskPagesKeepsTaskClaimableAfterPartialBatch(t *
 		archivalTask{ID: 4, FinYear: 2023},
 		2,
 		fetch,
-		func(_ context.Context, _ []int64) error { return nil },
+		func(_ context.Context, _ []syncmodel.TenderObservation) error { return nil },
 		func(_ context.Context, _ int64, _ int64, _ int) error {
 			checkpointCalls++
 			return nil
@@ -159,9 +177,9 @@ func TestProcessArchivalContractTaskPagesReturnsDoneTaskWhenLimitExceeded(t *tes
 		archivalTask{ID: 2, FinYear: 2021, CursorAfter: 5},
 		2,
 		fetch,
-		func(_ context.Context, ids []int64) error {
+		func(_ context.Context, observations []syncmodel.TenderObservation) error {
 			enqueueCalls++
-			if len(ids) != 0 && ids[0] == 123 {
+			if len(observations) != 0 && observations[0].TrdBuyID == 123 {
 				return nil
 			}
 			return nil
@@ -215,7 +233,7 @@ func TestProcessArchivalContractTaskPagesReturnsErrorFromFetchAndKeepsProgress(t
 		archivalTask{ID: 3, FinYear: 2022},
 		5,
 		fetch,
-		func(_ context.Context, _ []int64) error { return nil },
+		func(_ context.Context, _ []syncmodel.TenderObservation) error { return nil },
 		func(_ context.Context, _ int64, _ int64, _ int) error {
 			checkpointCalls++
 			return nil

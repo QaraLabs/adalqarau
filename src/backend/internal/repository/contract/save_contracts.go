@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -93,54 +93,19 @@ func (r *Repository) saveContractDetailsBatchTx(
 	queries Queries,
 	contracts []contract.Contract,
 ) error {
-	if hasContractActs(contracts) {
-		if err := upsertActsJSON(ctx, queries, contracts); err != nil {
-			return fmt.Errorf("insert acts: %w", err)
-		}
+	if err := reconcileActsJSON(ctx, queries, contracts); err != nil {
+		return fmt.Errorf("reconcile acts: %w", err)
 	}
 
-	if hasContractPayments(contracts) {
-		if err := upsertContractPaymentsJSON(ctx, queries, contracts); err != nil {
-			return fmt.Errorf("insert payments: %w", err)
-		}
+	if err := reconcileContractPaymentsJSON(ctx, queries, contracts); err != nil {
+		return fmt.Errorf("reconcile payments: %w", err)
 	}
 
-	if hasContractPlans(contracts) {
-		if err := upsertContractPlansJSON(ctx, queries, contracts); err != nil {
-			return fmt.Errorf("insert plans: %w", err)
-		}
+	if err := reconcileContractPlansJSON(ctx, queries, contracts); err != nil {
+		return fmt.Errorf("reconcile plans: %w", err)
 	}
 
 	return nil
-}
-
-func hasContractActs(contracts []contract.Contract) bool {
-	for _, contractEl := range contracts {
-		if len(contractEl.Acts) > 0 {
-			return true
-		}
-	}
-	return false
-}
-
-func hasContractPayments(contracts []contract.Contract) bool {
-	for _, contractEl := range contracts {
-		if len(contractEl.ContractPayments) > 0 {
-			return true
-		}
-	}
-	return false
-}
-
-func hasContractPlans(contracts []contract.Contract) bool {
-	for _, contractEl := range contracts {
-		for _, unit := range contractEl.ContractUnits {
-			if unit.Plans != nil {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func (r *Repository) enrichRegionData(
@@ -250,29 +215,42 @@ func resolveBIN(bin, binFallback, iin, inn, unp string) string {
 }
 
 type contractJSONRow struct {
-	ID                    int64   `json:"id"`
-	ContractSum           float64 `json:"contract_sum"`
-	FaktSum               float64 `json:"fakt_sum"`
-	RootID                int64   `json:"root_id"`
-	ParentID              int64   `json:"parent_id"`
-	CustomerBIN           string  `json:"customer_bin"`
-	SupplierBIN           string  `json:"supplier_bin"`
-	CrDate                string  `json:"crdate"`
-	LastUpdateDate        string  `json:"last_update_date"`
-	FinYear               int     `json:"fin_year"`
-	RefContractYearTypeID int64   `json:"ref_contract_year_type_id"`
-	RefContractStatusID   int64   `json:"ref_contract_status_id"`
-	RefSubjectTypeID      int64   `json:"ref_subject_type_id"`
-	RefContractTypeID     int64   `json:"ref_contract_type_id"`
-	Organizer             bool    `json:"organizer"`
-	ContractNumberSys     string  `json:"contract_number_sys"`
-	SupplierLegalAddress  string  `json:"supplier_legal_address"`
-	CustomerLegalAddress  string  `json:"customer_legal_address"`
-	RegionID              int32   `json:"region_id"`
-	FaktTradeName         string  `json:"fakt_trade_name"`
-	FaktTradeNameKk       string  `json:"fakt_trade_name_kk"`
-	TrdBuyID              int64   `json:"trd_buy_id"`
-	TrdBuyNumberAnno      string  `json:"trd_buy_number_anno"`
+	ID                      int64   `json:"id"`
+	ContractSum             float64 `json:"contract_sum"`
+	FaktSum                 float64 `json:"fakt_sum"`
+	RootID                  int64   `json:"root_id"`
+	ParentID                int64   `json:"parent_id"`
+	CustomerBIN             string  `json:"customer_bin"`
+	SupplierBIN             string  `json:"supplier_bin"`
+	CrDate                  string  `json:"crdate"`
+	LastUpdateDate          string  `json:"last_update_date"`
+	FinYear                 int     `json:"fin_year"`
+	RefContractYearTypeID   int64   `json:"ref_contract_year_type_id"`
+	RefContractStatusID     int64   `json:"ref_contract_status_id"`
+	Deleted                 int     `json:"deleted"`
+	RefSubjectTypeID        int64   `json:"ref_subject_type_id"`
+	RefContractTypeID       int64   `json:"ref_contract_type_id"`
+	Organizer               bool    `json:"organizer"`
+	ContractNumberSys       string  `json:"contract_number_sys"`
+	SupplierLegalAddress    string  `json:"supplier_legal_address"`
+	CustomerLegalAddress    string  `json:"customer_legal_address"`
+	RegionID                int32   `json:"region_id"`
+	FaktTradeName           string  `json:"fakt_trade_name"`
+	FaktTradeNameKk         string  `json:"fakt_trade_name_kk"`
+	TrdBuyID                int64   `json:"trd_buy_id"`
+	TrdBuyNumberAnno        string  `json:"trd_buy_number_anno"`
+	SignDate                string  `json:"sign_date"`
+	EcEndDate               string  `json:"ec_end_date"`
+	PlanExecDate            string  `json:"plan_exec_date"`
+	FaktExecDate            string  `json:"fakt_exec_date"`
+	ContractEndDate         string  `json:"contract_end_date"`
+	RefContractCancelID     int64   `json:"ref_contract_cancel_id"`
+	RefCurrencyCode         string  `json:"ref_currency_code"`
+	ExchangeRate            float64 `json:"exchange_rate"`
+	RefContractStatusName   string  `json:"ref_contract_status_name"`
+	RefContractStatusNameKk string  `json:"ref_contract_status_name_kk"`
+	RefContractCancelName   string  `json:"ref_contract_cancel_name"`
+	RefContractCancelNameKk string  `json:"ref_contract_cancel_name_kk"`
 }
 
 type companyJSONRow struct {
@@ -296,14 +274,34 @@ type companyJSONRow struct {
 }
 
 type actJSONRow struct {
-	ContractID int64  `json:"contract_id"`
-	TypeAct    string `json:"type_act"`
+	ID            int64   `json:"id"`
+	ContractID    int64   `json:"contract_id"`
+	AktDate       string  `json:"akt_date"`
+	NumberAct     string  `json:"number_act"`
+	ApproveDate   string  `json:"approve_date"`
+	RevokeDate    string  `json:"revoke_date"`
+	CreateDateAct string  `json:"create_date_act"`
+	StatusID      int64   `json:"status_id"`
+	StatusNameRu  string  `json:"status_name_ru"`
+	StatusNameKk  string  `json:"status_name_kk"`
+	IsDeleted     int     `json:"is_deleted"`
+	DayOverdue    int     `json:"day_overdue"`
+	SumAvans      float64 `json:"sum_avans"`
+	SumBeginning  float64 `json:"sum_beginning"`
+	SumFine       float64 `json:"sum_fine"`
+	SumPreviously float64 `json:"sum_previously"`
+	TypeAct       string  `json:"type_act"`
 }
 
 type paymentJSONRow struct {
+	ID         int64   `json:"id"`
 	ContractID int64   `json:"contract_id"`
+	ActID      int64   `json:"act_id"`
+	CreateDate string  `json:"create_date"`
 	PayDate    string  `json:"pay_date"`
 	PaySum     float64 `json:"pay_sum"`
+	Currency   string  `json:"currency"`
+	Rate       float64 `json:"rate"`
 }
 
 type planJSONRow struct {
@@ -349,29 +347,42 @@ func upsertContractsJSON(
 	rows := make([]contractJSONRow, 0, len(contracts))
 	for _, c := range contracts {
 		rows = append(rows, contractJSONRow{
-			ID:                    c.ID,
-			ContractSum:           c.ContractSum,
-			FaktSum:               c.FaktSum,
-			RootID:                c.RootID,
-			ParentID:              c.ParentID,
-			CustomerBIN:           c.CustomerBIN,
-			SupplierBIN:           c.SupplierBIN,
-			CrDate:                c.CrDate,
-			LastUpdateDate:        c.LastUpdateDate,
-			FinYear:               c.FinYear,
-			RefContractYearTypeID: c.RefContractYearTypeID,
-			RefContractStatusID:   c.RefContractStatusID,
-			RefSubjectTypeID:      c.RefSubjectTypeID,
-			RefContractTypeID:     c.RefContractTypeID,
-			Organizer:             c.Supplier.Organizer == 1,
-			ContractNumberSys:     c.ContractNumberSys,
-			SupplierLegalAddress:  c.SupplierLegalAddress,
-			CustomerLegalAddress:  c.CustomerLegalAddress,
-			RegionID:              c.RegionID,
-			FaktTradeName:         c.FaktTradeName,
-			FaktTradeNameKk:       c.FaktTradeNameKk,
-			TrdBuyID:              c.TrdBuyID,
-			TrdBuyNumberAnno:      c.TrdBuyNumberAnno,
+			ID:                      c.ID,
+			ContractSum:             c.ContractSum,
+			FaktSum:                 c.FaktSum,
+			RootID:                  c.RootID,
+			ParentID:                c.ParentID,
+			CustomerBIN:             c.CustomerBIN,
+			SupplierBIN:             c.SupplierBIN,
+			CrDate:                  contract.NormalizeOWSTime(c.CrDate),
+			LastUpdateDate:          contract.NormalizeOWSTime(c.LastUpdateDate),
+			FinYear:                 c.FinYear,
+			RefContractYearTypeID:   c.RefContractYearTypeID,
+			RefContractStatusID:     c.RefContractStatusID,
+			Deleted:                 c.Deleted,
+			RefSubjectTypeID:        c.RefSubjectTypeID,
+			RefContractTypeID:       c.RefContractTypeID,
+			Organizer:               c.Supplier.Organizer == 1,
+			ContractNumberSys:       c.ContractNumberSys,
+			SupplierLegalAddress:    c.SupplierLegalAddress,
+			CustomerLegalAddress:    c.CustomerLegalAddress,
+			RegionID:                c.RegionID,
+			FaktTradeName:           c.FaktTradeName,
+			FaktTradeNameKk:         c.FaktTradeNameKk,
+			TrdBuyID:                c.TrdBuyID,
+			TrdBuyNumberAnno:        c.TrdBuyNumberAnno,
+			SignDate:                contract.NormalizeOWSTime(c.SignDate),
+			EcEndDate:               contract.NormalizeOWSTime(c.EcEndDate),
+			PlanExecDate:            contract.NormalizeOWSTime(c.PlanExecDate),
+			FaktExecDate:            contract.NormalizeOWSTime(c.FaktExecDate),
+			ContractEndDate:         contract.NormalizeOWSTime(c.ContractEndDate),
+			RefContractCancelID:     c.RefContractCancelID,
+			RefCurrencyCode:         c.RefCurrencyCode,
+			ExchangeRate:            c.ExchangeRate,
+			RefContractStatusName:   c.RefContractStatusName,
+			RefContractStatusNameKk: c.RefContractStatusNameKk,
+			RefContractCancelName:   c.RefContractCancelName,
+			RefContractCancelNameKk: c.RefContractCancelNameKk,
 		})
 	}
 
@@ -418,47 +429,54 @@ func upsertCompaniesJSON(
 	return queries.UpsertCompaniesFromJSON(ctx, string(payload))
 }
 
-func upsertActsJSON(
+func reconcileActsJSON(
 	ctx context.Context,
 	queries Queries,
 	contracts []contract.Contract,
 ) error {
-	var rows []actJSONRow
+	rows := make([]actJSONRow, 0)
 	for _, c := range contracts {
+		if c.Deleted != 0 {
+			continue
+		}
 		for _, act := range c.Acts {
 			rows = append(rows, actJSONRow{
+				ID:         act.ID,
 				ContractID: c.ID,
-				TypeAct:    strconv.Itoa(int(act.TypeAct)),
+				AktDate:    contract.NormalizeOWSTime(act.AktDate), NumberAct: act.NumberAct,
+				ApproveDate: contract.NormalizeOWSTime(act.ApproveDate), RevokeDate: contract.NormalizeOWSTime(act.RevokeDate),
+				CreateDateAct: contract.NormalizeOWSTime(act.CreateDateAct), StatusID: act.StatusID,
+				StatusNameRu: act.StatusNameRu, StatusNameKk: act.StatusNameKk,
+				IsDeleted: act.IsDeleted, DayOverdue: act.DayOverdue,
+				SumAvans: act.SumAvans, SumBeginning: act.SumBeginning,
+				SumFine: act.SumFine, SumPreviously: act.SumPreviously,
+				TypeAct: strconv.Itoa(int(act.TypeAct)),
 			})
 		}
-	}
-	if len(rows) == 0 {
-		return nil
 	}
 
 	payload, err := json.Marshal(rows)
 	if err != nil {
 		return fmt.Errorf("marshal acts: %w", err)
 	}
-	return queries.UpsertActsFromJSON(ctx, string(payload))
+	if err = queries.DeleteActsByContractIDs(ctx, contractIDs(contracts)); err != nil {
+		return err
+	}
+	return queries.InsertActsFromJSON(ctx, string(payload))
 }
 
-func upsertContractPaymentsJSON(
+func reconcileContractPaymentsJSON(
 	ctx context.Context,
 	queries Queries,
 	contracts []contract.Contract,
 ) error {
 	payments := collectUniqueContractPayments(contracts)
-	if len(payments) == 0 {
-		return nil
-	}
-
 	rows := make([]paymentJSONRow, 0, len(payments))
 	for _, payment := range payments {
 		rows = append(rows, paymentJSONRow{
-			ContractID: payment.contractID,
-			PayDate:    payment.payDate,
-			PaySum:     payment.paySum,
+			ID: payment.id, ContractID: payment.contractID, ActID: payment.actID,
+			CreateDate: contract.NormalizeOWSTime(payment.createDate), PayDate: payment.payDate,
+			PaySum: payment.paySum, Currency: payment.currency, Rate: payment.rate,
 		})
 	}
 
@@ -466,16 +484,22 @@ func upsertContractPaymentsJSON(
 	if err != nil {
 		return fmt.Errorf("marshal payments: %w", err)
 	}
-	return queries.UpsertContractPaymentsFromJSON(ctx, string(payload))
+	if err = queries.DeleteContractPaymentsByContractIDs(ctx, contractIDs(contracts)); err != nil {
+		return err
+	}
+	return queries.InsertContractPaymentsFromJSON(ctx, string(payload))
 }
 
-func upsertContractPlansJSON(
+func reconcileContractPlansJSON(
 	ctx context.Context,
 	queries Queries,
 	contracts []contract.Contract,
 ) error {
-	var rows []planJSONRow
+	rows := make([]planJSONRow, 0)
 	for _, c := range contracts {
+		if c.Deleted != 0 {
+			continue
+		}
 		for _, unit := range c.ContractUnits {
 			if unit.Plans == nil {
 				continue
@@ -518,15 +542,25 @@ func upsertContractPlansJSON(
 			})
 		}
 	}
-	if len(rows) == 0 {
-		return nil
-	}
-
 	payload, err := json.Marshal(rows)
 	if err != nil {
 		return fmt.Errorf("marshal plans: %w", err)
 	}
+	args := db.DeleteStaleContractPlansFromJSONParams{
+		ContractIds: contractIDs(contracts), Plans: string(payload),
+	}
+	if err = queries.DeleteStaleContractPlansFromJSON(ctx, args); err != nil {
+		return err
+	}
 	return queries.UpsertContractPlansFromJSON(ctx, string(payload))
+}
+
+func contractIDs(contracts []contract.Contract) []int64 {
+	ids := make([]int64, len(contracts))
+	for i := range contracts {
+		ids[i] = contracts[i].ID
+	}
+	return ids
 }
 
 func uniqueCompaniesByPID(companies []company.Company) []company.Company {
@@ -559,13 +593,19 @@ func uniqueCompaniesByPID(companies []company.Company) []company.Company {
 }
 
 type contractPaymentRow struct {
+	id         int64
 	contractID int64
+	actID      int64
+	createDate string
 	payDate    string
 	paySum     float64
+	currency   string
+	rate       float64
 }
 
 type contractPaymentKey struct {
 	contractID int64
+	id         int64
 	payDate    string
 }
 
@@ -574,20 +614,31 @@ func collectUniqueContractPayments(contracts []contract.Contract) []contractPaym
 	indexByKey := make(map[contractPaymentKey]int)
 
 	for _, contractEl := range contracts {
+		if contractEl.Deleted != 0 {
+			continue
+		}
 		for _, payment := range contractEl.ContractPayments {
-			payDate := strings.TrimSpace(payment.PayDate)
+			payDate := contract.NormalizeOWSTime(payment.PayDate)
 			if payDate == "" || payment.PaySum == 0 {
 				continue
 			}
 
 			key := contractPaymentKey{
 				contractID: contractEl.ID,
-				payDate:    normalizedPaymentDateKey(payDate),
+				id:         payment.ID,
+			}
+			if payment.ID == 0 {
+				key.payDate = normalizedPaymentDateKey(payDate)
 			}
 			row := contractPaymentRow{
+				id:         payment.ID,
 				contractID: contractEl.ID,
+				actID:      payment.ActID,
+				createDate: payment.CreateDate,
 				payDate:    payDate,
 				paySum:     payment.PaySum,
+				currency:   payment.Currency,
+				rate:       payment.Rate,
 			}
 			if index, ok := indexByKey[key]; ok {
 				payments[index] = row
@@ -606,18 +657,9 @@ func collectUniqueContractPayments(contracts []contract.Contract) []contractPaym
 }
 
 func normalizedPaymentDateKey(payDate string) string {
-	for _, layout := range []string{
-		time.RFC3339Nano,
-		time.RFC3339,
-		"2006-01-02T15:04:05",
-		"2006-01-02 15:04:05",
-		"2006-01-02",
-	} {
-		parsedAt, err := time.Parse(layout, payDate)
-		if err == nil {
-			return parsedAt.Format("2006-01-02 15:04:05")
-		}
+	parsedAt, ok := contract.ParseOWSTime(payDate)
+	if !ok {
+		return ""
 	}
-
-	return payDate
+	return parsedAt.Format("2006-01-02 15:04:05")
 }

@@ -8,6 +8,8 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
+	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type GetCompanyIndicatorsSummaryRequest struct {
@@ -20,6 +22,7 @@ type GetCompanyIndicatorsSummaryResult struct {
 	Summary     *companyindicators.IndicatorSummary
 	Risk        *companyindicators.RiskSummary
 	LastUpdated *time.Time
+	RNUEntries  []rnumodel.Entry
 }
 
 func (s *Service) GetCompanyIndicatorsSummary(
@@ -76,10 +79,20 @@ func (s *Service) GetCompanyIndicatorsSummary(
 		s.cacheLastUpdated(lastUpdated)
 	}
 
+	var rnuEntries []rnumodel.Entry
+	if regions, available := contextinfo.GetRegions(ctx); available && s.rnuRepo != nil {
+		allowed, hasAll := regions.AccessFilterInt32s()
+		rnuEntries, err = s.rnuRepo.ListCompany(ctx, req.BIN, allowed, hasAll)
+		if err != nil {
+			return nil, fmt.Errorf("%s: RNU registry: %w", op, apperror.Internal(err, apperror.ReasonCompanySummaryFailed))
+		}
+	}
+
 	return &GetCompanyIndicatorsSummaryResult{
 		Company:     companyInfo,
 		Summary:     summary,
 		Risk:        riskSummary,
 		LastUpdated: lastUpdated,
+		RNUEntries:  rnuEntries,
 	}, nil
 }

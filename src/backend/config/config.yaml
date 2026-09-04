@@ -16,6 +16,7 @@ object_storage:
 api:
   base_url: "${GZ_BASE_URL}"
   token: "${GZ_TOKEN}"
+  token_expires_at: "${GZ_TOKEN_EXPIRES_AT}"
 
 exports:
   all_indicators_snapshot_deadline: "${EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE}"
@@ -210,6 +211,34 @@ cron:
       retry_delay: "30s"
       singleton: true
       timeout: "2h"
+
+    sync_active_tenders:
+      enabled: true
+      schedule: "0 45 7-22 * * *"
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "20m"
+
+    # Daily bounded full snapshot: Rnu has no lastUpdateDate filter in OWS v3.
+    sync_rnu_registry:
+      enabled: true
+      schedule: "0 5 22 * * *"
+      retry_attempts: 2
+      retry_delay: "1m"
+      singleton: true
+      timeout: "45m"
+
+    # Shadow-only completeness check. It never queues or mutates procurement data.
+    compare_ows_journal_shadow:
+      enabled: true
+      schedule: "0 55 22 * * *"
+      retry_attempts: 2
+      retry_delay: "1m"
+      singleton: true
+      timeout: "45m"
+      max_pages: 2000
+      retention_days: 14
 
   scheduler:
     timezone: "Asia/Almaty"

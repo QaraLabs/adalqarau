@@ -28,6 +28,55 @@ func TestJointBidderPairPacketsReportCursorProgress(t *testing.T) {
 	assert.Contains(t, query, "COALESCE((SELECT COUNT(*) FROM packets_inserted),0)")
 }
 
+func TestContractIngestionQueriesReconcileSnapshotsWithoutUnchangedUpserts(t *testing.T) {
+	t.Parallel()
+
+	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "contract.sql"))
+	for _, required := range []string{
+		"DeleteActsByContractIDs", "DeleteContractPaymentsByContractIDs",
+		"DeleteStaleContractPlansFromJSON", "ReconcileTenderParticipantsFromJSON",
+		"company.type_supplier\n) IS DISTINCT FROM (",
+		"contract_plans.ref_amendm_agreem_justif_id\n) IS DISTINCT FROM (",
+		"NULLIF(d.id, 0), d.contract_id",
+		"NULLIF(d.crdate, '')::timestamptz",
+		"NULLIF(d.last_update_date, '')::timestamptz",
+	} {
+		assert.Contains(t, query, required)
+	}
+
+	dataQuality := readSchemaFile(t, filepath.Join("..", "..", "queries", "data_quality_roadmap.sql"))
+	accelerated := readSchemaFile(t, filepath.Join("..", "..", "queries", "accelerated_payments.sql"))
+	assert.GreaterOrEqual(t, strings.Count(dataQuality, "is_deleted = 0"), 2)
+	assert.Contains(t, accelerated, "a.contract_id = c.id AND a.is_deleted = 0")
+}
+
+func TestContractExecutionMigrationBuildsIdentityIndexesBeforeDroppingLegacyKeys(t *testing.T) {
+	t.Parallel()
+
+	migration := readSchemaFile(t, filepath.Join("..", "..", "migrations", "20260904190000_expand_contract_execution_ingestion.sql"))
+	for _, required := range []string{
+		"-- +goose NO TRANSACTION",
+		"ADD COLUMN IF NOT EXISTS deleted",
+		"ADD COLUMN IF NOT EXISTS id BIGINT",
+		"CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS acts_source_id_uidx",
+		"ON acts (id) WHERE id IS NOT NULL",
+		"CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS acts_legacy_identity_uidx",
+		"ON acts (contract_id, type_act) WHERE id IS NULL",
+		"CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS contract_payments_source_id_uidx",
+		"CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS contract_payments_legacy_identity_uidx",
+		"index_state.indisready IS TRUE",
+		"index_state.indisvalid IS TRUE",
+		"contract execution migration refuses to drop legacy primary keys",
+		"ALTER TABLE acts DROP CONSTRAINT IF EXISTS acts_pkey",
+		"ALTER TABLE contract_payments DROP CONSTRAINT IF EXISTS contract_payments_pkey",
+	} {
+		assert.Contains(t, migration, required)
+	}
+
+	assert.Less(t, strings.Index(migration, "acts_source_id_uidx"), strings.Index(migration, "DROP CONSTRAINT IF EXISTS acts_pkey"))
+	assert.Less(t, strings.Index(migration, "contract_payments_source_id_uidx"), strings.Index(migration, "DROP CONSTRAINT IF EXISTS contract_payments_pkey"))
+}
+
 func TestBaselineContainsFinalDatabaseContracts(t *testing.T) {
 	t.Parallel()
 

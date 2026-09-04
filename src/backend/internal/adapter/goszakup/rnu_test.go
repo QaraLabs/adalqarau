@@ -1,0 +1,28 @@
+package goszakup
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestFetchRNUPageKeepsOnlyVerifiedOrganizationBIN(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"Rnu":[
+			{"id":1,"supplierBiin":"123456789012","supplier":{"bin":"123456789012","typeSupplier":1},"details":[{"id":"1-1","refReasonId":7}]},
+			{"id":2,"supplierBiin":"999999999999","supplier":{"bin":"","typeSupplier":2},"details":[{"id":"2-1"}]}
+		]}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	entries, next, more, err := NewProcurementClient(server.URL, "token", server.Client()).FetchRNUPage(t.Context(), 0, 200)
+
+	require.NoError(t, err)
+	require.False(t, more)
+	require.Equal(t, int64(2), next)
+	require.Len(t, entries, 1)
+	require.Equal(t, "123456789012", entries[0].SupplierBIN)
+	require.Equal(t, int64(7), entries[0].ReasonID)
+}

@@ -19,6 +19,7 @@ const (
 	UserRoleUser        UserRole = 1
 	UserRoleAdmin       UserRole = 2
 	UserRoleViewer      UserRole = 3
+	UserRoleParticipant UserRole = 4
 )
 
 // String возвращает строковое представление роли.
@@ -32,6 +33,8 @@ func (r UserRole) String() string {
 		return "admin"
 	case UserRoleViewer:
 		return "viewer"
+	case UserRoleParticipant:
+		return "participant"
 	default:
 		return "unknown"
 	}
@@ -55,6 +58,8 @@ func UserRoleFromString(s string) UserRole {
 		return UserRoleAdmin
 	case "viewer":
 		return UserRoleViewer
+	case "participant":
+		return UserRoleParticipant
 
 	default:
 		return UserRoleUser // default to user role.
@@ -92,6 +97,11 @@ func (roles UserRoles) IsViewerOnly() bool {
 		}
 	}
 	return true
+}
+
+func (roles UserRoles) IsParticipantOnly() bool {
+	return roles.HasRole(UserRoleParticipant) &&
+		!roles.Overlaps(UserRoles{UserRoleUser, UserRoleAdmin, UserRoleViewer})
 }
 
 // Strings возвращает строковые представления всех ролей.

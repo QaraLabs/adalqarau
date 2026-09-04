@@ -163,17 +163,6 @@ VALUES (sqlc.arg('entity_type'), sqlc.arg('last_processed_id'))
 ON CONFLICT (entity_type) DO UPDATE
 SET last_processed_id = sqlc.arg('last_processed_id');
 
--- name: InsertAct :exec
-INSERT INTO acts (contract_id, type_act)
-VALUES (sqlc.arg('contract_id'), sqlc.arg('type_act'))
-ON CONFLICT (contract_id, type_act) DO NOTHING;
-
--- name: UpsertContractPayment :exec
-INSERT INTO contract_payments (contract_id, pay_date, pay_sum)
-VALUES (sqlc.arg('contract_id'), sqlc.arg('pay_date')::text::timestamp, sqlc.arg('pay_sum'))
-ON CONFLICT (contract_id, pay_date)
-DO UPDATE SET pay_sum = EXCLUDED.pay_sum;
-
 -- name: UpsertContractsFromJSON :exec
 INSERT INTO contracts (
     id,
@@ -188,6 +177,7 @@ INSERT INTO contracts (
     fin_year,
     ref_contract_year_type_id,
     ref_contract_status_id,
+    deleted,
     ref_subject_type_id,
     ref_contract_type_id,
     organizer,
@@ -198,7 +188,19 @@ INSERT INTO contracts (
     fakt_trade_name,
     fakt_trade_name_kk,
     trd_buy_id,
-    trd_buy_number_anno
+    trd_buy_number_anno,
+    sign_date,
+    ec_end_date,
+    plan_exec_date,
+    fakt_exec_date,
+    contract_end_date,
+    ref_contract_cancel_id,
+    ref_currency_code,
+    exchange_rate,
+    ref_contract_status_name,
+    ref_contract_status_name_kk,
+    ref_contract_cancel_name,
+    ref_contract_cancel_name_kk
 )
 SELECT
     d.id,
@@ -208,11 +210,12 @@ SELECT
     d.parent_id,
     d.customer_bin,
     d.supplier_bin,
-    NULLIF(d.crdate, '')::timestamp,
-    NULLIF(d.last_update_date, '')::timestamp,
+    NULLIF(d.crdate, '')::timestamptz,
+    NULLIF(d.last_update_date, '')::timestamptz,
     d.fin_year,
     d.ref_contract_year_type_id,
     d.ref_contract_status_id,
+    d.deleted,
     d.ref_subject_type_id,
     d.ref_contract_type_id,
     d.organizer,
@@ -223,7 +226,19 @@ SELECT
     d.fakt_trade_name,
     d.fakt_trade_name_kk,
     NULLIF(d.trd_buy_id, 0),
-    d.trd_buy_number_anno
+    d.trd_buy_number_anno,
+    NULLIF(d.sign_date, '')::timestamptz,
+    NULLIF(d.ec_end_date, '')::timestamptz,
+    NULLIF(d.plan_exec_date, '')::timestamptz,
+    NULLIF(d.fakt_exec_date, '')::timestamptz,
+    NULLIF(d.contract_end_date, '')::timestamptz,
+    NULLIF(d.ref_contract_cancel_id, 0),
+    d.ref_currency_code,
+    d.exchange_rate,
+    d.ref_contract_status_name,
+    d.ref_contract_status_name_kk,
+    d.ref_contract_cancel_name,
+    d.ref_contract_cancel_name_kk
 FROM jsonb_to_recordset(sqlc.arg('contracts')::text::jsonb) AS d(
     id BIGINT,
     contract_sum NUMERIC,
@@ -237,6 +252,7 @@ FROM jsonb_to_recordset(sqlc.arg('contracts')::text::jsonb) AS d(
     fin_year INT,
     ref_contract_year_type_id BIGINT,
     ref_contract_status_id BIGINT,
+    deleted INT,
     ref_subject_type_id BIGINT,
     ref_contract_type_id BIGINT,
     organizer BOOLEAN,
@@ -247,7 +263,19 @@ FROM jsonb_to_recordset(sqlc.arg('contracts')::text::jsonb) AS d(
     fakt_trade_name TEXT,
     fakt_trade_name_kk TEXT,
     trd_buy_id BIGINT,
-    trd_buy_number_anno TEXT
+    trd_buy_number_anno TEXT,
+    sign_date TEXT,
+    ec_end_date TEXT,
+    plan_exec_date TEXT,
+    fakt_exec_date TEXT,
+    contract_end_date TEXT,
+    ref_contract_cancel_id BIGINT,
+    ref_currency_code TEXT,
+    exchange_rate NUMERIC,
+    ref_contract_status_name TEXT,
+    ref_contract_status_name_kk TEXT,
+    ref_contract_cancel_name TEXT,
+    ref_contract_cancel_name_kk TEXT
 )
 ON CONFLICT (id) DO UPDATE SET
     contract_sum = EXCLUDED.contract_sum,
@@ -261,6 +289,7 @@ ON CONFLICT (id) DO UPDATE SET
     fin_year = EXCLUDED.fin_year,
     ref_contract_year_type_id = EXCLUDED.ref_contract_year_type_id,
     ref_contract_status_id = EXCLUDED.ref_contract_status_id,
+    deleted = EXCLUDED.deleted,
     ref_subject_type_id = EXCLUDED.ref_subject_type_id,
     ref_contract_type_id = EXCLUDED.ref_contract_type_id,
     organizer = EXCLUDED.organizer,
@@ -271,7 +300,19 @@ ON CONFLICT (id) DO UPDATE SET
     fakt_trade_name = EXCLUDED.fakt_trade_name,
     fakt_trade_name_kk = EXCLUDED.fakt_trade_name_kk,
     trd_buy_id = EXCLUDED.trd_buy_id,
-    trd_buy_number_anno = EXCLUDED.trd_buy_number_anno
+    trd_buy_number_anno = EXCLUDED.trd_buy_number_anno,
+    sign_date = EXCLUDED.sign_date,
+    ec_end_date = EXCLUDED.ec_end_date,
+    plan_exec_date = EXCLUDED.plan_exec_date,
+    fakt_exec_date = EXCLUDED.fakt_exec_date,
+    contract_end_date = EXCLUDED.contract_end_date,
+    ref_contract_cancel_id = EXCLUDED.ref_contract_cancel_id,
+    ref_currency_code = EXCLUDED.ref_currency_code,
+    exchange_rate = EXCLUDED.exchange_rate,
+    ref_contract_status_name = EXCLUDED.ref_contract_status_name,
+    ref_contract_status_name_kk = EXCLUDED.ref_contract_status_name_kk,
+    ref_contract_cancel_name = EXCLUDED.ref_contract_cancel_name,
+    ref_contract_cancel_name_kk = EXCLUDED.ref_contract_cancel_name_kk
 WHERE (
     contracts.contract_sum,
     contracts.fakt_sum,
@@ -284,6 +325,7 @@ WHERE (
     contracts.fin_year,
     contracts.ref_contract_year_type_id,
     contracts.ref_contract_status_id,
+    contracts.deleted,
     contracts.ref_subject_type_id,
     contracts.ref_contract_type_id,
     contracts.organizer,
@@ -294,7 +336,19 @@ WHERE (
     contracts.fakt_trade_name,
     contracts.fakt_trade_name_kk,
     contracts.trd_buy_id,
-    contracts.trd_buy_number_anno
+    contracts.trd_buy_number_anno,
+    contracts.sign_date,
+    contracts.ec_end_date,
+    contracts.plan_exec_date,
+    contracts.fakt_exec_date,
+    contracts.contract_end_date,
+    contracts.ref_contract_cancel_id,
+    contracts.ref_currency_code,
+    contracts.exchange_rate,
+    contracts.ref_contract_status_name,
+    contracts.ref_contract_status_name_kk,
+    contracts.ref_contract_cancel_name,
+    contracts.ref_contract_cancel_name_kk
 ) IS DISTINCT FROM (
     EXCLUDED.contract_sum,
     EXCLUDED.fakt_sum,
@@ -307,6 +361,7 @@ WHERE (
     EXCLUDED.fin_year,
     EXCLUDED.ref_contract_year_type_id,
     EXCLUDED.ref_contract_status_id,
+    EXCLUDED.deleted,
     EXCLUDED.ref_subject_type_id,
     EXCLUDED.ref_contract_type_id,
     EXCLUDED.organizer,
@@ -317,7 +372,19 @@ WHERE (
     EXCLUDED.fakt_trade_name,
     EXCLUDED.fakt_trade_name_kk,
     EXCLUDED.trd_buy_id,
-    EXCLUDED.trd_buy_number_anno
+    EXCLUDED.trd_buy_number_anno,
+    EXCLUDED.sign_date,
+    EXCLUDED.ec_end_date,
+    EXCLUDED.plan_exec_date,
+    EXCLUDED.fakt_exec_date,
+    EXCLUDED.contract_end_date,
+    EXCLUDED.ref_contract_cancel_id,
+    EXCLUDED.ref_currency_code,
+    EXCLUDED.exchange_rate,
+    EXCLUDED.ref_contract_status_name,
+    EXCLUDED.ref_contract_status_name_kk,
+    EXCLUDED.ref_contract_cancel_name,
+    EXCLUDED.ref_contract_cancel_name_kk
 );
 
 -- name: UpsertCompaniesFromJSON :exec
@@ -393,29 +460,70 @@ ON CONFLICT (pid) DO UPDATE SET
     mark_national_company = EXCLUDED.mark_national_company,
     year = EXCLUDED.year,
     supplier = EXCLUDED.supplier,
-    type_supplier = EXCLUDED.type_supplier;
+    type_supplier = EXCLUDED.type_supplier
+WHERE (
+    company.bin, company.name_ru, company.full_name_ru, company.name_kk,
+    company.full_name_kk, company.email, company.phone, company.website,
+    company.country_code, company.qvazi, company.customer, company.organizer,
+    company.mark_national_company, company.year, company.supplier, company.type_supplier
+) IS DISTINCT FROM (
+    EXCLUDED.bin, EXCLUDED.name_ru, EXCLUDED.full_name_ru, EXCLUDED.name_kk,
+    EXCLUDED.full_name_kk, EXCLUDED.email, EXCLUDED.phone, EXCLUDED.website,
+    EXCLUDED.country_code, EXCLUDED.qvazi, EXCLUDED.customer, EXCLUDED.organizer,
+    EXCLUDED.mark_national_company, EXCLUDED.year, EXCLUDED.supplier, EXCLUDED.type_supplier
+);
 
--- name: UpsertActsFromJSON :exec
-INSERT INTO acts (contract_id, type_act)
-SELECT contract_id, type_act
-FROM jsonb_to_recordset(sqlc.arg('acts')::text::jsonb) AS x(
-    contract_id BIGINT,
-    type_act TEXT
+-- name: DeleteActsByContractIDs :exec
+DELETE FROM acts WHERE contract_id = ANY(sqlc.arg('contract_ids')::bigint[]);
+
+-- name: InsertActsFromJSON :exec
+INSERT INTO acts (
+    id, contract_id, akt_date, number_act, approve_date, revoke_date,
+    create_date_act, status_id, status_name_ru, status_name_kk, is_deleted,
+    day_overdue, sum_avans, sum_beginning, sum_fine, sum_previously, type_act
 )
-ON CONFLICT (contract_id, type_act) DO NOTHING;
+SELECT
+    NULLIF(d.id, 0), d.contract_id, NULLIF(d.akt_date, '')::timestamptz, d.number_act,
+    NULLIF(d.approve_date, '')::timestamptz,
+    NULLIF(d.revoke_date, '')::timestamptz,
+    NULLIF(d.create_date_act, '')::timestamptz,
+    d.status_id, d.status_name_ru, d.status_name_kk, d.is_deleted,
+    d.day_overdue, d.sum_avans, d.sum_beginning, d.sum_fine,
+    d.sum_previously, d.type_act
+FROM jsonb_to_recordset(sqlc.arg('acts')::text::jsonb) AS d(
+    id BIGINT, contract_id BIGINT, akt_date TEXT, number_act TEXT,
+    approve_date TEXT, revoke_date TEXT, create_date_act TEXT, status_id BIGINT,
+    status_name_ru TEXT, status_name_kk TEXT, is_deleted INT, day_overdue INT,
+    sum_avans NUMERIC, sum_beginning NUMERIC, sum_fine NUMERIC,
+    sum_previously NUMERIC, type_act TEXT
+);
 
--- name: UpsertContractPaymentsFromJSON :exec
-INSERT INTO contract_payments (contract_id, pay_date, pay_sum)
-SELECT d.contract_id, d.pay_date::timestamp, d.pay_sum
+-- name: DeleteContractPaymentsByContractIDs :exec
+DELETE FROM contract_payments WHERE contract_id = ANY(sqlc.arg('contract_ids')::bigint[]);
+
+-- name: InsertContractPaymentsFromJSON :exec
+INSERT INTO contract_payments (
+    id, contract_id, act_id, create_date, pay_date, pay_sum, currency, rate
+)
+SELECT
+    NULLIF(d.id, 0), d.contract_id, NULLIF(d.act_id, 0),
+    NULLIF(d.create_date, '')::timestamptz,
+    d.pay_date::timestamptz, d.pay_sum, d.currency, d.rate
 FROM jsonb_to_recordset(sqlc.arg('payments')::text::jsonb) AS d(
-    contract_id BIGINT,
-    pay_date TEXT,
-    pay_sum NUMERIC
+    id BIGINT, contract_id BIGINT, act_id BIGINT, create_date TEXT,
+    pay_date TEXT, pay_sum NUMERIC, currency TEXT, rate NUMERIC
 )
-WHERE NULLIF(TRIM(d.pay_date), '') IS NOT NULL
-ON CONFLICT (contract_id, pay_date)
-DO UPDATE SET pay_sum = EXCLUDED.pay_sum
-WHERE contract_payments.pay_sum IS DISTINCT FROM EXCLUDED.pay_sum;
+WHERE NULLIF(TRIM(d.pay_date), '') IS NOT NULL;
+
+-- name: DeleteStaleContractPlansFromJSON :exec
+DELETE FROM contract_plans AS existing
+WHERE existing.contract_id = ANY(sqlc.arg('contract_ids')::bigint[])
+  AND NOT EXISTS (
+      SELECT
+      FROM jsonb_to_recordset(sqlc.arg('plans')::text::jsonb)
+          AS incoming(id BIGINT, contract_id BIGINT)
+      WHERE incoming.id = existing.id AND incoming.contract_id = existing.contract_id
+  );
 
 -- name: UpsertContractPlansFromJSON :exec
 INSERT INTO contract_plans (
@@ -549,9 +657,46 @@ ON CONFLICT (id, contract_id) DO UPDATE SET
     active_act_id = EXCLUDED.active_act_id,
     is_deleted = EXCLUDED.is_deleted,
     pln_point_year = EXCLUDED.pln_point_year,
-    ref_amendm_agreem_justif_id = EXCLUDED.ref_amendm_agreem_justif_id;
+    ref_amendm_agreem_justif_id = EXCLUDED.ref_amendm_agreem_justif_id
+WHERE (
+    contract_plans.rootrecord_id, contract_plans.ref_trade_methods_id,
+    contract_plans.ref_units_code, contract_plans.code_gu, contract_plans.count,
+    contract_plans.price, contract_plans.amount, contract_plans.ref_months_id,
+    contract_plans.ref_pln_point_status_id, contract_plans.ref_subject_type_id,
+    contract_plans.ref_enstru_code, contract_plans.ref_enstru_id,
+    contract_plans.date_create, contract_plans.timestamp, contract_plans.ref_point_type_id,
+    contract_plans.desc_ru, contract_plans.extra_desc_ru, contract_plans.desc_kk,
+    contract_plans.extra_desc_kk, contract_plans.sum1, contract_plans.supply_date_ru,
+    contract_plans.prepayment, contract_plans.ref_justification_id,
+    contract_plans.ref_amendment_agreem_type_id, contract_plans.createdin_act_id,
+    contract_plans.is_active, contract_plans.active_act_id, contract_plans.is_deleted,
+    contract_plans.pln_point_year, contract_plans.ref_amendm_agreem_justif_id
+) IS DISTINCT FROM (
+    EXCLUDED.rootrecord_id, EXCLUDED.ref_trade_methods_id,
+    EXCLUDED.ref_units_code, EXCLUDED.code_gu, EXCLUDED.count,
+    EXCLUDED.price, EXCLUDED.amount, EXCLUDED.ref_months_id,
+    EXCLUDED.ref_pln_point_status_id, EXCLUDED.ref_subject_type_id,
+    EXCLUDED.ref_enstru_code, EXCLUDED.ref_enstru_id,
+    EXCLUDED.date_create, EXCLUDED.timestamp, EXCLUDED.ref_point_type_id,
+    EXCLUDED.desc_ru, EXCLUDED.extra_desc_ru, EXCLUDED.desc_kk,
+    EXCLUDED.extra_desc_kk, EXCLUDED.sum1, EXCLUDED.supply_date_ru,
+    EXCLUDED.prepayment, EXCLUDED.ref_justification_id,
+    EXCLUDED.ref_amendment_agreem_type_id, EXCLUDED.createdin_act_id,
+    EXCLUDED.is_active, EXCLUDED.active_act_id, EXCLUDED.is_deleted,
+    EXCLUDED.pln_point_year, EXCLUDED.ref_amendm_agreem_justif_id
+);
 
--- name: UpsertTenderParticipantsFromJSON :exec
+-- name: ReconcileTenderParticipantsFromJSON :exec
+WITH deleted AS (
+    DELETE FROM tender_participants AS tp
+    WHERE tp.trd_buy_id = sqlc.arg('trd_buy_id')
+      AND NOT EXISTS (
+          SELECT
+          FROM jsonb_to_recordset(sqlc.arg('participants')::text::jsonb)
+              AS incoming(id BIGINT)
+          WHERE incoming.id = tp.id
+      )
+)
 INSERT INTO tender_participants (
     id,
     trd_buy_id,

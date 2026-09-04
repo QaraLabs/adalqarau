@@ -17,6 +17,8 @@ func toProtoRole(role modelauth.UserRole) pbshared.UserRole {
 		return pbshared.UserRole_USER_ROLE_ADMIN
 	case modelauth.UserRoleViewer:
 		return pbshared.UserRole_USER_ROLE_VIEWER
+	case modelauth.UserRoleParticipant:
+		return pbshared.UserRole_USER_ROLE_PARTICIPANT
 	default:
 		return pbshared.UserRole_USER_ROLE_UNSPECIFIED
 	}
@@ -30,6 +32,8 @@ func toUserRole(role pbshared.UserRole) modelauth.UserRole {
 		return modelauth.UserRoleAdmin
 	case pbshared.UserRole_USER_ROLE_VIEWER:
 		return modelauth.UserRoleViewer
+	case pbshared.UserRole_USER_ROLE_PARTICIPANT:
+		return modelauth.UserRoleParticipant
 	case pbshared.UserRole_USER_ROLE_UNSPECIFIED:
 		return modelauth.UserRoleUser
 	default:

@@ -2,6 +2,7 @@ package syncpipeline
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -11,10 +12,49 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
+	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+type integrationPermanentError struct{}
+
+func (integrationPermanentError) Error() string   { return "permanent" }
+func (integrationPermanentError) Retryable() bool { return false }
+
+type integrationRetryAfterError struct{ delay time.Duration }
+
+func (err integrationRetryAfterError) Error() string             { return "retry later" }
+func (err integrationRetryAfterError) RetryAfter() time.Duration { return err.delay }
+
+func assertTenderQueueState(
+	t *testing.T,
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	id int64,
+	wantStatus string,
+	wantAttempts int,
+	wantObservedAt time.Time,
+) {
+	t.Helper()
+	var status string
+	var attempts int
+	var observedAt *time.Time
+	var lastError *string
+	if err := pool.QueryRow(ctx, `
+		SELECT status, attempts, source_updated_at, last_error
+		FROM tender_participant_sync_queue
+		WHERE trd_buy_id = $1`, id).Scan(&status, &attempts, &observedAt, &lastError); err != nil {
+		t.Fatal(err)
+	}
+	if status != wantStatus || attempts != wantAttempts || observedAt == nil ||
+		!observedAt.Equal(wantObservedAt) || lastError != nil {
+		t.Fatalf("tender queue = %s/%d/%v/%v, want %s/%d/%s/<nil>",
+			status, attempts, observedAt, lastError, wantStatus, wantAttempts, wantObservedAt)
+	}
+}
 
 const (
 	statusPending   = "pending"
@@ -68,6 +108,246 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 
 	createSyncPipelineIntegrationSchema(t, ctx, pool)
 	queries := db.New(pool)
+	repository := syncpipelinerepo.NewRepository(
+		pool,
+		queries,
+		func(tx pgx.Tx) syncpipelinerepo.Queries { return db.New(tx) },
+	)
+
+	t.Run("incremental enqueue is singleton and chunks are non-overlapping", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, "TRUNCATE contract_sync_chunks, contract_sync_runs"); err != nil {
+			t.Fatal(err)
+		}
+		type result struct {
+			runID  int64
+			chunks int
+			err    error
+		}
+		results := make(chan result, 2)
+		for range 2 {
+			go func() {
+				runID, chunks, err := repository.EnqueueRange(
+					ctx,
+					syncmodel.RunModeIncremental,
+					time.Date(2026, 1, 1, 18, 0, 0, 0, time.UTC),
+					time.Date(2026, 1, 3, 9, 0, 0, 0, time.UTC),
+					2,
+				)
+				results <- result{runID: runID, chunks: chunks, err: err}
+			}()
+		}
+		created := 0
+		for range 2 {
+			enqueueResult := <-results
+			if enqueueResult.err != nil {
+				t.Fatal(enqueueResult.err)
+			}
+			if enqueueResult.runID != 0 {
+				created++
+				if enqueueResult.chunks != 2 {
+					t.Fatalf("created chunks = %d, want 2", enqueueResult.chunks)
+				}
+			}
+		}
+		if created != 1 {
+			t.Fatalf("created runs = %d, want 1", created)
+		}
+
+		rows, err := pool.Query(ctx, `SELECT sync_from, sync_to FROM contract_sync_chunks ORDER BY sync_from`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var ranges [][2]time.Time
+		for rows.Next() {
+			var from, to time.Time
+			if err = rows.Scan(&from, &to); err != nil {
+				t.Fatal(err)
+			}
+			ranges = append(ranges, [2]time.Time{from, to})
+		}
+		if len(ranges) != 2 || !ranges[0][1].AddDate(0, 0, 1).Equal(ranges[1][0]) {
+			t.Fatalf("chunk ranges overlap or have a gap: %v", ranges)
+		}
+	})
+
+	t.Run("tender enqueue is freshness aware and recovers dead letters", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, "TRUNCATE tender_participant_sync_queue"); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _, _ = pool.Exec(context.Background(), "TRUNCATE tender_participant_sync_queue") })
+		oldObservation := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		newObservation := oldObservation.AddDate(0, 0, 1)
+		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{
+			{TrdBuyID: 10, ObservedAt: oldObservation},
+			{TrdBuyID: 10, ObservedAt: newObservation},
+		}); err != nil {
+			t.Fatal(err)
+		}
+		ignoredObservation := newObservation.AddDate(0, 0, 1)
+		for _, status := range []string{statusPending, statusRunning} {
+			if _, err := pool.Exec(ctx, `
+				UPDATE tender_participant_sync_queue
+				SET status = $1, attempts = 2, last_error = 'keep'
+				WHERE trd_buy_id = 10`, status); err != nil {
+				t.Fatal(err)
+			}
+			if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: ignoredObservation}}); err != nil {
+				t.Fatal(err)
+			}
+			var gotStatus, lastError string
+			var attempts int
+			var observedAt time.Time
+			if err := pool.QueryRow(ctx, `
+				SELECT status, attempts, source_updated_at, last_error
+				FROM tender_participant_sync_queue WHERE trd_buy_id = 10`).Scan(
+				&gotStatus, &attempts, &observedAt, &lastError,
+			); err != nil {
+				t.Fatal(err)
+			}
+			if gotStatus != status || attempts != 2 || !observedAt.Equal(newObservation) || lastError != "keep" {
+				t.Fatalf("%s enqueue mutated active job: %s/%d/%s/%q", status, gotStatus, attempts, observedAt, lastError)
+			}
+		}
+
+		if _, err := pool.Exec(ctx, `
+			UPDATE tender_participant_sync_queue
+			SET status = 'completed', attempts = 3, last_error = NULL, completed_at = NOW()
+			WHERE trd_buy_id = 10`); err != nil {
+			t.Fatal(err)
+		}
+		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: oldObservation}}); err != nil {
+			t.Fatal(err)
+		}
+		assertTenderQueueState(t, ctx, pool, 10, statusCompleted, 3, newObservation)
+
+		newerObservation := ignoredObservation
+		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: newerObservation}}); err != nil {
+			t.Fatal(err)
+		}
+		assertTenderQueueState(t, ctx, pool, 10, statusPending, 0, newerObservation)
+
+		if _, err := pool.Exec(ctx, `
+			UPDATE tender_participant_sync_queue
+			SET status = 'error', attempts = 3, last_error = 'dead'
+			WHERE trd_buy_id = 10`); err != nil {
+			t.Fatal(err)
+		}
+		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: newerObservation}}); err != nil {
+			t.Fatal(err)
+		}
+		var status, lastError string
+		var attempts int
+		var observedAt time.Time
+		if err := pool.QueryRow(ctx, `
+			SELECT status, attempts, source_updated_at, last_error
+			FROM tender_participant_sync_queue WHERE trd_buy_id = 10`).Scan(
+			&status, &attempts, &observedAt, &lastError,
+		); err != nil {
+			t.Fatal(err)
+		}
+		if status != statusError || attempts != 3 || !observedAt.Equal(newerObservation) || lastError != "dead" {
+			t.Fatalf("unchanged terminal error = %s/%d/%s/%q", status, attempts, observedAt, lastError)
+		}
+
+		terminalRecovery := newerObservation.AddDate(0, 0, 1)
+		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: terminalRecovery}}); err != nil {
+			t.Fatal(err)
+		}
+		assertTenderQueueState(t, ctx, pool, 10, statusPending, 0, terminalRecovery)
+	})
+
+	t.Run("contract failure backs off and exhausts parent run", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, `
+			TRUNCATE contract_sync_chunks, contract_sync_runs;
+			INSERT INTO contract_sync_runs (id, status) VALUES (700, 'running');
+			INSERT INTO contract_sync_chunks (
+				id, run_id, sync_from, sync_to, status, attempts, lease_owner, leased_until
+			) VALUES (700, 700, NOW(), NOW(), 'running', 1, 'worker', NOW() + INTERVAL '1 hour')`); err != nil {
+			t.Fatal(err)
+		}
+		before := time.Now()
+		if err := repository.FailChunk(
+			ctx,
+			syncmodel.Chunk{ID: 700, LeaseOwner: "worker"},
+			integrationRetryAfterError{delay: 25 * time.Minute},
+		); err != nil {
+			t.Fatal(err)
+		}
+		var retryAt time.Time
+		if err := pool.QueryRow(ctx, `SELECT leased_until FROM contract_sync_chunks WHERE id = 700`).Scan(&retryAt); err != nil {
+			t.Fatal(err)
+		}
+		if retryAt.Before(before.Add(24 * time.Minute)) {
+			t.Fatalf("Retry-After was not honored: %s", retryAt)
+		}
+
+		if _, err := pool.Exec(ctx, `
+			UPDATE contract_sync_chunks
+			SET status = 'running', attempts = 2, lease_owner = 'worker', leased_until = NOW() + INTERVAL '1 hour'
+			WHERE id = 700`); err != nil {
+			t.Fatal(err)
+		}
+		before = time.Now()
+		if err := repository.FailChunk(ctx, syncmodel.Chunk{ID: 700, LeaseOwner: "worker"}, errors.New("temporary again")); err != nil {
+			t.Fatal(err)
+		}
+		if err := pool.QueryRow(ctx, `SELECT leased_until FROM contract_sync_chunks WHERE id = 700`).Scan(&retryAt); err != nil {
+			t.Fatal(err)
+		}
+		if retryAt.Before(before.Add(19 * time.Minute)) {
+			t.Fatalf("second retry did not back off: %s", retryAt)
+		}
+		if _, err := pool.Exec(ctx, `
+			UPDATE contract_sync_chunks
+			SET status = 'running', attempts = 3, lease_owner = 'worker', leased_until = NOW() + INTERVAL '1 hour'
+			WHERE id = 700`); err != nil {
+			t.Fatal(err)
+		}
+		if err := repository.FailChunk(ctx, syncmodel.Chunk{ID: 700, LeaseOwner: "worker"}, integrationPermanentError{}); err != nil {
+			t.Fatal(err)
+		}
+		if err := queries.CompleteReadyContractSyncRuns(ctx, db.CompleteReadyContractSyncRunsParams{
+			CompletedStatus: statusCompleted, RunningStatus: statusRunning, ErrorStatus: statusError,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		var status string
+		var attempts int
+		var errorMessage *string
+		if err := pool.QueryRow(ctx, `
+			SELECT r.status, c.attempts, r.error_message
+			FROM contract_sync_runs r JOIN contract_sync_chunks c ON c.run_id = r.id
+			WHERE r.id = 700`).Scan(&status, &attempts, &errorMessage); err != nil {
+			t.Fatal(err)
+		}
+		if status != statusError || attempts != 3 || errorMessage == nil || !strings.Contains(*errorMessage, "permanent") {
+			t.Fatalf("terminal run = %s/%d/%v", status, attempts, errorMessage)
+		}
+		retried, err := queries.RetryAdminDeadLetterContractSyncTasks(
+			ctx,
+			db.RetryAdminDeadLetterContractSyncTasksParams{
+				PendingStatus: statusPending, TaskIds: []int64{700},
+				ErrorStatus: statusError, RunningStatus: statusRunning,
+			},
+		)
+		if err != nil || retried != 1 {
+			t.Fatalf("retry dead letter = %d, %v", retried, err)
+		}
+		var chunkStatus string
+		if scanErr := pool.QueryRow(ctx, `
+			SELECT r.status, c.status, c.attempts, r.error_message
+			FROM contract_sync_runs r JOIN contract_sync_chunks c ON c.run_id = r.id
+			WHERE r.id = 700`).Scan(&status, &chunkStatus, &attempts, &errorMessage); scanErr != nil {
+			t.Fatal(scanErr)
+		}
+		if status != statusRunning || chunkStatus != statusPending || attempts != 0 || errorMessage != nil {
+			t.Fatalf("recovered run = %s/%s/%d/%v", status, chunkStatus, attempts, errorMessage)
+		}
+	})
 
 	t.Run("run completion advances watermark atomically and monotonically", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
@@ -82,6 +362,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		if err := queries.CompleteReadyContractSyncRuns(ctx, db.CompleteReadyContractSyncRunsParams{
 			CompletedStatus: statusCompleted,
 			RunningStatus:   statusRunning,
+			ErrorStatus:     statusError,
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -469,7 +750,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			INSERT INTO contract_sync_runs (id) VALUES (1);
 			INSERT INTO contract_sync_chunks (
 				id, run_id, sync_from, sync_to, status, lease_owner, leased_until
-			) SELECT id, 1, NOW() - INTERVAL '1 day', NOW(), 'running', 'expired-owner',
+			) SELECT id, 1, NOW() - INTERVAL '1 day' + id * INTERVAL '1 second', NOW(), 'running', 'expired-owner',
 				NOW() - INTERVAL '1 minute'
 			FROM generate_series(101, 103) id;
 			INSERT INTO tender_participant_sync_queue (
@@ -510,7 +791,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 				name: "fail contract chunk",
 				run: func() (int64, error) {
 					return queries.FailContractSyncChunk(ctx, db.FailContractSyncChunkParams{
-						Status: statusError, LastError: &errText, ID: 103,
+						Status: statusError, RetryDelaySeconds: 600, Terminal: false, LastError: &errText, ID: 103,
 						RunningStatus: statusRunning, LeaseOwner: &owner,
 					})
 				},
@@ -528,7 +809,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 				name: "fail tender job",
 				run: func() (int64, error) {
 					return queries.FailTenderParticipantSyncJob(ctx, db.FailTenderParticipantSyncJobParams{
-						Status: statusError, RetryDelaySeconds: 600, LastError: &errText, TrdBuyID: 202,
+						Status: statusError, RetryDelaySeconds: 600, Terminal: false, LastError: &errText, TrdBuyID: 202,
 						RunningStatus: statusRunning, LeaseOwner: &owner,
 					})
 				},
@@ -727,11 +1008,13 @@ func createSyncPipelineIntegrationSchema(
 			fin_year INT NOT NULL
 		);
 		CREATE TABLE contract_sync_runs (
-			id BIGINT PRIMARY KEY,
+			id BIGSERIAL PRIMARY KEY,
 			mode TEXT NOT NULL DEFAULT 'incremental',
 			sync_from TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			sync_to TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			status TEXT NOT NULL DEFAULT 'running',
+			error_message TEXT,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			completed_at TIMESTAMPTZ
 		);
@@ -740,7 +1023,7 @@ func createSyncPipelineIntegrationSchema(
 			last_sync_time TIMESTAMPTZ
 		);
 		CREATE TABLE contract_sync_chunks (
-			id BIGINT PRIMARY KEY,
+			id BIGSERIAL PRIMARY KEY,
 			run_id BIGINT NOT NULL REFERENCES contract_sync_runs (id),
 			sync_from TIMESTAMPTZ NOT NULL,
 			sync_to TIMESTAMPTZ NOT NULL,
@@ -752,7 +1035,8 @@ func createSyncPipelineIntegrationSchema(
 			contracts_synced INT NOT NULL DEFAULT 0,
 			last_error TEXT,
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-			completed_at TIMESTAMPTZ
+			completed_at TIMESTAMPTZ,
+			UNIQUE (run_id, sync_from, sync_to)
 		);
 		CREATE TABLE archival_contract_sync_tasks (
 			id BIGSERIAL PRIMARY KEY,
@@ -770,6 +1054,7 @@ func createSyncPipelineIntegrationSchema(
 		);
 		CREATE TABLE tender_participant_sync_queue (
 			trd_buy_id BIGINT PRIMARY KEY,
+			source_updated_at TIMESTAMPTZ,
 			status TEXT NOT NULL,
 			attempts INT NOT NULL DEFAULT 0,
 			lease_owner TEXT,

@@ -1,0 +1,174 @@
+package goszakup
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/model/active_tenders"
+)
+
+const activeTendersPageSize = 200
+
+const activeTendersQuery = `
+	query ActiveTenders($publishDate: [String!], $limit: Int!, $after: Int) {
+		TrdBuy(filter: { publishDate: $publishDate }, limit: $limit, after: $after) {
+			id numberAnno nameRu nameKz totalSum customerBin customerNameRu customerNameKz
+			refBuyStatusId publishDate endDate kato
+			RefBuyStatus { nameRu nameKz }
+			Lots {
+				id nameRu nameKz count amount isDeleted
+				Plans { id refEnstruCode refUnitsCode count amount nameRu nameKz isActive isDeleted }
+			}
+		}
+	}
+`
+
+type activeTenderWire struct {
+	ID             int64   `json:"id"`
+	Number         string  `json:"numberAnno"`
+	NameRu         string  `json:"nameRu"`
+	NameKk         string  `json:"nameKz"`
+	TotalSum       float64 `json:"totalSum"`
+	CustomerBin    string  `json:"customerBin"`
+	CustomerNameRu string  `json:"customerNameRu"`
+	CustomerNameKk string  `json:"customerNameKz"`
+	StatusID       int32   `json:"refBuyStatusId"`
+	PublishDate    string  `json:"publishDate"`
+	EndDate        string  `json:"endDate"`
+	Status         struct {
+		NameRu string `json:"nameRu"`
+		NameKk string `json:"nameKz"`
+	} `json:"RefBuyStatus"`
+	Kato []string `json:"kato"`
+	Lots []struct {
+		ID        int64   `json:"id"`
+		NameRu    string  `json:"nameRu"`
+		NameKk    string  `json:"nameKz"`
+		Count     float64 `json:"count"`
+		Amount    float64 `json:"amount"`
+		IsDeleted int32   `json:"isDeleted"`
+		Plans     []struct {
+			ID         int64   `json:"id"`
+			NameRu     string  `json:"nameRu"`
+			NameKk     string  `json:"nameKz"`
+			EnstruCode string  `json:"refEnstruCode"`
+			UnitCode   string  `json:"refUnitsCode"`
+			Count      float64 `json:"count"`
+			Amount     float64 `json:"amount"`
+			IsActive   int32   `json:"isActive"`
+			IsDeleted  int32   `json:"isDeleted"`
+		} `json:"Plans"`
+	} `json:"Lots"`
+}
+
+func (c *ProcurementClient) FetchActiveTendersPage(
+	ctx context.Context,
+	windowStart time.Time,
+	windowEnd time.Time,
+	after int64,
+) (activetenders.Page, error) {
+	var response struct {
+		Tenders []activeTenderWire `json:"TrdBuy"`
+	}
+	if err := c.runGraphQL(ctx, activeTendersQuery, map[string]any{
+		"publishDate": []string{windowStart.Format("2006-01-02"), windowEnd.Format("2006-01-02")},
+		"limit":       activeTendersPageSize,
+		"after":       after,
+	}, &response); err != nil {
+		return activetenders.Page{}, fmt.Errorf("fetch active tenders: %w", err)
+	}
+
+	result := make([]activetenders.Tender, 0, len(response.Tenders))
+	for _, source := range response.Tenders {
+		published, err := parseOWSTime(source.PublishDate)
+		if err != nil {
+			return activetenders.Page{}, fmt.Errorf("tender %d publish date: %w", source.ID, err)
+		}
+		deadline, err := parseOWSTime(source.EndDate)
+		if err != nil {
+			return activetenders.Page{}, fmt.Errorf("tender %d deadline: %w", source.ID, err)
+		}
+		if published.After(windowEnd) || !deadline.After(windowEnd) || !isAcceptingApplicationsStatus(source.Status.NameRu) {
+			continue
+		}
+		tender := activetenders.Tender{
+			ID: source.ID, Number: source.Number, NameRu: source.NameRu, NameKk: source.NameKk,
+			CustomerBin: source.CustomerBin, CustomerNameRu: source.CustomerNameRu,
+			CustomerNameKk: source.CustomerNameKk, PublishedAt: published, Deadline: deadline,
+			CustomerRegion: regionFromKato(source.Kato),
+			StatusID:       source.StatusID, StatusRu: source.Status.NameRu, StatusKk: source.Status.NameKk,
+			TotalSum: source.TotalSum,
+		}
+		for _, lot := range source.Lots {
+			if lot.IsDeleted != 0 {
+				continue
+			}
+			for _, plan := range lot.Plans {
+				if plan.IsDeleted != 0 || plan.IsActive == 0 {
+					continue
+				}
+				tender.Items = append(tender.Items, activetenders.Item{
+					ID: plan.ID, TenderID: source.ID, NameRu: plan.NameRu, NameKk: plan.NameKk,
+					EnstruCode: plan.EnstruCode, UnitCode: plan.UnitCode,
+					Quantity: plan.Count, Amount: plan.Amount,
+				})
+			}
+		}
+		result = append(result, tender)
+	}
+	page := activetenders.Page{Tenders: result, HasMore: len(response.Tenders) == activeTendersPageSize}
+	if len(response.Tenders) != 0 {
+		page.NextAfter = response.Tenders[len(response.Tenders)-1].ID
+	}
+	return page, nil
+}
+
+func isAcceptingApplicationsStatus(nameRu string) bool {
+	switch strings.TrimSpace(nameRu) {
+	case "Опубликовано",
+		"Опубликовано (прием заявок)",
+		"Опубликовано (прием ценовых предложений)",
+		"Опубликовано (дополнение заявок)":
+		return true
+	default:
+		return false
+	}
+}
+
+var regionByKatoPrefix = map[string]int32{
+	"10": 4, "11": 5, "15": 6, "19": 7, "23": 8,
+	"63": 9, "31": 10, "33": 11, "27": 12, "35": 13,
+	"39": 14, "43": 15, "47": 16, "55": 17, "59": 18,
+	"61": 19, "62": 20, "71": 1, "75": 2, "79": 3,
+}
+
+func regionFromKato(codes []string) int32 {
+	for _, code := range codes {
+		if len(code) >= 2 {
+			if regionID := regionByKatoPrefix[code[:2]]; regionID != 0 {
+				return regionID
+			}
+		}
+	}
+	return 0
+}
+
+func parseOWSTime(value string) (time.Time, error) {
+	parsed, parseErr := time.Parse(time.RFC3339, value)
+	if parseErr == nil {
+		return parsed, nil
+	}
+	location, err := time.LoadLocation("Asia/Almaty")
+	if err != nil {
+		return time.Time{}, fmt.Errorf("load OWS timezone: %w", err)
+	}
+	for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02T15:04:05"} {
+		parsed, parseErr = time.ParseInLocation(layout, value, location)
+		if parseErr == nil {
+			return parsed, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("unsupported OWS date %q", value)
+}

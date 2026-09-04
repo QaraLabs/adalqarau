@@ -9,6 +9,7 @@ import (
 )
 
 type service interface {
+	GetExecutionDetails(context.Context, int64, []int64) (model.ExecutionDetails, error)
 	GetIndicatorWeights(context.Context) ([]model.IndicatorWeightInfo, error)
 	GetScoreHistory(
 		context.Context,

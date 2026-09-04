@@ -32,6 +32,7 @@ type Repository interface {
 		limit int,
 		allowedRegionIDs []int64,
 	) ([]suspicious_contracts.ScoreHistoryPoint, error)
+	GetExecutionDetails(context.Context, int64, []int64) (suspicious_contracts.ExecutionDetails, error)
 	GetIndicatorWeights(
 		ctx context.Context,
 		cfg config.ConfigSuspiciousContracts,
@@ -170,6 +171,18 @@ func (s *Service) GetScoreHistory(
 	}
 
 	return history, nil
+}
+
+func (s *Service) GetExecutionDetails(
+	ctx context.Context,
+	contractID int64,
+	allowedRegionIDs []int64,
+) (suspicious_contracts.ExecutionDetails, error) {
+	details, err := s.repo.GetExecutionDetails(ctx, contractID, allowedRegionIDs)
+	if err != nil {
+		return suspicious_contracts.ExecutionDetails{}, fmt.Errorf("suspicious_contracts.Service.GetExecutionDetails: %w", err)
+	}
+	return details, nil
 }
 
 func (s *Service) GetIndicatorWeights(

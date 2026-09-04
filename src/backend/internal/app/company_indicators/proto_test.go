@@ -108,7 +108,7 @@ func TestToProtoCompanyIndicatorsResult(t *testing.T) {
 	t.Parallel()
 
 	result := &companyindicatorsservice.GetCompanyIndicatorsResult{
-		Company: &company.Company{BIN: "123", NameRu: "Компания", FullNameRu: "Полное имя", PID: 7},
+		Company: &company.Company{BIN: "123", NameRu: "Компания", FullNameRu: "Полное имя", PID: 7, CountryCode: "KZ", Year: 2020, Customer: 1, Supplier: 1},
 		Appearances: []companyindicatorsmodel.IndicatorAppearance{{
 			ID: 1, IndicatorType: companyindicatorsmodel.IndicatorSuperDumping,
 			Role:            companyindicatorsmodel.CompanyRoleSupplier,
@@ -123,6 +123,10 @@ func TestToProtoCompanyIndicatorsResult(t *testing.T) {
 	got := toProtoCompanyIndicatorsResult(result)
 
 	assert.Equal(t, "123", got.GetCompany().GetBin())
+	assert.Equal(t, "KZ", got.GetCompany().GetCountryCode())
+	assert.Equal(t, int32(2020), got.GetCompany().GetRegistrationYear())
+	assert.True(t, got.GetCompany().GetIsCustomer())
+	assert.True(t, got.GetCompany().GetIsSupplier())
 	assert.Equal(t, int32(5), got.GetPage().GetTotalCount())
 	require.Len(t, got.GetAppearances(), 1)
 	appearance := got.GetAppearances()[0]

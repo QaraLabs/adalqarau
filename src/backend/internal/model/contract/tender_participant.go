@@ -15,6 +15,7 @@ type TenderParticipant struct {
 	SupplierName     string          `json:"supplierName"     db:"supplier_name"`
 	SupplierFullName string          `json:"supplierFullName" db:"supplier_full_name"`
 	DateApply        string          `json:"dateApply"        db:"date_apply"`
+	IsDeleted        int             `json:"isDeleted"        db:"is_deleted"`
 	CreatedAt        time.Time       `json:"createdAt"        db:"created_at"`
 	Supplier         company.Company `json:"Supplier"         db:"-"`
 }

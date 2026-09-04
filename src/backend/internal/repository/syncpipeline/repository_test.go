@@ -3,13 +3,40 @@ package syncpipeline
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
+
+func TestForEachCalendarChunkUsesNonOverlappingInclusiveDays(t *testing.T) {
+	t.Parallel()
+	var got [][2]time.Time
+	err := forEachCalendarChunk(
+		time.Date(2026, 1, 30, 18, 0, 0, 0, time.FixedZone("test", 6*60*60)),
+		time.Date(2026, 2, 3, 12, 0, 0, 0, time.UTC),
+		2,
+		func(from, to time.Time) error {
+			got = append(got, [2]time.Time{from, to})
+			return nil
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][2]time.Time{
+		{time.Date(2026, 1, 30, 0, 0, 0, 0, time.UTC), time.Date(2026, 1, 31, 0, 0, 0, 0, time.UTC)},
+		{time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 2, 2, 0, 0, 0, 0, time.UTC)},
+		{time.Date(2026, 2, 3, 0, 0, 0, 0, time.UTC), time.Date(2026, 2, 3, 0, 0, 0, 0, time.UTC)},
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("chunks = %v, want %v", got, want)
+	}
+}
 
 func TestRepositoryPopulatesLeaseRetryAndStatusParameters(t *testing.T) {
 	t.Parallel()
@@ -50,7 +77,7 @@ func TestRepositoryPopulatesLeaseRetryAndStatusParameters(t *testing.T) {
 	if got := stub.execCalls[3].args[2]; got != int32(defaultLease.Seconds()) {
 		t.Fatalf("chunk checkpoint lease = %v, want %v", got, defaultLease.Seconds())
 	}
-	if got := stub.execCalls[4].args[1]; got != int32(defaultRetry.Seconds()) {
+	if got := stub.execCalls[4].args[2]; got != int32(defaultRetry.Seconds()) {
 		t.Fatalf("tender retry = %v, want %v", got, defaultRetry.Seconds())
 	}
 }
@@ -77,6 +104,34 @@ func TestNewLeaseOwnerIsUniqueAndRetainsWorkerIdentity(t *testing.T) {
 		}
 	}
 }
+
+func TestIsRetryableUsesWrappedErrorClassification(t *testing.T) {
+	t.Parallel()
+	if !isRetryable(errors.New("unclassified")) {
+		t.Fatal("unclassified errors must remain retryable")
+	}
+	if isRetryable(fmt.Errorf("fetch: %w", classifiedError(false))) {
+		t.Fatal("wrapped permanent error must not be retried")
+	}
+}
+
+func TestRetryAfterSecondsUsesWrappedClassification(t *testing.T) {
+	t.Parallel()
+	err := fmt.Errorf("fetch: %w", delayedError{delay: 25 * time.Minute})
+	if got := retryAfterSeconds(err); got != 1500 {
+		t.Fatalf("retry after seconds = %d, want 1500", got)
+	}
+}
+
+type classifiedError bool
+
+func (err classifiedError) Error() string   { return "classified" }
+func (err classifiedError) Retryable() bool { return bool(err) }
+
+type delayedError struct{ delay time.Duration }
+
+func (err delayedError) Error() string             { return "delayed" }
+func (err delayedError) RetryAfter() time.Duration { return err.delay }
 
 type execCall struct{ args []any }
 

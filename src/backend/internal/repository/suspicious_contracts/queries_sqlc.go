@@ -14,6 +14,7 @@ type Queries interface {
 	DeleteSuspiciousScoresOutsidePreventiveStatuses(ctx context.Context, preventiveStatusIDs []int64) error
 	EnsureSuspiciousIndicatorWeight(ctx context.Context, arg db.EnsureSuspiciousIndicatorWeightParams) error
 	GetSuspiciousContractScoresLastUpdated(ctx context.Context) (pgtype.Timestamptz, error)
+	GetContractExecutionDetails(ctx context.Context, arg db.GetContractExecutionDetailsParams) (db.GetContractExecutionDetailsRow, error)
 	GetSuspiciousRecalculationGeneration(ctx context.Context) (int64, error)
 	GetSuspiciousScoreSnapshot(ctx context.Context, contractID int64) (db.GetSuspiciousScoreSnapshotRow, error)
 	HasPartnershipIntensityTable(ctx context.Context, arg db.HasPartnershipIntensityTableParams) (bool, error)
@@ -26,6 +27,8 @@ type Queries interface {
 	ListSuspiciousRecalcCandidatesWithPartnership(ctx context.Context, arg db.ListSuspiciousRecalcCandidatesWithPartnershipParams) ([]db.ListSuspiciousRecalcCandidatesWithPartnershipRow, error)
 	ListSuspiciousRecalcCandidatesWithoutPartnership(ctx context.Context, arg db.ListSuspiciousRecalcCandidatesWithoutPartnershipParams) ([]db.ListSuspiciousRecalcCandidatesWithoutPartnershipRow, error)
 	ListSuspiciousScoreHistory(ctx context.Context, arg db.ListSuspiciousScoreHistoryParams) ([]db.ListSuspiciousScoreHistoryRow, error)
+	ListContractExecutionAmendments(ctx context.Context, arg db.ListContractExecutionAmendmentsParams) ([]db.ListContractExecutionAmendmentsRow, error)
+	ListContractExecutionEvents(ctx context.Context, arg db.ListContractExecutionEventsParams) ([]db.ListContractExecutionEventsRow, error)
 	RefreshCompanyRiskTrendView(ctx context.Context) error
 	RefreshCompanyRiskView(ctx context.Context) error
 	SuspiciousContractExistsForRegions(ctx context.Context, arg db.SuspiciousContractExistsForRegionsParams) (bool, error)

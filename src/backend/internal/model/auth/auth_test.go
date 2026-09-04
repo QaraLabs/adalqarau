@@ -168,6 +168,13 @@ func TestUserRoles_IsViewerOnly(t *testing.T) {
 	assert.False(t, auth.UserRoles{auth.UserRoleUser, auth.UserRoleViewer}.IsViewerOnly())
 }
 
+func TestUserRoles_IsParticipantOnly(t *testing.T) {
+	assert.True(t, auth.UserRoles{auth.UserRoleParticipant}.IsParticipantOnly())
+	assert.False(t, auth.UserRoles{auth.UserRoleParticipant, auth.UserRoleUser}.IsParticipantOnly())
+	assert.False(t, auth.UserRoles{auth.UserRoleParticipant, auth.UserRoleViewer}.IsParticipantOnly())
+	assert.False(t, auth.UserRoles{auth.UserRoleParticipant, auth.UserRoleAdmin}.IsParticipantOnly())
+}
+
 func TestUserRoles_Overlaps(t *testing.T) {
 	t.Parallel()
 	tests := []struct {

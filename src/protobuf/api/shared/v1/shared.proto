@@ -80,6 +80,8 @@ enum UserRole {
   USER_ROLE_ADMIN = 2;
   // Viewer with only-read access
   USER_ROLE_VIEWER = 3;
+  // Procurement participant with access only to active public tenders.
+  USER_ROLE_PARTICIPANT = 4;
 }
 
 // Region defines the Kazakhstan regions and cities for data access control.

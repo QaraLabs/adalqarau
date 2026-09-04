@@ -25,7 +25,8 @@ chmod 600 infra/.env
 For a public deployment, set `ENVIRONMENT=production` and replace all
 `replace-with-...` values. In particular:
 
-- obtain `GZ_TOKEN` from the GosZakup Open API provider;
+- obtain `GZ_TOKEN` from the GosZakup Open API provider and, when supplied,
+  record its expiry as `GZ_TOKEN_EXPIRES_AT` (`YYYY-MM-DD` or RFC3339);
 - create a Google OAuth web client and register
   `https://<api-host>/api/auth/oauth2/callback/google` as an authorized redirect
   URI;

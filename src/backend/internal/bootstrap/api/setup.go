@@ -13,6 +13,7 @@ import (
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	problematicimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/accelerated_payments"
+	activetendersimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/active_tenders"
 	adminimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/admin"
 	anomalouspricesimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/anomalous_prices"
 	authimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/auth"
@@ -33,6 +34,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
+	activetendersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/active_tenders"
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
@@ -46,12 +48,14 @@ import (
 	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
 	partnershipintensityrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
 	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
+	rnurepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/rnu"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
+	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
 	adminsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
@@ -108,6 +112,7 @@ type Queries interface {
 	suspiciouscontractsrepo.Queries
 	unloadexcelrepo.Queries
 	acceleratedpaymentsrepo.Queries
+	activetendersrepo.Queries
 	adminrepo.Queries
 	anomalouspricesrepo.Queries
 	authrepo.Queries
@@ -120,6 +125,7 @@ type Queries interface {
 	minimaldumpingrepo.Queries
 	partnershipintensityrepo.Queries
 	riskindicatorsrepo.Queries
+	rnurepo.Queries
 	serviceconfigrepo.Queries
 	superdumpingrepo.Queries
 	telegramrepo.Queries
@@ -143,6 +149,7 @@ type Dependencies struct {
 }
 
 type Services struct {
+	ActiveTenders         *activetenders.Service
 	Admin                 *adminsvc.Service
 	AnomalousPrices       *anomalousprices.Service
 	ContractFragmentation *contract_fragmentation.Service
@@ -164,6 +171,7 @@ type Services struct {
 }
 
 type Servers struct {
+	ActiveTenders              *activetendersimpl.Implementation
 	Admin                      *adminimpl.Implementation
 	AnomalousPrices            *anomalouspricesimpl.Implementation
 	ContractFragmentation      *contractfragmentationimpl.Implementation
@@ -259,6 +267,7 @@ func SetupDependencies(
 	services, err := setupServices(
 		ctx,
 		cfg,
+		pool,
 		pool,
 		queries,
 		queriesForTx,
@@ -436,6 +445,7 @@ func setupRepositories(
 	UnloadExcel         *unloadexcelrepo.Repository
 	Home                *homerepo.Repository
 	CompanyIndicators   *companyindicatorsrepo.Repository
+	RNU                 *rnurepo.Repository
 	ServiceConfig       *serviceconfigsvc.Service
 	SuspiciousContracts *suspiciouscontractsrepo.Repository
 } {
@@ -444,6 +454,7 @@ func setupRepositories(
 		UnloadExcel         *unloadexcelrepo.Repository
 		Home                *homerepo.Repository
 		CompanyIndicators   *companyindicatorsrepo.Repository
+		RNU                 *rnurepo.Repository
 		ServiceConfig       *serviceconfigsvc.Service
 		SuspiciousContracts *suspiciouscontractsrepo.Repository
 	}{
@@ -455,6 +466,7 @@ func setupRepositories(
 		),
 		Home:              homerepo.NewRepository(queries),
 		CompanyIndicators: companyindicatorsrepo.NewCompanyIndicatorsRepository(queries),
+		RNU:               rnurepo.NewRepository(txSource, queries, func(tx pgx.Tx) rnurepo.Queries { return queriesForTx(tx) }),
 		ServiceConfig:     serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries)),
 		SuspiciousContracts: suspiciouscontractsrepo.NewRepository(
 			txSource,
@@ -468,6 +480,7 @@ func setupServices(
 	ctx context.Context,
 	cfg config.Config,
 	txSource TxSource,
+	pool *pgxpool.Pool,
 	queries Queries,
 	queriesForTx func(pgx.Tx) Queries,
 	repos struct {
@@ -475,6 +488,7 @@ func setupServices(
 		UnloadExcel         *unloadexcelrepo.Repository
 		Home                *homerepo.Repository
 		CompanyIndicators   *companyindicatorsrepo.Repository
+		RNU                 *rnurepo.Repository
 		ServiceConfig       *serviceconfigsvc.Service
 		SuspiciousContracts *suspiciouscontractsrepo.Repository
 	},
@@ -556,6 +570,7 @@ func setupServices(
 			Repository: repos.CompanyIndicators, CustomerSupplierRepository: repos.CustomerSupplier,
 			ReportStorage: s3, ReportCacheRepository: repos.CompanyIndicators,
 			ReportRenderer: docxadapter.NewCompanyReportRenderer(), ReportNotifier: telegramAppSvc,
+			RNURepository: repos.RNU,
 		},
 	)
 	if err != nil {
@@ -594,6 +609,14 @@ func setupServices(
 		riskindicators.WithIndicatorCacheInvalidator(cacheSvc),
 		riskindicators.WithHomeSummaryInvalidator(homeService),
 	)
+	activeTendersSvc := activetenders.NewService(
+		activetendersrepo.NewRepository(
+			pool,
+			queries,
+			func(tx pgx.Tx) activetendersrepo.Queries { return queriesForTx(tx) },
+		),
+		repos.ServiceConfig,
+	)
 
 	adminSvc, err := adminsvc.NewService(adminsvc.Dependencies{
 		Repository: adminrepo.NewRepository(queries), ReportStorage: s3,
@@ -611,6 +634,7 @@ func setupServices(
 	}
 
 	return &Services{
+		ActiveTenders:         activeTendersSvc,
 		Admin:                 adminSvc,
 		AnomalousPrices:       anomalousPricesSvc,
 		ContractFragmentation: contractFragmentationSvc,
@@ -634,7 +658,8 @@ func setupServices(
 
 func setupServiceServers(services *Services) *Servers {
 	return &Servers{
-		Admin: adminimpl.NewAdminServiceServer(services.Admin),
+		ActiveTenders: activetendersimpl.New(services.ActiveTenders),
+		Admin:         adminimpl.NewAdminServiceServer(services.Admin),
 		AnomalousPrices: anomalouspricesimpl.NewAnomalousPricesServiceServer(
 			services.AnomalousPrices,
 		),

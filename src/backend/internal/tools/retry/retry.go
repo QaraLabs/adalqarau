@@ -25,6 +25,7 @@ type Config struct {
 	Jitter        bool
 	OnRetry       func(n uint, err error)
 	RetryIf       func(error) bool
+	DelayForError func(error) time.Duration
 }
 
 func DefaultConfig() Config {
@@ -91,11 +92,21 @@ func (r *Retrier) run(ctx context.Context, operation func(context.Context) error
 		if r.config.MaxRetries != 0 && attempt+1 >= r.config.MaxRetries {
 			return err
 		}
-		if waitErr := wait(ctx, r.delay(attempt)); waitErr != nil {
+		if waitErr := wait(ctx, r.retryDelay(attempt, err)); waitErr != nil {
 			return waitErr
 		}
 	}
 	return nil
+}
+
+func (r *Retrier) retryDelay(attempt uint, err error) time.Duration {
+	delay := r.delay(attempt)
+	if r.config.DelayForError != nil {
+		if errorDelay := r.config.DelayForError(err); errorDelay > delay {
+			return errorDelay
+		}
+	}
+	return delay
 }
 
 func (r *Retrier) delay(attempt uint) time.Duration {

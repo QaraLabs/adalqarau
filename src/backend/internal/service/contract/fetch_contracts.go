@@ -167,9 +167,11 @@ func (s *Service) fetchBatchByDate(
 	}
 
 	retrier := retry.New(retry.Config{
-		MaxRetries: goszakupFetchRetries,
-		BaseDelay:  goszakupFetchDelay,
-		MaxDelay:   goszakupFetchMaxDelay,
+		MaxRetries:    goszakupFetchRetries,
+		BaseDelay:     goszakupFetchDelay,
+		MaxDelay:      goszakupFetchMaxDelay,
+		RetryIf:       IsProcurementRetryable,
+		DelayForError: ProcurementRetryAfter,
 		OnRetry: func(n uint, retryErr error) {
 			logger.Warn(
 				ctx,
@@ -211,9 +213,11 @@ func (s *Service) fetchBatchByFinYear(
 	}
 
 	retrier := retry.New(retry.Config{
-		MaxRetries: goszakupFetchRetries,
-		BaseDelay:  goszakupFetchDelay,
-		MaxDelay:   goszakupFetchMaxDelay,
+		MaxRetries:    goszakupFetchRetries,
+		BaseDelay:     goszakupFetchDelay,
+		MaxDelay:      goszakupFetchMaxDelay,
+		RetryIf:       IsProcurementRetryable,
+		DelayForError: ProcurementRetryAfter,
 		OnRetry: func(n uint, retryErr error) {
 			logger.Warn(
 				ctx,
@@ -401,9 +405,11 @@ func (s *Service) fetchArchivalBatchByFinYear(
 	}
 
 	retrier := retry.New(retry.Config{
-		MaxRetries: goszakupFetchRetries,
-		BaseDelay:  goszakupFetchDelay,
-		MaxDelay:   goszakupFetchMaxDelay,
+		MaxRetries:    goszakupFetchRetries,
+		BaseDelay:     goszakupFetchDelay,
+		MaxDelay:      goszakupFetchMaxDelay,
+		RetryIf:       IsProcurementRetryable,
+		DelayForError: ProcurementRetryAfter,
 		OnRetry: func(n uint, retryErr error) {
 			logger.Warn(
 				ctx,
@@ -531,9 +537,10 @@ func (s *Service) FetchAndSaveContractsPage(
 	}
 
 	return SyncPageResult{
-		NextCursor: nextCursor,
-		Synced:     len(contracts),
-		TrdBuyIDs:  s.collectUniqueTrdBuyIDs(contracts),
+		NextCursor:         nextCursor,
+		Synced:             len(contracts),
+		TrdBuyIDs:          s.collectUniqueTrdBuyIDs(contracts),
+		TenderObservations: collectTenderObservations(contracts),
 	}, nil
 }
 
@@ -572,9 +579,10 @@ func (s *Service) FetchAndSaveArchivalContractsPage(
 	}
 
 	return SyncPageResult{
-		NextCursor: nextCursor,
-		Synced:     len(contracts),
-		TrdBuyIDs:  s.collectUniqueTrdBuyIDs(contracts),
+		NextCursor:         nextCursor,
+		Synced:             len(contracts),
+		TrdBuyIDs:          s.collectUniqueTrdBuyIDs(contracts),
+		TenderObservations: collectTenderObservations(contracts),
 	}, nil
 }
 

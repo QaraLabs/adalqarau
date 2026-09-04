@@ -49,7 +49,13 @@ func TestProcurementClientFetchContractsBuildsAuthenticatedGraphQLRequest(t *tes
 func TestProcurementClientFetchTenderParticipantsSetsTenderID(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct{ Variables map[string]int64 }
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&request))
+		if request.Variables["after"] > 0 {
+			_, _ = w.Write([]byte(`{"data":{"TrdApp":[]}}`))
+			return
+		}
 		_, _ = w.Write([]byte(`{"data":{"TrdApp":[{"id":7,"supplierBinIin":"123"}]}}`))
 	}))
 	t.Cleanup(server.Close)
@@ -60,6 +66,48 @@ func TestProcurementClientFetchTenderParticipantsSetsTenderID(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, participants, 1)
 	assert.Equal(t, int64(42), participants[0].TrdBuyID)
+}
+
+func TestProcurementClientFetchTenderParticipantsPaginates(t *testing.T) {
+	t.Parallel()
+
+	var afters []int64
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct{ Variables map[string]int64 }
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&request))
+		after := request.Variables["after"]
+		afters = append(afters, after)
+		switch after {
+		case 0:
+			_, _ = w.Write([]byte(`{"data":{"TrdApp":[{"id":1},{"id":200}]}}`))
+		case 200:
+			_, _ = w.Write([]byte(`{"data":{"TrdApp":[{"id":201},{"id":202}]}}`))
+		default:
+			_, _ = w.Write([]byte(`{"data":{"TrdApp":[]}}`))
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewProcurementClient(server.URL, "token", server.Client())
+	participants, err := client.FetchTenderParticipants(t.Context(), 42, 200)
+
+	require.NoError(t, err)
+	assert.Equal(t, []int64{0, 200, 202}, afters)
+	assert.Len(t, participants, 4)
+}
+
+func TestProcurementClientFetchTenderParticipantsRejectsCursorLoop(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"TrdApp":[{"id":7}]}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewProcurementClient(server.URL, "token", server.Client())
+	_, err := client.FetchTenderParticipants(t.Context(), 42, 200)
+
+	require.ErrorContains(t, err, "pagination cursor did not advance")
 }
 
 func TestProcurementClientFetchArchivalContractsDecodesObContract(t *testing.T) {
@@ -98,6 +146,47 @@ func TestProcurementClientReturnsGraphQLErrors(t *testing.T) {
 	_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
 
 	require.EqualError(t, err, "fetch data: graphql errors: invalid filter")
+	assert.True(t, contractservice.IsProcurementRetryable(err))
+}
+
+func TestProcurementClientClassifiesPermanentAndRetryableFailures(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, body, retryAfter string
+		status                 int
+		retryable, auth        bool
+	}{
+		{name: "bad request", status: http.StatusBadRequest},
+		{name: "expired token", status: http.StatusUnauthorized, auth: true},
+		{name: "forbidden", status: http.StatusForbidden, auth: true},
+		{name: "rate limited", status: http.StatusTooManyRequests, retryable: true, retryAfter: "17"},
+		{name: "server error", status: http.StatusBadGateway, retryable: true},
+		{name: "graphql validation", status: http.StatusOK, body: `{"errors":[{"message":"Cannot query field x"}]}`},
+		{name: "graphql expired token", status: http.StatusOK, body: `{"errors":[{"message":"Token expired"}]}`, auth: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if tt.retryAfter != "" {
+					w.Header().Set("Retry-After", tt.retryAfter)
+				}
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			t.Cleanup(server.Close)
+
+			client := NewProcurementClient(server.URL, "token", server.Client())
+			_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+			require.Error(t, err)
+			assert.Equal(t, tt.retryable, contractservice.IsProcurementRetryable(err))
+			assert.Equal(t, tt.auth, contractservice.IsProcurementAuthenticationError(err))
+			if tt.retryAfter != "" {
+				assert.Equal(t, 17*time.Second, contractservice.ProcurementRetryAfter(err))
+			}
+		})
+	}
 }
 
 func TestProcurementClientUsesInjectedHTTPTimeout(t *testing.T) {

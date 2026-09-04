@@ -8,6 +8,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -52,9 +53,14 @@ type CustomerSupplierRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
+type RNURepository interface {
+	ListCompany(context.Context, string, []int32, bool) ([]rnumodel.Entry, error)
+}
+
 type Service struct {
 	repo                 Repository
 	customerSupplierRepo CustomerSupplierRepository
+	rnuRepo              RNURepository
 	reportStorage        ReportStorage
 	reportRenderer       CompanyReportRenderer
 	reportCacheRepo      ReportCacheRepository
@@ -143,6 +149,7 @@ type ServiceDependencies struct {
 	ReportCacheRepository      ReportCacheRepository
 	ReportRenderer             CompanyReportRenderer
 	ReportNotifier             CompanyReportNotifier
+	RNURepository              RNURepository
 }
 
 func NewCompanyIndicatorsService(deps ServiceDependencies) (*Service, error) {
@@ -168,6 +175,7 @@ func NewCompanyIndicatorsService(deps ServiceDependencies) (*Service, error) {
 	return &Service{
 		repo:                 deps.Repository,
 		customerSupplierRepo: deps.CustomerSupplierRepository,
+		rnuRepo:              deps.RNURepository,
 		reportStorage:        deps.ReportStorage,
 		reportCacheRepo:      deps.ReportCacheRepository,
 		reportRenderer:       deps.ReportRenderer,

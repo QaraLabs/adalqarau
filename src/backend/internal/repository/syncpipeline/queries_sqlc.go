@@ -23,6 +23,7 @@ type Queries interface {
 	FailArchivalContractSyncTask(context.Context, db.FailArchivalContractSyncTaskParams) (int64, error)
 	FailContractSyncChunk(context.Context, db.FailContractSyncChunkParams) (int64, error)
 	FailTenderParticipantSyncJob(context.Context, db.FailTenderParticipantSyncJobParams) (int64, error)
+	HasActiveIncrementalContractSyncRun(context.Context) (bool, error)
 	MarkContractSyncRunRunning(context.Context, db.MarkContractSyncRunRunningParams) error
 	ReleaseArchivalContractSyncTask(context.Context, db.ReleaseArchivalContractSyncTaskParams) (int64, error)
 }

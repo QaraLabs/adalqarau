@@ -2,8 +2,10 @@ package companyindicators
 
 import (
 	"strings"
+	"time"
 
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	companyindicatorsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
@@ -213,6 +215,9 @@ func toProtoCompanyIndicatorsResult(result *companyindicatorsservice.GetCompanyI
 		Company: &pb.CompanyInfo{
 			Bin: result.Company.BIN, Name: result.Company.NameRu,
 			FullName: result.Company.FullNameRu, Pid: result.Company.PID,
+			NameKk: result.Company.NameKk, FullNameKk: result.Company.FullNameKk,
+			CountryCode: result.Company.CountryCode, RegistrationYear: int32(result.Company.Year),
+			IsCustomer: result.Company.Customer != 0, IsSupplier: result.Company.Supplier != 0,
 		},
 		Appearances: appearances,
 		Page: &pbshared.PageDescriptor{
@@ -255,11 +260,25 @@ func toProtoIndicatorDetails(value any) *pb.IndicatorDetails {
 }
 
 func toProtoCompanyIndicatorsSummaryResult(result *companyindicatorsservice.GetCompanyIndicatorsSummaryResult) *pb.GetCompanyIndicatorsSummaryResponse {
+	rnuEntries := make([]*pb.RnuEntry, 0, len(result.RNUEntries))
+	for _, entry := range result.RNUEntries {
+		status := pb.RnuStatus_RNU_STATUS_ACTIVE
+		if entry.Status(time.Now()) == rnumodel.StatusExpired {
+			status = pb.RnuStatus_RNU_STATUS_EXPIRED
+		}
+		rnuEntries = append(rnuEntries, &pb.RnuEntry{
+			SourceEntryId: entry.SourceEntryID,
+			RnuId:         entry.RNUID, ReasonId: entry.ReasonID, SourceSystemId: entry.SourceSystemID,
+			StartDate: handlers.ToProtoTimestamp(entry.StartDate), EndDate: handlers.ToProtoTimestamp(entry.EndDate),
+			IndexDate: handlers.ToProtoTimestamp(entry.IndexDate), Status: status,
+		})
+	}
 	return &pb.GetCompanyIndicatorsSummaryResponse{
-		Company:     &pb.CompanyInfo{Bin: result.Company.BIN, Name: result.Company.NameRu, FullName: result.Company.FullNameRu, NameKk: result.Company.NameKk, FullNameKk: result.Company.FullNameKk, Pid: result.Company.PID, RiskScore: result.Risk.RiskScore, RiskLevel: toProtoRiskLevel(result.Risk.RiskLevel)},
+		Company:     &pb.CompanyInfo{Bin: result.Company.BIN, Name: result.Company.NameRu, FullName: result.Company.FullNameRu, NameKk: result.Company.NameKk, FullNameKk: result.Company.FullNameKk, Pid: result.Company.PID, RiskScore: result.Risk.RiskScore, RiskLevel: toProtoRiskLevel(result.Risk.RiskLevel), CountryCode: result.Company.CountryCode, RegistrationYear: int32(result.Company.Year), IsCustomer: result.Company.Customer != 0, IsSupplier: result.Company.Supplier != 0},
 		Summary:     toProtoIndicatorSummary(result.Summary),
 		LastUpdated: handlers.ToProtoTimestamp(result.LastUpdated),
 		Risk:        toProtoRiskSummary(result.Risk),
+		RnuEntries:  rnuEntries,
 	}
 }
 

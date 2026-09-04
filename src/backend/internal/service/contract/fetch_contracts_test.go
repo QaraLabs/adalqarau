@@ -2,6 +2,7 @@ package contract
 
 import (
 	"context"
+	"errors"
 	"runtime"
 	"sync"
 	"testing"
@@ -100,6 +101,23 @@ func TestFetchAndSaveContractsPageReturnsContextErrorAfterSaveCancellation(t *te
 	require.ErrorIs(t, err, context.Canceled)
 }
 
+func TestFetchContractsPageDoesNotRetryPermanentProcurementError(t *testing.T) {
+	t.Parallel()
+
+	attempts := 0
+	service := NewIngestionService(&checkpointRepositoryStub{}, businessConfigRepositoryStub{}, procurementClientStub{
+		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
+			attempts++
+			return nil, NewProcurementError(errors.New("bad request"), false, 0, false)
+		},
+	})
+
+	_, err := service.FetchAndSaveContractsPage(t.Context(), time.Now(), time.Now(), 0)
+
+	require.ErrorContains(t, err, "bad request")
+	assert.Equal(t, 1, attempts)
+}
+
 func TestProgressTrackerConcurrentUpdates(t *testing.T) {
 	t.Parallel()
 
@@ -184,7 +202,8 @@ func (businessConfigRepositoryStub) GetBusinessConfig(
 }
 
 type procurementClientStub struct {
-	fetchContracts func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error)
+	fetchContracts          func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error)
+	fetchTenderParticipants func(context.Context, int64, int) ([]contractmodel.TenderParticipant, error)
 }
 
 func (s procurementClientStub) FetchContracts(
@@ -201,10 +220,13 @@ func (procurementClientStub) FetchArchivalContracts(
 	return nil, nil
 }
 
-func (procurementClientStub) FetchTenderParticipants(
-	context.Context,
-	int64,
-	int,
+func (s procurementClientStub) FetchTenderParticipants(
+	ctx context.Context,
+	trdBuyID int64,
+	limit int,
 ) ([]contractmodel.TenderParticipant, error) {
+	if s.fetchTenderParticipants != nil {
+		return s.fetchTenderParticipants(ctx, trdBuyID, limit)
+	}
 	return nil, nil
 }

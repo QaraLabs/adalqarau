@@ -18,14 +18,15 @@ import (
 func TestRegistryContract(t *testing.T) {
 	cfg := &config.Config{}
 	jobs := All(cfg)
-	if len(jobs) != 22 {
-		t.Fatalf("All() returned %d jobs, want 22", len(jobs))
+	if len(jobs) != 25 {
+		t.Fatalf("All() returned %d jobs, want 25", len(jobs))
 	}
 
 	expectedNames := []string{
 		"cleanup_expired_cache",
 		"cleanup_expired_exports",
 		"collect_enstru_prices",
+		"compare_ows_journal_shadow",
 		"process_accelerated_payments",
 		"process_anomalous_prepayment",
 		"process_anomalous_prices",
@@ -45,8 +46,10 @@ func TestRegistryContract(t *testing.T) {
 		"process_suspicious_contracts",
 		"process_unit_quantity_anomalies",
 		"sync_contracts",
+		"sync_active_tenders",
+		"sync_rnu_registry",
 	}
-	if got, want := len(expectedNames)-5, len(indicatormodel.Catalog()); got != want {
+	if got, want := len(expectedNames)-8, len(indicatormodel.Catalog()); got != want {
 		t.Fatalf("indicator cron jobs = %d, catalog indicators = %d", got, want)
 	}
 	sort.Strings(expectedNames)
@@ -138,7 +141,10 @@ func TestCronJobsStayInOperationalWindows(t *testing.T) {
 		schedule string
 	}{
 		{"cleanup_expired_cache", cfg.Cron.Jobs.CleanupExpiredCache.Schedule},
+		{"compare_ows_journal_shadow", cfg.Cron.Jobs.CompareOwsJournalShadow.Schedule},
 		{"sync_contracts", cfg.Cron.Jobs.SyncContracts.Schedule},
+		{"sync_active_tenders", cfg.Cron.Jobs.SyncActiveTenders.Schedule},
+		{"sync_rnu_registry", cfg.Cron.Jobs.SyncRnuRegistry.Schedule},
 	}
 	for _, job := range dayJobs {
 		schedule, parseErr := parser.Parse(job.schedule)
