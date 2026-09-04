@@ -9,10 +9,7 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
-import {
-  indicatorListFiltersSchema,
-  positiveBigIntSchema,
-} from "../validation";
+import { positiveBigIntSchema } from "../validation";
 
 const QK = "contract-sum-increase";
 
@@ -23,7 +20,7 @@ export type ContractSumIncreaseFilters = {
 };
 
 export const getContractSumIncreasesFn = createServerFn({ method: "POST" })
-  .validator(indicatorListFiltersSchema)
+  .validator((data: ContractSumIncreaseFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(ContractSumIncreaseService);
     return client.getContractSumIncreases(data);

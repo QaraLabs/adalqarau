@@ -13,13 +13,7 @@ import type {
 } from "./proto";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
-import {
-  commonFiltersSchema,
-  paginationSchema,
-  percentageSchema,
-  positiveBigIntSchema,
-  sortCriteriaSchema,
-} from "./validation";
+import { positiveBigIntSchema } from "./validation";
 
 export type SuspiciousContractsParams = {
   pagination: PaginationInput;
@@ -31,15 +25,7 @@ export type SuspiciousContractsParams = {
 export type { ContractExecutionDetails, SuspiciousContract };
 
 export const getSuspiciousContractsFn = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      pagination: paginationSchema,
-      commonFilters: commonFiltersSchema.optional(),
-      minRiskScore: percentageSchema.optional(),
-      maxRiskScore: percentageSchema.optional(),
-      sort: sortCriteriaSchema.optional(),
-    }),
-  )
+  .validator((data: SuspiciousContractsParams) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(SuspiciousContractsService);
     return client.getSuspiciousContracts(data);

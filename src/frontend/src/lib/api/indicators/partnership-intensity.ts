@@ -9,12 +9,7 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
-import {
-  binSchema,
-  indicatorListFiltersSchema,
-  paginationSchema,
-  yearSchema,
-} from "../validation";
+import { binSchema, paginationSchema, yearSchema } from "../validation";
 
 const QK = "partnership-intensity";
 
@@ -25,7 +20,7 @@ export type PartnershipIntensityFilters = {
 };
 
 export const getPartnershipIntensitiesFn = createServerFn({ method: "POST" })
-  .validator(indicatorListFiltersSchema)
+  .validator((data: PartnershipIntensityFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(PartnershipIntensityService);
     return client.getPartnershipIntensities(data);

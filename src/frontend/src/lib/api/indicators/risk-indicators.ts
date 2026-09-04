@@ -22,13 +22,7 @@ import type {
 import { SortIndicator } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
-import {
-  boundedTextSchema,
-  commonFiltersSchema,
-  paginationSchema,
-  positiveBigIntSchema,
-  sortCriteriaSchema,
-} from "../validation";
+import { paginationSchema, positiveBigIntSchema } from "../validation";
 
 const QK = "risk-indicators";
 
@@ -48,20 +42,13 @@ export type {
   UnitQuantityComparisonPosition,
 };
 
-const riskIndicatorFiltersSchema = z.object({
-  pagination: paginationSchema,
-  commonFilters: commonFiltersSchema.optional(),
-  sort: sortCriteriaSchema.optional(),
-  truCode: boundedTextSchema.optional(),
-});
-
 type StandaloneRiskIndicator =
   | SortIndicator.SEASONAL_YEAR_END_SPIKE
   | SortIndicator.DUPLICATE_PLAN_COSTS
   | SortIndicator.UNIT_QUANTITY_ANOMALIES;
 
 export const listSeasonalYearEndSpikesFn = createServerFn({ method: "POST" })
-  .validator(riskIndicatorFiltersSchema)
+  .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(SeasonalYearEndSpikeService);
     return client.listSeasonalYearEndSpikes(data);
@@ -114,7 +101,7 @@ export function useRiskIndicatorFilterOptions(
 }
 
 export const listDuplicatePlanCostsFn = createServerFn({ method: "POST" })
-  .validator(riskIndicatorFiltersSchema)
+  .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(DuplicatePlanCostsService);
     return client.listDuplicatePlanCosts(data);
@@ -131,7 +118,7 @@ export function useDuplicatePlanCosts(req: RiskIndicatorFilters | null) {
 }
 
 export const listUnitQuantityAnomaliesFn = createServerFn({ method: "POST" })
-  .validator(riskIndicatorFiltersSchema)
+  .validator((data: RiskIndicatorFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(UnitQuantityAnomaliesService);
     return client.listUnitQuantityAnomalies(data);

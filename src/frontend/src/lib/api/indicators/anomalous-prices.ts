@@ -12,13 +12,7 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
-import {
-  boundedTextSchema,
-  commonFiltersSchema,
-  paginationSchema,
-  positiveBigIntSchema,
-  sortCriteriaSchema,
-} from "../validation";
+import { positiveBigIntSchema } from "../validation";
 
 const QK = "anomalous-prices";
 
@@ -34,17 +28,7 @@ export type AnomalousPricesFilters = {
 };
 
 export const getAnomalousPricesFn = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      pagination: paginationSchema,
-      commonFilters: commonFiltersSchema.optional(),
-      truCode: boundedTextSchema.optional(),
-      deviationType: z.number().int().nonnegative().optional(),
-      minDeviation: z.number().finite().optional(),
-      maxDeviation: z.number().finite().optional(),
-      sort: sortCriteriaSchema.optional(),
-    }),
-  )
+  .validator((data: AnomalousPricesFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AnomalousPricesService);
     return client.getAnomalousPrices(data);

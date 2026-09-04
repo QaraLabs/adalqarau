@@ -8,7 +8,6 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
-import { indicatorListFiltersSchema } from "../validation";
 
 const QK = "accelerated-payments";
 
@@ -19,7 +18,7 @@ export type AcceleratedPaymentsFilters = {
 };
 
 export const getAcceleratedPaymentsFn = createServerFn({ method: "POST" })
-  .validator(indicatorListFiltersSchema)
+  .validator((data: AcceleratedPaymentsFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(AcceleratedPaymentsService);
     return client.getAcceleratedPayments(data);

@@ -15,12 +15,6 @@ import type {
 } from "@/lib/api/proto";
 import { privateKey } from "@/lib/api/query-keys";
 import { createGoClient } from "@/lib/api/transport";
-import {
-  boundedTextSchema,
-  commonFiltersSchema,
-  paginationSchema,
-  sortOrderSchema,
-} from "@/lib/api/validation";
 
 export const ROADMAP_INDICATORS = [
   "direct_award_concentration",
@@ -44,15 +38,6 @@ export type RoadmapSignalsInput = {
 export type { RoadmapSignal };
 
 const roadmapIndicatorSchema = z.enum(ROADMAP_INDICATORS);
-const roadmapSignalsInputSchema = z.object({
-  indicator: roadmapIndicatorSchema,
-  pagination: paginationSchema,
-  commonFilters: commonFiltersSchema.optional(),
-  sortField: boundedTextSchema.optional(),
-  sortOrder: sortOrderSchema.optional(),
-  truCode: boundedTextSchema.optional(),
-});
-
 function indicatorClient<T extends Parameters<typeof createGoClient>[0]>(
   service: T,
 ) {
@@ -60,7 +45,7 @@ function indicatorClient<T extends Parameters<typeof createGoClient>[0]>(
 }
 
 export const listRoadmapSignalsFn = createServerFn({ method: "POST" })
-  .validator(roadmapSignalsInputSchema)
+  .validator((data: RoadmapSignalsInput) => data)
   .handler(async ({ data }) => {
     const { indicator, ...request } = data;
     switch (indicator) {

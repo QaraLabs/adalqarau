@@ -9,14 +9,7 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
-import {
-  binSchema,
-  commonFiltersSchema,
-  paginationSchema,
-  positiveIntegerSchema,
-  sortCriteriaSchema,
-  yearSchema,
-} from "../validation";
+import { binSchema, paginationSchema, yearSchema } from "../validation";
 
 const QK = "joint-bidders";
 
@@ -30,16 +23,7 @@ export type JointBiddersFilters = {
 };
 
 export const getJointBiddersFn = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      pagination: paginationSchema,
-      commonFilters: commonFiltersSchema.optional(),
-      filterBins: z.array(binSchema).max(10).optional(),
-      participantCount: positiveIntegerSchema.max(10).optional(),
-      minimumJointTenderCount: positiveIntegerSchema.optional(),
-      sort: sortCriteriaSchema.optional(),
-    }),
-  )
+  .validator((data: JointBiddersFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(JointBiddersService);
     return client.getJointBidders(data);

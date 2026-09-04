@@ -2,7 +2,6 @@ import { SuperDumpingService } from "@proto/indicators/v1/super_dumping_pb";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type { DumpingFilters } from "./dumping";
 import { createGoClient } from "../transport";
-import { indicatorListFiltersSchema } from "../validation";
 import {
   useDumpingContractsQuery,
   useDumpingFilterOptionsQuery,
@@ -13,7 +12,7 @@ const QK = "super-dumping";
 export type SuperDumpingFilters = DumpingFilters;
 
 export const getSuperDumpingContractsFn = createServerFn({ method: "POST" })
-  .validator(indicatorListFiltersSchema)
+  .validator((data: SuperDumpingFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(SuperDumpingService);
     return client.getSuperDumpingContracts(data);

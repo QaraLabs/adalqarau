@@ -1,7 +1,6 @@
 import { ContractFragmentationService } from "@proto/indicators/v1/contract_fragmentation_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import type {
   CommonFiltersInput,
   PaginationInput,
@@ -9,12 +8,6 @@ import type {
 } from "../proto";
 import { privateKey } from "../query-keys";
 import { createGoClient } from "../transport";
-import {
-  boundedTextSchema,
-  commonFiltersSchema,
-  paginationSchema,
-  sortCriteriaSchema,
-} from "../validation";
 
 const QK = "contract-fragmentation";
 
@@ -26,14 +19,7 @@ export type ContractFragmentationFilters = {
 };
 
 export const getContractFragmentationsFn = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      pagination: paginationSchema,
-      commonFilters: commonFiltersSchema.optional(),
-      truCode: boundedTextSchema.optional(),
-      sort: sortCriteriaSchema.optional(),
-    }),
-  )
+  .validator((data: ContractFragmentationFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(ContractFragmentationService);
     return client.getContractFragmentations(data);

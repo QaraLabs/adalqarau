@@ -2,7 +2,6 @@ import { MinimalDumpingService } from "@proto/indicators/v1/minimal_dumping_pb";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import type { DumpingFilters } from "./dumping";
 import { createGoClient } from "../transport";
-import { indicatorListFiltersSchema } from "../validation";
 import {
   useDumpingContractsQuery,
   useDumpingFilterOptionsQuery,
@@ -13,7 +12,7 @@ const QK = "minimal-dumping";
 export type MinimalDumpingFilters = DumpingFilters;
 
 export const getMinimalDumpingContractsFn = createServerFn({ method: "POST" })
-  .validator(indicatorListFiltersSchema)
+  .validator((data: MinimalDumpingFilters) => data)
   .handler(async ({ data }) => {
     const client = createGoClient(MinimalDumpingService);
     return client.getMinimalDumpingContracts(data);
