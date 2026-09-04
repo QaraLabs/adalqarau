@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.16.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.15.3...frontend-v6.16.0) (2026-09-04)
+
+
+### Features
+
+* **frontend:** expose tender and execution operations ([84d30ae](https://github.com/QaraLabs/adalqarau/commit/84d30aeaaf8ed02a03362923fea59f7016cef26c))
+* **frontend:** harden public application ([f43baad](https://github.com/QaraLabs/adalqarau/commit/f43baad237add5edbce67fef4c231fdecb4f31f3))
+
 ## [6.15.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.15.2...frontend-v6.15.3) (2026-09-01)
 
 
