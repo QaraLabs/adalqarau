@@ -145,3 +145,129 @@ export function useRunCronJob() {
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }
+
+export const listSyncRunsFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const client = createGoClient(AdminService);
+    return client.listSyncRuns({ pagination: { page: 1, limit: 20 } });
+  },
+);
+
+export function useSyncRuns() {
+  const listSyncRuns = useServerFn(listSyncRunsFn);
+  return useQuery({
+    queryKey: privateKey("admin", "sync-runs"),
+    queryFn: () => listSyncRuns(),
+    refetchInterval: 30_000,
+  });
+}
+
+export const listDeadLetterSyncTasksFn = createServerFn({
+  method: "GET",
+}).handler(async () => {
+  const client = createGoClient(AdminService);
+  return client.listSyncTasks({
+    pagination: { page: 1, limit: 100 },
+    status: "error",
+  });
+});
+
+export function useDeadLetterSyncTasks() {
+  const listDeadLetterSyncTasks = useServerFn(listDeadLetterSyncTasksFn);
+  return useQuery({
+    queryKey: privateKey("admin", "sync-tasks", "error"),
+    queryFn: () => listDeadLetterSyncTasks(),
+    refetchInterval: 30_000,
+  });
+}
+
+export const retryDeadLetterSyncTasksFn = createServerFn({ method: "POST" })
+  .validator(
+    z.object({ taskIds: z.array(positiveBigIntSchema).min(1).max(100) }),
+  )
+  .handler(async ({ data }) => {
+    const client = createGoClient(AdminService);
+    return client.retryDeadLetterSyncTasks(data);
+  });
+
+export function useRetryDeadLetterSyncTasks() {
+  const queryClient = useQueryClient();
+  const retryDeadLetterSyncTasks = useServerFn(retryDeadLetterSyncTasksFn);
+  return useMutation({
+    mutationFn: (taskIds: bigint[]) =>
+      retryDeadLetterSyncTasks({ data: { taskIds } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: privateKey("admin", "sync-runs"),
+      });
+      queryClient.invalidateQueries({
+        queryKey: privateKey("admin", "sync-tasks"),
+      });
+      toast.success(m.admin_operations_retry_success());
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}
+
+export const setSyncPipelinePausedFn = createServerFn({ method: "POST" })
+  .validator(z.object({ paused: z.boolean() }))
+  .handler(async ({ data }) => {
+    const client = createGoClient(AdminService);
+    return client.setSyncPipelinePaused(data);
+  });
+
+export function useSetSyncPipelinePaused() {
+  const setSyncPipelinePaused = useServerFn(setSyncPipelinePausedFn);
+  return useMutation({
+    mutationFn: (paused: boolean) =>
+      setSyncPipelinePaused({ data: { paused } }),
+    onSuccess: ({ paused }) =>
+      toast.success(
+        paused
+          ? m.admin_operations_pipeline_paused()
+          : m.admin_operations_pipeline_resumed(),
+      ),
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}
+
+export const listScheduledRunsFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const client = createGoClient(AdminService);
+    return client.listScheduledRuns({ pagination: { page: 1, limit: 100 } });
+  },
+);
+
+export function useScheduledRuns() {
+  const listScheduledRuns = useServerFn(listScheduledRunsFn);
+  return useQuery({
+    queryKey: privateKey("admin", "scheduled-runs"),
+    queryFn: () => listScheduledRuns(),
+    refetchInterval: 30_000,
+  });
+}
+
+export const retryScheduledRunFn = createServerFn({ method: "POST" })
+  .validator(z.object({ id: positiveBigIntSchema }))
+  .handler(async ({ data }) => {
+    const client = createGoClient(AdminService);
+    return client.retryScheduledRun(data);
+  });
+
+export function useRetryScheduledRun() {
+  const queryClient = useQueryClient();
+  const retryScheduledRun = useServerFn(retryScheduledRunFn);
+  return useMutation({
+    mutationFn: (id: bigint) => retryScheduledRun({ data: { id } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: privateKey("admin", "scheduled-runs"),
+      });
+      queryClient.invalidateQueries({
+        queryKey: privateKey("admin", "cron-jobs"),
+      });
+      toast.success(m.admin_operations_retry_success());
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+}

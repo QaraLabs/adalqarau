@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file suspicious_contracts/v1/suspicious_contracts.proto.
  */
 export const file_suspicious_contracts_v1_suspicious_contracts: GenFile = /*@__PURE__*/
-  fileDesc("CjJzdXNwaWNpb3VzX2NvbnRyYWN0cy92MS9zdXNwaWNpb3VzX2NvbnRyYWN0cy5wcm90bxIXc3VzcGljaW91c19jb250cmFjdHMudjEiwAMKHUdldFN1c3BpY2lvdXNDb250cmFjdHNSZXF1ZXN0EjUKDmNvbW1vbl9maWx0ZXJzGA4gASgLMhguc2hhcmVkLnYxLkNvbW1vbkZpbHRlcnNCA+BBARIgCg5taW5fcmlza19zY29yZRgPIAEoBUID4EEBSACIAQESIAoObWF4X3Jpc2tfc2NvcmUYECABKAVCA+BBAUgBiAEBEioKBHNvcnQYESABKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQESNQoKcGFnaW5hdGlvbhgSIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBQhEKD19taW5fcmlza19zY29yZUIRCg9fbWF4X3Jpc2tfc2NvcmVKBAgBEA5SBHBhZ2VSCXBhZ2Vfc2l6ZVIJcmVnaW9uX2lkUglmcm9tX2RhdGVSB3RvX2RhdGVSCW1pbl9zY29yZVIKcmlza19sZXZlbFIMY3VzdG9tZXJfYmluUgxzdXBwbGllcl9iaW5SB3NvcnRfYnlSCnNvcnRfb3JkZXJSEWZha3RfdHJhZGVfbWV0aG9kUgpzdGF0dXNfaWRzIqYBCh5HZXRTdXNwaWNpb3VzQ29udHJhY3RzUmVzcG9uc2USPwoFaXRlbXMYASADKAsyKy5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5TdXNwaWNpb3VzQ29udHJhY3RCA+BBAhJDCgRtZXRhGAIgASgLMjAuc3VzcGljaW91c19jb250cmFjdHMudjEuU3VzcGljaW91c0NvbnRyYWN0c01ldGFCA+BBAiK4AQoXU3VzcGljaW91c0NvbnRyYWN0c01ldGESEgoFdG90YWwYASABKANCA+BBAhIRCgRwYWdlGAIgASgFQgPgQQISFgoJcGFnZV9zaXplGAMgASgFQgPgQQISNwoOZGF0YV9mcmVzaG5lc3MYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSACIAQESEgoFc3RhbGUYBSABKAhCA+BBAkIRCg9fZGF0YV9mcmVzaG5lc3Mi6gUKElN1c3BpY2lvdXNDb250cmFjdBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEhwKD2NvbnRyYWN0X251bWJlchgCIAEoCUID4EECEhcKCnRyZF9idXlfaWQYAyABKANCA+BBAhIZCgxjdXN0b21lcl9iaW4YBCABKAlCA+BBAhIZCgxzdXBwbGllcl9iaW4YBSABKAlCA+BBAhIZCgxjb250cmFjdF9zdW0YBiABKAFCA+BBAhIWCglzdGF0dXNfaWQYByABKANCA+BBAhI5ChBsYXN0X3VwZGF0ZV9kYXRlGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EECEhIKBXNjb3JlGAkgASgFQgPgQQISFwoKcmlza19sZXZlbBgKIAEoCUID4EECEhgKC3RvcF9yZWFzb25zGAsgAygJQgPgQQISSAoRZmFjdG9yX2JyZWFrZG93bnMYDCADKAsyKC5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5GYWN0b3JCcmVha2Rvd25CA+BBAhIaCg1jdXN0b21lcl9uYW1lGA0gASgJQgPgQQISGQoMY3VzdG9tZXJfcGlkGA4gASgDQgPgQQISGgoNc3VwcGxpZXJfbmFtZRgPIAEoCUID4EECEhkKDHN1cHBsaWVyX3BpZBgQIAEoA0ID4EECElEKDHBhcnRpY2lwYW50cxgRIAMoCzI2LnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLlN1c3BpY2lvdXNDb250cmFjdFBhcnRpY2lwYW50QgPgQQJKBAgSEBlSEGNvbnRyYWN0X3ZlcmRpY3RSD3ZlcmRpY3RfY29tbWVudFISdmVyZGljdF91cGRhdGVkX2F0UhJ2ZXJkaWN0X3VwZGF0ZWRfYnlSF3ZlcmRpY3RfdXBkYXRlZF9ieV9uYW1lUhJpbmRpY2F0b3JfZmVlZGJhY2tSD3ZlcmRpY3RfaGlzdG9yeSJxCh1TdXNwaWNpb3VzQ29udHJhY3RQYXJ0aWNpcGFudBIZCgxzdXBwbGllcl9iaW4YASABKAlCA+BBAhIaCg1zdXBwbGllcl9uYW1lGAIgASgJQgPgQQISGQoMc3VwcGxpZXJfcGlkGAMgASgDQgPgQQIiewoPRmFjdG9yQnJlYWtkb3duEhMKBmZhY3RvchgBIAEoCUID4EECEhMKBndlaWdodBgCIAEoAUID4EECEhIKBXZhbHVlGAMgASgFQgPgQQISGQoMY29udHJpYnV0aW9uGAQgASgBQgPgQQJKBAgFEAZSCXByZWNpc2lvbiKGAQooR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5UmVxdWVzdBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEhYKCWZyb21fZGF0ZRgCIAEoCUID4EEBEhQKB3RvX2RhdGUYAyABKAlCA+BBARISCgVsaW1pdBgEIAEoBUID4EEBInwKKUdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeVJlc3BvbnNlEk8KBWl0ZW1zGAEgAygLMjsuc3VzcGljaW91c19jb250cmFjdHMudjEuU3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5SXRlbUID4EECIokBCiJTdXNwaWNpb3VzQ29udHJhY3RTY29yZUhpc3RvcnlJdGVtEhIKBXNjb3JlGAEgASgFQgPgQQISFwoKcmlza19sZXZlbBgCIAEoCUID4EECEjYKDWNhbGN1bGF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQIiHAoaR2V0SW5kaWNhdG9yV2VpZ2h0c1JlcXVlc3QiXwobR2V0SW5kaWNhdG9yV2VpZ2h0c1Jlc3BvbnNlEkAKBWl0ZW1zGAEgAygLMiwuc3VzcGljaW91c19jb250cmFjdHMudjEuSW5kaWNhdG9yV2VpZ2h0SW5mb0ID4EECIt8BChNJbmRpY2F0b3JXZWlnaHRJbmZvEhkKDGluZGljYXRvcl9pZBgBIAEoCUID4EECEhIKBWxhYmVsGAIgASgJQgPgQQISGAoLYmFzZV93ZWlnaHQYAyABKAFCA+BBAhIbCg5sZWFybmVkX3dlaWdodBgEIAEoAUID4EECEjMKCnVwZGF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQJKBAgFEAlSDmZlZWRiYWNrX2NvdW50UglwcmVjaXNpb25SBXBoYXNlUgV0cmVuZCIZChdHZXRGaWx0ZXJPcHRpb25zUmVxdWVzdCJKChhHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2USLgoHb3B0aW9ucxgBIAEoCzIYLnNoYXJlZC52MS5GaWx0ZXJPcHRpb25zQgPgQQIyqwYKGlN1c3BpY2lvdXNDb250cmFjdHNTZXJ2aWNlEq0BChBHZXRGaWx0ZXJPcHRpb25zEjAuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QaMS5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5HZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2UiNILT5JMCLhIsL3ByaXZhdGUvc3VzcGljaW91cy1jb250cmFjdHMvZmlsdGVyLW9wdGlvbnMSsAEKFkdldFN1c3BpY2lvdXNDb250cmFjdHMSNi5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5HZXRTdXNwaWNpb3VzQ29udHJhY3RzUmVxdWVzdBo3LnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldFN1c3BpY2lvdXNDb250cmFjdHNSZXNwb25zZSIlgtPkkwIfEh0vcHJpdmF0ZS9zdXNwaWNpb3VzLWNvbnRyYWN0cxLtAQohR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5EkEuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5UmVxdWVzdBpCLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeVJlc3BvbnNlIkGC0+STAjsSOS9wcml2YXRlL3N1c3BpY2lvdXMtY29udHJhY3RzL3tjb250cmFjdF9pZH0vc2NvcmUtaGlzdG9yeRK5AQoTR2V0SW5kaWNhdG9yV2VpZ2h0cxIzLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldEluZGljYXRvcldlaWdodHNSZXF1ZXN0GjQuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0SW5kaWNhdG9yV2VpZ2h0c1Jlc3BvbnNlIjeC0+STAjESLy9wcml2YXRlL3N1c3BpY2lvdXMtY29udHJhY3RzL2luZGljYXRvci13ZWlnaHRzQk9aTWdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL3N1c3BpY2lvdXNfY29udHJhY3RzL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CjJzdXNwaWNpb3VzX2NvbnRyYWN0cy92MS9zdXNwaWNpb3VzX2NvbnRyYWN0cy5wcm90bxIXc3VzcGljaW91c19jb250cmFjdHMudjEiwAMKHUdldFN1c3BpY2lvdXNDb250cmFjdHNSZXF1ZXN0EjUKDmNvbW1vbl9maWx0ZXJzGA4gASgLMhguc2hhcmVkLnYxLkNvbW1vbkZpbHRlcnNCA+BBARIgCg5taW5fcmlza19zY29yZRgPIAEoBUID4EEBSACIAQESIAoObWF4X3Jpc2tfc2NvcmUYECABKAVCA+BBAUgBiAEBEioKBHNvcnQYESABKAsyFy5zaGFyZWQudjEuU29ydENyaXRlcmlhQgPgQQESNQoKcGFnaW5hdGlvbhgSIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBQhEKD19taW5fcmlza19zY29yZUIRCg9fbWF4X3Jpc2tfc2NvcmVKBAgBEA5SBHBhZ2VSCXBhZ2Vfc2l6ZVIJcmVnaW9uX2lkUglmcm9tX2RhdGVSB3RvX2RhdGVSCW1pbl9zY29yZVIKcmlza19sZXZlbFIMY3VzdG9tZXJfYmluUgxzdXBwbGllcl9iaW5SB3NvcnRfYnlSCnNvcnRfb3JkZXJSEWZha3RfdHJhZGVfbWV0aG9kUgpzdGF0dXNfaWRzIqYBCh5HZXRTdXNwaWNpb3VzQ29udHJhY3RzUmVzcG9uc2USPwoFaXRlbXMYASADKAsyKy5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5TdXNwaWNpb3VzQ29udHJhY3RCA+BBAhJDCgRtZXRhGAIgASgLMjAuc3VzcGljaW91c19jb250cmFjdHMudjEuU3VzcGljaW91c0NvbnRyYWN0c01ldGFCA+BBAiK4AQoXU3VzcGljaW91c0NvbnRyYWN0c01ldGESEgoFdG90YWwYASABKANCA+BBAhIRCgRwYWdlGAIgASgFQgPgQQISFgoJcGFnZV9zaXplGAMgASgFQgPgQQISNwoOZGF0YV9mcmVzaG5lc3MYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSACIAQESEgoFc3RhbGUYBSABKAhCA+BBAkIRCg9fZGF0YV9mcmVzaG5lc3Mi6gUKElN1c3BpY2lvdXNDb250cmFjdBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEhwKD2NvbnRyYWN0X251bWJlchgCIAEoCUID4EECEhcKCnRyZF9idXlfaWQYAyABKANCA+BBAhIZCgxjdXN0b21lcl9iaW4YBCABKAlCA+BBAhIZCgxzdXBwbGllcl9iaW4YBSABKAlCA+BBAhIZCgxjb250cmFjdF9zdW0YBiABKAFCA+BBAhIWCglzdGF0dXNfaWQYByABKANCA+BBAhI5ChBsYXN0X3VwZGF0ZV9kYXRlGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EECEhIKBXNjb3JlGAkgASgFQgPgQQISFwoKcmlza19sZXZlbBgKIAEoCUID4EECEhgKC3RvcF9yZWFzb25zGAsgAygJQgPgQQISSAoRZmFjdG9yX2JyZWFrZG93bnMYDCADKAsyKC5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5GYWN0b3JCcmVha2Rvd25CA+BBAhIaCg1jdXN0b21lcl9uYW1lGA0gASgJQgPgQQISGQoMY3VzdG9tZXJfcGlkGA4gASgDQgPgQQISGgoNc3VwcGxpZXJfbmFtZRgPIAEoCUID4EECEhkKDHN1cHBsaWVyX3BpZBgQIAEoA0ID4EECElEKDHBhcnRpY2lwYW50cxgRIAMoCzI2LnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLlN1c3BpY2lvdXNDb250cmFjdFBhcnRpY2lwYW50QgPgQQJKBAgSEBlSEGNvbnRyYWN0X3ZlcmRpY3RSD3ZlcmRpY3RfY29tbWVudFISdmVyZGljdF91cGRhdGVkX2F0UhJ2ZXJkaWN0X3VwZGF0ZWRfYnlSF3ZlcmRpY3RfdXBkYXRlZF9ieV9uYW1lUhJpbmRpY2F0b3JfZmVlZGJhY2tSD3ZlcmRpY3RfaGlzdG9yeSJxCh1TdXNwaWNpb3VzQ29udHJhY3RQYXJ0aWNpcGFudBIZCgxzdXBwbGllcl9iaW4YASABKAlCA+BBAhIaCg1zdXBwbGllcl9uYW1lGAIgASgJQgPgQQISGQoMc3VwcGxpZXJfcGlkGAMgASgDQgPgQQIiewoPRmFjdG9yQnJlYWtkb3duEhMKBmZhY3RvchgBIAEoCUID4EECEhMKBndlaWdodBgCIAEoAUID4EECEhIKBXZhbHVlGAMgASgFQgPgQQISGQoMY29udHJpYnV0aW9uGAQgASgBQgPgQQJKBAgFEAZSCXByZWNpc2lvbiKGAQooR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5UmVxdWVzdBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEhYKCWZyb21fZGF0ZRgCIAEoCUID4EEBEhQKB3RvX2RhdGUYAyABKAlCA+BBARISCgVsaW1pdBgEIAEoBUID4EEBInwKKUdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeVJlc3BvbnNlEk8KBWl0ZW1zGAEgAygLMjsuc3VzcGljaW91c19jb250cmFjdHMudjEuU3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5SXRlbUID4EECIokBCiJTdXNwaWNpb3VzQ29udHJhY3RTY29yZUhpc3RvcnlJdGVtEhIKBXNjb3JlGAEgASgFQgPgQQISFwoKcmlza19sZXZlbBgCIAEoCUID4EECEjYKDWNhbGN1bGF0ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQIiPgoiR2V0Q29udHJhY3RFeGVjdXRpb25EZXRhaWxzUmVxdWVzdBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECIm4KI0dldENvbnRyYWN0RXhlY3V0aW9uRGV0YWlsc1Jlc3BvbnNlEkcKB2RldGFpbHMYASABKAsyMS5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5Db250cmFjdEV4ZWN1dGlvbkRldGFpbHNCA+BBAiLtBAoYQ29udHJhY3RFeGVjdXRpb25EZXRhaWxzEhgKC2NvbnRyYWN0X2lkGAEgASgDQgPgQQISFgoJc3RhdHVzX2lkGAIgASgDQgPgQQISGAoLc3RhdHVzX25hbWUYAyABKAlCA+BBARIbCg5zdGF0dXNfbmFtZV9raxgEIAEoCUID4EEBEhQKB2RlbGV0ZWQYBSABKAhCA+BBAhIXCgphY3R1YWxfc3VtGAYgASgBQgPgQQISIgoVY2FuY2VsbGF0aW9uX2Jhc2lzX2lkGAcgASgDQgPgQQESHwoSY2FuY2VsbGF0aW9uX2Jhc2lzGAggASgJQgPgQQESIgoVY2FuY2VsbGF0aW9uX2Jhc2lzX2trGAkgASgJQgPgQQESFgoJc2lnbmVkX2F0GAogASgJQgPgQQESHgoRZWxlY3Ryb25pY19lbmRfYXQYCyABKAlCA+BBARIhChRwbGFubmVkX2V4ZWN1dGlvbl9hdBgMIAEoCUID4EEBEiAKE2FjdHVhbF9leGVjdXRpb25fYXQYDSABKAlCA+BBARIVCghlbmRlZF9hdBgOIAEoCUID4EEBEhUKCGN1cnJlbmN5GA8gASgJQgPgQQESGgoNZXhjaGFuZ2VfcmF0ZRgQIAEoAUID4EEBEkQKBmV2ZW50cxgRIAMoCzIvLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkNvbnRyYWN0RXhlY3V0aW9uRXZlbnRCA+BBAhJDCgphbWVuZG1lbnRzGBIgAygLMiouc3VzcGljaW91c19jb250cmFjdHMudjEuQ29udHJhY3RBbWVuZG1lbnRCA+BBAiLkAgoWQ29udHJhY3RFeGVjdXRpb25FdmVudBIRCgR0eXBlGAEgASgJQgPgQQISFgoJc291cmNlX2lkGAIgASgDQgPgQQISGAoLY29udHJhY3RfaWQYAyABKANCA+BBAhIRCgRkYXRlGAQgASgJQgPgQQESEwoGYW1vdW50GAUgASgBQgPgQQESFQoIY3VycmVuY3kYBiABKAlCA+BBARIaCg1leGNoYW5nZV9yYXRlGAcgASgBQgPgQQESEwoGbnVtYmVyGAggASgJQgPgQQESFgoJc3RhdHVzX2lkGAkgASgDQgPgQQESGAoLc3RhdHVzX25hbWUYCiABKAlCA+BBARIbCg5zdGF0dXNfbmFtZV9raxgLIAEoCUID4EEBEhQKB3Jldm9rZWQYDCABKAhCA+BBAhIZCgxvdmVyZHVlX2RheXMYDSABKAVCA+BBARIVCghmaW5lX3N1bRgOIAEoAUID4EEBIq4CChFDb250cmFjdEFtZW5kbWVudBIYCgtjb250cmFjdF9pZBgBIAEoA0ID4EECEhYKCXBhcmVudF9pZBgCIAEoA0ID4EECEh0KEGNvbnRyYWN0X3R5cGVfaWQYAyABKANCA+BBAhIZCgxjb250cmFjdF9zdW0YBCABKAFCA+BBAhIXCgphY3R1YWxfc3VtGAUgASgBQgPgQQISFgoJc3RhdHVzX2lkGAYgASgDQgPgQQISGAoLc3RhdHVzX25hbWUYByABKAlCA+BBARIbCg5zdGF0dXNfbmFtZV9raxgIIAEoCUID4EEBEhYKCXNpZ25lZF9hdBgJIAEoCUID4EEBEhcKCnVwZGF0ZWRfYXQYCiABKAlCA+BBARIUCgdkZWxldGVkGAsgASgIQgPgQQIiHAoaR2V0SW5kaWNhdG9yV2VpZ2h0c1JlcXVlc3QiXwobR2V0SW5kaWNhdG9yV2VpZ2h0c1Jlc3BvbnNlEkAKBWl0ZW1zGAEgAygLMiwuc3VzcGljaW91c19jb250cmFjdHMudjEuSW5kaWNhdG9yV2VpZ2h0SW5mb0ID4EECIt8BChNJbmRpY2F0b3JXZWlnaHRJbmZvEhkKDGluZGljYXRvcl9pZBgBIAEoCUID4EECEhIKBWxhYmVsGAIgASgJQgPgQQISGAoLYmFzZV93ZWlnaHQYAyABKAFCA+BBAhIbCg5sZWFybmVkX3dlaWdodBgEIAEoAUID4EECEjMKCnVwZGF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgPgQQJKBAgFEAlSDmZlZWRiYWNrX2NvdW50UglwcmVjaXNpb25SBXBoYXNlUgV0cmVuZCIZChdHZXRGaWx0ZXJPcHRpb25zUmVxdWVzdCJKChhHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2USLgoHb3B0aW9ucxgBIAEoCzIYLnNoYXJlZC52MS5GaWx0ZXJPcHRpb25zQgPgQQIyhQgKGlN1c3BpY2lvdXNDb250cmFjdHNTZXJ2aWNlEq0BChBHZXRGaWx0ZXJPcHRpb25zEjAuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QaMS5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5HZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2UiNILT5JMCLhIsL3ByaXZhdGUvc3VzcGljaW91cy1jb250cmFjdHMvZmlsdGVyLW9wdGlvbnMSsAEKFkdldFN1c3BpY2lvdXNDb250cmFjdHMSNi5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5HZXRTdXNwaWNpb3VzQ29udHJhY3RzUmVxdWVzdBo3LnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldFN1c3BpY2lvdXNDb250cmFjdHNSZXNwb25zZSIlgtPkkwIfEh0vcHJpdmF0ZS9zdXNwaWNpb3VzLWNvbnRyYWN0cxLtAQohR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5EkEuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0U3VzcGljaW91c0NvbnRyYWN0U2NvcmVIaXN0b3J5UmVxdWVzdBpCLnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldFN1c3BpY2lvdXNDb250cmFjdFNjb3JlSGlzdG9yeVJlc3BvbnNlIkGC0+STAjsSOS9wcml2YXRlL3N1c3BpY2lvdXMtY29udHJhY3RzL3tjb250cmFjdF9pZH0vc2NvcmUtaGlzdG9yeRLXAQobR2V0Q29udHJhY3RFeGVjdXRpb25EZXRhaWxzEjsuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0Q29udHJhY3RFeGVjdXRpb25EZXRhaWxzUmVxdWVzdBo8LnN1c3BpY2lvdXNfY29udHJhY3RzLnYxLkdldENvbnRyYWN0RXhlY3V0aW9uRGV0YWlsc1Jlc3BvbnNlIj2C0+STAjcSNS9wcml2YXRlL3N1c3BpY2lvdXMtY29udHJhY3RzL3tjb250cmFjdF9pZH0vZXhlY3V0aW9uErkBChNHZXRJbmRpY2F0b3JXZWlnaHRzEjMuc3VzcGljaW91c19jb250cmFjdHMudjEuR2V0SW5kaWNhdG9yV2VpZ2h0c1JlcXVlc3QaNC5zdXNwaWNpb3VzX2NvbnRyYWN0cy52MS5HZXRJbmRpY2F0b3JXZWlnaHRzUmVzcG9uc2UiN4LT5JMCMRIvL3ByaXZhdGUvc3VzcGljaW91cy1jb250cmFjdHMvaW5kaWNhdG9yLXdlaWdodHNCT1pNZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvc3VzcGljaW91c19jb250cmFjdHMvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message suspicious_contracts.v1.GetSuspiciousContractsRequest
@@ -347,6 +347,291 @@ export const SuspiciousContractScoreHistoryItemSchema: GenMessage<SuspiciousCont
   messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 8);
 
 /**
+ * @generated from message suspicious_contracts.v1.GetContractExecutionDetailsRequest
+ */
+export type GetContractExecutionDetailsRequest = Message<"suspicious_contracts.v1.GetContractExecutionDetailsRequest"> & {
+  /**
+   * @generated from field: int64 contract_id = 1;
+   */
+  contractId: bigint;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.GetContractExecutionDetailsRequest.
+ * Use `create(GetContractExecutionDetailsRequestSchema)` to create a new message.
+ */
+export const GetContractExecutionDetailsRequestSchema: GenMessage<GetContractExecutionDetailsRequest> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 9);
+
+/**
+ * @generated from message suspicious_contracts.v1.GetContractExecutionDetailsResponse
+ */
+export type GetContractExecutionDetailsResponse = Message<"suspicious_contracts.v1.GetContractExecutionDetailsResponse"> & {
+  /**
+   * @generated from field: suspicious_contracts.v1.ContractExecutionDetails details = 1;
+   */
+  details?: ContractExecutionDetails | undefined;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.GetContractExecutionDetailsResponse.
+ * Use `create(GetContractExecutionDetailsResponseSchema)` to create a new message.
+ */
+export const GetContractExecutionDetailsResponseSchema: GenMessage<GetContractExecutionDetailsResponse> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 10);
+
+/**
+ * @generated from message suspicious_contracts.v1.ContractExecutionDetails
+ */
+export type ContractExecutionDetails = Message<"suspicious_contracts.v1.ContractExecutionDetails"> & {
+  /**
+   * @generated from field: int64 contract_id = 1;
+   */
+  contractId: bigint;
+
+  /**
+   * @generated from field: int64 status_id = 2;
+   */
+  statusId: bigint;
+
+  /**
+   * @generated from field: string status_name = 3;
+   */
+  statusName: string;
+
+  /**
+   * @generated from field: string status_name_kk = 4;
+   */
+  statusNameKk: string;
+
+  /**
+   * @generated from field: bool deleted = 5;
+   */
+  deleted: boolean;
+
+  /**
+   * @generated from field: double actual_sum = 6;
+   */
+  actualSum: number;
+
+  /**
+   * @generated from field: int64 cancellation_basis_id = 7;
+   */
+  cancellationBasisId: bigint;
+
+  /**
+   * @generated from field: string cancellation_basis = 8;
+   */
+  cancellationBasis: string;
+
+  /**
+   * @generated from field: string cancellation_basis_kk = 9;
+   */
+  cancellationBasisKk: string;
+
+  /**
+   * @generated from field: string signed_at = 10;
+   */
+  signedAt: string;
+
+  /**
+   * @generated from field: string electronic_end_at = 11;
+   */
+  electronicEndAt: string;
+
+  /**
+   * @generated from field: string planned_execution_at = 12;
+   */
+  plannedExecutionAt: string;
+
+  /**
+   * @generated from field: string actual_execution_at = 13;
+   */
+  actualExecutionAt: string;
+
+  /**
+   * @generated from field: string ended_at = 14;
+   */
+  endedAt: string;
+
+  /**
+   * @generated from field: string currency = 15;
+   */
+  currency: string;
+
+  /**
+   * @generated from field: double exchange_rate = 16;
+   */
+  exchangeRate: number;
+
+  /**
+   * @generated from field: repeated suspicious_contracts.v1.ContractExecutionEvent events = 17;
+   */
+  events: ContractExecutionEvent[];
+
+  /**
+   * @generated from field: repeated suspicious_contracts.v1.ContractAmendment amendments = 18;
+   */
+  amendments: ContractAmendment[];
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.ContractExecutionDetails.
+ * Use `create(ContractExecutionDetailsSchema)` to create a new message.
+ */
+export const ContractExecutionDetailsSchema: GenMessage<ContractExecutionDetails> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 11);
+
+/**
+ * @generated from message suspicious_contracts.v1.ContractExecutionEvent
+ */
+export type ContractExecutionEvent = Message<"suspicious_contracts.v1.ContractExecutionEvent"> & {
+  /**
+   * @generated from field: string type = 1;
+   */
+  type: string;
+
+  /**
+   * @generated from field: int64 source_id = 2;
+   */
+  sourceId: bigint;
+
+  /**
+   * @generated from field: int64 contract_id = 3;
+   */
+  contractId: bigint;
+
+  /**
+   * @generated from field: string date = 4;
+   */
+  date: string;
+
+  /**
+   * @generated from field: double amount = 5;
+   */
+  amount: number;
+
+  /**
+   * @generated from field: string currency = 6;
+   */
+  currency: string;
+
+  /**
+   * @generated from field: double exchange_rate = 7;
+   */
+  exchangeRate: number;
+
+  /**
+   * @generated from field: string number = 8;
+   */
+  number: string;
+
+  /**
+   * @generated from field: int64 status_id = 9;
+   */
+  statusId: bigint;
+
+  /**
+   * @generated from field: string status_name = 10;
+   */
+  statusName: string;
+
+  /**
+   * @generated from field: string status_name_kk = 11;
+   */
+  statusNameKk: string;
+
+  /**
+   * @generated from field: bool revoked = 12;
+   */
+  revoked: boolean;
+
+  /**
+   * @generated from field: int32 overdue_days = 13;
+   */
+  overdueDays: number;
+
+  /**
+   * @generated from field: double fine_sum = 14;
+   */
+  fineSum: number;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.ContractExecutionEvent.
+ * Use `create(ContractExecutionEventSchema)` to create a new message.
+ */
+export const ContractExecutionEventSchema: GenMessage<ContractExecutionEvent> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 12);
+
+/**
+ * @generated from message suspicious_contracts.v1.ContractAmendment
+ */
+export type ContractAmendment = Message<"suspicious_contracts.v1.ContractAmendment"> & {
+  /**
+   * @generated from field: int64 contract_id = 1;
+   */
+  contractId: bigint;
+
+  /**
+   * @generated from field: int64 parent_id = 2;
+   */
+  parentId: bigint;
+
+  /**
+   * @generated from field: int64 contract_type_id = 3;
+   */
+  contractTypeId: bigint;
+
+  /**
+   * @generated from field: double contract_sum = 4;
+   */
+  contractSum: number;
+
+  /**
+   * @generated from field: double actual_sum = 5;
+   */
+  actualSum: number;
+
+  /**
+   * @generated from field: int64 status_id = 6;
+   */
+  statusId: bigint;
+
+  /**
+   * @generated from field: string status_name = 7;
+   */
+  statusName: string;
+
+  /**
+   * @generated from field: string status_name_kk = 8;
+   */
+  statusNameKk: string;
+
+  /**
+   * @generated from field: string signed_at = 9;
+   */
+  signedAt: string;
+
+  /**
+   * @generated from field: string updated_at = 10;
+   */
+  updatedAt: string;
+
+  /**
+   * @generated from field: bool deleted = 11;
+   */
+  deleted: boolean;
+};
+
+/**
+ * Describes the message suspicious_contracts.v1.ContractAmendment.
+ * Use `create(ContractAmendmentSchema)` to create a new message.
+ */
+export const ContractAmendmentSchema: GenMessage<ContractAmendment> = /*@__PURE__*/
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 13);
+
+/**
  * @generated from message suspicious_contracts.v1.GetIndicatorWeightsRequest
  */
 export type GetIndicatorWeightsRequest = Message<"suspicious_contracts.v1.GetIndicatorWeightsRequest"> & {
@@ -357,7 +642,7 @@ export type GetIndicatorWeightsRequest = Message<"suspicious_contracts.v1.GetInd
  * Use `create(GetIndicatorWeightsRequestSchema)` to create a new message.
  */
 export const GetIndicatorWeightsRequestSchema: GenMessage<GetIndicatorWeightsRequest> = /*@__PURE__*/
-  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 9);
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 14);
 
 /**
  * @generated from message suspicious_contracts.v1.GetIndicatorWeightsResponse
@@ -374,7 +659,7 @@ export type GetIndicatorWeightsResponse = Message<"suspicious_contracts.v1.GetIn
  * Use `create(GetIndicatorWeightsResponseSchema)` to create a new message.
  */
 export const GetIndicatorWeightsResponseSchema: GenMessage<GetIndicatorWeightsResponse> = /*@__PURE__*/
-  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 10);
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 15);
 
 /**
  * @generated from message suspicious_contracts.v1.IndicatorWeightInfo
@@ -413,7 +698,7 @@ export type IndicatorWeightInfo = Message<"suspicious_contracts.v1.IndicatorWeig
  * Use `create(IndicatorWeightInfoSchema)` to create a new message.
  */
 export const IndicatorWeightInfoSchema: GenMessage<IndicatorWeightInfo> = /*@__PURE__*/
-  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 11);
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 16);
 
 /**
  * @generated from message suspicious_contracts.v1.GetFilterOptionsRequest
@@ -426,7 +711,7 @@ export type GetFilterOptionsRequest = Message<"suspicious_contracts.v1.GetFilter
  * Use `create(GetFilterOptionsRequestSchema)` to create a new message.
  */
 export const GetFilterOptionsRequestSchema: GenMessage<GetFilterOptionsRequest> = /*@__PURE__*/
-  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 12);
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 17);
 
 /**
  * @generated from message suspicious_contracts.v1.GetFilterOptionsResponse
@@ -443,7 +728,7 @@ export type GetFilterOptionsResponse = Message<"suspicious_contracts.v1.GetFilte
  * Use `create(GetFilterOptionsResponseSchema)` to create a new message.
  */
 export const GetFilterOptionsResponseSchema: GenMessage<GetFilterOptionsResponse> = /*@__PURE__*/
-  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 13);
+  messageDesc(file_suspicious_contracts_v1_suspicious_contracts, 18);
 
 /**
  * @generated from service suspicious_contracts.v1.SuspiciousContractsService
@@ -472,6 +757,14 @@ export const SuspiciousContractsService: GenService<{
     methodKind: "unary";
     input: typeof GetSuspiciousContractScoreHistoryRequestSchema;
     output: typeof GetSuspiciousContractScoreHistoryResponseSchema;
+  },
+  /**
+   * @generated from rpc suspicious_contracts.v1.SuspiciousContractsService.GetContractExecutionDetails
+   */
+  getContractExecutionDetails: {
+    methodKind: "unary";
+    input: typeof GetContractExecutionDetailsRequestSchema;
+    output: typeof GetContractExecutionDetailsResponseSchema;
   },
   /**
    * @generated from rpc suspicious_contracts.v1.SuspiciousContractsService.GetIndicatorWeights

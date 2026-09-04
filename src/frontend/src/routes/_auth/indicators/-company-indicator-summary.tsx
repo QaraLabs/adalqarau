@@ -2,6 +2,7 @@ import type {
   GetCompanyIndicatorsSummaryResponse,
   IndicatorSummary,
 } from "@proto/company_indicators/v1/company_indicators_pb";
+import { RnuStatus } from "@proto/company_indicators/v1/company_indicators_pb";
 import { Building2, FileText, Loader2 } from "lucide-react";
 import { useMemo } from "react";
 import { RiskScore } from "@/components/risk-score";
@@ -102,6 +103,33 @@ export function CompanyIndicatorHeader({
                         {copy.binLabel}: {summaryData.company.bin}
                         {companyFullName && ` | ${companyFullName}`}
                       </p>
+                      {(summaryData.company.countryCode ||
+                        summaryData.company.registrationYear > 0 ||
+                        summaryData.company.isCustomer ||
+                        summaryData.company.isSupplier) && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          {summaryData.company.countryCode && (
+                            <Badge variant="outline">
+                              {summaryData.company.countryCode}
+                            </Badge>
+                          )}
+                          {summaryData.company.registrationYear > 0 && (
+                            <Badge variant="outline">
+                              {summaryData.company.registrationYear}
+                            </Badge>
+                          )}
+                          {summaryData.company.isCustomer && (
+                            <Badge variant="secondary">
+                              {copy.roleCustomer}
+                            </Badge>
+                          )}
+                          {summaryData.company.isSupplier && (
+                            <Badge variant="secondary">
+                              {copy.roleSupplier}
+                            </Badge>
+                          )}
+                        </div>
+                      )}
                     </div>
                     {summaryData.risk && (
                       <div className="flex flex-wrap items-center gap-3">
@@ -122,6 +150,56 @@ export function CompanyIndicatorHeader({
                             value={summaryData.risk.mediumRiskContractsCount}
                             label={copy.mediumRisk}
                           />
+                        </div>
+                      </div>
+                    )}
+                    {summaryData.rnuEntries.length > 0 && (
+                      <div className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3">
+                        <div className="text-sm font-medium">
+                          {copy.rnuTitle}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {summaryData.rnuEntries.map((entry) => (
+                            <div
+                              key={entry.sourceEntryId}
+                              className="rounded-lg border bg-background px-3 py-2 text-xs"
+                            >
+                              <div className="flex items-center gap-2">
+                                <Badge
+                                  variant={
+                                    entry.status === RnuStatus.ACTIVE
+                                      ? "destructive"
+                                      : "outline"
+                                  }
+                                >
+                                  {entry.status === RnuStatus.ACTIVE
+                                    ? copy.rnuActive
+                                    : copy.rnuExpired}
+                                </Badge>
+                                {entry.reasonId > 0n && (
+                                  <span className="text-muted-foreground">
+                                    {copy.rnuReason}:{" "}
+                                    {entry.reasonId.toString()}
+                                  </span>
+                                )}
+                              </div>
+                              {(entry.startDate || entry.endDate) && (
+                                <div className="mt-1 text-muted-foreground">
+                                  {entry.startDate
+                                    ? new Date(
+                                        Number(entry.startDate.seconds) * 1000,
+                                      ).toLocaleDateString(locale)
+                                    : "…"}
+                                  {" — "}
+                                  {entry.endDate
+                                    ? new Date(
+                                        Number(entry.endDate.seconds) * 1000,
+                                      ).toLocaleDateString(locale)
+                                    : "…"}
+                                </div>
+                              )}
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}

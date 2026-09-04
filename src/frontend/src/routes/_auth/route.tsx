@@ -7,7 +7,10 @@ import { AppHeader } from "@/components/layout/header";
 import { AppSidebar } from "@/components/layout/sidebar";
 import { RouteError } from "@/components/route-error";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { currentSessionQueryOptions } from "@/lib/api/auth";
+import {
+  currentSessionQueryOptions,
+  isParticipantOnlyUser,
+} from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
 
 const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
@@ -25,6 +28,15 @@ export const Route = createFileRoute("/_auth")({
 
     if (!session.user) {
       throw redirect({ to: "/login", search: { redirect: location.href } });
+    }
+    const participantOnly = isParticipantOnlyUser(session.user);
+    if (
+      participantOnly &&
+      !["/active-tenders", "/account", "/faq"].some((path) =>
+        location.pathname.startsWith(path),
+      )
+    ) {
+      throw redirect({ to: "/active-tenders" });
     }
   },
   loader: async () => {

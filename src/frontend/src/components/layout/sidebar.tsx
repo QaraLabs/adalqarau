@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   AlertTriangle,
   BarChart3,
+  ClipboardList,
   Download,
   Eye,
   HelpCircle,
@@ -34,7 +35,7 @@ import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { m } from "@/paraglide/messages.js";
 
 export function AppSidebar() {
-  const { isAdmin, user } = useAuth();
+  const { isAdmin, isParticipant, isParticipantOnly, user } = useAuth();
   const indicatorNav = useIndicatorNav();
   const location = useRouterState({
     select: (state) => state.location,
@@ -87,80 +88,94 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              <NavLink
-                to="/visualization"
-                icon={<BarChart3 />}
-                label={m.common_visualization()}
-                active={isActive("/visualization")}
-              />
-              <NavLink
-                to="/suspicious-contracts"
-                icon={<Eye />}
-                label={m.common_suspicious_contracts()}
-                active={isActive("/suspicious-contracts")}
-              />
-              <NavLink
-                to="/unloads"
-                icon={<Download />}
-                label={m.common_unloads()}
-                active={isActive("/unloads")}
-              />
-              <NavLink
-                to="/indicators/company-search"
-                icon={<Search />}
-                label={m.common_company_search()}
-                active={isActive("/indicators/company-search")}
-              />
+              {isAdmin || isParticipant ? (
+                <NavLink
+                  to="/active-tenders"
+                  icon={<ClipboardList />}
+                  label={m.active_tenders_title()}
+                  active={isActive("/active-tenders")}
+                />
+              ) : null}
+              {!isParticipantOnly ? (
+                <>
+                  <NavLink
+                    to="/visualization"
+                    icon={<BarChart3 />}
+                    label={m.common_visualization()}
+                    active={isActive("/visualization")}
+                  />
+                  <NavLink
+                    to="/suspicious-contracts"
+                    icon={<Eye />}
+                    label={m.common_suspicious_contracts()}
+                    active={isActive("/suspicious-contracts")}
+                  />
+                  <NavLink
+                    to="/unloads"
+                    icon={<Download />}
+                    label={m.common_unloads()}
+                    active={isActive("/unloads")}
+                  />
+                  <NavLink
+                    to="/indicators/company-search"
+                    icon={<Search />}
+                    label={m.common_company_search()}
+                    active={isActive("/indicators/company-search")}
+                  />
+                </>
+              ) : null}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarSeparator className="my-3" />
+        {!isParticipantOnly ? <SidebarSeparator className="my-3" /> : null}
 
-        <SidebarGroup className="px-0 py-0">
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={isRiskIndicatorActive}
-                  tooltip={m.common_risk_indicators()}
-                  className="h-9 rounded-lg px-2.5 font-medium"
-                >
-                  <Link to="/indicators/contract-sum-increase">
-                    <AlertTriangle />
-                    <span>{m.common_risk_indicators()}</span>
-                  </Link>
-                </SidebarMenuButton>
-                <SidebarMenuSub className="mx-0 mt-1.5 ml-[18px] gap-0.5 border-sidebar-border/80 py-1 pr-0 pl-3">
-                  {indicatorNav.map((item, index) => (
-                    <Fragment key={item.key}>
-                      {indicatorNav[index - 1]?.group !== item.group ? (
-                        <SidebarMenuSubItem className="px-2 pt-2 pb-1 text-[11px] font-medium text-sidebar-foreground/55 first:pt-0">
-                          {item.group}
+        {!isParticipantOnly ? (
+          <SidebarGroup className="px-0 py-0">
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-1">
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isRiskIndicatorActive}
+                    tooltip={m.common_risk_indicators()}
+                    className="h-9 rounded-lg px-2.5 font-medium"
+                  >
+                    <Link to="/indicators/contract-sum-increase">
+                      <AlertTriangle />
+                      <span>{m.common_risk_indicators()}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                  <SidebarMenuSub className="mx-0 mt-1.5 ml-[18px] gap-0.5 border-sidebar-border/80 py-1 pr-0 pl-3">
+                    {indicatorNav.map((item, index) => (
+                      <Fragment key={item.key}>
+                        {indicatorNav[index - 1]?.group !== item.group ? (
+                          <SidebarMenuSubItem className="px-2 pt-2 pb-1 text-[11px] font-medium text-sidebar-foreground/55 first:pt-0">
+                            {item.group}
+                          </SidebarMenuSubItem>
+                        ) : null}
+                        <SidebarMenuSubItem>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={activeIndicator?.key === item.key}
+                            size="sm"
+                            className="h-7 rounded-md px-2 text-[13px]"
+                          >
+                            <Link to={item.to} search={item.search ?? {}}>
+                              <span className="min-w-0 flex-1 truncate">
+                                {item.label}
+                              </span>
+                            </Link>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                      ) : null}
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton
-                          asChild
-                          isActive={activeIndicator?.key === item.key}
-                          size="sm"
-                          className="h-7 rounded-md px-2 text-[13px]"
-                        >
-                          <Link to={item.to} search={item.search ?? {}}>
-                            <span className="min-w-0 flex-1 truncate">
-                              {item.label}
-                            </span>
-                          </Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    </Fragment>
-                  ))}
-                </SidebarMenuSub>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                      </Fragment>
+                    ))}
+                  </SidebarMenuSub>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : null}
 
         <SidebarSeparator className="my-3" />
 

@@ -1,4 +1,7 @@
-import type { SuspiciousContract } from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
+import type {
+  ContractExecutionDetails,
+  SuspiciousContract,
+} from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import { SuspiciousContractsService } from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
@@ -25,7 +28,7 @@ export type SuspiciousContractsParams = {
   maxRiskScore?: number;
   sort?: SortCriteriaInput;
 };
-export type { SuspiciousContract };
+export type { ContractExecutionDetails, SuspiciousContract };
 
 export const getSuspiciousContractsFn = createServerFn({ method: "POST" })
   .validator(
@@ -85,6 +88,29 @@ export function useSuspiciousContractHistory(contractId: bigint | null) {
     queryKey: privateKey("suspicious-contracts", "history", String(contractId)),
     queryFn: () =>
       getSuspiciousContractHistory({ data: { contractId: contractId! } }),
+    enabled: !!contractId,
+  });
+}
+
+export const getContractExecutionDetailsFn = createServerFn({ method: "POST" })
+  .validator(z.object({ contractId: positiveBigIntSchema }))
+  .handler(async ({ data }) => {
+    const client = createGoClient(SuspiciousContractsService);
+    return client.getContractExecutionDetails(data);
+  });
+
+export function useContractExecutionDetails(contractId: bigint | null) {
+  const getContractExecutionDetails = useServerFn(
+    getContractExecutionDetailsFn,
+  );
+  return useQuery({
+    queryKey: privateKey(
+      "suspicious-contracts",
+      "execution",
+      String(contractId),
+    ),
+    queryFn: () =>
+      getContractExecutionDetails({ data: { contractId: contractId! } }),
     enabled: !!contractId,
   });
 }

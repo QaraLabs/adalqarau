@@ -13,12 +13,17 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import { localizedTradeMethod } from "@/lib/localized-domain";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { BinLabel } from "./bin-label";
 import { ContractLink } from "./contract-link";
 
 export type RelatedContractRow = {
   id: bigint | number | string;
   crdate?: string | null;
   contractSum?: number | bigint | null;
+  faktSum?: number | bigint | null;
+  customerBin?: string | null;
+  supplierBin?: string | null;
+  lastUpdateDate?: string | null;
   faktTradeMethod?: string | null;
   faktTradeMethodKk?: string | null;
 };
@@ -71,11 +76,11 @@ export function RelatedContractsDialog({
     contents = (
       <div className="divide-y rounded-md border">
         {contracts.map((contract) => (
-          <div
+          <article
             key={String(contract.id)}
-            className="grid gap-2 p-4 sm:grid-cols-[1fr_auto]"
+            className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto]"
           >
-            <div>
+            <div className="min-w-0">
               <ContractLink
                 id={contract.id}
                 label={`#${String(contract.id)}`}
@@ -86,11 +91,56 @@ export function RelatedContractsDialog({
                 {localizedTradeMethod(contract, locale) ||
                   m.related_contracts_missing_method()}
               </p>
+              <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+                <div className="flex items-center gap-1.5">
+                  <dt className="text-muted-foreground">
+                    {m.related_contracts_customer()}:
+                  </dt>
+                  <dd>
+                    {contract.customerBin ? (
+                      <BinLabel bin={contract.customerBin} linkable />
+                    ) : (
+                      "—"
+                    )}
+                  </dd>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <dt className="text-muted-foreground">
+                    {m.related_contracts_supplier()}:
+                  </dt>
+                  <dd>
+                    {contract.supplierBin ? (
+                      <BinLabel bin={contract.supplierBin} linkable />
+                    ) : (
+                      "—"
+                    )}
+                  </dd>
+                </div>
+                <div className="flex items-center gap-1.5 sm:col-span-2">
+                  <dt className="text-muted-foreground">
+                    {m.related_contracts_updated()}:
+                  </dt>
+                  <dd>{formatDate(contract.lastUpdateDate)}</dd>
+                </div>
+              </dl>
             </div>
-            <p className="text-sm font-medium tabular-nums">
-              {formatCurrency(contract.contractSum)}
-            </p>
-          </div>
+            <dl className="space-y-1 text-sm tabular-nums sm:text-right">
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {m.related_contracts_actual_sum()}
+                </dt>
+                <dd className="font-medium">
+                  {formatCurrency(contract.faktSum)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {m.related_contracts_contract_sum()}
+                </dt>
+                <dd>{formatCurrency(contract.contractSum)}</dd>
+              </div>
+            </dl>
+          </article>
         ))}
       </div>
     );

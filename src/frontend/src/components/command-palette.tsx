@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import {
   BarChart3,
+  ClipboardList,
   HelpCircle,
   Settings,
   ShieldAlert,
@@ -25,10 +26,10 @@ import { m } from "@/paraglide/messages.js";
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isParticipant, isParticipantOnly } = useAuth();
   const indicatorNav = useIndicatorNav();
 
-  const navItems = [
+  const analystNavItems = [
     { label: m.common_visualization(), to: "/visualization", icon: BarChart3 },
     {
       label: m.common_suspicious_contracts(),
@@ -39,6 +40,28 @@ export function CommandPalette() {
     { label: m.common_account(), to: "/account", icon: User },
     { label: m.common_help(), to: "/faq", icon: HelpCircle },
   ] as const;
+  const navItems = isParticipantOnly
+    ? ([
+        {
+          label: m.active_tenders_title(),
+          to: "/active-tenders",
+          icon: ClipboardList,
+        },
+        { label: m.common_account(), to: "/account", icon: User },
+        { label: m.common_help(), to: "/faq", icon: HelpCircle },
+      ] as const)
+    : [
+        ...(isAdmin || isParticipant
+          ? [
+              {
+                label: m.active_tenders_title(),
+                to: "/active-tenders",
+                icon: ClipboardList,
+              } as const,
+            ]
+          : []),
+        ...analystNavItems,
+      ];
 
   useEffect(() => {
     function handleKeydown(e: KeyboardEvent) {
@@ -79,25 +102,27 @@ export function CommandPalette() {
             </CommandItem>
           )}
         </CommandGroup>
-        <CommandGroup heading={m.common_indicators()}>
-          <CommandItem
-            value={m.common_company_search()}
-            onSelect={() => go("/indicators/company-search")}
-          >
-            <SquareTerminal />
-            {m.common_company_search()}
-          </CommandItem>
-          {indicatorNav.map((item) => (
+        {!isParticipantOnly ? (
+          <CommandGroup heading={m.common_indicators()}>
             <CommandItem
-              key={item.key}
-              value={item.label}
-              onSelect={() => go(item.to, item.search)}
+              value={m.common_company_search()}
+              onSelect={() => go("/indicators/company-search")}
             >
               <SquareTerminal />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              {m.common_company_search()}
             </CommandItem>
-          ))}
-        </CommandGroup>
+            {indicatorNav.map((item) => (
+              <CommandItem
+                key={item.key}
+                value={item.label}
+                onSelect={() => go(item.to, item.search)}
+              >
+                <SquareTerminal />
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ) : null}
       </CommandList>
       <div className="flex items-center justify-between border-t bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
         <span>{m.common_ctrl_khelp()}</span>

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Page } from "@/components/page-shell";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import {
+  useContractExecutionDetails,
   useSuspiciousContractHistory,
   useSuspiciousContracts,
   useSuspiciousContractsFilterOptions,
@@ -122,6 +123,8 @@ function SuspiciousContractsPage() {
   };
   const { data, isLoading, isFetching } = useSuspiciousContracts(listRequest);
   const { data: historyData } = useSuspiciousContractHistory(selectedId);
+  const { data: executionData, isLoading: executionLoading } =
+    useContractExecutionDetails(selectedId);
   const exportMutation = useCreateUnload();
 
   const items = data?.items ?? [];
@@ -285,6 +288,8 @@ function SuspiciousContractsPage() {
           selectedId,
           contract: selectedContract,
           historyItems: historyData?.items,
+          execution: executionData?.details,
+          executionLoading,
         }}
         actions={{
           close: () => setSelectedId(null),

@@ -37,7 +37,7 @@ function fieldErrors(errors: unknown[]) {
 }
 
 function AccountPage() {
-  const { user, logout, canManageSelf } = useAuth();
+  const { user, logout, canManageSelf, isParticipantOnly } = useAuth();
   const router = useRouter();
   const roleLabels = useRoleLabels();
   const regionLabels = useRegionLabels();
@@ -121,7 +121,7 @@ function AccountPage() {
               </div>
             </div>
           </div>
-          {canManageSelf && (
+          {canManageSelf && !isParticipantOnly && (
             <Button
               type="button"
               variant="outline"
@@ -146,85 +146,92 @@ function AccountPage() {
         />
       )}
 
-      <Card>
-        <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Shield data-icon="inline-start" />
-            Telegram
-          </CardTitle>
-          <CardDescription>
-            {user?.telegramConnected
-              ? m.account_telegram_connected()
-              : m.account_telegram_disconnected()}
-          </CardDescription>
-        </CardHeader>
-        {!user?.telegramConnected && (
-          <CardContent>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                void telegramForm.handleSubmit();
-              }}
-              className="flex items-start gap-2"
-            >
-              <telegramForm.Field
-                name="code"
-                validators={{
-                  onSubmit: ({ value }) =>
-                    /^\d{6}$/.test(value)
-                      ? undefined
-                      : m.account_telegram_code_invalid(),
+      {!isParticipantOnly ? (
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Shield data-icon="inline-start" />
+              Telegram
+            </CardTitle>
+            <CardDescription>
+              {user?.telegramConnected
+                ? m.account_telegram_connected()
+                : m.account_telegram_disconnected()}
+            </CardDescription>
+          </CardHeader>
+          {!user?.telegramConnected && (
+            <CardContent>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void telegramForm.handleSubmit();
                 }}
+                className="flex items-start gap-2"
               >
-                {(field) => (
-                  <div className="flex-1 space-y-1">
-                    <Input
-                      id={field.name}
-                      name={field.name}
-                      value={field.state.value}
-                      placeholder={m.account_telegram_code_placeholder()}
-                      maxLength={6}
-                      className={cn(
-                        "w-40",
-                        field.state.meta.errors.length && "border-destructive",
-                      )}
-                      onBlur={field.handleBlur}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                    />
-                    <FieldError errors={fieldErrors(field.state.meta.errors)} />
-                  </div>
-                )}
-              </telegramForm.Field>
-              <telegramForm.Subscribe selector={(state) => state.isSubmitting}>
-                {(isSubmitting) => (
-                  <Button
-                    type="submit"
-                    disabled={isSubmitting || connectTgMutation.isPending}
-                  >
-                    {connectTgMutation.isPending
-                      ? m.common_connecting()
-                      : m.account_connect_telegram()}
-                  </Button>
-                )}
-              </telegramForm.Subscribe>
-            </form>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {m.common_bot()}:{" "}
-              <a
-                href="https://t.me/daca_info_bot"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
-                @daca_info_bot
-              </a>
-            </p>
-          </CardContent>
-        )}
-      </Card>
+                <telegramForm.Field
+                  name="code"
+                  validators={{
+                    onSubmit: ({ value }) =>
+                      /^\d{6}$/.test(value)
+                        ? undefined
+                        : m.account_telegram_code_invalid(),
+                  }}
+                >
+                  {(field) => (
+                    <div className="flex-1 space-y-1">
+                      <Input
+                        id={field.name}
+                        name={field.name}
+                        value={field.state.value}
+                        placeholder={m.account_telegram_code_placeholder()}
+                        maxLength={6}
+                        className={cn(
+                          "w-40",
+                          field.state.meta.errors.length &&
+                            "border-destructive",
+                        )}
+                        onBlur={field.handleBlur}
+                        onChange={(event) =>
+                          field.handleChange(event.target.value)
+                        }
+                      />
+                      <FieldError
+                        errors={fieldErrors(field.state.meta.errors)}
+                      />
+                    </div>
+                  )}
+                </telegramForm.Field>
+                <telegramForm.Subscribe
+                  selector={(state) => state.isSubmitting}
+                >
+                  {(isSubmitting) => (
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting || connectTgMutation.isPending}
+                    >
+                      {connectTgMutation.isPending
+                        ? m.common_connecting()
+                        : m.account_connect_telegram()}
+                    </Button>
+                  )}
+                </telegramForm.Subscribe>
+              </form>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {m.common_bot()}:{" "}
+                <a
+                  href="https://t.me/daca_info_bot"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  @daca_info_bot
+                </a>
+              </p>
+            </CardContent>
+          )}
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader className="pb-4">

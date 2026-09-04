@@ -66,6 +66,7 @@ function getPageTitle(pathname: string) {
     return m.common_suspicious_contracts();
   if (pathname.startsWith("/visualization")) return m.common_visualization();
   if (pathname.startsWith("/unloads")) return m.common_unloads();
+  if (pathname.startsWith("/active-tenders")) return m.active_tenders_title();
   if (pathname.startsWith("/account")) return m.common_account();
   if (pathname.startsWith("/admin")) return m.common_admin();
 

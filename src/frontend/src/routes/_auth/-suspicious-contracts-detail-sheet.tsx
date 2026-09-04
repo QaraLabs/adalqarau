@@ -10,9 +10,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
+import type {
+  ContractExecutionDetails,
+  SuspiciousContract,
+} from "@/lib/api/suspicious-contracts";
 import {
   formatCurrency,
+  formatDateTime,
+  formatNumber,
   formatRelativeTime,
   timestampToDate,
 } from "@/lib/formatters";
@@ -41,6 +46,8 @@ export type SuspiciousContractsDetailViewModel = {
     riskLevel: string;
     calculatedAt?: unknown;
   }>;
+  execution?: ContractExecutionDetails;
+  executionLoading: boolean;
 };
 
 type SuspiciousContractsDetailActions = {
@@ -61,6 +68,8 @@ export function SuspiciousContractsDetailSheet({
     isAdmin,
     contract: selectedContract,
     historyItems,
+    execution,
+    executionLoading,
   } = view;
   if (!selectedContract) {
     return null;
@@ -182,6 +191,13 @@ export function SuspiciousContractsDetailSheet({
             </dl>
           </section>
 
+          <ExecutionSection
+            details={execution}
+            loading={executionLoading}
+            locale={locale}
+            copy={copy}
+          />
+
           <section
             aria-labelledby="factor-title"
             className="flex flex-col gap-3"
@@ -289,6 +305,173 @@ export function SuspiciousContractsDetailSheet({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function ExecutionSection({
+  details,
+  loading,
+  locale,
+  copy,
+}: {
+  details?: ContractExecutionDetails;
+  loading: boolean;
+  locale: Locale;
+  copy: SuspiciousContractsCopy;
+}) {
+  const labels = copy.execution;
+  if (loading) {
+    return (
+      <section aria-labelledby="execution-title">
+        <h3 id="execution-title" className="text-sm font-medium">
+          {labels.title}
+        </h3>
+        <p className="mt-2 text-sm text-muted-foreground">{labels.loading}</p>
+      </section>
+    );
+  }
+  if (!details) return null;
+
+  const localized = (primary: string, kk: string) =>
+    locale === "kk" ? kk || primary : primary || kk;
+  const amount = (value: number, currency = details.currency) =>
+    `${formatNumber(value)} ${currency || "KZT"}`;
+  const amendments = details.amendments.filter(
+    (amendment) => amendment.parentId > 0n,
+  );
+
+  return (
+    <section
+      aria-labelledby="execution-title"
+      className="flex flex-col gap-4 border-t pt-5"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h3 id="execution-title" className="text-sm font-medium">
+          {labels.title}
+        </h3>
+        {details.deleted ? (
+          <span className="text-xs font-medium text-destructive">
+            {labels.deleted}
+          </span>
+        ) : null}
+      </div>
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <Info label={labels.status}>
+          {localized(details.statusName, details.statusNameKk) ||
+            `#${String(details.statusId)}`}
+        </Info>
+        <Info label={labels.actualSum}>{amount(details.actualSum)}</Info>
+        {details.cancellationBasisId > 0n ? (
+          <Info label={labels.cancellationBasis} className="col-span-2">
+            {localized(
+              details.cancellationBasis,
+              details.cancellationBasisKk,
+            ) || `#${String(details.cancellationBasisId)}`}
+          </Info>
+        ) : null}
+        <Info label={labels.currency}>
+          {details.currency || "KZT"}
+          {details.exchangeRate > 0
+            ? ` · ${formatNumber(details.exchangeRate)}`
+            : ""}
+        </Info>
+        <Info label={labels.signed}>{formatDateTime(details.signedAt)}</Info>
+        <Info label={labels.electronicEnd}>
+          {formatDateTime(details.electronicEndAt)}
+        </Info>
+        <Info label={labels.planned}>
+          {formatDateTime(details.plannedExecutionAt)}
+        </Info>
+        <Info label={labels.actual}>
+          {formatDateTime(details.actualExecutionAt)}
+        </Info>
+        <Info label={labels.ended}>{formatDateTime(details.endedAt)}</Info>
+      </dl>
+
+      <div>
+        <h4 className="text-sm font-medium">{labels.timeline}</h4>
+        {details.events.length ? (
+          <ol className="mt-2 divide-y">
+            {details.events.map((event, index) => (
+              <li
+                key={`${event.type}-${String(event.sourceId)}-${String(event.contractId)}-${index}`}
+                className="py-3 first:pt-0 last:pb-0"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      {event.type === "payment" ? labels.payment : labels.act}
+                      {event.number ? ` № ${event.number}` : ""}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDateTime(event.date)} · #{String(event.contractId)}
+                    </p>
+                  </div>
+                  {event.amount > 0 ? (
+                    <span className="shrink-0 text-sm tabular-nums">
+                      {amount(event.amount, event.currency)}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                  {event.statusName || event.statusNameKk ? (
+                    <span>
+                      {localized(event.statusName, event.statusNameKk)}
+                    </span>
+                  ) : null}
+                  {event.revoked ? <span>{labels.revoked}</span> : null}
+                  {event.overdueDays > 0 ? (
+                    <span>{labels.overdue(event.overdueDays)}</span>
+                  ) : null}
+                  {event.fineSum > 0 ? (
+                    <span>{labels.fine(amount(event.fineSum))}</span>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {labels.noEvents}
+          </p>
+        )}
+      </div>
+
+      <div>
+        <h4 className="text-sm font-medium">{labels.amendments}</h4>
+        {amendments.length ? (
+          <ol className="mt-2 divide-y">
+            {amendments.map((amendment) => (
+              <li
+                key={String(amendment.contractId)}
+                className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <a
+                  href={createContractURL(amendment.contractId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-w-0 items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
+                >
+                  #{String(amendment.contractId)}
+                  <ExternalLink data-icon="inline-end" />
+                </a>
+                <div className="text-right text-xs text-muted-foreground">
+                  <p>{amount(amendment.contractSum)}</p>
+                  <p>
+                    {formatDateTime(amendment.signedAt || amendment.updatedAt)}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {labels.noAmendments}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 

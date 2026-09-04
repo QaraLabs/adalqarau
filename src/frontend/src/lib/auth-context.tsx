@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
+import { UserRole } from "@proto/shared/v1/shared_pb";
 import { createContext, useCallback, useContext } from "react";
-import { isViewerOnlyUser, useCurrentSession, useLogout } from "@/lib/api/auth";
+import {
+  isParticipantOnlyUser,
+  isViewerOnlyUser,
+  useCurrentSession,
+  useLogout,
+} from "@/lib/api/auth";
 import type { User } from "@/lib/api/proto";
 
 interface AuthState {
@@ -8,6 +14,8 @@ interface AuthState {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isViewer: boolean;
+  isParticipant: boolean;
+  isParticipantOnly: boolean;
   canManageSelf: boolean;
   isLoading: boolean;
   sessionRevision: number;
@@ -21,8 +29,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useLogout();
   const session = sessionQuery.data;
   const user = session?.user ?? null;
-  const isAdmin = user?.roles?.includes(2) ?? false;
+  const isAdmin = user?.roles?.includes(UserRole.ADMIN) ?? false;
   const isViewer = isViewerOnlyUser(user);
+  const isParticipant = user?.roles?.includes(UserRole.PARTICIPANT) ?? false;
+  const isParticipantOnly = isParticipantOnlyUser(user);
 
   const logout = useCallback(() => {
     logoutMutation.mutate();
@@ -35,6 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         isAdmin,
         isViewer,
+        isParticipant,
+        isParticipantOnly,
         canManageSelf: session?.canManageSelf ?? false,
         isLoading: sessionQuery.isPending,
         sessionRevision: sessionQuery.dataUpdatedAt,

@@ -26,6 +26,17 @@ export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
   );
 }
 
+export function isParticipantOnlyUser(
+  user: Pick<User, "roles"> | null | undefined,
+) {
+  return (
+    (user?.roles?.includes(UserRole.PARTICIPANT) ?? false) &&
+    !user?.roles?.some((role) =>
+      [UserRole.USER, UserRole.VIEWER, UserRole.ADMIN].includes(role),
+    )
+  );
+}
+
 export const currentSessionQueryKey = ["private", "auth", "session"] as const;
 
 function isUnauthenticated(error: unknown) {

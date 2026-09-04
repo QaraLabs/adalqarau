@@ -44,6 +44,7 @@ const ROLE_MESSAGES: Record<number, MessageFn> = {
   [UserRole.USER]: m.role_user,
   [UserRole.ADMIN]: m.role_admin,
   [UserRole.VIEWER]: m.role_viewer,
+  [UserRole.PARTICIPANT]: m.role_participant,
 };
 
 const INDICATOR_NAV_CONFIG = PRODUCT_INDICATORS;
@@ -304,4 +305,5 @@ export const ALL_ROLES = [
   UserRole.USER,
   UserRole.ADMIN,
   UserRole.VIEWER,
+  UserRole.PARTICIPANT,
 ] as number[];

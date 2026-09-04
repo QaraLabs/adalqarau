@@ -1,4 +1,11 @@
-import { AlertTriangle, Play, Trash2, UserPen } from "lucide-react";
+import {
+  AlertTriangle,
+  Pause,
+  Play,
+  RotateCcw,
+  Trash2,
+  UserPen,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   Accordion,
@@ -29,10 +36,16 @@ import {
   useAdminCompanyReports,
   useAdminUnloads,
   useClearAllExports,
+  useCronJobs,
+  useDeadLetterSyncTasks,
   useDeleteCompanyReport,
   useDeleteUnload,
-  useCronJobs,
+  useRetryDeadLetterSyncTasks,
+  useRetryScheduledRun,
   useRunCronJob,
+  useScheduledRuns,
+  useSetSyncPipelinePaused,
+  useSyncRuns,
 } from "@/lib/api/admin";
 import { useDeleteUser, useGetUsers } from "@/lib/api/auth";
 import {
@@ -125,6 +138,33 @@ function getAdminTabsCopy() {
       lastRun: m.admin_operations_last_run(),
       disabled: m.admin_operations_disabled(),
       neverRun: m.admin_operations_never_run(),
+      pipeline: m.admin_operations_pipeline(),
+      pause: m.admin_operations_pause(),
+      resume: m.admin_operations_resume(),
+      syncRuns: m.admin_operations_sync_runs(),
+      syncTasks: m.admin_operations_sync_tasks(),
+      scheduledRuns: m.admin_operations_scheduled_runs(),
+      total: m.admin_operations_total(),
+      running: m.admin_operations_running(),
+      completed: m.admin_operations_completed(),
+      failed: m.admin_operations_failed(),
+      synced: m.admin_operations_synced(),
+      confirmTitle: m.admin_operations_confirm_title(),
+      confirmRun: (jobName: string) =>
+        m.admin_operations_confirm_run({ jobName }),
+      confirmRetryScheduled: (jobName: string) =>
+        m.admin_operations_confirm_retry_scheduled({ jobName }),
+      confirmRetrySync: (id: string) =>
+        m.admin_operations_confirm_retry_sync({ id }),
+      confirmPause: m.admin_operations_confirm_pause(),
+      confirmResume: m.admin_operations_confirm_resume(),
+      statuses: {
+        pending: m.admin_operations_status_pending(),
+        running: m.admin_operations_status_running(),
+        completed: m.admin_operations_status_completed(),
+        error: m.admin_operations_status_error(),
+        failed: m.admin_operations_status_failed(),
+      } as Record<string, string>,
     },
     deleteUser: {
       title: m.admin_delete_user_title(),
@@ -356,17 +396,90 @@ export function AdminUsersTab() {
   );
 }
 
+type OperationAction =
+  | { type: "run"; jobName: string }
+  | { type: "retry-scheduled"; id: bigint; jobName: string }
+  | { type: "retry-sync"; id: bigint }
+  | { type: "pipeline"; paused: boolean };
+
 export function AdminOperationsTab() {
   const copy = getAdminTabsCopy();
-  const { data, isLoading, isError, refetch } = useCronJobs();
+  const cronQuery = useCronJobs();
+  const scheduledQuery = useScheduledRuns();
+  const syncRunsQuery = useSyncRuns();
+  const syncTasksQuery = useDeadLetterSyncTasks();
   const runMutation = useRunCronJob();
-  const jobs = data?.jobs ?? [];
+  const retryScheduledMutation = useRetryScheduledRun();
+  const retrySyncMutation = useRetryDeadLetterSyncTasks();
+  const pipelineMutation = useSetSyncPipelinePaused();
+  const [action, setAction] = useState<OperationAction | null>(null);
+  const jobs = cronQuery.data?.jobs ?? [];
+  const scheduledRuns = scheduledQuery.data?.runs ?? [];
+  const syncRuns = syncRunsQuery.data?.runs ?? [];
+  const failedSyncTasks = syncTasksQuery.data?.tasks ?? [];
+  const health = scheduledQuery.data?.health;
+  const isLoading =
+    cronQuery.isLoading ||
+    scheduledQuery.isLoading ||
+    syncRunsQuery.isLoading ||
+    syncTasksQuery.isLoading;
+  const isError =
+    cronQuery.isError ||
+    scheduledQuery.isError ||
+    syncRunsQuery.isError ||
+    syncTasksQuery.isError;
+  const isMutating =
+    runMutation.isPending ||
+    retryScheduledMutation.isPending ||
+    retrySyncMutation.isPending ||
+    pipelineMutation.isPending;
+  const statusLabel = (status: string) =>
+    copy.operations.statuses[status] ?? status;
+  const confirmDescription = !action
+    ? ""
+    : action.type === "run"
+      ? copy.operations.confirmRun(action.jobName)
+      : action.type === "retry-scheduled"
+        ? copy.operations.confirmRetryScheduled(action.jobName)
+        : action.type === "retry-sync"
+          ? copy.operations.confirmRetrySync(String(action.id))
+          : action.paused
+            ? copy.operations.confirmPause
+            : copy.operations.confirmResume;
+  const confirmLabel =
+    action?.type === "run"
+      ? copy.operations.run
+      : action?.type === "retry-scheduled" || action?.type === "retry-sync"
+        ? copy.operations.retry
+        : action?.paused
+          ? copy.operations.pause
+          : copy.operations.resume;
+  const confirmAction = () => {
+    if (!action) return;
+    const options = { onSuccess: () => setAction(null) };
+    if (action.type === "run") runMutation.mutate(action.jobName, options);
+    if (action.type === "retry-scheduled")
+      retryScheduledMutation.mutate(action.id, options);
+    if (action.type === "retry-sync")
+      retrySyncMutation.mutate([action.id], options);
+    if (action.type === "pipeline")
+      pipelineMutation.mutate(action.paused, options);
+  };
 
   if (isError) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
         <p className="text-sm text-destructive">{copy.operations.loadError}</p>
-        <Button size="sm" variant="outline" onClick={() => void refetch()}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            void cronQuery.refetch();
+            void scheduledQuery.refetch();
+            void syncRunsQuery.refetch();
+            void syncTasksQuery.refetch();
+          }}
+        >
           {copy.operations.retry}
         </Button>
       </div>
@@ -382,62 +495,330 @@ export function AdminOperationsTab() {
         </p>
       </div>
 
-      {isLoading ? <LoadingTable rows={4} /> : null}
-      {!isLoading && jobs.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {copy.operations.noRuns}
-        </p>
-      ) : null}
-      <Accordion type="multiple">
-        {jobs.map((job) => (
-          <AccordionItem key={job.jobName} value={job.jobName}>
-            <AccordionTrigger>
-              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-                <span className="font-mono text-xs">{job.jobName}</span>
-                <Badge variant={job.enabled ? "secondary" : "outline"}>
-                  {job.enabled ? job.schedule : copy.operations.disabled}
+      <section className="space-y-3" aria-labelledby="sync-pipeline-heading">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 id="sync-pipeline-heading" className="font-medium">
+            {copy.operations.pipeline}
+          </h4>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setAction({ type: "pipeline", paused: true })}
+              disabled={isMutating}
+            >
+              <Pause data-icon="inline-start" />
+              {copy.operations.pause}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setAction({ type: "pipeline", paused: false })}
+              disabled={isMutating}
+            >
+              <Play data-icon="inline-start" />
+              {copy.operations.resume}
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-3">
+          <div className="rounded-xl border p-3">
+            <p className="text-xs text-muted-foreground">
+              {copy.operations.pending}
+            </p>
+            <p className="text-xl font-medium tabular-nums">
+              {String(health?.pendingCount ?? 0n)}
+            </p>
+          </div>
+          <div className="rounded-xl border p-3">
+            <p className="text-xs text-muted-foreground">
+              {copy.operations.terminalFailures}
+            </p>
+            <p className="text-xl font-medium tabular-nums">
+              {String(health?.terminalFailureCount ?? 0n)}
+            </p>
+          </div>
+          <div className="rounded-xl border p-3">
+            <p className="text-xs text-muted-foreground">
+              {copy.operations.oldestPending}
+            </p>
+            <p className="text-sm font-medium">
+              {formatDateTime(health?.oldestPendingAt)}
+            </p>
+            {health?.oldestPendingAt ? (
+              <p className="text-xs text-muted-foreground">
+                {copy.operations.queueLag}:{" "}
+                {String(health.oldestPendingAgeSeconds)}s
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        {health?.processes.length ? (
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">
+              {copy.operations.processHealth}
+            </p>
+            <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+              {health.processes.map((process) => (
+                <Badge key={process.processName} variant="outline">
+                  {process.processName}: {formatDateTime(process.heartbeatAt)}
                 </Badge>
-                <span className="ml-auto text-xs font-normal text-muted-foreground">
-                  {copy.operations.nextRun}: {formatDateTime(job.nextRunAt)}
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="space-y-2" aria-labelledby="sync-runs-heading">
+        <h4 id="sync-runs-heading" className="font-medium">
+          {copy.operations.syncRuns}
+        </h4>
+        {isLoading ? <LoadingTable rows={3} /> : null}
+        {!isLoading && syncRuns.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {copy.operations.noRuns}
+          </p>
+        ) : null}
+        <Accordion type="multiple">
+          {syncRuns.map((run) => (
+            <AccordionItem key={String(run.id)} value={String(run.id)}>
+              <AccordionTrigger>
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+                  <span className="font-mono text-xs">#{String(run.id)}</span>
+                  <Badge variant="outline">{run.mode}</Badge>
+                  <Badge
+                    variant={
+                      run.status === "error" ? "destructive" : "secondary"
+                    }
+                  >
+                    {statusLabel(run.status)}
+                  </Badge>
+                  <span className="ml-auto text-xs font-normal text-muted-foreground">
+                    {formatDateTime(run.updatedAt)}
+                  </span>
                 </span>
-              </span>
-            </AccordionTrigger>
-            <AccordionContent className="flex flex-col gap-3">
-              {job.lastRun ? (
-                <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
-                  <p>
-                    {copy.operations.lastRun}:{" "}
-                    {formatDateTime(job.lastRun.scheduledAt)}
-                  </p>
-                  <p>
-                    {copy.operations.status}: {job.lastRun.status}
-                  </p>
-                  <p>
-                    {copy.operations.attempts}: {job.lastRun.attempts}/
-                    {job.lastRun.maxAttempts}
-                  </p>
-                  <p className="text-destructive">
-                    {job.lastRun.lastError || "—"}
-                  </p>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  {copy.operations.neverRun}
+              </AccordionTrigger>
+              <AccordionContent className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-5">
+                <p>
+                  {copy.operations.total}: {String(run.totalTasks)}
                 </p>
-              )}
+                <p>
+                  {copy.operations.pending}: {String(run.pendingTasks)}
+                </p>
+                <p>
+                  {copy.operations.running}: {String(run.runningTasks)}
+                </p>
+                <p>
+                  {copy.operations.completed}: {String(run.completedTasks)}
+                </p>
+                <p className={run.errorTasks ? "text-destructive" : undefined}>
+                  {copy.operations.failed}: {String(run.errorTasks)}
+                </p>
+                {run.errorMessage ? (
+                  <p className="text-destructive sm:col-span-2 lg:col-span-5">
+                    {run.errorMessage}
+                  </p>
+                ) : null}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
+
+      <section className="space-y-2" aria-labelledby="sync-tasks-heading">
+        <h4 id="sync-tasks-heading" className="font-medium">
+          {copy.operations.syncTasks} (
+          {syncTasksQuery.data?.page?.totalCount ?? 0})
+        </h4>
+        <div className="divide-y rounded-xl border">
+          {failedSyncTasks.map((task) => (
+            <div
+              key={String(task.id)}
+              className="flex flex-wrap items-start gap-3 p-3 text-xs"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-mono">
+                  #{String(task.id)} · run #{String(task.runId)}
+                </p>
+                <p>
+                  {copy.operations.attempts}: {task.attempts} ·{" "}
+                  {copy.operations.synced}: {task.contractsSynced}
+                </p>
+                <p className="break-words text-destructive">
+                  {task.lastError || "—"}
+                </p>
+              </div>
               <Button
-                className="self-start"
                 size="sm"
-                onClick={() => runMutation.mutate(job.jobName)}
-                disabled={runMutation.isPending}
+                variant="outline"
+                onClick={() => setAction({ type: "retry-sync", id: task.id })}
+                disabled={isMutating}
+                aria-label={`${copy.operations.retry} #${String(task.id)}`}
               >
-                <Play data-icon="inline-start" />
-                {copy.operations.run}
+                <RotateCcw data-icon="inline-start" />
+                {copy.operations.retry}
               </Button>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
+            </div>
+          ))}
+          {!isLoading && failedSyncTasks.length === 0 ? (
+            <p className="p-3 text-sm text-muted-foreground">
+              {copy.common.noData}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="space-y-2" aria-labelledby="scheduled-runs-heading">
+        <h4 id="scheduled-runs-heading" className="font-medium">
+          {copy.operations.scheduledRuns}
+        </h4>
+        <div className="divide-y rounded-xl border">
+          {scheduledRuns.map((run) => (
+            <div
+              key={String(run.id)}
+              className="flex flex-wrap items-start gap-3 p-3 text-xs"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono">{run.jobName}</span>
+                  <Badge
+                    variant={
+                      run.status === "failed" ? "destructive" : "outline"
+                    }
+                  >
+                    {statusLabel(run.status)}
+                  </Badge>
+                </div>
+                <p>
+                  {copy.operations.scheduled}: {formatDateTime(run.scheduledAt)}{" "}
+                  · {copy.operations.attempts}: {run.attempts}/{run.maxAttempts}
+                </p>
+                {run.lastError ? (
+                  <p className="break-words text-destructive">
+                    {run.lastError}
+                  </p>
+                ) : null}
+              </div>
+              {run.status === "failed" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setAction({
+                      type: "retry-scheduled",
+                      id: run.id,
+                      jobName: run.jobName,
+                    })
+                  }
+                  disabled={isMutating}
+                >
+                  <RotateCcw data-icon="inline-start" />
+                  {copy.operations.retry}
+                </Button>
+              ) : null}
+            </div>
+          ))}
+          {!isLoading && scheduledRuns.length === 0 ? (
+            <p className="p-3 text-sm text-muted-foreground">
+              {copy.operations.noRuns}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        {cronQuery.isLoading ? <LoadingTable rows={4} /> : null}
+        {!isLoading && jobs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {copy.operations.noRuns}
+          </p>
+        ) : null}
+        <Accordion type="multiple">
+          {jobs.map((job) => (
+            <AccordionItem key={job.jobName} value={job.jobName}>
+              <AccordionTrigger>
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+                  <span className="font-mono text-xs">{job.jobName}</span>
+                  <Badge variant={job.enabled ? "secondary" : "outline"}>
+                    {job.enabled ? job.schedule : copy.operations.disabled}
+                  </Badge>
+                  <span className="ml-auto text-xs font-normal text-muted-foreground">
+                    {copy.operations.nextRun}: {formatDateTime(job.nextRunAt)}
+                  </span>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="flex flex-col gap-3">
+                {job.lastRun ? (
+                  <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                    <p>
+                      {copy.operations.lastRun}:{" "}
+                      {formatDateTime(job.lastRun.scheduledAt)}
+                    </p>
+                    <p>
+                      {copy.operations.status}:{" "}
+                      {statusLabel(job.lastRun.status)}
+                    </p>
+                    <p>
+                      {copy.operations.attempts}: {job.lastRun.attempts}/
+                      {job.lastRun.maxAttempts}
+                    </p>
+                    <p className="text-destructive">
+                      {job.lastRun.lastError || "—"}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {copy.operations.neverRun}
+                  </p>
+                )}
+                <Button
+                  className="self-start"
+                  size="sm"
+                  onClick={() =>
+                    setAction({ type: "run", jobName: job.jobName })
+                  }
+                  disabled={isMutating || !job.enabled}
+                >
+                  <Play data-icon="inline-start" />
+                  {copy.operations.run}
+                </Button>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
+
+      <AlertDialog
+        open={!!action}
+        onOpenChange={(open) => {
+          if (!open && !isMutating) setAction(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{copy.operations.confirmTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDescription}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isMutating}>
+              {copy.common.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isMutating}
+              onClick={(event) => {
+                event.preventDefault();
+                confirmAction();
+              }}
+            >
+              {confirmLabel}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
