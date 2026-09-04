@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.16.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.0...frontend-v6.16.1) (2026-09-04)
+
+
+### Bug Fixes
+
+* **frontend:** restore indicator list requests ([d3d157c](https://github.com/QaraLabs/adalqarau/commit/d3d157c40280ecd11fd3b3f6ae4a6f6cd6fe805e))
+
 ## [6.16.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.15.3...frontend-v6.16.0) (2026-09-04)
 
 
