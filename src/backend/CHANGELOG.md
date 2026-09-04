@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.0...backend-v2.15.1) (2026-09-04)
+
+
+### Miscellaneous Chores
+
+* **backend:** remove legacy cron checkpoints ([bd33035](https://github.com/QaraLabs/adalqarau/commit/bd33035e00e374c4a4fd3727fba1f4e0f6d05cfa))
+
 ## [2.15.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.6...backend-v2.15.0) (2026-09-04)
 
 
