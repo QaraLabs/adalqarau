@@ -16,8 +16,14 @@ if ! git cat-file -e "${base_commit}^{commit}" 2>/dev/null; then
   exit 2
 fi
 
+released_ref=$(git tag --merged "$base_commit" --list 'backend-v*' --sort=-v:refname | head -n 1)
+if [ -z "$released_ref" ]; then
+  echo "cannot verify released migrations: no backend release tag is reachable from '$base_commit'" >&2
+  exit 2
+fi
+
 mapfile -t released_migrations < <(
-  git ls-tree -r --name-only "$base_commit" -- "$migration_directory" |
+  git ls-tree -r --name-only "$released_ref" -- "$migration_directory" |
     grep -E '\.sql$' |
     LC_ALL=C sort
 )
@@ -25,7 +31,7 @@ mapfile -t released_migrations < <(
 changed=()
 for migration in "${released_migrations[@]}"; do
   if [ ! -f "$repository_root/$migration" ] ||
-    ! git show "$base_commit:$migration" | cmp -s - "$repository_root/$migration"; then
+    ! git show "$released_ref:$migration" | cmp -s - "$repository_root/$migration"; then
     changed+=("$migration")
   fi
 done
@@ -36,4 +42,4 @@ if [ "${#changed[@]}" -ne 0 ]; then
   exit 1
 fi
 
-echo "Released migration history is unchanged (${#released_migrations[@]} files checked)"
+echo "Released migration history at $released_ref is unchanged (${#released_migrations[@]} files checked)"
