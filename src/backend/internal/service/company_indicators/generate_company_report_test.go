@@ -204,13 +204,14 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	}
 	notifier := &stubCompanyReportNotifier{}
 
+	renderer := &stubCompanyReportRenderer{}
 	service := &Service{
 		repo:                 repo,
 		customerSupplierRepo: customers,
 		reportStorage:        storage,
 		reportCacheRepo:      cache,
 		reportNotifier:       notifier,
-		reportRenderer:       &stubCompanyReportRenderer{},
+		reportRenderer:       renderer,
 	}
 
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
@@ -228,6 +229,8 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 
 	require.NoError(t, err)
 	require.NotNil(t, resp)
+	assert.Equal(t, int32(2024), renderer.document.Year)
+	assert.Empty(t, renderer.document.Appearances)
 	assert.Equal(t, 1, storage.uploadCalls)
 	assert.Equal(t, 1, cache.upsertCalls)
 	assert.Equal(t, "000000000001", cache.capturedBin)
@@ -329,9 +332,12 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 	assert.Equal(t, adminDisabled.URL, userReport.URL)
 }
 
-type stubCompanyReportRenderer struct{}
+type stubCompanyReportRenderer struct {
+	document CompanyReportDocument
+}
 
-func (*stubCompanyReportRenderer) RenderCompanyReport(CompanyReportDocument) ([]byte, error) {
+func (s *stubCompanyReportRenderer) RenderCompanyReport(document CompanyReportDocument) ([]byte, error) {
+	s.document = document
 	return []byte("docx"), nil
 }
 

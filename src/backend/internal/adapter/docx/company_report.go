@@ -37,6 +37,7 @@ func (*CompanyReportRenderer) RenderCompanyReport(report companyindicatorsservic
 		document.AddParagraph(fmt.Sprintf("БИН: %s", report.Company.BIN))
 		document.AddParagraph(fmt.Sprintf("Организация: %s", report.Company.FullNameRu))
 	}
+	document.AddParagraph(fmt.Sprintf("Финансовый год: %d", report.Year))
 	document.AddParagraph(fmt.Sprintf("Дата формирования: %s", report.GeneratedAt.Format("2006-01-02 15:04")))
 	document.AddParagraph(fmt.Sprintf("Автор: %s", report.Author))
 	document.AddEmptyParagraph()

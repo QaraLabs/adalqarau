@@ -33,6 +33,7 @@ type GenerateReportResult struct {
 }
 
 type CompanyReportDocument struct {
+	Year        int32
 	Company     *company.Company
 	Summary     *companyindicatorsmodel.IndicatorSummary
 	Appearances []companyindicatorsmodel.IndicatorAppearance
@@ -126,7 +127,7 @@ func (s *Service) generateAndStoreCompanyReport(ctx context.Context, plan compan
 	createdAt := time.Now().UTC()
 	reportBytes, err := s.reportRenderer.RenderCompanyReport(CompanyReportDocument{
 		Company: summaryResp.Company, Summary: summaryResp.Summary, Appearances: appearances,
-		Author: plan.author, Indicators: plan.selectedIndicators, GeneratedAt: createdAt,
+		Year: plan.year, Author: plan.author, Indicators: plan.selectedIndicators, GeneratedAt: createdAt,
 	})
 	if err != nil {
 		return "", apperror.Internal(err, apperror.ReasonReportRenderingFailed)
