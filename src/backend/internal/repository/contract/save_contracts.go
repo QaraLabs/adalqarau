@@ -41,6 +41,7 @@ func (r *Repository) saveContractsBatches(
 	contracts []contract.Contract,
 	batchSize int,
 ) error {
+	contracts = newestContractSnapshots(contracts)
 	totalContracts := len(contracts)
 
 	for start := 0; start < totalContracts; start += batchSize {
@@ -67,20 +68,24 @@ func (r *Repository) saveContractBatch(ctx context.Context, contractBatch []cont
 	}
 	return postgresretry.RetryTransaction(ctx, r.txSource, settersForTx, func(tx pgx.Tx) error {
 		queries := r.queriesForTx(tx)
-		if err := upsertContractsJSON(ctx, queries, contractBatch); err != nil {
+		accepted, err := upsertContractsJSON(ctx, queries, contractBatch)
+		if err != nil {
 			return fmt.Errorf("insert contracts batch: %w", err)
 		}
+		if len(accepted) == 0 {
+			return nil
+		}
 
-		if err := r.saveContractDetailsBatchTx(ctx, queries, contractBatch); err != nil {
+		if err = r.saveContractDetailsBatchTx(ctx, queries, accepted); err != nil {
 			return err
 		}
 
-		companies := make([]company.Company, 0, len(contractBatch)*2)
-		for _, contractEl := range contractBatch {
+		companies := make([]company.Company, 0, len(accepted)*2)
+		for _, contractEl := range accepted {
 			companies = append(companies, contractEl.Customer, contractEl.Supplier)
 		}
 
-		if err := upsertCompaniesJSON(ctx, queries, companies); err != nil {
+		if err = upsertCompaniesJSON(ctx, queries, companies); err != nil {
 			return fmt.Errorf("insert companies: %w", err)
 		}
 
@@ -343,7 +348,7 @@ func upsertContractsJSON(
 	ctx context.Context,
 	queries Queries,
 	contracts []contract.Contract,
-) error {
+) ([]contract.Contract, error) {
 	rows := make([]contractJSONRow, 0, len(contracts))
 	for _, c := range contracts {
 		rows = append(rows, contractJSONRow{
@@ -388,9 +393,28 @@ func upsertContractsJSON(
 
 	payload, err := json.Marshal(rows)
 	if err != nil {
-		return fmt.Errorf("marshal contracts: %w", err)
+		return nil, fmt.Errorf("marshal contracts: %w", err)
 	}
-	return queries.UpsertContractsFromJSON(ctx, string(payload))
+	if err = queries.UpsertContractsFromJSON(ctx, string(payload)); err != nil {
+		return nil, err
+	}
+	// The upsert holds each parent row lock, including differential no-ops.
+	// Read again to see concurrent inserts that committed while the upsert waited.
+	ids, err := queries.ListAcceptedContractSnapshotIDs(ctx, string(payload))
+	if err != nil {
+		return nil, fmt.Errorf("select accepted snapshots: %w", err)
+	}
+	acceptedIDs := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		acceptedIDs[id] = true
+	}
+	accepted := make([]contract.Contract, 0, len(ids))
+	for _, c := range contracts {
+		if acceptedIDs[c.ID] {
+			accepted = append(accepted, c)
+		}
+	}
+	return accepted, nil
 }
 
 func upsertCompaniesJSON(
@@ -662,4 +686,29 @@ func normalizedPaymentDateKey(payDate string) string {
 		return ""
 	}
 	return parsedAt.Format("2006-01-02 15:04:05")
+}
+
+// newestContractSnapshots keeps the newest whole snapshot per ID before batching.
+// Valid source dates outrank missing/invalid dates; equal versions use the last
+// response so nested evidence can refresh without a parent timestamp change.
+func newestContractSnapshots(contracts []contract.Contract) []contract.Contract {
+	unique := make(map[int64]contract.Contract, len(contracts))
+	for _, c := range contracts {
+		previous, exists := unique[c.ID]
+		previousTime, previousValid := contract.ParseOWSTime(previous.LastUpdateDate)
+		incomingTime, incomingValid := contract.ParseOWSTime(c.LastUpdateDate)
+		if !exists || !previousValid || (incomingValid && !incomingTime.Before(previousTime)) {
+			unique[c.ID] = c
+		}
+	}
+	ids := make([]int64, 0, len(unique))
+	for id := range unique {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	result := make([]contract.Contract, 0, len(unique))
+	for _, id := range ids {
+		result = append(result, unique[id])
+	}
+	return result
 }

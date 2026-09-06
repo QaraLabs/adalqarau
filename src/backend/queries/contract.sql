@@ -277,6 +277,7 @@ FROM jsonb_to_recordset(sqlc.arg('contracts')::text::jsonb) AS d(
     ref_contract_cancel_name TEXT,
     ref_contract_cancel_name_kk TEXT
 )
+ORDER BY d.id
 ON CONFLICT (id) DO UPDATE SET
     contract_sum = EXCLUDED.contract_sum,
     fakt_sum = EXCLUDED.fakt_sum,
@@ -313,7 +314,9 @@ ON CONFLICT (id) DO UPDATE SET
     ref_contract_status_name_kk = EXCLUDED.ref_contract_status_name_kk,
     ref_contract_cancel_name = EXCLUDED.ref_contract_cancel_name,
     ref_contract_cancel_name_kk = EXCLUDED.ref_contract_cancel_name_kk
-WHERE (
+-- ON CONFLICT locks even unchanged/rejected rows until the snapshot transaction ends.
+WHERE (contracts.last_update_date IS NULL OR EXCLUDED.last_update_date >= contracts.last_update_date)
+AND (
     contracts.contract_sum,
     contracts.fakt_sum,
     contracts.root_id,
@@ -386,6 +389,16 @@ WHERE (
     EXCLUDED.ref_contract_cancel_name,
     EXCLUDED.ref_contract_cancel_name_kk
 );
+
+-- name: ListAcceptedContractSnapshotIDs :many
+-- Run after UpsertContractsFromJSON in the same READ COMMITTED transaction.
+-- Equal versions may refresh nested evidence; an unknown version cannot replace a known one.
+SELECT c.id
+FROM contracts c
+JOIN jsonb_to_recordset(sqlc.arg('contracts')::text::jsonb) AS d(id BIGINT, last_update_date TEXT)
+    ON c.id = d.id
+WHERE c.last_update_date IS NULL
+    OR NULLIF(d.last_update_date, '')::timestamptz >= c.last_update_date;
 
 -- name: UpsertCompaniesFromJSON :exec
 INSERT INTO company (

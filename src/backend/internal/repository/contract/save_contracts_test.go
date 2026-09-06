@@ -152,3 +152,22 @@ func (s *saveTxSourceStub) Begin(context.Context) (pgx.Tx, error) {
 	s.beginCalls++
 	return nil, errors.New("unexpected transaction")
 }
+
+func TestNewestContractSnapshots(t *testing.T) {
+	t.Parallel()
+	contracts := []contractmodel.Contract{
+		{ID: 3, LastUpdateDate: "2026-09-05T05:00:00Z", ContractSum: 300},
+		{ID: 2, LastUpdateDate: "invalid", ContractSum: 100},
+		{ID: 1, LastUpdateDate: "2026-09-05 10:00:00", ContractSum: 100},
+		{ID: 3, LastUpdateDate: "2026-09-04T05:00:00Z", ContractSum: 50},
+		{ID: 1, LastUpdateDate: "2026-09-05T05:00:00Z", ContractSum: 200},
+		{ID: 2, ContractSum: 200},
+		{ID: 3, ContractSum: 100},
+	}
+	before := append([]contractmodel.Contract(nil), contracts...)
+	got := newestContractSnapshots(contracts)
+	require.Len(t, got, 3)
+	assert.Equal(t, []int64{1, 2, 3}, contractIDs(got))
+	assert.Equal(t, []float64{200, 200, 300}, []float64{got[0].ContractSum, got[1].ContractSum, got[2].ContractSum})
+	assert.Equal(t, before, contracts, "selection must not mutate caller snapshots")
+}

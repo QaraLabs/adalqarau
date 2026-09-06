@@ -8,6 +8,7 @@ import (
 )
 
 type Queries interface {
+	ListAcceptedContractSnapshotIDs(ctx context.Context, contracts string) ([]int64, error)
 	CountContracts(ctx context.Context, arg db.CountContractsParams) (int64, error)
 	GetContracts(ctx context.Context, arg db.GetContractsParams) ([]db.GetContractsRow, error)
 	GetContractsAll(ctx context.Context, arg db.GetContractsAllParams) ([]db.GetContractsAllRow, error)
