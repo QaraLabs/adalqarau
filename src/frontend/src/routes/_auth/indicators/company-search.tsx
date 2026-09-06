@@ -52,28 +52,21 @@ function CompanySearchPage() {
     if (nextTab !== "search" && nextTab !== "indicators") return;
     void navigate({
       to: "/indicators/company-search",
-      search: {
-        bin: initialBin,
+      search: (previous: CompanySearchRouteSearch) => ({
+        ...previous,
         tab: nextTab,
-        query: initialQuery,
-        page,
-        sort,
-        indicators,
-      },
+      }),
     });
   }
 
   function openCompanyIndicators(bin: string) {
     void navigate({
       to: "/indicators/company-search",
-      search: {
+      search: (previous: CompanySearchRouteSearch) => ({
+        ...previous,
         bin,
         tab: "indicators",
-        query: initialQuery,
-        page,
-        sort,
-        indicators,
-      },
+      }),
     });
   }
 
