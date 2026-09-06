@@ -255,8 +255,22 @@ func (h *oauthHandoff) exchangeCode(_ http.ResponseWriter, r *http.Request) {
 		setAuthulaError(reqCtx, http.StatusUnauthorized, "invalid or expired OAuth session")
 		return
 	}
-	if err = core.VerificationService.Delete(r.Context(), verification.ID); err != nil {
+	// Authula's Delete ignores rows affected, so it cannot establish a single
+	// winner across concurrent requests or API replicas.
+	result, err := h.auth.DB().NewDelete().Model(verification).WherePK().
+		Where("expires_at > CURRENT_TIMESTAMP").Exec(r.Context())
+	if err != nil {
 		setAuthulaError(reqCtx, http.StatusInternalServerError, "OAuth exchange failed")
+		return
+	}
+	consumed, err := result.RowsAffected()
+	if err != nil {
+		setAuthulaError(reqCtx, http.StatusInternalServerError, "OAuth exchange failed")
+		return
+	}
+
+	if consumed != 1 {
+		setAuthulaError(reqCtx, http.StatusUnauthorized, "invalid or expired OAuth exchange code")
 		return
 	}
 
