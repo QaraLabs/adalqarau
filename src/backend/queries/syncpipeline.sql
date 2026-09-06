@@ -268,14 +268,10 @@ SET status = sqlc.arg('pending_status'),
     last_error = NULL,
     completed_at = NULL,
     updated_at = NOW()
-WHERE (tender_participant_sync_queue.status = sqlc.arg('error_status')
-        AND EXCLUDED.source_updated_at IS NOT NULL
-        AND tender_participant_sync_queue.source_updated_at IS NOT NULL
-        AND EXCLUDED.source_updated_at > tender_participant_sync_queue.source_updated_at)
-    OR (tender_participant_sync_queue.status = sqlc.arg('completed_status')
-        AND EXCLUDED.source_updated_at IS NOT NULL
-        AND (tender_participant_sync_queue.source_updated_at IS NULL
-            OR EXCLUDED.source_updated_at > tender_participant_sync_queue.source_updated_at));
+WHERE tender_participant_sync_queue.status IN (sqlc.arg('error_status'), sqlc.arg('completed_status'))
+    AND EXCLUDED.source_updated_at IS NOT NULL
+    AND (tender_participant_sync_queue.source_updated_at IS NULL
+        OR EXCLUDED.source_updated_at > tender_participant_sync_queue.source_updated_at);
 
 -- name: ClaimTenderParticipantSyncJobs :many
 WITH exhausted AS (

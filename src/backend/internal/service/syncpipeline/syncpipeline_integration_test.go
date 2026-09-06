@@ -260,6 +260,66 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		assertTenderQueueState(t, ctx, pool, 10, statusPending, 0, terminalRecovery)
 	})
 
+	t.Run("legacy tender freshness recovery preserves inactive observations and active leases", func(t *testing.T) {
+		observation := time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
+		for _, tc := range []struct {
+			name       string
+			status     string
+			storedAt   *time.Time
+			incomingAt time.Time
+			recover    bool
+		}{
+			{name: "legacy error with known date", status: statusError, incomingAt: observation, recover: true},
+			{name: "legacy error without date", status: statusError},
+			{name: "error without incoming date", status: statusError, storedAt: &observation},
+			{name: "error with unchanged date", status: statusError, storedAt: &observation, incomingAt: observation},
+			{name: "error with older date", status: statusError, storedAt: &observation, incomingAt: observation.AddDate(0, 0, -1)},
+			{name: "legacy completed with known date", status: statusCompleted, incomingAt: observation, recover: true},
+			{name: "legacy completed without date", status: statusCompleted},
+			{name: "legacy pending with known date", status: statusPending, incomingAt: observation},
+			{name: "legacy running with known date", status: statusRunning, incomingAt: observation},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				if _, err := pool.Exec(ctx, "TRUNCATE tender_participant_sync_queue"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := pool.Exec(ctx, `
+					INSERT INTO tender_participant_sync_queue
+						(trd_buy_id, status, source_updated_at, attempts, last_error, lease_owner, leased_until)
+					VALUES (11, $1, $2, 3, 'dead', 'worker', NOW() + INTERVAL '1 hour')`, tc.status, tc.storedAt); err != nil {
+					t.Fatal(err)
+				}
+				var before, after string
+				const snapshot = `SELECT row_to_json(q)::text FROM tender_participant_sync_queue q WHERE trd_buy_id = 11`
+				if err := pool.QueryRow(ctx, snapshot).Scan(&before); err != nil {
+					t.Fatal(err)
+				}
+				if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 11, ObservedAt: tc.incomingAt}}); err != nil {
+					t.Fatal(err)
+				}
+				if tc.recover {
+					assertTenderQueueState(t, ctx, pool, 11, statusPending, 0, observation)
+					var leaseCleared bool
+					if err := pool.QueryRow(ctx, `SELECT lease_owner IS NULL AND leased_until IS NULL
+						FROM tender_participant_sync_queue WHERE trd_buy_id = 11`).Scan(&leaseCleared); err != nil {
+						t.Fatal(err)
+					}
+					if !leaseCleared {
+						t.Fatal("recovered tender retained its lease")
+					}
+				} else {
+					if err := pool.QueryRow(ctx, snapshot).Scan(&after); err != nil {
+						t.Fatal(err)
+					}
+					if after != before {
+						t.Fatalf("enqueue changed tender: before %s, after %s", before, after)
+					}
+				}
+			})
+		}
+		t.Cleanup(func() { _, _ = pool.Exec(context.Background(), "TRUNCATE tender_participant_sync_queue") })
+	})
+
 	t.Run("contract failure backs off and exhausts parent run", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
 			TRUNCATE contract_sync_chunks, contract_sync_runs;
