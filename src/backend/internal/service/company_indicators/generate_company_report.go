@@ -141,10 +141,12 @@ func (s *Service) generateAndStoreCompanyReport(ctx context.Context, plan compan
 	if _, err = s.reportStorage.UploadFile(ctx, plan.bucket, key, reportBytes, reportContentTypeDOCX); err != nil {
 		return "", apperror.Internal(err, apperror.ReasonReportStorageFailed)
 	}
-	s.saveCompanyReportCache(
+	if err = s.saveCompanyReportCache(
 		ctx, plan.bin, plan.reportDate, plan.regionsScope, plan.indicatorsScope,
 		plan.bucket, key, plan.author,
-	)
+	); err != nil {
+		return "", fmt.Errorf("%s: %w", op, err)
+	}
 	reportURL, err := s.reportStorage.PresignFileDownload(ctx, plan.bucket, key, CompanyReportDownloadURLTTL)
 	if err != nil {
 		return "", apperror.Internal(err, apperror.ReasonReportLinkFailed)
@@ -188,6 +190,9 @@ func (s *Service) tryGetCachedCompanyReport(
 	if expires <= 0 {
 		return "", false, nil
 	}
+	if err := s.reportCacheRepo.AddCompanyReportRequester(ctx, bucket, cachedObjectKey, author); err != nil {
+		return "", false, fmt.Errorf("record cached report requester: %w", err)
+	}
 	url, err := s.reportStorage.PresignFileDownload(ctx, bucket, cachedObjectKey, expires)
 	if err != nil {
 		return "", false, apperror.Internal(err, apperror.ReasonCachedReportLinkFailed)
@@ -201,15 +206,16 @@ func (s *Service) saveCompanyReportCache(
 	bin string,
 	reportDate time.Time,
 	regionsScope, indicatorsScope, bucket, objectKey, author string,
-) {
+) error {
 	if s.reportCacheRepo == nil {
-		return
+		return nil
 	}
 	if err := s.reportCacheRepo.UpsertDailyCompanyReport(
 		ctx, bin, reportDate, regionsScope, indicatorsScope, bucket, objectKey, author,
 	); err != nil {
-		logger.Warn(ctx, "Failed to save company report cache entry", logger.WithError(err), logger.WithSafeString("bin", bin))
+		return fmt.Errorf("save company report cache: %w", err)
 	}
+	return s.reportCacheRepo.AddCompanyReportRequester(ctx, bucket, objectKey, author)
 }
 
 func (s *Service) notifyCompanyReportGenerated(ctx context.Context, author, bin, url string) {

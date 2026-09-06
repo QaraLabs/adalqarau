@@ -267,9 +267,25 @@ LIMIT 1;
 -- name: ListUserCompanyReports :many
 SELECT id, bin, report_date, regions_scope, indicators_scope, bucket, object_key, created_at, expires_at
 FROM company_reports
-WHERE created_by = sqlc.arg(created_by)::text
+WHERE (created_by = sqlc.arg(created_by)::text
+    OR EXISTS (
+        SELECT 1 FROM company_report_requesters requester
+        WHERE requester.report_id = company_reports.id
+            AND requester.requested_by = sqlc.arg(created_by)::text
+    ))
 	AND is_deleted = false
 ORDER BY created_at DESC;
+
+-- name: AddCompanyReportRequester :execrows
+INSERT INTO company_report_requesters (report_id, requested_by)
+SELECT id, sqlc.arg(requested_by)::text
+FROM company_reports
+WHERE bucket = sqlc.arg(bucket)::text
+    AND object_key = sqlc.arg(object_key)::text
+    AND is_deleted = false
+    AND expires_at > NOW()
+ON CONFLICT (report_id, requested_by)
+DO UPDATE SET requested_by = EXCLUDED.requested_by;
 
 -- name: UpsertDailyCompanyReport :exec
 INSERT INTO company_reports (

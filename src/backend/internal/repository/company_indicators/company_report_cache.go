@@ -102,3 +102,17 @@ func (r *Repository) UpsertDailyCompanyReport(
 
 	return nil
 }
+
+// AddCompanyReportRequester records access without changing the artifact's author or expiry.
+func (r *Repository) AddCompanyReportRequester(ctx context.Context, bucket, objectKey, requestedBy string) error {
+	rows, err := r.queries.AddCompanyReportRequester(ctx, db.AddCompanyReportRequesterParams{
+		Bucket: bucket, ObjectKey: objectKey, RequestedBy: requestedBy,
+	})
+	if err != nil {
+		return fmt.Errorf("record company report requester: %w", err)
+	}
+	if rows == 0 {
+		return fmt.Errorf("record company report requester: %w", pgx.ErrNoRows)
+	}
+	return nil
+}

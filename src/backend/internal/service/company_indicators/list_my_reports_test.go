@@ -265,3 +265,7 @@ func TestListMyCompanyReportsReauthorizesSavedScope(t *testing.T) {
 		})
 	}
 }
+
+func (*listReportsCache) AddCompanyReportRequester(context.Context, string, string, string) error {
+	return nil
+}

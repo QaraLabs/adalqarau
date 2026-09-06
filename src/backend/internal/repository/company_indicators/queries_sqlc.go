@@ -22,6 +22,7 @@ type Queries interface {
 	GetCompanyIndicatorMinimalDumpingAppearances(ctx context.Context, arg db.GetCompanyIndicatorMinimalDumpingAppearancesParams) ([]db.GetCompanyIndicatorMinimalDumpingAppearancesRow, error)
 	GetCompanyIndicatorPartnershipIntensityAppearances(ctx context.Context, arg db.GetCompanyIndicatorPartnershipIntensityAppearancesParams) ([]db.GetCompanyIndicatorPartnershipIntensityAppearancesRow, error)
 	GetCompanyIndicatorSuperDumpingAppearances(ctx context.Context, arg db.GetCompanyIndicatorSuperDumpingAppearancesParams) ([]db.GetCompanyIndicatorSuperDumpingAppearancesRow, error)
+	AddCompanyReportRequester(ctx context.Context, arg db.AddCompanyReportRequesterParams) (int64, error)
 	GetDailyCompanyReport(ctx context.Context, arg db.GetDailyCompanyReportParams) (db.GetDailyCompanyReportRow, error)
 
 	GetLastCompanyIndicatorsUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)

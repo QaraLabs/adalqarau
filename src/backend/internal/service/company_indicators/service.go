@@ -102,6 +102,7 @@ type ReportStorage interface {
 }
 
 type ReportCacheRepository interface {
+	AddCompanyReportRequester(ctx context.Context, bucket, objectKey, requestedBy string) error
 	GetDailyCompanyReport(
 		ctx context.Context,
 		bin string,

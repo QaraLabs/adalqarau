@@ -175,7 +175,7 @@ jobs:
           cd src/backend
           output=$(mktemp)
           if ! go test -json -count=1 -timeout=6m ./internal/infrastructure/migrations \
-            -run '^(TestBaseline(MigrationOnPostgres18|RejectsStaleAndNonemptyDatabases|FailureRollsBackAtomically)|TestFutureMigrationAfterBaseline)$' >"$output"; then
+            -run '^(TestBaseline(MigrationOnPostgres18|RejectsStaleAndNonemptyDatabases|FailureRollsBackAtomically)|TestFutureMigrationAfterBaseline|TestCompanyReportRequesterHistory)$' >"$output"; then
             cat "$output"
             exit 1
           fi
@@ -184,7 +184,8 @@ jobs:
             TestBaselineMigrationOnPostgres18 \
             TestBaselineRejectsStaleAndNonemptyDatabases \
             TestBaselineFailureRollsBackAtomically \
-            TestFutureMigrationAfterBaseline; do
+            TestFutureMigrationAfterBaseline \
+            TestCompanyReportRequesterHistory; do
             grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
               echo "required migration integration test did not pass: $test" >&2
               exit 1

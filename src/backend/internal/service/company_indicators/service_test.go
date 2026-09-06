@@ -410,3 +410,7 @@ func successfulCompanyRepository() *mockCompanyRepository {
 		},
 	}
 }
+
+func (*testReportDependencies) AddCompanyReportRequester(context.Context, string, string, string) error {
+	return nil
+}

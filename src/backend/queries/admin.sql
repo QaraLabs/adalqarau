@@ -37,7 +37,7 @@ FROM company_reports
 WHERE TRIM(object_key) <> '';
 
 -- name: TruncateExportTables :exec
-TRUNCATE TABLE unload_requests, company_reports RESTART IDENTITY;
+TRUNCATE TABLE unload_requests, company_report_requesters, company_reports RESTART IDENTITY;
 
 -- name: GetCompanyReportByID :one
 SELECT id, bin, report_date, regions_scope, indicators_scope,

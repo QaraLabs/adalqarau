@@ -2,6 +2,7 @@ package companyindicators
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -255,6 +256,22 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	assert.Equal(t, "tester", notifier.username)
 	assert.Equal(t, "000000000001", notifier.bin)
 	assert.Equal(t, resp.URL, notifier.url)
+
+	cache.getDailyCompanyReport = func(context.Context, string, time.Time, string, string) (string, string, time.Time, error) {
+		return storage.bucket, storage.uploadedKey, time.Now(), nil
+	}
+	secondCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 2, Username: "second", Regions: region.Regions{1, 2},
+	})
+	second, err := service.GenerateCompanyReport(secondCtx, GenerateReportCommand{
+		BIN: "000000000001", Year: 2024,
+		Indicators: []modelcompanyindicators.IndicatorType{modelcompanyindicators.IndicatorSuperDumping},
+	})
+	require.NoError(t, err)
+	require.Equal(t, resp.URL, second.URL)
+	assert.Equal(t, 1, storage.uploadCalls)
+	assert.Equal(t, 1, cache.upsertCalls)
+	assert.Equal(t, []string{"tester", "second"}, cache.requesters)
 }
 
 func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testing.T) {
@@ -304,6 +321,7 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 	require.NoError(t, err)
 
 	require.Len(t, cache.capturedScopes, 3)
+	assert.Equal(t, []string{"admin", "admin", "user"}, cache.requesters)
 	assert.Equal(
 		t,
 		"2024:public:"+indicatorsScopeKey([]modelcompanyindicators.IndicatorType{
@@ -386,7 +404,9 @@ type stubReportCacheRepo struct {
 	capturedIndicatorsScope string
 	capturedScopes          []string
 
-	upsertCalls int
+	requesters     []string
+	requesterError error
+	upsertCalls    int
 }
 
 func (s *stubReportCacheRepo) GetDailyCompanyReport(
@@ -571,4 +591,21 @@ func (s *stubCustomerSupplierRepository) GetCompaniesByBINs(
 	}
 
 	return map[string]*company.Company{}, nil
+}
+
+func (s *stubReportCacheRepo) AddCompanyReportRequester(_ context.Context, _, _, requester string) error {
+	s.requesters = append(s.requesters, requester)
+	return s.requesterError
+}
+
+func TestCachedCompanyReportHistoryFailurePreventsLink(t *testing.T) {
+	t.Parallel()
+	cache := &stubReportCacheRepo{requesterError: errors.New("history unavailable")}
+	cache.getDailyCompanyReport = func(context.Context, string, time.Time, string, string) (string, string, time.Time, error) {
+		return "bucket", "shared.docx", time.Now(), nil
+	}
+	service := &Service{reportCacheRepo: cache, reportStorage: &stubReportStorage{}, reportNotifier: NoopCompanyReportNotifier{}}
+	result, err := service.GenerateCompanyReport(context_info.SetContextInfo(t.Context(), context_info.ContextInfo{Username: "second", Regions: region.Regions{1}}), GenerateReportCommand{BIN: "123", Year: 2024})
+	require.ErrorContains(t, err, "history unavailable")
+	require.Nil(t, result)
 }
