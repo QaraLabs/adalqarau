@@ -1,6 +1,12 @@
 package companyindicators
 
-import "time"
+import (
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+)
 
 // CompanySearchSort identifies the stable business ordering used for company search.
 type CompanySearchSort int32
@@ -35,11 +41,32 @@ type UserReport struct {
 	ID              int64
 	BIN             string
 	ReportDate      time.Time
+	RegionsScope    string
 	IndicatorsScope string
 	Bucket          string
 	ObjectKey       string
 	CreatedAt       time.Time
 	ExpiresAt       *time.Time
+}
+
+// CanAccessRegions requires current access to cover the entire saved report scope.
+func (r UserReport) CanAccessRegions(regions region.Regions) bool {
+	_, allRegions := regions.AccessFilterInt32s()
+	// Empty assignments were persisted as no_regions and mean unrestricted access.
+	if r.RegionsScope == "no_regions" {
+		return allRegions
+	}
+	for part := range strings.SplitSeq(r.RegionsScope, ",") {
+		id, err := strconv.ParseInt(part, 10, 32)
+		savedRegion := region.Region(id)
+		if err != nil || !savedRegion.IsValid() || strconv.FormatInt(id, 10) != part {
+			return false
+		}
+		if !allRegions && (savedRegion == region.Unspecified || !regions.HasRegion(savedRegion)) {
+			return false
+		}
+	}
+	return true
 }
 
 // IndicatorCounts is the public count breakdown shared by report listings.

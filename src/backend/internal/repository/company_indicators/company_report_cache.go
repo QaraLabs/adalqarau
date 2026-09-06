@@ -61,6 +61,7 @@ func (r *Repository) ListUserReports(
 			BIN:             row.Bin,
 			ReportDate:      row.ReportDate.Time,
 			IndicatorsScope: row.IndicatorsScope,
+			RegionsScope:    row.RegionsScope,
 			Bucket:          row.Bucket,
 			ObjectKey:       row.ObjectKey,
 			CreatedAt:       row.CreatedAt.Time,

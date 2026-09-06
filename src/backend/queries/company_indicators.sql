@@ -265,7 +265,7 @@ LIMIT 1;
 
 
 -- name: ListUserCompanyReports :many
-SELECT id, bin, report_date, indicators_scope, bucket, object_key, created_at, expires_at
+SELECT id, bin, report_date, regions_scope, indicators_scope, bucket, object_key, created_at, expires_at
 FROM company_reports
 WHERE created_by = sqlc.arg(created_by)::text
 	AND is_deleted = false

@@ -3,6 +3,7 @@ package companyindicators
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,6 +26,9 @@ func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicators
 	if err != nil {
 		return nil, apperror.Internal(fmt.Errorf("%s: %w", op, err), apperror.ReasonReportListFailed)
 	}
+	rows = slices.DeleteFunc(rows, func(row companyindicatorsmodel.UserReport) bool {
+		return !row.CanAccessRegions(info.Regions)
+	})
 	if len(rows) == 0 {
 		return []companyindicatorsmodel.UserReportResult{}, nil
 	}

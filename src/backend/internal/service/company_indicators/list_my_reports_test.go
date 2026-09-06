@@ -106,7 +106,7 @@ func TestListMyCompanyReportsCapsPresignTTLAtRemainingLifetime(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			var gotExpiry time.Duration
-			service := listReportsService(now, []companyindicatorsmodel.UserReport{{BIN: "123", ExpiresAt: &test.expiresAt}}, func(_ context.Context, _, _ string, expires time.Duration) (string, error) {
+			service := listReportsService(now, []companyindicatorsmodel.UserReport{{BIN: "123", RegionsScope: "no_regions", ExpiresAt: &test.expiresAt}}, func(_ context.Context, _, _ string, expires time.Duration) (string, error) {
 				gotExpiry = expires
 				return "https://download", nil
 			})
@@ -129,9 +129,9 @@ func TestListMyCompanyReportsUnavailableExpiredAndPresignFailureHaveNoURL(t *tes
 		return "", errors.New("presign unavailable")
 	}}
 	service := listReportsService(now, []companyindicatorsmodel.UserReport{
-		{ID: 1, BIN: "123", ExpiresAt: nil},
-		{ID: 2, BIN: "123", ExpiresAt: &expired},
-		{ID: 3, BIN: "123", ExpiresAt: &valid},
+		{ID: 1, BIN: "123", RegionsScope: "no_regions", ExpiresAt: nil},
+		{ID: 2, BIN: "123", RegionsScope: "no_regions", ExpiresAt: &expired},
+		{ID: 3, BIN: "123", RegionsScope: "no_regions", ExpiresAt: &valid},
 	}, storage.presign)
 	service.reportStorage = storage
 
@@ -162,7 +162,7 @@ func TestListMyCompanyReportsLoadsNamesInBatchAndAllCountsOncePerBIN(t *testing.
 	}}
 	service := &Service{
 		repo: repo, reportCacheRepo: &listReportsCache{rows: []companyindicatorsmodel.UserReport{
-			{ID: 1, BIN: "123", ExpiresAt: &expires}, {ID: 2, BIN: "123", ExpiresAt: &expires},
+			{ID: 1, BIN: "123", RegionsScope: "no_regions", ExpiresAt: &expires}, {ID: 2, BIN: "123", RegionsScope: "no_regions", ExpiresAt: &expires},
 		}},
 		reportStorage:        &listReportsStorage{presign: func(context.Context, string, string, time.Duration) (string, error) { return "url", nil }},
 		customerSupplierRepo: companies, now: func() time.Time { return now },
@@ -211,5 +211,57 @@ func fullReportSummary() *companyindicatorsmodel.IndicatorSummary {
 			{IndicatorType: companyindicatorsmodel.IndicatorSharedSupplierContacts, TotalCount: 16},
 			{IndicatorType: companyindicatorsmodel.IndicatorAnomalousPrepayment, TotalCount: 17},
 		},
+	}
+}
+
+func TestListMyCompanyReportsReauthorizesSavedScope(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name    string
+		regions region.Regions
+		scope   string
+		allowed bool
+	}{
+		{"downgraded", region.Regions{region.Astana}, "1,2", false},
+		{"global to region", region.Regions{region.Astana}, "0", false},
+		{"empty assignment report to region", region.Regions{region.Astana}, "no_regions", false},
+		{"empty assignments global", nil, "no_regions", true},
+		{"global sentinel", region.Regions{region.Unspecified}, "0", true},
+		{"global covers regional", nil, "1,2", true},
+		{"superset", region.Regions{region.Astana, region.Almaty, region.Shymkent}, "1,2", true},
+		{"equal", region.Regions{region.Astana, region.Almaty}, "1,2", true},
+		{"disjoint", region.Regions{region.Almaty}, "1", false},
+		{"empty legacy scope", nil, "", false},
+		{"malformed", nil, "1,broken", false},
+		{"unknown region", nil, "999", false},
+		{"overflow", nil, "2147483648", false},
+		{"negative", nil, "-1", false},
+		{"trailing delimiter", nil, "1,", false},
+		{"global with malformed region", nil, "0,broken", false},
+		{"mixed global scope", region.Regions{region.Astana}, "0,1", false},
+		{"global covers mixed scope", nil, "0,1", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			now := time.Now()
+			expires := now.Add(time.Hour)
+			service := listReportsService(now, []companyindicatorsmodel.UserReport{{BIN: "123", RegionsScope: tt.scope, ExpiresAt: &expires}}, func(context.Context, string, string, time.Duration) (string, error) { return "download", nil })
+			ctx := contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{Username: "report-user", Regions: tt.regions})
+			reports, err := service.ListMyCompanyReports(ctx)
+			require.NoError(t, err)
+			storage, ok := service.reportStorage.(*listReportsStorage)
+			require.True(t, ok)
+			companies, ok := service.customerSupplierRepo.(*listReportsCompanies)
+			require.True(t, ok)
+			if tt.allowed {
+				require.Len(t, reports, 1)
+				assert.Equal(t, "download", reports[0].URL)
+				assert.Equal(t, 1, storage.calls)
+			} else {
+				assert.Empty(t, reports)
+				assert.Zero(t, storage.calls)
+				assert.Zero(t, companies.calls)
+			}
+		})
 	}
 }
