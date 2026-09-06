@@ -444,11 +444,11 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		}
 	})
 
-	t.Run("archival ensure is concurrent and preserves existing cursor", func(t *testing.T) {
+	t.Run("archival ensure starts sparse years at zero and preserves checkpoints", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO contracts (id, fin_year) VALUES (11, 2020), (21, 2021);
 			INSERT INTO archival_contract_sync_tasks (fin_year, cursor_after, status)
-			VALUES (2020, 777, 'completed')`); err != nil {
+			VALUES (2020, 777, 'completed'), (2019, 888, 'running')`); err != nil {
 			t.Fatalf("seed archival fixtures: %v", err)
 		}
 
@@ -460,7 +460,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 					ctx,
 					db.EnsureArchivalContractSyncTasksParams{
 						PendingStatus: statusPending,
-						StartYear:     2020,
+						StartYear:     2019,
 						EndYear:       2022,
 					},
 				)
@@ -494,9 +494,26 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		if err = rows.Err(); err != nil {
 			t.Fatalf("iterate archival tasks: %v", err)
 		}
-		want := map[int]int64{2020: 777, 2021: 21, 2022: 0}
+		want := map[int]int64{2019: 888, 2020: 777, 2021: 0, 2022: 0}
 		if fmt.Sprint(got) != fmt.Sprint(want) {
 			t.Fatalf("archival tasks = %v, want %v", got, want)
+		}
+
+		// A date-filtered import saved 21; the archival source also has unseen 12.
+		// Model its keyset page locally: seeding from MAX(id) makes this page empty.
+		if _, err = pool.Exec(ctx, `
+			INSERT INTO contracts (id, fin_year)
+			SELECT source.id, 2021 FROM (VALUES (12::bigint), (21::bigint)) source(id)
+			WHERE source.id > $1
+			ON CONFLICT (id) DO NOTHING`, got[2021]); err != nil {
+			t.Fatalf("save simulated archival page: %v", err)
+		}
+		var recovered bool
+		if err = pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM contracts WHERE id = 12)`).Scan(&recovered); err != nil {
+			t.Fatal(err)
+		}
+		if !recovered {
+			t.Fatal("new archival task skipped lower source ID 12 after sparse import of ID 21")
 		}
 	})
 

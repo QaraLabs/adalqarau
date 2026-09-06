@@ -184,8 +184,8 @@ func TestSyncPipelineQueriesKeepBoundedClaimsAndLeaseFencing(t *testing.T) {
 	if strings.Contains(query, "DELETE FROM tender_participant_sync_queue") {
 		t.Fatal("completed tender queue rows must remain the permanent dedupe authority")
 	}
-	if strings.Index(query, "WITH missing_years AS MATERIALIZED") > strings.Index(query, "SELECT MAX(id)") {
-		t.Fatal("archival task years must be filtered before contract MAX(id) is evaluated")
+	if strings.Contains(query, "SELECT MAX(id)") {
+		t.Fatal("archival task cursors must not infer completeness from observed contract IDs")
 	}
 }
 

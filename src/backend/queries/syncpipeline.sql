@@ -378,11 +378,8 @@ WITH missing_years AS MATERIALIZED (
 INSERT INTO archival_contract_sync_tasks (fin_year, cursor_after, status)
 SELECT
     gen_year,
-    COALESCE((
-        SELECT MAX(id)
-        FROM contracts c
-        WHERE c.fin_year = gen_year
-    ), 0),
+    -- Date-filtered imports do not establish a complete archival prefix.
+    0,
     sqlc.arg('pending_status')
 FROM missing_years
 ON CONFLICT (fin_year) DO NOTHING;
