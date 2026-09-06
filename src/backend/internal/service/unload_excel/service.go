@@ -54,6 +54,7 @@ type Service struct {
 	secretKey               string
 	workerID                string
 
+	openIndicatorSnapshot     IndicatorSnapshotOpener
 	openAllIndicatorsSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error)
 	allIndicatorsSpool        SpoolBudget
 	allIndicatorsDeadline     time.Duration
@@ -154,6 +155,7 @@ type ServiceDependencies struct {
 }
 
 type IndicatorExportSources struct {
+	RiskIndicators        RiskIndicatorExportSource
 	ContractDiff          ContractDiffExportSource
 	CustomerSupplierPair  CustomerSupplierPairExportSource
 	ProblematicContracts  ProblematicContractExportSource
@@ -165,6 +167,8 @@ type IndicatorExportSources struct {
 	SuspiciousContracts   SuspiciousContractExportSource
 }
 
+type IndicatorSnapshotOpener func(context.Context, time.Duration) (IndicatorExportSources, func() error, error)
+
 type AllIndicatorsSnapshotOpener func(context.Context, time.Duration) (AllIndicatorsSnapshot, error)
 
 type WorkerDependencies struct {
@@ -174,6 +178,7 @@ type WorkerDependencies struct {
 	Renderer              WorkbookRenderer
 	SpoolBudget           SpoolBudget
 	OpenSnapshot          AllIndicatorsSnapshotOpener
+	OpenIndicatorSnapshot IndicatorSnapshotOpener
 	AllIndicatorsDeadline time.Duration
 	Telegram              TelegramService
 	WorkerID              string
@@ -302,6 +307,9 @@ func NewWorker(deps WorkerDependencies) (*Service, error) {
 	if deps.SpoolBudget == nil {
 		missing = append(missing, "spool budget")
 	}
+	if deps.OpenIndicatorSnapshot == nil {
+		missing = append(missing, "individual indicator snapshot opener")
+	}
 	if deps.OpenSnapshot == nil {
 		missing = append(missing, "all-indicators snapshot opener")
 	}
@@ -337,6 +345,7 @@ func NewWorker(deps WorkerDependencies) (*Service, error) {
 	service.telegram = deps.Telegram
 	service.secretKey = deps.SecretKey
 	service.workerID = deps.WorkerID
+	service.openIndicatorSnapshot = deps.OpenIndicatorSnapshot
 	service.openAllIndicatorsSnapshot = deps.OpenSnapshot
 	service.allIndicatorsSpool = deps.SpoolBudget
 	service.allIndicatorsDeadline = deps.AllIndicatorsDeadline

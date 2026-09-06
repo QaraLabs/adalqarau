@@ -349,6 +349,7 @@ func TestNewWorkerRejectsIncompleteRuntimeGraph(t *testing.T) {
 		"workbook renderer",
 		"spool budget",
 		"all-indicators snapshot opener",
+		"individual indicator snapshot opener",
 		"all-indicators deadline",
 		"secret key",
 		"risk indicator source",

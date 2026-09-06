@@ -129,3 +129,7 @@ func (s *AllIndicatorsSnapshot) ListContracts(_ context.Context, filter export.G
 func (s *AllIndicatorsSnapshot) ListContractPayments(_ context.Context, filter export.GetIndicatorFilter, afterContractID int64, afterPayDate string, limit int32) ([]modelcontract.Payment, error) {
 	return s.contract.ListContractPaymentsExportBatch(s.ctx, filter, afterContractID, afterPayDate, limit)
 }
+
+// Transaction lets composition bind the individual export services (including
+// enrichment) to the same bounded snapshot. The caller must close the snapshot.
+func (s *AllIndicatorsSnapshot) Transaction() pgx.Tx { return s.tx }

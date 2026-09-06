@@ -25,6 +25,11 @@ Generated Excel exports and company reports are private, retained for at most
 scheduled cleanup removes expired objects and finalizes their metadata; failed
 storage deletion remains retryable instead of being acknowledged as complete.
 
+Individual and combined Excel exports read evidence in a read-only,
+repeatable-read transaction bounded by `EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE`
+(default `2m`). This existing setting applies to every indicator export;
+a retry opens a fresh snapshot.
+
 ## Local development
 
 Use the repository Nix shell so Go, Buf, sqlc, linters, and generators match CI.

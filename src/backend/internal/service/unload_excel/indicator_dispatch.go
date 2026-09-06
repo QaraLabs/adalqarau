@@ -82,9 +82,9 @@ func (s *Service) handleContractDiff(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	source := func(ctx context.Context, yield func([]analysis.ContractDiff) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, s.contractDiff.GetContractDiffs, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.ContractDiff) error) error {
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ContractDiff.GetContractDiffs, yield)
+	})
 	reader, err := s.workbookRenderer.ContractDiffs(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for contract diffs: %w", err)
@@ -101,9 +101,9 @@ func (s *Service) handleCustomerSupplierPairs(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	source := func(ctx context.Context, yield func([]analysis.CustomerSupplierPair) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, s.customerSupplierPair.GetCustomerSupplierPairs, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.CustomerSupplierPair) error) error {
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.CustomerSupplierPair.GetCustomerSupplierPairs, yield)
+	})
 	reader, err := s.workbookRenderer.CustomerSupplierPairs(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for pairs: %w", err)
@@ -120,9 +120,9 @@ func (s *Service) handleProblematicContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	source := func(ctx context.Context, yield func([]analysis.ProblematicContract) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, s.problematicContracts.GetProblematicContracts, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.ProblematicContract) error) error {
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ProblematicContracts.GetProblematicContracts, yield)
+	})
 	reader, err := s.workbookRenderer.ProblematicContracts(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for problematic contracts: %w", err)
@@ -139,9 +139,9 @@ func (s *Service) handleDumpingContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	source := func(ctx context.Context, yield func([]analysis.DumpingContract) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, s.dumpingContracts.GetDumpingContracts, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.DumpingContract) error) error {
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.DumpingContracts.GetDumpingContracts, yield)
+	})
 	reader, err := s.workbookRenderer.DumpingContracts(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for dumping contracts: %w", err)
@@ -158,9 +158,9 @@ func (s *Service) handleMinimalDumpingContracts(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	source := func(ctx context.Context, yield func([]analysis.MinimalDumpingContract) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, s.minimalDumpingContracts.GetMinimalDumpingContracts, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.MinimalDumpingContract) error) error {
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.MinimalDumping.GetMinimalDumpingContracts, yield)
+	})
 	reader, err := s.workbookRenderer.MinimalDumpingContracts(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf(
@@ -184,9 +184,9 @@ func (s *Service) handleFrequentCobidders(
 	if participantCount == 0 {
 		participantCount = 2
 	}
-	source := func(ctx context.Context, yield func([]analysis.FrequentCobidder) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, s.frequentCobidders.GetFrequentCobidders, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.FrequentCobidder) error) error {
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.FrequentCobidders.GetFrequentCobidders, yield)
+	})
 	reader, err := s.workbookRenderer.FrequentCobidders(ctx, participantCount, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for frequent cobidders: %w", err)
@@ -203,9 +203,9 @@ func (s *Service) handleAnomalousPrices(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	source := func(ctx context.Context, yield func([]export.AnomalousPrice) error) error {
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]export.AnomalousPrice) error) error {
 		if !unload.Request.IsFetchAll {
-			prices, _, err := s.anomalousPrices.GetAnomalousPricesForExport(
+			prices, _, err := sources.AnomalousPrices.GetAnomalousPricesForExport(
 				ctx,
 				anomalousExportParams(unload.Request),
 			)
@@ -217,9 +217,9 @@ func (s *Service) handleAnomalousPrices(
 		return streamSortedOffsetExportBatches(ctx, unload.Request,
 			func(ctx context.Context, filter export.GetIndicatorFilter) ([]export.AnomalousPrice, int, error) {
 				params := anomalousExportParams(filter)
-				return s.anomalousPrices.GetAnomalousPricesForExport(ctx, params)
+				return sources.AnomalousPrices.GetAnomalousPricesForExport(ctx, params)
 			}, yield)
-	}
+	})
 	reader, err := s.workbookRenderer.AnomalousPrices(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for anomalous prices: %w", err)
@@ -283,9 +283,9 @@ func (s *Service) handleContractFragmentation(
 	ctx context.Context,
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
-	source := func(ctx context.Context, yield func([]analysis.ContractFragmentation) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, s.contractFragmentation.GetContractFragmentations, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.ContractFragmentation) error) error {
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ContractFragmentation.GetContractFragmentations, yield)
+	})
 	reader, err := s.workbookRenderer.ContractFragmentations(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for contract fragmentations: %w", err)
@@ -303,11 +303,11 @@ func (s *Service) handleSuspiciousContracts(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	filter := suspiciousExportFilter(unload.Request)
-	source := func(ctx context.Context, yield func([]suspicious_contracts.Contract) error) error {
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]suspicious_contracts.Contract) error) error {
 		filter.PageSize = 100
 		limitedYield := limitBatchSourceRows(unloadMaxExportRows, yield)
 		for filter.Page = 1; ; filter.Page++ {
-			items, _, _, _, err := s.suspiciousContracts.ListContracts(ctx, filter)
+			items, _, _, _, err := sources.SuspiciousContracts.ListContracts(ctx, filter)
 			if err != nil {
 				return err
 			}
@@ -324,7 +324,7 @@ func (s *Service) handleSuspiciousContracts(
 				return nil
 			}
 		}
-	}
+	})
 	reader, err := s.workbookRenderer.SuspiciousContracts(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate Excel for suspicious contracts: %w", err)
@@ -398,9 +398,9 @@ func (s *Service) handleSeasonalYearEndSpikes(ctx context.Context, unload export
 		return nil, "", errors.New("risk indicator export source is not configured")
 	}
 	filter := riskExportFilter(unload.Request, "seasonal")
-	source := func(ctx context.Context, yield func([]indicatormodel.SeasonalYearEndSpikeRecord) error) error {
-		return streamPagedRiskExport(ctx, filter, s.riskIndicators.ListSeasonal, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.SeasonalYearEndSpikeRecord) error) error {
+		return streamPagedRiskExport(ctx, filter, sources.RiskIndicators.ListSeasonal, yield)
+	})
 	reader, err := s.workbookRenderer.SeasonalYearEndSpikes(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate seasonal year-end spike export: %w", err)
@@ -414,9 +414,9 @@ func (s *Service) handleDuplicatePlanCosts(ctx context.Context, unload export.Un
 		return nil, "", errors.New("risk indicator export source is not configured")
 	}
 	filter := riskExportFilter(unload.Request, "duplicate")
-	source := func(ctx context.Context, yield func([]indicatormodel.DuplicatePlanCost) error) error {
-		return streamPagedRiskExport(ctx, filter, s.riskIndicators.ListDuplicate, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.DuplicatePlanCost) error) error {
+		return streamPagedRiskExport(ctx, filter, sources.RiskIndicators.ListDuplicate, yield)
+	})
 	reader, err := s.workbookRenderer.DuplicatePlanCosts(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate duplicate plan cost export: %w", err)
@@ -430,9 +430,9 @@ func (s *Service) handleUnitQuantityAnomalies(ctx context.Context, unload export
 		return nil, "", errors.New("risk indicator export source is not configured")
 	}
 	filter := riskExportFilter(unload.Request, "unit")
-	source := func(ctx context.Context, yield func([]indicatormodel.UnitQuantityAnomaly) error) error {
-		return streamPagedRiskExport(ctx, filter, s.riskIndicators.ListUnitQuantity, yield)
-	}
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.UnitQuantityAnomaly) error) error {
+		return streamPagedRiskExport(ctx, filter, sources.RiskIndicators.ListUnitQuantity, yield)
+	})
 	reader, err := s.workbookRenderer.UnitQuantityAnomalies(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate unit quantity anomaly export: %w", err)
@@ -446,10 +446,10 @@ func (s *Service) handleRoadmapIndicator(ctx context.Context, unload export.Unlo
 		return nil, "", errors.New("risk indicator export source is not configured")
 	}
 	filter := riskExportFilter(unload.Request, "")
-	source := func(ctx context.Context, yield func([]indicatormodel.RoadmapExportRow) error) error {
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.RoadmapExportRow) error) error {
 		filter.Limit = allIndicatorsExportBatchSize
 		for filter.Offset = 0; filter.Offset < unloadMaxExportRows; filter.Offset += filter.Limit {
-			rows, err := s.riskIndicators.ListRoadmapExport(ctx, indicator, filter)
+			rows, err := sources.RiskIndicators.ListRoadmapExport(ctx, indicator, filter)
 			if err != nil {
 				return err
 			}
@@ -461,7 +461,7 @@ func (s *Service) handleRoadmapIndicator(ctx context.Context, unload export.Unlo
 			}
 		}
 		return nil
-	}
+	})
 	reader, err := s.workbookRenderer.RoadmapIndicator(ctx, source)
 	if err != nil {
 		return nil, "", fmt.Errorf("generate roadmap indicator export: %w", err)
@@ -555,4 +555,22 @@ func parseOptionalInt64(value string) *int64 {
 		return nil
 	}
 	return &parsed
+}
+
+// Open lazily in the renderer's batch source: returning a pipe does not finish
+// extraction. Release the snapshot on every extraction outcome.
+func withIndicatorSnapshot[T any](s *Service, stream func(context.Context, IndicatorExportSources, func([]T) error) error) BatchSource[T] {
+	return func(ctx context.Context, yield func([]T) error) (err error) {
+		if s.openIndicatorSnapshot == nil {
+			return errors.New("individual indicator snapshot is not configured")
+		}
+		ctx, cancel := context.WithTimeout(ctx, s.allIndicatorsDeadline)
+		defer cancel()
+		sources, closeSnapshot, err := s.openIndicatorSnapshot(ctx, s.allIndicatorsDeadline)
+		if err != nil {
+			return fmt.Errorf("open individual indicator snapshot: %w", err)
+		}
+		defer func() { err = errors.Join(err, closeSnapshot()) }()
+		return stream(ctx, sources, yield)
+	}
 }

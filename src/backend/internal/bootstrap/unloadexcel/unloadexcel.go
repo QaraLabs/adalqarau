@@ -132,23 +132,14 @@ func BuildWorker(
 			Repository: unloadExcelRepo,
 			Storage:    s3,
 		},
-		Indicators: unload_excel.IndicatorExportSources{
-			ContractDiff:          services.contractDiff,
-			CustomerSupplierPair:  services.pair,
-			ProblematicContracts:  services.problematicContracts,
-			DumpingContracts:      services.dumping,
-			MinimalDumping:        services.minimalDumping,
-			FrequentCobidders:     services.frequentCobidders,
-			AnomalousPrices:       services.anomalousPrices,
-			ContractFragmentation: services.contractFragmentation,
-			SuspiciousContracts:   services.suspiciousContracts,
-		},
+		Indicators:     services.exportSources(),
 		RiskIndicators: riskindicatorsrepo.NewRepository(deps.Queries),
 		Renderer:       unloadrenderer.New(spoolBudget),
 		SpoolBudget:    spoolBudget,
 		OpenSnapshot: func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
 			return snapshotRepository.Open(ctx, deadline)
 		},
+		OpenIndicatorSnapshot: newIndicatorSnapshotOpener(cfg, deps, snapshotRepository),
 		AllIndicatorsDeadline: snapshotDeadline,
 		Telegram:              telegramSvc,
 		WorkerID:              deps.WorkerID,
@@ -287,4 +278,28 @@ func buildTelegramService(
 		values.TopicIDs,
 	)
 	return telegramimpl.New(telegramSvc)
+}
+
+func (s analysisServices) exportSources() unload_excel.IndicatorExportSources {
+	return unload_excel.IndicatorExportSources{
+		ContractDiff: s.contractDiff, CustomerSupplierPair: s.pair,
+		ProblematicContracts: s.problematicContracts, DumpingContracts: s.dumping,
+		MinimalDumping: s.minimalDumping, FrequentCobidders: s.frequentCobidders,
+		AnomalousPrices: s.anomalousPrices, ContractFragmentation: s.contractFragmentation,
+		SuspiciousContracts: s.suspiciousContracts,
+	}
+}
+
+func newIndicatorSnapshotOpener(cfg *config.Config, deps Dependencies, repository *unloadexcelrepo.AllIndicatorsSnapshotRepository) unload_excel.IndicatorSnapshotOpener {
+	return func(ctx context.Context, deadline time.Duration) (unload_excel.IndicatorExportSources, func() error, error) {
+		snapshot, err := repository.Open(ctx, deadline)
+		if err != nil {
+			return unload_excel.IndicatorExportSources{}, nil, err
+		}
+		scoped := deps
+		scoped.Queries = deps.QueriesForTx(snapshot.Transaction())
+		sources := buildAnalysisServices(cfg, scoped).exportSources()
+		sources.RiskIndicators = riskindicatorsrepo.NewRepository(scoped.Queries)
+		return sources, snapshot.Close, nil
+	}
 }
