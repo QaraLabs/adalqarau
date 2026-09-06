@@ -8,6 +8,7 @@ import {
   useLogout,
 } from "@/lib/api/auth";
 import type { User } from "@/lib/api/proto";
+import { privateSessionScope } from "@/lib/api/query-keys";
 
 interface AuthState {
   user: User | null;
@@ -40,6 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
+      // Remount observers so placeholderData cannot retain the previous viewer.
+      key={privateSessionScope(session)}
       value={{
         user,
         isAuthenticated: !!user,

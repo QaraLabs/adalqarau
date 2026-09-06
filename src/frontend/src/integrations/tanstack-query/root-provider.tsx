@@ -6,7 +6,8 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { refreshTokenFn } from "@/lib/api/auth";
+import { currentSessionQueryOptions, refreshTokenFn } from "@/lib/api/auth";
+import { protectPrivateQueryCache } from "@/lib/api/query-keys";
 
 const RETRYABLE_CODES = new Set<Code>([
   Code.DeadlineExceeded,
@@ -35,41 +36,48 @@ function refreshSession() {
 }
 
 function createContext(): QueryContext {
-  return {
-    queryClient: new QueryClient({
-      queryCache: new QueryCache({
-        onError: async (error, query) => {
-          if (
-            typeof window === "undefined" ||
-            ConnectError.from(error).code !== Code.Unauthenticated
-          ) {
-            return;
-          }
-          try {
-            await refreshSession();
+  const queryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: async (error, query) => {
+        if (
+          typeof window === "undefined" ||
+          ConnectError.from(error).code !== Code.Unauthenticated
+        ) {
+          return;
+        }
+        try {
+          await refreshSession();
+          await queryClient.fetchQuery({
+            ...currentSessionQueryOptions(),
+            staleTime: 0,
+          });
+          // A changed session removes the old query; its new observer refetches.
+          if (queryClient.getQueryCache().get(query.queryHash) === query) {
             await query.fetch();
-          } catch {
-            window.location.assign("/login");
           }
-        },
-      }),
-      defaultOptions: {
-        queries: {
-          staleTime: 30_000,
-          gcTime: 5 * 60_000,
-          retry: (failureCount, error) => {
-            const connectError = ConnectError.from(error);
-            return failureCount < 2 && RETRYABLE_CODES.has(connectError.code);
-          },
-          refetchOnWindowFocus: false,
-          refetchOnReconnect: true,
-        },
-        mutations: {
-          retry: false,
-        },
+        } catch {
+          window.location.assign("/login");
+        }
       },
     }),
-  };
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        gcTime: 5 * 60_000,
+        retry: (failureCount, error) => {
+          const connectError = ConnectError.from(error);
+          return failureCount < 2 && RETRYABLE_CODES.has(connectError.code);
+        },
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: true,
+      },
+      mutations: {
+        retry: false,
+      },
+    },
+  });
+  protectPrivateQueryCache(queryClient);
+  return { queryClient };
 }
 
 export function getContext(): QueryContext {

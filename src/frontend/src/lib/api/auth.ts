@@ -10,7 +10,7 @@ import { env } from "@/env";
 import { m } from "@/paraglide/messages.js";
 import type { User } from "./proto";
 import { getErrorMessage } from "./errors";
-import { privateKey, resetRoleVaryingQueries } from "./query-keys";
+import { currentSessionQueryKey, privateKey } from "./query-keys";
 import { getAuthSession, refreshAuthSession } from "./session";
 import { createGoClient } from "./transport";
 import {
@@ -19,6 +19,8 @@ import {
   regionSchema,
   userRolesSchema,
 } from "./validation";
+
+export { currentSessionQueryKey } from "./query-keys";
 
 export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
   return (
@@ -37,8 +39,6 @@ export function isParticipantOnlyUser(
     )
   );
 }
-
-export const currentSessionQueryKey = ["private", "auth", "session"] as const;
 
 function isUnauthenticated(error: unknown) {
   return ConnectError.from(error).code === Code.Unauthenticated;
@@ -251,7 +251,6 @@ export function useSetUserRoles(opts?: { onSuccess?: () => void }) {
       setUserRoles({ data }),
     onSuccess: () => {
       toast.success(m.toast_roles_updated());
-      resetRoleVaryingQueries(qc);
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       qc.invalidateQueries({ queryKey: currentSessionQueryKey });
       opts?.onSuccess?.();
@@ -283,7 +282,6 @@ export function useUpdateUserRegions(opts?: { onSuccess?: () => void }) {
       updateUserRegions({ data }),
     onSuccess: () => {
       toast.success(m.toast_regions_updated());
-      resetRoleVaryingQueries(qc);
       qc.invalidateQueries({ queryKey: privateKey("admin", "users") });
       qc.invalidateQueries({ queryKey: currentSessionQueryKey });
       opts?.onSuccess?.();

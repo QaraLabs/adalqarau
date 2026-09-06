@@ -8,9 +8,45 @@ export function publicKey<const T extends readonly unknown[]>(...key: T) {
   return ["public", ...key] as const;
 }
 
-export function resetRoleVaryingQueries(queryClient: QueryClient) {
-  void queryClient.resetQueries({ queryKey: privateKey("home") });
-  void queryClient.resetQueries({ queryKey: privateKey("viz") });
+export const currentSessionQueryKey = privateKey("auth", "session");
+
+// Install once per QueryClient, including request-local clients used during SSR.
+export function protectPrivateQueryCache(queryClient: QueryClient) {
+  const initialSession = queryClient.getQueryData<{
+    user?: ViewerIdentity | null;
+  }>(currentSessionQueryKey);
+  let initialized = initialSession !== undefined;
+  let scope = privateSessionScope(initialSession);
+  return queryClient.getQueryCache().subscribe((event) => {
+    if (event.query.queryHash !== JSON.stringify(currentSessionQueryKey))
+      return;
+    const session = queryClient.getQueryData<{ user?: ViewerIdentity | null }>(
+      currentSessionQueryKey,
+    );
+    const nextScope = privateSessionScope(session);
+    // The first resolved session establishes the request-consistent SSR baseline,
+    // including hydration into a pending session query and either query order.
+    if (!initialized && session !== undefined) {
+      initialized = true;
+      scope = nextScope;
+      return;
+    }
+    if (nextScope === scope) return;
+    scope = nextScope;
+    // Removal cancels in-flight results and purges even indefinitely fresh data.
+    queryClient.removeQueries({
+      queryKey: privateKey(),
+      predicate: (query) => query.queryHash !== event.query.queryHash,
+    });
+  });
+}
+
+export function privateSessionScope(
+  session: { user?: ViewerIdentity | null } | undefined,
+) {
+  return JSON.stringify(
+    session?.user ? privateViewerScope(session.user) : null,
+  );
 }
 
 type ViewerIdentity = {

@@ -1,10 +1,17 @@
-import { QueryClient } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryObserver,
+  dehydrate,
+  hydrate,
+} from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import {
   privateKey,
   privateViewerScope,
   publicKey,
-  resetRoleVaryingQueries,
+  currentSessionQueryKey,
+  privateSessionScope,
+  protectPrivateQueryCache,
   visualizationViewerScope,
 } from "./query-keys";
 
@@ -66,21 +73,176 @@ describe("query keys", () => {
     ).toBe("not-admin");
   });
 
-  it("resets role-varying data without removing public caches", () => {
-    const queryClient = new QueryClient();
-    const homeKey = privateKey("home", "tasks");
-    const visualizationKey = privateKey("viz", "summary");
-    const publicVisualizationKey = publicKey("viz", "summary");
-    queryClient.setQueryData(homeKey, "private home");
-    queryClient.setQueryData(visualizationKey, "private visualization");
-    queryClient.setQueryData(publicVisualizationKey, "public visualization");
+  it.each([
+    { username: "analyst", roles: [1], regions: [3] },
+    { username: "analyst", roles: [3], regions: [3, 5] },
+    { username: "other", roles: [1], regions: [3, 5] },
+    null,
+  ])(
+    "purges every private domain when an external session update changes access: %j",
+    (user) => {
+      const client = new QueryClient();
+      protectPrivateQueryCache(client);
+      client.setQueryData(currentSessionQueryKey, {
+        user: { username: "analyst", roles: [1], regions: [3, 5] },
+      });
+      const domains = [
+        "home",
+        "viz",
+        "company",
+        "suspicious",
+        "indicators",
+        "admin",
+      ];
+      for (const domain of domains)
+        client.setQueryData(privateKey(domain, { page: 1 }), "old data");
+      client.setQueryData(publicKey("catalogue"), "public data");
 
-    resetRoleVaryingQueries(queryClient);
+      client.setQueryData(currentSessionQueryKey, { user });
 
-    expect(queryClient.getQueryData(homeKey)).toBeUndefined();
-    expect(queryClient.getQueryData(visualizationKey)).toBeUndefined();
-    expect(queryClient.getQueryData(publicVisualizationKey)).toBe(
-      "public visualization",
+      for (const domain of domains)
+        expect(
+          client.getQueryData(privateKey(domain, { page: 1 })),
+        ).toBeUndefined();
+      expect(client.getQueryData(currentSessionQueryKey)).toEqual({ user });
+      expect(client.getQueryData(publicKey("catalogue"))).toBe("public data");
+      client.clear();
+    },
+  );
+
+  it("distinguishes a username named anonymous from an unauthenticated session", () => {
+    expect(privateSessionScope({ user: { username: "anonymous" } })).not.toBe(
+      privateSessionScope(undefined),
     );
+  });
+
+  it("keeps cached data and the observer scope on unchanged access, including global empty regions", () => {
+    const client = new QueryClient();
+    protectPrivateQueryCache(client);
+    const session = {
+      user: { username: "analyst", roles: [2, 1], regions: [] },
+    };
+    client.setQueryData(currentSessionQueryKey, session);
+    client.setQueryData(privateKey("company"), "data");
+    const refreshed = {
+      user: { ...session.user, roles: [1, 2], name: "New name" },
+    };
+    client.setQueryData(currentSessionQueryKey, refreshed);
+    expect(client.getQueryData(privateKey("company"))).toBe("data");
+    expect(privateSessionScope(session)).toBe(privateSessionScope(refreshed));
+    client.clear();
+  });
+
+  it("cancels a late old response even when the next viewer uses identical request arguments", async () => {
+    const client = new QueryClient();
+    protectPrivateQueryCache(client);
+    client.setQueryData(currentSessionQueryKey, {
+      user: { username: "first", regions: [3, 5] },
+    });
+    const key = privateKey("indicators", "accelerated-payments", { page: 1 });
+    let complete!: (value: string) => void;
+    const oldRequest = client
+      .fetchQuery({
+        queryKey: key,
+        queryFn: () =>
+          new Promise<string>((resolve) => {
+            complete = resolve;
+          }),
+        staleTime: Infinity,
+      })
+      .catch(() => "cancelled");
+    client.setQueryData(currentSessionQueryKey, {
+      user: { username: "first", regions: [3] },
+    });
+    expect(client.getQueryData(key)).toBeUndefined();
+    await client.fetchQuery({
+      queryKey: key,
+      queryFn: () => Promise.resolve("new authorized data"),
+      staleTime: Infinity,
+    });
+    complete("old broader data");
+    expect(await oldRequest).toBe("cancelled");
+    expect(client.getQueryData(key)).toBe("new authorized data");
+    client.clear();
+  });
+
+  it("retains pagination placeholders within a scope and discards them when observers remount", () => {
+    const client = new QueryClient();
+    protectPrivateQueryCache(client);
+    client.setQueryData(currentSessionQueryKey, {
+      user: { username: "first" },
+    });
+    const options = (page: number) => ({
+      queryKey: privateKey("suspicious", { page }),
+      queryFn: () => Promise.resolve(`page ${page}`),
+      placeholderData: (previous: string | undefined) => previous,
+      enabled: false,
+    });
+    client.setQueryData(options(1).queryKey, "old page");
+    const observer = new QueryObserver<string>(client, options(1));
+    const unsubscribe = observer.subscribe(() => {});
+    observer.setOptions(options(2));
+    expect(observer.getCurrentResult().data).toBe("old page");
+    const previousScope = privateSessionScope(
+      client.getQueryData(currentSessionQueryKey),
+    );
+    client.setQueryData(currentSessionQueryKey, {
+      user: { username: "second" },
+    });
+    expect(
+      privateSessionScope(client.getQueryData(currentSessionQueryKey)),
+    ).not.toBe(previousScope);
+    // AuthProvider keys its subtree by this scope, destroying old observers.
+    unsubscribe();
+    const nextObserver = new QueryObserver<string>(client, options(2));
+    expect(nextObserver.getCurrentResult().data).toBeUndefined();
+    nextObserver.destroy();
+    client.clear();
+  });
+
+  it.each([
+    [true, false],
+    [false, false],
+    [true, true],
+    [false, true],
+  ])(
+    "hydrates request-local SSR data with session first=%s and pending session=%s",
+    (sessionFirst, pendingSession) => {
+      const server = new QueryClient();
+      const browser = new QueryClient();
+      protectPrivateQueryCache(server);
+      protectPrivateQueryCache(browser);
+      if (pendingSession)
+        browser
+          .getQueryCache()
+          .build(browser, { queryKey: currentSessionQueryKey });
+      server.setQueryData(currentSessionQueryKey, {
+        user: { username: "analyst", regions: [3] },
+      });
+      server.setQueryData(privateKey("company"), "SSR data");
+      const snapshot = dehydrate(server);
+      if (!sessionFirst) snapshot.queries.reverse();
+      hydrate(browser, snapshot);
+      expect(browser.getQueryData(privateKey("company"))).toBe("SSR data");
+      browser.setQueryData(currentSessionQueryKey, {
+        user: { username: "analyst", regions: [5] },
+      });
+      expect(browser.getQueryData(privateKey("company"))).toBeUndefined();
+      expect(server.getQueryData(privateKey("company"))).toBe("SSR data");
+      server.clear();
+      browser.clear();
+    },
+  );
+
+  it("does not reuse data after logout and login as the same user", () => {
+    const client = new QueryClient();
+    protectPrivateQueryCache(client);
+    const session = { user: { username: "analyst", roles: [1], regions: [] } };
+    client.setQueryData(currentSessionQueryKey, session);
+    client.setQueryData(privateKey("company"), "old login");
+    client.clear();
+    client.setQueryData(currentSessionQueryKey, session);
+    expect(client.getQueryData(privateKey("company"))).toBeUndefined();
+    client.clear();
   });
 });
