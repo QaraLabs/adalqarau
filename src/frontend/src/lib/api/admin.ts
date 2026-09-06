@@ -7,35 +7,39 @@ import { m } from "@/paraglide/messages.js";
 import { getErrorMessage } from "./errors";
 import { privateKey } from "./query-keys";
 import { createGoClient } from "./transport";
-import { nonEmptyTextSchema, positiveBigIntSchema } from "./validation";
+import {
+  nonEmptyTextSchema,
+  paginationSchema,
+  positiveBigIntSchema,
+} from "./validation";
 
-export const getAdminUnloadsFn = createServerFn({ method: "GET" }).handler(
-  async () => {
+export const getAdminUnloadsFn = createServerFn({ method: "GET" })
+  .validator(paginationSchema)
+  .handler(async ({ data }) => {
     const client = createGoClient(AdminService);
-    return client.getUnloads({ pagination: { page: 1, limit: 100 } });
-  },
-);
+    return client.getUnloads({ pagination: data });
+  });
 
-export function useAdminUnloads() {
+export function useAdminUnloads(page: number) {
   const getAdminUnloads = useServerFn(getAdminUnloadsFn);
   return useQuery({
-    queryKey: privateKey("admin", "unloads"),
-    queryFn: () => getAdminUnloads(),
+    queryKey: privateKey("admin", "unloads", page),
+    queryFn: () => getAdminUnloads({ data: { page, limit: 100 } }),
   });
 }
 
-export const getAdminCompanyReportsFn = createServerFn({
-  method: "GET",
-}).handler(async () => {
-  const client = createGoClient(AdminService);
-  return client.getCompanyReports({ pagination: { page: 1, limit: 100 } });
-});
+export const getAdminCompanyReportsFn = createServerFn({ method: "GET" })
+  .validator(paginationSchema)
+  .handler(async ({ data }) => {
+    const client = createGoClient(AdminService);
+    return client.getCompanyReports({ pagination: data });
+  });
 
-export function useAdminCompanyReports() {
+export function useAdminCompanyReports(page: number) {
   const getAdminCompanyReports = useServerFn(getAdminCompanyReportsFn);
   return useQuery({
-    queryKey: privateKey("admin", "company-reports"),
-    queryFn: () => getAdminCompanyReports(),
+    queryKey: privateKey("admin", "company-reports", page),
+    queryFn: () => getAdminCompanyReports({ data: { page, limit: 100 } }),
   });
 }
 

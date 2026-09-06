@@ -348,6 +348,7 @@ function IndicatorPagination({
         <Button
           variant="outline"
           size="sm"
+          aria-label={m.related_contracts_previous()}
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
         >
@@ -356,6 +357,7 @@ function IndicatorPagination({
         <Button
           variant="outline"
           size="sm"
+          aria-label={m.related_contracts_next()}
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
         >

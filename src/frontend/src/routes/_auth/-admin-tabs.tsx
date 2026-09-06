@@ -7,6 +7,7 @@ import {
   UserPen,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import {
   Accordion,
   AccordionContent,
@@ -826,9 +827,25 @@ export function AdminOperationsTab() {
 export function AdminExportsTab() {
   const copy = getAdminTabsCopy();
   const unloadIndicatorLabels = useUnloadIndicatorTokenLabels();
-  const { data: adminUnloads, isLoading: unloadsLoading } = useAdminUnloads();
+  const [unloadsPage, setUnloadsPage] = useState(1);
+  const [reportsPage, setReportsPage] = useState(1);
+  const { data: adminUnloads, isLoading: unloadsLoading } =
+    useAdminUnloads(unloadsPage);
   const { data: adminReports, isLoading: reportsLoading } =
-    useAdminCompanyReports();
+    useAdminCompanyReports(reportsPage);
+  // Deletions can remove the last page, including when another administrator deletes rows.
+  if (
+    adminUnloads?.page &&
+    unloadsPage > Math.max(1, adminUnloads.page.totalPages)
+  ) {
+    setUnloadsPage(Math.max(1, adminUnloads.page.totalPages));
+  }
+  if (
+    adminReports?.page &&
+    reportsPage > Math.max(1, adminReports.page.totalPages)
+  ) {
+    setReportsPage(Math.max(1, adminReports.page.totalPages));
+  }
   const deleteUnloadMutation = useDeleteUnload();
   const deleteReportMutation = useDeleteCompanyReport();
   const clearAllMutation = useClearAllExports();
@@ -877,6 +894,7 @@ export function AdminExportsTab() {
             size="sm"
             variant="ghost"
             className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+            aria-label={copy.common.delete}
             onClick={() => deleteUnloadMutation.mutate(row.original.id)}
             disabled={deleteUnloadMutation.isPending}
           >
@@ -915,6 +933,7 @@ export function AdminExportsTab() {
             size="sm"
             variant="ghost"
             className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+            aria-label={copy.common.delete}
             onClick={() => deleteReportMutation.mutate(row.original.id)}
             disabled={deleteReportMutation.isPending}
           >
@@ -927,7 +946,7 @@ export function AdminExportsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           {copy.exports.description}
         </p>
@@ -935,7 +954,13 @@ export function AdminExportsTab() {
           variant="destructive"
           size="sm"
           onClick={() => {
-            if (confirm(copy.exports.clearConfirm)) clearAllMutation.mutate();
+            if (confirm(copy.exports.clearConfirm))
+              clearAllMutation.mutate(undefined, {
+                onSuccess: () => {
+                  setUnloadsPage(1);
+                  setReportsPage(1);
+                },
+              });
           }}
           disabled={clearAllMutation.isPending}
         >
@@ -960,6 +985,14 @@ export function AdminExportsTab() {
             emptyMessage={copy.exports.noUnloads}
           />
         )}
+        {adminUnloads?.page && (
+          <IndicatorLayout.Pagination
+            page={unloadsPage}
+            totalPages={adminUnloads.page.totalPages}
+            totalCount={adminUnloads.page.totalCount}
+            onPageChange={setUnloadsPage}
+          />
+        )}
       </section>
       <section className="space-y-2">
         <div>
@@ -976,6 +1009,14 @@ export function AdminExportsTab() {
             data={reports}
             getRowId={(report) => String(report.id)}
             emptyMessage={copy.exports.noReports}
+          />
+        )}
+        {adminReports?.page && (
+          <IndicatorLayout.Pagination
+            page={reportsPage}
+            totalPages={adminReports.page.totalPages}
+            totalCount={adminReports.page.totalCount}
+            onPageChange={setReportsPage}
           />
         )}
       </section>
