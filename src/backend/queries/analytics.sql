@@ -650,7 +650,8 @@ inserted AS (
 	RETURNING indicator, fin_year
 )
 DELETE FROM analytics_indicators_by_year AS existing
-WHERE NOT EXISTS (
+WHERE existing.indicator NOT IN (SELECT indicator FROM indicator_catalog WHERE ordinality BETWEEN 12 AND 17)
+AND NOT EXISTS (
 	SELECT 1
 	FROM desired
 	WHERE desired.indicator = existing.indicator AND desired.fin_year = existing.fin_year
@@ -758,7 +759,8 @@ desired (region_id, region_name, indicator, label, fin_year, pending_count, tota
 		catalog.indicator,
 		catalog.label,
 		y.fin_year,
-		COALESCE(ic.pending_count, 0),
+		CASE WHEN catalog.ordinality BETWEEN 12 AND 17
+			THEN COALESCE(existing.pending_count, 0) ELSE COALESCE(ic.pending_count, 0) END,
 		COALESCE(rt.contracts_count, 0),
 		COALESCE(rt.contracts_10m_count, 0),
 		COALESCE(rt.direct_contracts_count, 0),
@@ -768,6 +770,9 @@ desired (region_id, region_name, indicator, label, fin_year, pending_count, tota
 	FROM base_regions r
 	CROSS JOIN years y
 	CROSS JOIN indicator_catalog catalog
+	LEFT JOIN analytics_indicators_by_region existing
+		ON existing.region_id = r.region_id AND existing.fin_year = y.fin_year
+		AND existing.indicator = catalog.indicator
 	LEFT JOIN indicator_counts ic
 		ON ic.region_id = r.region_id
 		AND ic.fin_year = y.fin_year
@@ -894,6 +899,8 @@ WITH catalog AS (
 	SELECT indicator, label, fin_year, pending_count, NOW() FROM desired
 	ON CONFLICT (indicator, fin_year) DO UPDATE SET label = EXCLUDED.label,
 		pending_count = EXCLUDED.pending_count, updated_at = EXCLUDED.updated_at
+	WHERE analytics_indicators_by_year.label IS DISTINCT FROM EXCLUDED.label
+		OR analytics_indicators_by_year.pending_count IS DISTINCT FROM EXCLUDED.pending_count
 	RETURNING indicator
 )
 DELETE FROM analytics_indicators_by_year existing
@@ -941,6 +948,9 @@ WITH catalog AS (
 	SELECT region_id, region_name, indicator, label, fin_year, pending_count, 0, 0, 0, 0, 0, NOW() FROM desired
 	ON CONFLICT (region_id, indicator, fin_year) DO UPDATE SET region_name = EXCLUDED.region_name,
 		label = EXCLUDED.label, pending_count = EXCLUDED.pending_count, updated_at = EXCLUDED.updated_at
+	WHERE analytics_indicators_by_region.region_name IS DISTINCT FROM EXCLUDED.region_name
+		OR analytics_indicators_by_region.label IS DISTINCT FROM EXCLUDED.label
+		OR analytics_indicators_by_region.pending_count IS DISTINCT FROM EXCLUDED.pending_count
 	RETURNING indicator
 )
 DELETE FROM analytics_indicators_by_region existing
@@ -1037,7 +1047,7 @@ WHERE NOT EXISTS (
 );
 
 -- name: RefreshAnalyticsCompanyIndicatorCounts :exec
-WITH desired (bin, contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs, joint_bidders_triples, anomalous_prices, contract_fragmentation, seasonal_year_end_spike, duplicate_plan_costs, unit_quantity_anomalies, total_count, updated_at) AS (
+WITH legacy_desired (bin, contract_sum_increase, partnership_intensity, accelerated_payments, super_dumping, minimal_dumping, joint_bidders, joint_bidders_pairs, joint_bidders_triples, anomalous_prices, contract_fragmentation, seasonal_year_end_spike, duplicate_plan_costs, unit_quantity_anomalies, total_count, updated_at) AS (
 	SELECT
 		bin,
 		SUM(contract_sum_increase)::int,
@@ -1130,6 +1140,16 @@ WITH desired (bin, contract_sum_increase, partnership_intensity, accelerated_pay
 			SUM(super_dumping) + SUM(minimal_dumping) + SUM(joint_bidders) +
 			SUM(anomalous_prices) + SUM(contract_fragmentation) + SUM(seasonal_year_end_spike) +
 			SUM(duplicate_plan_costs) + SUM(unit_quantity_anomalies)) > 0
+),
+desired AS (
+	SELECT * FROM legacy_desired
+	UNION ALL
+	-- Retain roadmap-only companies and clear legacy counts that disappeared.
+	SELECT bin, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NOW()
+	FROM analytics_company_indicator_counts existing
+	WHERE direct_award_concentration + repeated_need + multi_supplier_fragmentation
+		+ payment_without_act + shared_supplier_contacts + anomalous_prepayment > 0
+		AND NOT EXISTS (SELECT 1 FROM legacy_desired WHERE legacy_desired.bin = existing.bin)
 ),
 updated AS (
 	UPDATE analytics_company_indicator_counts AS existing
@@ -1352,6 +1372,12 @@ ON CONFLICT (bin) DO UPDATE SET
 		+ EXCLUDED.multi_supplier_fragmentation + EXCLUDED.payment_without_act
 		+ EXCLUDED.shared_supplier_contacts + EXCLUDED.anomalous_prepayment,
 	updated_at = EXCLUDED.updated_at
+WHERE analytics_company_indicator_counts.direct_award_concentration IS DISTINCT FROM EXCLUDED.direct_award_concentration
+	OR analytics_company_indicator_counts.repeated_need IS DISTINCT FROM EXCLUDED.repeated_need
+	OR analytics_company_indicator_counts.multi_supplier_fragmentation IS DISTINCT FROM EXCLUDED.multi_supplier_fragmentation
+	OR analytics_company_indicator_counts.payment_without_act IS DISTINCT FROM EXCLUDED.payment_without_act
+	OR analytics_company_indicator_counts.shared_supplier_contacts IS DISTINCT FROM EXCLUDED.shared_supplier_contacts
+	OR analytics_company_indicator_counts.anomalous_prepayment IS DISTINCT FROM EXCLUDED.anomalous_prepayment
 	RETURNING bin
 )
 UPDATE analytics_company_indicator_counts existing

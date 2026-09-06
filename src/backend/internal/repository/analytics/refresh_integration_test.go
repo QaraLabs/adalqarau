@@ -229,6 +229,43 @@ func TestAnalyticsDifferentialRefresh_PostgreSQL(t *testing.T) {
 		require.NoError(t, queries.RefreshAnalyticsMarketStats(ctx, params.market))
 		assert.Equal(t, beforeSerializedRefresh, projectionTableState(t, pool, "analytics_market_stats"))
 	})
+
+	t.Run("disappeared legacy and roadmap signals are cleared", func(t *testing.T) {
+		_, err := pool.Exec(ctx, `INSERT INTO indicators.direct_award_concentration
+			(id, contract_ids, customer_bin, supplier_bin, fin_year, hidden)
+			VALUES (9999, ARRAY[12001], 'roadmap-only', 'roadmap-peer', 2022, false)`)
+		require.NoError(t, err)
+		require.NoError(t, refreshAllAnalytics(ctx, queries, params))
+		beforeRoadmapRefresh := projectionTableState(t, pool, "analytics_company_indicator_counts")
+		require.NoError(t, refreshAllAnalytics(ctx, queries, params))
+		assert.Equal(t, beforeRoadmapRefresh, projectionTableState(t, pool, "analytics_company_indicator_counts"), "roadmap-only companies remain untouched")
+		_, err = pool.Exec(ctx, `INSERT INTO indicators.contract_sum_increase
+			(customer_bin, supplier_bin, hidden, year) VALUES ('roadmap-only', 'roadmap-only', false, 2022)`)
+		require.NoError(t, err)
+		require.NoError(t, refreshAllAnalytics(ctx, queries, params))
+		_, err = pool.Exec(ctx, `DELETE FROM indicators.contract_sum_increase WHERE customer_bin = 'roadmap-only'`)
+		require.NoError(t, err)
+		require.NoError(t, refreshAllAnalytics(ctx, queries, params))
+		var legacyCount, total int
+		require.NoError(t, pool.QueryRow(ctx, `SELECT contract_sum_increase, total_count
+			FROM analytics_company_indicator_counts WHERE bin = 'roadmap-only'`).Scan(&legacyCount, &total))
+		assert.Zero(t, legacyCount)
+		assert.Equal(t, 1, total, "roadmap signals survive legacy removal")
+
+		for _, table := range []string{"direct_award_concentration", "repeated_need", "multi_supplier_fragmentation",
+			"payment_without_act", "shared_supplier_contacts", "anomalous_prepayment"} {
+			_, err = pool.Exec(ctx, "UPDATE indicators."+table+" SET hidden = true")
+			require.NoError(t, err)
+		}
+		require.NoError(t, refreshAllAnalytics(ctx, queries, params))
+		for _, table := range []string{"analytics_indicators_by_year", "analytics_indicators_by_region"} {
+			var remaining int
+			require.NoError(t, pool.QueryRow(ctx, "SELECT COUNT(*) FROM "+table+" WHERE indicator = ANY($1)", params.indicatorIDs[11:]).Scan(&remaining))
+			assert.Zero(t, remaining, table)
+		}
+		require.NoError(t, pool.QueryRow(ctx, `SELECT total_count FROM analytics_company_indicator_counts WHERE bin = 'roadmap-only'`).Scan(&total))
+		assert.Zero(t, total)
+	})
 }
 
 func newAnalyticsIntegrationDatabase(t testing.TB) (*pgxpool.Pool, *refreshQueryTracer) {

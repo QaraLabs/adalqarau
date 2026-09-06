@@ -276,7 +276,7 @@ CREATE TABLE contracts (
  id bigint PRIMARY KEY, contract_number_sys text, crdate timestamptz, last_update_date timestamptz,
  contract_sum numeric, fakt_sum numeric, root_id bigint, parent_id bigint, fin_year int,
  customer_bin text, supplier_bin text, customer_legal_address text, supplier_legal_address text,
- region_id int, fakt_trade_name text, fakt_trade_name_kk text, trade_method_id int
+ region_id int, fakt_trade_name text, fakt_trade_name_kk text, trade_method_id int, trd_buy_id bigint, trd_buy_number_anno text
 );
 CREATE TABLE contract_payments (contract_id bigint, pay_date timestamptz, pay_sum numeric, PRIMARY KEY (contract_id, pay_date));
 CREATE TABLE indicators.contract_sum_increase (
@@ -310,7 +310,7 @@ CREATE TABLE partnerships.partnership_intensity_years (
 );
 INSERT INTO company VALUES ('customer', 'Customer'), ('supplier', 'Supplier');
 INSERT INTO contracts
-SELECT id, id::text, now(), now(), id, id, id, 0, 2024, 'customer', 'supplier', '', '', 1, 'method', 'method', NULL
+SELECT id, id::text, now(), now(), id, id, id, 0, 2024, 'customer', 'supplier', '', '', 1, 'method', 'method', NULL, NULL, NULL
 FROM generate_series(1, 4005) id;
 INSERT INTO contract_payments SELECT id, '2024-01-01'::timestamptz, id FROM generate_series(1, 4005) id;
 INSERT INTO indicators.contract_sum_increase
@@ -343,13 +343,13 @@ DELETE FROM indicators.super_dumping WHERE id = 4005;
 DELETE FROM indicators.minimal_dumping WHERE id = 4005;
 DELETE FROM contract_payments WHERE contract_id = 4005;
 DELETE FROM contracts WHERE id = 4005;
-INSERT INTO contracts VALUES (5000, '5000', now(), now(), 5000, 5000, 5000, 0, 2024, 'customer', 'supplier', '', '', 1, 'method', 'method', NULL);
+INSERT INTO contracts VALUES (5000, '5000', now(), now(), 5000, 5000, 5000, 0, 2024, 'customer', 'supplier', '', '', 1, 'method', 'method', NULL, NULL, NULL);
 INSERT INTO contract_payments VALUES (5000, '2024-01-01', 5000);
-INSERT INTO indicators.contract_sum_increase VALUES (5000, 5000, 5000, 1, 'method', 'customer', 'supplier', 2, 1, 2, 1, NULL, NULL, now(), false, 2024, 1, NULL);
-INSERT INTO indicators.accelerated_payments VALUES (5000, '5000', now(), now(), 5000, ARRAY['act'], 'customer', 'supplier', 'method', 1, NULL, NULL, false, 2024, 1, NULL);
-INSERT INTO indicators.super_dumping VALUES (5000, 1, 2, 1, 'method', 'customer', 'supplier', 1, 2024, 1, NULL, NULL, now(), false, NULL);
-INSERT INTO indicators.minimal_dumping VALUES (5000, 1, 2, 1, 'method', 'customer', 'supplier', 1, 2024, 1, NULL, NULL, now(), now(), false, NULL);
-INSERT INTO partnerships.partnership_intensity_years VALUES (5000, 'customer', 'supplier', 5, 0.8, 0.9, 1, NULL, NULL, false, 2024, 1);
+INSERT INTO indicators.contract_sum_increase VALUES (5000, 5000, 5000, 1, 'method', 'customer', 'supplier', 2, 1, 2, now(), false, 2024, 1, NULL);
+INSERT INTO indicators.accelerated_payments VALUES (5000, '5000', now(), now(), 5000, ARRAY['act'], 'customer', 'supplier', 'method', false, 2024, 1, NULL);
+INSERT INTO indicators.super_dumping VALUES (5000, 1, 2, 1, 'method', 'customer', 'supplier', 1, 2024, now(), false, NULL);
+INSERT INTO indicators.minimal_dumping VALUES (5000, 1, 2, 1, 'method', 'customer', 'supplier', 1, 2024, now(), now(), false, NULL);
+INSERT INTO partnerships.partnership_intensity_years VALUES (5000, 'customer', 'supplier', 5, 0.8, 0.9, false, 2024, 1);
 `
 	_, err := pool.Exec(t.Context(), mutation)
 	require.NoError(t, err)

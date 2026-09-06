@@ -156,7 +156,7 @@ jobs:
         run: nix develop --command sh -c 'cd src/backend && sqlc vet && sqlc compile'
       - name: Test
         run: nix develop --command sh -c 'cd src/backend && go test ./...'
-      - name: Activate migration test PostgreSQL configuration
+      - name: Activate integration test PostgreSQL configuration
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
@@ -187,6 +187,35 @@ jobs:
             TestFutureMigrationAfterBaseline; do
             grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
               echo "required migration integration test did not pass: $test" >&2
+              exit 1
+            }
+          done
+        timeout-minutes: 7
+      - name: Repository and service PostgreSQL integration tests
+        env:
+          ADALQARAU_SCHEDULED_RUN_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+          ANALYTICS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+          ADALQARAU_SYNC_PIPELINE_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+          ALL_INDICATORS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+        run: |
+          cd src/backend
+          output=$(mktemp)
+          if ! go test -json -count=1 -timeout=6m \
+            ./internal/repository/scheduledrun ./internal/repository/analytics \
+            ./internal/service/syncpipeline ./internal/service/unload_excel \
+            -run '^(TestScheduledRunLifecycle|TestAnalyticsDifferentialRefresh_PostgreSQL|TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestAllIndicatorsSnapshot(SurvivesConcurrentMutationWithoutMissingOrDuplicateRows|DeadlineRollsBackAndAllowsRetry))$' >"$output"; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          for test in \
+            TestScheduledRunLifecycle \
+            TestAnalyticsDifferentialRefresh_PostgreSQL \
+            TestSyncPipelineConcurrentClaimsAndArchivalEnsure \
+            TestAllIndicatorsSnapshotSurvivesConcurrentMutationWithoutMissingOrDuplicateRows \
+            TestAllIndicatorsSnapshotDeadlineRollsBackAndAllowsRetry; do
+            grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
+              echo "required PostgreSQL integration test did not pass: $test" >&2
               exit 1
             }
           done
