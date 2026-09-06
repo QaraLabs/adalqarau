@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LoadingRows } from "@/components/data-state";
 import {
   useCompanyIndicators,
   useCompanyIndicatorsSummary,
@@ -13,6 +14,7 @@ import {
   CompanySummaryCards,
   useCompanySummaryCards,
 } from "./-company-indicator-summary";
+import { CompanyQueryError } from "./-company-query-error";
 import {
   CARD_KEY_TO_SORT_INDICATOR,
   DEFAULT_COMPANY_YEAR,
@@ -67,12 +69,17 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     isBinValid && selectedYear
       ? { bin: debouncedBin, year: selectedYear }
       : null;
-  const { data, isFetching, isPending } = useCompanyIndicators(request);
-  const { data: summaryData, isPending: summaryPending } =
-    useCompanyIndicatorsSummary(summaryRequest);
-  const indicatorsLoading = summaryPending || isPending;
+  const { data, isFetching, isPending, isError, refetch } =
+    useCompanyIndicators(request);
+  const {
+    data: summaryData,
+    isPending: summaryPending,
+    isError: summaryError,
+    isFetching: summaryFetching,
+    refetch: refetchSummary,
+  } = useCompanyIndicatorsSummary(summaryRequest);
 
-  const { data: suspiciousCustomer } = useSuspiciousContracts(
+  const customerQuery = useSuspiciousContracts(
     isBinValid
       ? {
           pagination: { page: 1, limit: 50 },
@@ -85,7 +92,7 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
         }
       : null,
   );
-  const { data: suspiciousSupplier } = useSuspiciousContracts(
+  const supplierQuery = useSuspiciousContracts(
     isBinValid
       ? {
           pagination: { page: 1, limit: 50 },
@@ -98,6 +105,10 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
         }
       : null,
   );
+  const suspiciousCustomer = customerQuery.data;
+  const suspiciousSupplier = supplierQuery.data;
+  const suspiciousError = customerQuery.isError || supplierQuery.isError;
+  const suspiciousPending = customerQuery.isPending || supplierQuery.isPending;
   const suspiciousContracts = useMemo(
     () =>
       isBinValid
@@ -109,8 +120,10 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     [isBinValid, suspiciousCustomer, suspiciousSupplier],
   );
   const suspiciousTotal =
-    Number(suspiciousCustomer?.meta?.total ?? 0) +
-    Number(suspiciousSupplier?.meta?.total ?? 0);
+    suspiciousCustomer && suspiciousSupplier
+      ? Number(suspiciousCustomer.meta?.total ?? 0) +
+        Number(suspiciousSupplier.meta?.total ?? 0)
+      : undefined;
   const summaryCards = useCompanySummaryCards(
     summaryData?.summary,
     selectedYear,
@@ -126,6 +139,12 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
 
   return (
     <div className="space-y-6">
+      {isBinValid && summaryError && (
+        <CompanyQueryError
+          onRetry={() => void refetchSummary()}
+          isFetching={summaryFetching}
+        />
+      )}
       {isBinValid && (
         <CompanyIndicatorHeader
           locale={locale}
@@ -164,13 +183,25 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
         clearSelectedCard={() => selectCard(null)}
         appearances={data?.appearances ?? []}
         isFetching={isFetching}
-        isLoading={indicatorsLoading}
+        isLoading={isPending}
+        isError={isError}
+        onRetry={() => void refetch()}
         page={page}
         totalPages={data?.page?.totalPages ?? 0}
         setPage={setPage}
       />
 
-      {isBinValid && (
+      {isBinValid && suspiciousError && (
+        <CompanyQueryError
+          onRetry={() => {
+            if (customerQuery.isError) void customerQuery.refetch();
+            if (supplierQuery.isError) void supplierQuery.refetch();
+          }}
+          isFetching={customerQuery.isFetching || supplierQuery.isFetching}
+        />
+      )}
+      {isBinValid && suspiciousPending && !suspiciousError && <LoadingRows />}
+      {isBinValid && !suspiciousPending && suspiciousTotal !== undefined && (
         <CompanySuspiciousContracts
           locale={locale}
           total={suspiciousTotal}

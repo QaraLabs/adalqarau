@@ -24,6 +24,7 @@ import {
 import { useSortIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { localizedName } from "@/lib/localized-domain";
+import { CompanyQueryError } from "./-company-query-error";
 import {
   COMPANY_SEARCH_COPY,
   INDICATOR_ROUTE_MAP,
@@ -45,6 +46,8 @@ type CompanyIndicatorAppearancesProps = {
   appearances: IndicatorAppearance[];
   isFetching: boolean;
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
   page: number;
   totalPages: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
@@ -64,6 +67,8 @@ export function CompanyIndicatorAppearances({
   appearances,
   isFetching,
   isLoading,
+  isError,
+  onRetry,
   page,
   totalPages,
   setPage,
@@ -111,6 +116,9 @@ export function CompanyIndicatorAppearances({
         )}
       </div>
 
+      {isBinValid && isError && (
+        <CompanyQueryError onRetry={onRetry} isFetching={isFetching} />
+      )}
       <div className="rounded-md border">
         <Table className="table-auto">
           <TableHeader>
@@ -218,7 +226,7 @@ export function CompanyIndicatorAppearances({
                   </TableRow>
                 );
               })
-            ) : (
+            ) : isError ? null : (
               <EmptyRow message={copy.noData} />
             )}
           </TableBody>

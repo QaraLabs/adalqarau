@@ -9,6 +9,7 @@ import type {
   CompanySearchIndicatorConfig,
   IndicatorKey,
 } from "./-company-search.config";
+import { CompanyQueryError } from "./-company-query-error";
 import { useCompanySearchColumns } from "./-company-search-list-columns";
 import { CompanySearchEmptyState } from "./-company-search-list-filters";
 import { COMPANY_SEARCH_COPY } from "./-company-search.config";
@@ -29,6 +30,9 @@ type CompanySearchResultsProps = {
   hasInput: boolean;
   isQueryValid: boolean;
   isPending: boolean;
+  isError: boolean;
+  isFetching: boolean;
+  onRetry: () => void;
   onOpenIndicators: (bin: string) => void;
 };
 
@@ -46,6 +50,9 @@ export function CompanySearchResults({
   hasInput,
   isQueryValid,
   isPending,
+  isError,
+  isFetching,
+  onRetry,
   onOpenIndicators,
 }: CompanySearchResultsProps) {
   const copy = COMPANY_SEARCH_COPY[locale];
@@ -69,6 +76,9 @@ export function CompanySearchResults({
 
   return (
     <>
+      {queryEnabled && isError && (
+        <CompanyQueryError onRetry={onRetry} isFetching={isFetching} />
+      )}
       {!queryEnabled && enabled.size === 0 ? (
         <CompanySearchEmptyState message={copy.selectIndicator} />
       ) : hasInput && !isQueryValid ? (
@@ -79,7 +89,7 @@ export function CompanySearchResults({
             <Skeleton key={index} className="h-12 w-full" />
           ))}
         </div>
-      ) : (
+      ) : isError && companies.length === 0 ? null : (
         <DataTable
           columns={columns}
           data={companies}

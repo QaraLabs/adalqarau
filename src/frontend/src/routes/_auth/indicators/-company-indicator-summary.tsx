@@ -60,7 +60,7 @@ type CompanyIndicatorHeaderProps = {
   locale: Locale;
   summaryData: GetCompanyIndicatorsSummaryResponse | undefined;
   summaryLoading: boolean;
-  suspiciousTotal: number;
+  suspiciousTotal: number | undefined;
   bin: string;
   selectedYear: number;
 };
@@ -210,7 +210,10 @@ export function CompanyIndicatorHeader({
                 <div className="flex flex-col items-end gap-2">
                   <div className="text-right">
                     <div className="text-2xl font-bold">
-                      {(summaryData.summary.totalCount ?? 0) + suspiciousTotal}
+                      {suspiciousTotal === undefined
+                        ? "—"
+                        : (summaryData.summary.totalCount ?? 0) +
+                          suspiciousTotal}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {copy.totalRecords}

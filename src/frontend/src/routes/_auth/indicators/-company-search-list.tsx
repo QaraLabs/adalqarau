@@ -79,7 +79,7 @@ export function CompanySearchTab({
     [enabled, indicatorConfig],
   );
   const queryEnabled = isQueryValid && enabled.size > 0;
-  const { data, isFetching, isPending } = useSearchCompanies(
+  const { data, isFetching, isPending, isError, refetch } = useSearchCompanies(
     queryEnabled
       ? {
           query: debouncedQuery,
@@ -158,6 +158,9 @@ export function CompanySearchTab({
           hasInput={hasInput}
           isQueryValid={isQueryValid}
           isPending={isPending}
+          isError={isError}
+          isFetching={isFetching}
+          onRetry={() => void refetch()}
           onOpenIndicators={onOpenIndicators}
         />
       </div>
