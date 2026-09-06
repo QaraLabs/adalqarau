@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.16.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.1...frontend-v6.16.2) (2026-09-06)
+
+
+### Bug Fixes
+
+* **frontend:** accept participant role assignments ([#440](https://github.com/QaraLabs/adalqarau/issues/440)) ([5ba9c83](https://github.com/QaraLabs/adalqarau/commit/5ba9c832d94c285704fd07a8f5195b3011fe0170))
+* **frontend:** distinguish company query errors from empty results ([#450](https://github.com/QaraLabs/adalqarau/issues/450)) ([07feb19](https://github.com/QaraLabs/adalqarau/commit/07feb19fd428e56f5f1d95145f98cafb59df95b3))
+* **frontend:** paginate admin export lists ([#452](https://github.com/QaraLabs/adalqarau/issues/452)) ([bf20855](https://github.com/QaraLabs/adalqarau/commit/bf208550b451ddac8552f2e968b113311cc679c3))
+* **frontend:** preserve company search filters on navigation ([#449](https://github.com/QaraLabs/adalqarau/issues/449)) ([be98bb0](https://github.com/QaraLabs/adalqarau/commit/be98bb045e39e115286e56e496273be069c8ede3))
+* **frontend:** purge private caches on authorization changes ([#446](https://github.com/QaraLabs/adalqarau/issues/446)) ([a4455a7](https://github.com/QaraLabs/adalqarau/commit/a4455a780c45fec2d26abfd5464be683c7fa1f45))
+
 ## [6.16.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.0...frontend-v6.16.1) (2026-09-04)
 
 
