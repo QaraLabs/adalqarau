@@ -1,3 +1,4 @@
+import { UserRole } from "@proto/shared/v1/shared_pb";
 import { describe, expect, it } from "vitest";
 import {
   binSchema,
@@ -6,6 +7,7 @@ import {
   paginationSchema,
   positiveBigIntSchema,
   regionSchema,
+  userRolesSchema,
 } from "./validation";
 
 describe("server input validation", () => {
@@ -37,5 +39,40 @@ describe("server input validation", () => {
     expect(() => positiveBigIntSchema.parse(0n)).toThrow();
     expect(() => emptyInputSchema.parse({ unexpected: true })).toThrow();
     expect(() => regionSchema.parse(999)).toThrow();
+  });
+});
+
+describe("user role input validation", () => {
+  it.each([
+    { name: "participant only", roles: [UserRole.PARTICIPANT] },
+    { name: "mixed roles", roles: [UserRole.USER, UserRole.PARTICIPANT] },
+    {
+      name: "all four roles",
+      roles: [
+        UserRole.USER,
+        UserRole.ADMIN,
+        UserRole.VIEWER,
+        UserRole.PARTICIPANT,
+      ],
+    },
+    { name: "empty roles", roles: [] },
+  ])("accepts $name", ({ roles }) => {
+    expect(userRolesSchema.parse(roles)).toEqual(roles);
+  });
+
+  it.each([
+    [UserRole.UNSPECIFIED],
+    [999],
+    [UserRole.PARTICIPANT, 999],
+    ["PARTICIPANT"],
+    [
+      UserRole.USER,
+      UserRole.ADMIN,
+      UserRole.VIEWER,
+      UserRole.PARTICIPANT,
+      UserRole.USER,
+    ],
+  ])("rejects invalid role input %j", (...roles) => {
+    expect(userRolesSchema.safeParse(roles).success).toBe(false);
   });
 });

@@ -17,6 +17,7 @@ import {
   boundedTextSchema,
   nonEmptyTextSchema,
   regionSchema,
+  userRolesSchema,
 } from "./validation";
 
 export function isViewerOnlyUser(user: Pick<User, "roles"> | null | undefined) {
@@ -231,15 +232,7 @@ export const setUserRolesFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
       username: nonEmptyTextSchema,
-      roles: z
-        .array(
-          z.union([
-            z.literal(UserRole.USER),
-            z.literal(UserRole.ADMIN),
-            z.literal(UserRole.VIEWER),
-          ]),
-        )
-        .max(3),
+      roles: userRolesSchema,
     }),
   )
   .handler(async ({ data }) => {

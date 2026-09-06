@@ -1,4 +1,9 @@
-import { Region, SortIndicator, SortOrder } from "@proto/shared/v1/shared_pb";
+import {
+  Region,
+  SortIndicator,
+  SortOrder,
+  UserRole,
+} from "@proto/shared/v1/shared_pb";
 import { z } from "zod";
 import type {
   CommonFiltersInput,
@@ -35,6 +40,14 @@ export function numericEnumSchema<T extends number>(
     "Unsupported enum value",
   );
 }
+
+export const userRolesSchema = z
+  .array(
+    numericEnumSchema<UserRole>(UserRole).refine(
+      (role) => role !== UserRole.UNSPECIFIED,
+    ),
+  )
+  .max(4);
 
 export const regionSchema = numericEnumSchema<Region>(Region);
 export const sortIndicatorSchema =
