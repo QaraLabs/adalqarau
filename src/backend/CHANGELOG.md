@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.15.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.1...backend-v2.15.2) (2026-09-06)
+
+
+### Bug Fixes
+
+* **backend:** consume OAuth handoff codes atomically ([#443](https://github.com/QaraLabs/adalqarau/issues/443)) ([dd23a43](https://github.com/QaraLabs/adalqarau/commit/dd23a4383a0856af4815a002845ee88d7c43507f))
+* **backend:** enforce PostgreSQL integration checks in CI ([#444](https://github.com/QaraLabs/adalqarau/issues/444)) ([9b7114c](https://github.com/QaraLabs/adalqarau/commit/9b7114c1d7895174f24b1848b3ba08b3c6686924))
+* **backend:** enforce regional company analytics and report inputs ([#447](https://github.com/QaraLabs/adalqarau/issues/447)) ([15b2501](https://github.com/QaraLabs/adalqarau/commit/15b2501e6ea8e6dd2b5910225205a562fe324f9a))
+* **backend:** include shared reports in each requester history ([#455](https://github.com/QaraLabs/adalqarau/issues/455)) ([11490d8](https://github.com/QaraLabs/adalqarau/commit/11490d85cee9cb3ccd442f82d7f98647d3c0d544))
+* **backend:** preserve cron cleanup statement ([8384a68](https://github.com/QaraLabs/adalqarau/commit/8384a68bfcaa485cc8d10cfb1aef843285bb5f4c))
+* **backend:** prevent gaps in new archival task cursors ([#454](https://github.com/QaraLabs/adalqarau/issues/454)) ([7be854e](https://github.com/QaraLabs/adalqarau/commit/7be854eeff37009666943669a5cfb76819b0d40b))
+* **backend:** reauthorize saved company report access ([#442](https://github.com/QaraLabs/adalqarau/issues/442)) ([c88474c](https://github.com/QaraLabs/adalqarau/commit/c88474cc291a10dc1c8e9931598d6970e6d8e413))
+* **backend:** recover legacy tender dead letters on fresh observations ([#441](https://github.com/QaraLabs/adalqarau/issues/441)) ([728c14c](https://github.com/QaraLabs/adalqarau/commit/728c14c1d8d0a7cf0ef3846cc52da5c940fbd16a))
+* **backend:** reject stale contract snapshots atomically ([#445](https://github.com/QaraLabs/adalqarau/issues/445)) ([06f5679](https://github.com/QaraLabs/adalqarau/commit/06f5679116ab93428c6029f04102574c15b52def))
+* **backend:** show financial year in company reports ([#448](https://github.com/QaraLabs/adalqarau/issues/448)) ([db9d6fc](https://github.com/QaraLabs/adalqarau/commit/db9d6fc65f000b467948e48327745da3f0478965))
+
+
+### Miscellaneous Chores
+
+* **backend:** clear scheduled run history ([54aa7cf](https://github.com/QaraLabs/adalqarau/commit/54aa7cfc2071d7487861c08f752d41b4938562ad))
+
+
+### Tests
+
+* **backend:** investigate active tender scan ceiling ([#453](https://github.com/QaraLabs/adalqarau/issues/453)) ([74549d9](https://github.com/QaraLabs/adalqarau/commit/74549d95b29c222a64f696000e55bbf1ca109605))
+
 ## [2.15.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.0...backend-v2.15.1) (2026-09-04)
 
 
