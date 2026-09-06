@@ -191,6 +191,20 @@ jobs:
             }
           done
         timeout-minutes: 7
+      - name: Company regional authorization integration
+        env:
+          ANALYTICS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+        run: |
+          cd src/backend
+          output=$(mktemp)
+          if ! go test -json -count=1 -timeout=6m ./internal/repository/company_indicators \
+            -run '^TestCompanyRegionalScopePostgres$' >"$output"; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          grep -Eq '"Action":"pass".*"Test":"TestCompanyRegionalScopePostgres"' "$output"
+        timeout-minutes: 7
       - name: Build
         run: cd src/backend && go build ./...
 

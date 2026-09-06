@@ -17,6 +17,10 @@ func (r *Repository) GetCompanyRiskSummary(
 ) (*company_indicators.RiskSummary, error) {
 	const op = "company_indicators.Repository.GetCompanyRiskSummary"
 
+	if !companyHasAllRegions(ctx) {
+		return r.regionalCompanyRisk(ctx, bin, year)
+	}
+
 	if year == 0 {
 		summary, err := r.getCachedCompanyRiskSummary(ctx, bin)
 		if err != nil {

@@ -1705,3 +1705,12 @@ WHERE NOT EXISTS (
 		AND desired.year = existing.year
 		AND desired.period = existing.period
 );
+
+-- name: RefreshRegionalCompanySignals :exec
+REFRESH MATERIALIZED VIEW CONCURRENTLY analytics_company_regional_signals;
+
+-- name: RefreshRegionalCompanyRisk :exec
+REFRESH MATERIALIZED VIEW CONCURRENTLY analytics_company_regional_risk;
+
+-- name: RefreshRegionalCompanyRiskHistory :exec
+REFRESH MATERIALIZED VIEW CONCURRENTLY analytics_company_regional_risk_history;

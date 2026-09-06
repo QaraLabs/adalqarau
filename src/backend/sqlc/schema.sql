@@ -1760,3 +1760,7 @@ CREATE TABLE rnu_entries (
 
 CREATE INDEX rnu_entries_supplier_bin_idx
     ON rnu_entries (supplier_bin, end_date DESC NULLS FIRST, rnu_id DESC);
+
+CREATE TABLE analytics_company_regional_signals (bin TEXT NOT NULL, indicator TEXT NOT NULL, signal_id BIGINT NOT NULL, year INTEGER NOT NULL, region_id INTEGER NOT NULL);
+CREATE TABLE analytics_company_regional_risk (bin TEXT NOT NULL, year INTEGER NOT NULL, region_id INTEGER NOT NULL, score_sum BIGINT NOT NULL, score_count BIGINT NOT NULL, score_max INTEGER NOT NULL, contracts_count INTEGER NOT NULL, high_count INTEGER NOT NULL, medium_count INTEGER NOT NULL, low_count INTEGER NOT NULL);
+CREATE TABLE analytics_company_regional_risk_history (bin TEXT NOT NULL, year INTEGER NOT NULL, region_id INTEGER NOT NULL, period DATE NOT NULL, score_sum BIGINT NOT NULL, score_count BIGINT NOT NULL, score_max INTEGER NOT NULL, contracts_count INTEGER NOT NULL, high_count INTEGER NOT NULL, medium_count INTEGER NOT NULL, low_count INTEGER NOT NULL);

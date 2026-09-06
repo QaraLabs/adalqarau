@@ -38,6 +38,7 @@ func (r *Repository) SearchCompanies(
 		rows, err := r.queries.SearchCompaniesByExactBin(
 			ctx,
 			db.SearchCompaniesByExactBinParams{
+				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 				HighRiskThreshold:                 companyRiskHighThreshold,
 				HighRiskLabel:                     riskLevelHigh,
 				MediumRiskThreshold:               companyRiskMediumThreshold,
@@ -74,6 +75,7 @@ func (r *Repository) SearchCompanies(
 		rows, err := r.queries.SearchCompaniesByBinPrefix(
 			ctx,
 			db.SearchCompaniesByBinPrefixParams{
+				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 				HighRiskThreshold:                 companyRiskHighThreshold,
 				HighRiskLabel:                     riskLevelHigh,
 				MediumRiskThreshold:               companyRiskMediumThreshold,
@@ -111,6 +113,7 @@ func (r *Repository) SearchCompanies(
 		rows, err := r.queries.SearchCompaniesByName(
 			ctx,
 			db.SearchCompaniesByNameParams{
+				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 				HighRiskThreshold:                 companyRiskHighThreshold,
 				HighRiskLabel:                     riskLevelHigh,
 				MediumRiskThreshold:               companyRiskMediumThreshold,
@@ -170,6 +173,7 @@ func (r *Repository) searchTopCompanies(
 		rows, err := r.queries.ListTopCompaniesByCountNoExclusions(
 			ctx,
 			db.ListTopCompaniesByCountNoExclusionsParams{
+				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 				HighRiskThreshold:   companyRiskHighThreshold,
 				HighRiskLabel:       riskLevelHigh,
 				MediumRiskThreshold: companyRiskMediumThreshold,
@@ -190,6 +194,7 @@ func (r *Repository) searchTopCompanies(
 		rows, err := r.queries.ListTopCompaniesByCountWithoutContractSumIncrease(
 			ctx,
 			db.ListTopCompaniesByCountWithoutContractSumIncreaseParams{
+				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 				HighRiskThreshold:   companyRiskHighThreshold,
 				HighRiskLabel:       riskLevelHigh,
 				MediumRiskThreshold: companyRiskMediumThreshold,
@@ -210,6 +215,7 @@ func (r *Repository) searchTopCompanies(
 		rows, err := r.queries.ListTopCompaniesByRisk(
 			ctx,
 			db.ListTopCompaniesByRiskParams{
+				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 				HighRiskThreshold:                 companyRiskHighThreshold,
 				HighRiskLabel:                     riskLevelHigh,
 				MediumRiskThreshold:               companyRiskMediumThreshold,
@@ -246,6 +252,7 @@ func (r *Repository) searchTopCompanies(
 	rows, err := r.queries.ListTopCompaniesByCount(
 		ctx,
 		db.ListTopCompaniesByCountParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			HighRiskThreshold:                 companyRiskHighThreshold,
 			HighRiskLabel:                     riskLevelHigh,
 			MediumRiskThreshold:               companyRiskMediumThreshold,

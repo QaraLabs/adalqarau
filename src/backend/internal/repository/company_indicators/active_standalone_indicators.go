@@ -108,6 +108,7 @@ func (r *Repository) getRoadmapAppearances(ctx context.Context, bin string, year
 	limit, offset uint64, indicator company_indicators.IndicatorType,
 ) ([]company_indicators.IndicatorAppearance, error) {
 	rows, err := r.queries.ListRoadmapCompanyAppearances(ctx, db.ListRoadmapCompanyAppearancesParams{
+		RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 		Indicator: adminGatedIndicatorKey(indicator), Bin: bin, Year: year,
 		LimitCount: int64(limit), OffsetCount: int64(offset),
 	})
@@ -152,6 +153,7 @@ func (r *Repository) getActiveStandaloneAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneAppearances"
 	params := db.ListSeasonalYearEndSpikeAppearancesParams{
+		RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 		Bin: bin, Year: year,
 		LimitCount: int64(limit), OffsetCount: int64(offset),
 	}

@@ -98,6 +98,9 @@ func (s *Service) normalizeCompanyReportCommand(ctx context.Context, command Gen
 	if len(selectedIndicators) == 0 {
 		return companyReportPlan{}, apperror.AccessDenied(nil, apperror.ReasonReportIndicatorsUnavailable)
 	}
+	if _, ok := contextinfo.GetRegions(ctx); !ok {
+		return companyReportPlan{}, apperror.AccessDenied(nil, apperror.ReasonAuthenticationRequired)
+	}
 	author, regionsScope := reportRequestContext(ctx)
 	return companyReportPlan{
 		bin: bin, year: command.Year, selectedIndicators: selectedIndicators,

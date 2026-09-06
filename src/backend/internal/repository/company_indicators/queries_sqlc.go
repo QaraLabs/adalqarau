@@ -8,6 +8,9 @@ import (
 )
 
 type Queries interface {
+	ListRegionalCompanyIndicatorCounts(context.Context, db.ListRegionalCompanyIndicatorCountsParams) ([]db.ListRegionalCompanyIndicatorCountsRow, error)
+	GetRegionalCompanyRiskSummary(context.Context, db.GetRegionalCompanyRiskSummaryParams) (db.GetRegionalCompanyRiskSummaryRow, error)
+	ListRegionalCompanyRiskTrend(context.Context, db.ListRegionalCompanyRiskTrendParams) ([]db.ListRegionalCompanyRiskTrendRow, error)
 	GetCachedCompanyRiskSummary(ctx context.Context, bin string) (db.GetCachedCompanyRiskSummaryRow, error)
 	GetCompanyIndicatorAcceleratedPaymentsAppearances(ctx context.Context, arg db.GetCompanyIndicatorAcceleratedPaymentsAppearancesParams) ([]db.GetCompanyIndicatorAcceleratedPaymentsAppearancesRow, error)
 	GetCompanyIndicatorAggregateCounts(ctx context.Context, bin string) (db.GetCompanyIndicatorAggregateCountsRow, error)

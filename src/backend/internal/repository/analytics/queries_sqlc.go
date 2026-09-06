@@ -7,6 +7,9 @@ import (
 )
 
 type Queries interface {
+	RefreshRegionalCompanySignals(context.Context) error
+	RefreshRegionalCompanyRisk(context.Context) error
+	RefreshRegionalCompanyRiskHistory(context.Context) error
 	GuardAnalyticsAgainstJointBiddersRecalculation(ctx context.Context) (bool, error)
 	HasAnyAnalyticsData(ctx context.Context) (*bool, error)
 	RefreshAnalyticsCompanyIndicatorCounts(ctx context.Context) error

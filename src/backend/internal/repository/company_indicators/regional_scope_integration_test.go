@@ -1,0 +1,190 @@
+package companyindicators
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
+	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// Uses an isolated database and real migrations: projections and query pagination
+// must agree, including when one company participates in multiple regions.
+func TestCompanyRegionalScopePostgres(t *testing.T) {
+	dsn := os.Getenv("ANALYTICS_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("ANALYTICS_TEST_DATABASE_URL is not set")
+	}
+	ctx := t.Context()
+	admin, err := pgxpool.New(ctx, dsn)
+	require.NoError(t, err)
+	name := fmt.Sprintf("company_regions_%d", time.Now().UnixNano())
+	_, err = admin.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize())
+	require.NoError(t, err)
+	cfg, err := pgxpool.ParseConfig(dsn)
+	require.NoError(t, err)
+	cfg.ConnConfig.Database = name
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		pool.Close()
+		_, _ = admin.Exec(context.Background(), "DROP DATABASE "+pgx.Identifier{name}.Sanitize()+" WITH (FORCE)")
+		admin.Close()
+	})
+	migrationDB := stdlib.OpenDB(*cfg.ConnConfig)
+	provider, err := goose.NewProvider(goose.DialectPostgres, migrationDB, os.DirFS("../../../migrations"))
+	require.NoError(t, err)
+	_, err = provider.Up(ctx)
+	require.NoError(t, err)
+	require.NoError(t, migrationDB.Close())
+	_, err = pool.Exec(ctx, `
+ INSERT INTO company(pid,bin,name_ru,year) VALUES (1,'111111111111','Fixture company',2026);
+ INSERT INTO contracts(id,root_id,fin_year,region_id,customer_bin,supplier_bin) VALUES
+ (900001,900001,2026,1,'111111111111','222222222222'),
+ (900002,900002,2026,2,'111111111111','333333333333'),
+ (900003,900003,2026,1,'111111111111','444444444444');
+ INSERT INTO indicators.super_dumping(id,customer_bin,supplier_bin,year,region_id,total_contract_sum) VALUES
+ (900001,'111111111111','222222222222',2026,1,100),
+ (900002,'111111111111','333333333333',2026,2,900),
+ (900003,'111111111111','444444444444',2026,1,200);
+ INSERT INTO suspicious_contract_scores(contract_id,score) VALUES (900001,10),(900002,90),(900003,30);
+ INSERT INTO suspicious_contract_score_history(contract_id,score,risk_level) VALUES (900001,10,'low'),(900002,90,'high'),(900003,30,'low');
+ `)
+	require.NoError(t, err)
+	q := db.New(pool)
+	tx, err := pool.Begin(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
+	refreshQueries := q.WithTx(tx)
+	for _, refresh := range []func(context.Context) error{refreshQueries.RefreshAnalyticsCompanyIndicatorCounts, refreshQueries.RefreshAnalyticsCompanyIndicatorYearlyCounts, refreshQueries.RefreshAnalyticsCompanyRiskYearly, refreshQueries.RefreshAnalyticsCompanyRiskMonthly, refreshQueries.RefreshRegionalCompanySignals, refreshQueries.RefreshRegionalCompanyRisk, refreshQueries.RefreshRegionalCompanyRiskHistory} {
+		require.NoError(t, refresh(ctx))
+	}
+	require.NoError(t, tx.Commit(ctx))
+	_, err = pool.Exec(ctx, "REFRESH MATERIALIZED VIEW mv_company_risk; REFRESH MATERIALIZED VIEW mv_company_risk_trend")
+	require.NoError(t, err)
+	repository := NewCompanyIndicatorsRepository(q)
+	for _, test := range []struct {
+		name    string
+		regions region.Regions
+		missing bool
+		ids     []int64
+		amount  float64
+		risk    int32
+	}{
+		{name: "global empty", ids: []int64{900001, 900002, 900003}, amount: 1200, risk: 62},
+		{name: "region one", regions: region.Regions{1}, ids: []int64{900001, 900003}, amount: 300, risk: 24},
+		{name: "region two", regions: region.Regions{2}, ids: []int64{900002}, amount: 900, risk: 90},
+		{name: "combined", regions: region.Regions{2, 1, 1}, ids: []int64{900001, 900002, 900003}, amount: 1200, risk: 62},
+		{name: "global sentinel", regions: region.Regions{0}, ids: []int64{900001, 900002, 900003}, amount: 1200, risk: 62},
+		{name: "missing", missing: true},
+		{name: "unassigned concrete", regions: region.Regions{3}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			scope := ctx
+			if !test.missing {
+				scope = contextinfo.SetContextInfo(ctx, contextinfo.ContextInfo{Regions: test.regions})
+			}
+			var ids []int64
+			var amount float64
+			for offset := uint64(0); ; offset++ {
+				appearances, queryErr := repository.GetCompanyIndicators(scope, "111111111111", 2026, nil, 1, offset)
+				require.NoError(t, queryErr)
+				if len(appearances) == 0 {
+					break
+				}
+				require.Len(t, appearances, 1)
+				ids = append(ids, appearances[0].ID)
+				detail, ok := appearances[0].Details.(model.DumpingContractAppearance)
+				require.True(t, ok)
+				amount += detail.TotalContractSum
+				require.Less(t, offset, uint64(5))
+			}
+			assert.Equal(t, test.ids, ids)
+			assert.Equal(t, test.amount, amount)
+			summary, queryErr := repository.GetCompanyIndicatorsSummary(scope, "111111111111", 2026)
+			require.NoError(t, queryErr)
+			assert.Equal(t, int32(len(test.ids)), summary.TotalCount)
+			assert.Equal(t, int32(len(test.ids)), summary.DumpingContractsCount)
+			risk, queryErr := repository.GetCompanyRiskSummary(scope, "111111111111", 2026)
+			require.NoError(t, queryErr)
+			assert.Equal(t, test.risk, risk.RiskScore)
+			assert.Equal(t, int32(len(test.ids)), risk.SuspiciousContracts)
+			renderer := &regionalReportRenderer{}
+			service, serviceErr := svc.NewCompanyIndicatorsService(svc.ServiceDependencies{Repository: repository, CustomerSupplierRepository: regionalCompanyRepository{}, ReportStorage: regionalReportStorage{}, ReportCacheRepository: repository, ReportRenderer: renderer, ReportNotifier: svc.NoopCompanyReportNotifier{}})
+			require.NoError(t, serviceErr)
+			_, reportErr := service.GenerateCompanyReport(scope, svc.GenerateReportCommand{BIN: "111111111111", Year: 2026, Indicators: []model.IndicatorType{model.IndicatorSuperDumping}})
+			if test.missing {
+				require.Error(t, reportErr)
+			} else {
+				require.NoError(t, reportErr)
+				require.NotNil(t, renderer.document)
+				assert.Equal(t, int32(len(test.ids)), renderer.document.Summary.TotalCount)
+				reportIDs := make([]int64, 0, len(renderer.document.Appearances))
+				for _, appearance := range renderer.document.Appearances {
+					reportIDs = append(reportIDs, appearance.ID)
+				}
+				assert.ElementsMatch(t, test.ids, reportIDs)
+			}
+			for _, query := range []string{"111111111111", "111", "Fixture", ""} {
+				for _, sort := range []model.CompanySearchSort{model.CompanySearchSortTotalIndicators, model.CompanySearchSortRiskScore} {
+					result, searchErr := repository.SearchCompanies(scope, query, nil, sort, 0, 1, 0)
+					require.NoError(t, searchErr)
+					if len(test.ids) == 0 {
+						assert.Empty(t, result.Companies)
+						assert.Zero(t, result.TotalCount)
+					} else {
+						require.Len(t, result.Companies, 1)
+						assert.Equal(t, int32(len(test.ids)), result.Companies[0].TotalCount)
+						assert.Equal(t, test.risk, result.Companies[0].RiskScore)
+						emptyPage, pageErr := repository.SearchCompanies(scope, query, nil, sort, 0, 1, 1)
+						require.NoError(t, pageErr)
+						assert.Empty(t, emptyPage.Companies)
+						assert.Equal(t, result.TotalCount, emptyPage.TotalCount)
+					}
+				}
+			}
+		})
+	}
+}
+
+type regionalCompanyRepository struct{}
+
+func (regionalCompanyRepository) GetCompanyByBIN(_ context.Context, bin string) (*company.Company, error) {
+	return &company.Company{BIN: bin}, nil
+}
+func (regionalCompanyRepository) GetCompaniesByBINs(context.Context, []string) (map[string]*company.Company, error) {
+	return map[string]*company.Company{}, nil
+}
+
+type regionalReportStorage struct{}
+
+func (regionalReportStorage) UploadFile(context.Context, string, string, []byte, string) (string, error) {
+	return "fixture", nil
+}
+func (regionalReportStorage) PresignFileDownload(context.Context, string, string, time.Duration) (string, error) {
+	return "fixture", nil
+}
+func (regionalReportStorage) FileExists(context.Context, string, string) (bool, error) {
+	return false, nil
+}
+func (regionalReportStorage) GetBucket() string { return "fixture" }
+
+type regionalReportRenderer struct{ document *svc.CompanyReportDocument }
+
+func (r *regionalReportRenderer) RenderCompanyReport(document svc.CompanyReportDocument) ([]byte, error) {
+	r.document = &document
+	return []byte("fixture"), nil
+}

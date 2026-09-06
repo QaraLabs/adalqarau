@@ -370,6 +370,7 @@ func (r *Repository) getDumpingContractAppearances(
 	rows, err := r.queries.GetCompanyIndicatorSuperDumpingAppearances(
 		ctx,
 		db.GetCompanyIndicatorSuperDumpingAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -418,6 +419,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 	rows, err := r.queries.GetCompanyIndicatorMinimalDumpingAppearances(
 		ctx,
 		db.GetCompanyIndicatorMinimalDumpingAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -466,6 +468,7 @@ func (r *Repository) getContractDiffAppearances(
 	rows, err := r.queries.GetCompanyIndicatorContractDiffAppearances(
 		ctx,
 		db.GetCompanyIndicatorContractDiffAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -513,6 +516,7 @@ func (r *Repository) getContractFragmentationAppearances(
 	rows, err := r.queries.GetCompanyIndicatorContractFragmentationAppearances(
 		ctx,
 		db.GetCompanyIndicatorContractFragmentationAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -565,6 +569,7 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 	rows, err := r.queries.GetCompanyIndicatorPartnershipIntensityAppearances(
 		ctx,
 		db.GetCompanyIndicatorPartnershipIntensityAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -611,6 +616,7 @@ func (r *Repository) getProblematicContractAppearances(
 	rows, err := r.queries.GetCompanyIndicatorAcceleratedPaymentsAppearances(
 		ctx,
 		db.GetCompanyIndicatorAcceleratedPaymentsAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -733,6 +739,7 @@ func (r *Repository) getFrequentCobidderPairAppearances(
 	rows, err := r.queries.GetCompanyIndicatorJointBidderPairsAppearances(
 		ctx,
 		db.GetCompanyIndicatorJointBidderPairsAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -790,6 +797,7 @@ func (r *Repository) getFrequentCobidderTripleAppearances(
 	rows, err := r.queries.GetCompanyIndicatorJointBidderTriplesAppearances(
 		ctx,
 		db.GetCompanyIndicatorJointBidderTriplesAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),
@@ -856,6 +864,7 @@ func (r *Repository) getAnomalousPricesAppearances(
 	rows, err := r.queries.GetCompanyIndicatorAnomalousPricesAppearances(
 		ctx,
 		db.GetCompanyIndicatorAnomalousPricesAppearancesParams{
+			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
 			Bin:         bin,
 			Year:        year,
 			OffsetCount: int64(offset),

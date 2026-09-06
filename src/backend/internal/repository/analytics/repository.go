@@ -402,6 +402,9 @@ func (r *Repository) makePartnershipByTradeMethodRefresher(
 }
 
 func (r *Repository) makeCompanyIndicatorCountsRefresher(ctx context.Context) error {
+	if err := r.queries.RefreshRegionalCompanySignals(ctx); err != nil {
+		return fmt.Errorf("refresh regional company signals: %w", err)
+	}
 	if err := r.queries.RefreshAnalyticsCompanyIndicatorCounts(ctx); err != nil {
 		return fmt.Errorf("refresh company indicator counts: %w", err)
 	}
@@ -421,6 +424,12 @@ func (r *Repository) makeCompanyIndicatorYearlyCountsRefresher(ctx context.Conte
 }
 
 func (r *Repository) makeCompanyRiskRefresher(ctx context.Context) error {
+	if err := r.queries.RefreshRegionalCompanyRisk(ctx); err != nil {
+		return fmt.Errorf("refresh regional company risk: %w", err)
+	}
+	if err := r.queries.RefreshRegionalCompanyRiskHistory(ctx); err != nil {
+		return fmt.Errorf("refresh regional company risk history: %w", err)
+	}
 	if err := r.queries.RefreshAnalyticsCompanyRiskYearly(ctx); err != nil {
 		return fmt.Errorf("refresh yearly company risk: %w", err)
 	}

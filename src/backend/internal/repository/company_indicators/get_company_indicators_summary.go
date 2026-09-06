@@ -44,26 +44,34 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 ) (*company_indicators.IndicatorSummary, error) {
 	const op = "company_indicators.Repository.GetCompanyIndicatorsSummary"
 
-	cacheKey := companyIndicatorsSummaryCacheKey(bin, year)
+	cacheKey := fmt.Sprintf("%s:%t:%v", companyIndicatorsSummaryCacheKey(bin, year), companyHasAllRegions(ctx), companyRegionIDs(ctx))
 	if summary := r.cachedCompanyIndicatorsSummary(cacheKey); summary != nil {
 		return summary, nil
 	}
 
-	aggregate, err := r.getCompanyIndicatorAggregateCounts(ctx, bin)
-	if err != nil {
-		return nil, fmt.Errorf("%s: aggregate cache: %w", op, err)
+	var aggregate companyIndicatorCountsRow
+	var yearly []companyIndicatorCountsRow
+	var err error
+	if companyHasAllRegions(ctx) {
+		aggregate, err = r.getCompanyIndicatorAggregateCounts(ctx, bin)
+		if err != nil {
+			return nil, fmt.Errorf("%s: aggregate: %w", op, err)
+		}
+		yearly, err = r.getCompanyIndicatorYearlyCounts(ctx, bin)
+		if err != nil {
+			return nil, fmt.Errorf("%s: yearly: %w", op, err)
+		}
+		_, activeYearly, activeErr := r.getActiveStandaloneIndicatorCounts(ctx, bin)
+		if activeErr != nil {
+			return nil, fmt.Errorf("%s: standalone: %w", op, activeErr)
+		}
+		yearly = mergeActiveStandaloneYearlyCounts(yearly, activeYearly)
+	} else {
+		aggregate, yearly, err = r.regionalCompanyIndicatorCounts(ctx, bin)
+		if err != nil {
+			return nil, fmt.Errorf("%s: regional counts: %w", op, err)
+		}
 	}
-
-	yearly, err := r.getCompanyIndicatorYearlyCounts(ctx, bin)
-	if err != nil {
-		return nil, fmt.Errorf("%s: yearly cache: %w", op, err)
-	}
-
-	_, activeYearly, err := r.getActiveStandaloneIndicatorCounts(ctx, bin)
-	if err != nil {
-		return nil, fmt.Errorf("%s: active standalone counts: %w", op, err)
-	}
-	yearly = mergeActiveStandaloneYearlyCounts(yearly, activeYearly)
 	selected := companyIndicatorCountsRow{}
 	if year != 0 {
 		for _, row := range yearly {
