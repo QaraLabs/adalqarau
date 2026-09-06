@@ -1,17 +1,26 @@
 package goszakup
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
 
 func TestParseOWSTimeUsesKazakhstanTimezone(t *testing.T) {
-	parsed, err := parseOWSTime("2026-09-04 18:00:00")
-	if err != nil {
-		t.Fatal(err)
+	for _, value := range []string{"2026-09-04 18:00:00", "2026-09-04T18:00:00", "2026-09-04T13:00:00Z"} {
+		parsed, err := parseOWSTime(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := time.Date(2026, 9, 4, 13, 0, 0, 0, time.UTC)
+		if !parsed.Equal(want) {
+			t.Fatalf("parsed OWS time %q = %s", value, parsed)
+		}
 	}
-	if got := parsed.Format(time.RFC3339); got != "2026-09-04T18:00:00+05:00" {
-		t.Fatalf("parsed OWS time = %s", got)
+	if _, err := parseOWSTime("not-a-date"); err == nil {
+		t.Fatal("malformed date accepted")
 	}
 }
 
@@ -38,5 +47,44 @@ func TestAcceptingApplicationsStatusFailsClosed(t *testing.T) {
 		if isAcceptingApplicationsStatus(name) {
 			t.Fatalf("status %q must not be active", name)
 		}
+	}
+}
+
+func TestActiveTendersPageCursorUsesRawRecords(t *testing.T) {
+	now := time.Date(2026, 9, 6, 12, 0, 0, 0, time.UTC)
+	rows := make([]activeTenderWire, activeTendersPageSize)
+	for i := range rows {
+		rows[i].ID = int64(i + 1)
+		rows[i].PublishDate = now.Add(-time.Hour).Format(time.RFC3339)
+		rows[i].EndDate = now.Add(time.Hour).Format(time.RFC3339)
+		rows[i].Status.NameRu = "Завершено"
+	}
+	rows[0].Status.NameRu = "Опубликовано"
+	rows[0].Kato = []string{"710000000"}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Variables struct {
+				After int64 `json:"after"`
+			} `json:"variables"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if request.Variables.After != 0 {
+			t.Errorf("first cursor = %d", request.Variables.After)
+		}
+		if err := json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"TrdBuy": rows}}); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(server.Close)
+	page, err := NewProcurementClient(server.URL, "test-token", server.Client()).FetchActiveTendersPage(t.Context(), now.AddDate(-1, 0, 0), now, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !page.HasMore || page.NextAfter != 200 || len(page.Tenders) != 1 || page.Tenders[0].ID != 1 || page.Tenders[0].CustomerRegion != 1 {
+		t.Fatalf("filtered page = %+v", page)
 	}
 }

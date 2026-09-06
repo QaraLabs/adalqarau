@@ -2,7 +2,9 @@ package activetenders
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -76,5 +78,75 @@ func TestSyncAdvancesOWSCursorAndReconcilesOnce(t *testing.T) {
 	}
 	if len(source.calls) != 2 || source.calls[0] != 0 || source.calls[1] != 200 {
 		t.Fatalf("OWS cursors = %v", source.calls)
+	}
+}
+
+// Filtered-out raw records still consume pages. An incomplete scan must not
+// publish collected rows or replace the previously valid snapshot.
+func TestSyncIncompleteScanPreservesSnapshot(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		failAt    int64
+		wantError string
+		wantCalls int
+	}{
+		{"10000 closed records before one active", -1, "page limit", 50},
+		{"upstream failure after a collected tender", 200, "upstream unavailable", 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := &testRepository{saved: []model.Tender{{ID: 42}}}
+			source := &boundedScanSource{failAt: tc.failAt}
+			service := NewService(repo, testConfig{
+				"active_tenders_sync_lookback_days": "365",
+				"active_tenders_sync_max_pages":     "50",
+			})
+			count, err := service.Sync(t.Context(), source, time.Date(2026, 9, 6, 12, 0, 0, 0, time.UTC))
+			if err == nil || !strings.Contains(err.Error(), tc.wantError) || count != 0 {
+				t.Fatalf("Sync() = (%d, %v)", count, err)
+			}
+			if len(repo.saved) != 1 || repo.saved[0].ID != 42 {
+				t.Fatalf("incomplete scan replaced snapshot: %v", repo.saved)
+			}
+			if source.calls != tc.wantCalls {
+				t.Fatalf("calls = %d, want %d", source.calls, tc.wantCalls)
+			}
+		})
+	}
+}
+
+type boundedScanSource struct {
+	calls  int
+	failAt int64
+}
+
+func (s *boundedScanSource) FetchActiveTendersPage(_ context.Context, _, _ time.Time, after int64) (model.Page, error) {
+	if after != int64(s.calls)*200 {
+		return model.Page{}, fmt.Errorf("raw cursor = %d, want %d", after, s.calls*200)
+	}
+	s.calls++
+	if after == s.failAt {
+		return model.Page{}, errors.New("upstream unavailable")
+	}
+	if after == 10000 {
+		return model.Page{Tenders: []model.Tender{{ID: 10001}}, NextAfter: 10001}, nil
+	}
+	page := model.Page{HasMore: true, NextAfter: after + 200}
+	if s.failAt >= 0 {
+		page.Tenders = []model.Tender{{ID: after + 1}}
+	}
+	return page, nil
+}
+
+func TestSyncFindsActiveTenderAfterClosedPages(t *testing.T) {
+	repo := &testRepository{}
+	source := &boundedScanSource{failAt: -1}
+	service := NewService(repo, testConfig{
+		"active_tenders_sync_lookback_days": "365",
+		// Experimental fixture budget: this is not a production cap change.
+		"active_tenders_sync_max_pages": "51",
+	})
+	count, err := service.Sync(t.Context(), source, time.Date(2026, 9, 6, 12, 0, 0, 0, time.UTC))
+	if err != nil || count != 1 || len(repo.saved) != 1 || repo.saved[0].ID != 10001 || source.calls != 51 {
+		t.Fatalf("Sync() = (%d, %v), saved=%v, calls=%d", count, err, repo.saved, source.calls)
 	}
 }
