@@ -136,3 +136,33 @@ func TestActiveTenderKeepsLotsWhenPlansAreUnavailable(t *testing.T) {
 		t.Fatalf("lot with unusable plans lost: %+v", items[3])
 	}
 }
+
+func TestActiveTenderCustomerUsesOnlyUnambiguousLotData(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		wire   string
+		bin    string
+		nameRu string
+		nameKk string
+	}{
+		{"single customer", `{"Lots":[{"customerBin":"123","customerNameRu":"Buyer","customerNameKz":"Сатып алушы"}]}`, "123", "Buyer", "Сатып алушы"},
+		{"same customer across lots", `{"Lots":[{"customerBin":"123"},{"customerBin":"123","customerNameRu":"Buyer"}]}`, "123", "Buyer", ""},
+		{"multiple customers", `{"Lots":[{"customerBin":"123","customerNameRu":"First"},{"customerBin":"456","customerNameRu":"Second"}]}`, "", "", ""},
+		{"unknown lot customer", `{"Lots":[{"customerBin":"123","customerNameRu":"Buyer"},{}]}`, "", "", ""},
+		{"deleted lot ignored", `{"Lots":[{"customerBin":"123","customerNameRu":"Buyer"},{"customerBin":"456","isDeleted":1}]}`, "123", "Buyer", ""},
+		{"explicit source preserved", `{"customerBin":"123","customerNameRu":"Original","Lots":[{"customerBin":"456","customerNameRu":"Different"}]}`, "123", "Original", ""},
+		{"missing name enriched", `{"customerBin":"123","Lots":[{"customerBin":"123","customerNameRu":"Buyer"}]}`, "123", "Buyer", ""},
+		{"no lots", `{}`, "", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var source activeTenderWire
+			if err := json.Unmarshal([]byte(tc.wire), &source); err != nil {
+				t.Fatal(err)
+			}
+			bin, nameRu, nameKk := source.customer()
+			if bin != tc.bin || nameRu != tc.nameRu || nameKk != tc.nameKk {
+				t.Fatalf("customer = (%q, %q, %q), want (%q, %q, %q)", bin, nameRu, nameKk, tc.bin, tc.nameRu, tc.nameKk)
+			}
+		})
+	}
+}

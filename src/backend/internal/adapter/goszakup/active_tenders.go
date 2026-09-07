@@ -22,6 +22,7 @@ const activeTendersQuery = `
 			RefBuyStatus { nameRu nameKz }
 			Lots {
 				id nameRu nameKz count amount isDeleted
+				customerBin customerNameRu customerNameKz
 				Plans { id refEnstruCode refUnitsCode count amount nameRu nameKz isActive isDeleted }
 			}
 		}
@@ -46,13 +47,16 @@ type activeTenderWire struct {
 	} `json:"RefBuyStatus"`
 	Kato []string `json:"kato"`
 	Lots []struct {
-		ID        int64   `json:"id"`
-		NameRu    string  `json:"nameRu"`
-		NameKk    string  `json:"nameKz"`
-		Count     float64 `json:"count"`
-		Amount    float64 `json:"amount"`
-		IsDeleted int32   `json:"isDeleted"`
-		Plans     []struct {
+		ID             int64   `json:"id"`
+		NameRu         string  `json:"nameRu"`
+		NameKk         string  `json:"nameKz"`
+		Count          float64 `json:"count"`
+		Amount         float64 `json:"amount"`
+		IsDeleted      int32   `json:"isDeleted"`
+		CustomerBin    string  `json:"customerBin"`
+		CustomerNameRu string  `json:"customerNameRu"`
+		CustomerNameKk string  `json:"customerNameKz"`
+		Plans          []struct {
 			ID         int64   `json:"id"`
 			NameRu     string  `json:"nameRu"`
 			NameKk     string  `json:"nameKz"`
@@ -96,10 +100,11 @@ func (c *ProcurementClient) FetchActiveTendersPage(
 		if published.After(windowEnd) || !deadline.After(windowEnd) || !isAcceptingApplicationsStatus(source.Status.NameRu) {
 			continue
 		}
+		customerBin, customerNameRu, customerNameKk := source.customer()
 		tender := activetenders.Tender{
 			ID: source.ID, Number: source.Number, NameRu: source.NameRu, NameKk: source.NameKk,
-			CustomerBin: source.CustomerBin, CustomerNameRu: source.CustomerNameRu,
-			CustomerNameKk: source.CustomerNameKk, PublishedAt: published, Deadline: deadline,
+			CustomerBin: customerBin, CustomerNameRu: customerNameRu,
+			CustomerNameKk: customerNameKk, PublishedAt: published, Deadline: deadline,
 			CustomerRegion: regionFromKato(source.Kato),
 			StatusID:       source.StatusID, StatusRu: source.Status.NameRu, StatusKk: source.Status.NameKk,
 			TotalSum: source.TotalSum,
@@ -136,6 +141,28 @@ func (c *ProcurementClient) FetchActiveTendersPage(
 		page.NextAfter = response.Tenders[len(response.Tenders)-1].ID
 	}
 	return page, nil
+}
+
+func (s activeTenderWire) customer() (string, string, string) {
+	bin, nameRu, nameKk := s.CustomerBin, s.CustomerNameRu, s.CustomerNameKk
+	// OWS leaves announcement customer fields empty. Use lot data only when
+	// all nondeleted lots identify the same customer; organizers are not buyers.
+	for _, lot := range s.Lots {
+		if lot.IsDeleted != 0 {
+			continue
+		}
+		if lot.CustomerBin == "" || (bin != "" && bin != lot.CustomerBin) {
+			return s.CustomerBin, s.CustomerNameRu, s.CustomerNameKk
+		}
+		bin = lot.CustomerBin
+		if nameRu == "" {
+			nameRu = lot.CustomerNameRu
+		}
+		if nameKk == "" {
+			nameKk = lot.CustomerNameKk
+		}
+	}
+	return bin, nameRu, nameKk
 }
 
 func isAcceptingApplicationsStatus(nameRu string) bool {
