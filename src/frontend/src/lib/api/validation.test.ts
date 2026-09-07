@@ -1,5 +1,5 @@
 import { UserRole } from "@proto/shared/v1/shared_pb";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   binSchema,
   commonFiltersSchema,
@@ -11,6 +11,27 @@ import {
 } from "./validation";
 
 describe("server input validation", () => {
+  it("checks year bounds at request time after Worker initialization", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(0));
+    vi.resetModules();
+    try {
+      const { yearSchema } = await import("./validation");
+      vi.setSystemTime(new Date("2026-09-07T12:00:00Z"));
+      for (const year of [1991, 2026, 2027]) {
+        expect(yearSchema.safeParse(year).success).toBe(true);
+      }
+      for (const year of [1990, 2028, 2026.5, "2026"]) {
+        expect(yearSchema.safeParse(year).success).toBe(false);
+      }
+      vi.setSystemTime(new Date("2027-01-01T12:00:00Z"));
+      expect(yearSchema.safeParse(2028).success).toBe(true);
+    } finally {
+      vi.useRealTimers();
+      vi.resetModules();
+    }
+  });
+
   it("accepts bounded protobuf-compatible filter input", () => {
     expect(
       commonFiltersSchema.parse({

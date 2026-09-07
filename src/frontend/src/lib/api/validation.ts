@@ -13,7 +13,6 @@ import type {
 } from "./proto";
 
 const MAX_TEXT_LENGTH = 500;
-const currentYear = new Date().getFullYear();
 
 export const boundedTextSchema = z.string().trim().max(MAX_TEXT_LENGTH);
 export const nonEmptyTextSchema = boundedTextSchema.min(1);
@@ -24,7 +23,8 @@ export const yearSchema = z
   .number()
   .int()
   .min(1991)
-  .max(currentYear + 1);
+  // Workers report epoch time during module initialization; read the request clock.
+  .refine((year) => year <= new Date().getFullYear() + 1);
 export const percentageSchema = z.number().finite().min(0).max(100);
 
 export function numericEnumSchema<T extends number>(
