@@ -71,7 +71,7 @@ func (r *Repository) List(
 		return nil, fmt.Errorf("list active tender items: %w", err)
 	}
 	for _, row := range items {
-		item := model.Item{ID: row.ID, TenderID: row.TenderID, NameRu: row.NameRu, NameKk: row.NameKk, EnstruCode: row.EnstruCode, UnitCode: row.UnitCode, Quantity: row.Quantity, Amount: row.Amount}
+		item := model.Item{ID: row.ID, LotID: row.LotID, TenderID: row.TenderID, NameRu: row.NameRu, NameKk: row.NameKk, EnstruCode: row.EnstruCode, UnitCode: row.UnitCode, Quantity: row.Quantity, Amount: row.Amount}
 		if row.HasHistoricalAveragePrice {
 			value := row.HistoricalAveragePrice
 			item.HistoricalAveragePrice = &value
@@ -107,7 +107,7 @@ func (r *Repository) ReplaceWindow(ctx context.Context, windowStart time.Time, t
 			return fmt.Errorf("replace tender %d items: %w", tender.ID, err)
 		}
 		for _, item := range tender.Items {
-			err = queries.InsertActiveTenderItem(ctx, db.InsertActiveTenderItemParams{ID: item.ID, TenderID: tender.ID, NameRu: item.NameRu, NameKk: item.NameKk, EnstruCode: item.EnstruCode, UnitCode: item.UnitCode, Quantity: item.Quantity, Amount: item.Amount})
+			err = queries.InsertActiveTenderItem(ctx, db.InsertActiveTenderItemParams{ID: item.ID, LotID: item.LotID, TenderID: tender.ID, NameRu: item.NameRu, NameKk: item.NameKk, EnstruCode: item.EnstruCode, UnitCode: item.UnitCode, Quantity: item.Quantity, Amount: item.Amount})
 			if err != nil {
 				return fmt.Errorf("insert active tender item %d: %w", item.ID, err)
 			}

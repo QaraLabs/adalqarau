@@ -28,7 +28,9 @@ type Page struct {
 }
 
 type Item struct {
-	ID                     int64
+	ID int64
+	// LotID identifies a lot-only item; zero retains the original plan identity.
+	LotID                  int64
 	TenderID               int64
 	NameRu                 string
 	NameKk                 string

@@ -2,11 +2,9 @@ package activetenders
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"connectrpc.com/connect"
-	modelauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1/active_tendersv1connect"
 	sharedv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
@@ -29,9 +27,6 @@ func (i *Implementation) ListActiveTenders(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnauthenticated, err)
 	}
-	if !info.Roles.Overlaps(modelauth.UserRoles{modelauth.UserRoleAdmin, modelauth.UserRoleParticipant}) {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("participant or administrator role required"))
-	}
 	rows, next, err := i.service.List(ctx, info.Regions, req.Msg.GetAfterId(), req.Msg.GetPageSize())
 	if err != nil {
 		return nil, err
@@ -48,8 +43,13 @@ func (i *Implementation) ListActiveTenders(
 			Items:          make([]*pb.ActiveTenderItem, 0, len(row.Items)),
 		}
 		for _, item := range row.Items {
+			var lotID *int64
+			if item.LotID != 0 {
+				lotID = &item.LotID
+			}
 			tender.Items = append(tender.Items, &pb.ActiveTenderItem{
 				Id: item.ID, NameRu: item.NameRu, NameKk: item.NameKk,
+				LotId:      lotID,
 				EnstruCode: item.EnstruCode, UnitCode: item.UnitCode,
 				Quantity: item.Quantity, Amount: item.Amount,
 				HistoricalAveragePrice: item.HistoricalAveragePrice,

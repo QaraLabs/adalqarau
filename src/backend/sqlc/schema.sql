@@ -1733,14 +1733,16 @@ CREATE TABLE active_tenders (
 );
 
 CREATE TABLE active_tender_items (
-    id BIGINT PRIMARY KEY,
+    id BIGINT NOT NULL,
     tender_id BIGINT NOT NULL REFERENCES active_tenders(id) ON DELETE CASCADE,
+    lot_id BIGINT NOT NULL DEFAULT 0,
     name_ru TEXT NOT NULL DEFAULT '',
     name_kk TEXT NOT NULL DEFAULT '',
     enstru_code TEXT NOT NULL DEFAULT '',
     unit_code TEXT NOT NULL DEFAULT '',
     quantity DOUBLE PRECISION NOT NULL DEFAULT 0,
-    amount NUMERIC NOT NULL DEFAULT 0
+    amount NUMERIC NOT NULL DEFAULT 0,
+    PRIMARY KEY (tender_id, id, lot_id)
 );
 
 CREATE TABLE rnu_entries (

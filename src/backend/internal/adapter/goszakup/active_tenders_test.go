@@ -93,3 +93,46 @@ func TestActiveTendersPageCursorUsesRawRecords(t *testing.T) {
 		t.Fatalf("filtered page = %+v", page)
 	}
 }
+
+func TestActiveTenderKeepsLotsWhenPlansAreUnavailable(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"TrdBuy":[{
+			"id":1,"publishDate":"2026-09-06T10:00:00Z","endDate":"2026-09-08T10:00:00Z",
+			"RefBuyStatus":{"nameRu":"Опубликовано"},
+			"Lots":[
+				{"id":10,"Plans":[
+					{"id":99,"nameRu":"Plan","refEnstruCode":"123","refUnitsCode":"796","count":2,"amount":30,"isActive":1},
+					{"id":100,"nameRu":"Second plan","count":1,"amount":20,"isActive":1}
+				]},
+				{"id":99,"nameRu":"Lot","nameKz":"Лот","count":3,"amount":45,"Plans":[]},
+				{"id":20,"nameRu":"Unavailable plans","count":4,"amount":60,"Plans":[
+					{"id":101,"isActive":0},{"id":102,"isActive":1,"isDeleted":1}
+				]},
+				{"id":30,"isDeleted":1,"Plans":[]}
+			]
+		}]}}`))
+	}))
+	t.Cleanup(server.Close)
+	now := time.Date(2026, 9, 7, 12, 0, 0, 0, time.UTC)
+	page, err := NewProcurementClient(server.URL, "test-token", server.Client()).FetchActiveTendersPage(t.Context(), now.AddDate(-1, 0, 0), now, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Tenders) != 1 || len(page.Tenders[0].Items) != 4 {
+		t.Fatalf("plans and missing-plan lots must be preserved: %+v", page)
+	}
+	items := page.Tenders[0].Items
+	if items[0].ID != 99 || items[0].LotID != 0 || items[1].ID != 100 || items[1].LotID != 0 {
+		t.Fatalf("original plan identities changed: %+v", items[:2])
+	}
+	lot := items[2]
+	if lot.ID != 99 || lot.LotID != 99 || lot.NameRu != "Lot" || lot.NameKk != "Лот" || lot.Quantity != 3 || lot.Amount != 45 {
+		t.Fatalf("lot identity or published values lost: %+v", lot)
+	}
+	if lot.EnstruCode != "" || lot.UnitCode != "" || lot.HistoricalAveragePrice != nil {
+		t.Fatalf("unavailable lot classification or historical price invented: %+v", lot)
+	}
+	if items[3].ID != 20 || items[3].LotID != 20 || items[3].Quantity != 4 || items[3].Amount != 60 {
+		t.Fatalf("lot with unusable plans lost: %+v", items[3])
+	}
+}

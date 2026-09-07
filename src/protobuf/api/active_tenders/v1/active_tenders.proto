@@ -11,7 +11,8 @@ option go_package =
   "active_tenders/v1";
 
 // ActiveTendersService exposes currently open public procurements to
-// participants and administrators. It never returns risk-indicator data.
+// authenticated users within their regional access. It never returns
+// risk-indicator data. The application UI is available to administrators only.
 service ActiveTendersService {
   // ListActiveTenders returns tenders whose application deadline has not passed.
   rpc ListActiveTenders(ListActiveTendersRequest) returns (ListActiveTendersResponse) {
@@ -56,4 +57,7 @@ message ActiveTenderItem {
   double quantity = 6 [(google.api.field_behavior) = REQUIRED];
   double amount = 7 [(google.api.field_behavior) = REQUIRED];
   optional double historical_average_price = 8 [(google.api.field_behavior) = OPTIONAL];
+  // Present when the source has no usable plans and this item represents the
+  // lot itself. Its ID belongs to the lot namespace rather than the plan namespace.
+  optional int64 lot_id = 9 [(google.api.field_behavior) = OPTIONAL];
 }

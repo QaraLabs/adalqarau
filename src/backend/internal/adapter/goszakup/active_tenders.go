@@ -108,6 +108,7 @@ func (c *ProcurementClient) FetchActiveTendersPage(
 			if lot.IsDeleted != 0 {
 				continue
 			}
+			itemsBeforeLot := len(tender.Items)
 			for _, plan := range lot.Plans {
 				if plan.IsDeleted != 0 || plan.IsActive == 0 {
 					continue
@@ -116,6 +117,15 @@ func (c *ProcurementClient) FetchActiveTendersPage(
 					ID: plan.ID, TenderID: source.ID, NameRu: plan.NameRu, NameKk: plan.NameKk,
 					EnstruCode: plan.EnstruCode, UnitCode: plan.UnitCode,
 					Quantity: plan.Count, Amount: plan.Amount,
+				})
+			}
+			// OWS may expose a valid lot while its referenced plans are unavailable.
+			// Keep the lot's published values without inventing classification or prices.
+			if len(tender.Items) == itemsBeforeLot {
+				tender.Items = append(tender.Items, activetenders.Item{
+					ID: lot.ID, LotID: lot.ID, TenderID: source.ID,
+					NameRu: lot.NameRu, NameKk: lot.NameKk,
+					Quantity: lot.Count, Amount: lot.Amount,
 				})
 			}
 		}
