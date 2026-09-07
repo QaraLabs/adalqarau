@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.16.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.5...frontend-v6.16.6) (2026-09-07)
+
+
+### Bug Fixes
+
+* **frontend:** validate year bounds using the request clock ([16733dd](https://github.com/QaraLabs/adalqarau/commit/16733dd1c7f9deb8734b05265253b482cf86bdda))
+
 ## [6.16.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.4...frontend-v6.16.5) (2026-09-07)
 
 
