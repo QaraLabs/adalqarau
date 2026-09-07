@@ -7,15 +7,10 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
+import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   useContractFragmentations,
   useContractFragmentationFilterOptions,
@@ -199,25 +194,12 @@ function ContractFragmentationPage() {
         headerClassName: "w-36 whitespace-nowrap",
         cellClassName: "whitespace-nowrap",
       },
-      cell: ({ row }) =>
-        row.original.refEnstruCode ? (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="cursor-help font-mono text-xs underline decoration-dotted">
-                  {row.original.refEnstruCode}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="max-w-xs text-xs">
-                  {row.original.refEnstruName ?? row.original.refEnstruCode}
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        ) : (
-          "—"
-        ),
+      cell: ({ row }) => (
+        <TruCodeLabel
+          code={row.original.refEnstruCode}
+          name={row.original.refEnstruName}
+        />
+      ),
     },
     {
       id: "procurementMethod",

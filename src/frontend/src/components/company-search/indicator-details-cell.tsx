@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
+import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import type { IndicatorDetails } from "@/lib/api/company-indicators";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
@@ -172,7 +173,7 @@ function IndicatorDetailsCell({
         )}
         {d.refEnstruCode && (
           <DetailRow label={`${indicatorCopy.truCode}:`}>
-            <span className="font-mono text-xs">{d.refEnstruCode}</span>
+            <TruCodeLabel code={d.refEnstruCode} />
           </DetailRow>
         )}
       </DetailPanel>
@@ -195,7 +196,7 @@ function IndicatorDetailsCell({
         )}
         {d.refEnstruCode && (
           <DetailRow label={`${indicatorCopy.truCode}:`}>
-            <span className="font-mono text-xs">{d.refEnstruCode}</span>
+            <TruCodeLabel code={d.refEnstruCode} />
           </DetailRow>
         )}
       </DetailPanel>

@@ -32,11 +32,9 @@ export const Route = createFileRoute("/_auth")({
     const participantOnly = isParticipantOnlyUser(session.user);
     if (
       participantOnly &&
-      !["/active-tenders", "/account", "/faq"].some((path) =>
-        location.pathname.startsWith(path),
-      )
+      !["/account", "/faq"].some((path) => location.pathname.startsWith(path))
     ) {
-      throw redirect({ to: "/active-tenders" });
+      throw redirect({ to: "/account" });
     }
   },
   loader: async () => {

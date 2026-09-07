@@ -27,7 +27,6 @@ and production evidence evolve. Accepted work is tracked in repository issues.
 
 - watchlists and alerts for selected organizations, industries, and regions;
 - carefully scoped integrations with authoritative registries;
-- active-tender views for participants, with risk data excluded server-side;
 - additional indicators only where lawful source data, explainable evidence,
   false-positive controls, and a validation plan are available.
 

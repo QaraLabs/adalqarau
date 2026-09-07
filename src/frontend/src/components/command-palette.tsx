@@ -26,7 +26,7 @@ import { m } from "@/paraglide/messages.js";
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const { isAdmin, isParticipant, isParticipantOnly } = useAuth();
+  const { isAdmin, isParticipantOnly } = useAuth();
   const indicatorNav = useIndicatorNav();
 
   const analystNavItems = [
@@ -42,16 +42,11 @@ export function CommandPalette() {
   ] as const;
   const navItems = isParticipantOnly
     ? ([
-        {
-          label: m.active_tenders_title(),
-          to: "/active-tenders",
-          icon: ClipboardList,
-        },
         { label: m.common_account(), to: "/account", icon: User },
         { label: m.common_help(), to: "/faq", icon: HelpCircle },
       ] as const)
     : [
-        ...(isAdmin || isParticipant
+        ...(isAdmin
           ? [
               {
                 label: m.active_tenders_title(),

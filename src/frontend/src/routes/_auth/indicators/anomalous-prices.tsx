@@ -1,6 +1,6 @@
 import type { AnomalousPrice } from "@proto/indicators/v1/anomalous_prices_pb";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { FileText, Files, LoaderCircle } from "lucide-react";
+import { Files, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { BinLabel } from "@/components/indicators/bin-label";
@@ -9,6 +9,7 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
+import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import { Button } from "@/components/ui/button";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
@@ -21,11 +22,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   useAnomalousPriceComparison,
   useAnomalousPrices,
@@ -152,50 +148,6 @@ function toBigInt(value: bigint | number | string) {
   return typeof value === "bigint" ? value : BigInt(value);
 }
 
-function TruCodeLabel({
-  code,
-  name,
-  label,
-}: {
-  code: string;
-  name?: string | null;
-  label: string;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          className="cursor-help text-left font-mono text-xs break-all underline decoration-dotted underline-offset-4"
-          onMouseEnter={() => setOpen(true)}
-          onMouseLeave={() => setOpen(false)}
-          onClick={() => setOpen(true)}
-        >
-          {code}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-80 p-3"
-        side="top"
-        align="start"
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
-      >
-        <div className="flex items-start gap-2">
-          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0">
-            <p className="text-sm leading-tight font-medium">{name || code}</p>
-            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-              {label}: {code}
-            </p>
-          </div>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 function AnomalousPriceComparisonDialog({
   id,
 }: {
@@ -235,9 +187,12 @@ function AnomalousPriceComparisonDialog({
             {formatCurrency(contract.price)}
           </p>
         </div>
-        <p className="mt-3 text-sm leading-5 break-words">
-          {contract.refEnstruName || contract.refEnstruCode}
-        </p>
+        <div className="mt-3">
+          <TruCodeLabel
+            code={contract.refEnstruCode}
+            name={contract.refEnstruName}
+          />
+        </div>
         <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
           <p>
             {copy.customer}:{" "}
@@ -413,7 +368,6 @@ function createAnomalousPriceColumns({
           <TruCodeLabel
             code={row.original.refEnstruCode}
             name={row.original.refEnstruName}
-            label={copy.truCode}
           />
         ) : (
           "—"

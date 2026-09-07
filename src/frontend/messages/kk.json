@@ -979,6 +979,7 @@
   "active_tenders_title": "Белсенді сатып алулар",
   "active_tenders_description": "Өтінім қабылдау мерзімі аяқталмаған жарияланған сатып алулар. Тарихи бағалар анықтамалық сипатта және тәуекел бағасы емес.",
   "active_tenders_empty": "Белсенді сатып алулар табылмады.",
+  "active_tenders_items_unavailable": "Дереккөз сатып алу позицияларын ұсынбаған.",
   "active_tenders_customer": "Тапсырыс беруші",
   "active_tenders_published": "Жарияланған күні",
   "active_tenders_deadline": "Өтінім беру мерзімі",

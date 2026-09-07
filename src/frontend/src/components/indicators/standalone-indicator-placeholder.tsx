@@ -5,6 +5,7 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
+import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
@@ -307,9 +308,7 @@ function EvidenceCell({ evidence }: { evidence: RiskIndicatorPlanEvidence[] }) {
         <div key={`${item.contractId}-${item.contractPlanId}`}>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <ContractLink id={item.contractId} />
-            <span className="font-mono text-muted-foreground">
-              {item.refEnstruCode}
-            </span>
+            <TruCodeLabel code={item.refEnstruCode} name={item.refEnstruName} />
           </div>
           <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-muted-foreground">
             {item.refUnitsCode || "—"}

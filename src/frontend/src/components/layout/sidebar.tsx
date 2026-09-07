@@ -35,7 +35,7 @@ import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { m } from "@/paraglide/messages.js";
 
 export function AppSidebar() {
-  const { isAdmin, isParticipant, isParticipantOnly, user } = useAuth();
+  const { isAdmin, isParticipantOnly, user } = useAuth();
   const indicatorNav = useIndicatorNav();
   const location = useRouterState({
     select: (state) => state.location,
@@ -88,7 +88,7 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              {isAdmin || isParticipant ? (
+              {isAdmin ? (
                 <NavLink
                   to="/active-tenders"
                   icon={<ClipboardList />}
