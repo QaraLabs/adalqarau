@@ -101,11 +101,13 @@ type CompanyIndicatorsInput = {
   indicatorType?: number;
 };
 
+const companyYearSchema = z.union([z.literal(0), yearSchema]);
+
 const companyIndicatorsInputSchema: z.ZodType<CompanyIndicatorsInput> =
   z.object({
     bin: binSchema,
     page: positiveIntegerSchema.max(100_000).optional(),
-    year: yearSchema,
+    year: companyYearSchema,
     indicatorType: z.number().int().nonnegative().optional(),
   });
 
@@ -116,7 +118,7 @@ export const getCompanyIndicatorsFn = createServerFn({ method: "POST" })
     return client.getCompanyIndicators({
       bin: data.bin,
       pagination: { page: data.page ?? 1, limit: 20 },
-      commonFilters: { years: [data.year] },
+      commonFilters: { years: data.year ? [data.year] : [] },
       indicatorType: data.indicatorType,
     });
   });
@@ -140,7 +142,7 @@ export function useCompanyIndicators(
 }
 
 export const getCompanyIndicatorsSummaryFn = createServerFn({ method: "POST" })
-  .validator(z.object({ bin: binSchema, year: yearSchema }))
+  .validator(z.object({ bin: binSchema, year: companyYearSchema }))
   .handler(async ({ data }) => {
     const client = createGoClient(CompanyIndicatorsService);
     return client.getCompanyIndicatorsSummary(data);

@@ -84,6 +84,27 @@ beforeEach(() => {
 });
 
 describe("company query error rendering", () => {
+  it("requests all years by default for company evidence and summary", () => {
+    renderToStaticMarkup(
+      createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
+    );
+    expect(queries.indicators).toHaveBeenLastCalledWith({
+      bin: "123456789012",
+      page: 1,
+      year: 0,
+      indicatorType: undefined,
+    });
+    expect(queries.summary).toHaveBeenLastCalledWith({
+      bin: "123456789012",
+      year: 0,
+    });
+    expect(queries.suspicious).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        commonFilters: { years: [], search: { supplierBin: "123456789012" } },
+      }),
+    );
+  });
+
   it("reserves the company empty state for successful searches", () => {
     expect(search(false)).toContain(copy.companiesNotFound);
     expect(search(true)).not.toContain(copy.companiesNotFound);

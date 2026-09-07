@@ -473,7 +473,3 @@ export const INDICATOR_ROUTE_MAP: Record<
 };
 
 export const DEFAULT_COMPANY_YEAR = new Date().getFullYear();
-export const YEARS = Array.from(
-  { length: 8 },
-  (_, i) => DEFAULT_COMPANY_YEAR - i,
-);

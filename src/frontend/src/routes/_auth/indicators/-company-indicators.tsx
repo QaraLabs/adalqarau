@@ -6,7 +6,6 @@ import {
 } from "@/lib/api/company-indicators";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
-import { getLatestAvailableYear } from "@/lib/indicator-filters";
 import { getLocale } from "@/paraglide/runtime.js";
 import { CompanyIndicatorAppearances } from "./-company-indicator-appearances";
 import {
@@ -15,11 +14,7 @@ import {
   useCompanySummaryCards,
 } from "./-company-indicator-summary";
 import { CompanyQueryError } from "./-company-query-error";
-import {
-  CARD_KEY_TO_SORT_INDICATOR,
-  DEFAULT_COMPANY_YEAR,
-  YEARS,
-} from "./-company-search.config";
+import { CARD_KEY_TO_SORT_INDICATOR } from "./-company-search.config";
 import { mergeCompanySuspiciousContracts } from "./-company-search.model";
 import { CompanySuspiciousContracts } from "./-company-suspicious-contracts";
 
@@ -27,7 +22,7 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const locale = getLocale();
   const [bin, setBin] = useState(initialBin);
   const [page, setPage] = useState(1);
-  const [year, setYear] = useState(DEFAULT_COMPANY_YEAR);
+  const [year, setYear] = useState(0);
   const [selectedCardKey, setSelectedCardKey] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [debouncedBin, setDebouncedBin] = useState(initialBin);
@@ -54,21 +49,18 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const selectedIndicatorType = selectedCardKey
     ? CARD_KEY_TO_SORT_INDICATOR[selectedCardKey]
     : undefined;
-  const selectedYear =
-    year ?? getLatestAvailableYear(YEARS) ?? DEFAULT_COMPANY_YEAR;
-  const request =
-    isBinValid && selectedYear
-      ? {
-          bin: debouncedBin,
-          page,
-          year: selectedYear,
-          indicatorType: selectedIndicatorType,
-        }
-      : null;
-  const summaryRequest =
-    isBinValid && selectedYear
-      ? { bin: debouncedBin, year: selectedYear }
-      : null;
+  const selectedYear = year;
+  const request = isBinValid
+    ? {
+        bin: debouncedBin,
+        page,
+        year: selectedYear,
+        indicatorType: selectedIndicatorType,
+      }
+    : null;
+  const summaryRequest = isBinValid
+    ? { bin: debouncedBin, year: selectedYear }
+    : null;
   const { data, isFetching, isPending, isError, refetch } =
     useCompanyIndicators(request);
   const {
@@ -83,7 +75,10 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     isBinValid
       ? {
           pagination: { page: 1, limit: 50 },
-          commonFilters: { search: { customerBin: debouncedBin } },
+          commonFilters: {
+            years: year ? [year] : [],
+            search: { customerBin: debouncedBin },
+          },
           sort: {
             sortField: "lastUpdateDate",
             indicator: SortIndicator.ALL,
@@ -96,7 +91,10 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
     isBinValid
       ? {
           pagination: { page: 1, limit: 50 },
-          commonFilters: { search: { supplierBin: debouncedBin } },
+          commonFilters: {
+            years: year ? [year] : [],
+            search: { supplierBin: debouncedBin },
+          },
           sort: {
             sortField: "lastUpdateDate",
             indicator: SortIndicator.ALL,

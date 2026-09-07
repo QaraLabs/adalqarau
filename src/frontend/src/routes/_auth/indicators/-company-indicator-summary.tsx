@@ -20,6 +20,7 @@ import { useIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages.js";
 import type { SummaryCard } from "./-company-search.config";
 import {
   COMPANY_SEARCH_COPY,
@@ -225,7 +226,7 @@ export function CompanyIndicatorHeader({
                     onClick={() =>
                       reportMutation.mutate({ bin, year: selectedYear })
                     }
-                    disabled={reportMutation.isPending}
+                    disabled={reportMutation.isPending || selectedYear === 0}
                   >
                     {reportMutation.isPending ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -234,6 +235,11 @@ export function CompanyIndicatorHeader({
                     )}
                     {reportMutation.isPending ? copy.creating : copy.docxReport}
                   </Button>
+                  {selectedYear === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      {m.company_report_select_year()}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -327,7 +333,7 @@ export function CompanySummaryCards({
                     <div className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                       <card.icon />
                     </div>
-                    {selectedYear && (
+                    {selectedYear > 0 && (
                       <Badge variant="outline" className="text-[11px]">
                         {selectedYear}
                       </Badge>
@@ -335,7 +341,9 @@ export function CompanySummaryCards({
                   </div>
                   <div className="text-2xl font-bold">{card.count}</div>
                   <div className="text-xs text-muted-foreground">
-                    {copy.selectedYear}
+                    {selectedYear
+                      ? copy.selectedYear
+                      : m.indicator_layout_all_years()}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-medium">
                     <span>{card.label}</span>
@@ -349,7 +357,9 @@ export function CompanySummaryCards({
                         >
                           <span>{item.label}</span>
                           <span className="font-medium text-foreground">
-                            {item.selectedYearCount}
+                            {selectedYear
+                              ? item.selectedYearCount
+                              : item.totalCount}
                           </span>
                         </div>
                       ))}

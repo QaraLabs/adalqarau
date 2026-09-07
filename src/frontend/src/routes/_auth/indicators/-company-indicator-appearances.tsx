@@ -24,12 +24,12 @@ import {
 import { useSortIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { localizedName } from "@/lib/localized-domain";
+import { m } from "@/paraglide/messages.js";
 import { CompanyQueryError } from "./-company-query-error";
 import {
   COMPANY_SEARCH_COPY,
   INDICATOR_ROUTE_MAP,
   ROLE_LABEL,
-  YEARS,
 } from "./-company-search.config";
 
 type CompanyIndicatorAppearancesProps = {
@@ -74,6 +74,11 @@ export function CompanyIndicatorAppearances({
   setPage,
 }: CompanyIndicatorAppearancesProps) {
   const copy = COMPANY_SEARCH_COPY[locale];
+  const currentYear = new Date().getFullYear();
+  const years = Array.from(
+    { length: Math.max(0, currentYear - 2015) },
+    (_, i) => currentYear - i,
+  );
   const sortIndicatorLabels = useSortIndicatorLabels();
   return (
     <>
@@ -97,7 +102,8 @@ export function CompanyIndicatorAppearances({
             <SelectValue placeholder={copy.yearPlaceholder} />
           </SelectTrigger>
           <SelectContent>
-            {YEARS.map((year) => (
+            <SelectItem value="0">{m.indicator_layout_all_years()}</SelectItem>
+            {years.map((year) => (
               <SelectItem key={year} value={String(year)}>
                 {year}
               </SelectItem>
