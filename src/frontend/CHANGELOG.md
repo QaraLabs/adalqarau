@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.16.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.3...frontend-v6.16.4) (2026-09-07)
+
+
+### Bug Fixes
+
+* **frontend:** polish admin tender view and unify TRU labels ([1ec515e](https://github.com/QaraLabs/adalqarau/commit/1ec515e66f790a7e87c9e6b3673fb885f878065c))
+* **frontend:** show missing tender customer values explicitly ([a584337](https://github.com/QaraLabs/adalqarau/commit/a5843374cdac42f69c21ac17f6fd690c7ffd72e8))
+
 ## [6.16.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.2...frontend-v6.16.3) (2026-09-07)
 
 
