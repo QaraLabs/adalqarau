@@ -126,11 +126,11 @@ function ActiveTendersPage() {
                     {m.active_tenders_customer()}
                   </dt>
                   <dd className="mt-1 leading-relaxed">
-                    {locale === "kk"
+                    {(locale === "kk"
                       ? tender.customerNameKk || tender.customerNameRu
-                      : tender.customerNameRu || tender.customerNameKk}
+                      : tender.customerNameRu || tender.customerNameKk) || "—"}
                     <span className="mt-1 block font-mono text-xs text-muted-foreground">
-                      {m.common_bin()}: {tender.customerBin}
+                      {m.common_bin()}: {tender.customerBin || "—"}
                     </span>
                   </dd>
                 </div>
