@@ -47,7 +47,7 @@ function ActiveTendersPage() {
       {query.isError ? (
         <p className="text-destructive">{m.route_error_description()}</p>
       ) : null}
-      {!query.isPending && tenders.length === 0 ? (
+      {query.isSuccess && tenders.length === 0 ? (
         <p>{m.active_tenders_empty()}</p>
       ) : null}
       <div className="grid gap-4">
