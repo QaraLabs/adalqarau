@@ -277,7 +277,7 @@ func TestServiceGetCompanyIndicatorsValidationAndErrors(t *testing.T) {
 		companies *mockCompanyRepository
 	}{
 		{name: "empty BIN", request: svc.GetCompanyIndicatorsRequest{Year: 2024}, repo: &mockRepository{}, companies: &mockCompanyRepository{}},
-		{name: "missing year", request: svc.GetCompanyIndicatorsRequest{BIN: "123"}, repo: &mockRepository{}, companies: &mockCompanyRepository{getCompany: func(context.Context, string) (*company.Company, error) { return &company.Company{BIN: "123"}, nil }}},
+		{name: "negative year", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: -1}, repo: &mockRepository{}, companies: &mockCompanyRepository{getCompany: func(context.Context, string) (*company.Company, error) { return &company.Company{BIN: "123"}, nil }}},
 		{name: "company error", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024}, repo: &mockRepository{}, companies: &mockCompanyRepository{getCompany: func(context.Context, string) (*company.Company, error) { return nil, errors.New("company") }}},
 		{name: "repository error", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024}, repo: &mockRepository{getCompanyIndicators: func(context.Context, string, int32, *companyindicators.IndicatorType, uint64, uint64) ([]companyindicators.IndicatorAppearance, error) {
 			return nil, errors.New("repository")
@@ -413,4 +413,22 @@ func successfulCompanyRepository() *mockCompanyRepository {
 
 func (*testReportDependencies) AddCompanyReportRequester(context.Context, string, string, string) error {
 	return nil
+}
+
+func TestCompanySummaryAllYearsAndNegativeYear(t *testing.T) {
+	service := newTestCompanyIndicatorsService(t, &mockRepository{
+		getSummary: func(_ context.Context, _ string, year int32) (*companyindicators.IndicatorSummary, error) {
+			require.Zero(t, year)
+			return &companyindicators.IndicatorSummary{TotalCount: 7}, nil
+		},
+		getRisk: func(_ context.Context, _ string, year int32) (*companyindicators.RiskSummary, error) {
+			require.Zero(t, year)
+			return &companyindicators.RiskSummary{}, nil
+		},
+	}, successfulCompanyRepository())
+	result, err := service.GetCompanyIndicatorsSummary(t.Context(), svc.GetCompanyIndicatorsSummaryRequest{BIN: "123"})
+	require.NoError(t, err)
+	assert.Equal(t, int32(7), result.Summary.TotalCount)
+	_, err = service.GetCompanyIndicatorsSummary(t.Context(), svc.GetCompanyIndicatorsSummaryRequest{BIN: "123", Year: -1})
+	require.Error(t, err)
 }

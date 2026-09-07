@@ -90,7 +90,7 @@ func (r *Repository) regionalCompanyIndicatorCounts(ctx context.Context, bin str
 			result = append(result, row)
 		}
 	}
-	slices.SortFunc(result, func(a, b companyIndicatorCountsRow) int { return int(a.Year - b.Year) })
+	slices.SortFunc(result, func(a, b companyIndicatorCountsRow) int { return int(b.Year - a.Year) })
 	return byYear[-1], result, nil
 }
 func (r *Repository) regionalCompanyRisk(ctx context.Context, bin string, year int32) (*model.RiskSummary, error) {

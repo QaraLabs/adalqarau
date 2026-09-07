@@ -34,7 +34,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	if req.BIN == "" {
 		return nil, apperror.BadRequest(nil, apperror.ReasonCompanyBINRequired)
 	}
-	if req.Year <= 0 {
+	if req.Year < 0 {
 		return nil, apperror.BadRequest(nil, apperror.ReasonReportYearRequired)
 	}
 

@@ -1,7 +1,10 @@
 package companyindicators
 
 import (
+	"context"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/stretchr/testify/assert"
@@ -86,4 +89,39 @@ func TestIndicatorCountFromSummary_RoadmapIndicatorMissingFromStats(t *testing.T
 		companyindicatorsmodel.IndicatorDirectAwardConcentration,
 		2025,
 	))
+}
+
+func TestCompanyAppearancesPageOrdersYearsBeforePagination(t *testing.T) {
+	type appearance = companyindicatorsmodel.IndicatorAppearance
+	sources := [][]appearance{
+		{{ID: 2, Year: 2026}, {ID: 4, Year: 2024}, {ID: 5, Year: 2023}},
+		{{ID: 1, Year: 2026}, {ID: 3, Year: 2025}, {ID: 6, Year: 2022}},
+	}
+	fetchers := make([]indicatorFetcher, 0, len(sources))
+	for _, source := range sources {
+		fetchers = append(fetchers, indicatorFetcher{fetch: func(_ context.Context, bin string, year int32, limit, offset uint64) ([]appearance, error) {
+			assert.Equal(t, "123", bin)
+			assert.Zero(t, year)
+			assert.Zero(t, offset)
+			if limit == 0 {
+				return source, nil
+			}
+			return source[:min(uint64(len(source)), limit)], nil
+		}})
+	}
+	for _, test := range []struct {
+		limit, offset uint64
+		ids           []int64
+	}{
+		{2, 0, []int64{1, 2}}, {2, 2, []int64{3, 4}}, {2, 4, []int64{5, 6}}, {2, 6, nil},
+		{0, 0, []int64{1, 2, 3, 4, 5, 6}},
+	} {
+		rows, err := fetchCompanyAppearancesPage(t.Context(), "123", 0, test.limit, test.offset, fetchers)
+		require.NoError(t, err)
+		var ids []int64
+		for _, row := range rows {
+			ids = append(ids, row.ID)
+		}
+		assert.Equal(t, test.ids, ids)
+	}
 }

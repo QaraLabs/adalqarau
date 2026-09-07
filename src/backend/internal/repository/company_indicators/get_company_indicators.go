@@ -1,8 +1,10 @@
 package companyindicators
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
@@ -259,6 +261,9 @@ func (r *Repository) getCompanyIndicatorsAll(
 	fetchers, err := r.indicatorFetchers(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: indicator access: %w", op, err)
+	}
+	if year == 0 {
+		return fetchCompanyAppearancesPage(ctx, bin, year, limit, offset, fetchers)
 	}
 	if limit == 0 {
 		var appearances []company_indicators.IndicatorAppearance
@@ -665,6 +670,12 @@ func (r *Repository) getFrequentCobiddersAppearances(
 ) ([]company_indicators.IndicatorAppearance, error) {
 	const op = "company_indicators.Repository.getFrequentCobiddersAppearances"
 
+	if year == 0 {
+		return fetchCompanyAppearancesPage(ctx, bin, year, limit, offset, []indicatorFetcher{
+			{label: "pairs", fetch: r.getFrequentCobidderPairAppearances},
+			{label: "triples", fetch: r.getFrequentCobidderTripleAppearances},
+		})
+	}
 	if limit == 0 {
 		pairs, err := r.getFrequentCobidderPairAppearances(ctx, bin, year, 0, 0)
 		if err != nil {
@@ -933,4 +944,38 @@ func stringValue(value any) string {
 	default:
 		return fmt.Sprint(typed)
 	}
+}
+
+// Each source is ordered by year descending and ID. Its first offset+limit rows
+// suffice to select a global page without loading every historical appearance.
+func fetchCompanyAppearancesPage(ctx context.Context, bin string, year int32, limit, offset uint64, fetchers []indicatorFetcher) ([]company_indicators.IndicatorAppearance, error) {
+	fetchLimit := uint64(0)
+	if limit > 0 {
+		fetchLimit = offset + limit
+	}
+	var appearances []company_indicators.IndicatorAppearance
+	for _, fetcher := range fetchers {
+		rows, err := fetcher.fetch(ctx, bin, year, fetchLimit, 0)
+		if err != nil {
+			return nil, fmt.Errorf("fetch company appearances %s: %w", fetcher.label, err)
+		}
+		appearances = append(appearances, rows...)
+	}
+	slices.SortStableFunc(appearances, func(a, b company_indicators.IndicatorAppearance) int {
+		if order := cmp.Compare(b.Year, a.Year); order != 0 {
+			return order
+		}
+		if order := cmp.Compare(a.ID, b.ID); order != 0 {
+			return order
+		}
+		return cmp.Compare(a.IndicatorType, b.IndicatorType)
+	})
+	if offset >= uint64(len(appearances)) {
+		return nil, nil
+	}
+	end := uint64(len(appearances))
+	if limit > 0 {
+		end = min(end, offset+limit)
+	}
+	return appearances[offset:end], nil
 }

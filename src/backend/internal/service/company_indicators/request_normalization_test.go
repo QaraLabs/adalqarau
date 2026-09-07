@@ -59,3 +59,15 @@ func TestNormalizeIndicatorDetailsRequestRejectsOffsetOverflow(t *testing.T) {
 
 	require.Error(t, err)
 }
+
+func TestNormalizeIndicatorDetailsRequestAllYears(t *testing.T) {
+	for _, year := range []int32{0, 2026, -1} {
+		normalized, err := normalizeIndicatorDetailsRequest(GetCompanyIndicatorsRequest{BIN: "123", Year: year})
+		if year < 0 {
+			require.Error(t, err)
+			continue
+		}
+		require.NoError(t, err)
+		assert.Equal(t, year, normalized.Year)
+	}
+}

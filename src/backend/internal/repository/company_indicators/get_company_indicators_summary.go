@@ -72,8 +72,9 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 			return nil, fmt.Errorf("%s: regional counts: %w", op, err)
 		}
 	}
-	selected := companyIndicatorCountsRow{}
+	selected := aggregate
 	if year != 0 {
+		selected = companyIndicatorCountsRow{}
 		for _, row := range yearly {
 			if row.Year == year {
 				selected = row

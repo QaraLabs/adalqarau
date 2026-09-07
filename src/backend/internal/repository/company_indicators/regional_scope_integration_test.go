@@ -158,6 +158,48 @@ func TestCompanyRegionalScopePostgres(t *testing.T) {
 			}
 		})
 	}
+	// Insert older and newer rows in different indicator sources: a page must be
+	// ordered across sources and retain the authenticated region restriction.
+	_, err = pool.Exec(ctx, `
+ INSERT INTO indicators.minimal_dumping(id, customer_bin, supplier_bin, year, region_id) VALUES
+ (900004, '111111111111', '222222222222', 2027, 1),
+ (900005, '111111111111', '222222222222', 2025, 1),
+ (900006, '111111111111', '333333333333', 2028, 2);
+ `)
+	require.NoError(t, err)
+	for _, test := range []struct {
+		name    string
+		regions region.Regions
+		year    int32
+		ids     []int64
+	}{
+		{"all years global", region.Regions{0}, 0, []int64{900006, 900004, 900001, 900002, 900003, 900005}},
+		{"all years regional", region.Regions{1}, 0, []int64{900004, 900001, 900003, 900005}},
+		{"explicit year", region.Regions{1}, 2026, []int64{900001, 900003}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			scope := contextinfo.SetContextInfo(ctx, contextinfo.ContextInfo{Regions: test.regions})
+			var ids []int64
+			for offset := uint64(0); offset <= uint64(len(test.ids)); offset += 2 {
+				rows, queryErr := repository.GetCompanyIndicators(scope, "111111111111", test.year, nil, 2, offset)
+				require.NoError(t, queryErr)
+				for _, row := range rows {
+					ids = append(ids, row.ID)
+				}
+			}
+			assert.Equal(t, test.ids, ids)
+			indicator := model.IndicatorMinimalDumping
+			rows, queryErr := repository.GetCompanyIndicators(scope, "111111111111", 0, &indicator, 1, 1)
+			require.NoError(t, queryErr)
+			require.Len(t, rows, 1)
+			if test.regions[0] == 0 {
+				assert.Equal(t, int64(900004), rows[0].ID)
+			} else {
+				assert.Equal(t, int64(900005), rows[0].ID)
+			}
+		})
+	}
+
 }
 
 type regionalCompanyRepository struct{}

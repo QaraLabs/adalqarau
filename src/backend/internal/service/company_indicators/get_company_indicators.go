@@ -110,7 +110,7 @@ func (s *Service) GetCompanyIndicators(
 func normalizeIndicatorDetailsRequest(
 	req GetCompanyIndicatorsRequest,
 ) (GetCompanyIndicatorsRequest, error) {
-	if req.Year <= 0 {
+	if req.Year < 0 {
 		return GetCompanyIndicatorsRequest{}, apperror.BadRequest(nil, apperror.ReasonReportYearRequired)
 	}
 	pagination, err := filters.NormalizePagination(req.Page, req.Limit)

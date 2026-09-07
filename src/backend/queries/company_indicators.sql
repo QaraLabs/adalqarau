@@ -14,8 +14,8 @@ LEFT JOIN contracts c ON dc.id = c.id
 WHERE dc.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR dc.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	AND (dc.customer_bin = sqlc.arg(bin)::text OR dc.supplier_bin = sqlc.arg(bin)::text)
-	AND dc.year = sqlc.arg(year)::int
-ORDER BY dc.id
+	AND (sqlc.arg(year)::int = 0 OR dc.year = sqlc.arg(year)::int)
+ORDER BY dc.year DESC, dc.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -35,8 +35,8 @@ LEFT JOIN contracts c ON mdc.id = c.id
 WHERE mdc.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR mdc.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	AND (mdc.customer_bin = sqlc.arg(bin)::text OR mdc.supplier_bin = sqlc.arg(bin)::text)
-	AND mdc.year = sqlc.arg(year)::int
-ORDER BY mdc.id
+	AND (sqlc.arg(year)::int = 0 OR mdc.year = sqlc.arg(year)::int)
+ORDER BY mdc.year DESC, mdc.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -55,8 +55,8 @@ LEFT JOIN contracts c ON cd.id = c.id
 WHERE cd.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR cd.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	AND (cd.customer_bin = sqlc.arg(bin)::text OR cd.supplier_bin = sqlc.arg(bin)::text)
-	AND cd.year = sqlc.arg(year)::int
-ORDER BY cd.id
+	AND (sqlc.arg(year)::int = 0 OR cd.year = sqlc.arg(year)::int)
+ORDER BY cd.year DESC, cd.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -79,8 +79,8 @@ FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR cf.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	AND (cf.customer_bin = sqlc.arg(bin)::text OR cf.supplier_bin = sqlc.arg(bin)::text)
-	AND cf.year = sqlc.arg(year)::int
-ORDER BY cf.id
+	AND (sqlc.arg(year)::int = 0 OR cf.year = sqlc.arg(year)::int)
+ORDER BY cf.year DESC, cf.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -98,8 +98,9 @@ FROM partnerships.partnership_intensity_years csp
 WHERE csp.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR csp.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	AND (csp.customer_bin = sqlc.arg(bin)::text OR csp.supplier_bin = sqlc.arg(bin)::text)
-	AND csp.year = sqlc.arg(year)::int
-ORDER BY csp.id
+	AND csp.year > 0
+	AND (sqlc.arg(year)::int = 0 OR csp.year = sqlc.arg(year)::int)
+ORDER BY csp.year DESC, csp.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -120,8 +121,8 @@ FROM indicators.accelerated_payments pc
 WHERE pc.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR pc.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	AND (pc.customer_bin = sqlc.arg(bin)::text OR pc.supplier_bin = sqlc.arg(bin)::text)
-	AND pc.year = sqlc.arg(year)::int
-ORDER BY pc.id
+	AND (sqlc.arg(year)::int = 0 OR pc.year = sqlc.arg(year)::int)
+ORDER BY pc.year DESC, pc.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -142,8 +143,9 @@ FROM partnerships.joint_bidders_2_active fc
 WHERE fc.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR fc.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	AND (fc.participant_bin_1 = sqlc.arg(bin)::text OR fc.participant_bin_2 = sqlc.arg(bin)::text)
-	AND fc.year = sqlc.arg(year)::int
-ORDER BY fc.id
+	AND fc.year > 0
+	AND (sqlc.arg(year)::int = 0 OR fc.year = sqlc.arg(year)::int)
+ORDER BY fc.year DESC, fc.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -171,8 +173,9 @@ WHERE fc.hidden = false
 		OR fc.participant_bin_2 = sqlc.arg(bin)::text
 		OR fc.participant_bin_3 = sqlc.arg(bin)::text
 	)
-	AND fc.year = sqlc.arg(year)::int
-ORDER BY fc.id
+	AND fc.year > 0
+	AND (sqlc.arg(year)::int = 0 OR fc.year = sqlc.arg(year)::int)
+ORDER BY fc.year DESC, fc.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -192,8 +195,8 @@ FROM indicators.anomalous_prices ap
 WHERE ap.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR ap.region_id = ANY(sqlc.arg(region_ids)::int[]))
 	AND (ap.customer_bin = sqlc.arg(bin)::text OR ap.supplier_bin = sqlc.arg(bin)::text)
-	AND ap.year = sqlc.arg(year)::int
-ORDER BY ap.id
+	AND (sqlc.arg(year)::int = 0 OR ap.year = sqlc.arg(year)::int)
+ORDER BY ap.year DESC, ap.id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0)
 OFFSET sqlc.arg(offset_count)::bigint;
 
@@ -1311,12 +1314,12 @@ WITH rows AS (
 )
 SELECT id, customer_bin, supplier_bin, year, calculated_at::text AS calculated_at
 FROM rows
-WHERE (sqlc.arg(has_all_regions)::bool OR EXISTS (SELECT 1 FROM analytics_company_regional_signals scope WHERE scope.bin = sqlc.arg(bin)::text AND scope.indicator = rows.indicator AND scope.signal_id = rows.id AND scope.year = sqlc.arg(year)::int AND scope.region_id = ANY(sqlc.arg(region_ids)::int[])))
+WHERE (sqlc.arg(has_all_regions)::bool OR EXISTS (SELECT 1 FROM analytics_company_regional_signals scope WHERE scope.bin = sqlc.arg(bin)::text AND scope.indicator = rows.indicator AND scope.signal_id = rows.id AND (sqlc.arg(year)::int = 0 OR scope.year = sqlc.arg(year)::int) AND scope.region_id = ANY(sqlc.arg(region_ids)::int[])))
 	AND indicator = sqlc.arg(indicator)::text
 	AND (customer_bin = sqlc.arg(bin)::text OR supplier_bin = sqlc.arg(bin)::text
 		OR participant_bin = sqlc.arg(bin)::text)
-	AND (year = sqlc.arg(year)::int OR year = 0)
-ORDER BY calculated_at DESC, id
+	AND (sqlc.arg(year)::int = 0 OR year = sqlc.arg(year)::int OR year = 0)
+ORDER BY year DESC, id
 LIMIT NULLIF(sqlc.arg(limit_count)::bigint, 0) OFFSET sqlc.arg(offset_count)::bigint;
 
 -- name: ListSeasonalYearEndSpikeAppearances :many
@@ -1325,8 +1328,8 @@ FROM indicators.seasonal_year_end_spike
 WHERE hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR region_id = ANY(sqlc.arg(region_ids)::int[]))
     AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
-    AND year = sqlc.arg('year')
-ORDER BY calculated_at DESC, id ASC
+    AND (sqlc.arg('year')::int = 0 OR year = sqlc.arg('year'))
+ORDER BY year DESC, id ASC
 LIMIT NULLIF(sqlc.arg('limit_count')::bigint, 0)
 OFFSET sqlc.arg('offset_count')::bigint;
 
@@ -1336,8 +1339,8 @@ FROM indicators.duplicate_plan_costs
 WHERE hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR region_id = ANY(sqlc.arg(region_ids)::int[]))
     AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
-    AND year = sqlc.arg('year')
-ORDER BY calculated_at DESC, id ASC
+    AND (sqlc.arg('year')::int = 0 OR year = sqlc.arg('year'))
+ORDER BY year DESC, id ASC
 LIMIT NULLIF(sqlc.arg('limit_count')::bigint, 0)
 OFFSET sqlc.arg('offset_count')::bigint;
 
@@ -1347,8 +1350,8 @@ FROM indicators.unit_quantity_anomalies
 WHERE hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR region_id = ANY(sqlc.arg(region_ids)::int[]))
     AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
-    AND year = sqlc.arg('year')
-ORDER BY calculated_at DESC, id ASC
+    AND (sqlc.arg('year')::int = 0 OR year = sqlc.arg('year'))
+ORDER BY year DESC, id ASC
 LIMIT NULLIF(sqlc.arg('limit_count')::bigint, 0)
 OFFSET sqlc.arg('offset_count')::bigint;
 
