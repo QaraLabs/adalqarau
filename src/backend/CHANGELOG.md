@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.15.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.3...backend-v2.15.4) (2026-09-07)
+
+
+### Bug Fixes
+
+* **backend:** preserve active tender lots and bound historical price queries ([5250b56](https://github.com/QaraLabs/adalqarau/commit/5250b56f8920322eeb8055ab195b5376e4aa4e5c))
+* **backend:** recover tender customers from consistent lot data ([16d1fbb](https://github.com/QaraLabs/adalqarau/commit/16d1fbb860d113ff34a4f284ace0cd676778e887))
+
 ## [2.15.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.2...backend-v2.15.3) (2026-09-07)
 
 
