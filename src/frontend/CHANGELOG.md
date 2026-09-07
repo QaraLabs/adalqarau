@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.16.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.2...frontend-v6.16.3) (2026-09-07)
+
+
+### Bug Fixes
+
+* **frontend:** show empty tenders only after successful requests ([6fece0e](https://github.com/QaraLabs/adalqarau/commit/6fece0e35febd676d073b1b11d07e6dcd8300b2a))
+
 ## [6.16.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.1...frontend-v6.16.2) (2026-09-06)
 
 
