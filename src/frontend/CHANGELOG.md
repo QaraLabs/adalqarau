@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.16.5](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.4...frontend-v6.16.5) (2026-09-07)
+
+
+### Bug Fixes
+
+* **frontend:** display official procurement unit names instead of codes ([602ea4b](https://github.com/QaraLabs/adalqarau/commit/602ea4b8e368de423d233fa6c788be3a784f6325))
+
 ## [6.16.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.3...frontend-v6.16.4) (2026-09-07)
 
 
