@@ -460,7 +460,7 @@ func (c *ProcurementClient) FetchTenderParticipants(
 		participants = append(participants, response.TrdApp...)
 
 		next := response.TrdApp[len(response.TrdApp)-1].ID
-		if next <= after {
+		if next <= 0 || next == after {
 			return nil, fmt.Errorf("fetch tender participants: pagination cursor did not advance: previous_after=%d, next_after=%d", after, next)
 		}
 		if _, ok := seen[next]; ok {

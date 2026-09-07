@@ -31,6 +31,7 @@ func NewService(repository Repository) *Service { return &Service{repository: re
 func (s *Service) Sync(ctx context.Context, source Source) (int, int64, error) {
 	entries := make([]rnu.Entry, 0, rnuPageSize)
 	var after int64
+	seen := map[int64]struct{}{0: {}}
 	for page := range rnuMaxPages {
 		batch, next, more, fetchErr := source.FetchRNUPage(ctx, after, rnuPageSize)
 		if fetchErr != nil {
@@ -57,10 +58,12 @@ func (s *Service) Sync(ctx context.Context, source Source) (int, int64, error) {
 			}
 			return len(entries), deleted, nil
 		}
-		if next <= after {
+		// OWS cursors follow source order, which may be descending by ID.
+		if _, repeated := seen[next]; next <= 0 || repeated {
 			return 0, 0, fmt.Errorf("RNU cursor did not advance on page %d", page+1)
 		}
 		after = next
+		seen[after] = struct{}{}
 	}
 	return 0, 0, fmt.Errorf("RNU synchronization reached the %d-page safety limit", rnuMaxPages)
 }

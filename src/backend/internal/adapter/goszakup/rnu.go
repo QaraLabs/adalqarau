@@ -63,7 +63,7 @@ func (c *ProcurementClient) FetchRNUPage(ctx context.Context, after int64, limit
 		return nil, after, false, nil
 	}
 	next := response.Entries[len(response.Entries)-1].ID
-	if next <= after {
+	if next <= 0 || next == after {
 		return nil, after, false, fmt.Errorf("RNU pagination cursor did not advance: previous=%d next=%d", after, next)
 	}
 

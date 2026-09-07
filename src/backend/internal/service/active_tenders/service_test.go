@@ -142,11 +142,64 @@ func TestSyncFindsActiveTenderAfterClosedPages(t *testing.T) {
 	source := &boundedScanSource{failAt: -1}
 	service := NewService(repo, testConfig{
 		"active_tenders_sync_lookback_days": "365",
-		// Experimental fixture budget: this is not a production cap change.
-		"active_tenders_sync_max_pages": "51",
+		// A nonpositive value uses the default budget, which must cover >50 pages.
+		"active_tenders_sync_max_pages": "0",
 	})
 	count, err := service.Sync(t.Context(), source, time.Date(2026, 9, 6, 12, 0, 0, 0, time.UTC))
 	if err != nil || count != 1 || len(repo.saved) != 1 || repo.saved[0].ID != 10001 || source.calls != 51 {
 		t.Fatalf("Sync() = (%d, %v), saved=%v, calls=%d", count, err, repo.saved, source.calls)
+	}
+}
+
+type cursorSource struct {
+	cursors []int64
+	calls   int
+}
+
+func (s *cursorSource) FetchActiveTendersPage(_ context.Context, _, _ time.Time, after int64) (model.Page, error) {
+	if s.calls > 0 && after != s.cursors[s.calls-1] {
+		return model.Page{}, fmt.Errorf("cursor = %d, want %d", after, s.cursors[s.calls-1])
+	}
+	if s.calls == len(s.cursors) {
+		return model.Page{Tenders: []model.Tender{{ID: 1}}}, nil
+	}
+	next := s.cursors[s.calls]
+	s.calls++
+	return model.Page{NextAfter: next, HasMore: true}, nil
+}
+
+func TestSyncCursorOrderingAndLoops(t *testing.T) {
+	// The measured status-filtered source takes 80 pages, with descending IDs.
+	productionCursors := make([]int64, 79)
+	for i := range productionCursors {
+		productionCursors[i] = int64(16000 - i*200)
+	}
+	for _, tc := range []struct {
+		name    string
+		cursors []int64
+		wantErr bool
+	}{
+		{"descending raw IDs", []int64{900, 700, 500}, false},
+		{"80 pages fit the default budget", productionCursors, false},
+		{"repeated page", []int64{900, 900}, true},
+		{"cursor cycle", []int64{900, 700, 900}, true},
+		{"zero cursor", []int64{0}, true},
+		{"negative cursor", []int64{-1}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := &testRepository{saved: []model.Tender{{ID: 42}}}
+			service := NewService(repo, testConfig{
+				"active_tenders_sync_lookback_days": "365",
+				"active_tenders_sync_max_pages":     "0",
+			})
+			count, err := service.Sync(t.Context(), &cursorSource{cursors: tc.cursors}, time.Now())
+			if tc.wantErr {
+				if err == nil || !strings.Contains(err.Error(), "cursor did not advance") || count != 0 || repo.saved[0].ID != 42 {
+					t.Fatalf("incomplete scan: count=%d, err=%v, saved=%v", count, err, repo.saved)
+				}
+			} else if err != nil || count != 1 || len(repo.saved) != 1 || repo.saved[0].ID != 1 {
+				t.Fatalf("complete scan: count=%d, err=%v, saved=%v", count, err, repo.saved)
+			}
+		})
 	}
 }

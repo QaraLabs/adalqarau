@@ -3,6 +3,7 @@ package goszakup
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -203,4 +204,43 @@ func TestProcurementClientUsesInjectedHTTPTimeout(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "Client.Timeout exceeded")
+}
+
+func TestProcurementClientFetchTenderParticipantsDescendingAndCycle(t *testing.T) {
+	for _, cycle := range []bool{false, true} {
+		t.Run(fmt.Sprintf("cycle=%t", cycle), func(t *testing.T) {
+			var afters []int64
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var request struct{ Variables map[string]int64 }
+				require.NoError(t, json.NewDecoder(r.Body).Decode(&request))
+				after := request.Variables["after"]
+				afters = append(afters, after)
+				switch after {
+				case 0:
+					_, _ = w.Write([]byte(`{"data":{"TrdApp":[{"id":300},{"id":200}]}}`))
+				case 200:
+					_, _ = w.Write([]byte(`{"data":{"TrdApp":[{"id":100}]}}`))
+				default:
+					if cycle {
+						_, _ = w.Write([]byte(`{"data":{"TrdApp":[{"id":200}]}}`))
+					} else {
+						_, _ = w.Write([]byte(`{"data":{"TrdApp":[]}}`))
+					}
+				}
+			}))
+			t.Cleanup(server.Close)
+			participants, err := NewProcurementClient(server.URL, "token", server.Client()).FetchTenderParticipants(t.Context(), 42, 200)
+			if cycle {
+				require.ErrorContains(t, err, "cursor loop detected")
+				require.Nil(t, participants)
+			} else {
+				require.NoError(t, err)
+				require.Len(t, participants, 3)
+				for _, participant := range participants {
+					require.Equal(t, int64(42), participant.TrdBuyID)
+				}
+			}
+			require.Equal(t, []int64{0, 200, 100}, afters)
+		})
+	}
 }

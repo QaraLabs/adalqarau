@@ -11,9 +11,12 @@ import (
 
 const activeTendersPageSize = 200
 
+// OWS v3 /refs/ref_buy_status (complete dictionary checked 2026-09-07):
+// 210 published, 220 applications, 230 application additions, 240 price offers.
+// Keep this filter aligned with isAcceptingApplicationsStatus when statuses change.
 const activeTendersQuery = `
 	query ActiveTenders($publishDate: [String!], $limit: Int!, $after: Int) {
-		TrdBuy(filter: { publishDate: $publishDate }, limit: $limit, after: $after) {
+		TrdBuy(filter: { publishDate: $publishDate, refBuyStatusId: [210, 220, 230, 240] }, limit: $limit, after: $after) {
 			id numberAnno nameRu nameKz totalSum customerBin customerNameRu customerNameKz
 			refBuyStatusId publishDate endDate kato
 			RefBuyStatus { nameRu nameKz }

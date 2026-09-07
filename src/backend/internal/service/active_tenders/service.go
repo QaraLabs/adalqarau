@@ -16,7 +16,7 @@ const (
 	maxPageSize        = 100
 	owsPageSize        = 200
 	defaultLookback    = 365
-	defaultMaxPages    = 50
+	defaultMaxPages    = 100
 	defaultHistoryDays = 1095
 )
 
@@ -85,6 +85,7 @@ func (s *Service) Sync(ctx context.Context, source Source, now time.Time) (int, 
 	windowStart := now.AddDate(0, 0, -lookback)
 	all := make([]model.Tender, 0, min(maxPages*owsPageSize, 10000))
 	var after int64
+	seen := map[int64]struct{}{0: {}}
 	completed := false
 	for range maxPages {
 		page, fetchErr := source.FetchActiveTendersPage(ctx, windowStart, now, after)
@@ -97,10 +98,12 @@ func (s *Service) Sync(ctx context.Context, source Source, now time.Time) (int, 
 			break
 		}
 		last := page.NextAfter
-		if last <= after {
-			return 0, fmt.Errorf("OWS active tender cursor did not advance")
+		// OWS cursors are the last raw ID, not an ascending sequence.
+		if _, repeated := seen[last]; last <= 0 || repeated {
+			return 0, fmt.Errorf("OWS active tender cursor did not advance: previous_after=%d, next_after=%d", after, last)
 		}
 		after = last
+		seen[last] = struct{}{}
 	}
 	if !completed {
 		return 0, fmt.Errorf("active tender sync reached configured page limit")

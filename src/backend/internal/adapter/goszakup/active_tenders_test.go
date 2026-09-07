@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -63,6 +64,7 @@ func TestActiveTendersPageCursorUsesRawRecords(t *testing.T) {
 	rows[0].Kato = []string{"710000000"}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
+			Query     string `json:"query"`
 			Variables struct {
 				After int64 `json:"after"`
 			} `json:"variables"`
@@ -74,6 +76,9 @@ func TestActiveTendersPageCursorUsesRawRecords(t *testing.T) {
 		}
 		if request.Variables.After != 0 {
 			t.Errorf("first cursor = %d", request.Variables.After)
+		}
+		if !strings.Contains(request.Query, "refBuyStatusId: [210, 220, 230, 240]") {
+			t.Error("accepted statuses must be filtered upstream before pagination")
 		}
 		if err := json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"TrdBuy": rows}}); err != nil {
 			t.Error(err)

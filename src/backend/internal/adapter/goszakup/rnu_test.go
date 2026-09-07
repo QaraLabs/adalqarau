@@ -1,6 +1,7 @@
 package goszakup
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -25,4 +26,32 @@ func TestFetchRNUPageKeepsOnlyVerifiedOrganizationBIN(t *testing.T) {
 	require.Len(t, entries, 1)
 	require.Equal(t, "123456789012", entries[0].SupplierBIN)
 	require.Equal(t, int64(7), entries[0].ReasonID)
+}
+
+func TestFetchRNUPageCursor(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		next      int64
+		wantError bool
+	}{
+		{name: "descending", next: 17053},
+		{name: "repeated", next: 17253, wantError: true},
+		{name: "invalid", next: 0, wantError: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = fmt.Fprintf(w, `{"data":{"Rnu":[{"id":%d}]}}`, tc.next)
+			}))
+			t.Cleanup(server.Close)
+			entries, next, more, err := NewProcurementClient(server.URL, "token", server.Client()).FetchRNUPage(t.Context(), 17253, 1)
+			if tc.wantError {
+				require.ErrorContains(t, err, "cursor did not advance")
+				return
+			}
+			require.NoError(t, err)
+			require.Empty(t, entries)
+			require.Equal(t, tc.next, next)
+			require.True(t, more, "a page filtered for privacy must still advance")
+		})
+	}
 }
