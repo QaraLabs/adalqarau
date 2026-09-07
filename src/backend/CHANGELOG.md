@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.16.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.4...backend-v2.16.0) (2026-09-07)
+
+
+### Features
+
+* **backend:** support all-year company indicators ordered by year ([435e964](https://github.com/QaraLabs/adalqarau/commit/435e96412d5cc8cdd1541153fe6273e301835f37))
+
 ## [2.15.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.3...backend-v2.15.4) (2026-09-07)
 
 
