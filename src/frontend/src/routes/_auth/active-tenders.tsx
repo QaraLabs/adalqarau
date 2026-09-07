@@ -17,6 +17,7 @@ import {
 import { useActiveTenders } from "@/lib/api/active-tenders";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useLocale } from "@/lib/locale-context";
+import { procurementUnitLabel } from "@/lib/procurement-units";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/active-tenders")({
@@ -206,10 +207,12 @@ function ActiveTendersPage() {
                           />
                         </TableCell>
                         <TableCell className="px-3 py-3 text-right tabular-nums">
-                          {item.quantity.toLocaleString(locale)}{" "}
-                          <span className="text-xs text-muted-foreground">
-                            {item.unitCode}
-                          </span>
+                          {item.quantity.toLocaleString(locale)}
+                          {item.unitCode ? (
+                            <span className="mt-1 block max-w-40 text-xs whitespace-normal text-muted-foreground">
+                              {procurementUnitLabel(item.unitCode, locale)}
+                            </span>
+                          ) : null}
                         </TableCell>
                         <TableCell className="px-3 py-3 text-right font-medium tabular-nums">
                           {numberFormat.format(item.amount)}

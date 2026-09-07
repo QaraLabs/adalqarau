@@ -13,6 +13,7 @@ import type { UnitQuantityAnomaly } from "@/lib/api/indicators/risk-indicators";
 import { useUnitQuantityAnomalyComparison } from "@/lib/api/indicators/risk-indicators";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
+import { procurementUnitLabel } from "@/lib/procurement-units";
 import * as m from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 
@@ -43,7 +44,7 @@ export function UnitQuantityComparisonDialog({
           <DialogDescription>
             {m.risk_indicator_comparison_description({
               tru: displayAnomaly.refEnstruCode,
-              unit: displayAnomaly.refUnitsCode,
+              unit: procurementUnitLabel(displayAnomaly.refUnitsCode, locale),
               year: displayAnomaly.year,
             })}
           </DialogDescription>

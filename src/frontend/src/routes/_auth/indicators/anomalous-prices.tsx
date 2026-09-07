@@ -38,6 +38,7 @@ import {
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName } from "@/lib/localized-domain";
+import { procurementUnitLabel } from "@/lib/procurement-units";
 import { buildSortCriteria } from "@/lib/sort";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -205,7 +206,10 @@ function AnomalousPriceComparisonDialog({
           <p>
             {copy.unit}:{" "}
             <span className="font-mono">
-              {contract.comparedUnitCode || contract.refUnitsCode || "—"}
+              {procurementUnitLabel(
+                contract.comparedUnitCode || contract.refUnitsCode,
+                getLocale(),
+              )}
             </span>
           </p>
           {contract.comparedPrice != null && (

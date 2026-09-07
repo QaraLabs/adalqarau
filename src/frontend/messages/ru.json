@@ -980,6 +980,7 @@
   "active_tenders_description": "Опубликованные закупки, по которым ещё принимаются заявки. Исторические цены носят справочный характер и не являются оценкой риска.",
   "active_tenders_empty": "Активные закупки не найдены.",
   "active_tenders_items_unavailable": "Источник не предоставил позиции закупки.",
+  "common_unit_code": "Код ед. изм.: {code}",
   "active_tenders_customer": "Заказчик",
   "active_tenders_published": "Опубликовано",
   "active_tenders_deadline": "Срок подачи заявок",

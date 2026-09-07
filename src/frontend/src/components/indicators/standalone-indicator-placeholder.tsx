@@ -13,6 +13,7 @@ import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
+import { procurementUnitLabel } from "@/lib/procurement-units";
 import { getLocale } from "@/paraglide/runtime.js";
 
 type SearchVariant = "id" | "customer" | "supplier";
@@ -311,7 +312,7 @@ function EvidenceCell({ evidence }: { evidence: RiskIndicatorPlanEvidence[] }) {
             <TruCodeLabel code={item.refEnstruCode} name={item.refEnstruName} />
           </div>
           <p className="mt-0.5 line-clamp-2 text-xs leading-4 text-muted-foreground">
-            {item.refUnitsCode || "—"}
+            {procurementUnitLabel(item.refUnitsCode, getLocale())}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {formatNumber(item.planQuantity)} × {formatCurrency(item.planPrice)}
