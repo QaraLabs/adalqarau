@@ -35,7 +35,7 @@ func (r *Repository) SearchCompanies(
 		}
 		return result, nil
 	case isNumericQuery(query) && len(query) == 12:
-		rows, err := r.queries.SearchCompaniesByExactBin(
+		rows, err := r.searchQueries(ctx).SearchCompaniesByExactBin(
 			ctx,
 			db.SearchCompaniesByExactBinParams{
 				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
@@ -72,7 +72,7 @@ func (r *Repository) SearchCompanies(
 		}
 		return searchExactBinRowsToResult(rows), nil
 	case isNumericQuery(query):
-		rows, err := r.queries.SearchCompaniesByBinPrefix(
+		rows, err := r.searchQueries(ctx).SearchCompaniesByBinPrefix(
 			ctx,
 			db.SearchCompaniesByBinPrefixParams{
 				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
@@ -110,7 +110,7 @@ func (r *Repository) SearchCompanies(
 		}
 		return searchBinPrefixRowsToResult(rows), nil
 	default:
-		rows, err := r.queries.SearchCompaniesByName(
+		rows, err := r.searchQueries(ctx).SearchCompaniesByName(
 			ctx,
 			db.SearchCompaniesByNameParams{
 				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
@@ -170,7 +170,7 @@ func (r *Repository) searchTopCompanies(
 	limitCount, offsetCount int64,
 ) (*company_indicators.SearchCompaniesResult, error) {
 	if sortBy != company_indicators.CompanySearchSortRiskScore && exclusions == (companyIndicatorExclusions{}) {
-		rows, err := r.queries.ListTopCompaniesByCountNoExclusions(
+		rows, err := r.searchQueries(ctx).ListTopCompaniesByCountNoExclusions(
 			ctx,
 			db.ListTopCompaniesByCountNoExclusionsParams{
 				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
@@ -191,7 +191,7 @@ func (r *Repository) searchTopCompanies(
 	}
 
 	if sortBy != company_indicators.CompanySearchSortRiskScore && exclusions == (companyIndicatorExclusions{excludeContractSumIncrease: true}) {
-		rows, err := r.queries.ListTopCompaniesByCountWithoutContractSumIncrease(
+		rows, err := r.searchQueries(ctx).ListTopCompaniesByCountWithoutContractSumIncrease(
 			ctx,
 			db.ListTopCompaniesByCountWithoutContractSumIncreaseParams{
 				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
@@ -212,7 +212,7 @@ func (r *Repository) searchTopCompanies(
 	}
 
 	if sortBy == company_indicators.CompanySearchSortRiskScore {
-		rows, err := r.queries.ListTopCompaniesByRisk(
+		rows, err := r.searchQueries(ctx).ListTopCompaniesByRisk(
 			ctx,
 			db.ListTopCompaniesByRiskParams{
 				RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),
@@ -249,7 +249,7 @@ func (r *Repository) searchTopCompanies(
 		return topRiskRowsToResult(rows), nil
 	}
 
-	rows, err := r.queries.ListTopCompaniesByCount(
+	rows, err := r.searchQueries(ctx).ListTopCompaniesByCount(
 		ctx,
 		db.ListTopCompaniesByCountParams{
 			RegionIds: companyRegionIDs(ctx), HasAllRegions: companyHasAllRegions(ctx),

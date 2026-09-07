@@ -8,6 +8,14 @@ import (
 )
 
 type Queries interface {
+	SearchCompaniesByExactBinGlobal(context.Context, db.SearchCompaniesByExactBinGlobalParams) ([]db.SearchCompaniesByExactBinGlobalRow, error)
+	SearchCompaniesByBinPrefixGlobal(context.Context, db.SearchCompaniesByBinPrefixGlobalParams) ([]db.SearchCompaniesByBinPrefixGlobalRow, error)
+	SearchCompaniesByNameGlobal(context.Context, db.SearchCompaniesByNameGlobalParams) ([]db.SearchCompaniesByNameGlobalRow, error)
+	ListTopCompaniesByCountNoExclusionsGlobal(context.Context, db.ListTopCompaniesByCountNoExclusionsGlobalParams) ([]db.ListTopCompaniesByCountNoExclusionsGlobalRow, error)
+	ListTopCompaniesByCountWithoutContractSumIncreaseGlobal(context.Context, db.ListTopCompaniesByCountWithoutContractSumIncreaseGlobalParams) ([]db.ListTopCompaniesByCountWithoutContractSumIncreaseGlobalRow, error)
+	ListTopCompaniesByCountGlobal(context.Context, db.ListTopCompaniesByCountGlobalParams) ([]db.ListTopCompaniesByCountGlobalRow, error)
+	ListTopCompaniesByRiskGlobal(context.Context, db.ListTopCompaniesByRiskGlobalParams) ([]db.ListTopCompaniesByRiskGlobalRow, error)
+
 	ListRegionalCompanyIndicatorCounts(context.Context, db.ListRegionalCompanyIndicatorCountsParams) ([]db.ListRegionalCompanyIndicatorCountsRow, error)
 	GetRegionalCompanyRiskSummary(context.Context, db.GetRegionalCompanyRiskSummaryParams) (db.GetRegionalCompanyRiskSummaryRow, error)
 	ListRegionalCompanyRiskTrend(context.Context, db.ListRegionalCompanyRiskTrendParams) ([]db.ListRegionalCompanyRiskTrendRow, error)
