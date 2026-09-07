@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.15.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.2...backend-v2.15.3) (2026-09-07)
+
+
+### Bug Fixes
+
+* **backend:** handle descending OWS cursors and bound active tender scans ([fece49e](https://github.com/QaraLabs/adalqarau/commit/fece49e6189acbe66a7ceba9fff339514d622880))
+* **backend:** restore indexed company search for national access ([e5a91db](https://github.com/QaraLabs/adalqarau/commit/e5a91dbb9fe167d79fe9f8541065d0c1674c6241))
+
 ## [2.15.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.1...backend-v2.15.2) (2026-09-06)
 
 
