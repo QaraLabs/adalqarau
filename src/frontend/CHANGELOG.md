@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.17.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.6...frontend-v6.17.0) (2026-09-07)
+
+
+### Features
+
+* **frontend:** default company search to all years and hide empty tender columns ([ca8848c](https://github.com/QaraLabs/adalqarau/commit/ca8848c8a3220014067680f5ddfe12549cef429e))
+
 ## [6.16.6](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.5...frontend-v6.16.6) (2026-09-07)
 
 
