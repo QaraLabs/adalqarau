@@ -13,7 +13,9 @@ import (
 
 func (s *Service) GetFrequentCobidders(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.FrequentCobidder, int, error) {
 	const op = "joint_bidders.Service.GetFrequentCobidders"
-	cacheKey := cache.GenerateKey("joint_bidders:get", filter)
+	// Older persisted rows have no month and decode as the valid unknown-date
+	// bucket (0). Do not reuse them for month-scoped contract evidence.
+	cacheKey := cache.GenerateKey("joint_bidders:get:v2", filter)
 	var cached struct {
 		Cobidders []analysis.FrequentCobidder
 		Count     int
