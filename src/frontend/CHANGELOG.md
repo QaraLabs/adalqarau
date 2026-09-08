@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.17.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.0...frontend-v6.17.1) (2026-09-08)
+
+
+### Bug Fixes
+
+* **frontend:** bound company contract requests to visible results ([1663f1d](https://github.com/QaraLabs/adalqarau/commit/1663f1d5e2fafc8366297d31be37e6271a3ab00f))
+
 ## [6.17.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.16.6...frontend-v6.17.0) (2026-09-07)
 
 
