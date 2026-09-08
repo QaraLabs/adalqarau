@@ -26,12 +26,21 @@ export const getContractFragmentationsFn = createServerFn({ method: "POST" })
     return client.getContractFragmentations(data);
   });
 
+export function contractFragmentationQueryKey(
+  req: ContractFragmentationFilters | null,
+) {
+  return privateKey(
+    QK,
+    req ? { ...req, exactId: req.exactId?.toString() } : null,
+  );
+}
+
 export function useContractFragmentations(
   req: ContractFragmentationFilters | null,
 ) {
   const getContractFragmentations = useServerFn(getContractFragmentationsFn);
   return useQuery({
-    queryKey: privateKey(QK, req),
+    queryKey: contractFragmentationQueryKey(req),
     queryFn: () => getContractFragmentations({ data: req! }),
     enabled: !!req,
     placeholderData: (prev) => prev,
