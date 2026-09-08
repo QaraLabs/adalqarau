@@ -324,9 +324,11 @@ WHERE fc.hidden = false
     ));
 
 -- name: ListJointBiddersYears :many
-SELECT DISTINCT year
-FROM partnerships.joint_bidders_2_active
-ORDER BY year DESC;
+SELECT fin_year
+FROM analytics_indicators_by_year
+WHERE indicator = 'JOINT_BIDDERS'
+    AND pending_count > 0
+ORDER BY fin_year DESC;
 
 -- name: ListJointBidderContracts :many
 WITH joint_tenders AS (
