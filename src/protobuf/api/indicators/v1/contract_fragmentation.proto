@@ -40,6 +40,8 @@ message GetContractFragmentationsRequest {
   string tru_code = 9 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.CommonFilters common_filters = 10 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.SortCriteria sort = 11 [(google.api.field_behavior) = OPTIONAL];
+  // Match one indicator record by ID; other filters still apply.
+  optional int64 exact_id = 12 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetContractFragmentationsResponse {

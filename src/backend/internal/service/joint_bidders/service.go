@@ -28,7 +28,7 @@ type Repository interface {
 	ListExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.FrequentCobidder, error)
 	GetAvailableYears(context.Context) ([]int32, error)
 	GetLastUpdatedAt(context.Context) (*time.Time, error)
-	GetJointBidderContracts(context.Context, []string, int32, []int32, int32, int32) ([]contract.Contract, int64, error)
+	GetJointBidderContracts(context.Context, []string, int32, *int32, []int32, int32, int32) ([]contract.Contract, int64, error)
 	Process(context.Context, time.Time) (bool, error)
 }
 

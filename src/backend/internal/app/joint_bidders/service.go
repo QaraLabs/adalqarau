@@ -14,7 +14,7 @@ type jointBiddersService interface {
 	GetAvailableYears(context.Context) ([]int32, error)
 	GetFrequentCobidders(context.Context, export.GetIndicatorFilter) ([]analysis.FrequentCobidder, int, error)
 	GetLastUpdatedAt(context.Context) (*time.Time, error)
-	GetJointBidderContracts(context.Context, []string, int32, []int32, int32, int32) ([]contract.Contract, int64, error)
+	GetJointBidderContracts(context.Context, []string, int32, *int32, []int32, int32, int32) ([]contract.Contract, int64, error)
 }
 
 type Implementation struct {

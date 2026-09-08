@@ -13,6 +13,7 @@ func (r *Repository) GetJointBidderContracts(
 	ctx context.Context,
 	bins []string,
 	year int32,
+	month *int32,
 	regions []int32,
 	limit int32,
 	offset int32,
@@ -24,6 +25,7 @@ func (r *Repository) GetJointBidderContracts(
 	params := db.ListJointBidderContractsParams{
 		Bins:        normalizedBins,
 		Year:        year,
+		Month:       month,
 		RegionIds:   regions,
 		LimitCount:  limit,
 		OffsetCount: offset,
@@ -36,6 +38,7 @@ func (r *Repository) GetJointBidderContracts(
 	total, err := r.queries.CountJointBidderContracts(ctx, db.CountJointBidderContractsParams{
 		Bins:      normalizedBins,
 		Year:      year,
+		Month:     month,
 		RegionIds: regions,
 	})
 	if err != nil {

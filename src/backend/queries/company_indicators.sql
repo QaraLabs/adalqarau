@@ -1236,39 +1236,39 @@ ORDER BY p.risk_score DESC, p.total_count DESC, p.name_ru, p.bin, p.pid;
 -- name: ListRoadmapCompanyAppearances :many
 -- Bound contract expansion to the company's published signals before resolving
 -- counterparties; expanding every signal first makes an exact BIN lookup slow.
+-- Each signal remains one appearance. A customer has a single counterparty only
+-- when all root contracts name the same supplier; details retain all suppliers.
 WITH rows AS (
 	SELECT 'direct_award_concentration'::text indicator, id, customer_bin, supplier_bin, NULL::text participant_bin,
 		fin_year AS year, calculated_at FROM indicators.direct_award_concentration WHERE hidden = false
 	UNION ALL SELECT 'repeated_need', source.id, source.customer_bin,
-		CASE WHEN participant.bin <> source.customer_bin THEN participant.bin ELSE '' END,
-		participant.bin, source.year, source.calculated_at
+		CASE WHEN suppliers.includes_company THEN sqlc.arg(bin)::text
+			WHEN suppliers.supplier_count = 1 THEN suppliers.only_supplier ELSE '' END,
+		sqlc.arg(bin)::text, source.year, source.calculated_at
 	FROM indicators.repeated_need source
 	CROSS JOIN LATERAL (
-		SELECT DISTINCT bin FROM (
-			SELECT source.customer_bin AS bin
-			UNION ALL SELECT contract.customer_bin FROM unnest(source.contract_ids) contract_id
-			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
-			UNION ALL SELECT contract.supplier_bin FROM unnest(source.contract_ids) contract_id
-			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
-		) participants WHERE bin <> ''
-	) participant WHERE source.hidden = false
+		SELECT COUNT(DISTINCT NULLIF(contract.supplier_bin, '')) AS supplier_count,
+			MIN(NULLIF(contract.supplier_bin, '')) AS only_supplier,
+			BOOL_OR(contract.supplier_bin = sqlc.arg(bin)::text) AS includes_company
+		FROM unnest(source.contract_ids) contract_id
+		JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
+	) suppliers WHERE source.hidden = false
 		AND source.id IN (
 			SELECT signal_id FROM analytics_company_regional_signals
 			WHERE bin = sqlc.arg(bin)::text AND indicator = 'repeated_need'
 		)
 	UNION ALL SELECT 'multi_supplier_fragmentation', source.id, source.customer_bin,
-		CASE WHEN participant.bin <> source.customer_bin THEN participant.bin ELSE '' END,
-		participant.bin, source.year, source.calculated_at
+		CASE WHEN suppliers.includes_company THEN sqlc.arg(bin)::text
+			WHEN suppliers.supplier_count = 1 THEN suppliers.only_supplier ELSE '' END,
+		sqlc.arg(bin)::text, source.year, source.calculated_at
 	FROM indicators.multi_supplier_fragmentation source
 	CROSS JOIN LATERAL (
-		SELECT DISTINCT bin FROM (
-			SELECT source.customer_bin AS bin
-			UNION ALL SELECT contract.customer_bin FROM unnest(source.contract_ids) contract_id
-			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
-			UNION ALL SELECT contract.supplier_bin FROM unnest(source.contract_ids) contract_id
-			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
-		) participants WHERE bin <> ''
-	) participant WHERE source.hidden = false
+		SELECT COUNT(DISTINCT NULLIF(contract.supplier_bin, '')) AS supplier_count,
+			MIN(NULLIF(contract.supplier_bin, '')) AS only_supplier,
+			BOOL_OR(contract.supplier_bin = sqlc.arg(bin)::text) AS includes_company
+		FROM unnest(source.contract_ids) contract_id
+		JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
+	) suppliers WHERE source.hidden = false
 		AND source.id IN (
 			SELECT signal_id FROM analytics_company_regional_signals
 			WHERE bin = sqlc.arg(bin)::text AND indicator = 'multi_supplier_fragmentation'

@@ -168,6 +168,11 @@ func TestCompanyRegionalScopePostgres(t *testing.T) {
  (900006, '111111111111', '333333333333', 2028, 2);
  `)
 	require.NoError(t, err)
+	// Appearances and their category counts use the same published snapshot.
+	for _, refresh := range []func(context.Context) error{q.RefreshAnalyticsCompanyIndicatorCounts, q.RefreshAnalyticsCompanyIndicatorYearlyCounts, q.RefreshRegionalCompanySignals} {
+		require.NoError(t, refresh(ctx))
+	}
+	repository = NewCompanyIndicatorsRepository(q)
 	for _, test := range []struct {
 		name    string
 		regions region.Regions
@@ -205,6 +210,12 @@ func TestCompanyRegionalScopePostgres(t *testing.T) {
 	})
 	t.Run("roadmap BIN candidates", func(t *testing.T) {
 		testCompanyRoadmapBINLookup(t, pool)
+	})
+	t.Run("unit detail lookup indexes", func(t *testing.T) {
+		testUnitQuantityLookupPlans(t, pool)
+	})
+	t.Run("joint and duplicate BIN indexes", func(t *testing.T) {
+		testJointAndDuplicateLookupPlans(t, pool)
 	})
 }
 

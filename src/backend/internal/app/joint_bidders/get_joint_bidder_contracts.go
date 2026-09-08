@@ -29,6 +29,9 @@ func (impl *Implementation) GetJointBidderContracts(
 			human_error.BadRequest,
 		)
 	}
+	if req.Msg.Month != nil && (*req.Msg.Month < 0 || *req.Msg.Month > 12) {
+		return nil, human_error.BadRequest(nil, "Месяц должен быть от 0 до 12")
+	}
 	info, err := handlers.GetContextInfoSafely(ctx, op)
 	if err != nil {
 		return nil, err
@@ -48,6 +51,7 @@ func (impl *Implementation) GetJointBidderContracts(
 		ctx,
 		req.Msg.GetParticipantBins(),
 		year,
+		req.Msg.Month,
 		info.Regions.ToInt32s(),
 		pagination.Limit,
 		pagination.Offset,

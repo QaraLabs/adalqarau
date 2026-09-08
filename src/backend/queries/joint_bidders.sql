@@ -2,7 +2,7 @@
 SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.joint_tender_count,
     fc.participant_1_total, fc.participant_2_total, fc.participant_1_percentage,
-    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year,
+    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year, fc.month,
     collusion.distinct_winner_count AS collusion_distinct_winner_count,
     collusion.winner_switch_count AS collusion_winner_switch_count,
     collusion.distinct_customer_count AS collusion_distinct_customer_count,
@@ -68,7 +68,7 @@ LIMIT sqlc.arg('limit_count') OFFSET sqlc.arg('offset_count');
 SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.joint_tender_count,
     fc.participant_1_total, fc.participant_2_total, fc.participant_1_percentage,
-    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year,
+    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year, fc.month,
     collusion.distinct_winner_count AS collusion_distinct_winner_count,
     collusion.winner_switch_count AS collusion_winner_switch_count,
     collusion.distinct_customer_count AS collusion_distinct_customer_count,
@@ -141,7 +141,7 @@ SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3,
     fc.joint_tender_count, fc.participant_1_total, fc.participant_2_total,
     fc.participant_3_total, fc.participant_1_percentage, fc.participant_2_percentage,
-    fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year,
+    fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year, fc.month,
     collusion.distinct_winner_count AS collusion_distinct_winner_count,
     collusion.winner_switch_count AS collusion_winner_switch_count,
     collusion.distinct_customer_count AS collusion_distinct_customer_count,
@@ -213,6 +213,7 @@ SELECT
     fc.max_percentage,
     fc.region_id,
     fc.year,
+    fc.month,
     collusion.distinct_winner_count AS collusion_distinct_winner_count,
     collusion.winner_switch_count AS collusion_winner_switch_count,
     collusion.distinct_customer_count AS collusion_distinct_customer_count,
@@ -350,6 +351,8 @@ SELECT
 FROM contracts c
 WHERE c.trd_buy_id IN (SELECT trd_buy_id FROM joint_tenders)
     AND (sqlc.arg('year')::integer = 0 OR c.fin_year = sqlc.arg('year')::integer)
+    AND (sqlc.narg('month')::integer IS NULL
+        OR COALESCE(EXTRACT(MONTH FROM c.crdate)::integer, 0) = sqlc.narg('month')::integer)
     AND (
         COALESCE(cardinality(sqlc.arg('region_ids')::integer[]), 0) = 0
         OR c.region_id = ANY(sqlc.arg('region_ids')::integer[])
@@ -370,6 +373,8 @@ SELECT COUNT(*)
 FROM contracts c
 WHERE c.trd_buy_id IN (SELECT trd_buy_id FROM joint_tenders)
     AND (sqlc.arg('year')::integer = 0 OR c.fin_year = sqlc.arg('year')::integer)
+    AND (sqlc.narg('month')::integer IS NULL
+        OR COALESCE(EXTRACT(MONTH FROM c.crdate)::integer, 0) = sqlc.narg('month')::integer)
     AND (
         COALESCE(cardinality(sqlc.arg('region_ids')::integer[]), 0) = 0
         OR c.region_id = ANY(sqlc.arg('region_ids')::integer[])
@@ -1651,7 +1656,7 @@ WITH cursor AS (
 SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.joint_tender_count,
     fc.participant_1_total, fc.participant_2_total, fc.participant_1_percentage,
-    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year,
+    fc.participant_2_percentage, fc.max_percentage, fc.region_id, fc.year, fc.month,
     collusion.distinct_winner_count AS collusion_distinct_winner_count,
     collusion.winner_switch_count AS collusion_winner_switch_count,
     collusion.distinct_customer_count AS collusion_distinct_customer_count,
@@ -1705,7 +1710,7 @@ SELECT
     fc.id, fc.participant_bin_1, fc.participant_bin_2, fc.participant_bin_3,
     fc.joint_tender_count, fc.participant_1_total, fc.participant_2_total,
     fc.participant_3_total, fc.participant_1_percentage, fc.participant_2_percentage,
-    fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year,
+    fc.participant_3_percentage, fc.max_percentage, fc.region_id, fc.year, fc.month,
     collusion.distinct_winner_count AS collusion_distinct_winner_count,
     collusion.winner_switch_count AS collusion_winner_switch_count,
     collusion.distinct_customer_count AS collusion_distinct_customer_count,

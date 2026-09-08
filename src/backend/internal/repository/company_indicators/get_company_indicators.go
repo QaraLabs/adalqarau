@@ -263,6 +263,15 @@ func (r *Repository) getCompanyIndicatorsAll(
 		return nil, fmt.Errorf("%s: indicator access: %w", op, err)
 	}
 	if year == 0 {
+		summary, summaryErr := r.GetCompanyIndicatorsSummary(ctx, bin, year)
+		if summaryErr != nil {
+			return nil, fmt.Errorf("%s: summary: %w", op, summaryErr)
+		}
+		// The published summary also defines the visible signal set. Avoid
+		// probing nationwide source tables for categories absent from this BIN.
+		fetchers = slices.DeleteFunc(fetchers, func(fetcher indicatorFetcher) bool {
+			return indicatorCountFromSummary(summary, fetcher.indicator, year) == 0
+		})
 		return fetchCompanyAppearancesPage(ctx, bin, year, limit, offset, fetchers)
 	}
 	if limit == 0 {

@@ -19,6 +19,7 @@ func toProtoFrequentCobidder(cobidder analysis.FrequentCobidder) *pb.JointBidder
 		MaxPercentage:           cobidder.MaxPercentage,
 		RegionId:                cobidder.RegionID,
 		Year:                    cobidder.Year,
+		Month:                   &cobidder.Month,
 		Participant_1:           protomapping.ToProtoSupplier(cobidder.Participant1),
 		Participant_2:           protomapping.ToProtoSupplier(cobidder.Participant2),
 		ParticipantBin_3:        cobidder.ParticipantBIN3,

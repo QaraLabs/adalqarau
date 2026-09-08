@@ -8,6 +8,7 @@ import (
 )
 
 type GetIndicatorFilter struct {
+	ExactID         *int64         `json:"exactId,omitempty"`
 	Page            int32          `json:"page"`
 	Limit           int32          `json:"limit"`
 	Offset          int32          `json:"offset"`

@@ -21,6 +21,7 @@ type FrequentCobidder struct {
 	MaxPercentage          float64 `json:"max_percentage"             db:"max_percentage"`
 	RegionID               int32   `json:"region_id"                  db:"region_id"`
 	Year                   int32   `json:"year"                       db:"year"`
+	Month                  int32   `json:"month" db:"month"`
 	// Enriched company data (not stored in DB).
 	Participant1 company.Company `json:"participant_1"`
 	Participant2 company.Company `json:"participant_2"`

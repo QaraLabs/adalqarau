@@ -121,12 +121,17 @@ message JointBidder {
   optional int32 collusion_market_tender_count = 31 [(google.api.field_behavior) = OPTIONAL];
   // Distinct suppliers in the matching market scope.
   optional int32 collusion_market_supplier_count = 32 [(google.api.field_behavior) = OPTIONAL];
+  // Contract creation month of the analysis; zero means unknown date.
+  optional int32 month = 33 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetJointBidderContractsRequest {
   repeated string participant_bins = 1 [(google.api.field_behavior) = REQUIRED];
   int32 year = 2 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.PaginationRequest pagination = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Restrict evidence to this contract creation month (0 = unknown date).
+  // Omission preserves annual evidence for existing clients.
+  optional int32 month = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetJointBidderContractsResponse {

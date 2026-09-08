@@ -43,7 +43,7 @@ func (r *Repository) ListExportBatch(
 ) ([]analysis.ContractFragmentation, error) {
 	params := buildContractFragmentationsParams(filter)
 	rows, err := r.queries.ListContractFragmentationsExportBatch(ctx, db.ListContractFragmentationsExportBatchParams{
-		AfterID: afterID, YearIds: params.YearIds, MonthIds: params.MonthIds,
+		ExactID: params.ExactID, AfterID: afterID, YearIds: params.YearIds, MonthIds: params.MonthIds,
 		RegionIds: params.RegionIds, TradeMethodNames: params.TradeMethodNames, TruCode: params.TruCode,
 		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
 		IDSearch: params.IDSearch, TenderIDSearch: params.TenderIDSearch, LimitCount: limit,
@@ -74,6 +74,7 @@ func (r *Repository) List(
 		rows, err := r.queries.GetContractFragmentationsAll(
 			ctx,
 			db.GetContractFragmentationsAllParams{
+				ExactID:          params.ExactID,
 				YearIds:          params.YearIds,
 				MonthIds:         params.MonthIds,
 				RegionIds:        params.RegionIds,
@@ -121,7 +122,7 @@ func (r *Repository) List(
 }
 
 func isDefaultContractFragmentationList(params db.GetContractFragmentationsParams) bool {
-	return len(params.YearIds) == 1 && len(params.MonthIds) == 0 &&
+	return params.ExactID == nil && len(params.YearIds) == 1 && len(params.MonthIds) == 0 &&
 		len(params.RegionIds) == 0 && len(params.TradeMethodNames) == 0 &&
 		params.TruCode == nil && params.CustomerSearch == nil &&
 		params.SupplierSearch == nil && params.IDSearch == nil &&
@@ -141,7 +142,7 @@ func (r *Repository) Count(
 
 	params := buildContractFragmentationsParams(filter)
 	count, err := r.queries.CountContractFragmentations(ctx, db.CountContractFragmentationsParams{
-		YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
+		ExactID: params.ExactID, YearIds: params.YearIds, MonthIds: params.MonthIds, RegionIds: params.RegionIds,
 		TradeMethodNames: params.TradeMethodNames, TruCode: params.TruCode,
 		CustomerSearch: params.CustomerSearch, SupplierSearch: params.SupplierSearch,
 		IDSearch: params.IDSearch, TenderIDSearch: params.TenderIDSearch,
@@ -356,7 +357,7 @@ func buildContractFragmentationsParams(
 	regionIDs := append([]int32{}, filter.Regions.ToInt32s()...)
 
 	return db.GetContractFragmentationsParams{
-		YearIds: years, MonthIds: months, RegionIds: regionIDs,
+		ExactID: filter.ExactID, YearIds: years, MonthIds: months, RegionIds: regionIDs,
 		TradeMethodNames: tradeMethods, TruCode: optionalSearch(filter.TruCode),
 		CustomerSearch: optionalSearch(filter.SearchText.CustomerBIN, filter.SearchText.Customer),
 		SupplierSearch: optionalSearch(filter.SearchText.SupplierBIN, filter.SearchText.Supplier),

@@ -26,6 +26,7 @@ SELECT
     cf.month_sums
 FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
+    AND (sqlc.narg('exact_id')::bigint IS NULL OR cf.id = sqlc.narg('exact_id'))
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
@@ -133,6 +134,7 @@ SELECT
     cf.month_sums
 FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
+    AND (sqlc.narg('exact_id')::bigint IS NULL OR cf.id = sqlc.narg('exact_id'))
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
@@ -178,6 +180,7 @@ ORDER BY cf.id ASC;
 SELECT COUNT(*)
 FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
+    AND (sqlc.narg('exact_id')::bigint IS NULL OR cf.id = sqlc.narg('exact_id'))
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)
@@ -621,6 +624,7 @@ SELECT
 FROM indicators.contract_fragmentation cf
 WHERE cf.id > sqlc.arg('after_id')
     AND cf.hidden = false
+    AND (sqlc.narg('exact_id')::bigint IS NULL OR cf.id = sqlc.narg('exact_id'))
     AND (COALESCE(cardinality(sqlc.arg('year_ids')::int[]), 0) = 0 OR cf.year = ANY(sqlc.arg('year_ids')::int[]))
     AND (COALESCE(cardinality(sqlc.arg('month_ids')::int[]), 0) = 0 OR EXISTS (
         SELECT 1 FROM unnest(sqlc.arg('month_ids')::int[]) AS requested(month)

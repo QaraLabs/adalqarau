@@ -61,6 +61,7 @@ func requestToProto(filter export.GetIndicatorFilter) *pb.Request {
 				Id: filter.SearchText.ID, ContractId: filter.SearchText.ContractID, TenderId: filter.SearchText.TenderID,
 			},
 		},
+		ExactId:                 filter.ExactID,
 		TruCode:                 filter.TruCode,
 		ParticipantCount:        filter.ParticipantCount,
 		ParticipantBins:         append([]string(nil), filter.FilterBINs...),

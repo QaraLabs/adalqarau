@@ -175,6 +175,8 @@ message Request {
   optional double max_deviation = 17 [(google.api.field_behavior) = OPTIONAL];
   // Minimum number of joint tenders for joint-bidder exports.
   int32 minimum_joint_tender_count = 18 [(google.api.field_behavior) = OPTIONAL];
+  // Exact indicator record ID for contract-fragmentation exports.
+  optional int64 exact_id = 19 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UnloadStatus tracks the current state of an export request.

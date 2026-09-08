@@ -2,6 +2,7 @@ package companyindicators
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -9,6 +10,17 @@ import (
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/stretchr/testify/assert"
 )
+
+func TestAllYearsSkipsSourcesWithoutPublishedSignals(t *testing.T) {
+	ctx := t.Context()
+	// Any source query would panic: an empty published snapshot needs none.
+	repository := NewCompanyIndicatorsRepository(nil)
+	key := fmt.Sprintf("%s:%t:%v", companyIndicatorsSummaryCacheKey("123", 0), companyHasAllRegions(ctx), companyRegionIDs(ctx))
+	repository.setCompanyIndicatorsSummaryCache(key, &companyindicatorsmodel.IndicatorSummary{})
+	rows, err := repository.GetCompanyIndicators(ctx, "123", 0, nil, 20, 0)
+	require.NoError(t, err)
+	require.Empty(t, rows)
+}
 
 func TestIndicatorCountFromSummary_AllIndicatorTypes(t *testing.T) {
 	t.Parallel()

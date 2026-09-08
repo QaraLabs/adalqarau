@@ -39,11 +39,13 @@ INSERT INTO indicators.%s(id, evidence_key, customer_bin, contract_ids, year, re
 			regions   []int32
 			ids       []int64
 		}{
-			{"customer all years", "810000000001", 0, nil, []int64{910001, 910001, 910001, 910002, 910002, 910005}},
+			{"customer all years", "810000000001", 0, nil, []int64{910001, 910002, 910005}},
 			{"supplier all years", "810000000002", 0, nil, []int64{910001, 910002}},
 			{"second supplier", "810000000003", 2026, nil, []int64{910001}},
-			{"customer year", "810000000001", 2026, nil, []int64{910001, 910001, 910001}},
-			{"customer region", "810000000001", 2026, []int32{1}, []int64{910001, 910001, 910001}},
+			{"customer year", "810000000001", 2026, nil, []int64{910001}},
+			{"customer single supplier", "810000000001", 2025, nil, []int64{910002}},
+			{"customer without contracts", "810000000001", 2024, nil, []int64{910005}},
+			{"customer region", "810000000001", 2026, []int32{1}, []int64{910001}},
 			{"supplier region", "810000000002", 0, []int32{2}, []int64{910002}},
 			{"year outside region", "810000000002", 2025, []int32{1}, nil},
 			{"unknown bin", "810000000000", 0, nil, nil},
@@ -64,12 +66,43 @@ INSERT INTO indicators.%s(id, evidence_key, customer_bin, contract_ids, year, re
 					}
 				}
 				require.Equal(t, test.ids, ids)
-				if test.bin == "810000000001" && len(rows) > 0 {
-					// Existing customer appearances retain one row per distinct
-					// participant, including the customer's empty counterparty.
-					require.ElementsMatch(t, []string{"", "810000000002", "810000000003"}, suppliers)
+				for _, row := range rows {
+					if test.bin == "810000000002" || row.ID == 910002 {
+						require.Equal(t, "810000000002", row.SupplierBin)
+					}
+					if row.ID == 910005 {
+						require.Empty(t, row.SupplierBin)
+					}
+				}
+
+				if test.bin == "810000000001" && len(suppliers) > 0 {
+					// Multiple suppliers must not become duplicate appearances or an
+					// arbitrary single counterparty. Details expose every participant.
+					require.Equal(t, []string{""}, suppliers)
 				}
 			})
 		}
+		t.Run(indicator+"/distinct signal pagination", func(t *testing.T) {
+			var count int64
+			require.NoError(t, pool.QueryRow(ctx, `SELECT COUNT(DISTINCT signal_id)
+				FROM analytics_company_regional_signals WHERE bin = $1 AND indicator = $2`,
+				"810000000001", indicator).Scan(&count))
+			require.EqualValues(t, 3, count)
+			var ids []int64
+			for offset := int64(0); offset <= count; offset++ {
+				rows, queryErr := q.ListRoadmapCompanyAppearances(ctx, db.ListRoadmapCompanyAppearancesParams{
+					Bin: "810000000001", Indicator: indicator, HasAllRegions: true,
+					LimitCount: 1, OffsetCount: offset,
+				})
+				require.NoError(t, queryErr)
+				if offset == count {
+					require.Empty(t, rows)
+				} else {
+					require.Len(t, rows, 1)
+					ids = append(ids, rows[0].ID)
+				}
+			}
+			require.Equal(t, []int64{910001, 910002, 910005}, ids)
+		})
 	}
 }

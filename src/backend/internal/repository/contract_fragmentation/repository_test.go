@@ -161,3 +161,10 @@ func (s *contractFragmentationQueriesStub) GetAvailableYearsContractFragmentatio
 	s.indicator = indicator
 	return s.years, s.err
 }
+
+func TestExactIDDisablesUnfilteredDefaultList(t *testing.T) {
+	params := buildContractFragmentationsParams(export.GetIndicatorFilter{Year: 2022, ExactID: new(int64(4479)), SearchText: export.SortOption{ID: "4479"}})
+	require.Equal(t, new(int64(4479)), params.ExactID)
+	require.False(t, isDefaultContractFragmentationList(params))
+	require.Equal(t, new("4479"), params.IDSearch)
+}

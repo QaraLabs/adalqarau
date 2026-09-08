@@ -199,3 +199,12 @@ func TestCreateUnloadAllowsViewerToExportNewIndicatorAndRejectsAuthorMismatch(t 
 	require.Error(t, err)
 	assert.Len(t, svc.created, 1)
 }
+
+func TestFragmentationExportPreservesExactID(t *testing.T) {
+	filter, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+		Indicator: pb.Indicator_INDICATOR_CONTRACT_FRAGMENTATION,
+		Request:   &pb.Request{ExactId: new(int64(4479)), Pagination: &pbshared.PaginationRequest{Page: 1, Limit: 20}},
+	}, region.Regions{region.Aktobe})
+	require.NoError(t, err)
+	require.Equal(t, new(int64(4479)), filter.ExactID)
+}
