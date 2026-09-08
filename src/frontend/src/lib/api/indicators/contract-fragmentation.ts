@@ -15,6 +15,7 @@ export type ContractFragmentationFilters = {
   pagination: PaginationInput;
   commonFilters?: CommonFiltersInput;
   truCode?: string;
+  exactId?: bigint;
   sort?: SortCriteriaInput;
 };
 

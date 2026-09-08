@@ -77,18 +77,21 @@ export const searchCompaniesFn = createServerFn({ method: "POST" })
     });
   });
 
-export function useSearchCompanies(req: {
-  query: string;
-  page?: number;
-  indicators?: number[];
-  minimumSignalCount?: number;
-  sortBy?: CompanySearchSort;
-}) {
+export function useSearchCompanies(
+  req: {
+    query: string;
+    page?: number;
+    indicators?: number[];
+    minimumSignalCount?: number;
+    sortBy?: CompanySearchSort;
+  },
+  enabled = true,
+) {
   const searchCompanies = useServerFn(searchCompaniesFn);
   return useQuery({
     queryKey: privateKey("company-search", req),
     queryFn: () => searchCompanies({ data: req }),
-    enabled: req.query.length === 0 || req.query.length >= 2,
+    enabled: enabled && (req.query.length === 0 || req.query.length >= 2),
     placeholderData: (prev) => prev,
     staleTime: 2 * 60 * 1000,
   });

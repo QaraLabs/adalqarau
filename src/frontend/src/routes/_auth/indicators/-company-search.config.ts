@@ -1,17 +1,5 @@
 import type { IndicatorSummary } from "@proto/company_indicators/v1/company_indicators_pb";
-import {
-  AlertTriangle,
-  ArrowDownUp,
-  CalendarClock,
-  CircleDollarSign,
-  Copy,
-  FileWarning,
-  Ruler,
-  Scissors,
-  TrendingDown,
-  UserCheck,
-  Users,
-} from "lucide-react";
+import type { ArrowDownUp } from "lucide-react";
 import type { IndicatorSummaryStat } from "@/lib/api/company-indicators";
 import { CompanyRole } from "@/lib/api/company-indicators";
 import { SortIndicator } from "@/lib/api/proto";
@@ -301,19 +289,13 @@ export const ROLE_LABEL: Record<Locale, Record<number, string>> = {
   },
 };
 
-export const CARD_KEY_TO_SORT_INDICATOR: Record<string, number> = {
-  contract_diff: SortIndicator.CONTRACT_SUM_INCREASE,
-  problematic: SortIndicator.ACCELERATED_PAYMENTS,
-  customer_supplier: SortIndicator.PARTNERSHIP_INTENSITY,
-  dumping: SortIndicator.SUPER_DUMPING,
-  minimal_dumping: SortIndicator.MINIMAL_DUMPING,
-  frequent_cobidders: SortIndicator.JOINT_BIDDERS,
-  anomalous_prices: SortIndicator.ANOMALOUS_PRICES,
-  contract_fragmentation: SortIndicator.CONTRACT_FRAGMENTATION,
-  seasonal_year_end_spike: SortIndicator.SEASONAL_YEAR_END_SPIKE,
-  duplicate_plan_costs: SortIndicator.DUPLICATE_PLAN_COSTS,
-  unit_quantity_anomalies: SortIndicator.UNIT_QUANTITY_ANOMALIES,
-};
+export const CARD_KEY_TO_SORT_INDICATOR: Record<string, SortIndicator> =
+  Object.fromEntries(
+    PRODUCT_INDICATORS.map((indicator) => [
+      indicator.labelKey,
+      indicator.sortIndicator,
+    ]),
+  );
 
 export type SummaryCard = {
   key: string;
@@ -331,145 +313,26 @@ type CompanySummaryCardConfig = {
   icon: SummaryCard["icon"];
 };
 
-export const COMPANY_SUMMARY_CARD_CONFIG: readonly CompanySummaryCardConfig[] =
-  [
-    {
-      key: "contract_diff",
-      indicator: SortIndicator.CONTRACT_SUM_INCREASE,
-      labelKey: "contract_sum_increase",
-      fallbackKey: "contractDiffCount",
-      icon: ArrowDownUp,
-    },
-    {
-      key: "problematic",
-      indicator: SortIndicator.ACCELERATED_PAYMENTS,
-      labelKey: "accelerated_payments",
-      fallbackKey: "problematicContractsCount",
-      icon: AlertTriangle,
-    },
-    {
-      key: "customer_supplier",
-      indicator: SortIndicator.PARTNERSHIP_INTENSITY,
-      labelKey: "partnership_intensity",
-      fallbackKey: "customerSupplierPairCount",
-      icon: Users,
-    },
-    {
-      key: "dumping",
-      indicator: SortIndicator.SUPER_DUMPING,
-      labelKey: "super_dumping",
-      fallbackKey: "dumpingContractsCount",
-      icon: TrendingDown,
-    },
-    {
-      key: "minimal_dumping",
-      indicator: SortIndicator.MINIMAL_DUMPING,
-      labelKey: "minimal_dumping",
-      fallbackKey: "minimalDumpingContractsCount",
-      icon: FileWarning,
-    },
-    {
-      key: "frequent_cobidders",
-      indicator: SortIndicator.JOINT_BIDDERS,
-      labelKey: "joint_bidders",
-      fallbackKey: "frequentCobiddersCount",
-      icon: UserCheck,
-    },
-    {
-      key: "anomalous_prices",
-      indicator: SortIndicator.ANOMALOUS_PRICES,
-      labelKey: "anomalous_prices",
-      fallbackKey: "anomalousPricesCount",
-      icon: CircleDollarSign,
-    },
-    {
-      key: "contract_fragmentation",
-      indicator: SortIndicator.CONTRACT_FRAGMENTATION,
-      labelKey: "contract_fragmentation",
-      fallbackKey: "contractFragmentationCount",
-      icon: Scissors,
-    },
-    {
-      key: "seasonal_year_end_spike",
-      indicator: SortIndicator.SEASONAL_YEAR_END_SPIKE,
-      labelKey: "seasonal_year_end_spike",
-      icon: CalendarClock,
-    },
-    {
-      key: "duplicate_plan_costs",
-      indicator: SortIndicator.DUPLICATE_PLAN_COSTS,
-      labelKey: "duplicate_plan_costs",
-      icon: Copy,
-    },
-    {
-      key: "unit_quantity_anomalies",
-      indicator: SortIndicator.UNIT_QUANTITY_ANOMALIES,
-      labelKey: "unit_quantity_anomalies",
-      icon: Ruler,
-    },
-  ];
-
-type IndicatorRoutePath =
-  | "/indicators/accelerated-payments"
-  | "/indicators/anomalous-prices"
-  | "/indicators/contract-fragmentation"
-  | "/indicators/contract-sum-increase"
-  | "/indicators/joint-bidders"
-  | "/indicators/minimal-dumping"
-  | "/indicators/partnership-intensity"
-  | "/indicators/super-dumping"
-  | "/indicators/seasonal-year-end-spike"
-  | "/indicators/duplicate-plan-costs"
-  | "/indicators/unit-quantity-anomalies";
-
-export const INDICATOR_ROUTE_MAP: Record<
-  number,
-  { to: IndicatorRoutePath; supportsSearchLink: boolean }
+const SUMMARY_FALLBACK_KEYS: Partial<
+  Record<SortIndicator, keyof IndicatorSummary>
 > = {
-  [SortIndicator.CONTRACT_SUM_INCREASE]: {
-    to: "/indicators/contract-sum-increase",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.SUPER_DUMPING]: {
-    to: "/indicators/super-dumping",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.MINIMAL_DUMPING]: {
-    to: "/indicators/minimal-dumping",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.PARTNERSHIP_INTENSITY]: {
-    to: "/indicators/partnership-intensity",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.ACCELERATED_PAYMENTS]: {
-    to: "/indicators/accelerated-payments",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.JOINT_BIDDERS]: {
-    to: "/indicators/joint-bidders",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.ANOMALOUS_PRICES]: {
-    to: "/indicators/anomalous-prices",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.CONTRACT_FRAGMENTATION]: {
-    to: "/indicators/contract-fragmentation",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.SEASONAL_YEAR_END_SPIKE]: {
-    to: "/indicators/seasonal-year-end-spike",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.DUPLICATE_PLAN_COSTS]: {
-    to: "/indicators/duplicate-plan-costs",
-    supportsSearchLink: true,
-  },
-  [SortIndicator.UNIT_QUANTITY_ANOMALIES]: {
-    to: "/indicators/unit-quantity-anomalies",
-    supportsSearchLink: true,
-  },
+  [SortIndicator.CONTRACT_SUM_INCREASE]: "contractDiffCount",
+  [SortIndicator.ACCELERATED_PAYMENTS]: "problematicContractsCount",
+  [SortIndicator.PARTNERSHIP_INTENSITY]: "customerSupplierPairCount",
+  [SortIndicator.SUPER_DUMPING]: "dumpingContractsCount",
+  [SortIndicator.MINIMAL_DUMPING]: "minimalDumpingContractsCount",
+  [SortIndicator.JOINT_BIDDERS]: "frequentCobiddersCount",
+  [SortIndicator.ANOMALOUS_PRICES]: "anomalousPricesCount",
+  [SortIndicator.CONTRACT_FRAGMENTATION]: "contractFragmentationCount",
 };
+
+export const COMPANY_SUMMARY_CARD_CONFIG: readonly CompanySummaryCardConfig[] =
+  PRODUCT_INDICATORS.map((indicator) => ({
+    key: indicator.labelKey,
+    indicator: indicator.sortIndicator,
+    labelKey: indicator.labelKey,
+    fallbackKey: SUMMARY_FALLBACK_KEYS[indicator.sortIndicator],
+    icon: indicator.icon,
+  }));
 
 export const DEFAULT_COMPANY_YEAR = new Date().getFullYear();

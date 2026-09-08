@@ -58,6 +58,7 @@ export function useJointBiddersFilterOptions() {
 type JointBidderContractsInput = {
   participantBins: string[];
   year: number;
+  month?: number;
   pagination: PaginationInput;
 };
 
@@ -66,6 +67,7 @@ export const getJointBidderContractsFn = createServerFn({ method: "POST" })
     z.object({
       participantBins: z.array(binSchema).min(2).max(10),
       year: yearSchema,
+      month: z.number().int().min(0).max(12).optional(),
       pagination: paginationSchema,
     }),
   )

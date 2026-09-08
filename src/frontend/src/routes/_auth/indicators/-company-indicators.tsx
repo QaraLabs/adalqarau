@@ -175,6 +175,7 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
         selectedYear={selectedYear}
         onYearChange={(value) => {
           setYear(value);
+          setSelectedCardKey(null);
           setPage(1);
         }}
         selectedCardLabel={selectedCardLabel ?? null}

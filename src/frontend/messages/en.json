@@ -989,5 +989,7 @@
   "active_tenders_amount": "Amount, KZT",
   "active_tenders_average_price": "Historical average unit price",
   "active_tenders_previous": "Previous",
-  "active_tenders_next": "Next"
+  "active_tenders_next": "Next",
+  "joint_contracts_trigger": "Tenders ({count})",
+  "joint_contracts_description": "Contracts and amendments for shared tenders in the selected record’s period. Another supplier may have won the tender."
 }

@@ -34,6 +34,15 @@ export const Route = createFileRoute(
 )({
   validateSearch: z.object({
     page: z.number().optional().catch(undefined),
+    exactId: z.coerce
+      .string()
+      .refine(
+        (value) =>
+          /^[1-9]\d{0,18}$/.test(value) &&
+          BigInt(value) <= 9223372036854775807n,
+      )
+      .optional()
+      .catch(undefined),
     searchText: z.coerce.string().optional(),
     searchVariant: z.enum(["id", "customer", "supplier"]).optional(),
     year: z
@@ -58,8 +67,9 @@ function ContractFragmentationPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const {
     page = 1,
-    searchText = "",
-    searchVariant = "customer",
+    exactId,
+    searchText: routeSearchText,
+    searchVariant: routeSearchVariant,
     year,
     month,
     region,
@@ -67,6 +77,9 @@ function ContractFragmentationPage() {
     faktTradeMethod,
     truCode = "",
   } = Route.useSearch();
+  const searchText = exactId == null ? (routeSearchText ?? "") : exactId;
+  const searchVariant =
+    exactId == null ? (routeSearchVariant ?? "customer") : "id";
   const [truCodeInput, setTruCodeInput] = useState(truCode);
 
   type RouteSearch = ReturnType<typeof Route.useSearch>;
@@ -99,6 +112,7 @@ function ContractFragmentationPage() {
       ? null
       : {
           pagination: { page, limit: PAGE_SIZE },
+          exactId: exactId == null ? undefined : BigInt(exactId),
           commonFilters: {
             years: selectedYear === "all" ? [] : [selectedYear],
             months: month ? [month] : [],
@@ -293,8 +307,12 @@ function ContractFragmentationPage() {
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}
-      onSearchVariantChange={(v) => update({ searchVariant: v })}
-      onSearchTextChange={(v) => update({ searchText: v || undefined })}
+      onSearchVariantChange={(v) =>
+        update({ searchVariant: v, exactId: undefined })
+      }
+      onSearchTextChange={(v) =>
+        update({ searchText: v || undefined, exactId: undefined })
+      }
       years={years}
       year={selectedYear}
       allowAllYears
@@ -320,7 +338,10 @@ function ContractFragmentationPage() {
       }}
       unloadIndicator={Indicator.CONTRACT_FRAGMENTATION}
       sort={sort}
-      unloadRequest={{ truCode: truCode || undefined }}
+      unloadRequest={{
+        truCode: truCode || undefined,
+        exactId: exactId == null ? undefined : BigInt(exactId),
+      }}
       filters={
         <div className="flex flex-wrap items-end gap-3">{truFilter}</div>
       }

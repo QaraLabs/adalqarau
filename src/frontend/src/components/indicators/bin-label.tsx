@@ -23,15 +23,22 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
   const [hovered, setHovered] = useState(false);
   const { isAuthenticated } = useAuth();
   const locale = getLocale();
-  const searchQuery = hovered && !name && isAuthenticated ? bin : "";
-  const { data } = useSearchCompanies({ query: searchQuery });
+  const { data } = useSearchCompanies(
+    { query: bin },
+    (hovered || open) && !name && isAuthenticated && /^\d{12}$/.test(bin),
+  );
   const companyName =
-    name || localizedName(data?.companies?.[0]?.company, locale);
+    name ||
+    localizedName(
+      data?.companies?.find((result) => result.company?.bin === bin)?.company,
+      locale,
+    );
 
   const trigger = (
     <button
       className="font-mono text-xs text-foreground/80 transition-colors hover:text-foreground hover:underline"
       onMouseEnter={() => setHovered(true)}
+      onFocus={() => setHovered(true)}
       onClick={() => setOpen(true)}
     >
       {bin}

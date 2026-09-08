@@ -30,6 +30,8 @@ export type RelatedContractRow = {
 
 export function RelatedContractsDialog({
   title,
+  triggerLabel,
+  description,
   count,
   contracts,
   open,
@@ -41,6 +43,8 @@ export function RelatedContractsDialog({
   isError,
 }: {
   title: string;
+  triggerLabel?: string;
+  description?: string;
   count?: number;
   contracts: RelatedContractRow[];
   open: boolean;
@@ -151,16 +155,17 @@ export function RelatedContractsDialog({
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5">
           <Files className="h-3.5 w-3.5" />
-          {count == null
-            ? m.public_indicators_contracts()
-            : `${m.public_indicators_contracts()} (${count})`}
+          {triggerLabel ??
+            (count == null
+              ? m.public_indicators_contracts()
+              : `${m.public_indicators_contracts()} (${count})`)}
         </Button>
       </DialogTrigger>
       <DialogContent className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0 sm:max-w-[680px]">
         <DialogHeader className="p-6 pb-0">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {m.related_contracts_description()}
+            {description ?? m.related_contracts_description()}
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto px-6 py-4">{contents}</div>

@@ -37,6 +37,7 @@ export type UnloadRequestInput = {
   sort?: SortCriteriaInput;
   pagination?: PaginationInput;
   truCode?: string;
+  exactId?: bigint;
   participantCount?: number;
   participantBins?: string[];
   minRiskScore?: number;
@@ -58,6 +59,7 @@ const unloadRequestSchema: z.ZodType<UnloadRequestInput> = z.object({
   sort: sortCriteriaSchema.optional(),
   pagination: paginationSchema.optional(),
   truCode: boundedTextSchema.optional(),
+  exactId: positiveBigIntSchema.optional(),
   participantCount: positiveIntegerSchema.max(10).optional(),
   participantBins: z.array(binSchema).max(10).optional(),
   minRiskScore: percentageSchema.optional(),

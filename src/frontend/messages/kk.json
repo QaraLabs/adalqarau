@@ -991,5 +991,7 @@
   "active_tenders_amount": "Сомасы, ₸",
   "active_tenders_average_price": "Бірлікке шаққандағы тарихи орташа баға",
   "active_tenders_previous": "Артқа",
-  "active_tenders_next": "Келесі"
+  "active_tenders_next": "Келесі",
+  "joint_contracts_trigger": "Тендерлер ({count})",
+  "joint_contracts_description": "Таңдалған жазба кезеңіндегі бірлескен тендерлердің шарттары мен қосымша келісімдері. Тендерді басқа жеткізуші жеңіп алуы мүмкін."
 }

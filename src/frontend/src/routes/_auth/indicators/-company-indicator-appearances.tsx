@@ -21,16 +21,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CompanyRole } from "@/lib/api/company-indicators";
 import { useSortIndicatorLabels } from "@/lib/bindings";
 import type { Locale } from "@/lib/locale";
 import { localizedName } from "@/lib/localized-domain";
+import { PRODUCT_INDICATOR_BY_SORT } from "@/lib/product-catalog";
 import { m } from "@/paraglide/messages.js";
 import { CompanyQueryError } from "./-company-query-error";
-import {
-  COMPANY_SEARCH_COPY,
-  INDICATOR_ROUTE_MAP,
-  ROLE_LABEL,
-} from "./-company-search.config";
+import { COMPANY_SEARCH_COPY, ROLE_LABEL } from "./-company-search.config";
 
 type CompanyIndicatorAppearancesProps = {
   locale: Locale;
@@ -160,27 +158,33 @@ export function CompanyIndicatorAppearances({
               ))
             ) : appearances.length > 0 ? (
               appearances.map((appearance) => {
-                const route = INDICATOR_ROUTE_MAP[appearance.indicatorType];
+                const route = PRODUCT_INDICATOR_BY_SORT.get(
+                  appearance.indicatorType,
+                );
                 const id = String(appearance.id);
                 const counterpartyName = localizedName(
                   appearance.counterparty,
                   locale,
                 );
                 return (
-                  <TableRow key={id} className={isFetching ? "opacity-60" : ""}>
+                  <TableRow
+                    key={`${appearance.indicatorType}:${appearance.year}:${id}`}
+                    className={isFetching ? "opacity-60" : ""}
+                  >
                     <TableCell>
                       {route ? (
                         <Link
-                          to={route.to}
-                          search={
-                            route.supportsSearchLink
-                              ? {
-                                  searchText: id,
-                                  searchVariant: "id",
-                                  year: appearance.year || undefined,
-                                }
-                              : undefined
-                          }
+                          to={route.route}
+                          search={{
+                            ...("search" in route ? route.search : {}),
+                            ...(route.route ===
+                            "/indicators/contract-fragmentation"
+                              ? { exactId: id }
+                              : {}),
+                            searchText: id,
+                            searchVariant: "id",
+                            year: appearance.year || undefined,
+                          }}
                           className="inline-flex items-center gap-1 font-medium text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
                           target="_blank"
                         >
@@ -200,8 +204,10 @@ export function CompanyIndicatorAppearances({
                       </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
-                      {ROLE_LABEL[locale][appearance.role] ??
-                        String(appearance.role)}
+                      {appearance.role === CompanyRole.TENDER_PARTICIPANT
+                        ? m.role_participant()
+                        : (ROLE_LABEL[locale][appearance.role] ??
+                          String(appearance.role))}
                     </TableCell>
                     <TableCell>
                       {appearance.counterparty?.bin ? (

@@ -991,5 +991,7 @@
   "active_tenders_amount": "Сумма, ₸",
   "active_tenders_average_price": "Средняя историческая цена за единицу",
   "active_tenders_previous": "Назад",
-  "active_tenders_next": "Далее"
+  "active_tenders_next": "Далее",
+  "joint_contracts_trigger": "Тендеров ({count})",
+  "joint_contracts_description": "Договоры и дополнительные соглашения по совместным тендерам за период выбранной записи. Победителем может быть другой поставщик."
 }
