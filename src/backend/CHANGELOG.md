@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.16.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.0...backend-v2.16.1) (2026-09-08)
+
+
+### Bug Fixes
+
+* **backend:** speed up company indicator lookups by BIN ([c9711cf](https://github.com/QaraLabs/adalqarau/commit/c9711cfdc7f825f11d4e8640a7ffc50d08e2c119))
+
 ## [2.16.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.4...backend-v2.16.0) (2026-09-07)
 
 
