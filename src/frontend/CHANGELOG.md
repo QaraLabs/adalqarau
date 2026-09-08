@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.17.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.2...frontend-v6.17.3) (2026-09-08)
+
+
+### Bug Fixes
+
+* **frontend:** serialize exact indicator IDs in query cache keys ([c868ca6](https://github.com/QaraLabs/adalqarau/commit/c868ca6ad5bc4809949dc2858a2967ab2e02750a))
+
 ## [6.17.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.1...frontend-v6.17.2) (2026-09-08)
 
 
