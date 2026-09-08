@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.16.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.2...backend-v2.16.3) (2026-09-08)
+
+
+### Bug Fixes
+
+* **backend:** invalidate joint bidder cache without evidence month ([3b01eca](https://github.com/QaraLabs/adalqarau/commit/3b01eca49755d92ba9917024fbbb67a43e01acc8))
+* **backend:** load joint bidder years from published counts ([8270ead](https://github.com/QaraLabs/adalqarau/commit/8270ead0315ec87a4efbfc686581a3ddca7cf2fc))
+
 ## [2.16.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.1...backend-v2.16.2) (2026-09-08)
 
 
