@@ -74,7 +74,7 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const customerQuery = useSuspiciousContracts(
     isBinValid
       ? {
-          pagination: { page: 1, limit: 50 },
+          pagination: { page: 1, limit: 20 },
           commonFilters: {
             years: year ? [year] : [],
             search: { customerBin: debouncedBin },
@@ -90,7 +90,7 @@ export function CompanyIndicatorsTab({ initialBin }: { initialBin: string }) {
   const supplierQuery = useSuspiciousContracts(
     isBinValid
       ? {
-          pagination: { page: 1, limit: 50 },
+          pagination: { page: 1, limit: 20 },
           commonFilters: {
             years: year ? [year] : [],
             search: { supplierBin: debouncedBin },
