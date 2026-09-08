@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.17.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.1...frontend-v6.17.2) (2026-09-08)
+
+
+### Bug Fixes
+
+* **frontend:** repair company indicator navigation and evidence dialogs ([7597c81](https://github.com/QaraLabs/adalqarau/commit/7597c81ca2da17f39781d8258dae13ef5982fbd3))
+
 ## [6.17.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.0...frontend-v6.17.1) (2026-09-08)
 
 
