@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -199,7 +200,57 @@ func TestCompanyRegionalScopePostgres(t *testing.T) {
 			}
 		})
 	}
+	t.Run("BIN appearance indexes", func(t *testing.T) {
+		testCompanyAnomalousPricesBINLookup(t, pool, repository)
+	})
+	t.Run("roadmap BIN candidates", func(t *testing.T) {
+		testCompanyRoadmapBINLookup(t, pool)
+	})
+}
 
+func testCompanyAnomalousPricesBINLookup(t *testing.T, pool *pgxpool.Pool, repository *Repository) {
+	t.Helper()
+	ctx := t.Context()
+	bins := []string{"070340004451", "001240003866", "060140010328", "000340000545", "450740000017", "060340007058", "010840004306", "991040002361", "010940008435", "030641006487", "180240022944", "010840008352", "010940003672", "010540003866", "180840011247", "990240009534", "060340008432", "090540012136", "041040002709"}
+	_, err := pool.Exec(ctx, `
+ INSERT INTO indicators.anomalous_prices(id, contract_id, contract_plan_id, customer_bin, supplier_bin, year, region_id)
+ SELECT n, n, n, lpad(n::text,12,'0'), lpad((n+30000)::text,12,'0'), 2026, 1
+ FROM generate_series(1,20000) n;
+ `)
+	require.NoError(t, err)
+	for i, bin := range bins {
+		id := int64(100000 + i*3)
+		_, err = pool.Exec(ctx, `INSERT INTO indicators.anomalous_prices(id, contract_id, contract_plan_id, customer_bin, supplier_bin, year, region_id, hidden) VALUES
+ ($1,$1,$1,$4,$4,2025,1,false),
+ ($2,$2,$2,'',$4,2026,2,false),
+ ($3,$3,$3,$4,'',2027,1,true)`, id, id+1, id+2, bin)
+		require.NoError(t, err)
+		global := contextinfo.SetContextInfo(ctx, contextinfo.ContextInfo{Regions: region.Regions{0}})
+		rows, queryErr := repository.getAnomalousPricesAppearances(global, bin, 0, 20, 0)
+		require.NoError(t, queryErr)
+		require.Len(t, rows, 2)
+		assert.Equal(t, id+1, rows[0].ID)
+		assert.Equal(t, id, rows[1].ID) // Both roles match, but the signal appears once.
+		regional := contextinfo.SetContextInfo(ctx, contextinfo.ContextInfo{Regions: region.Regions{1}})
+		rows, queryErr = repository.getAnomalousPricesAppearances(regional, bin, 0, 20, 0)
+		require.NoError(t, queryErr)
+		require.Len(t, rows, 1)
+		assert.Equal(t, id, rows[0].ID)
+		rows, queryErr = repository.getAnomalousPricesAppearances(global, bin, 2026, 20, 0)
+		require.NoError(t, queryErr)
+		require.Len(t, rows, 1)
+		assert.Equal(t, id+1, rows[0].ID)
+	}
+	_, err = pool.Exec(ctx, "ANALYZE indicators.anomalous_prices")
+	require.NoError(t, err)
+	planRows, err := pool.Query(ctx, `EXPLAIN SELECT id,year FROM indicators.anomalous_prices
+ WHERE hidden=false AND (customer_bin=$1 OR supplier_bin=$1)
+ ORDER BY year DESC,id LIMIT 20`, bins[0])
+	require.NoError(t, err)
+	plan, err := pgx.CollectRows(planRows, pgx.RowTo[string])
+	require.NoError(t, err)
+	assert.Contains(t, strings.Join(plan, "\n"), "idx_anomalous_prices_customer_bin")
+	assert.Contains(t, strings.Join(plan, "\n"), "idx_anomalous_prices_supplier_bin")
 }
 
 type regionalCompanyRepository struct{}

@@ -395,6 +395,12 @@ func (r *companyIndicatorCountsRow) addActiveStandalone(
 	r.SeasonalYearEndSpike += active.SeasonalYearEndSpike
 	r.DuplicatePlanCosts += active.DuplicatePlanCosts
 	r.UnitQuantityAnomalies += active.UnitQuantityAnomalies
+	r.DirectAwardConcentration += active.DirectAwardConcentration
+	r.RepeatedNeed += active.RepeatedNeed
+	r.MultiSupplierFragmentation += active.MultiSupplierFragmentation
+	r.PaymentWithoutAct += active.PaymentWithoutAct
+	r.SharedSupplierContacts += active.SharedSupplierContacts
+	r.AnomalousPrepayment += active.AnomalousPrepayment
 	r.TotalCount += active.TotalCount
 }
 

@@ -36,7 +36,7 @@ type Queries interface {
 	GetLastCompanyIndicatorsUpdatedAt(ctx context.Context) (pgtype.Timestamptz, error)
 	GetProjectedCompanyRiskSummary(ctx context.Context, arg db.GetProjectedCompanyRiskSummaryParams) (db.GetProjectedCompanyRiskSummaryRow, error)
 	ListAccessibleAdminGatedIndicators(ctx context.Context, arg db.ListAccessibleAdminGatedIndicatorsParams) ([]string, error)
-	ListActiveStandaloneIndicatorCounts(ctx context.Context, arg db.ListActiveStandaloneIndicatorCountsParams) ([]db.ListActiveStandaloneIndicatorCountsRow, error)
+	ListCompanyStandaloneYearlyCounts(ctx context.Context, bin string) ([]db.ListCompanyStandaloneYearlyCountsRow, error)
 	ListRoadmapCompanyAppearances(ctx context.Context, arg db.ListRoadmapCompanyAppearancesParams) ([]db.ListRoadmapCompanyAppearancesRow, error)
 	ListCachedCompanyRiskTrend(ctx context.Context, bin string) ([]db.ListCachedCompanyRiskTrendRow, error)
 	ListCompanyIndicatorYearlyCounts(ctx context.Context, bin string) ([]db.ListCompanyIndicatorYearlyCountsRow, error)

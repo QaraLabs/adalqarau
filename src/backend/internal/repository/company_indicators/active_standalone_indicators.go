@@ -26,21 +26,7 @@ func (r *Repository) getActiveStandaloneIndicatorCounts(
 ) (companyIndicatorCountsRow, map[int32]companyIndicatorCountsRow, error) {
 	const op = "company_indicators.Repository.getActiveStandaloneIndicatorCounts"
 
-	accessibleIndicators := []string{
-		seasonalYearEndSpikeKey, duplicatePlanCostsKey, unitQuantityAnomaliesKey,
-		directAwardConcentrationKey, repeatedNeedKey, multiSupplierFragmentationKey,
-		paymentWithoutActKey, sharedSupplierContactsKey, anomalousPrepaymentKey,
-	}
-	rows, err := r.queries.ListActiveStandaloneIndicatorCounts(
-		ctx,
-		db.ListActiveStandaloneIndicatorCountsParams{
-			SeasonalIndicator:     seasonalYearEndSpikeKey,
-			DuplicateIndicator:    duplicatePlanCostsKey,
-			UnitQuantityIndicator: unitQuantityAnomaliesKey,
-			Bin:                   bin,
-			AccessibleIndicators:  accessibleIndicators,
-		},
-	)
+	rows, err := r.queries.ListCompanyStandaloneYearlyCounts(ctx, bin)
 	if err != nil {
 		return companyIndicatorCountsRow{}, nil, fmt.Errorf("%s: query: %w", op, err)
 	}

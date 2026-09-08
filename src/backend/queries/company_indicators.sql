@@ -1233,49 +1233,9 @@ FROM total t
 LEFT JOIN page p ON TRUE
 ORDER BY p.risk_score DESC, p.total_count DESC, p.name_ru, p.bin, p.pid;
 
--- name: ListActiveStandaloneIndicatorCounts :many
-SELECT active_indicators.indicator, active_indicators.year, COUNT(*)::int AS count
-FROM (
-    SELECT sqlc.arg('seasonal_indicator')::text AS indicator, seasonal.year
-    FROM indicators.seasonal_year_end_spike seasonal
-    WHERE seasonal.hidden = false
-        AND (seasonal.customer_bin = sqlc.arg('bin') OR seasonal.supplier_bin = sqlc.arg('bin'))
-    UNION ALL
-    SELECT sqlc.arg('duplicate_indicator')::text, duplicate.year
-    FROM indicators.duplicate_plan_costs duplicate
-    WHERE duplicate.hidden = false
-        AND (duplicate.customer_bin = sqlc.arg('bin') OR duplicate.supplier_bin = sqlc.arg('bin'))
-    UNION ALL
-    SELECT sqlc.arg('unit_quantity_indicator')::text, unit_quantity.year
-    FROM indicators.unit_quantity_anomalies unit_quantity
-    WHERE unit_quantity.hidden = false
-        AND (unit_quantity.customer_bin = sqlc.arg('bin') OR unit_quantity.supplier_bin = sqlc.arg('bin'))
-	UNION ALL SELECT 'direct_award_concentration', fin_year
-	FROM indicators.direct_award_concentration WHERE hidden = false
-		AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
-	UNION ALL SELECT 'repeated_need', year FROM indicators.repeated_need
-	WHERE hidden = false AND (customer_bin = sqlc.arg('bin') OR EXISTS (
-		SELECT 1 FROM unnest(contract_ids) contract_id JOIN contracts contract
-			ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
-		WHERE contract.customer_bin = sqlc.arg('bin') OR contract.supplier_bin = sqlc.arg('bin')
-	))
-	UNION ALL SELECT 'multi_supplier_fragmentation', year FROM indicators.multi_supplier_fragmentation
-	WHERE hidden = false AND (customer_bin = sqlc.arg('bin') OR EXISTS (
-		SELECT 1 FROM unnest(contract_ids) contract_id JOIN contracts contract
-			ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
-		WHERE contract.customer_bin = sqlc.arg('bin') OR contract.supplier_bin = sqlc.arg('bin')
-	))
-	UNION ALL SELECT 'payment_without_act', fin_year FROM indicators.payment_without_act
-	WHERE hidden = false AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
-	UNION ALL SELECT 'shared_supplier_contacts', 0 FROM indicators.shared_supplier_contacts
-	WHERE hidden = false AND supplier_bin = sqlc.arg('bin')
-	UNION ALL SELECT 'anomalous_prepayment', fin_year FROM indicators.anomalous_prepayment
-	WHERE hidden = false AND (customer_bin = sqlc.arg('bin') OR supplier_bin = sqlc.arg('bin'))
-) active_indicators
-WHERE active_indicators.indicator = ANY(sqlc.arg('accessible_indicators')::text[])
-GROUP BY active_indicators.indicator, active_indicators.year;
-
 -- name: ListRoadmapCompanyAppearances :many
+-- Bound contract expansion to the company's published signals before resolving
+-- counterparties; expanding every signal first makes an exact BIN lookup slow.
 WITH rows AS (
 	SELECT 'direct_award_concentration'::text indicator, id, customer_bin, supplier_bin, NULL::text participant_bin,
 		fin_year AS year, calculated_at FROM indicators.direct_award_concentration WHERE hidden = false
@@ -1292,6 +1252,10 @@ WITH rows AS (
 			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
 		) participants WHERE bin <> ''
 	) participant WHERE source.hidden = false
+		AND source.id IN (
+			SELECT signal_id FROM analytics_company_regional_signals
+			WHERE bin = sqlc.arg(bin)::text AND indicator = 'repeated_need'
+		)
 	UNION ALL SELECT 'multi_supplier_fragmentation', source.id, source.customer_bin,
 		CASE WHEN participant.bin <> source.customer_bin THEN participant.bin ELSE '' END,
 		participant.bin, source.year, source.calculated_at
@@ -1305,6 +1269,10 @@ WITH rows AS (
 			JOIN contracts contract ON contract.id = contract_id AND contract.id = contract.root_id AND contract.parent_id = 0
 		) participants WHERE bin <> ''
 	) participant WHERE source.hidden = false
+		AND source.id IN (
+			SELECT signal_id FROM analytics_company_regional_signals
+			WHERE bin = sqlc.arg(bin)::text AND indicator = 'multi_supplier_fragmentation'
+		)
 	UNION ALL SELECT 'payment_without_act', id, customer_bin, supplier_bin, NULL::text, fin_year, calculated_at
 	FROM indicators.payment_without_act WHERE hidden = false
 	UNION ALL SELECT 'shared_supplier_contacts', id, ''::text, supplier_bin, NULL::text, 0::int, calculated_at
