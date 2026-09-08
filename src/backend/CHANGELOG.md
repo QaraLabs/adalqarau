@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.16.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.1...backend-v2.16.2) (2026-09-08)
+
+
+### Bug Fixes
+
+* **backend:** correct indicator evidence and accelerate company detail queries ([b5b672f](https://github.com/QaraLabs/adalqarau/commit/b5b672f1b7318a3549f7a24033096ff519341a17))
+
 ## [2.16.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.0...backend-v2.16.1) (2026-09-08)
 
 
