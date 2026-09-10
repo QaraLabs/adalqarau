@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.17.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.3...frontend-v6.17.4) (2026-09-10)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump the frontend group in /src/frontend with 13 updates ([#462](https://github.com/QaraLabs/adalqarau/issues/462)) ([03b76c2](https://github.com/QaraLabs/adalqarau/commit/03b76c22ebbd6b0006490f7fe7c0e84f1b3db3d7))
+
 ## [6.17.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.2...frontend-v6.17.3) (2026-09-08)
 
 
