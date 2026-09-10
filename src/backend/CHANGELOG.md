@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.16.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.3...backend-v2.16.4) (2026-09-10)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump golang from 1.27.0 to 1.27.1 in /src/backend in the backend-images group ([#463](https://github.com/QaraLabs/adalqarau/issues/463)) ([2df3c6b](https://github.com/QaraLabs/adalqarau/commit/2df3c6b642441d3e171c5c8fdfb68dff478c423b))
+
 ## [2.16.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.2...backend-v2.16.3) (2026-09-08)
 
 
