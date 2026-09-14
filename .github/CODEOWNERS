@@ -6,6 +6,4 @@
 /infra/ @RomanVassilchenko
 /docs/ @RomanVassilchenko @wsehl
 /*.md @RomanVassilchenko @wsehl
-/flake.nix @RomanVassilchenko
-/flake.lock @RomanVassilchenko
 /justfile @RomanVassilchenko

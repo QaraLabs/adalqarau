@@ -16,6 +16,12 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  GO_VERSION: "1.26.7"
+  JUST_VERSION: "1.58.0"
+  NODE_VERSION: "26.8.1"
+  PNPM_VERSION: "11.22.0"
+
 jobs:
   secret-scan:
     name: Secret Scan
@@ -23,9 +29,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24  # v31
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
       - name: Scan the publishable tree
-        run: nix develop --command gitleaks dir --config .gitleaks.toml --redact --no-banner .
+        run: |
+          GOBIN="$RUNNER_TEMP/adalqarau-tools" go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          "$RUNNER_TEMP/adalqarau-tools/gitleaks" dir --config .gitleaks.toml --redact --no-banner .
 
   dependency-scan:
     name: Dependency Scan
@@ -33,10 +44,22 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24  # v31
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: src/backend/go.sum
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86  # v6.0.10
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: taiki-e/install-action@e67fa11c4b9316fa714ddf0abed07a0c3143b95b  # v2
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+      - name: Install CI tools
+        run: .github/scripts/install-ci-tools.sh
       - name: Generate backend code and scan reachable Go vulnerabilities
-        run: >-
-          nix develop --command sh -c
-          'just backend-generate && cd src/backend && govulncheck ./...'
+        run: just backend-generate && cd src/backend && govulncheck ./...
       - name: Scan production frontend dependencies
-        run: nix develop --command pnpm --dir src/frontend audit --prod --audit-level high
+        run: pnpm --dir src/frontend audit --prod --audit-level high

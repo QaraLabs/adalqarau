@@ -54,7 +54,7 @@ application behavior safe at every intended boundary.
 
 ## Support promises
 
-The project currently supports the versions pinned by the repository's Nix
-flake, lockfiles, Go module, and container manifests. These pins are the tested
+The project currently supports the versions pinned by CI, lockfiles, the Go
+module, and container manifests. These pins are the tested
 matrix; unpinned tool or database versions are not an implied support promise.
 Any broader compatibility window should be added only with CI coverage.

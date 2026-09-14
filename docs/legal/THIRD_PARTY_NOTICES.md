@@ -9,7 +9,7 @@ license applies only where the AdalQarau licensors hold the necessary rights.
 - Generated files under `src/frontend/proto/google` derive from Google API
   definitions, Copyright Google LLC, under the Apache License 2.0 below.
 
-Dependency packages installed through Go, pnpm, Nix, Buf, or container tooling
+Dependency packages installed through Go, pnpm, Buf, or container tooling
 retain their own licenses and are not relicensed by this repository.
 
 ## MIT License (shadcn/ui)
