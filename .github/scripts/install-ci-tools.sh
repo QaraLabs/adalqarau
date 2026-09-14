@@ -5,8 +5,7 @@ bin="$RUNNER_TEMP/adalqarau-tools"
 mkdir -p "$bin"
 export GOBIN="$bin"
 
-install_tools() {
-  printf '%s\n' \
+printf '%s\n' \
     github.com/bufbuild/buf/cmd/buf@v1.72.0 \
     google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 \
     github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.30.0 \
@@ -19,9 +18,8 @@ install_tools() {
     github.com/yoheimuta/protolint/cmd/protolint@v0.57.0 \
     github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2 \
     golang.org/x/vuln/cmd/govulncheck@v1.8.0 |
-    xargs -n1 -P4 go install
-}
-
-install_tools || install_tools
+  while read -r tool; do
+    go install "$tool" || go install "$tool"
+  done
 
 printf '%s\n' "$bin" >> "$GITHUB_PATH"
