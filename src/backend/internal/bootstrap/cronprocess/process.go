@@ -62,7 +62,7 @@ func Dependencies(pool *pgxpool.Pool) (cronjobs.Dependencies, *cron.AdvisoryLock
 }
 
 func JobTimeout(jobConfig config.JobConfig) time.Duration {
-	timeout, err := time.ParseDuration(cron.JobTimeout(jobConfig))
+	timeout, err := time.ParseDuration(jobConfig.GetTimeout())
 	if err != nil || timeout <= 0 {
 		return 24 * time.Hour
 	}

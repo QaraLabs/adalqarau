@@ -32,11 +32,10 @@ a retry opens a fresh snapshot.
 
 ## Local development
 
-Use the repository Nix shell so Go, Buf, sqlc, linters, and generators match CI.
+Make sure Go, Buf, sqlc, linters, and generators are available on `PATH`.
 Docker Compose starts the local dependencies and backend:
 
 ```bash
-nix develop
 just bootstrap
 # Edit src/backend/.env and replace every placeholder.
 just backend-config-check
@@ -59,7 +58,7 @@ go run ./cmd/runtime
 
 ## Common commands
 
-Run these from the repository root inside `nix develop`:
+Run these from the repository root:
 
 | Command | Purpose |
 | --- | --- |

@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -223,35 +225,28 @@ func (s *Service) ProcessTenderParticipantsOnce(
 	}
 
 	var (
-		wg       sync.WaitGroup
-		mu       sync.Mutex
-		firstErr error
+		group errgroup.Group
+		mu    sync.Mutex
 	)
 	for _, job := range jobs {
-		wg.Go(func() {
-
+		group.Go(func() error {
 			completed, processErr := s.processTenderJob(ctx, job)
 			if processErr != nil {
-				mu.Lock()
-				if firstErr == nil {
-					firstErr = processErr
-				}
-				mu.Unlock()
-				return
+				return processErr
 			}
 			if !completed {
-				return
+				return nil
 			}
 
 			mu.Lock()
 			processed++
 			mu.Unlock()
+			return nil
 		})
 	}
-	wg.Wait()
 
-	if firstErr != nil {
-		return processed, fmt.Errorf("%s: %w", op, firstErr)
+	if groupErr := group.Wait(); groupErr != nil {
+		return processed, fmt.Errorf("%s: %w", op, groupErr)
 	}
 	return processed, nil
 }
@@ -330,36 +325,31 @@ func (s *Service) processClaimedChunks(
 	}
 
 	var (
-		wg        sync.WaitGroup
+		group     errgroup.Group
 		mu        sync.Mutex
 		processed int
-		firstErr  error
 	)
 	for _, claimedChunk := range chunks {
-		wg.Go(func() {
-
+		group.Go(func() error {
 			if err := s.processChunk(ctx, claimedChunk); err != nil {
 				logger.Error(ctx, "Contract sync chunk failed",
 					slog.Int64("chunk_id", claimedChunk.ID),
 					logger.WithError(err))
 				if failErr := s.failChunk(ctx, claimedChunk.ID, claimedChunk.LeaseOwner, err); failErr != nil {
-					mu.Lock()
-					if firstErr == nil {
-						firstErr = fmt.Errorf("fail chunk %d: %w", claimedChunk.ID, failErr)
-					}
-					mu.Unlock()
+					return fmt.Errorf("fail chunk %d: %w", claimedChunk.ID, failErr)
 				}
-				return
+				return nil
 			}
 
 			mu.Lock()
 			processed++
 			mu.Unlock()
+			return nil
 		})
 	}
-	wg.Wait()
+	err := group.Wait()
 
-	return processed, firstErr
+	return processed, err
 }
 
 func (s *Service) processArchivalContractTask(
@@ -420,14 +410,12 @@ func (s *Service) processClaimedArchivalTasks(
 	}
 
 	var (
-		wg        sync.WaitGroup
+		group     errgroup.Group
 		mu        sync.Mutex
 		processed int
-		firstErr  error
 	)
 	for _, task := range tasks {
-		wg.Go(func() {
-
+		group.Go(func() error {
 			processedPages, err := s.processArchivalContractTask(
 				ctx,
 				task,
@@ -444,23 +432,20 @@ func (s *Service) processClaimedArchivalTasks(
 					task.LeaseOwner,
 					err,
 				); failErr != nil {
-					mu.Lock()
-					if firstErr == nil {
-						firstErr = fmt.Errorf("fail task %d: %w", task.ID, failErr)
-					}
-					mu.Unlock()
+					return fmt.Errorf("fail task %d: %w", task.ID, failErr)
 				}
-				return
+				return nil
 			}
 
 			mu.Lock()
 			processed += processedPages
 			mu.Unlock()
+			return nil
 		})
 	}
-	wg.Wait()
+	err := group.Wait()
 
-	return processed, firstErr
+	return processed, err
 }
 
 func (s *Service) processTenderJob(

@@ -28,6 +28,8 @@ const (
 	expectedCellCount = 14 // Expected number of cells in price report table row
 )
 
+var nonNumericPriceCharacters = regexp.MustCompile(`[^\d.,-]`)
+
 // Client is an HTTP client for fetching price data from goszakup.gov.kz.
 type Client struct {
 	httpClient      *http.Client
@@ -330,8 +332,7 @@ func parseNullableFloat(s string) *float64 {
 	}
 
 	// Remove any non-numeric characters except digits, dot, comma, and minus
-	re := regexp.MustCompile(`[^\d.,-]`)
-	s = re.ReplaceAllString(s, "")
+	s = nonNumericPriceCharacters.ReplaceAllString(s, "")
 
 	// Handle comma as decimal separator
 	s = strings.ReplaceAll(s, ",", ".")

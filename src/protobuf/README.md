@@ -20,7 +20,7 @@ before changing a released package.
 
 ## Development
 
-From the repository root inside `nix develop`:
+From the repository root:
 
 ```bash
 just generate

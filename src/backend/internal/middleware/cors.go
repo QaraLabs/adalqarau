@@ -111,7 +111,7 @@ func setAllowedHeaders(w http.ResponseWriter, r *http.Request, allowedHeaders []
 		return
 	}
 
-	if contains(allowedHeaders, "*") {
+	if slices.Contains(allowedHeaders, "*") {
 		// For wildcard, echo back requested headers or use wildcard
 		requestedHeaders := r.Header.Get("Access-Control-Request-Headers")
 		if requestedHeaders != "" {
@@ -131,7 +131,7 @@ func setExposedHeaders(w http.ResponseWriter, exposedHeaders []string) {
 		return
 	}
 
-	if contains(exposedHeaders, "*") {
+	if slices.Contains(exposedHeaders, "*") {
 		w.Header().Set("Access-Control-Expose-Headers", "*")
 		return
 	}
@@ -145,9 +145,9 @@ func setOriginHeader(w http.ResponseWriter, origin string, allowedOrigins []stri
 		return
 	}
 
-	if contains(allowedOrigins, "*") {
+	if slices.Contains(allowedOrigins, "*") {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-	} else if origin != "" && contains(allowedOrigins, origin) {
+	} else if origin != "" && slices.Contains(allowedOrigins, origin) {
 		w.Header().Set("Access-Control-Allow-Origin", origin)
 	}
 }
@@ -171,11 +171,6 @@ func ProductionCORSConfig(allowedOrigins []string) *CORSConfig {
 		cfg.AllowCredentials = true
 	}
 	return cfg
-}
-
-// contains checks if a string slice contains a specific string.
-func contains(slice []string, item string) bool {
-	return slices.Contains(slice, item)
 }
 
 // ConfigFromEnv creates CORS configuration from environment variables or config.

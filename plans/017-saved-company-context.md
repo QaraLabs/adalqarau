@@ -243,13 +243,13 @@ justify an abstraction; retain existing accessible controls and shadcn primitive
 
 ## Commands you will need
 
-Run implementation checks from the repository root inside `nix develop`.
+Run implementation checks from the repository root with the required tools on `PATH`.
 Commands come from `justfile`, frontend `package.json`, and CI; they have not been
 run for this documentation-only proposal.
 
 | Purpose | Command | Expected |
 |---|---|---|
-| Environment | `nix develop --command just --list` | exit 0, frontend recipes present |
+| Environment | `just --list` | exit 0, frontend recipes present |
 | Dependencies | `pnpm --dir src/frontend install --frozen-lockfile` | exit 0; lockfile unchanged |
 | Narrow unit check | `pnpm --dir src/frontend exec vitest run src/lib/company-search-context.test.ts` | new cases all pass |
 | Full unit check | `just frontend-test` | exit 0 |

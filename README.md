@@ -29,7 +29,7 @@ public.
 | Backend   | Go, Connect RPC/gRPC, PostgreSQL, sqlc, RustFS object storage         |
 | Frontend  | React 19, TanStack Start/Router/Query/Form, Tailwind CSS 4, shadcn/ui |
 | Contracts | Protocol Buffers, Buf                                                 |
-| Tooling   | Nix flakes, just, pnpm, Docker Compose                                |
+| Tooling   | just, pnpm, Docker Compose                                             |
 
 ## Repository layout
 
@@ -40,7 +40,6 @@ public.
 ├── src/protobuf/      Shared API contracts
 ├── infra/             Self-hosting Compose and PostgreSQL configuration
 ├── .agents/skills/    Project skills for coding agents
-├── flake.nix          Reproducible development toolchain
 └── justfile           Build, generation, and verification commands
 ```
 
@@ -55,18 +54,17 @@ focused documentation lives beside each part of the codebase:
 
 ## Getting started
 
-The recommended development environment is the pinned Nix shell. Docker with
-Docker Compose is also required for the local backend stack.
+Install the development tools listed below and Docker with Docker Compose for
+the local backend stack.
 
 ```bash
 git clone https://github.com/QaraLabs/adalqarau.git
 cd adalqarau
-nix develop
 just bootstrap
 ```
 
-The current flake provides Go 1.26, Node.js 26, pnpm 11, Buf, sqlc, protobuf
-generators, linters, and `just`.
+The toolchain requires Go 1.26, Node.js 26, pnpm 11, Buf, sqlc, protobuf
+generators, the linters invoked by `just`, and `just` itself.
 
 ### Run the backend
 
@@ -88,7 +86,6 @@ environment file before using non-development credentials.
 In another shell:
 
 ```bash
-nix develop
 just frontend-dev
 ```
 
@@ -97,7 +94,7 @@ project does not implement its own username/password account system.
 
 ## Development commands
 
-Run commands from the repository root inside `nix develop`:
+Run commands from the repository root:
 
 | Command         | Purpose                                                  |
 | --------------- | -------------------------------------------------------- |

@@ -415,3 +415,25 @@ func TestRetryTransaction_RollbackOnOperationError(t *testing.T) {
 	require.Error(t, err)
 	assert.True(t, rollbackCalled)
 }
+
+func TestRetryTransaction_RollbackOnPanic(t *testing.T) {
+	rolledBack := false
+	tx := &mockTx{
+		rollbackFunc: func(context.Context) error {
+			rolledBack = true
+			return nil
+		},
+		commitFunc: func(context.Context) error {
+			t.Fatal("must not commit a panicking operation")
+			return nil
+		},
+	}
+	pool := &mockPool{beginFunc: func(context.Context) (pgx.Tx, error) { return tx, nil }}
+
+	require.PanicsWithValue(t, "operation panic", func() {
+		_ = RetryTransaction(t.Context(), pool, testQueriesForTx, func(pgx.Tx) error {
+			panic("operation panic")
+		})
+	})
+	assert.True(t, rolledBack)
+}

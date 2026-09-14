@@ -70,13 +70,8 @@ func isRetryablePgError(pgErr *pgconn.PgError) bool {
 	}
 }
 
-// RetryableOperation wraps a database operation with retry logic for PostgreSQL.
-type RetryableOperation func(ctx context.Context) error
-
 // RetryTransactionOperation wraps a transaction operation with retry logic.
 type RetryTransactionOperation func(tx pgx.Tx) error
-
-// RetryDatabaseOperation executes a database operation with retry logic.
 
 type TransactionQueries interface {
 	SetTransactionReadCommitted(context.Context) error
@@ -100,34 +95,13 @@ func RetryTransaction(
 		BackoffFactor: retry.DefaultBackoffFactor,
 		RetryIf:       IsRetryableError,
 	})
-	if err := retrier.Do(ctx, func(context.Context) error {
-		tx, err := pool.Begin(ctx)
-		if err != nil {
-			return err
-		}
-		defer func() {
-			if err != nil {
-				if rollbackErr := tx.Rollback(ctx); rollbackErr != nil {
-					// Log rollback error but don't overwrite original error
-					// Combined error would be too complex for this context
-					_ = rollbackErr
-				}
+	if err := retrier.Do(ctx, func(ctx context.Context) error {
+		return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			if err := queriesForTx(tx).SetTransactionReadCommitted(ctx); err != nil {
+				return err
 			}
-		}()
-
-		if err = queriesForTx(tx).SetTransactionReadCommitted(ctx); err != nil {
-			return err
-		}
-
-		if err = operation(tx); err != nil {
-			return err
-		}
-
-		if err = tx.Commit(ctx); err != nil {
-			return err
-		}
-
-		return nil
+			return operation(tx)
+		})
 	}); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

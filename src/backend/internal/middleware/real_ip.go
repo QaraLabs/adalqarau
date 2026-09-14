@@ -128,26 +128,11 @@ func extractIPFromHeader(r *http.Request, headerName string) string {
 	}
 
 	switch headerName {
-	case ForwardedForHeader:
-		return extractFromXForwardedFor(headerValue)
 	case ForwardedHeader:
 		return extractFromForwarded(headerValue)
 	default:
 		return extractFirstValidIP(headerValue)
 	}
-}
-
-// extractFromXForwardedFor extracts IP from X-Forwarded-For header.
-func extractFromXForwardedFor(value string) string {
-	// X-Forwarded-For: client, proxy1, proxy2
-	ips := strings.SplitSeq(value, ",")
-	for ip := range ips {
-		ip = strings.TrimSpace(ip)
-		if net.ParseIP(ip) != nil {
-			return ip
-		}
-	}
-	return ""
 }
 
 // extractFromForwarded extracts IP from Forwarded header (RFC 7239).

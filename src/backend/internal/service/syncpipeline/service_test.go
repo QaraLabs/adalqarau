@@ -9,6 +9,35 @@ import (
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 )
 
+type batchRepository struct {
+	Repository
+	failErr error
+}
+
+func (r batchRepository) CompleteChunk(context.Context, chunk) error    { return nil }
+func (r batchRepository) FailChunk(context.Context, chunk, error) error { return r.failErr }
+
+type batchIngestion struct{ ContractIngestion }
+
+func (batchIngestion) FetchAndSaveContractsPage(ctx context.Context, _, _ time.Time, cursor int64) (syncmodel.SyncPageResult, error) {
+	if cursor == 1 {
+		return syncmodel.SyncPageResult{}, errors.New("fetch failed")
+	}
+	return syncmodel.SyncPageResult{Done: true}, ctx.Err()
+}
+
+func TestProcessClaimedChunksFinishesBatchAndReturnsPersistenceError(t *testing.T) {
+	t.Parallel()
+	persistErr := errors.New("persist failure failed")
+	for _, failErr := range []error{nil, persistErr} {
+		s := &Service{repository: batchRepository{failErr: failErr}, ingestion: batchIngestion{}}
+		processed, err := s.processClaimedChunks(t.Context(), []chunk{{ID: 1, CursorAfter: 1}, {ID: 2}})
+		if processed != 1 || !errors.Is(err, failErr) {
+			t.Fatalf("processed=%d error=%v, want 1 and %v", processed, err, failErr)
+		}
+	}
+}
+
 func TestTenderObservationsPreserveSourceFreshnessAndLegacyIDs(t *testing.T) {
 	t.Parallel()
 	observedAt := time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC)

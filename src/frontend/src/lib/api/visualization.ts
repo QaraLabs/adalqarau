@@ -1,10 +1,4 @@
 import type {
-  GetIndicatorsByRegionResponse,
-  GetIndicatorsByYearResponse,
-  GetProcurementByTradeMethodResponse,
-  GetRegionalTrendsResponse,
-  GetTenderCompetitionResponse,
-  GetTenderDistributionResponse,
   HighRiskYearStats,
   IndicatorYearData,
   MarketYearStats,
@@ -64,7 +58,7 @@ export function useTenderCompetition(excludeDirectProcurement = false) {
     queryFn: () =>
       getTenderCompetition({
         data: { excludeDirectProcurement },
-      }) as Promise<GetTenderCompetitionResponse>,
+      }),
     staleTime: STALE,
   });
 }
@@ -88,7 +82,7 @@ export function useIndicatorsByRegion(year: number | undefined) {
     queryFn: () =>
       getIndicatorsByRegion({
         data: { year: year! },
-      }) as Promise<GetIndicatorsByRegionResponse>,
+      }),
     enabled: year != null && authorization.ready,
     staleTime: STALE,
   });
@@ -105,8 +99,7 @@ export function useIndicatorsByYear() {
   const authorization = useRoleVaryingQueryAuthorization();
   return useQuery({
     queryKey: privateKey("viz", "indicators-by-year", authorization.scope),
-    queryFn: () =>
-      getIndicatorsByYear({ data: {} }) as Promise<GetIndicatorsByYearResponse>,
+    queryFn: () => getIndicatorsByYear({ data: {} }),
     enabled: authorization.ready,
     staleTime: STALE,
   });
@@ -127,7 +120,7 @@ export function useProcurementByTradeMethod() {
     queryFn: () =>
       getProcurementByTradeMethod({
         data: {},
-      }) as Promise<GetProcurementByTradeMethodResponse>,
+      }),
     staleTime: STALE,
   });
 }
@@ -155,7 +148,7 @@ export function useTenderDistribution(
     queryFn: () =>
       getTenderDistribution({
         data: { year: year!, excludeDirectProcurement },
-      }) as Promise<GetTenderDistributionResponse>,
+      }),
     enabled: year != null,
     staleTime: STALE,
   });
@@ -180,7 +173,7 @@ export function useRegionalTrends(regionId: number | undefined) {
     queryFn: () =>
       getRegionalTrends({
         data: { regionId: regionId! },
-      }) as Promise<GetRegionalTrendsResponse>,
+      }),
     enabled: !!regionId && authorization.ready,
     staleTime: STALE,
   });

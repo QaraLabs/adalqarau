@@ -77,16 +77,7 @@ export const searchCompaniesFn = createServerFn({ method: "POST" })
     });
   });
 
-export function useSearchCompanies(
-  req: {
-    query: string;
-    page?: number;
-    indicators?: number[];
-    minimumSignalCount?: number;
-    sortBy?: CompanySearchSort;
-  },
-  enabled = true,
-) {
+export function useSearchCompanies(req: SearchCompaniesInput, enabled = true) {
   const searchCompanies = useServerFn(searchCompaniesFn);
   return useQuery({
     queryKey: privateKey("company-search", req),
@@ -126,14 +117,7 @@ export const getCompanyIndicatorsFn = createServerFn({ method: "POST" })
     });
   });
 
-export function useCompanyIndicators(
-  req: {
-    bin: string;
-    page?: number;
-    year: number;
-    indicatorType?: number;
-  } | null,
-) {
+export function useCompanyIndicators(req: CompanyIndicatorsInput | null) {
   const getCompanyIndicators = useServerFn(getCompanyIndicatorsFn);
   return useQuery({
     queryKey: privateKey("company-indicators", req),

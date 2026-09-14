@@ -436,11 +436,7 @@ func suspiciousIndicatorWeightDefaults(cfg config.ConfigSuspiciousContracts) map
 	}
 }
 
-func setupRepositories(
-	txSource TxSource,
-	queries Queries,
-	queriesForTx func(pgx.Tx) Queries,
-) struct {
+type repositories struct {
 	CustomerSupplier    *customersuppliersvc.Service
 	UnloadExcel         *unloadexcelrepo.Repository
 	Home                *homerepo.Repository
@@ -448,16 +444,14 @@ func setupRepositories(
 	RNU                 *rnurepo.Repository
 	ServiceConfig       *serviceconfigsvc.Service
 	SuspiciousContracts *suspiciouscontractsrepo.Repository
-} {
-	return struct {
-		CustomerSupplier    *customersuppliersvc.Service
-		UnloadExcel         *unloadexcelrepo.Repository
-		Home                *homerepo.Repository
-		CompanyIndicators   *companyindicatorsrepo.Repository
-		RNU                 *rnurepo.Repository
-		ServiceConfig       *serviceconfigsvc.Service
-		SuspiciousContracts *suspiciouscontractsrepo.Repository
-	}{
+}
+
+func setupRepositories(
+	txSource TxSource,
+	queries Queries,
+	queriesForTx func(pgx.Tx) Queries,
+) repositories {
+	return repositories{
 		CustomerSupplier: customersuppliersvc.NewService(customersupplierrepo.NewRepository(queries)),
 		UnloadExcel: unloadexcelrepo.NewUnloadExcelRepository(
 			txSource,
@@ -483,15 +477,7 @@ func setupServices(
 	pool *pgxpool.Pool,
 	queries Queries,
 	queriesForTx func(pgx.Tx) Queries,
-	repos struct {
-		CustomerSupplier    *customersuppliersvc.Service
-		UnloadExcel         *unloadexcelrepo.Repository
-		Home                *homerepo.Repository
-		CompanyIndicators   *companyindicatorsrepo.Repository
-		RNU                 *rnurepo.Repository
-		ServiceConfig       *serviceconfigsvc.Service
-		SuspiciousContracts *suspiciouscontractsrepo.Repository
-	},
+	repos repositories,
 	s3 *adapter.Adapter,
 	kvStore *postgreskv.Client,
 	telegramValues telegramconfig.Values,

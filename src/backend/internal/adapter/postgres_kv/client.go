@@ -28,10 +28,6 @@ func (c *Client) Set(
 ) error {
 	const op = "postgres_kv.Client.Set"
 
-	if c == nil || c.queries == nil {
-		return nil
-	}
-
 	expiresAt := time.Now().UTC().Add(expiration)
 	if err := c.queries.SetKV(ctx, db.SetKVParams{
 		KvKey:     key,
@@ -47,10 +43,6 @@ func (c *Client) Set(
 func (c *Client) Get(ctx context.Context, key string) (string, error) {
 	const op = "postgres_kv.Client.Get"
 
-	if c == nil || c.queries == nil {
-		return "", nil
-	}
-
 	value, err := c.queries.GetKV(ctx, key)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -65,10 +57,6 @@ func (c *Client) Get(ctx context.Context, key string) (string, error) {
 func (c *Client) Delete(ctx context.Context, key string) error {
 	const op = "postgres_kv.Client.Delete"
 
-	if c == nil || c.queries == nil {
-		return nil
-	}
-
 	if err := c.queries.DeleteKV(ctx, key); err != nil {
 		return fmt.Errorf("%s: delete key %s: %w", op, key, err)
 	}
@@ -78,10 +66,6 @@ func (c *Client) Delete(ctx context.Context, key string) error {
 
 func (c *Client) DeletePattern(ctx context.Context, pattern string) error {
 	const op = "postgres_kv.Client.DeletePattern"
-
-	if c == nil || c.queries == nil {
-		return nil
-	}
 
 	sqlPattern := strings.ReplaceAll(pattern, "*", "%")
 	if err := c.queries.DeleteKVPattern(ctx, sqlPattern); err != nil {
@@ -93,10 +77,6 @@ func (c *Client) DeletePattern(ctx context.Context, pattern string) error {
 
 func (c *Client) HealthCheck(ctx context.Context) error {
 	const op = "postgres_kv.Client.HealthCheck"
-
-	if c == nil || c.queries == nil {
-		return nil
-	}
 
 	if _, err := c.queries.CheckKVHealth(ctx); err != nil {
 		return fmt.Errorf("%s: postgres kv health check failed: %w", op, err)

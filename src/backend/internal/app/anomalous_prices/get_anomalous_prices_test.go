@@ -5,13 +5,37 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/require"
 )
+
+func TestToProtoPreservesOptionalPricesAndCompanyNames(t *testing.T) {
+	t.Parallel()
+
+	for _, value := range []*float64{nil, new(float64)} {
+		result := toProto(anomalousprices.AnomalousPrice{
+			EnstruMedianPrice: value, EnstruDeviationPct: value,
+			GoszakupMedianPrice: value, GoszakupDeviationPct: value,
+			Customer: &company.Company{BIN: "customer", NameRu: "Заказчик", NameKk: "Тапсырыс беруші"},
+			Supplier: &company.Company{BIN: "supplier", NameRu: "Поставщик", NameKk: "Өнім беруші"},
+		})
+		require.Equal(t, value, result.EnstruMedianPrice)
+		require.Equal(t, value, result.EnstruDeviationPercentage)
+		require.Equal(t, value, result.GoszakupMedianPrice)
+		require.Equal(t, value, result.GoszakupDeviationPercentage)
+		require.Equal(t, "Тапсырыс беруші", result.Customer.GetNameKk())
+		require.Equal(t, "Өнім беруші", result.Supplier.GetNameKk())
+	}
+	result := toProto(anomalousprices.AnomalousPrice{CustomerBin: "customer", SupplierBin: "supplier"})
+	require.Equal(t, "customer", result.Customer.GetBin())
+	require.Equal(t, "supplier", result.Supplier.GetBin())
+}
 
 func TestBuildParamsCombinesCommonSearchFilters(t *testing.T) {
 	t.Parallel()

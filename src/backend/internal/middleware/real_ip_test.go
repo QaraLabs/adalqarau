@@ -121,7 +121,7 @@ func TestRealIPHTTPMiddleware(t *testing.T) {
 	}
 }
 
-// Note: Tests for private functions (extractFromXForwardedFor, extractFromForwarded,
+// Note: Tests for private functions (extractFirstValidIP, extractFromForwarded,
 // parseTrustedNetworks, isTrustedProxy) are indirectly covered by the public API tests above.
 
 func TestDefaultRealIPConfig(t *testing.T) {

@@ -27,4 +27,4 @@ AdalQarau analyzes Kazakhstan public procurement data and produces evidence-back
 - Database migrations are forward-only for deployed environments and are not rewritten after release.
 - Frontend code is verified by unit tests, static checks, and production builds;
   backend behavior is covered by unit and integration tests.
-- Repository tooling is supplied by `flake.nix`; do not add ad hoc `go get` or `go install` bootstrap paths.
+- Development tools must be available on `PATH`; do not add ad hoc `go get` or `go install` bootstrap paths.

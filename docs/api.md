@@ -42,7 +42,7 @@ The Buf module is named `buf.build/qaralabs/adalqarau-api` and depends on the
 Google APIs module. The repository is the source of truth until publication of
 the module in the Buf Schema Registry is automated.
 
-Generate all consumers from the repository root inside `nix develop`:
+Generate all consumers from the repository root:
 
 ```bash
 just generate

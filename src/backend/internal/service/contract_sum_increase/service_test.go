@@ -259,3 +259,29 @@ func TestService_EnrichSingleContractDiff(t *testing.T) {
 	assert.Equal(t, "Supplier", result.Supplier.NameRu)
 	assert.Equal(t, "Customer", result.Customer.NameRu)
 }
+
+func TestService_EnrichSingleContractDiff_CustomerError(t *testing.T) {
+	t.Parallel()
+
+	input := analysis.ContractDiff{SupplierBIN: "123456789012", CustomerBIN: "987654321098"}
+	wantErr := errors.New("company lookup failed")
+	service := contractdiff.NewContractDiffService(
+		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
+		&MockCustomerSupplierRepository{
+			getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
+				if bin == input.CustomerBIN {
+					return nil, wantErr
+				}
+				return &company.Company{BIN: bin, NameRu: "Supplier"}, nil
+			},
+		},
+		&MockConfigRepository{},
+		nil,
+	)
+
+	result, err := service.EnrichSingleContractDiff(t.Context(), input)
+
+	require.ErrorIs(t, err, wantErr)
+	assert.Contains(t, err.Error(), "get customer "+input.CustomerBIN)
+	assert.Equal(t, input, result)
+}

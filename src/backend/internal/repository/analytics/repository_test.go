@@ -125,6 +125,29 @@ func TestService_RefreshAll_RollsBackEntirePublicationOnFailure(t *testing.T) {
 	assert.Empty(t, baseDB.execCalls)
 }
 
+func TestService_RefreshAll_PropagatesTransactionErrors(t *testing.T) {
+	for _, stage := range []string{"begin", "commit"} {
+		t.Run(stage, func(t *testing.T) {
+			failure := errors.New(stage + " failed")
+			tx := &mockTx{jointBiddersReady: true}
+			pool := &mockPool{beginFunc: func(context.Context) (pgx.Tx, error) {
+				if stage == "begin" {
+					return nil, failure
+				}
+				return tx, nil
+			}}
+			if stage == "commit" {
+				tx.commitFunc = func(context.Context) error { return failure }
+			}
+			repository := NewRepository(db.New(&baseQueryDB{}), pool, func(pgx.Tx) Queries { return db.New(tx) })
+			err := repository.RefreshAll(t.Context(), serviceconfig.DefaultBusinessConfig())
+			require.ErrorIs(t, err, failure)
+			require.ErrorContains(t, err, "analytics refresh transaction")
+			assert.Equal(t, stage == "commit", tx.rollbackCalled)
+		})
+	}
+}
+
 func TestService_RefreshAll_RejectsBuildingJointBidderRunInsideTransaction(t *testing.T) {
 	t.Parallel()
 
@@ -227,6 +250,7 @@ type mockTx struct {
 	jointBiddersReady bool
 	commitCalled      bool
 	rollbackCalled    bool
+	closed            bool
 }
 
 func (m *mockTx) Begin(_ context.Context) (pgx.Tx, error) {
@@ -238,10 +262,15 @@ func (m *mockTx) Commit(ctx context.Context) error {
 	if m.commitFunc != nil {
 		return m.commitFunc(ctx)
 	}
+	m.closed = true
 	return nil
 }
 
 func (m *mockTx) Rollback(ctx context.Context) error {
+	if m.closed {
+		return pgx.ErrTxClosed
+	}
+	m.closed = true
 	m.rollbackCalled = true
 	if m.rollbackFunc != nil {
 		return m.rollbackFunc(ctx)

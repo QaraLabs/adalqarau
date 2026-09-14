@@ -6,7 +6,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/samber/lo"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
@@ -14,8 +14,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
-
-const defaultLimit = 20
 
 func (impl *Implementation) GetAnomalousPrices(
 	ctx context.Context,
@@ -84,10 +82,6 @@ func (impl *Implementation) GetAnomalousPrices(
 }
 
 func buildParams(req *pb.GetAnomalousPricesRequest) (anomalousprices.GetParams, error) {
-	params := anomalousprices.GetParams{
-		Page:  1,
-		Limit: defaultLimit,
-	}
 	normalized, err := filters.NormalizePagination(
 		req.GetPagination().GetPage(),
 		req.GetPagination().GetLimit(),
@@ -95,8 +89,10 @@ func buildParams(req *pb.GetAnomalousPricesRequest) (anomalousprices.GetParams, 
 	if err != nil {
 		return anomalousprices.GetParams{}, err
 	}
-	params.Page = int(normalized.Page)
-	params.Limit = int(normalized.Limit)
+	params := anomalousprices.GetParams{
+		Page: int(normalized.Page), Limit: int(normalized.Limit),
+		MinDeviation: req.MinDeviation, MaxDeviation: req.MaxDeviation,
+	}
 
 	commonFilters := req.GetCommonFilters()
 	params.Years = append([]int32(nil), commonFilters.GetYears()...)
@@ -119,12 +115,6 @@ func buildParams(req *pb.GetAnomalousPricesRequest) (anomalousprices.GetParams, 
 
 	if truCode := req.GetTruCode(); truCode != "" {
 		params.TruCode = &truCode
-	}
-	if req.MinDeviation != nil {
-		params.MinDeviation = req.MinDeviation
-	}
-	if req.MaxDeviation != nil {
-		params.MaxDeviation = req.MaxDeviation
 	}
 
 	return params, nil
@@ -239,39 +229,29 @@ func priceContractToProto(contract anomalousprices.PriceContract) *pb.AnomalousP
 
 func toProto(ap anomalousprices.AnomalousPrice) *pb.AnomalousPrice {
 	result := &pb.AnomalousPrice{
-		Id:               ap.ID,
-		ContractId:       ap.ContractID,
-		ContractPlanId:   ap.ContractPlanID,
-		RefEnstruCode:    ap.RefEnstruCode,
-		RefEnstruName:    ap.RefEnstruName,
-		RefUnitsCode:     ap.RefUnitsCode,
-		ActualPrice:      ap.ActualPrice,
-		ComparedPrice:    ap.ComparedPrice,
-		ComparedUnitCode: lo.EmptyableToPtr(ap.ComparedUnitCode),
-		ComparedToSource: ap.ComparedToSource,
-		ComparedTo:       ap.ComparedTo,
-		CustomerBin:      ap.CustomerBin,
-		SupplierBin:      ap.SupplierBin,
-		RegionId:         int32(ap.RegionID),
-		Year:             int32(ap.Year),
-	}
-
-	if ap.EnstruMedianPrice != nil {
-		result.EnstruMedianPrice = ap.EnstruMedianPrice
-	}
-	if ap.EnstruDeviationPct != nil {
-		result.EnstruDeviationPercentage = ap.EnstruDeviationPct
-	}
-
-	if ap.GoszakupMedianPrice != nil {
-		result.GoszakupMedianPrice = ap.GoszakupMedianPrice
-	}
-	if ap.GoszakupDeviationPct != nil {
-		result.GoszakupDeviationPercentage = ap.GoszakupDeviationPct
+		Id:                          ap.ID,
+		ContractId:                  ap.ContractID,
+		ContractPlanId:              ap.ContractPlanID,
+		RefEnstruCode:               ap.RefEnstruCode,
+		RefEnstruName:               ap.RefEnstruName,
+		RefUnitsCode:                ap.RefUnitsCode,
+		ActualPrice:                 ap.ActualPrice,
+		ComparedPrice:               ap.ComparedPrice,
+		ComparedUnitCode:            lo.EmptyableToPtr(ap.ComparedUnitCode),
+		ComparedToSource:            ap.ComparedToSource,
+		ComparedTo:                  ap.ComparedTo,
+		CustomerBin:                 ap.CustomerBin,
+		SupplierBin:                 ap.SupplierBin,
+		RegionId:                    int32(ap.RegionID),
+		Year:                        int32(ap.Year),
+		EnstruMedianPrice:           ap.EnstruMedianPrice,
+		EnstruDeviationPercentage:   ap.EnstruDeviationPct,
+		GoszakupMedianPrice:         ap.GoszakupMedianPrice,
+		GoszakupDeviationPercentage: ap.GoszakupDeviationPct,
 	}
 
 	if ap.Customer != nil {
-		result.Customer = companyToProto(ap.Customer)
+		result.Customer = protomapping.ToProtoCustomer(*ap.Customer)
 	} else {
 		result.Customer = &pbshared.Customer{
 			Bin: ap.CustomerBin,
@@ -279,7 +259,7 @@ func toProto(ap anomalousprices.AnomalousPrice) *pb.AnomalousPrice {
 	}
 
 	if ap.Supplier != nil {
-		result.Supplier = supplierToProto(ap.Supplier)
+		result.Supplier = protomapping.ToProtoSupplier(*ap.Supplier)
 	} else {
 		result.Supplier = &pbshared.Supplier{
 			Bin: ap.SupplierBin,
@@ -287,26 +267,4 @@ func toProto(ap anomalousprices.AnomalousPrice) *pb.AnomalousPrice {
 	}
 
 	return result
-}
-
-func companyToProto(c *company.Company) *pbshared.Customer {
-	return &pbshared.Customer{
-		Pid:        c.PID,
-		Bin:        c.BIN,
-		Name:       c.NameRu,
-		FullName:   c.FullNameRu,
-		NameKk:     c.NameKk,
-		FullNameKk: c.FullNameKk,
-	}
-}
-
-func supplierToProto(c *company.Company) *pbshared.Supplier {
-	return &pbshared.Supplier{
-		Pid:        c.PID,
-		Bin:        c.BIN,
-		Name:       c.NameRu,
-		FullName:   c.FullNameRu,
-		NameKk:     c.NameKk,
-		FullNameKk: c.FullNameKk,
-	}
 }

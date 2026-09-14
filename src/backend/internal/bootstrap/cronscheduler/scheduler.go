@@ -62,18 +62,8 @@ func run(
 		return fmt.Errorf("load scheduler timezone: %w", err)
 	}
 
-	registry := cron.NewJobRegistry()
 	scheduler := robfigcron.New(
 		robfigcron.WithLocation(location),
-		robfigcron.WithParser(robfigcron.NewParser(
-			robfigcron.Second|
-				robfigcron.Minute|
-				robfigcron.Hour|
-				robfigcron.Dom|
-				robfigcron.Month|
-				robfigcron.Dow|
-				robfigcron.Descriptor,
-		)),
 	)
 	runs := scheduledrunrepo.New(cronprocess.NewQueries(pool))
 	instanceID := schedulerInstanceID()
@@ -86,7 +76,6 @@ func run(
 		if err = registerJob(
 			ctx,
 			scheduler,
-			registry,
 			runs,
 			job,
 			now,
@@ -120,8 +109,8 @@ func run(
 	}()
 
 	logger.Info(ctx, "Starting cron scheduler",
-		slog.Int("registered_jobs", registry.GetJobsCount()),
-		slog.Int("enabled_jobs", registry.GetEnabledJobsCount()))
+		slog.Int("registered_jobs", len(jobs)),
+		slog.Int("enabled_jobs", len(scheduler.Entries())))
 
 	scheduler.Start()
 
@@ -143,28 +132,28 @@ func run(
 func registerJob(
 	ctx context.Context,
 	scheduler *robfigcron.Cron,
-	registry *cron.JobRegistry,
 	runs *scheduledrunrepo.Repository,
 	job cronjobs.Job,
 	now time.Time,
 ) error {
-	metadata, err := registry.RegisterJob(ctx, job.Name, nilHandler, job.Config)
-	if err != nil {
-		return fmt.Errorf("register cron job %s: %w", job.Name, err)
+	schedule := job.Config.GetSchedule()
+	var parsed robfigcron.Schedule
+	if schedule != "" {
+		var err error
+		parsed, err = parseSchedule(schedule, now)
+		if err != nil {
+			return fmt.Errorf("parse cron job %s schedule: %w", job.Name, err)
+		}
 	}
 	maxAttempts := cron.JobMaxAttempts(job.Config)
-	if !metadata.Enabled || metadata.Schedule == nil {
+	if !job.Config.IsEnabled() || parsed == nil {
 		return runs.ReconcileJob(ctx, job.Name, nil, false, maxAttempts, time.Time{}, now)
 	}
-	parsed, err := cronParser.Parse(metadata.Schedule.Original)
-	if err != nil {
-		return fmt.Errorf("parse cron job %s schedule: %w", job.Name, err)
-	}
 	nextRunAt := parsed.Next(now)
-	if err = runs.ReconcileJob(
+	if err := runs.ReconcileJob(
 		ctx,
 		job.Name,
-		&metadata.Schedule.Original,
+		&schedule,
 		true,
 		maxAttempts,
 		nextRunAt,
@@ -173,7 +162,7 @@ func registerJob(
 		return err
 	}
 
-	_, err = scheduler.AddFunc(metadata.Schedule.Original, func() {
+	scheduler.Schedule(parsed, robfigcron.FuncJob(func() {
 		scheduledAt := scheduledOccurrence(time.Now())
 		if enqueueErr := runs.Enqueue(
 			ctx,
@@ -195,15 +184,24 @@ func registerJob(
 				slog.String("job", job.Name),
 				logger.WithError(updateErr))
 		}
-	})
-	if err != nil {
-		return fmt.Errorf("schedule cron job %s: %w", job.Name, err)
-	}
+	}))
 
 	logger.Info(ctx, "Cron job scheduled",
 		slog.String("job", job.Name),
-		slog.String("schedule", metadata.Schedule.Original))
+		slog.String("schedule", schedule))
 	return nil
+}
+
+func parseSchedule(schedule string, now time.Time) (robfigcron.Schedule, error) {
+	parsed, err := cronParser.Parse(schedule)
+	if err != nil {
+		return nil, err
+	}
+	next := parsed.Next(now)
+	if interval := parsed.Next(next).Sub(next); interval < time.Minute {
+		return nil, fmt.Errorf("schedule interval too frequent: %v (minimum: %v)", interval, time.Minute)
+	}
+	return parsed, nil
 }
 
 func scheduledOccurrence(now time.Time) time.Time {
@@ -235,9 +233,6 @@ func heartbeatLoop(
 			}
 		}
 	}
-}
-
-func nilHandler(context.Context, *config.Config, *pgxpool.Pool) {
 }
 
 func gracefulShutdownTimeout(cfg *config.Config) time.Duration {

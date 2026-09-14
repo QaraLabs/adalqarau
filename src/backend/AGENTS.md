@@ -36,9 +36,9 @@ just backend-build      # generate, then build all backend binaries
 just backend-format     # format handwritten Go, then go mod tidy
 ```
 
-Run backend commands inside `nix develop` (or a direnv-activated shell). The
-repository flake provides all generation and lint tools on `PATH`; do not install
-them into the module with `go get` or maintain a second local tool bootstrap.
+Run backend commands with the generation and lint tools available on `PATH`;
+do not install them into the module with `go get` or maintain a second local
+tool bootstrap.
 
 For a narrow package check:
 

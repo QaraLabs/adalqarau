@@ -50,16 +50,16 @@ The following outputs are generated locally and ignored by Git:
 - sqlc output in `internal/db`;
 - minimock outputs under service `mocks` directories.
 
-`config/config.go` is generated from `config/config.yaml` and remains tracked because normal package compilation imports it directly. Never edit generated output by hand. Run `just backend-generate` inside `nix develop` after changing protobuf, SQL, config schema, RPC interfaces, or generated mocks.
+`config/config.go` is generated from `config/config.yaml` and remains tracked because normal package compilation imports it directly. Never edit generated output by hand. Run `just backend-generate` after changing protobuf, SQL, config schema, RPC interfaces, or generated mocks.
 
 ## Verification
 
 From the repository root:
 
 ```bash
-nix develop --command just backend-test
-nix develop --command just backend-lint
-nix develop --command just backend-build
+just backend-test
+just backend-lint
+just backend-build
 ```
 
 Start with targeted package tests while changing one module, then run all three checks for lifecycle, authentication, migrations, shared contracts, or release-sensitive changes.

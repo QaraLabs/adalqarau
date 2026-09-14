@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
@@ -25,12 +24,6 @@ func (s *Service) getTotalContractDiffsCount(ctx context.Context, filter export.
 }
 func (s *Service) processContractDiffs(ctx context.Context, percentageThreshold, sumThreshold float64) error {
 	return s.repository.Process(ctx, percentageThreshold, sumThreshold)
-}
-func (s *Service) getContractDiffByRootID(ctx context.Context, rootContractID int64) (*analysis.ContractDiff, error) {
-	return s.repository.GetByRootID(ctx, rootContractID)
-}
-func (s *Service) getContractsByRootID(ctx context.Context, rootContractID int64) ([]contractmodel.Contract, error) {
-	return s.repository.ContractsByRootID(ctx, rootContractID)
 }
 func (s *Service) getAvailableYears(ctx context.Context) ([]int32, error) {
 	return s.repository.AvailableYears(ctx)

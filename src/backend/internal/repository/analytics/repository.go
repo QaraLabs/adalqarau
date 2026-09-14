@@ -58,48 +58,18 @@ func (r *Repository) HasData(ctx context.Context) (bool, error) {
 
 // RefreshAll refreshes all analytics aggregate tables in full-refresh mode.
 func (r *Repository) RefreshAll(ctx context.Context, cfg serviceconfig.BusinessConfig) error {
-	if r == nil || r.queries == nil {
-		return fmt.Errorf("analytics repository is not initialized")
-	}
-
-	if r.txSrc == nil || r.queriesForTx == nil {
-		return fmt.Errorf("analytics transaction dependencies are not initialized")
-	}
-
-	tx, err := r.txSrc.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin analytics refresh transaction: %w", err)
-	}
-	committed := false
-	defer func() {
-		if !committed {
-			_ = tx.Rollback(ctx)
+	return r.refreshInTransaction(ctx, "analytics", func(repository *Repository) error {
+		ready, err := repository.queries.GuardAnalyticsAgainstJointBiddersRecalculation(ctx)
+		if err != nil {
+			return fmt.Errorf("synchronize with joint-bidder recalculation: %w", err)
 		}
-	}()
-
-	queries := r.queriesForTx(tx)
-	if err = configureRefreshTransaction(ctx, queries); err != nil {
-		return err
-	}
-	ready, err := queries.GuardAnalyticsAgainstJointBiddersRecalculation(ctx)
-	if err != nil {
-		return fmt.Errorf("synchronize with joint-bidder recalculation: %w", err)
-	}
-	if !ready {
-		return fmt.Errorf("joint-bidder recalculation is not published")
-	}
-
-	minYear := int32(contractmodel.MinFinYear)
-	maxYear := int32(time.Now().UTC().Year())
-	txRepository := &Repository{queries: queries}
-	if err = txRepository.refreshAll(ctx, minYear, maxYear, cfg); err != nil {
-		return err
-	}
-	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit analytics refresh transaction: %w", err)
-	}
-	committed = true
-	return nil
+		if !ready {
+			return fmt.Errorf("joint-bidder recalculation is not published")
+		}
+		minYear := int32(contractmodel.MinFinYear)
+		maxYear := int32(time.Now().UTC().Year())
+		return repository.refreshAll(ctx, minYear, maxYear, cfg)
+	})
 }
 
 // RefreshMarketStats refreshes the overview market statistics independently of joint bidders.
@@ -146,28 +116,16 @@ func (r *Repository) refreshInTransaction(
 		return fmt.Errorf("analytics transaction dependencies are not initialized")
 	}
 
-	tx, err := r.txSrc.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin %s refresh transaction: %w", operation, err)
-	}
-	committed := false
-	defer func() {
-		if !committed {
-			_ = tx.Rollback(ctx)
+	err := pgx.BeginFunc(ctx, r.txSrc, func(tx pgx.Tx) error {
+		queries := r.queriesForTx(tx)
+		if err := configureRefreshTransaction(ctx, queries); err != nil {
+			return err
 		}
-	}()
-
-	queries := r.queriesForTx(tx)
-	if err = configureRefreshTransaction(ctx, queries); err != nil {
-		return err
+		return refresh(&Repository{queries: queries})
+	})
+	if err != nil {
+		return fmt.Errorf("%s refresh transaction: %w", operation, err)
 	}
-	if err = refresh(&Repository{queries: queries}); err != nil {
-		return err
-	}
-	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit %s refresh transaction: %w", operation, err)
-	}
-	committed = true
 	return nil
 }
 

@@ -59,10 +59,9 @@ signal must never be presented as proof of corruption or another legal finding.
 
 ## Development environment
 
-Use the repository flake rather than installing Go tools into the module:
+Make sure the required development tools are available on `PATH`:
 
 ```bash
-nix develop
 pnpm --dir src/frontend install --frozen-lockfile
 just generate
 just lint

@@ -20,5 +20,5 @@ if executable=$(command -v "$tool"); then
 fi
 
 echo "required tool '$tool' was not found" >&2
-echo "enter the pinned development environment with 'nix develop', then retry" >&2
+echo "install it and make sure it is available on PATH, then retry" >&2
 exit 127

@@ -15,10 +15,9 @@ different versions.
 
 ## Before merging a release
 
-Run the repository preflight from the pinned development environment:
+Run the repository preflight with the development tools available on `PATH`:
 
 ```bash
-nix develop
 just release
 ```
 
