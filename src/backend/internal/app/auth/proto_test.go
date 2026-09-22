@@ -86,8 +86,6 @@ func TestUserMapping(t *testing.T) {
 
 	modelUser.ID = 0
 	modelUser.GoogleSub = ""
-	assert.Equal(t, &modelUser, toUser(protoUser))
-	assert.Nil(t, toUser(nil))
 }
 
 func TestRegionMappings(t *testing.T) {

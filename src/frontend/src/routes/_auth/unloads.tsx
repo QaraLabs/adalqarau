@@ -48,19 +48,12 @@ import {
   timestampToDate,
 } from "@/lib/formatters";
 import { PRODUCT_INDICATORS } from "@/lib/product-catalog";
+import { UNLOAD_STATUS_COLORS } from "@/lib/unload-status";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/unloads")({
   component: UnloadsPage,
 });
-
-const UNLOAD_STATUS_COLORS: Record<number, string> = {
-  1: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
-  2: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  3: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  4: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  5: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400",
-};
 
 const CREATE_UNLOAD_INDICATORS = [
   ...PRODUCT_INDICATORS.map((indicator) => indicator.unloadIndicator),

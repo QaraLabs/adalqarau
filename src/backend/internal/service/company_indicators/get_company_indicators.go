@@ -49,7 +49,7 @@ func (s *Service) GetCompanyIndicators(
 	if !ok {
 		var err error
 		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.BIN)
-		if err != nil {
+		if err != nil || companyInfo == nil {
 			return nil, apperror.NotFound(err, apperror.ReasonCompanyInformationFailed)
 		}
 		s.cacheCompanyInfo(companyInfo)

@@ -165,61 +165,20 @@ func BuildPageDescriptor(
 	}
 }
 
-func HandleYearsRequest[T any](
+func HandleYearsRequestOrEmpty(
 	ctx context.Context,
 	operation string,
 	getYearsFunc func(context.Context) ([]int32, error),
-	responseBuilder func([]int32) T,
-	notFoundMessage string,
-) (T, error) {
-	const op = "handlers.HandleYearsRequest"
-
-	if operation == "" {
-		operation = op
-	}
-
-	var zero T
-
-	years, err := getYearsFunc(ctx)
-	if err != nil {
-		return zero, human_error.GetHumanErrorOrWrap(
-			operation,
-			err,
-			"Не удалось получить доступные годы",
-			human_error.Internal,
-		)
-	}
-
-	if len(years) == 0 {
-		return zero, human_error.GetHumanErrorOrWrap(
-			operation,
-			nil,
-			notFoundMessage,
-			human_error.NotFound,
-		)
-	}
-
-	return responseBuilder(years), nil
-}
-
-func HandleYearsRequestOrEmpty[T any](
-	ctx context.Context,
-	operation string,
-	getYearsFunc func(context.Context) ([]int32, error),
-	responseBuilder func([]int32) T,
-	_ string,
-) (T, error) {
+) ([]int32, error) {
 	const op = "handlers.HandleYearsRequestOrEmpty"
 
 	if operation == "" {
 		operation = op
 	}
 
-	var zero T
-
 	years, err := getYearsFunc(ctx)
 	if err != nil {
-		return zero, human_error.GetHumanErrorOrWrap(
+		return nil, human_error.GetHumanErrorOrWrap(
 			operation,
 			err,
 			"Не удалось получить доступные годы",
@@ -230,95 +189,25 @@ func HandleYearsRequestOrEmpty[T any](
 		years = []int32{}
 	}
 
-	return responseBuilder(years), nil
+	return years, nil
 }
 
-func HandleFaktTradeMethodsRequest[T any](
-	ctx context.Context,
-	operation string,
-	getFaktTradeMethodsFunc func(context.Context) ([]string, error),
-	responseBuilder func([]string) T,
-	notFoundMessage string,
-) (T, error) {
-	const op = "handlers.HandleFaktTradeMethodsRequest"
-
-	if operation == "" {
-		operation = op
-	}
-
-	var zero T
-
-	faktTradeMethods, err := getFaktTradeMethodsFunc(ctx)
-	if err != nil {
-		return zero, human_error.GetHumanErrorOrWrap(
-			operation,
-			err,
-			"Не удалось получить доступные методы закупок",
-			human_error.Internal,
-		)
-	}
-
-	if len(faktTradeMethods) == 0 {
-		return zero, human_error.GetHumanErrorOrWrap(
-			operation,
-			nil,
-			notFoundMessage,
-			human_error.NotFound,
-		)
-	}
-
-	return responseBuilder(faktTradeMethods), nil
-}
-
-func HandleFaktTradeMethodsRequestOrEmpty[T any](
-	ctx context.Context,
-	operation string,
-	getFaktTradeMethodsFunc func(context.Context) ([]string, error),
-	responseBuilder func([]string) T,
-	_ string,
-) (T, error) {
-	const op = "handlers.HandleFaktTradeMethodsRequestOrEmpty"
-
-	if operation == "" {
-		operation = op
-	}
-
-	var zero T
-
-	faktTradeMethods, err := getFaktTradeMethodsFunc(ctx)
-	if err != nil {
-		return zero, human_error.GetHumanErrorOrWrap(
-			operation,
-			err,
-			"Не удалось получить доступные методы закупок",
-			human_error.Internal,
-		)
-	}
-	if faktTradeMethods == nil {
-		faktTradeMethods = []string{}
-	}
-
-	return responseBuilder(faktTradeMethods), nil
-}
-
-func HandleFilterOptionsRequest[T any](
+func HandleFilterOptionsRequest(
 	ctx context.Context,
 	operation string,
 	getYears func(context.Context) ([]int32, error),
 	getTradeMethods func(context.Context) ([]string, error),
-	responseBuilder func(*pbshared.FilterOptions) T,
-) (T, error) {
-	var zero T
+) (*pbshared.FilterOptions, error) {
 
 	years, err := getYears(ctx)
 	if err != nil {
-		return zero, human_error.GetHumanErrorOrWrap(
+		return nil, human_error.GetHumanErrorOrWrap(
 			operation, err, "Не удалось получить доступные годы", human_error.Internal,
 		)
 	}
 	tradeMethods, err := getTradeMethods(ctx)
 	if err != nil {
-		return zero, human_error.GetHumanErrorOrWrap(
+		return nil, human_error.GetHumanErrorOrWrap(
 			operation, err, "Не удалось получить доступные методы закупок", human_error.Internal,
 		)
 	}
@@ -331,9 +220,9 @@ func HandleFilterOptionsRequest[T any](
 
 	options, err := BuildFilterOptions(ctx, operation, years, tradeMethods)
 	if err != nil {
-		return zero, err
+		return nil, err
 	}
-	return responseBuilder(options), nil
+	return options, nil
 }
 
 func BuildFilterOptions(

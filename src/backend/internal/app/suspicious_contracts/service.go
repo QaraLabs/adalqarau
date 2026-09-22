@@ -5,7 +5,6 @@ import (
 	"time"
 
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
-	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 )
 
 type service interface {
@@ -24,7 +23,6 @@ type service interface {
 }
 
 type Implementation struct {
-	pb.UnimplementedSuspiciousContractsServiceServer
 	svc service
 }
 

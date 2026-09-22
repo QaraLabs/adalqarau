@@ -279,6 +279,7 @@ func TestServiceGetCompanyIndicatorsValidationAndErrors(t *testing.T) {
 		{name: "empty BIN", request: svc.GetCompanyIndicatorsRequest{Year: 2024}, repo: &mockRepository{}, companies: &mockCompanyRepository{}},
 		{name: "negative year", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: -1}, repo: &mockRepository{}, companies: &mockCompanyRepository{getCompany: func(context.Context, string) (*company.Company, error) { return &company.Company{BIN: "123"}, nil }}},
 		{name: "company error", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024}, repo: &mockRepository{}, companies: &mockCompanyRepository{getCompany: func(context.Context, string) (*company.Company, error) { return nil, errors.New("company") }}},
+		{name: "company not found", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024}, repo: &mockRepository{}, companies: &mockCompanyRepository{getCompany: func(context.Context, string) (*company.Company, error) { return nil, nil }}},
 		{name: "repository error", request: svc.GetCompanyIndicatorsRequest{BIN: "123", Year: 2024}, repo: &mockRepository{getCompanyIndicators: func(context.Context, string, int32, *companyindicators.IndicatorType, uint64, uint64) ([]companyindicators.IndicatorAppearance, error) {
 			return nil, errors.New("repository")
 		}}, companies: successfulCompanyRepository()},

@@ -38,11 +38,6 @@ export type RoadmapSignalsInput = {
 export type { RoadmapSignal };
 
 const roadmapIndicatorSchema = z.enum(ROADMAP_INDICATORS);
-function indicatorClient<T extends Parameters<typeof createGoClient>[0]>(
-  service: T,
-) {
-  return createGoClient(service);
-}
 
 export const listRoadmapSignalsFn = createServerFn({ method: "POST" })
   .validator((data: RoadmapSignalsInput) => data)
@@ -50,25 +45,25 @@ export const listRoadmapSignalsFn = createServerFn({ method: "POST" })
     const { indicator, ...request } = data;
     switch (indicator) {
       case "direct_award_concentration":
-        return indicatorClient(
+        return createGoClient(
           DirectAwardConcentrationService,
         ).listDirectAwardConcentrations(request);
       case "repeated_need":
-        return indicatorClient(RepeatedNeedService).listRepeatedNeeds(request);
+        return createGoClient(RepeatedNeedService).listRepeatedNeeds(request);
       case "multi_supplier_fragmentation":
-        return indicatorClient(
+        return createGoClient(
           MultiSupplierFragmentationService,
         ).listMultiSupplierFragmentations(request);
       case "payment_without_act":
-        return indicatorClient(PaymentWithoutActService).listPaymentsWithoutAct(
+        return createGoClient(PaymentWithoutActService).listPaymentsWithoutAct(
           request,
         );
       case "shared_supplier_contacts":
-        return indicatorClient(
+        return createGoClient(
           SharedSupplierContactsService,
         ).listSharedSupplierContacts(request);
       case "anomalous_prepayment":
-        return indicatorClient(
+        return createGoClient(
           AnomalousPrepaymentService,
         ).listAnomalousPrepayments(request);
     }
@@ -79,23 +74,23 @@ export const getRoadmapFilterOptionsFn = createServerFn({ method: "GET" })
   .handler(async ({ data: indicator }) => {
     switch (indicator) {
       case "direct_award_concentration":
-        return indicatorClient(
-          DirectAwardConcentrationService,
-        ).getFilterOptions({});
+        return createGoClient(DirectAwardConcentrationService).getFilterOptions(
+          {},
+        );
       case "repeated_need":
-        return indicatorClient(RepeatedNeedService).getFilterOptions({});
+        return createGoClient(RepeatedNeedService).getFilterOptions({});
       case "multi_supplier_fragmentation":
-        return indicatorClient(
+        return createGoClient(
           MultiSupplierFragmentationService,
         ).getFilterOptions({});
       case "payment_without_act":
-        return indicatorClient(PaymentWithoutActService).getFilterOptions({});
+        return createGoClient(PaymentWithoutActService).getFilterOptions({});
       case "shared_supplier_contacts":
-        return indicatorClient(SharedSupplierContactsService).getFilterOptions(
+        return createGoClient(SharedSupplierContactsService).getFilterOptions(
           {},
         );
       case "anomalous_prepayment":
-        return indicatorClient(AnomalousPrepaymentService).getFilterOptions({});
+        return createGoClient(AnomalousPrepaymentService).getFilterOptions({});
     }
   });
 

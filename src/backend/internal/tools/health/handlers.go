@@ -32,28 +32,6 @@ func (h *Handler) HealthHandler(w http.ResponseWriter, r *http.Request) {
 	h.writeHealthResponse(ctx, w, health)
 }
 
-// ReadinessHandler handles GET /readiness requests.
-func (h *Handler) ReadinessHandler(w http.ResponseWriter, r *http.Request) {
-	const op = "health.Handler.ReadinessHandler"
-
-	ctx := r.Context()
-	logger.Debug(ctx, "Readiness check requested", slog.String("operation", op))
-
-	health := h.healthChecker.CheckReadiness(ctx)
-	h.writeHealthResponse(ctx, w, health)
-}
-
-// LivenessHandler handles GET /liveness requests.
-func (h *Handler) LivenessHandler(w http.ResponseWriter, r *http.Request) {
-	const op = "health.Handler.LivenessHandler"
-
-	ctx := r.Context()
-	logger.Debug(ctx, "Liveness check requested", slog.String("operation", op))
-
-	health := h.healthChecker.CheckLiveness(ctx)
-	h.writeHealthResponse(ctx, w, health)
-}
-
 func (h *Handler) writeHealthResponse(
 	ctx context.Context,
 	w http.ResponseWriter,
@@ -95,16 +73,4 @@ func (h *Handler) writeHealthResponse(
 	logger.Info(ctx, "Health check completed",
 		slog.String("status", status),
 		slog.Int("status_code", statusCode))
-}
-
-// RegisterRoutes registers health check routes with the provided mux.
-func RegisterRoutes(mux *http.ServeMux, handler *Handler) {
-	mux.HandleFunc("/health", handler.HealthHandler)
-	mux.HandleFunc("/readiness", handler.ReadinessHandler)
-	mux.HandleFunc("/liveness", handler.LivenessHandler)
-
-	// Also register Kubernetes-style endpoints
-	mux.HandleFunc("/healthz", handler.HealthHandler)
-	mux.HandleFunc("/readyz", handler.ReadinessHandler)
-	mux.HandleFunc("/livez", handler.LivenessHandler)
 }

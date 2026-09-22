@@ -22,7 +22,7 @@ SELECT
     mdc.region_id,
     mdc.year,
     mdc.created_at,
-    COALESCE(mdc.last_contract_date::text, '') AS last_contract_date,
+    COALESCE(mdc.last_contract_date::text, '')::text AS last_contract_date,
     COALESCE(customer.name_ru, '') AS customer_name,
     COALESCE(supplier.name_ru, '') AS supplier_name
 FROM indicators.minimal_dumping mdc
@@ -77,7 +77,7 @@ SELECT
     mdc.region_id,
     mdc.year,
     mdc.created_at,
-    COALESCE(mdc.last_contract_date::text, '') AS last_contract_date,
+    COALESCE(mdc.last_contract_date::text, '')::text AS last_contract_date,
     COALESCE(customer.name_ru, '') AS customer_name,
     COALESCE(supplier.name_ru, '') AS supplier_name
 FROM indicators.minimal_dumping mdc
@@ -113,7 +113,7 @@ SELECT
     mdc.region_id,
     mdc.year,
     mdc.created_at,
-    COALESCE(mdc.last_contract_date::text, '') AS last_contract_date,
+    COALESCE(mdc.last_contract_date::text, '')::text AS last_contract_date,
     COALESCE(customer.name_ru, '') AS customer_name,
     COALESCE(supplier.name_ru, '') AS supplier_name
 FROM indicators.minimal_dumping mdc
@@ -182,8 +182,8 @@ WITH valid_contracts AS (
         AND (c.contract_sum >= sqlc.arg('sum_threshold') OR c.fakt_sum >= sqlc.arg('sum_threshold'))
         AND c.contract_sum > 0
         AND p.total_planned > c.contract_sum
-        AND c.contract_sum >= (p.total_planned * (100.0 - sqlc.arg('percentage_threshold')) / 100.0)
-        AND ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned < sqlc.arg('percentage_threshold')
+        AND c.contract_sum >= (p.total_planned * (100.0 - sqlc.arg('percentage_threshold')::numeric) / 100.0)
+        AND ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned < sqlc.arg('percentage_threshold')::numeric
 ),
 hidden AS (
     UPDATE indicators.minimal_dumping mdc

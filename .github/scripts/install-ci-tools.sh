@@ -8,9 +8,6 @@ export GOBIN="$bin"
 printf '%s\n' \
     github.com/bufbuild/buf/cmd/buf@v1.72.0 \
     google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 \
-    github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.30.0 \
-    github.com/envoyproxy/protoc-gen-validate@v1.3.3 \
-    github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@v0.6.0 \
     connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.0 \
     github.com/gojuno/minimock/v3/cmd/minimock@v3.4.7 \
     github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 \

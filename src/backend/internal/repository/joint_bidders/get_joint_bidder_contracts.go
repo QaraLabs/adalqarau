@@ -78,8 +78,8 @@ func mapJointBidderContracts(rows []db.ListJointBidderContractsRow) []contract.C
 			ParentID:       row.ParentID,
 			CustomerBIN:    row.CustomerBin,
 			SupplierBIN:    row.SupplierBin,
-			CrDate:         stringFromAny(row.Crdate),
-			LastUpdateDate: stringFromAny(row.LastUpdateDate),
+			CrDate:         row.Crdate,
+			LastUpdateDate: row.LastUpdateDate,
 			FinYear:        int(row.FinYear),
 			FaktTradeName:  row.FaktTradeName,
 		})

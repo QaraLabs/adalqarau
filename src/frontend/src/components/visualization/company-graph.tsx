@@ -73,7 +73,7 @@ interface GraphCanvasHandle {
   resetView: () => void;
 }
 
-function useCompanyGraphCopy() {
+function getCompanyGraphCopy() {
   return {
     graphTitle: m.company_graph_title(),
     graphDescription: m.company_graph_description(),
@@ -150,7 +150,7 @@ function getCompanyGraphYears(
 }
 
 export function CompanyGraphSection() {
-  const copy = useCompanyGraphCopy();
+  const copy = getCompanyGraphCopy();
   const { data: indicatorsByYear } = useIndicatorsByYear();
 
   const [graphType, setGraphType] = useState(GraphType.PARTNERSHIP);
@@ -524,7 +524,7 @@ const GraphCanvas = forwardRef<
     onNodeClick?: (node: NodeDatum) => void;
   }
 >(function GraphCanvas({ nodes: rawNodes, edges: rawEdges, onNodeClick }, ref) {
-  const copy = useCompanyGraphCopy();
+  const copy = getCompanyGraphCopy();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const model = useMemo(

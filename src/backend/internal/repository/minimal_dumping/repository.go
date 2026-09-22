@@ -10,6 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
+	"github.com/samber/lo"
 )
 
 func (r *Repository) ListExportBatch(
@@ -50,7 +51,7 @@ func (r *Repository) ListExportBatch(
 		base.RegionID = int(row.RegionID)
 		base.Year = int(row.Year)
 		base.CreatedAt = row.CreatedAt.Time
-		base.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
+		base.LastContractDate = lo.EmptyableToPtr(row.LastContractDate)
 		base.Customer = company.Company{BIN: row.CustomerBin, NameRu: row.CustomerName}
 		base.Supplier = company.Company{BIN: row.SupplierBin, NameRu: row.SupplierName}
 		contracts = append(contracts, item)
@@ -177,9 +178,7 @@ func mapMinimalDumpingContractsAll(
 		base.RegionID = int(row.RegionID)
 		base.Year = int(row.Year)
 		base.CreatedAt = row.CreatedAt.Time
-		base.LastContractDate = sqlcutil.AnyStringOrNil(
-			row.LastContractDate,
-		)
+		base.LastContractDate = lo.EmptyableToPtr(row.LastContractDate)
 		base.Customer = company.Company{
 			BIN:    row.CustomerBin,
 			NameRu: row.CustomerName,
@@ -209,7 +208,7 @@ func fillMinimalDumpingContractBase(
 	base.RegionID = int(row.RegionID)
 	base.Year = int(row.Year)
 	base.CreatedAt = row.CreatedAt.Time
-	base.LastContractDate = sqlcutil.AnyStringOrNil(row.LastContractDate)
+	base.LastContractDate = lo.EmptyableToPtr(row.LastContractDate)
 	base.Customer = company.Company{
 		BIN:    row.CustomerBin,
 		NameRu: row.CustomerName,

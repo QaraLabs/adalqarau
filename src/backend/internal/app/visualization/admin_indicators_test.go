@@ -105,7 +105,7 @@ func TestScopedAdminCanViewPublicRegionalTrendOutsideScope(t *testing.T) {
 func TestVisualizationAccessRejectsUnknownIndicators(t *testing.T) {
 	access := testVisualizationAccess(region.Regions{region.Unspecified})
 
-	assert.False(t, access.canView("FUTURE_UNCLASSIFIED_INDICATOR"))
+	assert.False(t, access.CanView("FUTURE_UNCLASSIFIED_INDICATOR"))
 	assert.False(t, access.canViewNational("FUTURE_UNCLASSIFIED_INDICATOR"))
 	assert.False(t, access.canViewInRegion("FUTURE_UNCLASSIFIED_INDICATOR", int32(region.Astana)))
 }

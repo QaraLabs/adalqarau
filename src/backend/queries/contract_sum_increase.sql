@@ -24,7 +24,7 @@ SELECT
     cd.last_contract_sum,
     cd.region_id,
     cd.year,
-    COALESCE(cd.last_contract_date::text, '') AS last_contract_date
+    COALESCE(cd.last_contract_date::text, '')::text AS last_contract_date
 FROM indicators.contract_sum_increase cd
 WHERE cd.hidden = false
     AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cd.year = ANY(sqlc.arg('year_ids')::int[]))
@@ -81,7 +81,7 @@ SELECT
     cd.last_contract_sum,
     cd.region_id,
     cd.year,
-    COALESCE(cd.last_contract_date::text, '') AS last_contract_date
+    COALESCE(cd.last_contract_date::text, '')::text AS last_contract_date
 FROM indicators.contract_sum_increase cd
 WHERE cd.hidden = false
     AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR cd.year = ANY(sqlc.arg('year_ids')::int[]))
@@ -119,7 +119,7 @@ SELECT
     cd.last_contract_sum,
     cd.region_id,
     cd.year,
-    COALESCE(cd.last_contract_date::text, '') AS last_contract_date
+    COALESCE(cd.last_contract_date::text, '')::text AS last_contract_date
 FROM indicators.contract_sum_increase cd
 WHERE cd.id > sqlc.arg('after_id')
     AND cd.hidden = false

@@ -28,21 +28,13 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go install github.com/bufbuild/buf/cmd/buf@v1.72.0 && \
     go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 && \
-    go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.29.0 && \
-    go install github.com/envoyproxy/protoc-gen-validate@v1.3.3 && \
-    go install github.com/planetscale/vtprotobuf/cmd/protoc-gen-go-vtproto@v0.6.0 && \
-    go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.20.0 && \
+    go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.0 && \
     go install github.com/gojuno/minimock/v3/cmd/minimock@v3.4.7 && \
     go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     buf generate && \
-    find internal/pb -name "*.pb.go" -exec sed -i \
-        -e 's|github.com/QaraLabs/adalqarau/src/backend/internal/pb/google/api|google.golang.org/genproto/googleapis/api|g' \
-        -e 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' \
-        -e 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' \
-        {} + && \
     sqlc generate && \
     go run scripts/generate_rpc_stubs/main.go && \
     go run scripts/generate_config/main.go && \

@@ -6,7 +6,6 @@ import (
 	"connectrpc.com/connect"
 
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
@@ -16,18 +15,10 @@ func (impl *Implementation) GetFilterOptions(
 ) (*connect.Response[pb.ContractSumIncreaseServiceGetFilterOptionsResponse], error) {
 	const op = "contract_sum_increase.Implementation.GetFilterOptions"
 
-	resp, err := handlers.HandleFilterOptionsRequest(
-		ctx,
-		op,
-		impl.svc.GetAvailableYears,
-		impl.svc.GetAvailableFaktTradeMethods,
-		func(options *pbshared.FilterOptions) *pb.ContractSumIncreaseServiceGetFilterOptionsResponse {
-			return &pb.ContractSumIncreaseServiceGetFilterOptionsResponse{Options: options}
-		},
-	)
+	options, err := handlers.HandleFilterOptionsRequest(ctx, op, impl.svc.GetAvailableYears, impl.svc.GetAvailableFaktTradeMethods)
 	if err != nil {
 		return nil, err
 	}
 
-	return connect.NewResponse(resp), nil
+	return connect.NewResponse(&pb.ContractSumIncreaseServiceGetFilterOptionsResponse{Options: options}), nil
 }

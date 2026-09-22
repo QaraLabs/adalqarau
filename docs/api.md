@@ -48,10 +48,10 @@ Generate all consumers from the repository root:
 just generate
 ```
 
-Backend generation emits Go protobuf, Connect, gRPC-Gateway, validation, and
-vtprotobuf code into `src/backend/internal/pb`. That directory is ignored and
-is rebuilt locally and in CI. sqlc output in `src/backend/internal/db` follows
-the same generated-at-build policy.
+Backend generation emits Go protobuf and Connect code into
+`src/backend/internal/pb`. That directory is ignored and is rebuilt locally
+and in CI. sqlc output in `src/backend/internal/db` follows the same
+generated-at-build policy.
 
 Frontend generation emits protobuf-es TypeScript into `src/frontend/proto`.
 This output is committed so frontend builds can consume the exact reviewed

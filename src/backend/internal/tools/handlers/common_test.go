@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -224,77 +223,6 @@ func TestBuildPageDescriptor_ExactMultiple(t *testing.T) {
 	assert.Equal(t, int32(30), result.GetTotalCount())
 }
 
-func TestHandleYearsRequest_Success(t *testing.T) {
-	ctx := t.Context()
-	expectedYears := []int32{2020, 2021, 2022, 2023}
-
-	getYearsFunc := func(_ context.Context) ([]int32, error) {
-		return expectedYears, nil
-	}
-
-	responseBuilder := func(years []int32) []int32 {
-		return years
-	}
-
-	result, err := HandleYearsRequest(
-		ctx,
-		"test-operation",
-		getYearsFunc,
-		responseBuilder,
-		"Годы не найдены",
-	)
-
-	require.NoError(t, err)
-	assert.Equal(t, expectedYears, result)
-}
-
-func TestHandleYearsRequest_Error(t *testing.T) {
-	ctx := t.Context()
-	expectedErr := errors.New("database error")
-
-	getYearsFunc := func(_ context.Context) ([]int32, error) {
-		return nil, expectedErr
-	}
-
-	responseBuilder := func(years []int32) []int32 {
-		return years
-	}
-
-	result, err := HandleYearsRequest(
-		ctx,
-		"test-operation",
-		getYearsFunc,
-		responseBuilder,
-		"Годы не найдены",
-	)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestHandleYearsRequest_EmptyResult(t *testing.T) {
-	ctx := t.Context()
-
-	getYearsFunc := func(_ context.Context) ([]int32, error) {
-		return []int32{}, nil
-	}
-
-	responseBuilder := func(years []int32) []int32 {
-		return years
-	}
-
-	result, err := HandleYearsRequest(
-		ctx,
-		"test-operation",
-		getYearsFunc,
-		responseBuilder,
-		"Годы не найдены",
-	)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
 func TestHandleYearsRequest_EmptyResultAllowed(t *testing.T) {
 	ctx := t.Context()
 
@@ -302,112 +230,12 @@ func TestHandleYearsRequest_EmptyResultAllowed(t *testing.T) {
 		return []int32{}, nil
 	}
 
-	responseBuilder := func(years []int32) []int32 {
-		return years
-	}
-
 	result, err := HandleYearsRequestOrEmpty(
 		ctx,
 		"test-operation",
 		getYearsFunc,
-		responseBuilder,
-		"Годы не найдены",
 	)
 
 	require.NoError(t, err)
 	assert.Equal(t, []int32{}, result)
-}
-
-func TestHandleFaktTradeMethodsRequest_Success(t *testing.T) {
-	ctx := t.Context()
-	expectedMethods := []string{"method1", "method2", "method3"}
-
-	getMethodsFunc := func(_ context.Context) ([]string, error) {
-		return expectedMethods, nil
-	}
-
-	responseBuilder := func(methods []string) []string {
-		return methods
-	}
-
-	result, err := HandleFaktTradeMethodsRequest(
-		ctx,
-		"test-operation",
-		getMethodsFunc,
-		responseBuilder,
-		"Методы не найдены",
-	)
-
-	require.NoError(t, err)
-	assert.Equal(t, expectedMethods, result)
-}
-
-func TestHandleFaktTradeMethodsRequest_Error(t *testing.T) {
-	ctx := t.Context()
-	expectedErr := errors.New("database error")
-
-	getMethodsFunc := func(_ context.Context) ([]string, error) {
-		return nil, expectedErr
-	}
-
-	responseBuilder := func(methods []string) []string {
-		return methods
-	}
-
-	result, err := HandleFaktTradeMethodsRequest(
-		ctx,
-		"test-operation",
-		getMethodsFunc,
-		responseBuilder,
-		"Методы не найдены",
-	)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestHandleFaktTradeMethodsRequest_EmptyResult(t *testing.T) {
-	ctx := t.Context()
-
-	getMethodsFunc := func(_ context.Context) ([]string, error) {
-		return []string{}, nil
-	}
-
-	responseBuilder := func(methods []string) []string {
-		return methods
-	}
-
-	result, err := HandleFaktTradeMethodsRequest(
-		ctx,
-		"test-operation",
-		getMethodsFunc,
-		responseBuilder,
-		"Методы не найдены",
-	)
-
-	require.Error(t, err)
-	assert.Nil(t, result)
-}
-
-func TestHandleFaktTradeMethodsRequest_EmptyResultAllowed(t *testing.T) {
-	ctx := t.Context()
-
-	getMethodsFunc := func(_ context.Context) ([]string, error) {
-		return []string{}, nil
-	}
-
-	responseBuilder := func(methods []string) []string {
-		return methods
-	}
-
-	result, err := HandleFaktTradeMethodsRequestOrEmpty(
-		ctx,
-		"test-operation",
-		getMethodsFunc,
-		responseBuilder,
-		"Методы не найдены",
-	)
-
-	require.NoError(t, err)
-	assert.Equal(t, []string{}, result)
 }

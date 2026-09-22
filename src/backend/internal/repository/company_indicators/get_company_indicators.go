@@ -398,7 +398,7 @@ func (r *Repository) getDumpingContractAppearances(
 	appearances := make([]company_indicators.IndicatorAppearance, 0, len(rows))
 	for _, row := range rows {
 		role, counterpartyBin := companyRoleAndCounterparty(bin, row.CustomerBin, row.SupplierBin)
-		createdAt := stringValue(row.CreatedAt)
+		createdAt := row.CreatedAt
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
 			IndicatorType:   company_indicators.IndicatorSuperDumping,
@@ -407,14 +407,10 @@ func (r *Repository) getDumpingContractAppearances(
 			Year:            row.Year,
 			CreatedAt:       createdAt,
 			Details: company_indicators.DumpingContractAppearance{
-				ID:                row.ID,
 				DumpingPercentage: row.DumpingPercentage,
 				TotalPlannedSum:   row.TotalPlannedSum,
 				TotalContractSum:  row.TotalContractSum,
 				FaktTradeMethod:   row.FaktTradeName,
-				CounterpartyBIN:   counterpartyBin,
-				Year:              row.Year,
-				CreatedAt:         createdAt,
 			},
 		})
 	}
@@ -447,7 +443,7 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 	appearances := make([]company_indicators.IndicatorAppearance, 0, len(rows))
 	for _, row := range rows {
 		role, counterpartyBin := companyRoleAndCounterparty(bin, row.CustomerBin, row.SupplierBin)
-		createdAt := stringValue(row.CreatedAt)
+		createdAt := row.CreatedAt
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
 			IndicatorType:   company_indicators.IndicatorMinimalDumping,
@@ -456,14 +452,10 @@ func (r *Repository) getMinimalDumpingContractAppearances(
 			Year:            row.Year,
 			CreatedAt:       createdAt,
 			Details: company_indicators.DumpingContractAppearance{
-				ID:                row.ID,
 				DumpingPercentage: row.DumpingPercentage,
 				TotalPlannedSum:   row.TotalPlannedSum,
 				TotalContractSum:  row.TotalContractSum,
 				FaktTradeMethod:   row.FaktTradeName,
-				CounterpartyBIN:   counterpartyBin,
-				Year:              row.Year,
-				CreatedAt:         createdAt,
 			},
 		})
 	}
@@ -496,7 +488,7 @@ func (r *Repository) getContractDiffAppearances(
 	appearances := make([]company_indicators.IndicatorAppearance, 0, len(rows))
 	for _, row := range rows {
 		role, counterpartyBin := companyRoleAndCounterparty(bin, row.CustomerBin, row.SupplierBin)
-		createdAt := stringValue(row.CreatedAt)
+		createdAt := row.CreatedAt
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
 			IndicatorType:   company_indicators.IndicatorContractSumIncrease,
@@ -505,13 +497,9 @@ func (r *Repository) getContractDiffAppearances(
 			Year:            row.Year,
 			CreatedAt:       createdAt,
 			Details: company_indicators.ContractDiffAppearance{
-				ID:                     row.ID,
 				ContractSumDiffPercent: row.ContractSumDiffPercent,
 				ContractCount:          row.ContractCount,
 				FaktTradeMethod:        row.FaktTradeName,
-				CounterpartyBIN:        counterpartyBin,
-				Year:                   row.Year,
-				CreatedAt:              createdAt,
 			},
 		})
 	}
@@ -544,7 +532,7 @@ func (r *Repository) getContractFragmentationAppearances(
 	appearances := make([]company_indicators.IndicatorAppearance, 0, len(rows))
 	for _, row := range rows {
 		role, counterpartyBin := companyRoleAndCounterparty(bin, row.CustomerBin, row.SupplierBin)
-		calculatedAt := stringValue(row.CalculatedAt)
+		calculatedAt := row.CalculatedAt
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
 			IndicatorType:   company_indicators.IndicatorContractFragmentation,
@@ -553,7 +541,6 @@ func (r *Repository) getContractFragmentationAppearances(
 			Year:            row.Year,
 			CreatedAt:       calculatedAt,
 			Details: company_indicators.ContractFragmentationAppearance{
-				ID:              row.ID,
 				RefEnstruCode:   row.RefEnstruCode,
 				FaktTradeMethod: row.FaktTradeName,
 				MonthStart:      row.MonthStart,
@@ -562,9 +549,6 @@ func (r *Repository) getContractFragmentationAppearances(
 				AvgMonthSum:     row.AvgMonthSum,
 				MonthsCount:     row.MonthsCount,
 				ContractCount:   row.ContractCount,
-				CounterpartyBIN: counterpartyBin,
-				Year:            row.Year,
-				CreatedAt:       calculatedAt,
 			},
 		})
 	}
@@ -605,13 +589,9 @@ func (r *Repository) getCustomerSupplierPairAppearances(
 			Year:            row.Year,
 			CreatedAt:       row.CreatedAt,
 			Details: company_indicators.CustomerSupplierPairAppearance{
-				ID:                 row.ID,
 				Count:              row.Count,
 				CustomerPercentage: row.CustomerPercentage * percentageMultiplier,
 				SupplierPercentage: row.SupplierPercentage * percentageMultiplier,
-				CounterpartyBIN:    counterpartyBin,
-				Year:               row.Year,
-				CreatedAt:          row.CreatedAt,
 			},
 		})
 	}
@@ -644,8 +624,8 @@ func (r *Repository) getProblematicContractAppearances(
 	appearances := make([]company_indicators.IndicatorAppearance, 0, len(rows))
 	for _, row := range rows {
 		role, counterpartyBin := companyRoleAndCounterparty(bin, row.CustomerBin, row.SupplierBin)
-		crdate := stringValue(row.Crdate)
-		payDate := stringValue(row.PayDate)
+		crdate := row.Crdate
+		payDate := row.PayDate
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
 			IndicatorType:   company_indicators.IndicatorAcceleratedPayments,
@@ -654,16 +634,12 @@ func (r *Repository) getProblematicContractAppearances(
 			Year:            row.Year,
 			CreatedAt:       row.CreatedAt,
 			Details: company_indicators.ProblematicContractAppearance{
-				ID:                row.ID,
 				ContractNumberSys: row.ContractNumberSys,
 				Crdate:            crdate,
 				PayDate:           payDate,
 				ActTypes:          row.ActTypes,
 				PaySum:            row.PaySum,
 				FaktTradeMethod:   row.FaktTradeName,
-				CounterpartyBIN:   counterpartyBin,
-				Year:              row.Year,
-				CreatedAt:         row.CreatedAt,
 			},
 		})
 	}
@@ -783,7 +759,7 @@ func (r *Repository) getFrequentCobidderPairAppearances(
 			counterpartyPercentage = row.Participant1Percentage
 		}
 
-		createdAt := stringValue(row.CreatedAt)
+		createdAt := row.CreatedAt
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
 			IndicatorType:   company_indicators.IndicatorJointBidders,
@@ -792,15 +768,11 @@ func (r *Repository) getFrequentCobidderPairAppearances(
 			Year:            row.Year,
 			CreatedAt:       createdAt,
 			Details: company_indicators.FrequentCobiddersAppearance{
-				ID:                     row.ID,
 				JointTenderCount:       row.JointTenderCount,
 				ParticipantTotal:       participantTotal,
 				ParticipantPercentage:  participantPercentage,
 				CounterpartyPercentage: counterpartyPercentage,
 				MaxPercentage:          row.MaxPercentage,
-				CounterpartyBIN:        counterpartyBin,
-				Year:                   row.Year,
-				CreatedAt:              createdAt,
 			},
 		})
 	}
@@ -848,7 +820,7 @@ func (r *Repository) getFrequentCobidderTripleAppearances(
 			counterpartyPercentage = row.MaxPercentage
 		}
 
-		createdAt := stringValue(row.CreatedAt)
+		createdAt := row.CreatedAt
 		appearances = append(appearances, company_indicators.IndicatorAppearance{
 			ID:              row.ID,
 			IndicatorType:   company_indicators.IndicatorJointBidders,
@@ -857,15 +829,11 @@ func (r *Repository) getFrequentCobidderTripleAppearances(
 			Year:            row.Year,
 			CreatedAt:       createdAt,
 			Details: company_indicators.FrequentCobiddersAppearance{
-				ID:                     row.ID,
 				JointTenderCount:       row.JointTenderCount,
 				ParticipantTotal:       participantTotal,
 				ParticipantPercentage:  participantPercentage,
 				CounterpartyPercentage: counterpartyPercentage,
 				MaxPercentage:          row.MaxPercentage,
-				CounterpartyBIN:        counterpartyBin,
-				Year:                   row.Year,
-				CreatedAt:              createdAt,
 			},
 		})
 	}
@@ -915,15 +883,11 @@ func (r *Repository) getAnomalousPricesAppearances(
 			Year:            row.Year,
 			CreatedAt:       row.CreatedAt,
 			Details: company_indicators.AnomalousPricesAppearance{
-				ID:                   row.ID,
 				ContractID:           row.ContractID,
 				RefEnstruCode:        row.RefEnstruCode,
 				ActualPrice:          row.ActualPrice,
 				EnstruDeviationPct:   enstruDeviationPct,
 				GoszakupDeviationPct: goszakupDeviationPct,
-				CounterpartyBIN:      counterpartyBin,
-				Year:                 row.Year,
-				CreatedAt:            row.CreatedAt,
 			},
 		})
 	}
@@ -940,19 +904,6 @@ func companyRoleAndCounterparty(
 		return company_indicators.CompanyRoleSupplier, customerBin
 	}
 	return company_indicators.CompanyRoleCustomer, supplierBin
-}
-
-func stringValue(value any) string {
-	switch typed := value.(type) {
-	case string:
-		return typed
-	case []byte:
-		return string(typed)
-	case nil:
-		return ""
-	default:
-		return fmt.Sprint(typed)
-	}
 }
 
 // Each source is ordered by year descending and ID. Its first offset+limit rows

@@ -41,10 +41,6 @@ func (impl *Implementation) resolveVisualizationAccess(
 	}}, nil
 }
 
-func (access visualizationAccess) canView(indicator string) bool {
-	return access.CanView(indicator)
-}
-
 func (access visualizationAccess) canViewInRegion(indicator string, regionID int32) bool {
 	return access.CanViewRegion(indicator, regionID)
 }

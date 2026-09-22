@@ -126,26 +126,16 @@ func (impl *Implementation) GetFilterOptions(
 ) (*connect.Response[pb.AnomalousPricesServiceGetFilterOptionsResponse], error) {
 	const op = "anomalous_prices.Implementation.GetFilterOptions"
 
-	resp, err := handlers.HandleYearsRequestOrEmpty(
-		ctx,
-		op,
-		impl.svc.GetAvailableYears,
-		func(years []int32) *pb.AnomalousPricesServiceGetFilterOptionsResponse {
-			return &pb.AnomalousPricesServiceGetFilterOptionsResponse{Options: &pbshared.FilterOptions{
-				Years: years, TradeMethods: []string{},
-			}}
-		},
-		"Нет доступных годов",
-	)
+	years, err := handlers.HandleYearsRequestOrEmpty(ctx, op, impl.svc.GetAvailableYears)
 	if err != nil {
 		return nil, err
 	}
-	resp.Options, err = handlers.BuildFilterOptions(ctx, op, resp.GetOptions().GetYears(), []string{})
+	options, err := handlers.BuildFilterOptions(ctx, op, years, []string{})
 	if err != nil {
 		return nil, err
 	}
 
-	return connect.NewResponse(resp), nil
+	return connect.NewResponse(&pb.AnomalousPricesServiceGetFilterOptionsResponse{Options: options}), nil
 }
 
 func (impl *Implementation) GetAnomalousPriceComparison(

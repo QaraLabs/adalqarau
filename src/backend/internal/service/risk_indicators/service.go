@@ -344,18 +344,15 @@ func (s *Service) ProcessIndicator(ctx context.Context, indicator string) (Proce
 		process = s.processDuplicatePlanCosts
 	case IndicatorUnitQuantityAnomalies:
 		process = s.processUnitQuantityAnomalies
-	case IndicatorDirectAwardConcentration:
-		process = s.processDirectAwardConcentration
-	case IndicatorRepeatedNeed:
-		process = s.processRepeatedNeeds
-	case IndicatorMultiSupplierFragmentation:
-		process = s.processMultiSupplierFragmentation
-	case IndicatorPaymentWithoutAct:
-		process = s.processPaymentWithoutAct
-	case IndicatorSharedSupplierContacts:
-		process = s.processSharedSupplierContacts
-	case IndicatorAnomalousPrepayment:
-		process = s.processAnomalousPrepayments
+	case IndicatorDirectAwardConcentration,
+		IndicatorRepeatedNeed,
+		IndicatorMultiSupplierFragmentation,
+		IndicatorPaymentWithoutAct,
+		IndicatorSharedSupplierContacts,
+		IndicatorAnomalousPrepayment:
+		process = func(ctx context.Context) (int32, *time.Time, error) {
+			return s.roadmap.Process(ctx, indicator)
+		}
 	default:
 		return ProcessResult{}, fmt.Errorf("%s: unsupported indicator %q", op, indicator)
 	}
@@ -392,54 +389,6 @@ func (s *Service) processUnitQuantityAnomalies(ctx context.Context) (int32, *tim
 	count, lastUpdated, err := s.unitQuantity.Process(ctx)
 	if err != nil {
 		return 0, nil, fmt.Errorf("risk_indicators.Service.processUnitQuantityAnomalies: %w", err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) processDirectAwardConcentration(ctx context.Context) (int32, *time.Time, error) {
-	count, lastUpdated, err := s.roadmap.Process(ctx, indicatormodel.KeyDirectAwardConcentration)
-	if err != nil {
-		return 0, nil, fmt.Errorf("risk_indicators.Service.processDirectAwardConcentration: %w", err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) processRepeatedNeeds(ctx context.Context) (int32, *time.Time, error) {
-	count, lastUpdated, err := s.roadmap.Process(ctx, indicatormodel.KeyRepeatedNeed)
-	if err != nil {
-		return 0, nil, fmt.Errorf("risk_indicators.Service.processRepeatedNeeds: %w", err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) processMultiSupplierFragmentation(ctx context.Context) (int32, *time.Time, error) {
-	count, lastUpdated, err := s.roadmap.Process(ctx, indicatormodel.KeyMultiSupplierFragmentation)
-	if err != nil {
-		return 0, nil, fmt.Errorf("risk_indicators.Service.processMultiSupplierFragmentation: %w", err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) processPaymentWithoutAct(ctx context.Context) (int32, *time.Time, error) {
-	count, lastUpdated, err := s.roadmap.Process(ctx, indicatormodel.KeyPaymentWithoutAct)
-	if err != nil {
-		return 0, nil, fmt.Errorf("risk_indicators.Service.processPaymentWithoutAct: %w", err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) processSharedSupplierContacts(ctx context.Context) (int32, *time.Time, error) {
-	count, lastUpdated, err := s.roadmap.Process(ctx, indicatormodel.KeySharedSupplierContacts)
-	if err != nil {
-		return 0, nil, fmt.Errorf("risk_indicators.Service.processSharedSupplierContacts: %w", err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) processAnomalousPrepayments(ctx context.Context) (int32, *time.Time, error) {
-	count, lastUpdated, err := s.roadmap.Process(ctx, indicatormodel.KeyAnomalousPrepayment)
-	if err != nil {
-		return 0, nil, fmt.Errorf("risk_indicators.Service.processAnomalousPrepayments: %w", err)
 	}
 	return count, lastUpdated, nil
 }

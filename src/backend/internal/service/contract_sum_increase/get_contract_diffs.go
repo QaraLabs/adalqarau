@@ -28,12 +28,12 @@ func (s *Service) GetContractDiffs(
 		return cached.Diffs, cached.Count, nil
 	}
 
-	contractDiffs, err := s.getContractDiffs(ctx, filter)
+	contractDiffs, err := s.repository.List(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	totalCount, err := s.getTotalContractDiffsCount(ctx, filter)
+	totalCount, err := s.repository.Count(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -65,7 +65,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return cached, nil
 	}
 
-	years, err := s.getAvailableYears(ctx)
+	years, err := s.repository.AvailableYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -84,7 +84,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 		return cached, nil
 	}
 
-	methods, err := s.getAvailableFaktTradeMethods(ctx)
+	methods, err := s.repository.AvailableTradeMethods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -96,7 +96,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_sum_increase.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := s.getLastUpdatedAt(ctx)
+	lastUpdatedAt, err := s.repository.LastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

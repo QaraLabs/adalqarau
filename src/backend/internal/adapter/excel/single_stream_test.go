@@ -14,7 +14,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/stretchr/testify/require"
-	"github.com/xuri/excelize/v2"
 )
 
 func TestSingleIndicatorStreamingWorkbookPreservesRowsStylesAndHyperlinks(t *testing.T) {
@@ -24,21 +23,19 @@ func TestSingleIndicatorStreamingWorkbookPreservesRowsStylesAndHyperlinks(t *tes
 	reader, err := GenerateContractDiffBatchesExcelStream(t.Context(), source)
 	require.NoError(t, err)
 	defer reader.Close()
-	workbook, err := excelize.OpenReader(reader)
-	require.NoError(t, err)
-	defer workbook.Close()
+	workbook := openTestXLSX(t, reader)
 
-	require.Equal(t, []string{"Sheet1_1"}, workbook.GetSheetList())
-	rows, err := workbook.GetRows("Sheet1_1")
+	require.Equal(t, []string{"Sheet1_1"}, workbook.sheetList())
+	rows, err := workbook.rows("Sheet1_1")
 	require.NoError(t, err)
 	require.Len(t, rows, 2)
 	require.Equal(t, "7", rows[1][0])
 	require.Equal(t, "https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/11", rows[1][2])
-	link, target, err := workbook.GetCellHyperLink("Sheet1_1", "C2")
+	link, target, err := workbook.hyperlink("Sheet1_1", "C2")
 	require.NoError(t, err)
 	require.True(t, link)
 	require.Equal(t, rows[1][2], target)
-	style, err := workbook.GetCellStyle("Sheet1_1", "F2")
+	style, err := workbook.cellStyle("Sheet1_1", "F2")
 	require.NoError(t, err)
 	require.NotZero(t, style)
 }
@@ -104,14 +101,12 @@ func TestSingleIndicatorWorkbookExcelRowBoundaryInteroperability(t *testing.T) {
 	source := generatedPairSource(dataRowsPerSheet+1, 0)
 	reader, err := GenerateCustomerSupplierPairBatchesExcelStream(t.Context(), source)
 	require.NoError(t, err)
-	workbook, err := excelize.OpenReader(reader)
-	require.NoError(t, err)
-	defer workbook.Close()
-	require.Equal(t, []string{"Sheet1_1", "Sheet1_2"}, workbook.GetSheetList())
-	value, err := workbook.GetCellValue("Sheet1_1", "A1048576")
+	workbook := openTestXLSX(t, reader)
+	require.Equal(t, []string{"Sheet1_1", "Sheet1_2"}, workbook.sheetList())
+	value, err := workbook.cellValue("Sheet1_1", "A1048576")
 	require.NoError(t, err)
 	require.Equal(t, strconv.Itoa(dataRowsPerSheet), value)
-	value, err = workbook.GetCellValue("Sheet1_2", "A2")
+	value, err = workbook.cellValue("Sheet1_2", "A2")
 	require.NoError(t, err)
 	require.Equal(t, strconv.Itoa(dataRowsPerSheet+1), value)
 }

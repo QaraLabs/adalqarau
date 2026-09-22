@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"os"
 	"regexp"
-	"strings"
 )
 
 type contextKey struct{}
@@ -42,33 +41,20 @@ func FromContext(ctx context.Context) *slog.Logger {
 	return slog.Default()
 }
 
-// fromContext retrieves the logger from context or returns default logger.
-func fromContext(ctx context.Context) *slog.Logger {
-	return FromContext(ctx)
-}
-
 // Info logs an info level message.
 func Info(ctx context.Context, msg string, args ...any) {
 	const op = "logger.Info"
 
-	logger := fromContext(ctx)
+	logger := FromContext(ctx)
 	args = withDefaultOperation(op, args)
 	logger.InfoContext(ctx, msg, args...)
-}
-
-// Infof logs an info level message with format.
-func Infof(ctx context.Context, format string, args ...any) {
-	const op = "logger.Infof"
-
-	logger := fromContext(ctx)
-	logger.InfoContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
 }
 
 // Error logs an error level message.
 func Error(ctx context.Context, msg string, args ...any) {
 	const op = "logger.Error"
 
-	logger := fromContext(ctx)
+	logger := FromContext(ctx)
 	args = withDefaultOperation(op, args)
 	logger.ErrorContext(ctx, msg, args...)
 }
@@ -77,34 +63,15 @@ func Error(ctx context.Context, msg string, args ...any) {
 func Errorf(ctx context.Context, format string, args ...any) {
 	const op = "logger.Errorf"
 
-	logger := fromContext(ctx)
+	logger := FromContext(ctx)
 	logger.ErrorContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
-}
-
-// Fatal logs an error level message and exits with code 1.
-func Fatal(ctx context.Context, msg string, args ...any) {
-	const op = "logger.Fatal"
-
-	logger := fromContext(ctx)
-	args = withDefaultOperation(op, args)
-	logger.ErrorContext(ctx, msg, args...)
-	os.Exit(1)
-}
-
-// Fatalf logs an error level message with format and exits with code 1.
-func Fatalf(ctx context.Context, format string, args ...any) {
-	const op = "logger.Fatalf"
-
-	logger := fromContext(ctx)
-	logger.ErrorContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
-	os.Exit(1)
 }
 
 // Debug logs a debug level message.
 func Debug(ctx context.Context, msg string, args ...any) {
 	const op = "logger.Debug"
 
-	logger := fromContext(ctx)
+	logger := FromContext(ctx)
 	args = withDefaultOperation(op, args)
 	logger.DebugContext(ctx, msg, args...)
 }
@@ -113,7 +80,7 @@ func Debug(ctx context.Context, msg string, args ...any) {
 func Debugf(ctx context.Context, format string, args ...any) {
 	const op = "logger.Debugf"
 
-	logger := fromContext(ctx)
+	logger := FromContext(ctx)
 	logger.DebugContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
 }
 
@@ -121,7 +88,7 @@ func Debugf(ctx context.Context, format string, args ...any) {
 func Warn(ctx context.Context, msg string, args ...any) {
 	const op = "logger.Warn"
 
-	logger := fromContext(ctx)
+	logger := FromContext(ctx)
 	args = withDefaultOperation(op, args)
 	logger.WarnContext(ctx, msg, args...)
 }
@@ -130,7 +97,7 @@ func Warn(ctx context.Context, msg string, args ...any) {
 func Warnf(ctx context.Context, format string, args ...any) {
 	const op = "logger.Warnf"
 
-	logger := fromContext(ctx)
+	logger := FromContext(ctx)
 	logger.WarnContext(ctx, fmt.Sprintf(format, args...), slog.String("operation", op))
 }
 
@@ -189,14 +156,6 @@ func ScrubPII(input string) string {
 	return result
 }
 
-// ScrubPIIValue safely handles scrubbing of any values.
-func ScrubPIIValue(value any) any {
-	if str, ok := value.(string); ok {
-		return ScrubPII(str)
-	}
-	return value
-}
-
 // WithSafeString adds a string field after scrubbing PII.
 func WithSafeString(key, value string) slog.Attr {
 	return slog.String(key, ScrubPII(value))
@@ -205,11 +164,6 @@ func WithSafeString(key, value string) slog.Attr {
 // WithOperation adds operation field for consistent logging.
 func WithOperation(operation string) slog.Attr {
 	return slog.String("operation", operation)
-}
-
-// WithRequestID adds request_id field for request tracing.
-func WithRequestID(requestID string) slog.Attr {
-	return slog.String("request_id", requestID)
 }
 
 // WithUserID adds user_id field for user context (safely handles empty values).
@@ -228,94 +182,4 @@ func WithUserEmail(email string) slog.Attr {
 // WithSessionID adds session_id field for session tracking.
 func WithSessionID(sessionID string) slog.Attr {
 	return slog.String("session_id", sessionID)
-}
-
-// WithCorrelationID adds correlation_id field for distributed tracing.
-func WithCorrelationID(correlationID string) slog.Attr {
-	return slog.String("correlation_id", correlationID)
-}
-
-// LoggingPolicy defines what should and should not be logged.
-// This helps ensure compliance and prevents accidental PII leakage.
-type LoggingPolicy struct {
-	// AllowedFields defines fields that are safe to log
-	AllowedFields []string
-	// SensitiveFields defines fields that should be scrubbed or excluded
-	SensitiveFields []string
-	// ScrubEnabled controls whether PII scrubbing is active
-	ScrubEnabled bool
-}
-
-// DefaultLoggingPolicy returns a sensible default logging policy.
-func DefaultLoggingPolicy() *LoggingPolicy {
-	return &LoggingPolicy{
-		AllowedFields: []string{
-			"operation", "request_id", "user_id", "session_id", "correlation_id",
-			"method", "path", "status_code", "duration", "timestamp",
-			"service", "version", "environment", "host",
-		},
-		SensitiveFields: []string{
-			"password", "token", "secret", "key", "email", "phone", "bin",
-			"credit_card", "ssn", "passport", "auth_header", "cookie",
-		},
-		ScrubEnabled: true,
-	}
-}
-
-// IsSensitiveField checks if a field name is considered sensitive.
-func (p *LoggingPolicy) IsSensitiveField(fieldName string) bool {
-	fieldLower := strings.ToLower(fieldName)
-	for _, sensitive := range p.SensitiveFields {
-		if strings.Contains(fieldLower, strings.ToLower(sensitive)) {
-			return true
-		}
-	}
-	return false
-}
-
-// IsAllowedField checks if a field name is in the allowed list.
-func (p *LoggingPolicy) IsAllowedField(fieldName string) bool {
-	fieldLower := strings.ToLower(fieldName)
-	for _, allowed := range p.AllowedFields {
-		if strings.ToLower(allowed) == fieldLower {
-			return true
-		}
-	}
-	return false
-}
-
-// SafeInfo logs an info message with PII scrubbing applied.
-func SafeInfo(ctx context.Context, msg string, args ...any) {
-	scrubbedArgs := make([]any, len(args))
-	for i, arg := range args {
-		scrubbedArgs[i] = ScrubPIIValue(arg)
-	}
-	Info(ctx, ScrubPII(msg), scrubbedArgs...)
-}
-
-// SafeError logs an error message with PII scrubbing applied.
-func SafeError(ctx context.Context, msg string, args ...any) {
-	scrubbedArgs := make([]any, len(args))
-	for i, arg := range args {
-		scrubbedArgs[i] = ScrubPIIValue(arg)
-	}
-	Error(ctx, ScrubPII(msg), scrubbedArgs...)
-}
-
-// SafeDebug logs a debug message with PII scrubbing applied.
-func SafeDebug(ctx context.Context, msg string, args ...any) {
-	scrubbedArgs := make([]any, len(args))
-	for i, arg := range args {
-		scrubbedArgs[i] = ScrubPIIValue(arg)
-	}
-	Debug(ctx, ScrubPII(msg), scrubbedArgs...)
-}
-
-// SafeWarn logs a warning message with PII scrubbing applied.
-func SafeWarn(ctx context.Context, msg string, args ...any) {
-	scrubbedArgs := make([]any, len(args))
-	for i, arg := range args {
-		scrubbedArgs[i] = ScrubPIIValue(arg)
-	}
-	Warn(ctx, ScrubPII(msg), scrubbedArgs...)
 }

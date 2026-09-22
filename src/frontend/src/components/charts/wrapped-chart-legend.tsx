@@ -36,22 +36,6 @@ export function WrappedChartLegend({
   );
 }
 
-export function hideChartLegend(
-  option: echarts.EChartsOption,
-  hide: boolean,
-): echarts.EChartsOption {
-  if (!hide || !option.legend) {
-    return option;
-  }
-
-  return {
-    ...option,
-    legend: Array.isArray(option.legend)
-      ? option.legend.map((legend) => ({ ...legend, show: false }))
-      : { ...option.legend, show: false },
-  };
-}
-
 export function applyLegendSelection(
   option: echarts.EChartsOption,
   hiddenNames: Set<string>,

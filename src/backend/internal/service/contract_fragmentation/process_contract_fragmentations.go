@@ -59,16 +59,16 @@ func (s *Service) planFragmentationRun(
 		cfg.ContractFragmentationMonthRange = serviceconfig.DefaultContractFragmentationMonthRange
 	}
 
-	maxID, err := s.getMaxContractID(ctx)
+	maxID, err := s.repository.MaxContractID(ctx)
 	if err != nil {
 		return fragmentationRunPlan{}, fmt.Errorf("get max contract id: %w", err)
 	}
-	lastID, err := s.getLastProcessedID(ctx, cronEntityTypeContractFragmentation)
+	lastID, err := s.repository.LastProcessedID(ctx, cronEntityTypeContractFragmentation)
 	if err != nil {
 		return fragmentationRunPlan{}, fmt.Errorf("get last processed id: %w", err)
 	}
 	today, _ := strconv.ParseInt(now.UTC().Format("20060102"), 10, 64)
-	lastFull, err := s.getLastProcessedID(ctx, cronEntityTypeContractFragmentationFull)
+	lastFull, err := s.repository.LastProcessedID(ctx, cronEntityTypeContractFragmentationFull)
 	if err != nil {
 		return fragmentationRunPlan{}, fmt.Errorf("get last full run date: %w", err)
 	}
@@ -95,7 +95,7 @@ func (s *Service) runFragmentationWithRetry(
 		},
 	})
 	if err := retrier.Do(ctx, func(ctx context.Context) error {
-		return s.processContractFragmentations(ctx, cfg.ContractFragmentationMonthRange,
+		return s.repository.Process(ctx, cfg.ContractFragmentationMonthRange,
 			cfg.ContractFragmentationMinSum, cfg.ContractFragmentationMaxSum)
 	}); err != nil {
 		return fmt.Errorf("process contract fragmentation: %w", err)
@@ -107,11 +107,11 @@ func (s *Service) commitFragmentationCheckpoints(
 	ctx context.Context,
 	plan fragmentationRunPlan,
 ) error {
-	if err := s.updateLastProcessedID(ctx, cronEntityTypeContractFragmentation, plan.maxID); err != nil {
+	if err := s.repository.UpdateLastProcessedID(ctx, cronEntityTypeContractFragmentation, plan.maxID); err != nil {
 		return fmt.Errorf("update last processed id: %w", err)
 	}
 	if plan.fullRun {
-		if err := s.updateLastProcessedID(ctx, cronEntityTypeContractFragmentationFull, plan.today); err != nil {
+		if err := s.repository.UpdateLastProcessedID(ctx, cronEntityTypeContractFragmentationFull, plan.today); err != nil {
 			return fmt.Errorf("update last full run date: %w", err)
 		}
 	}

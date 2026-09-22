@@ -57,61 +57,54 @@ type IndicatorAppearance struct {
 	CounterpartyBIN  string
 	CounterpartyName string
 	Year             int32
-	Details          any
+	Details          IndicatorDetails
 	CreatedAt        string
+}
+
+// IndicatorDetails is the closed set of indicator-specific evidence.
+type IndicatorDetails interface {
+	isIndicatorDetails()
 }
 
 // DumpingContractAppearance represents dumping contract details.
 type DumpingContractAppearance struct {
-	ID                int64
 	DumpingPercentage float64
 	TotalPlannedSum   float64
 	TotalContractSum  float64
 	FaktTradeMethod   string
-	CounterpartyBIN   string
-	CounterpartyName  string
-	Year              int32
-	CreatedAt         string
 }
+
+func (DumpingContractAppearance) isIndicatorDetails() {}
 
 // ContractDiffAppearance represents contract difference details.
 type ContractDiffAppearance struct {
-	ID                     int64
 	ContractSumDiffPercent float64
 	ContractCount          int32
 	FaktTradeMethod        string
-	CounterpartyBIN        string
-	CounterpartyName       string
-	Year                   int32
-	CreatedAt              string
 }
+
+func (ContractDiffAppearance) isIndicatorDetails() {}
 
 // CustomerSupplierPairAppearance represents customer-supplier pair details.
 type CustomerSupplierPairAppearance struct {
-	ID                 int64
 	Count              int32
 	CustomerPercentage float64
 	SupplierPercentage float64
-	CounterpartyBIN    string
-	CounterpartyName   string
-	Year               int32
-	CreatedAt          string
 }
+
+func (CustomerSupplierPairAppearance) isIndicatorDetails() {}
 
 // ProblematicContractAppearance represents problematic contract details.
 type ProblematicContractAppearance struct {
-	ID                int64
 	ContractNumberSys string
 	Crdate            string
 	PayDate           string
 	ActTypes          []string
 	PaySum            float64
 	FaktTradeMethod   string
-	CounterpartyBIN   string
-	CounterpartyName  string
-	Year              int32
-	CreatedAt         string
 }
+
+func (ProblematicContractAppearance) isIndicatorDetails() {}
 
 // IndicatorSummary provides count statistics by indicator type.
 type IndicatorSummary struct {
@@ -179,48 +172,39 @@ type RiskTrendPoint struct {
 
 // FrequentCobiddersAppearance represents frequent co-bidders details.
 type FrequentCobiddersAppearance struct {
-	ID                     int64
 	JointTenderCount       int32
 	ParticipantTotal       int32
 	ParticipantPercentage  float64
 	CounterpartyPercentage float64
 	MaxPercentage          float64
-	CounterpartyBIN        string
-	CounterpartyName       string
-	Year                   int32
-	CreatedAt              string
 }
+
+func (FrequentCobiddersAppearance) isIndicatorDetails() {}
 
 // AnomalousPricesAppearance represents anomalous prices details.
 type AnomalousPricesAppearance struct {
-	ID                   int64
 	ContractID           int64
 	RefEnstruCode        string
 	ActualPrice          float64
 	EnstruDeviationPct   *float64
 	GoszakupDeviationPct *float64
-	CounterpartyBIN      string
-	CounterpartyName     string
-	Year                 int32
-	CreatedAt            string
 }
+
+func (AnomalousPricesAppearance) isIndicatorDetails() {}
 
 // ContractFragmentationAppearance represents contract fragmentation details.
 type ContractFragmentationAppearance struct {
-	ID               int64
-	RefEnstruCode    string
-	FaktTradeMethod  string
-	MonthStart       int32
-	MonthEnd         int32
-	TotalSum         float64
-	AvgMonthSum      float64
-	MonthsCount      int32
-	ContractCount    int32
-	CounterpartyBIN  string
-	CounterpartyName string
-	Year             int32
-	CreatedAt        string
+	RefEnstruCode   string
+	FaktTradeMethod string
+	MonthStart      int32
+	MonthEnd        int32
+	TotalSum        float64
+	AvgMonthSum     float64
+	MonthsCount     int32
+	ContractCount   int32
 }
+
+func (ContractFragmentationAppearance) isIndicatorDetails() {}
 
 // CompanyWithIndicatorCounts represents a company with its indicator counts for search results.
 type CompanyWithIndicatorCounts struct {

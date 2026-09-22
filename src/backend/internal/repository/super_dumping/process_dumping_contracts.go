@@ -34,7 +34,7 @@ func (r *Repository) Process(
 	start := time.Now()
 
 	result, err := r.queries.ProcessDumpingContracts(ctx, db.ProcessDumpingContractsParams{
-		PercentageThreshold: numeric(percentageThreshold),
+		PercentageThreshold: percentageThreshold,
 		SumThreshold:        sumThreshold,
 	})
 	if err != nil {

@@ -228,7 +228,7 @@ export function getVisualizationCopy(): VisualizationCopy {
 }
 
 type IndicatorKey = string;
-export type RegionLabels = Record<number, string>;
+type RegionLabels = Record<number, string>;
 export type VisualizationCopy = {
   title: string;
   description: string;
@@ -1085,7 +1085,7 @@ function getTradeMethodYears(
     .filter((year) => showCurrentYear || year !== currentYear);
 }
 
-export function filterYearSeries<T extends { year: number }>(
+function filterYearSeries<T extends { year: number }>(
   items: T[],
   showCurrentYear: boolean,
   currentYear: number,
@@ -1105,9 +1105,7 @@ function getAllYears(indicators: IndicatorYearData[]) {
   ).sort((left, right) => left - right);
 }
 
-export function getAllowedIndicators(
-  indicatorType: IndicatorType,
-): readonly string[] {
+function getAllowedIndicators(indicatorType: IndicatorType): readonly string[] {
   return indicatorType === "all"
     ? Object.values(INDICATORS_BY_TYPE).flat()
     : INDICATORS_BY_TYPE[indicatorType];

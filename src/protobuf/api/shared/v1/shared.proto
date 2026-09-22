@@ -8,7 +8,7 @@ option go_package =
   "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
   "shared/v1";
 
-// Shared types and enums used across all DACA API services.
+// Shared types and enums used across all AdalQarau API services.
 // This package contains common data structures for pagination,
 // sorting, user management, and core business entities.
 

@@ -83,19 +83,6 @@ func (m *fragmentationQueriesMock) UpsertLastProcessedID(
 	return nil
 }
 
-func TestNewContractFragmentationService(t *testing.T) {
-	t.Parallel()
-
-	service := contractfragmentation.NewContractFragmentationService(
-		nil,
-		&customerSupplierMock{},
-		&configMock{},
-
-		nil)
-
-	assert.NotNil(t, service)
-}
-
 func TestService_ProcessContractFragmentationsSkipsCompletedDailyRun(t *testing.T) {
 	t.Parallel()
 

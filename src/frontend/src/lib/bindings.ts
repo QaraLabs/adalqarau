@@ -253,13 +253,6 @@ export function useIndicatorNav() {
   return getIndicatorNav(undefined, isAdmin);
 }
 
-export const REGION_LABELS = getRegionLabels();
-export const ROLE_LABELS = getRoleLabels();
-export const INDICATOR_LABELS = getIndicatorLabels();
-export const SORT_INDICATOR_LABELS = getSortIndicatorLabels();
-export const UNLOAD_INDICATOR_TOKEN_LABELS = getUnloadIndicatorTokenLabels();
-export const INDICATOR_NAV = getIndicatorNav();
-
 export const ALL_REGIONS = [
   Region.UNSPECIFIED,
   Region.ASTANA,

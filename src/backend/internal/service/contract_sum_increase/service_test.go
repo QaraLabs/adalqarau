@@ -61,19 +61,6 @@ func (m *MockConfigRepository) GetBusinessConfig(
 	return serviceconfig.DefaultBusinessConfig(), nil
 }
 
-func TestNewContractDiffService(t *testing.T) {
-	t.Parallel()
-
-	service := contractdiff.NewContractDiffService(
-		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
-		&MockCustomerSupplierRepository{},
-		&MockConfigRepository{},
-
-		nil)
-
-	assert.NotNil(t, service)
-}
-
 func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 	t.Parallel()
 

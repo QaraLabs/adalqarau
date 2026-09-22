@@ -1,6 +1,8 @@
 package service_test
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
@@ -10,9 +12,29 @@ import (
 	custsupp "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity/mocks"
 	"github.com/gojuno/minimock/v3"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type noopDB struct{}
+
+func (noopDB) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, errors.New("unexpected Exec call")
+}
+
+func (noopDB) Query(context.Context, string, ...any) (pgx.Rows, error) {
+	return nil, errors.New("unexpected Query call")
+}
+
+func (noopDB) QueryRow(context.Context, string, ...any) pgx.Row {
+	return noopRow{err: errors.New("unexpected QueryRow call")}
+}
+
+type noopRow struct{ err error }
+
+func (r noopRow) Scan(...any) error { return r.err }
 
 func TestService_EnrichCustomerSupplierPairs(t *testing.T) {
 	t.Parallel()

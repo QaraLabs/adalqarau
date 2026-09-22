@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"sort"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	cleanupexportobjects "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/cleanup_export_objects"
@@ -97,16 +96,6 @@ func Find(cfg *config.Config, name string) (Job, error) {
 	}
 
 	return Job{}, fmt.Errorf("unknown cron job %q", name)
-}
-
-func Names(cfg *config.Config) []string {
-	jobs := All(cfg)
-	names := make([]string, 0, len(jobs))
-	for _, job := range jobs {
-		names = append(names, job.Name)
-	}
-	sort.Strings(names)
-	return names
 }
 
 func cleanupExpiredCache(ctx context.Context, _ *config.Config, deps Dependencies) error {

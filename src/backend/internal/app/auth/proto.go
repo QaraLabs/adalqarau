@@ -61,22 +61,6 @@ func toProtoUser(user modelauth.User) *pb.User {
 	}
 }
 
-func toUser(user *pb.User) *modelauth.User {
-	if user == nil {
-		return nil
-	}
-
-	return &modelauth.User{
-		Username:          user.GetUsername(),
-		Name:              user.GetName(),
-		Roles:             toUserRoles(user.GetRoles()),
-		Regions:           toRegions(user.GetRegions()),
-		TelegramConnected: user.GetTelegramConnected(),
-		Provider:          user.GetProvider(),
-		GoogleEmail:       user.GetGoogleEmail(),
-	}
-}
-
 func toProtoRegions(regions region.Regions) []pbshared.Region {
 	result := make([]pbshared.Region, len(regions))
 	for i, item := range regions {

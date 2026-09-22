@@ -10,6 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/samber/lo"
 )
 
 type Queries interface {
@@ -165,6 +166,6 @@ func optionalSearch(values ...string) *string {
 	}
 	return nil
 }
-func mapContract(id int64, number, created, payDate string, paySum float64, actTypes []string, customerBIN, supplierBIN, trade string, regionID, year int32, last any) analysis.ProblematicContract {
-	return analysis.ProblematicContract{ID: id, ContractNumberSys: number, CrDate: created, PayDate: payDate, PaySum: paySum, ActTypes: actTypes, CustomerBIN: customerBIN, SupplierBIN: supplierBIN, FaktTradeName: trade, RegionID: regionID, Year: year, LastContractDate: sqlcutil.AnyStringOrNil(last)}
+func mapContract(id int64, number, created, payDate string, paySum float64, actTypes []string, customerBIN, supplierBIN, trade string, regionID, year int32, last string) analysis.ProblematicContract {
+	return analysis.ProblematicContract{ID: id, ContractNumberSys: number, CrDate: created, PayDate: payDate, PaySum: paySum, ActTypes: actTypes, CustomerBIN: customerBIN, SupplierBIN: supplierBIN, FaktTradeName: trade, RegionID: regionID, Year: year, LastContractDate: lo.EmptyableToPtr(last)}
 }

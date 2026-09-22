@@ -8,7 +8,7 @@ SELECT
 	dc.customer_bin,
 	dc.supplier_bin,
 	dc.year,
-	COALESCE(c.crdate::text, '') AS created_at
+	COALESCE(c.crdate::text, '')::text AS created_at
 FROM indicators.super_dumping dc
 LEFT JOIN contracts c ON dc.id = c.id
 WHERE dc.hidden = false
@@ -29,7 +29,7 @@ SELECT
 	mdc.customer_bin,
 	mdc.supplier_bin,
 	mdc.year,
-	COALESCE(c.crdate::text, '') AS created_at
+	COALESCE(c.crdate::text, '')::text AS created_at
 FROM indicators.minimal_dumping mdc
 LEFT JOIN contracts c ON mdc.id = c.id
 WHERE mdc.hidden = false
@@ -49,7 +49,7 @@ SELECT
 	cd.customer_bin,
 	cd.supplier_bin,
 	cd.year,
-	COALESCE(c.crdate::text, '') AS created_at
+	COALESCE(c.crdate::text, '')::text AS created_at
 FROM indicators.contract_sum_increase cd
 LEFT JOIN contracts c ON cd.id = c.id
 WHERE cd.hidden = false
@@ -74,7 +74,7 @@ SELECT
 	cf.customer_bin,
 	cf.supplier_bin,
 	cf.year,
-	COALESCE(cf.calculated_at::text, '') AS calculated_at
+	COALESCE(cf.calculated_at::text, '')::text AS calculated_at
 FROM indicators.contract_fragmentation cf
 WHERE cf.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR cf.region_id = ANY(sqlc.arg(region_ids)::int[]))
@@ -108,8 +108,8 @@ OFFSET sqlc.arg(offset_count)::bigint;
 SELECT
 	pc.id,
 	pc.contract_number_sys,
-	COALESCE(pc.crdate::text, '') AS crdate,
-	COALESCE(pc.pay_date::text, '') AS pay_date,
+	COALESCE(pc.crdate::text, '')::text AS crdate,
+	COALESCE(pc.pay_date::text, '')::text AS pay_date,
 	COALESCE(pc.pay_sum, 0)::double precision AS pay_sum,
 	COALESCE(pc.act_types, ARRAY[]::text[]) AS act_types,
 	pc.fakt_trade_name,
@@ -138,7 +138,7 @@ SELECT
 	fc.participant_2_percentage::double precision AS participant_2_percentage,
 	fc.max_percentage::double precision AS max_percentage,
 	fc.year,
-	COALESCE(fc.created_at::text, '') AS created_at
+	COALESCE(fc.created_at::text, '')::text AS created_at
 FROM partnerships.joint_bidders_2_active fc
 WHERE fc.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR fc.region_id = ANY(sqlc.arg(region_ids)::int[]))
@@ -164,7 +164,7 @@ SELECT
 	fc.participant_3_percentage::double precision AS participant_3_percentage,
 	fc.max_percentage::double precision AS max_percentage,
 	fc.year,
-	COALESCE(fc.created_at::text, '') AS created_at
+	COALESCE(fc.created_at::text, '')::text AS created_at
 FROM partnerships.joint_bidders_3_active fc
 WHERE fc.hidden = false
 	AND (sqlc.arg(has_all_regions)::bool OR fc.region_id = ANY(sqlc.arg(region_ids)::int[]))

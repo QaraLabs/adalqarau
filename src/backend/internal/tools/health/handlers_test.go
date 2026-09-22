@@ -8,161 +8,41 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
-func TestHandlers_StatusCodes_And_Body(t *testing.T) {
+func TestHealthHandler(t *testing.T) {
 	t.Parallel()
-	// Test with a nil database to get unhealthy status
-	checker := health.NewChecker(nil, nil)
-	handler := health.NewHandler(checker)
-
-	// Test health status (no dependencies) -> 200 OK
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/health", nil)
-	handler.HealthHandler(rec, req)
-	assert.Equal(t, http.StatusOK, rec.Code)
-
-	var body map[string]any
-	require.NoError(t, json.NewDecoder(rec.Body).Decode(&body))
-	assert.Equal(t, "OK", body["status"])
-}
-
-func TestHandlers_Readiness_And_Liveness(t *testing.T) {
-	t.Parallel()
-	ctx := t.Context()
-
-	// For readiness, simulate unhealthy (nil DB)
-	checker := health.NewChecker(nil, nil)
-	h := health.NewHandler(checker)
-
-	// Readiness -> 200 (no checks registered)
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/readiness", nil).WithContext(ctx)
-	h.ReadinessHandler(rec, req)
-	assert.Equal(t, http.StatusOK, rec.Code)
-
-	// Liveness -> 200
-	rec = httptest.NewRecorder()
-	req = httptest.NewRequest(http.MethodGet, "/liveness", nil).WithContext(ctx)
-	h.LivenessHandler(rec, req)
-	assert.Equal(t, http.StatusOK, rec.Code)
-}
-
-func TestHealthHandlerReturnsServiceUnavailable(t *testing.T) {
-	t.Parallel()
-
-	checker := health.NewChecker(
-		nil,
-		mockS3HealthChecker{err: errors.New("storage unavailable")},
-	)
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/health", nil)
-	health.NewHandler(checker).HealthHandler(rec, req)
-
-	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
-}
-
-// brokenWriter simulates an io.Writer that always fails after headers are set.
-type brokenWriter struct{ http.ResponseWriter }
-
-func (bw brokenWriter) Write(_ []byte) (int, error) { return 0, errors.New("write error") }
-
-func TestWriteHealthResponse_EncodeError(_ *testing.T) {
-	// Note: No t.Parallel() for this test as it uses a custom parameter name
-	handler := health.NewHandler(&health.Checker{})
-
-	rr := httptest.NewRecorder()
-	bw := brokenWriter{ResponseWriter: rr}
-
-	// Simulate write error from encoder.Encode
-	// Note: writeHealthResponse is not exported, so we can't test it directly
-	// This test verifies no panic occurs when the handler encounters write errors
-	_ = handler
-	_ = bw
-	// At minimum no panic; underlying recorder may remain with default 200 but our code also calls http.Error.
-	// We just ensure the path is exercised without crash.
-}
-
-func TestRegisterRoutes(t *testing.T) {
-	t.Parallel()
-	mux := http.NewServeMux()
-	h := health.NewHandler(&health.Checker{})
-	health.RegisterRoutes(mux, h)
-
-	// Smoke check: registered handlers should not be nil and respond 200 for liveness
-	req := httptest.NewRequest(http.MethodGet, "/liveness", nil)
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, req)
-	assert.Equal(t, http.StatusOK, rec.Code)
-}
-
-func TestRegisterRoutes_KubernetesEndpoints(t *testing.T) {
-	t.Parallel()
-
-	checker := health.NewChecker(nil, nil)
-	h := health.NewHandler(checker)
-
-	mux := http.NewServeMux()
-	health.RegisterRoutes(mux, h)
-
-	testCases := []struct {
-		name     string
-		endpoint string
+	tests := []struct {
+		name       string
+		storageErr error
+		status     int
 	}{
-		{"healthz", "/healthz"},
-		{"readyz", "/readyz"},
-		{"livez", "/livez"},
-		{"health", "/health"},
-		{"readiness", "/readiness"},
-		{"liveness", "/liveness"},
+		{"healthy", nil, http.StatusOK},
+		{"storage unavailable", errors.New("storage unavailable"), http.StatusServiceUnavailable},
 	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var storage health.S3HealthChecker
+			if test.storageErr != nil {
+				storage = mockS3HealthChecker{err: test.storageErr}
+			}
+			handler := health.NewHandler(health.NewCheckerWithQueries(nil, nil, storage))
+			response := httptest.NewRecorder()
+			handler.HealthHandler(response, httptest.NewRequest(http.MethodGet, "/health", nil))
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			req := httptest.NewRequest(http.MethodGet, tc.endpoint, nil)
-			rec := httptest.NewRecorder()
-			mux.ServeHTTP(rec, req)
-
-			assert.Equal(t, http.StatusOK, rec.Code)
+			if response.Code != test.status {
+				t.Fatalf("status = %d, want %d", response.Code, test.status)
+			}
+			if response.Header().Get("Cache-Control") != "no-cache, no-store, must-revalidate" {
+				t.Fatalf("cache control = %q", response.Header().Get("Cache-Control"))
+			}
+			var body map[string]any
+			if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+				t.Fatal(err)
+			}
+			if body["status"] == nil {
+				t.Fatal("missing health status")
+			}
 		})
 	}
-}
-
-func TestNewHandler(t *testing.T) {
-	t.Parallel()
-
-	checker := health.NewChecker(nil, nil)
-
-	h := health.NewHandler(checker)
-
-	require.NotNil(t, h)
-}
-
-func TestNewHandler_NilChecker(t *testing.T) {
-	t.Parallel()
-
-	h := health.NewHandler(nil)
-
-	require.NotNil(t, h)
-}
-
-func TestHealthHandler_ResponseHeaders(t *testing.T) {
-	t.Parallel()
-
-	checker := health.NewChecker(nil, nil)
-	h := health.NewHandler(checker)
-
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/health", nil)
-	h.HealthHandler(rec, req)
-
-	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
-	assert.Equal(t, "no-cache, no-store, must-revalidate", rec.Header().Get("Cache-Control"))
-	assert.Equal(t, "no-cache", rec.Header().Get("Pragma"))
-	assert.Equal(t, "0", rec.Header().Get("Expires"))
 }

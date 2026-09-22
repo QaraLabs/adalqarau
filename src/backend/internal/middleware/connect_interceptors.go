@@ -24,6 +24,8 @@ type ValidateAuthulaJWTFunc func(ctx context.Context, token string) (auth.User, 
 
 type connectMessageError string
 
+const unknownUserText = "Неизвестно"
+
 func (err connectMessageError) Error() string {
 	return string(err)
 }

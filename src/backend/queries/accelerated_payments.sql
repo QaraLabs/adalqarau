@@ -23,7 +23,7 @@ SELECT
     pc.fakt_trade_name,
     pc.region_id,
     pc.year,
-    COALESCE(c.crdate::text, '') AS last_contract_date
+    COALESCE(c.crdate::text, '')::text AS last_contract_date
 FROM indicators.accelerated_payments pc
 LEFT JOIN contracts c ON pc.id = c.id
 WHERE pc.hidden = false
@@ -91,7 +91,7 @@ SELECT
     pc.fakt_trade_name,
     pc.region_id,
     pc.year,
-    COALESCE(c.crdate::text, '') AS last_contract_date
+    COALESCE(c.crdate::text, '')::text AS last_contract_date
 FROM paged_ids page
 INNER JOIN indicators.accelerated_payments pc ON pc.id = page.id
 LEFT JOIN contracts c ON c.id = pc.id
@@ -110,7 +110,7 @@ SELECT
     pc.fakt_trade_name,
     pc.region_id,
     pc.year,
-    COALESCE(c.crdate::text, '') AS last_contract_date
+    COALESCE(c.crdate::text, '')::text AS last_contract_date
 FROM indicators.accelerated_payments pc
 LEFT JOIN contracts c ON pc.id = c.id
 WHERE pc.hidden = false
@@ -148,7 +148,7 @@ SELECT
     pc.fakt_trade_name,
     pc.region_id,
     pc.year,
-    COALESCE(c.crdate::text, '') AS last_contract_date
+    COALESCE(c.crdate::text, '')::text AS last_contract_date
 FROM indicators.accelerated_payments pc
 LEFT JOIN contracts c ON pc.id = c.id
 WHERE pc.id > sqlc.arg('after_id')

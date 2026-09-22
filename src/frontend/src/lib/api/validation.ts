@@ -83,10 +83,4 @@ export const sortCriteriaSchema: z.ZodType<SortCriteriaInput> = z.object({
   sortOrder: sortOrderSchema.optional(),
 });
 
-export const indicatorListFiltersSchema = z.object({
-  pagination: paginationSchema,
-  commonFilters: commonFiltersSchema.optional(),
-  sort: sortCriteriaSchema.optional(),
-});
-
 export const emptyInputSchema = z.object({}).strict();

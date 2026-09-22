@@ -17,12 +17,12 @@ func (s *Service) GetContractFragmentations(
 ) ([]analysis.ContractFragmentation, int, error) {
 	const op = "contract_fragmentation.Service.GetContractFragmentations"
 
-	items, err := s.getContractFragmentations(ctx, filter)
+	items, err := s.repository.List(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	totalCount, err := s.getTotalContractFragmentationsCount(ctx, filter)
+	totalCount, err := s.repository.Count(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -38,7 +38,7 @@ func (s *Service) GetContractFragmentations(
 			ids = append(ids, item.ID)
 		}
 
-		contractsByID, contractsErr := s.getContractFragmentationContracts(
+		contractsByID, contractsErr := s.repository.Contracts(
 			ctx,
 			ids,
 			serviceconfig.DefaultContractFragmentationMinSum,
@@ -59,7 +59,7 @@ func (s *Service) GetContractFragmentations(
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	const op = "contract_fragmentation.Service.GetAvailableYears"
 
-	years, err := s.getAvailableYears(ctx)
+	years, err := s.repository.AvailableYears(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -70,7 +70,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, error) {
 	const op = "contract_fragmentation.Service.GetAvailableFaktTradeMethods"
 
-	methods, err := s.getAvailableFaktTradeMethods(ctx)
+	methods, err := s.repository.AvailableTradeMethods(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -81,7 +81,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "contract_fragmentation.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := s.getLastUpdatedAt(ctx)
+	lastUpdatedAt, err := s.repository.LastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

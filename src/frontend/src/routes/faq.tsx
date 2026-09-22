@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import katex from "katex";
 import { ArrowLeft, ChevronDown, LifeBuoy, Send } from "lucide-react";
 import "katex/dist/katex.min.css";
+import { Accordion as AccordionPrimitive } from "radix-ui";
 import { useMemo } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";

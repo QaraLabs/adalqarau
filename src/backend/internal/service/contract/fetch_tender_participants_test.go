@@ -326,15 +326,3 @@ func TestEnrichTenderParticipants(t *testing.T) {
 		assert.Equal(t, "Name 2", result[1].SupplierName)
 	})
 }
-
-func TestNewContractService(t *testing.T) {
-	t.Parallel()
-
-	t.Run("creates service with nil dependencies", func(t *testing.T) {
-		t.Parallel()
-
-		service := NewContractService(nil, nil)
-
-		assert.NotNil(t, service)
-	})
-}

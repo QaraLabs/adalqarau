@@ -169,8 +169,8 @@ SELECT
     parent_id,
     customer_bin,
     supplier_bin,
-    COALESCE(crdate::text, '') AS crdate,
-    COALESCE(last_update_date::text, '') AS last_update_date,
+    COALESCE(crdate::text, '')::text AS crdate,
+    COALESCE(last_update_date::text, '')::text AS last_update_date,
     fin_year,
     fakt_trade_name
 FROM contracts

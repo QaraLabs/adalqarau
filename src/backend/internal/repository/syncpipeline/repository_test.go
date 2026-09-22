@@ -68,8 +68,9 @@ func TestRepositoryPopulatesLeaseRetryAndStatusParameters(t *testing.T) {
 	if got := stub.execCalls[1].args[2]; got != int32(defaultLease.Seconds()) {
 		t.Fatalf("archival checkpoint lease = %v, want %v", got, defaultLease.Seconds())
 	}
-	if got := stringArg(stub.execCalls[1].args[5]); got != "lease-a" {
-		t.Fatalf("archival checkpoint owner = %q, want lease-a", got)
+	owner, ok := stub.execCalls[1].args[5].(*string)
+	if !ok || owner == nil || *owner != "lease-a" {
+		t.Fatalf("archival checkpoint owner = %v, want lease-a", stub.execCalls[1].args[5])
 	}
 	if got := stub.execCalls[2].args[1]; got != int32(defaultRetry.Seconds()) {
 		t.Fatalf("archival retry = %v, want %v", got, defaultRetry.Seconds())
@@ -153,11 +154,3 @@ func (*queryDBStub) Query(context.Context, string, ...any) (pgx.Rows, error) {
 }
 
 func (*queryDBStub) QueryRow(context.Context, string, ...any) pgx.Row { return nil }
-
-func stringArg(value any) string {
-	if pointer, ok := value.(*string); ok && pointer != nil {
-		return *pointer
-	}
-	result, _ := value.(string)
-	return result
-}

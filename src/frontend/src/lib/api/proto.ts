@@ -20,20 +20,11 @@ export {
   SortOrder,
   UserRole,
 } from "@proto/shared/v1/shared_pb";
-export type {
-  PageDescriptor,
-  PaginationRequest,
-  SearchFilter,
-  SortCriteria,
-} from "@proto/shared/v1/shared_pb";
 export { Indicator } from "@proto/unload_excel/v1/unload_excel_pb";
 export type {
-  HighRiskYearStats,
   IndicatorYearData,
   MarketYearStats,
-  ParticipantCountBucket,
   RegionIndicatorData,
-  TenderCompetitionYearStats,
   TradeMethodData,
   YearCount,
 } from "@proto/visualization/v1/visualization_pb";

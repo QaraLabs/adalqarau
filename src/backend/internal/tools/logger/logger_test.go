@@ -17,9 +17,6 @@ func TestLogger_InfoMethods(t *testing.T) {
 	// Test Info
 	logger.Info(ctx, "Info message")
 
-	// Test Infof
-	logger.Infof(ctx, "Info message with format: %s", "test")
-
 	// Test Info with structured fields
 	logger.Info(ctx, "Structured info",
 		slog.String("key", "value"),
@@ -161,40 +158,6 @@ func TestScrubPII(t *testing.T) {
 	}
 }
 
-func TestScrubPIIValue(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name     string
-		input    any
-		expected any
-	}{
-		{
-			name:     "string with PII",
-			input:    "Email: test@example.com",
-			expected: "Email: [EMAIL_REDACTED]",
-		},
-		{
-			name:     "non-string value",
-			input:    42,
-			expected: 42,
-		},
-		{
-			name:     "nil value",
-			input:    nil,
-			expected: nil,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			result := logger.ScrubPIIValue(tt.input)
-			assert.Equal(t, tt.expected, result)
-		})
-	}
-}
-
 func TestLoggerHelpers(t *testing.T) {
 	t.Parallel()
 
@@ -202,11 +165,6 @@ func TestLoggerHelpers(t *testing.T) {
 	opAttr := logger.WithOperation("user_login")
 	assert.Equal(t, "operation", opAttr.Key)
 	assert.Equal(t, "user_login", opAttr.Value.String())
-
-	// Test WithRequestID
-	reqAttr := logger.WithRequestID("req-123")
-	assert.Equal(t, "request_id", reqAttr.Key)
-	assert.Equal(t, "req-123", reqAttr.Value.String())
 
 	// Test WithUserID with value
 	userAttr := logger.WithUserID("user-456")
@@ -228,55 +186,8 @@ func TestLoggerHelpers(t *testing.T) {
 	assert.Equal(t, "session_id", sessionAttr.Key)
 	assert.Equal(t, "session-789", sessionAttr.Value.String())
 
-	// Test WithCorrelationID
-	corrAttr := logger.WithCorrelationID("corr-abc")
-	assert.Equal(t, "correlation_id", corrAttr.Key)
-	assert.Equal(t, "corr-abc", corrAttr.Value.String())
-
 	// Test WithSafeString
 	safeAttr := logger.WithSafeString("data", "Email: test@example.com")
 	assert.Equal(t, "data", safeAttr.Key)
 	assert.Equal(t, "Email: [EMAIL_REDACTED]", safeAttr.Value.String())
-}
-
-func TestLoggingPolicy(t *testing.T) {
-	t.Parallel()
-
-	policy := logger.DefaultLoggingPolicy()
-
-	// Test default values
-	assert.True(t, policy.ScrubEnabled)
-	assert.Contains(t, policy.AllowedFields, "operation")
-	assert.Contains(t, policy.AllowedFields, "request_id")
-	assert.Contains(t, policy.SensitiveFields, "password")
-	assert.Contains(t, policy.SensitiveFields, "email")
-
-	// Test IsSensitiveField
-	assert.True(t, policy.IsSensitiveField("password"))
-	assert.True(t, policy.IsSensitiveField("user_email"))
-	assert.True(t, policy.IsSensitiveField("SECRET_KEY"))
-	assert.False(t, policy.IsSensitiveField("operation"))
-
-	// Test IsAllowedField
-	assert.True(t, policy.IsAllowedField("operation"))
-	assert.True(t, policy.IsAllowedField("REQUEST_ID"))
-	assert.False(t, policy.IsAllowedField("password"))
-}
-
-func TestSafeLoggingMethods(t *testing.T) {
-	t.Parallel()
-
-	ctx := logger.InitLogger(t.Context(), true)
-
-	// Test SafeInfo - should not panic
-	logger.SafeInfo(ctx, "User email: test@example.com", "user_id", "123")
-
-	// Test SafeError - should not panic
-	logger.SafeError(ctx, "Failed to authenticate: token=abc123", "operation", "login")
-
-	// Test SafeDebug - should not panic
-	logger.SafeDebug(ctx, "Debug info with BIN: 123456789012", "trace_id", "xyz")
-
-	// Test SafeWarn - should not panic
-	logger.SafeWarn(ctx, "Warning: suspicious activity from +1-555-1234", "severity", "medium")
 }

@@ -28,16 +28,6 @@ export function worldToScreen(
   };
 }
 
-export function screenToWorld(
-  point: Point,
-  transform: ViewportTransform,
-): Point {
-  return {
-    x: (point.x - transform.x) / transform.scale,
-    y: (point.y - transform.y) / transform.scale,
-  };
-}
-
 export function clampZoom(scale: number) {
   return Math.min(Math.max(scale, MIN_GRAPH_SCALE), MAX_GRAPH_SCALE);
 }

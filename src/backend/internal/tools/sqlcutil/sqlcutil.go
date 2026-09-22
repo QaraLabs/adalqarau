@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/samber/lo"
 )
 
 func SelectSort(criteria []string, supportedFields map[string]string) (*string, *bool) {
@@ -31,19 +30,6 @@ func SelectSort(criteria []string, supportedFields map[string]string) (*string, 
 	}
 
 	return nil, nil
-}
-
-func AnyStringOrNil(value any) *string {
-	switch v := value.(type) {
-	case nil:
-		return nil
-	case string:
-		return lo.EmptyableToPtr(v)
-	case []byte:
-		return lo.EmptyableToPtr(string(v))
-	default:
-		return lo.EmptyableToPtr(fmt.Sprint(v))
-	}
 }
 
 func TimestamptzPtr(value pgtype.Timestamptz) *time.Time {

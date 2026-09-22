@@ -43,7 +43,7 @@ export const ConnectRequestSchema: GenMessage<ConnectRequest> = /*@__PURE__*/
  */
 export type ConnectResponse = Message<"telegram.v1.ConnectResponse"> & {
   /**
-   * Whether the Telegram account was successfully linked to DACA user.
+   * Whether the Telegram account was successfully linked to an AdalQarau user.
    *
    * @generated from field: bool success = 1;
    */
@@ -69,7 +69,7 @@ export const ConnectResponseSchema: GenMessage<ConnectResponse> = /*@__PURE__*/
  */
 export const TelegramService: GenService<{
   /**
-   * Connect securely links a Telegram account to a DACA user account.
+   * Connect securely links a Telegram account to an AdalQarau user account.
    * Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
    * Once linked, users receive automatic notifications for export completions.
    *

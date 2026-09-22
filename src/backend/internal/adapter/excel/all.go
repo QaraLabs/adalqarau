@@ -25,6 +25,8 @@ const (
 	numFmtCurrency = 511
 	numFmtNumber   = 1
 	numFmtFloat    = 2
+	ColumnPadding  = 2
+	MinColumnWidth = 9
 )
 
 type AllIndicatorsSources struct {

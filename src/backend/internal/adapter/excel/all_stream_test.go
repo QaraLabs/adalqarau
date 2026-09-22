@@ -15,7 +15,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/xuri/excelize/v2"
 )
 
 func emptySource[T any](context.Context, func([]T) error) error { return nil }
@@ -60,17 +59,15 @@ func TestAllIndicatorsWorkbookStreamsCompleteOrderedBatches(t *testing.T) {
 
 	reader, err := GenerateAllIndicatorsExcelStream(t.Context(), sources)
 	require.NoError(t, err)
-	workbook, err := excelize.OpenReader(reader)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, workbook.Close()) })
+	workbook := openTestXLSX(t, reader)
 
-	rows, err := workbook.GetRows(sheetContracts + "_1")
+	rows, err := workbook.rows(sheetContracts + "_1")
 	require.NoError(t, err)
 	require.Len(t, rows, 6)
 	for i := 1; i <= 5; i++ {
 		assert.Equal(t, strconv.Itoa(i), rows[i][0])
 	}
-	paymentRows, err := workbook.GetRows(sheetPaymentsBase + "_1")
+	paymentRows, err := workbook.rows(sheetPaymentsBase + "_1")
 	require.NoError(t, err)
 	require.Len(t, paymentRows, 3)
 	assert.Equal(t, []string{"1", "2024-01-01"}, paymentRows[1][:2])
@@ -94,19 +91,17 @@ func TestAllIndicatorsWorkbookPreservesStylesAndHyperlinks(t *testing.T) {
 	}
 	reader, err := GenerateAllIndicatorsExcelStream(t.Context(), sources)
 	require.NoError(t, err)
-	workbook, err := excelize.OpenReader(reader)
-	require.NoError(t, err)
-	defer func() { require.NoError(t, workbook.Close()) }()
+	workbook := openTestXLSX(t, reader)
 
-	linked, target, err := workbook.GetCellHyperLink(sheetContractDiff+"_1", "C2")
+	linked, target, err := workbook.hyperlink(sheetContractDiff+"_1", "C2")
 	require.NoError(t, err)
 	require.True(t, linked)
 	require.Contains(t, target, "/11")
-	textStyle, err := workbook.GetCellStyle(sheetContractDiff+"_1", "C2")
+	textStyle, err := workbook.cellStyle(sheetContractDiff+"_1", "C2")
 	require.NoError(t, err)
-	currencyStyle, err := workbook.GetCellStyle(sheetContractDiff+"_1", "F2")
+	currencyStyle, err := workbook.cellStyle(sheetContractDiff+"_1", "F2")
 	require.NoError(t, err)
-	numberStyle, err := workbook.GetCellStyle(sheetContractDiff+"_1", "K2")
+	numberStyle, err := workbook.cellStyle(sheetContractDiff+"_1", "K2")
 	require.NoError(t, err)
 	require.NotZero(t, textStyle)
 	require.NotEqual(t, textStyle, currencyStyle)
@@ -137,13 +132,11 @@ func TestStreamSheetSplitsAtExcelRowLimitWithoutMissingOrDuplicateRows(t *testin
 	)
 	require.NoError(t, err)
 	require.NoError(t, streaming.Close())
-	workbook, err := excelize.OpenReader(bytes.NewReader(data.Bytes()))
-	require.NoError(t, err)
-	defer func() { require.NoError(t, workbook.Close()) }()
+	workbook := openTestXLSX(t, bytes.NewReader(data.Bytes()))
 
 	var ids []string
 	for _, sheet := range []string{"Rows_1", "Rows_2", "Rows_3"} {
-		rows, rowsErr := workbook.GetRows(sheet)
+		rows, rowsErr := workbook.rows(sheet)
 		require.NoError(t, rowsErr)
 		for _, row := range rows[1:] {
 			ids = append(ids, row[0])

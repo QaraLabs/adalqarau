@@ -9,12 +9,12 @@ option go_package =
   "github.com/QaraLabs/adalqarau/src/backend/internal/pb/"
   "telegram/v1";
 
-// TelegramService manages integration between DACA users and Telegram bot.
+// TelegramService manages integration between AdalQarau users and Telegram bot.
 // Enables secure account linking using temporary codes and provides
 // real-time notifications for export completions and system events.
 
 service TelegramService {
-  // Connect securely links a Telegram account to a DACA user account.
+  // Connect securely links a Telegram account to an AdalQarau user account.
   // Uses time-limited 6-digit codes stored in HashiCorp Vault for security.
   // Once linked, users receive automatic notifications for export completions.
   rpc Connect(ConnectRequest) returns (ConnectResponse) {
@@ -34,7 +34,7 @@ message ConnectRequest {
 
 // ConnectResponse confirms the result of Telegram account linking.
 message ConnectResponse {
-  // Whether the Telegram account was successfully linked to DACA user.
+  // Whether the Telegram account was successfully linked to an AdalQarau user.
   bool success = 1 [(google.api.field_behavior) = REQUIRED];
   // Success confirmation or error details for display to user.
   string message = 2 [(google.api.field_behavior) = REQUIRED];

@@ -5,21 +5,9 @@ import type { IndicatorDetails } from "@/lib/api/company-indicators";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethod } from "@/lib/localized-domain";
+import { m } from "@/paraglide/messages.js";
 
-interface IndicatorDetailsCopy {
-  acceleration: string;
-  amountIncrease: string;
-  company: string;
-  contractCount: string;
-  contractNumber: string;
-  days: (count: number) => string;
-  enstruDeviation: string;
-  goszakupDeviation: string;
-  months: string;
-  partner: string;
-  period: string;
-  price: string;
-}
+type IndicatorDetailsCopy = Record<string, string>;
 
 function DetailPanel({ children }: { children: ReactNode }) {
   return (
@@ -127,7 +115,7 @@ function IndicatorDetailsCell({
         )}
         {days != null && (
           <DetailRow label={copy.acceleration} emphasis>
-            {copy.days(days)}
+            {m.company_search_days({ count: days }, { locale })}
           </DetailRow>
         )}
         <DetailRow label={`${indicatorCopy.paymentAmount}:`}>

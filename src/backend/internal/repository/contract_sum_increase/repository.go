@@ -13,6 +13,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
+	"github.com/samber/lo"
 )
 
 type Repository struct {
@@ -382,7 +383,7 @@ func mapContractDiff(
 	lastContractSum pgtype.Numeric,
 	regionID int32,
 	year int32,
-	lastContractDate any,
+	lastContractDate string,
 ) (analysis.ContractDiff, error) {
 	contractSumDiff, err := sqlcutil.NumericPtr(contractSumDiffPercent)
 	if err != nil {
@@ -410,6 +411,6 @@ func mapContractDiff(
 		LastContractSum:        lastSum,
 		RegionID:               regionID,
 		Year:                   year,
-		LastContractDate:       sqlcutil.AnyStringOrNil(lastContractDate),
+		LastContractDate:       lo.EmptyableToPtr(lastContractDate),
 	}, nil
 }

@@ -54,10 +54,6 @@ type S3HealthChecker interface {
 	HealthCheck(context.Context) error
 }
 
-func NewChecker(dbPool *pgxpool.Pool, s3Checker S3HealthChecker) *Checker {
-	return NewCheckerWithQueries(dbPool, nil, s3Checker)
-}
-
 func NewCheckerWithQueries(
 	dbPool *pgxpool.Pool,
 	queries BackgroundWorkerQueries,
@@ -102,18 +98,6 @@ func (hc *Checker) CheckHealth(ctx context.Context) map[string]any {
 		"failures":  failures,
 		"system":    nil,
 		"component": component{Name: "adalqarau-api", Version: version.Full()},
-	}
-}
-
-func (hc *Checker) CheckReadiness(ctx context.Context) map[string]any {
-	return hc.CheckHealth(ctx)
-}
-
-func (*Checker) CheckLiveness(context.Context) map[string]any {
-	return map[string]any{
-		"status":    "UP",
-		"timestamp": time.Now(),
-		"message":   "Application is alive",
 	}
 }
 

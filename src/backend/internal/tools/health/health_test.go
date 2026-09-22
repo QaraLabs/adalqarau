@@ -22,7 +22,7 @@ func (m mockS3HealthChecker) HealthCheck(context.Context) error {
 func TestCheckHealth(t *testing.T) {
 	t.Parallel()
 
-	checker := health.NewChecker(nil, nil)
+	checker := health.NewCheckerWithQueries(nil, nil, nil)
 
 	result := checker.CheckHealth(t.Context())
 
@@ -35,24 +35,12 @@ func TestCheckHealth(t *testing.T) {
 func TestCheckHealthReportsDependencyFailure(t *testing.T) {
 	t.Parallel()
 
-	checker := health.NewChecker(nil, mockS3HealthChecker{err: errors.New("storage unavailable")})
+	checker := health.NewCheckerWithQueries(nil, nil, mockS3HealthChecker{err: errors.New("storage unavailable")})
 
 	result := checker.CheckHealth(t.Context())
 
 	assert.Equal(t, "Unavailable", result["status"])
 	assert.Equal(t, map[string]string{"s3": "storage unavailable"}, result["failures"])
-}
-
-func TestCheckLiveness(t *testing.T) {
-	t.Parallel()
-
-	checker := health.NewChecker(nil, nil)
-
-	result := checker.CheckLiveness(t.Context())
-
-	assert.Equal(t, "UP", result["status"])
-	assert.Equal(t, "Application is alive", result["message"])
-	assert.NotZero(t, result["timestamp"])
 }
 
 func TestTimeouts(t *testing.T) {

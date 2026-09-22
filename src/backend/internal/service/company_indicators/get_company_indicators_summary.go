@@ -42,7 +42,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	if !ok {
 		var err error
 		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.BIN)
-		if err != nil {
+		if err != nil || companyInfo == nil {
 			return nil, fmt.Errorf(
 				"%s: %w",
 				op,

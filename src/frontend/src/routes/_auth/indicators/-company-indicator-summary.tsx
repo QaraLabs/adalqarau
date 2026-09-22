@@ -412,7 +412,10 @@ function CompanyRiskTrend({
               {formatRiskPeriod(point.period, locale)}
             </div>
             <div className="text-xs text-muted-foreground">
-              {copy.contracts(point.contractsCount)}
+              {m.company_search_contracts(
+                { count: point.contractsCount },
+                { locale },
+              )}
             </div>
           </div>
         ))}

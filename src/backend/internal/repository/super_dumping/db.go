@@ -9,6 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
+	"github.com/samber/lo"
 )
 
 func (r *Repository) ListExportBatch(
@@ -42,7 +43,7 @@ func (r *Repository) ListExportBatch(
 			TotalPlannedSum: row.TotalPlannedSum, TotalContractSum: row.TotalContractSum,
 			FaktTradeName: row.FaktTradeName, CustomerBIN: row.CustomerBin,
 			SupplierBIN: row.SupplierBin, RegionID: int(row.RegionID), Year: int(row.Year),
-			LastContractDate: sqlcutil.AnyStringOrNil(row.LastContractDate),
+			LastContractDate: lo.EmptyableToPtr(row.LastContractDate),
 		}})
 	}
 	return contracts, nil
@@ -146,7 +147,7 @@ func mapDumpingContracts(rows []db.GetDumpingContractsRow) []analysis.DumpingCon
 				SupplierBIN:       row.SupplierBin,
 				RegionID:          int(row.RegionID),
 				Year:              int(row.Year),
-				LastContractDate:  sqlcutil.AnyStringOrNil(row.LastContractDate),
+				LastContractDate:  lo.EmptyableToPtr(row.LastContractDate),
 			},
 		})
 	}
@@ -168,7 +169,7 @@ func mapDumpingContractsAll(rows []db.GetDumpingContractsAllRow) []analysis.Dump
 				SupplierBIN:       row.SupplierBin,
 				RegionID:          int(row.RegionID),
 				Year:              int(row.Year),
-				LastContractDate:  sqlcutil.AnyStringOrNil(row.LastContractDate),
+				LastContractDate:  lo.EmptyableToPtr(row.LastContractDate),
 			},
 		})
 	}

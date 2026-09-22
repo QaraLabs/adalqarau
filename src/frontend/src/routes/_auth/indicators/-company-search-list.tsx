@@ -80,15 +80,14 @@ export function CompanySearchTab({
   );
   const queryEnabled = isQueryValid && enabled.size > 0;
   const { data, isFetching, isPending, isError, refetch } = useSearchCompanies(
-    queryEnabled
-      ? {
-          query: debouncedQuery,
-          page,
-          indicators,
-          minimumSignalCount: minimumSignals,
-          sortBy,
-        }
-      : { query: "\0", page: 1 },
+    {
+      query: debouncedQuery,
+      page,
+      indicators,
+      minimumSignalCount: minimumSignals,
+      sortBy,
+    },
+    queryEnabled,
   );
   const companies = data?.companies ?? [];
   const pageInfo = data?.page;

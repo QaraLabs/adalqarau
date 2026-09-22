@@ -12,7 +12,7 @@ export type VisualizationAccess = {
   regions?: readonly number[];
 };
 
-export type VisualizationScope =
+type VisualizationScope =
   | { type: "national" }
   | { type: "region"; regionId: number };
 

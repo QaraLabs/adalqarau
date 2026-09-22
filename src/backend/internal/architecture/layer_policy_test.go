@@ -11,6 +11,8 @@ import (
 	"testing"
 )
 
+const backendImportPath = "github.com/QaraLabs/adalqarau/src/backend/"
+
 type layerImportPolicy struct {
 	root      string
 	forbidden []string
@@ -59,7 +61,6 @@ func TestLayerDependencyDirection(t *testing.T) {
 				internal + "tools/human_error",
 				"connectrpc.com/connect",
 				"github.com/gomutex/godocx",
-				"github.com/xuri/excelize/",
 				"google.golang.org/protobuf/",
 				"net/http",
 			},

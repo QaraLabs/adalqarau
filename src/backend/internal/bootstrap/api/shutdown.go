@@ -23,7 +23,6 @@ const (
 type GracefulShutdownManager struct {
 	shutdownFunctions []func(ctx context.Context) error
 	mu                sync.RWMutex
-	isShuttingDown    bool
 }
 
 // NewGracefulShutdownManager creates a new shutdown manager.
@@ -40,20 +39,9 @@ func (gsm *GracefulShutdownManager) AddShutdownFunction(fn func(ctx context.Cont
 	gsm.shutdownFunctions = append(gsm.shutdownFunctions, fn)
 }
 
-// IsShuttingDown returns true if shutdown is in progress.
-func (gsm *GracefulShutdownManager) IsShuttingDown() bool {
-	gsm.mu.RLock()
-	defer gsm.mu.RUnlock()
-	return gsm.isShuttingDown
-}
-
 // Shutdown executes all shutdown functions.
 func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
 	const op = "internal.GracefulShutdownManager.Shutdown"
-
-	gsm.mu.Lock()
-	gsm.isShuttingDown = true
-	gsm.mu.Unlock()
 
 	logger.Info(ctx, "Starting graceful shutdown...", "op", op)
 	time.Sleep(gracefulShutdownDelay)

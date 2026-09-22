@@ -1,0 +1,240 @@
+package excel
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	exportmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
+)
+
+func buildAnomalousPriceRow(price exportmodel.AnomalousPrice) []any {
+	refEnstruName := ""
+	if price.RefEnstruName != nil {
+		refEnstruName = *price.RefEnstruName
+	}
+
+	return []any{
+		price.ID,
+		price.ContractID,
+		"https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(price.ContractID, 10),
+		price.RefEnstruCode,
+		refEnstruName,
+		price.RefUnitsCode,
+		price.ActualPrice,
+		formatters.FloatValueOrDash(price.EnstruMedianPrice),
+		formatters.FloatValueOrDash(price.EnstruDeviationPct),
+		formatters.FloatValueOrDash(price.GoszakupMedianPrice),
+		formatters.FloatValueOrDash(price.GoszakupDeviationPct),
+		price.CustomerBin,
+		price.SupplierBin,
+		region.FromInt32(int32(price.RegionID)).String(),
+		price.Year,
+	}
+}
+
+func buildContractDiffRow(diff analysis.ContractDiff) []any {
+	return []any{
+		diff.ID,
+		diff.FirstID,
+		fmt.Sprintf("https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.FirstID),
+		diff.LastID,
+		fmt.Sprintf("https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.LastID),
+		formatters.FloatValueOrDash(diff.FirstContractSum),
+		formatters.FloatValueOrDash(diff.LastContractSum),
+		formatters.FloatValueOrDash(diff.ContractSumDiffPercent),
+		diff.CustomerBIN,
+		diff.SupplierBIN,
+		diff.ContractCount - 1,
+		formatters.StringValueOrDash(diff.LastContractDate),
+	}
+}
+
+func buildContractFragmentationRow(item analysis.ContractFragmentation) []any {
+	monthNames := [...]string{
+		"", "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+		"Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
+	}
+	monthStart := strconv.Itoa(int(item.MonthStart))
+	if item.MonthStart >= 1 && item.MonthStart <= 12 {
+		monthStart = monthNames[item.MonthStart]
+	}
+	monthEnd := strconv.Itoa(int(item.MonthEnd))
+	if item.MonthEnd >= 1 && item.MonthEnd <= 12 {
+		monthEnd = monthNames[item.MonthEnd]
+	}
+
+	return []any{
+		item.ID,
+		item.CustomerBIN,
+		formatters.StringValueOrDash(&item.Customer.NameRu),
+		item.SupplierBIN,
+		formatters.StringValueOrDash(&item.Supplier.NameRu),
+		item.RefEnstruCode,
+		item.FaktTradeName,
+		region.FromInt32(item.RegionID).String(),
+		item.Year,
+		monthStart,
+		monthEnd,
+		item.MonthsCount,
+		item.ContractCount,
+		item.TotalSum,
+		item.AvgMonthSum,
+	}
+}
+
+func buildCustomerSupplierPairRow(pair analysis.CustomerSupplierPair) []any {
+	return []any{
+		pair.ID,
+		pair.CustomerBIN,
+		pair.SupplierBIN,
+		pair.Count,
+		fmt.Sprintf("%.2f", pair.CustomerPercentage),
+		fmt.Sprintf("%.2f", pair.SupplierPercentage),
+	}
+}
+
+func buildFrequentCobiddersHeaders(participantCount int32) []string {
+	headers := []string{"ID", "БИН Участника 1", "БИН Участника 2"}
+	if participantCount >= analysis.ParticipantCountTriples {
+		headers = append(headers, "БИН Участника 3")
+	}
+	if participantCount >= analysis.ParticipantCountQuadruples {
+		headers = append(headers, "БИН Участника 4")
+	}
+	headers = append(headers, "Количество совместных тендеров", "Всего тендеров участника 1", "Всего тендеров участника 2")
+	if participantCount >= analysis.ParticipantCountTriples {
+		headers = append(headers, "Всего тендеров участника 3")
+	}
+	if participantCount >= analysis.ParticipantCountQuadruples {
+		headers = append(headers, "Всего тендеров участника 4")
+	}
+	headers = append(headers, "Процент участника 1 %", "Процент участника 2 %")
+	if participantCount >= analysis.ParticipantCountTriples {
+		headers = append(headers, "Процент участника 3 %")
+	}
+	if participantCount >= analysis.ParticipantCountQuadruples {
+		headers = append(headers, "Процент участника 4 %")
+	}
+	return append(headers, "Макс. процент %", "Регион", "Год")
+}
+
+func buildFrequentCobidderRow(cobidder analysis.FrequentCobidder, participantCount int32) []any {
+	row := []any{cobidder.ID, cobidder.ParticipantBIN1, cobidder.ParticipantBIN2}
+	if participantCount >= analysis.ParticipantCountTriples {
+		row = append(row, valueOr(cobidder.ParticipantBIN3, ""))
+	}
+	if participantCount >= analysis.ParticipantCountQuadruples {
+		row = append(row, valueOr(cobidder.ParticipantBIN4, ""))
+	}
+
+	row = append(row, cobidder.JointTenderCount, cobidder.Participant1Total, cobidder.Participant2Total)
+	if participantCount >= analysis.ParticipantCountTriples {
+		row = append(row, valueOr(cobidder.Participant3Total, 0))
+	}
+	if participantCount >= analysis.ParticipantCountQuadruples {
+		row = append(row, valueOr(cobidder.Participant4Total, 0))
+	}
+
+	row = append(row, fmt.Sprintf("%.2f", cobidder.Participant1Percentage), fmt.Sprintf("%.2f", cobidder.Participant2Percentage))
+	if participantCount >= analysis.ParticipantCountTriples {
+		row = append(row, fmt.Sprintf("%.2f", valueOr(cobidder.Participant3Percentage, 0)))
+	}
+	if participantCount >= analysis.ParticipantCountQuadruples {
+		row = append(row, fmt.Sprintf("%.2f", valueOr(cobidder.Participant4Percentage, 0)))
+	}
+	return append(row, fmt.Sprintf("%.2f", cobidder.MaxPercentage), region.FromInt32(cobidder.RegionID).String(), cobidder.Year)
+}
+
+func valueOr[T any](value *T, fallback T) T {
+	if value == nil {
+		return fallback
+	}
+	return *value
+}
+
+func buildProblematicContractRow(contract analysis.ProblematicContract) []any {
+	return []any{
+		contract.ID,
+		contract.ContractNumberSys,
+		contract.CrDate,
+		contract.PayDate,
+		contract.PaySum,
+		fmt.Sprintf("%v", contract.ActTypes),
+		contract.FaktTradeName,
+		contract.CustomerBIN,
+		contract.SupplierBIN,
+		formatters.StringValueOrDash(contract.LastContractDate),
+	}
+}
+
+type dumpingContract interface {
+	GetID() int64
+	GetContractNumberSys() string
+	GetDumpingPercentage() float64
+	GetTotalPlannedSum() float64
+	GetTotalContractSum() float64
+	GetFaktTradeName() string
+	GetCustomerBIN() string
+	GetSupplierBIN() string
+	GetRegionID() int
+	GetYear() int
+	GetCreatedAt() string
+	GetLastContractDate() *string
+}
+
+func buildDumpingContractRowGeneric[T dumpingContract](contract T) []any {
+	return []any{
+		contract.GetID(),
+		"https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/" + strconv.FormatInt(contract.GetID(), 10),
+		contract.GetContractNumberSys(),
+		fmt.Sprintf("%.2f", contract.GetDumpingPercentage()),
+		contract.GetTotalPlannedSum(),
+		contract.GetTotalContractSum(),
+		contract.GetFaktTradeName(),
+		contract.GetCustomerBIN(),
+		contract.GetSupplierBIN(),
+		region.FromInt32(int32(contract.GetRegionID())).String(),
+		contract.GetYear(),
+		contract.GetCreatedAt(),
+		formatters.StringValueOrDash(contract.GetLastContractDate()),
+	}
+}
+
+const maxTopReasons = 3
+
+func buildSuspiciousContractRow(item suspiciouscontracts.Contract) []any {
+	reasons := make([]string, maxTopReasons)
+	copy(reasons, item.TopReasons)
+	return []any{
+		item.ContractNumber,
+		item.ContractID,
+		item.CustomerBIN,
+		item.SupplierBIN,
+		item.ContractSum,
+		item.StatusID,
+		item.Score,
+		riskLevelRu(item.RiskLevel),
+		reasons[0],
+		reasons[1],
+		reasons[2],
+		item.LastUpdateDate.Format("2006-01-02 15:04:05"),
+	}
+}
+
+func riskLevelRu(level string) string {
+	switch strings.ToLower(level) {
+	case "high":
+		return "Высокий"
+	case "medium":
+		return "Средний"
+	case "low":
+		return "Низкий"
+	default:
+		return level
+	}
+}

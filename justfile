@@ -14,12 +14,8 @@ BACKEND_DIR := ROOT_DIR / "src/backend"
 FRONTEND_DIR := ROOT_DIR / "src/frontend"
 BIN_DIR := BACKEND_DIR / "bin"
 PROTO_DIR := ROOT_DIR / "src/protobuf"
-VENDOR_PROTO := BACKEND_DIR / "vendor.protogen"
 COVERAGE_DIR := BACKEND_DIR / "coverage"
 
-
-# Test configuration
-TEST_EXCLUDE := "vendor.protogen|scripts|config|cmd|internal/pb|internal/app|internal/adapter|internal/middleware|internal/repository|mocks"
 
 # Version information
 GIT_VERSION := `git describe --tags --always 2>/dev/null || echo "dev"`
@@ -84,7 +80,7 @@ bootstrap: backend-config-init frontend-install
 
 # Generate and format all backend code (proto + SQLC + stubs + config)
 [group('backend')]
-backend-generate: _buf-gen _fix-imports _sqlc-gen _gen-stubs _gen-config _go-generate
+backend-generate: _buf-gen _sqlc-gen _gen-stubs _gen-config _go-generate
     just backend-format
     just _check-service-mock-tracking
     @echo "✓ Backend code generation and formatting complete"
@@ -166,10 +162,7 @@ backend-test-race: backend-generate
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    PKGS=$(go list ./... | grep -vE '({{TEST_EXCLUDE}})' | grep -v '^{{PROJECT_MODULE}}$')
-    if [ -n "$PKGS" ]; then
-    go test -race -count=1 $PKGS
-    fi
+    go test -race -count=1 ./...
 
 
 # Generate code and run backend linters
@@ -178,16 +171,12 @@ backend-lint: backend-generate
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ROOT_DIR}}"
-    BUF=$(scripts/require-tool.sh buf "{{BIN_DIR}}/buf")
-    GOLANGCI_LINT=$(scripts/require-tool.sh golangci-lint "{{BIN_DIR}}/golangci-lint")
-    PROTOLINT=$(scripts/require-tool.sh protolint "{{BIN_DIR}}/protolint")
-    SQUAWK=$(scripts/require-tool.sh squawk "{{BIN_DIR}}/squawk")
     cd "{{BACKEND_DIR}}"
-    $GOLANGCI_LINT run --config=.golangci.pipeline.yaml ./...
+    golangci-lint run --config=.golangci.pipeline.yaml ./...
     cd "{{ROOT_DIR}}"
-    src/backend/scripts/lint-migrations.sh "$SQUAWK" "{{BACKEND_DIR}}"
-    $BUF lint "{{PROTO_DIR}}"
-    $PROTOLINT lint "{{PROTO_DIR}}/api"
+    src/backend/scripts/lint-migrations.sh squawk "{{BACKEND_DIR}}"
+    buf lint "{{PROTO_DIR}}"
+    protolint lint "{{PROTO_DIR}}/api"
 
 # Format handwritten backend code
 [group('backend')]
@@ -196,8 +185,7 @@ backend-format:
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
     find . -type d \( -path ./internal/db -o -path ./internal/pb \) -prune -o -type f -name '*.go' -exec gofmt -s -w {} +
-    GOIMPORTS=$("{{ROOT_DIR}}/scripts/require-tool.sh" goimports "{{BIN_DIR}}/goimports")
-    find . -type d \( -path ./internal/db -o -path ./internal/pb \) -prune -o -type f -name '*.go' -exec "$GOIMPORTS" -w {} +
+    find . -type d \( -path ./internal/db -o -path ./internal/pb \) -prune -o -type f -name '*.go' -exec goimports -w {} +
     go mod tidy
 
 # Clean backend build artifacts
@@ -270,24 +258,7 @@ _buf-gen:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    BUF=$("{{ROOT_DIR}}/scripts/require-tool.sh" buf "{{BIN_DIR}}/buf")
-    PATH="$(pwd)/bin:$PATH" $BUF generate
-
-# Fix proto import paths
-[private]
-_fix-imports:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    cd "{{BACKEND_DIR}}"
-    SED_INPLACE=(-i)
-    if [ "$(uname)" = "Darwin" ]; then
-    SED_INPLACE=(-i '')
-    fi
-    find internal/pb -name "*.pb.go" -exec sed "${SED_INPLACE[@]}" \
-    -e 's|github.com/QaraLabs/adalqarau/src/backend/internal/pb/google/api|google.golang.org/genproto/googleapis/api|g' \
-    -e 's|google.golang.org/genproto/googleapis/google/api|google.golang.org/genproto/googleapis/api|g' \
-    -e 's|google.golang.org/genproto/googleapis/google/protobuf|google.golang.org/protobuf/types/known|g' \
-    {} +
+    buf generate
 
 # Generate SQLC database code
 [private]
@@ -295,8 +266,7 @@ _sqlc-gen:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    SQLC=$("{{ROOT_DIR}}/scripts/require-tool.sh" sqlc "{{BIN_DIR}}/sqlc")
-    $SQLC generate
+    sqlc generate
 
 # Generate RPC stubs
 [private]

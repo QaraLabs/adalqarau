@@ -53,8 +53,13 @@ func TestRegistryContract(t *testing.T) {
 		t.Fatalf("indicator cron jobs = %d, catalog indicators = %d", got, want)
 	}
 	sort.Strings(expectedNames)
-	if got := Names(cfg); !slices.Equal(got, expectedNames) {
-		t.Fatalf("Names() = %v, want %v", got, expectedNames)
+	actualNames := make([]string, 0, len(jobs))
+	for _, job := range jobs {
+		actualNames = append(actualNames, job.Name)
+	}
+	sort.Strings(actualNames)
+	if !slices.Equal(actualNames, expectedNames) {
+		t.Fatalf("job names = %v, want %v", actualNames, expectedNames)
 	}
 	for _, name := range expectedNames {
 		if job, err := Find(cfg, name); err != nil || job.Name != name {

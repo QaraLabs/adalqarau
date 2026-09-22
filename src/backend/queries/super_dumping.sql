@@ -21,7 +21,7 @@ SELECT
     dc.supplier_bin,
     dc.region_id,
     dc.year,
-    COALESCE(dc.last_contract_date::text, '') AS last_contract_date
+    COALESCE(dc.last_contract_date::text, '')::text AS last_contract_date
 FROM indicators.super_dumping dc
 WHERE dc.hidden = false
     AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR dc.year = ANY(sqlc.arg('year_ids')::int[]))
@@ -71,7 +71,7 @@ SELECT
     dc.supplier_bin,
     dc.region_id,
     dc.year,
-    COALESCE(dc.last_contract_date::text, '') AS last_contract_date
+    COALESCE(dc.last_contract_date::text, '')::text AS last_contract_date
 FROM indicators.super_dumping dc
 WHERE dc.hidden = false
     AND (cardinality(sqlc.arg('year_ids')::int[]) = 0 OR dc.year = ANY(sqlc.arg('year_ids')::int[]))
@@ -102,7 +102,7 @@ SELECT
     dc.supplier_bin,
     dc.region_id,
     dc.year,
-    COALESCE(dc.last_contract_date::text, '') AS last_contract_date
+    COALESCE(dc.last_contract_date::text, '')::text AS last_contract_date
 FROM indicators.super_dumping dc
 WHERE dc.id > sqlc.arg('after_id')
     AND dc.hidden = false
@@ -175,7 +175,7 @@ WITH valid_contracts_base (
         AND c.contract_sum > 0
         AND (SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) > c.contract_sum
         AND (((SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) - c.contract_sum) * 100.0)
-            / (SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) >= sqlc.arg('percentage_threshold')
+            / (SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) >= sqlc.arg('percentage_threshold')::numeric
 ),
 valid_contracts AS (
     SELECT

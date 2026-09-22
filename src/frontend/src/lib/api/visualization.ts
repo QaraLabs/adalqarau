@@ -1,10 +1,7 @@
 import type {
-  HighRiskYearStats,
   IndicatorYearData,
   MarketYearStats,
-  ParticipantCountBucket,
   RegionIndicatorData,
-  TenderCompetitionYearStats,
   TradeMethodData,
   YearCount,
 } from "@proto/visualization/v1/visualization_pb";
@@ -22,12 +19,9 @@ import { useRoleVaryingQueryAuthorization } from "./viewer-authorization";
 
 const STALE = 10 * 60 * 1000;
 export type {
-  HighRiskYearStats,
   IndicatorYearData,
   MarketYearStats,
-  ParticipantCountBucket,
   RegionIndicatorData,
-  TenderCompetitionYearStats,
   TradeMethodData,
   YearCount,
 };
@@ -41,24 +35,6 @@ export function useMarketStats() {
   return useQuery({
     queryKey: privateKey("viz", "market-stats"),
     queryFn: () => getMarketStats(),
-    staleTime: STALE,
-  });
-}
-
-export const getTenderCompetitionFn = createServerFn({ method: "POST" })
-  .validator(z.object({ excludeDirectProcurement: z.boolean() }))
-  .handler(async ({ data }) =>
-    createGoClient(VisualizationService).getTenderCompetition(data),
-  );
-
-export function useTenderCompetition(excludeDirectProcurement = false) {
-  const getTenderCompetition = useServerFn(getTenderCompetitionFn);
-  return useQuery({
-    queryKey: privateKey("viz", "tender-competition", excludeDirectProcurement),
-    queryFn: () =>
-      getTenderCompetition({
-        data: { excludeDirectProcurement },
-      }),
     staleTime: STALE,
   });
 }
@@ -125,35 +101,6 @@ export function useProcurementByTradeMethod() {
   });
 }
 
-export const getTenderDistributionFn = createServerFn({ method: "POST" })
-  .validator(
-    z.object({ year: yearSchema, excludeDirectProcurement: z.boolean() }),
-  )
-  .handler(async ({ data }) =>
-    createGoClient(VisualizationService).getTenderDistribution(data),
-  );
-
-export function useTenderDistribution(
-  year: number | undefined,
-  excludeDirectProcurement = false,
-) {
-  const getTenderDistribution = useServerFn(getTenderDistributionFn);
-  return useQuery({
-    queryKey: privateKey(
-      "viz",
-      "tender-distribution",
-      year,
-      excludeDirectProcurement,
-    ),
-    queryFn: () =>
-      getTenderDistribution({
-        data: { year: year!, excludeDirectProcurement },
-      }),
-    enabled: year != null,
-    staleTime: STALE,
-  });
-}
-
 export const getRegionalTrendsFn = createServerFn({ method: "POST" })
   .validator(z.object({ regionId: z.number().int().min(1).max(20) }))
   .handler(async ({ data }) =>
@@ -179,20 +126,7 @@ export function useRegionalTrends(regionId: number | undefined) {
   });
 }
 
-export const getHighRiskCobiddersFn = createServerFn({ method: "GET" }).handler(
-  async () => createGoClient(VisualizationService).getHighRiskCobidders({}),
-);
-
-export function useHighRiskCobidders() {
-  const getHighRiskCobidders = useServerFn(getHighRiskCobiddersFn);
-  return useQuery({
-    queryKey: privateKey("viz", "high-risk-cobidders"),
-    queryFn: () => getHighRiskCobidders(),
-    staleTime: STALE,
-  });
-}
-
-export type CompanyGraphInput = {
+type CompanyGraphInput = {
   graphType?: GraphType;
   year: number;
   focusBin?: string;
@@ -210,30 +144,14 @@ const companyGraphInputSchema: z.ZodType<CompanyGraphInput> = z.object({
   focusBin: binSchema.optional(),
 });
 
-type CompanyGraphTransportFactory = (options: {
-  private: true;
-}) => Pick<
-  ReturnType<typeof createGoClient<typeof VisualizationService>>,
-  "getCompanyGraph"
->;
-
-export function requestCompanyGraph(
-  data: CompanyGraphInput,
-  transportFactory: CompanyGraphTransportFactory,
-) {
-  return transportFactory({ private: true }).getCompanyGraph({
-    graphType: data.graphType ?? GraphType.PARTNERSHIP,
-    year: data.year,
-    focusBin: data.focusBin ?? "",
-  });
-}
-
 export const getCompanyGraphFn = createServerFn({ method: "POST" })
   .validator(companyGraphInputSchema)
   .handler(async ({ data }) =>
-    requestCompanyGraph(data, (options) =>
-      createGoClient(VisualizationService, options),
-    ),
+    createGoClient(VisualizationService, { private: true }).getCompanyGraph({
+      graphType: data.graphType ?? GraphType.PARTNERSHIP,
+      year: data.year,
+      focusBin: data.focusBin ?? "",
+    }),
   );
 
 export function useCompanyGraph(params: {
