@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import {
   GetCompanyReportsResponseSchema,
   GetUnloadsResponseSchema,
+  ListSyncTasksResponseSchema,
 } from "@proto/admin/v1/admin_pb";
 import {
   QueryClient,
@@ -15,11 +16,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getAdminCompanyReportsFn,
   getAdminUnloadsFn,
+  listDeadLetterSyncTasksFn,
   useAdminCompanyReports,
   useAdminUnloads,
   useClearAllExports,
   useDeleteCompanyReport,
   useDeleteUnload,
+  useDeadLetterSyncTasks,
 } from "./admin";
 import { privateKey } from "./query-keys";
 
@@ -29,6 +32,7 @@ const rpc = vi.hoisted(() => ({
   deleteUnload: vi.fn(),
   deleteCompanyReport: vi.fn(),
   clearAllExports: vi.fn(),
+  listSyncTasks: vi.fn(),
 }));
 vi.mock("./transport", () => ({ createGoClient: () => rpc }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -231,4 +235,44 @@ describe("admin export pagination", () => {
       expect(rpc.getCompanyReports).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("failed sync task pagination", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("fetches later pages under distinct query keys", async () => {
+    rpc.listSyncTasks.mockImplementation(({ pagination: { page } }) =>
+      create(ListSyncTasksResponseSchema, {
+        tasks: [{ id: BigInt((page - 1) * 100 + 1) }],
+        page: {
+          currentPage: page,
+          currentLimit: 100,
+          totalPages: 4,
+          totalCount: 336,
+        },
+      }),
+    );
+    const client = new QueryClient();
+    renderHook(client, () => {
+      useDeadLetterSyncTasks(1);
+      useDeadLetterSyncTasks(4);
+      return null;
+    });
+    for (const query of client.getQueryCache().getAll()) await query.fetch();
+    expect(
+      client.getQueryData(privateKey("admin", "sync-tasks", "error", 4)),
+    ).toMatchObject({ tasks: [{ id: 301n }] });
+    expect(rpc.listSyncTasks).toHaveBeenCalledWith({
+      pagination: { page: 4, limit: 100 },
+      status: "error",
+    });
+    client.clear();
+  });
+
+  it("rejects invalid pages before RPC", async () => {
+    await expect(
+      listDeadLetterSyncTasksFn({ data: { page: 0, limit: 100 } }),
+    ).rejects.toThrow();
+    expect(rpc.listSyncTasks).not.toHaveBeenCalled();
+  });
 });

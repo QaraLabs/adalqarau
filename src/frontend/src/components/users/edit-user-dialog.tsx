@@ -48,6 +48,7 @@ export function EditUserDialog({
   const [name, setName] = useState(user.name);
   const [roles, setRoles] = useState<number[]>(user.roles);
   const [regions, setRegions] = useState<number[]>(user.regions);
+  const [saved, setSaved] = useState(user);
 
   const nameMutation = useUpdateUserName();
   const rolesMutation = useSetUserRoles();
@@ -59,28 +60,37 @@ export function EditUserDialog({
 
   async function handleSave() {
     const ops: Promise<unknown>[] = [];
-    if (name !== user.name) {
-      ops.push(nameMutation.mutateAsync({ username: user.username, name }));
-    }
-    if (!sameValues(roles, user.roles)) {
-      ops.push(rolesMutation.mutateAsync({ username: user.username, roles }));
-    }
-    if (!sameValues(regions, user.regions)) {
+    const updated = { ...saved };
+    if (name !== saved.name)
       ops.push(
-        regionsMutation.mutateAsync({ username: user.username, regions }),
+        nameMutation.mutateAsync({ username: user.username, name }).then(() => {
+          updated.name = name;
+        }),
       );
-    }
+    if (!sameValues(roles, saved.roles))
+      ops.push(
+        rolesMutation
+          .mutateAsync({ username: user.username, roles })
+          .then(() => {
+            updated.roles = roles;
+          }),
+      );
+    if (!sameValues(regions, saved.regions))
+      ops.push(
+        regionsMutation
+          .mutateAsync({ username: user.username, regions })
+          .then(() => {
+            updated.regions = regions;
+          }),
+      );
     if (ops.length === 0) {
       onClose();
       return;
     }
 
-    try {
-      await Promise.all(ops);
-      onClose();
-    } catch {
-      // Mutations show their own error toast and leave the editor open.
-    }
+    const results = await Promise.allSettled(ops);
+    setSaved(updated);
+    if (results.every((result) => result.status === "fulfilled")) onClose();
   }
 
   return (

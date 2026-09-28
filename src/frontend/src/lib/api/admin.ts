@@ -168,19 +168,21 @@ export function useSyncRuns() {
 
 export const listDeadLetterSyncTasksFn = createServerFn({
   method: "GET",
-}).handler(async () => {
-  const client = createGoClient(AdminService);
-  return client.listSyncTasks({
-    pagination: { page: 1, limit: 100 },
-    status: "error",
+})
+  .validator(paginationSchema)
+  .handler(async ({ data }) => {
+    const client = createGoClient(AdminService);
+    return client.listSyncTasks({
+      pagination: data,
+      status: "error",
+    });
   });
-});
 
-export function useDeadLetterSyncTasks() {
+export function useDeadLetterSyncTasks(page: number) {
   const listDeadLetterSyncTasks = useServerFn(listDeadLetterSyncTasksFn);
   return useQuery({
-    queryKey: privateKey("admin", "sync-tasks", "error"),
-    queryFn: () => listDeadLetterSyncTasks(),
+    queryKey: privateKey("admin", "sync-tasks", "error", page),
+    queryFn: () => listDeadLetterSyncTasks({ data: { page, limit: 100 } }),
     refetchInterval: 30_000,
   });
 }
@@ -200,14 +202,20 @@ export function useRetryDeadLetterSyncTasks() {
   return useMutation({
     mutationFn: (taskIds: bigint[]) =>
       retryDeadLetterSyncTasks({ data: { taskIds } }),
-    onSuccess: () => {
+    onSuccess: ({ retriedCount }) => {
       queryClient.invalidateQueries({
         queryKey: privateKey("admin", "sync-runs"),
       });
       queryClient.invalidateQueries({
         queryKey: privateKey("admin", "sync-tasks"),
       });
-      toast.success(m.admin_operations_retry_success());
+      if (retriedCount > 0n)
+        toast.success(
+          m.admin_operations_retry_tasks_success({
+            count: Number(retriedCount),
+          }),
+        );
+      else toast.error(m.admin_operations_retry_none());
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -221,16 +229,21 @@ export const setSyncPipelinePausedFn = createServerFn({ method: "POST" })
   });
 
 export function useSetSyncPipelinePaused() {
+  const queryClient = useQueryClient();
   const setSyncPipelinePaused = useServerFn(setSyncPipelinePausedFn);
   return useMutation({
     mutationFn: (paused: boolean) =>
       setSyncPipelinePaused({ data: { paused } }),
-    onSuccess: ({ paused }) =>
+    onSuccess: ({ paused }) => {
+      void queryClient.invalidateQueries({
+        queryKey: privateKey("admin", "sync-runs"),
+      });
       toast.success(
         paused
           ? m.admin_operations_pipeline_paused()
           : m.admin_operations_pipeline_resumed(),
-      ),
+      );
+    },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 }

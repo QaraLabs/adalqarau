@@ -69,6 +69,7 @@ function getAdminTabsCopy() {
       optional: m.admin_optional(),
       noData: m.admin_no_data(),
       notFound: m.common_no_results(),
+      loadError: m.admin_load_error(),
       connected: m.admin_connected(),
     },
     unloadStatuses: {
@@ -94,6 +95,7 @@ function getAdminTabsCopy() {
     exports: {
       description: m.admin_exports_description(),
       clearConfirm: m.admin_exports_clear_confirm(),
+      deleteConfirm: m.admin_exports_delete_confirm(),
       clearAll: m.admin_exports_clear_all(),
       unloads: m.unloads_data_unloads(),
       unloadsDescription: m.admin_exports_unloads_description(),
@@ -133,6 +135,9 @@ function getAdminTabsCopy() {
       disabled: m.admin_operations_disabled(),
       neverRun: m.admin_operations_never_run(),
       pipeline: m.admin_operations_pipeline(),
+      paused: m.admin_operations_state_paused(),
+      active: m.admin_operations_state_active(),
+      scheduledQueue: m.admin_operations_scheduled_queue(),
       pause: m.admin_operations_pause(),
       resume: m.admin_operations_resume(),
       syncRuns: m.admin_operations_sync_runs(),
@@ -150,6 +155,9 @@ function getAdminTabsCopy() {
         m.admin_operations_confirm_retry_scheduled({ jobName }),
       confirmRetrySync: (id: string) =>
         m.admin_operations_confirm_retry_sync({ id }),
+      retryPage: m.admin_operations_retry_page(),
+      confirmRetryPage: (count: number) =>
+        m.admin_operations_confirm_retry_page({ count }),
       confirmPause: m.admin_operations_confirm_pause(),
       confirmResume: m.admin_operations_confirm_resume(),
       statuses: {
@@ -194,7 +202,7 @@ export function AdminUsersTab() {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  const { data, isLoading } = useGetUsers();
+  const { data, isLoading, isError, refetch } = useGetUsers();
   const deleteMutation = useDeleteUser();
   const users = data?.users ?? [];
   const searchQuery = debouncedSearch.trim().toLowerCase();
@@ -328,7 +336,16 @@ export function AdminUsersTab() {
             className="h-9 w-full sm:max-w-sm"
           />
         </div>
-        {isLoading ? (
+        {isError ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+            <p className="text-sm text-destructive">
+              {copy.operations.loadError}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => void refetch()}>
+              {copy.operations.retry}
+            </Button>
+          </div>
+        ) : isLoading ? (
           <LoadingTable />
         ) : (
           <DataTable
@@ -394,6 +411,7 @@ type OperationAction =
   | { type: "run"; jobName: string }
   | { type: "retry-scheduled"; id: bigint; jobName: string }
   | { type: "retry-sync"; id: bigint }
+  | { type: "retry-sync-page"; ids: bigint[] }
   | { type: "pipeline"; paused: boolean };
 
 export function AdminOperationsTab() {
@@ -401,7 +419,13 @@ export function AdminOperationsTab() {
   const cronQuery = useCronJobs();
   const scheduledQuery = useScheduledRuns();
   const syncRunsQuery = useSyncRuns();
-  const syncTasksQuery = useDeadLetterSyncTasks();
+  const [syncTasksPage, setSyncTasksPage] = useState(1);
+  const syncTasksQuery = useDeadLetterSyncTasks(syncTasksPage);
+  useEffect(() => {
+    const totalPages = syncTasksQuery.data?.page?.totalPages;
+    if (totalPages != null)
+      setSyncTasksPage((page) => Math.min(page, Math.max(1, totalPages)));
+  }, [syncTasksQuery.data?.page]);
   const runMutation = useRunCronJob();
   const retryScheduledMutation = useRetryScheduledRun();
   const retrySyncMutation = useRetryDeadLetterSyncTasks();
@@ -412,11 +436,6 @@ export function AdminOperationsTab() {
   const syncRuns = syncRunsQuery.data?.runs ?? [];
   const failedSyncTasks = syncTasksQuery.data?.tasks ?? [];
   const health = scheduledQuery.data?.health;
-  const isLoading =
-    cronQuery.isLoading ||
-    scheduledQuery.isLoading ||
-    syncRunsQuery.isLoading ||
-    syncTasksQuery.isLoading;
   const isError =
     cronQuery.isError ||
     scheduledQuery.isError ||
@@ -437,13 +456,17 @@ export function AdminOperationsTab() {
         ? copy.operations.confirmRetryScheduled(action.jobName)
         : action.type === "retry-sync"
           ? copy.operations.confirmRetrySync(String(action.id))
-          : action.paused
-            ? copy.operations.confirmPause
-            : copy.operations.confirmResume;
+          : action.type === "retry-sync-page"
+            ? copy.operations.confirmRetryPage(action.ids.length)
+            : action.paused
+              ? copy.operations.confirmPause
+              : copy.operations.confirmResume;
   const confirmLabel =
     action?.type === "run"
       ? copy.operations.run
-      : action?.type === "retry-scheduled" || action?.type === "retry-sync"
+      : action?.type === "retry-scheduled" ||
+          action?.type === "retry-sync" ||
+          action?.type === "retry-sync-page"
         ? copy.operations.retry
         : action?.paused
           ? copy.operations.pause
@@ -455,30 +478,20 @@ export function AdminOperationsTab() {
     if (action.type === "retry-scheduled")
       retryScheduledMutation.mutate(action.id, options);
     if (action.type === "retry-sync")
-      retrySyncMutation.mutate([action.id], options);
+      retrySyncMutation.mutate([action.id], {
+        onSuccess: ({ retriedCount }) => {
+          if (retriedCount > 0n) setAction(null);
+        },
+      });
+    if (action.type === "retry-sync-page")
+      retrySyncMutation.mutate(action.ids, {
+        onSuccess: ({ retriedCount }) => {
+          if (retriedCount > 0n) setAction(null);
+        },
+      });
     if (action.type === "pipeline")
       pipelineMutation.mutate(action.paused, options);
   };
-
-  if (isError) {
-    return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
-        <p className="text-sm text-destructive">{copy.operations.loadError}</p>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            void cronQuery.refetch();
-            void scheduledQuery.refetch();
-            void syncRunsQuery.refetch();
-            void syncTasksQuery.refetch();
-          }}
-        >
-          {copy.operations.retry}
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -488,18 +501,44 @@ export function AdminOperationsTab() {
           {copy.operations.description}
         </p>
       </div>
+      {isError ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+          <p className="text-sm text-destructive">{copy.common.loadError}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (cronQuery.isError) void cronQuery.refetch();
+              if (scheduledQuery.isError) void scheduledQuery.refetch();
+              if (syncRunsQuery.isError) void syncRunsQuery.refetch();
+              if (syncTasksQuery.isError) void syncTasksQuery.refetch();
+            }}
+          >
+            {copy.operations.retry}
+          </Button>
+        </div>
+      ) : null}
 
       <section className="space-y-3" aria-labelledby="sync-pipeline-heading">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 id="sync-pipeline-heading" className="font-medium">
             {copy.operations.pipeline}
           </h4>
+          {syncRunsQuery.data ? (
+            <Badge variant="outline">
+              {syncRunsQuery.data.paused
+                ? copy.operations.paused
+                : copy.operations.active}
+            </Badge>
+          ) : null}
           <div className="flex gap-2">
             <Button
               size="sm"
               variant="outline"
               onClick={() => setAction({ type: "pipeline", paused: true })}
-              disabled={isMutating}
+              disabled={
+                isMutating || !syncRunsQuery.data || syncRunsQuery.data.paused
+              }
             >
               <Pause data-icon="inline-start" />
               {copy.operations.pause}
@@ -508,7 +547,9 @@ export function AdminOperationsTab() {
               size="sm"
               variant="outline"
               onClick={() => setAction({ type: "pipeline", paused: false })}
-              disabled={isMutating}
+              disabled={
+                isMutating || !syncRunsQuery.data || !syncRunsQuery.data.paused
+              }
             >
               <Play data-icon="inline-start" />
               {copy.operations.resume}
@@ -516,13 +557,16 @@ export function AdminOperationsTab() {
           </div>
         </div>
 
+        <h5 className="text-sm font-medium">
+          {copy.operations.scheduledQueue}
+        </h5>
         <div className="grid gap-2 sm:grid-cols-3">
           <div className="rounded-xl border p-3">
             <p className="text-xs text-muted-foreground">
               {copy.operations.pending}
             </p>
             <p className="text-xl font-medium tabular-nums">
-              {String(health?.pendingCount ?? 0n)}
+              {health ? String(health.pendingCount) : "—"}
             </p>
           </div>
           <div className="rounded-xl border p-3">
@@ -530,7 +574,7 @@ export function AdminOperationsTab() {
               {copy.operations.terminalFailures}
             </p>
             <p className="text-xl font-medium tabular-nums">
-              {String(health?.terminalFailureCount ?? 0n)}
+              {health ? String(health.terminalFailureCount) : "—"}
             </p>
           </div>
           <div className="rounded-xl border p-3">
@@ -569,8 +613,10 @@ export function AdminOperationsTab() {
         <h4 id="sync-runs-heading" className="font-medium">
           {copy.operations.syncRuns}
         </h4>
-        {isLoading ? <LoadingTable rows={3} /> : null}
-        {!isLoading && syncRuns.length === 0 ? (
+        {syncRunsQuery.isLoading ? <LoadingTable rows={3} /> : null}
+        {!syncRunsQuery.isLoading &&
+        !syncRunsQuery.isError &&
+        syncRuns.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {copy.operations.noRuns}
           </p>
@@ -622,10 +668,28 @@ export function AdminOperationsTab() {
       </section>
 
       <section className="space-y-2" aria-labelledby="sync-tasks-heading">
-        <h4 id="sync-tasks-heading" className="font-medium">
-          {copy.operations.syncTasks} (
-          {syncTasksQuery.data?.page?.totalCount ?? 0})
-        </h4>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 id="sync-tasks-heading" className="font-medium">
+            {copy.operations.syncTasks} (
+            {syncTasksQuery.data?.page?.totalCount ?? "—"})
+          </h4>
+          {failedSyncTasks.length > 0 ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isMutating}
+              onClick={() =>
+                setAction({
+                  type: "retry-sync-page",
+                  ids: failedSyncTasks.map((task) => task.id),
+                })
+              }
+            >
+              <RotateCcw data-icon="inline-start" />
+              {copy.operations.retryPage}
+            </Button>
+          ) : null}
+        </div>
         <div className="divide-y rounded-xl border">
           {failedSyncTasks.map((task) => (
             <div
@@ -656,12 +720,22 @@ export function AdminOperationsTab() {
               </Button>
             </div>
           ))}
-          {!isLoading && failedSyncTasks.length === 0 ? (
+          {!syncTasksQuery.isLoading &&
+          !syncTasksQuery.isError &&
+          failedSyncTasks.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground">
               {copy.common.noData}
             </p>
           ) : null}
         </div>
+        {syncTasksQuery.data?.page ? (
+          <IndicatorLayout.Pagination
+            page={syncTasksPage}
+            totalPages={syncTasksQuery.data.page.totalPages}
+            totalCount={syncTasksQuery.data.page.totalCount}
+            onPageChange={setSyncTasksPage}
+          />
+        ) : null}
       </section>
 
       <section className="space-y-2" aria-labelledby="scheduled-runs-heading">
@@ -714,7 +788,9 @@ export function AdminOperationsTab() {
               ) : null}
             </div>
           ))}
-          {!isLoading && scheduledRuns.length === 0 ? (
+          {!scheduledQuery.isLoading &&
+          !scheduledQuery.isError &&
+          scheduledRuns.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground">
               {copy.operations.noRuns}
             </p>
@@ -724,7 +800,7 @@ export function AdminOperationsTab() {
 
       <section className="space-y-2">
         {cronQuery.isLoading ? <LoadingTable rows={4} /> : null}
-        {!isLoading && jobs.length === 0 ? (
+        {!cronQuery.isLoading && !cronQuery.isError && jobs.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {copy.operations.noRuns}
           </p>
@@ -822,10 +898,18 @@ export function AdminExportsTab() {
   const unloadIndicatorLabels = useUnloadIndicatorTokenLabels();
   const [unloadsPage, setUnloadsPage] = useState(1);
   const [reportsPage, setReportsPage] = useState(1);
-  const { data: adminUnloads, isLoading: unloadsLoading } =
-    useAdminUnloads(unloadsPage);
-  const { data: adminReports, isLoading: reportsLoading } =
-    useAdminCompanyReports(reportsPage);
+  const {
+    data: adminUnloads,
+    isLoading: unloadsLoading,
+    isError: unloadsError,
+    refetch: refetchUnloads,
+  } = useAdminUnloads(unloadsPage);
+  const {
+    data: adminReports,
+    isLoading: reportsLoading,
+    isError: reportsError,
+    refetch: refetchReports,
+  } = useAdminCompanyReports(reportsPage);
   useEffect(() => {
     const totalPages = adminUnloads?.page?.totalPages;
     if (totalPages != null) {
@@ -887,7 +971,10 @@ export function AdminExportsTab() {
             variant="ghost"
             className="h-7 w-7 p-0 text-destructive hover:text-destructive"
             aria-label={copy.common.delete}
-            onClick={() => deleteUnloadMutation.mutate(row.original.id)}
+            onClick={() => {
+              if (confirm(copy.exports.deleteConfirm))
+                deleteUnloadMutation.mutate(row.original.id);
+            }}
             disabled={deleteUnloadMutation.isPending}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -926,7 +1013,10 @@ export function AdminExportsTab() {
             variant="ghost"
             className="h-7 w-7 p-0 text-destructive hover:text-destructive"
             aria-label={copy.common.delete}
-            onClick={() => deleteReportMutation.mutate(row.original.id)}
+            onClick={() => {
+              if (confirm(copy.exports.deleteConfirm))
+                deleteReportMutation.mutate(row.original.id);
+            }}
             disabled={deleteReportMutation.isPending}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -967,7 +1057,18 @@ export function AdminExportsTab() {
             {copy.exports.unloadsDescription}
           </p>
         </div>
-        {unloadsLoading ? (
+        {unloadsError ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+            <p className="text-sm text-destructive">{copy.common.loadError}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void refetchUnloads()}
+            >
+              {copy.operations.retry}
+            </Button>
+          </div>
+        ) : unloadsLoading ? (
           <LoadingTable rows={3} />
         ) : (
           <DataTable
@@ -993,7 +1094,18 @@ export function AdminExportsTab() {
             {copy.exports.reportsDescription}
           </p>
         </div>
-        {reportsLoading ? (
+        {reportsError ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+            <p className="text-sm text-destructive">{copy.common.loadError}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void refetchReports()}
+            >
+              {copy.operations.retry}
+            </Button>
+          </div>
+        ) : reportsLoading ? (
           <LoadingTable rows={3} />
         ) : (
           <DataTable
