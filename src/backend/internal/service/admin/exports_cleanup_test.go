@@ -23,7 +23,8 @@ func TestDeleteUnload_Success(t *testing.T) {
 	)
 
 	dbStub := &adminDBStub{
-		unloadByID: []any{int64(15), "", new("daca"), new("reports/file.xlsx")},
+		unloadByID:    []any{int64(15), "", new("daca"), new("reports/file.xlsx")},
+		queueOnDelete: [][]any{{int64(1), "daca", "reports/file.xlsx"}},
 	}
 
 	storage := &ReportStorageMock{
@@ -65,8 +66,7 @@ func TestClearAllExports_Success(t *testing.T) {
 	truncated := false
 
 	dbStub := &adminDBStub{
-		unloadObjects: [][]any{{new("daca"), new("unloads/u1.xlsx")}},
-		reportObjects: [][]any{{"daca", "reports/r1.pdf"}},
+		queueOnDelete: [][]any{{int64(1), "daca", "unloads/u1.xlsx"}, {int64(2), "daca", "reports/r1.pdf"}},
 	}
 
 	storage := &ReportStorageMock{
@@ -87,13 +87,13 @@ func TestClearAllExports_Success(t *testing.T) {
 	assert.True(t, truncated)
 }
 
-func TestClearAllExports_DeleteError(t *testing.T) {
+func TestClearAllExports_StorageFailureLeavesDurableQueue(t *testing.T) {
 	t.Parallel()
 
 	ctx := adminContext(t.Context())
 
 	dbStub := &adminDBStub{
-		unloadObjects: [][]any{{new("daca"), new("unloads/u1.xlsx")}},
+		queueOnDelete: [][]any{{int64(1), "daca", "unloads/u1.xlsx"}},
 	}
 
 	storage := &ReportStorageMock{
@@ -104,7 +104,24 @@ func TestClearAllExports_DeleteError(t *testing.T) {
 	}
 
 	svc := newAdminService(dbStub, storage)
-	_, err := svc.ClearAllExports(ctx)
+	count, err := svc.ClearAllExports(ctx)
+	require.NoError(t, err)
+	assert.Zero(t, count)
+	assert.True(t, dbStub.truncated)
+	assert.Len(t, dbStub.queuedObjects, 1)
+}
+
+func TestClearAllExports_DatabaseErrorDoesNotDeleteObjects(t *testing.T) {
+	t.Parallel()
+	dbStub := &adminDBStub{deleteAllErr: errors.New("database unavailable")}
+	storageCalled := false
+	storage := &ReportStorageMock{deleteFile: func(context.Context, string, string) error {
+		storageCalled = true
+		return nil
+	}}
+
+	_, err := newAdminService(dbStub, storage).ClearAllExports(adminContext(t.Context()))
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "delete unload file")
+	assert.False(t, storageCalled)
+	assert.False(t, dbStub.truncated)
 }

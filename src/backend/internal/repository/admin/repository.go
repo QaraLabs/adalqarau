@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -70,8 +71,8 @@ func (r *Repository) GetCompanyReportByID(ctx context.Context, id int64) (adminm
 	}
 	return adminmodel.CompanyReport{ID: row.ID, Bin: row.Bin, ReportDate: row.ReportDate.Time, RegionsScope: row.RegionsScope, IndicatorsScope: row.IndicatorsScope, Bucket: row.Bucket, ObjectKey: row.ObjectKey, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, IsDeleted: row.IsDeleted}, nil
 }
-func (r *Repository) DeleteCompanyReportByID(ctx context.Context, id int64) error {
-	_, err := r.queries.DeleteCompanyReportByID(ctx, id)
+func (r *Repository) DeleteCompanyReportByID(ctx context.Context, id int64, defaultBucket string) error {
+	_, err := r.queries.DeleteAdminCompanyReportByID(ctx, db.DeleteAdminCompanyReportByIDParams{ID: id, DefaultBucket: defaultBucket})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return adminmodel.ErrNotFound
 	}
@@ -129,8 +130,8 @@ func (r *Repository) GetUnloadByID(ctx context.Context, id int64) (adminmodel.Un
 	}
 	return unload, nil
 }
-func (r *Repository) DeleteUnloadByID(ctx context.Context, id int64) error {
-	_, err := r.queries.DeleteAdminUnloadByID(ctx, id)
+func (r *Repository) DeleteUnloadByID(ctx context.Context, id int64, defaultBucket string) error {
+	_, err := r.queries.DeleteAdminUnloadByID(ctx, db.DeleteAdminUnloadByIDParams{ID: id, DefaultBucket: defaultBucket})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return adminmodel.ErrNotFound
 	}
@@ -139,31 +140,26 @@ func (r *Repository) DeleteUnloadByID(ctx context.Context, id int64) error {
 	}
 	return nil
 }
-func (r *Repository) ListUnloadStorageObjects(ctx context.Context) ([]adminmodel.StorageObject, error) {
-	rows, e := r.queries.ListAdminUnloadStorageObjects(ctx)
-	if e != nil {
-		return nil, fmt.Errorf("admin.Repository.ListUnloadStorageObjects: %w", e)
+func (r *Repository) DeleteAllExportsAndQueue(ctx context.Context, defaultBucket string) error {
+	if _, err := r.queries.DeleteAllExportsAndQueue(ctx, defaultBucket); err != nil {
+		return fmt.Errorf("admin.Repository.DeleteAllExportsAndQueue: %w", err)
 	}
-	v := make([]adminmodel.StorageObject, len(rows))
-	for i, row := range rows {
-		v[i] = adminmodel.StorageObject{Bucket: *row.OutputBucket, Key: *row.OutputKey}
-	}
-	return v, nil
+	return nil
 }
-func (r *Repository) ListCompanyReportStorageObjects(ctx context.Context) ([]adminmodel.StorageObject, error) {
-	rows, e := r.queries.ListCompanyReportStorageObjects(ctx)
-	if e != nil {
-		return nil, fmt.Errorf("admin.Repository.ListCompanyReportStorageObjects: %w", e)
+func (r *Repository) ListQueuedExportObjects(ctx context.Context, batchSize int32) ([]adminmodel.StorageObject, error) {
+	rows, err := r.queries.ListQueuedExportObjects(ctx, batchSize)
+	if err != nil {
+		return nil, fmt.Errorf("admin.Repository.ListQueuedExportObjects: %w", err)
 	}
-	v := make([]adminmodel.StorageObject, len(rows))
+	objects := make([]adminmodel.StorageObject, len(rows))
 	for i, row := range rows {
-		v[i] = adminmodel.StorageObject{Bucket: row.Bucket, Key: row.ObjectKey}
+		objects[i] = adminmodel.StorageObject{ID: row.ID, Bucket: row.Bucket, Key: row.ObjectKey}
 	}
-	return v, nil
+	return objects, nil
 }
-func (r *Repository) TruncateExportTables(ctx context.Context) error {
-	if e := r.queries.TruncateExportTables(ctx); e != nil {
-		return fmt.Errorf("admin.Repository.TruncateExportTables: %w", e)
+func (r *Repository) ClearQueuedExportObject(ctx context.Context, id int64) error {
+	if _, err := r.queries.ClearQueuedExportObject(ctx, id); err != nil {
+		return fmt.Errorf("admin.Repository.ClearQueuedExportObject: %w", err)
 	}
 	return nil
 }
@@ -235,6 +231,20 @@ func (r *Repository) RetryDeadLetterSyncTasks(ctx context.Context, ids []int64) 
 		return 0, fmt.Errorf("admin.Repository.RetryDeadLetterSyncTasks: %w", e)
 	}
 	return v, nil
+}
+func (r *Repository) IsSyncPipelinePaused(ctx context.Context) (bool, error) {
+	config, err := r.queries.GetServiceConfigByKey(ctx, serviceconfig.KeyContractSyncPipelineEnabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return !serviceconfig.DefaultContractSyncPipelineEnabled, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("admin.Repository.IsSyncPipelinePaused: %w", err)
+	}
+	enabled, err := strconv.ParseBool(config.Value)
+	if err != nil {
+		return false, fmt.Errorf("admin.Repository.IsSyncPipelinePaused: parse value: %w", err)
+	}
+	return !enabled, nil
 }
 func (r *Repository) SetSyncPipelinePaused(ctx context.Context, paused bool) error {
 	value := "true"

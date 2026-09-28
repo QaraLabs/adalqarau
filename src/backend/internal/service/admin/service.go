@@ -10,16 +10,17 @@ import (
 type Repository interface {
 	GetCompanyReports(context.Context, adminmodel.CompanyReportsFilter) ([]adminmodel.CompanyReport, int64, error)
 	GetCompanyReportByID(context.Context, int64) (adminmodel.CompanyReport, error)
-	DeleteCompanyReportByID(context.Context, int64) error
+	DeleteCompanyReportByID(context.Context, int64, string) error
 	GetUnloads(context.Context, adminmodel.UnloadsFilter) ([]adminmodel.Unload, int64, error)
 	GetUnloadByID(context.Context, int64) (adminmodel.Unload, error)
-	DeleteUnloadByID(context.Context, int64) error
-	ListUnloadStorageObjects(context.Context) ([]adminmodel.StorageObject, error)
-	ListCompanyReportStorageObjects(context.Context) ([]adminmodel.StorageObject, error)
-	TruncateExportTables(context.Context) error
+	DeleteUnloadByID(context.Context, int64, string) error
+	DeleteAllExportsAndQueue(context.Context, string) error
+	ListQueuedExportObjects(context.Context, int32) ([]adminmodel.StorageObject, error)
+	ClearQueuedExportObject(context.Context, int64) error
 	ListIndicatorAccessFlags(context.Context) ([]adminmodel.IndicatorAccessFlag, error)
 	UpdateIndicatorAccessFlag(context.Context, adminmodel.IndicatorAccessFlag, string) (adminmodel.IndicatorAccessFlag, error)
 	ListSyncRuns(context.Context, adminmodel.SyncRunsFilter) ([]adminmodel.SyncRun, int64, error)
+	IsSyncPipelinePaused(context.Context) (bool, error)
 	ListSyncTasks(context.Context, adminmodel.SyncTasksFilter) ([]adminmodel.SyncTask, int64, error)
 	RetryDeadLetterSyncTasks(context.Context, []int64) (int64, error)
 	SetSyncPipelinePaused(context.Context, bool) error

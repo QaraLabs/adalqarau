@@ -31,6 +31,10 @@ type adminDBStub struct {
 	unloadObjects [][]any
 	reportObjects [][]any
 	truncated     bool
+	deleteAllErr  error
+	queuedObjects [][]any
+	queueOnDelete [][]any
+	clearedQueue  []int64
 
 	unloadByID      []any
 	unloadByIDErr   error
@@ -65,11 +69,22 @@ func (noopReportStorage) GetBucket() string                                { ret
 func (s *adminDBStub) Exec(
 	_ context.Context,
 	query string,
-	_ ...any,
+	args ...any,
 ) (pgconn.CommandTag, error) {
 	if strings.Contains(query, "TRUNCATE TABLE unload_requests") {
 		s.truncated = true
 		return pgconn.NewCommandTag("TRUNCATE TABLE"), nil
+	}
+	if strings.Contains(query, "DELETE FROM export_object_cleanup_queue") {
+		id := args[0].(int64)
+		s.clearedQueue = append(s.clearedQueue, id)
+		for i, object := range s.queuedObjects {
+			if object[0] == id {
+				s.queuedObjects = append(s.queuedObjects[:i], s.queuedObjects[i+1:]...)
+				break
+			}
+		}
+		return pgconn.NewCommandTag("DELETE 1"), nil
 	}
 	return pgconn.CommandTag{}, fmt.Errorf("unexpected exec query: %s", query)
 }
@@ -96,6 +111,8 @@ func (s *adminDBStub) Query(
 		return &adminRows{values: s.unloadObjects}, nil
 	case strings.Contains(query, "SELECT bucket, object_key") && strings.Contains(query, "FROM company_reports"):
 		return &adminRows{values: s.reportObjects}, nil
+	case strings.Contains(query, "FROM export_object_cleanup_queue"):
+		return &adminRows{values: s.queuedObjects}, nil
 	default:
 		return nil, fmt.Errorf("unexpected query: %s", query)
 	}
@@ -107,20 +124,33 @@ func (s *adminDBStub) QueryRow(
 	args ...any,
 ) pgx.Row {
 	switch {
+	case strings.Contains(query, "WITH deleted_unloads AS"):
+		if s.deleteAllErr != nil {
+			return adminRow{err: s.deleteAllErr}
+		}
+		s.truncated = true
+		s.queuedObjects = s.queueOnDelete
+		return adminRow{values: []any{int32(2)}}
+	case strings.Contains(query, "DELETE FROM unload_requests"):
+		s.deletedUnloadID = args[0].(int64)
+		if s.deleteUnloadErr == nil {
+			s.queuedObjects = s.queueOnDelete
+		}
+		return adminRow{values: []any{s.deletedUnloadID}, err: s.deleteUnloadErr}
+	case strings.Contains(query, "FROM unload_requests") && strings.Contains(query, "WHERE id"):
+		return adminRow{values: s.unloadByID, err: s.unloadByIDErr}
+	case strings.Contains(query, "DELETE FROM company_reports"):
+		s.deletedReportID = args[0].(int64)
+		if s.deleteReportErr == nil {
+			s.queuedObjects = s.queueOnDelete
+		}
+		return adminRow{values: []any{s.deletedReportID}, err: s.deleteReportErr}
 	case strings.Contains(query, "COUNT(*)") && strings.Contains(query, "company_reports"):
 		s.companyCountArgs = args
 		return adminRow{values: []any{s.companyReportsTotal}}
 	case strings.Contains(query, "COUNT(*)") && strings.Contains(query, "unload_requests"):
 		s.unloadsCountArgs = args
 		return adminRow{values: []any{s.unloadsTotal}}
-	case strings.Contains(query, "DELETE FROM unload_requests"):
-		s.deletedUnloadID = args[0].(int64)
-		return adminRow{values: []any{s.deletedUnloadID}, err: s.deleteUnloadErr}
-	case strings.Contains(query, "FROM unload_requests") && strings.Contains(query, "WHERE id"):
-		return adminRow{values: s.unloadByID, err: s.unloadByIDErr}
-	case strings.Contains(query, "DELETE FROM company_reports"):
-		s.deletedReportID = args[0].(int64)
-		return adminRow{values: []any{s.deletedReportID}, err: s.deleteReportErr}
 	case strings.Contains(query, "FROM company_reports") && strings.Contains(query, "WHERE id"):
 		return adminRow{values: s.reportByID, err: s.reportByIDErr}
 	default:

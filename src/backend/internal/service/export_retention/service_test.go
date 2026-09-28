@@ -11,6 +11,22 @@ import (
 type repositoryStub struct {
 	unloads, reports []Object
 	cleared, marked  []Object
+	queued           []Object
+	clearedQueued    []int64
+}
+
+func (r *repositoryStub) ListQueuedExportObjects(context.Context, int32) ([]Object, error) {
+	return r.queued, nil
+}
+func (r *repositoryStub) ClearQueuedExportObject(_ context.Context, id int64) error {
+	r.clearedQueued = append(r.clearedQueued, id)
+	for i, object := range r.queued {
+		if object.ID == id {
+			r.queued = append(r.queued[:i], r.queued[i+1:]...)
+			break
+		}
+	}
+	return nil
 }
 
 func (r *repositoryStub) ListExpiredUnloadObjects(context.Context, int32) ([]Object, error) {
@@ -70,4 +86,18 @@ func TestDeleteExpiredKeepsMetadataForDurableRetryWhenStorageFails(t *testing.T)
 	require.ErrorIs(t, err, storageErr)
 	require.Zero(t, deleted)
 	require.Empty(t, repository.cleared)
+}
+
+func TestDeleteExpiredRetriesQueuedAdminDeletes(t *testing.T) {
+	repository := &repositoryStub{queued: []Object{{ID: 3, Bucket: "exports", Key: "deleted.xlsx"}}}
+	failed := &storageStub{err: errors.New("storage unavailable")}
+	_, err := New(repository, failed).DeleteExpired(t.Context())
+	require.Error(t, err)
+	require.Len(t, repository.queued, 1)
+
+	deleted, err := New(repository, &storageStub{}).DeleteExpired(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, int64(1), deleted)
+	require.Empty(t, repository.queued)
+	require.Equal(t, []int64{3}, repository.clearedQueued)
 }

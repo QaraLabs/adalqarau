@@ -291,6 +291,8 @@ message ListSyncRunsResponse {
   repeated SyncRun runs = 1 [(google.api.field_behavior) = REQUIRED];
   // Pagination metadata.
   shared.v1.PageDescriptor page = 2 [(google.api.field_behavior) = REQUIRED];
+  // Whether contract synchronization is paused.
+  bool paused = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
 // ListSyncTasksRequest requests paginated sync task list.

@@ -55,7 +55,8 @@ func (impl *Implementation) ListSyncRuns(
 	}
 
 	return connect.NewResponse(&pb.ListSyncRunsResponse{
-		Runs: runs,
+		Runs:   runs,
+		Paused: result.Paused,
 		Page: syncPageDescriptor(
 			result.CurrentPage,
 			result.TotalPages,

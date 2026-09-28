@@ -171,6 +171,11 @@ func (r *Repository) CompleteChunk(ctx context.Context, chunk model.Chunk) error
 	return requireLeaseUpdate("complete contract sync chunk", rows, err)
 }
 
+func (r *Repository) ReleaseChunk(ctx context.Context, chunk model.Chunk) error {
+	rows, err := r.queries.ReleaseContractSyncChunk(ctx, db.ReleaseContractSyncChunkParams{ID: chunk.ID, PendingStatus: statusPending, RunningStatus: statusRunning, LeaseOwner: &chunk.LeaseOwner})
+	return requireLeaseUpdate("release contract sync chunk", rows, err)
+}
+
 func (r *Repository) FailChunk(ctx context.Context, chunk model.Chunk, runErr error) error {
 	text := errorText(runErr)
 	rows, err := r.queries.FailContractSyncChunk(ctx, db.FailContractSyncChunkParams{
@@ -186,6 +191,7 @@ func (r *Repository) CompleteReadyRuns(ctx context.Context) error {
 		CompletedStatus: statusCompleted,
 		RunningStatus:   statusRunning,
 		ErrorStatus:     statusError,
+		PendingStatus:   statusPending,
 	}); err != nil {
 		return fmt.Errorf("complete ready contract sync runs: %w", err)
 	}

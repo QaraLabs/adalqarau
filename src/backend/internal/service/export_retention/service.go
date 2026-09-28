@@ -18,6 +18,8 @@ type Repository interface {
 	ClearExpiredUnloadObject(context.Context, Object) (bool, error)
 	ListExpiredCompanyReportObjects(context.Context, int32) ([]Object, error)
 	MarkExpiredCompanyReportDeleted(context.Context, Object) (bool, error)
+	ListQueuedExportObjects(context.Context, int32) ([]Object, error)
+	ClearQueuedExportObject(context.Context, int64) error
 }
 
 type Storage interface {
@@ -35,16 +37,42 @@ func New(repository Repository, storage Storage) *Service {
 
 func (s *Service) DeleteExpired(ctx context.Context) (int64, error) {
 	const op = "export_retention.Service.DeleteExpired"
+	queued, err := s.deleteQueued(ctx)
+	if err != nil {
+		return queued, fmt.Errorf("%s: %w", op, err)
+	}
 
 	unloads, err := s.deleteExpiredUnloads(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return queued, fmt.Errorf("%s: %w", op, err)
 	}
 	reports, err := s.deleteExpiredCompanyReports(ctx)
 	if err != nil {
-		return unloads, fmt.Errorf("%s: %w", op, err)
+		return queued + unloads, fmt.Errorf("%s: %w", op, err)
 	}
-	return unloads + reports, nil
+	return queued + unloads + reports, nil
+}
+
+func (s *Service) deleteQueued(ctx context.Context) (int64, error) {
+	var deleted int64
+	for {
+		objects, err := s.repository.ListQueuedExportObjects(ctx, BatchSize)
+		if err != nil {
+			return deleted, fmt.Errorf("list queued objects: %w", err)
+		}
+		for _, object := range objects {
+			if err = s.storage.DeleteObject(ctx, object.Bucket, object.Key); err != nil {
+				return deleted, fmt.Errorf("delete queued object %d: %w", object.ID, err)
+			}
+			if err = s.repository.ClearQueuedExportObject(ctx, object.ID); err != nil {
+				return deleted, fmt.Errorf("clear queued object %d: %w", object.ID, err)
+			}
+			deleted++
+		}
+		if len(objects) < int(BatchSize) {
+			return deleted, nil
+		}
+	}
 }
 
 func (s *Service) deleteExpiredUnloads(ctx context.Context) (int64, error) {

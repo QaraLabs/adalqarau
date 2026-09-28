@@ -13,6 +13,8 @@ type Queries interface {
 	ClearExpiredUnloadObject(context.Context, db.ClearExpiredUnloadObjectParams) (int64, error)
 	ListExpiredCompanyReportObjects(context.Context, int32) ([]db.ListExpiredCompanyReportObjectsRow, error)
 	MarkExpiredCompanyReportDeleted(context.Context, db.MarkExpiredCompanyReportDeletedParams) (int64, error)
+	ListQueuedExportObjects(context.Context, int32) ([]db.ExportObjectCleanupQueue, error)
+	ClearQueuedExportObject(context.Context, int64) (int64, error)
 }
 
 type Repository struct{ queries Queries }
@@ -57,4 +59,23 @@ func (r *Repository) MarkExpiredCompanyReportDeleted(ctx context.Context, object
 		return false, fmt.Errorf("export_retention.Repository.MarkExpiredCompanyReportDeleted: %w", err)
 	}
 	return rows == 1, nil
+}
+
+func (r *Repository) ListQueuedExportObjects(ctx context.Context, batchSize int32) ([]exportretentionservice.Object, error) {
+	rows, err := r.queries.ListQueuedExportObjects(ctx, batchSize)
+	if err != nil {
+		return nil, fmt.Errorf("export_retention.Repository.ListQueuedExportObjects: %w", err)
+	}
+	objects := make([]exportretentionservice.Object, len(rows))
+	for i, row := range rows {
+		objects[i] = exportretentionservice.Object{ID: row.ID, Bucket: row.Bucket, Key: row.ObjectKey}
+	}
+	return objects, nil
+}
+
+func (r *Repository) ClearQueuedExportObject(ctx context.Context, id int64) error {
+	if _, err := r.queries.ClearQueuedExportObject(ctx, id); err != nil {
+		return fmt.Errorf("export_retention.Repository.ClearQueuedExportObject: %w", err)
+	}
+	return nil
 }

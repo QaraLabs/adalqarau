@@ -2,6 +2,7 @@ package syncpipeline
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -55,6 +56,7 @@ type Repository interface {
 	ClaimChunks(context.Context, string, int) ([]syncmodel.Chunk, error)
 	CheckpointChunk(context.Context, syncmodel.Chunk, int64, int) error
 	CompleteChunk(context.Context, syncmodel.Chunk) error
+	ReleaseChunk(context.Context, syncmodel.Chunk) error
 	FailChunk(context.Context, syncmodel.Chunk, error) error
 	CompleteReadyRuns(context.Context) error
 	EnqueueTenderParticipants(context.Context, []syncmodel.TenderObservation) error
@@ -96,6 +98,9 @@ func (s *Service) EnqueueIncremental(ctx context.Context) (int, error) {
 	cfg, err := s.BusinessConfig(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	if !cfg.ContractSyncPipelineEnabled {
+		return 0, nil
 	}
 
 	syncTo := time.Now().UTC()
@@ -283,6 +288,13 @@ func (s *Service) processChunk(
 
 	cursorAfter := chunk.CursorAfter
 	for {
+		cfg, err := s.BusinessConfig(ctx)
+		if err != nil {
+			return fmt.Errorf("%s: check pause status: %w", op, err)
+		}
+		if !cfg.ContractSyncPipelineEnabled {
+			return s.repository.ReleaseChunk(ctx, chunk)
+		}
 		result, err := s.ingestion.FetchAndSaveContractsPage(
 			ctx,
 			chunk.SyncFrom,
@@ -357,11 +369,22 @@ func (s *Service) processArchivalContractTask(
 	task archivalTask,
 	maxPages int,
 ) (int, error) {
+	var errPaused = errors.New("sync pipeline paused")
 	pageProcessor := func(
 		ctx context.Context,
 		finYear int,
 		cursorAfter int64,
 	) (syncmodel.SyncPageResult, error) {
+		cfg, err := s.BusinessConfig(ctx)
+		if err != nil {
+			return syncmodel.SyncPageResult{}, err
+		}
+		if !cfg.ContractSyncPipelineEnabled {
+			if err = s.releaseArchivalContractSyncTask(ctx, task.ID, task.LeaseOwner); err != nil {
+				return syncmodel.SyncPageResult{}, err
+			}
+			return syncmodel.SyncPageResult{}, errPaused
+		}
 		return s.ingestion.FetchAndSaveArchivalContractsPage(ctx, finYear, cursorAfter)
 	}
 
@@ -387,6 +410,9 @@ func (s *Service) processArchivalContractTask(
 			return s.completeArchivalContractSyncTask(ctx, taskID, task.LeaseOwner)
 		},
 	)
+	if errors.Is(err, errPaused) {
+		return processedPages, nil
+	}
 	if err != nil {
 		return 0, err
 	}

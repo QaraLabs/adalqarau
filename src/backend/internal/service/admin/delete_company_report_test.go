@@ -68,6 +68,7 @@ func TestDeleteCompanyReport_Success(t *testing.T) {
 	)
 
 	dbStub := &adminDBStub{
+		queueOnDelete: [][]any{{int64(1), "reports-bucket", "reports/company/1/report.docx"}},
 		reportByID: companyReportValues(
 			11,
 			"000000000001",
@@ -104,6 +105,7 @@ func TestDeleteCompanyReport_UsesDefaultBucket(t *testing.T) {
 	var deletedBucket string
 
 	dbStub := &adminDBStub{
+		queueOnDelete: [][]any{{int64(1), "default-bucket", "reports/company/2/report.docx"}},
 		reportByID: companyReportValues(
 			7,
 			"000000000001",
@@ -190,12 +192,13 @@ func TestDeleteCompanyReport_NoAdminRole(t *testing.T) {
 	assertApplicationError(t, err, apperror.CategoryPermissionDenied, apperror.ReasonAdminRequired)
 }
 
-func TestDeleteCompanyReport_StorageDeleteError(t *testing.T) {
+func TestDeleteCompanyReport_StorageFailureLeavesDurableQueue(t *testing.T) {
 	t.Parallel()
 
 	ctx := adminContext(t.Context())
 
 	dbStub := &adminDBStub{
+		queueOnDelete: [][]any{{int64(1), "reports-bucket", "reports/company/5/report.docx"}},
 		reportByID: companyReportValues(
 			5,
 			"000000000001",
@@ -215,8 +218,27 @@ func TestDeleteCompanyReport_StorageDeleteError(t *testing.T) {
 	service := newAdminService(dbStub, storage)
 
 	err := service.DeleteCompanyReport(ctx, 5)
+	require.NoError(t, err)
+	assert.Equal(t, int64(5), dbStub.deletedReportID)
+	assert.Len(t, dbStub.queuedObjects, 1)
+}
+
+func TestDeleteCompanyReport_DatabaseErrorDoesNotDeleteObject(t *testing.T) {
+	t.Parallel()
+	dbStub := &adminDBStub{
+		reportByID:      companyReportValues(5, "000000000001", time.Now(), "reports", "report.docx", false),
+		deleteReportErr: errors.New("database unavailable"),
+	}
+	storageCalled := false
+	storage := &ReportStorageMock{deleteFile: func(context.Context, string, string) error {
+		storageCalled = true
+		return nil
+	}}
+
+	err := newAdminService(dbStub, storage).DeleteCompanyReport(adminContext(t.Context()), 5)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "delete report file")
+	assert.False(t, storageCalled)
+	assert.Empty(t, dbStub.queuedObjects)
 }
 
 func TestNewServiceRequiresReportStorage(t *testing.T) {

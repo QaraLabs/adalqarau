@@ -7,7 +7,7 @@ RETURNING id;
 SELECT EXISTS (
     SELECT 1
     FROM contract_sync_runs
-    WHERE mode = 'incremental' AND status IN ('pending', 'running')
+    WHERE mode = 'incremental' AND status IN ('pending', 'running', 'error')
 )::bool;
 
 -- name: EnqueueContractSyncChunk :exec
@@ -77,6 +77,18 @@ WHERE id = sqlc.arg('id')
     AND lease_owner = sqlc.arg('lease_owner')
     AND leased_until >= NOW();
 
+-- name: ReleaseContractSyncChunk :execrows
+UPDATE contract_sync_chunks
+SET status = sqlc.arg('pending_status'),
+    lease_owner = NULL,
+    leased_until = NULL,
+    attempts = GREATEST(attempts - 1, 0),
+    updated_at = NOW()
+WHERE id = sqlc.arg('id')
+    AND status = sqlc.arg('running_status')
+    AND lease_owner = sqlc.arg('lease_owner')
+    AND leased_until >= NOW();
+
 -- name: FailContractSyncChunk :execrows
 UPDATE contract_sync_chunks
 SET status = sqlc.arg('status'),
@@ -111,6 +123,11 @@ WITH failed AS (
       AND EXISTS (
           SELECT 1 FROM contract_sync_chunks c
           WHERE c.run_id = r.id AND c.status = sqlc.arg('error_status') AND c.attempts >= 3
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM contract_sync_chunks c
+          WHERE c.run_id = r.id AND (c.status IN (sqlc.arg('pending_status'), sqlc.arg('running_status'))
+              OR (c.status = sqlc.arg('error_status') AND c.attempts < 3))
       )
     FOR UPDATE SKIP LOCKED
 ), marked_failed AS (
@@ -227,7 +244,13 @@ SELECT EXISTS (
 )::bool;
 
 -- name: RetryAdminDeadLetterContractSyncTasks :one
-WITH retried AS (
+WITH selected_runs AS (
+    SELECT DISTINCT c.run_id
+    FROM contract_sync_chunks c
+    WHERE c.id = ANY(sqlc.arg('task_ids')::bigint[])
+        AND c.status = sqlc.arg('error_status')
+        AND c.attempts >= 3
+), retried AS (
     UPDATE contract_sync_chunks c
     SET status = sqlc.arg('pending_status'),
         attempts = 0,
@@ -235,8 +258,9 @@ WITH retried AS (
         leased_until = NULL,
         last_error = NULL,
         updated_at = NOW()
-    WHERE c.id = ANY(sqlc.arg('task_ids')::bigint[])
+    WHERE c.run_id IN (SELECT run_id FROM selected_runs)
         AND c.status = sqlc.arg('error_status')
+        AND c.attempts >= 3
     RETURNING c.run_id
 ),
 resumed_runs AS (
@@ -436,6 +460,7 @@ UPDATE archival_contract_sync_tasks
 SET status = sqlc.arg('pending_status'),
     lease_owner = NULL,
     leased_until = NULL,
+    attempts = GREATEST(attempts - 1, 0),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')
     AND status = sqlc.arg('running_status')

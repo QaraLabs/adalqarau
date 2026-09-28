@@ -6,8 +6,62 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 )
+
+type batchConfig struct{}
+
+func (batchConfig) GetBusinessConfig(context.Context) (serviceconfig.BusinessConfig, error) {
+	return serviceconfig.BusinessConfig{ContractSyncPipelineEnabled: true}, nil
+}
+
+type pausingConfig struct{ calls int }
+
+func (c *pausingConfig) GetBusinessConfig(context.Context) (serviceconfig.BusinessConfig, error) {
+	c.calls++
+	return serviceconfig.BusinessConfig{ContractSyncPipelineEnabled: c.calls == 1}, nil
+}
+
+type pausingRepository struct {
+	Repository
+	checkpointed, released bool
+}
+
+func (r *pausingRepository) EnqueueTenderParticipants(context.Context, []syncmodel.TenderObservation) error {
+	return nil
+}
+func (r *pausingRepository) CheckpointChunk(context.Context, syncmodel.Chunk, int64, int) error {
+	r.checkpointed = true
+	return nil
+}
+func (r *pausingRepository) ReleaseChunk(context.Context, syncmodel.Chunk) error {
+	r.released = true
+	return nil
+}
+
+type onePageIngestion struct {
+	ContractIngestion
+	calls int
+}
+
+func (i *onePageIngestion) FetchAndSaveContractsPage(context.Context, time.Time, time.Time, int64) (syncmodel.SyncPageResult, error) {
+	i.calls++
+	return syncmodel.SyncPageResult{NextCursor: 1, Synced: 1}, nil
+}
+
+func TestProcessChunkReleasesAfterCheckpointOnPause(t *testing.T) {
+	cfg := &pausingConfig{}
+	repository := &pausingRepository{}
+	ingestion := &onePageIngestion{}
+	s := &Service{cfgRepo: cfg, repository: repository, ingestion: ingestion}
+	if err := s.processChunk(t.Context(), chunk{ID: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if ingestion.calls != 1 || !repository.checkpointed || !repository.released {
+		t.Fatalf("calls=%d checkpointed=%t released=%t", ingestion.calls, repository.checkpointed, repository.released)
+	}
+}
 
 type batchRepository struct {
 	Repository
@@ -30,7 +84,7 @@ func TestProcessClaimedChunksFinishesBatchAndReturnsPersistenceError(t *testing.
 	t.Parallel()
 	persistErr := errors.New("persist failure failed")
 	for _, failErr := range []error{nil, persistErr} {
-		s := &Service{repository: batchRepository{failErr: failErr}, ingestion: batchIngestion{}}
+		s := &Service{cfgRepo: batchConfig{}, repository: batchRepository{failErr: failErr}, ingestion: batchIngestion{}}
 		processed, err := s.processClaimedChunks(t.Context(), []chunk{{ID: 1, CursorAfter: 1}, {ID: 2}})
 		if processed != 1 || !errors.Is(err, failErr) {
 			t.Fatalf("processed=%d error=%v, want 1 and %v", processed, err, failErr)

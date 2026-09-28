@@ -21,6 +21,7 @@ type SyncRunsResult struct {
 	Runs                                  []SyncRun
 	TotalCount                            int64
 	CurrentPage, TotalPages, CurrentLimit int32
+	Paused                                bool
 }
 type SyncTasksResult struct {
 	Tasks                                 []SyncTask
@@ -48,7 +49,11 @@ func (s *Service) ListSyncRuns(ctx context.Context, filter SyncRunsFilter) (Sync
 	if err != nil {
 		return SyncRunsResult{}, fmt.Errorf("%s: %w", op, err)
 	}
-	return SyncRunsResult{Runs: runs, TotalCount: total, CurrentPage: pagination.Page, TotalPages: syncTotalPages(total, pagination.Limit), CurrentLimit: pagination.Limit}, nil
+	paused, err := s.repository.IsSyncPipelinePaused(ctx)
+	if err != nil {
+		return SyncRunsResult{}, fmt.Errorf("%s: pause status: %w", op, err)
+	}
+	return SyncRunsResult{Runs: runs, TotalCount: total, CurrentPage: pagination.Page, TotalPages: syncTotalPages(total, pagination.Limit), CurrentLimit: pagination.Limit, Paused: paused}, nil
 }
 func (s *Service) ListSyncTasks(ctx context.Context, filter SyncTasksFilter) (SyncTasksResult, error) {
 	const op = "admin.Service.ListSyncTasks"

@@ -14,6 +14,7 @@ type Queries interface {
 	ClaimTenderParticipantSyncJobs(context.Context, db.ClaimTenderParticipantSyncJobsParams) ([]db.ClaimTenderParticipantSyncJobsRow, error)
 	CompleteArchivalContractSyncTask(context.Context, db.CompleteArchivalContractSyncTaskParams) (int64, error)
 	CompleteContractSyncChunk(context.Context, db.CompleteContractSyncChunkParams) (int64, error)
+	ReleaseContractSyncChunk(context.Context, db.ReleaseContractSyncChunkParams) (int64, error)
 	CompleteReadyContractSyncRuns(context.Context, db.CompleteReadyContractSyncRunsParams) error
 	CompleteTenderParticipantSyncJob(context.Context, db.CompleteTenderParticipantSyncJobParams) (int64, error)
 	CreateContractSyncRun(context.Context, db.CreateContractSyncRunParams) (int64, error)

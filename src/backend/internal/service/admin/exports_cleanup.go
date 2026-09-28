@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
@@ -22,7 +22,7 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 		return err
 	}
 
-	unload, err := s.repository.GetUnloadByID(ctx, unloadID)
+	_, err := s.repository.GetUnloadByID(ctx, unloadID)
 	if err != nil {
 		if errors.Is(err, adminmodel.ErrNotFound) {
 			return apperror.NotFound(err, apperror.ReasonUnloadNotFound)
@@ -30,24 +30,17 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 		return fmt.Errorf("%s: get unload: %w", op, err)
 	}
 
-	bucket := strings.TrimSpace(unload.OutputBucket)
-	if bucket == "" {
-		bucket = s.reportStorage.GetBucket()
-	}
-	key := strings.TrimSpace(unload.OutputKey)
-	if key != "" {
-		if err = s.reportStorage.DeleteFile(ctx, bucket, key); err != nil {
-			return fmt.Errorf("%s: delete unload file: %w", op, err)
-		}
-	}
-
-	if err = s.repository.DeleteUnloadByID(ctx, unloadID); err != nil {
+	if err = s.repository.DeleteUnloadByID(ctx, unloadID, s.reportStorage.GetBucket()); err != nil {
 		if errors.Is(err, adminmodel.ErrNotFound) {
 			return apperror.NotFound(err, apperror.ReasonUnloadNotFound)
 		}
 		return fmt.Errorf("%s: delete unload row: %w", op, err)
 	}
 
+	_, err = s.deleteQueuedExportObjects(ctx)
+	if err != nil {
+		logger.Error(ctx, "Queued export cleanup will retry", logger.WithError(err))
+	}
 	return nil
 }
 
@@ -58,55 +51,36 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 
-	unloadObjects, err := s.repository.ListUnloadStorageObjects(ctx)
+	if err := s.repository.DeleteAllExportsAndQueue(ctx, s.reportStorage.GetBucket()); err != nil {
+		return 0, fmt.Errorf("%s: delete export rows: %w", op, err)
+	}
+	deleted, err := s.deleteQueuedExportObjects(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%s: list unload objects: %w", op, err)
+		logger.Error(ctx, "Queued export cleanup will retry", logger.WithError(err))
 	}
+	return deleted, nil
+}
 
-	reportObjects, err := s.repository.ListCompanyReportStorageObjects(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("%s: list report objects: %w", op, err)
+func (s *Service) deleteQueuedExportObjects(ctx context.Context) (int64, error) {
+	var deleted int64
+	for {
+		objects, err := s.repository.ListQueuedExportObjects(ctx, 100)
+		if err != nil {
+			return deleted, fmt.Errorf("admin.Service.deleteQueuedExportObjects: list: %w", err)
+		}
+		for _, object := range objects {
+			if err = s.reportStorage.DeleteFile(ctx, object.Bucket, object.Key); err != nil {
+				return deleted, fmt.Errorf("admin.Service.deleteQueuedExportObjects: delete file: %w", err)
+			}
+			if err = s.repository.ClearQueuedExportObject(ctx, object.ID); err != nil {
+				return deleted, fmt.Errorf("admin.Service.deleteQueuedExportObjects: clear queue: %w", err)
+			}
+			deleted++
+		}
+		if len(objects) < 100 {
+			return deleted, nil
+		}
 	}
-
-	deletedFiles := int64(0)
-
-	for _, object := range unloadObjects {
-		bucket := strings.TrimSpace(object.Bucket)
-		if bucket == "" {
-			bucket = s.reportStorage.GetBucket()
-		}
-		key := strings.TrimSpace(object.Key)
-		if key == "" {
-			continue
-		}
-
-		if err = s.reportStorage.DeleteFile(ctx, bucket, key); err != nil {
-			return deletedFiles, fmt.Errorf("%s: delete unload file: %w", op, err)
-		}
-		deletedFiles++
-	}
-
-	for _, object := range reportObjects {
-		bucket := strings.TrimSpace(object.Bucket)
-		if bucket == "" {
-			bucket = s.reportStorage.GetBucket()
-		}
-		key := strings.TrimSpace(object.Key)
-		if key == "" {
-			continue
-		}
-
-		if err = s.reportStorage.DeleteFile(ctx, bucket, key); err != nil {
-			return deletedFiles, fmt.Errorf("%s: delete report file: %w", op, err)
-		}
-		deletedFiles++
-	}
-
-	if err = s.repository.TruncateExportTables(ctx); err != nil {
-		return deletedFiles, fmt.Errorf("%s: truncate exports tables: %w", op, err)
-	}
-
-	return deletedFiles, nil
 }
 
 func (s *Service) ensureAdmin(ctx context.Context) error {

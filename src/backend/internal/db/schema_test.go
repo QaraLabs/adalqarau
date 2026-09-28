@@ -178,7 +178,7 @@ func TestSyncPipelineQueriesKeepBoundedClaimsAndLeaseFencing(t *testing.T) {
 	if strings.Contains(query, "candidate_limit") {
 		t.Fatal("fixed candidate oversampling must not cap progress behind locked queue rows")
 	}
-	if strings.Count(query, "AND leased_until >= NOW()") != 9 {
+	if strings.Count(query, "AND leased_until >= NOW()") != 10 {
 		t.Fatal("every owner-fenced checkpoint, complete, release, and fail mutation must require an unexpired lease")
 	}
 	if strings.Contains(query, "DELETE FROM tender_participant_sync_queue") {

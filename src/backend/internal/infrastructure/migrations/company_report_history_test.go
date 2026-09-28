@@ -89,7 +89,8 @@ func TestCompanyReportRequesterHistory(t *testing.T) {
 	cached, err := queries.GetDailyCompanyReport(ctx, db.GetDailyCompanyReportParams{Bin: "456", ReportDate: pgtype.Date{Time: time.Now().UTC(), Valid: true}, RegionsScope: "2", IndicatorsScope: "2024:public:4"})
 	require.NoError(t, err)
 	require.Equal(t, "new.docx", cached.ObjectKey)
-	require.NoError(t, queries.TruncateExportTables(ctx))
+	_, err = queries.DeleteAllExportsAndQueue(ctx, "reports")
+	require.NoError(t, err)
 	require.NoError(t, database.QueryRowContext(ctx, `SELECT count(*) FROM company_report_requesters`).Scan(&count))
 	require.Zero(t, count)
 }

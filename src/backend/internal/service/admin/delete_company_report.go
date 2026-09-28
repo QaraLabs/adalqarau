@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error {
@@ -42,24 +42,16 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		return nil
 	}
 
-	bucket := strings.TrimSpace(report.Bucket)
-	if bucket == "" {
-		bucket = s.reportStorage.GetBucket()
-	}
-
-	objectKey := strings.TrimSpace(report.ObjectKey)
-	if objectKey != "" {
-		if err = s.reportStorage.DeleteFile(ctx, bucket, objectKey); err != nil {
-			return fmt.Errorf("%s: delete report file: %w", op, err)
-		}
-	}
-
-	if err = s.repository.DeleteCompanyReportByID(ctx, reportID); err != nil {
+	if err = s.repository.DeleteCompanyReportByID(ctx, reportID, s.reportStorage.GetBucket()); err != nil {
 		if errors.Is(err, adminmodel.ErrNotFound) {
 			return apperror.NotFound(err, apperror.ReasonReportNotFound)
 		}
 		return fmt.Errorf("%s: delete report row: %w", op, err)
 	}
 
+	_, err = s.deleteQueuedExportObjects(ctx)
+	if err != nil {
+		logger.Error(ctx, "Queued export cleanup will retry", logger.WithError(err))
+	}
 	return nil
 }

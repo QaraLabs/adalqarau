@@ -371,7 +371,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := queries.CompleteReadyContractSyncRuns(ctx, db.CompleteReadyContractSyncRunsParams{
-			CompletedStatus: statusCompleted, RunningStatus: statusRunning, ErrorStatus: statusError,
+			CompletedStatus: statusCompleted, RunningStatus: statusRunning, ErrorStatus: statusError, PendingStatus: statusPending,
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -409,6 +409,61 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		}
 	})
 
+	t.Run("run waits for siblings and retry resumes all exhausted tasks", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, `
+			TRUNCATE contract_sync_chunks, contract_sync_runs;
+			INSERT INTO contract_sync_runs (id, mode, status) VALUES (701, 'incremental', 'running');
+			INSERT INTO contract_sync_chunks (id, run_id, sync_from, sync_to, status, attempts, last_error)
+			VALUES (701, 701, NOW(), NOW(), 'error', 3, 'failed'),
+			       (702, 701, NOW() + INTERVAL '1 day', NOW() + INTERVAL '1 day', 'pending', 0, NULL),
+			       (703, 701, NOW() + INTERVAL '2 days', NOW() + INTERVAL '2 days', 'error', 3, 'failed')`); err != nil {
+			t.Fatal(err)
+		}
+		params := db.CompleteReadyContractSyncRunsParams{
+			CompletedStatus: statusCompleted, RunningStatus: statusRunning,
+			ErrorStatus: statusError, PendingStatus: statusPending,
+		}
+		if err := queries.CompleteReadyContractSyncRuns(ctx, params); err != nil {
+			t.Fatal(err)
+		}
+		var status string
+		if err := pool.QueryRow(ctx, `SELECT status FROM contract_sync_runs WHERE id = 701`).Scan(&status); err != nil {
+			t.Fatal(err)
+		}
+		if status != statusRunning {
+			t.Fatalf("run failed before pending sibling finished: %s", status)
+		}
+		if _, err := pool.Exec(ctx, `UPDATE contract_sync_chunks SET status = 'completed' WHERE id = 702`); err != nil {
+			t.Fatal(err)
+		}
+		if err := queries.CompleteReadyContractSyncRuns(ctx, params); err != nil {
+			t.Fatal(err)
+		}
+		if err := pool.QueryRow(ctx, `SELECT status FROM contract_sync_runs WHERE id = 701`).Scan(&status); err != nil {
+			t.Fatal(err)
+		}
+		if status != statusError {
+			t.Fatalf("finished run status = %s, want error", status)
+		}
+		retried, err := queries.RetryAdminDeadLetterContractSyncTasks(ctx, db.RetryAdminDeadLetterContractSyncTasksParams{
+			PendingStatus: statusPending, ErrorStatus: statusError,
+			RunningStatus: statusRunning, TaskIds: []int64{701},
+		})
+		if err != nil || retried != 2 {
+			t.Fatalf("run retry = %d, %v; want 2", retried, err)
+		}
+		var pending int
+		if err = pool.QueryRow(ctx, `SELECT COUNT(*) FROM contract_sync_chunks WHERE run_id = 701 AND status = 'pending' AND attempts = 0`).Scan(&pending); err != nil {
+			t.Fatal(err)
+		}
+		if err = pool.QueryRow(ctx, `SELECT status FROM contract_sync_runs WHERE id = 701`).Scan(&status); err != nil {
+			t.Fatal(err)
+		}
+		if status != statusRunning || pending != 2 {
+			t.Fatalf("resumed run = %s with %d pending tasks", status, pending)
+		}
+	})
+
 	t.Run("run completion advances watermark atomically and monotonically", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO cron_info (entity_type, last_sync_time)
@@ -423,6 +478,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			CompletedStatus: statusCompleted,
 			RunningStatus:   statusRunning,
 			ErrorStatus:     statusError,
+			PendingStatus:   statusPending,
 		}); err != nil {
 			t.Fatal(err)
 		}

@@ -39,7 +39,10 @@ type UnloadsFilter struct {
 	Page, Limit int32
 	Offset      int64
 }
-type StorageObject struct{ Bucket, Key string }
+type StorageObject struct {
+	ID          int64
+	Bucket, Key string
+}
 
 type Indicator string
 
