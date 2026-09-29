@@ -204,7 +204,7 @@ WITH valid_contracts AS (
     SELECT
         c.id,
         c.contract_number_sys,
-        c.crdate,
+        COALESCE(c.sign_date, c.crdate) AS crdate,
         cp.pay_date,
         cp.pay_sum,
         COALESCE(array_agg(a.type_act::text) FILTER (WHERE a.type_act IS NOT NULL), ARRAY[]::text[]) AS act_types,
@@ -218,12 +218,16 @@ WITH valid_contracts AS (
         SELECT cp.pay_date, cp.pay_sum
         FROM contract_payments cp
         WHERE cp.contract_id = c.id
-            AND cp.pay_date - c.crdate < make_interval(days => sqlc.arg('payment_days')::int)
+            AND cp.pay_sum > 0
+            AND cp.pay_date >= COALESCE(c.sign_date, c.crdate)
+            AND cp.pay_date < COALESCE(c.sign_date, c.crdate)
+                + make_interval(days => sqlc.arg('payment_days')::int)
         ORDER BY cp.pay_date ASC
         LIMIT 1
     ) cp ON TRUE
     LEFT JOIN acts a ON a.contract_id = c.id AND a.is_deleted = 0
     WHERE c.ref_contract_status_id = sqlc.arg('contract_status_id')::int
+        AND c.deleted = 0
         AND c.ref_contract_year_type_id = sqlc.arg('contract_year_type_id')::int
         AND c.ref_contract_type_id = sqlc.arg('contract_type_id')::int
         AND c.organizer = false

@@ -146,7 +146,7 @@ func TestCompanySearchSQLKeepsTotalsOnEmptyPagesAndStablePIDOrdering(t *testing.
 	assert.GreaterOrEqual(t, strings.Count(sql, "LEFT JOIN page p ON TRUE"), 5)
 	assert.GreaterOrEqual(t, strings.Count(sql, "name_ru, bin, pid"), 3)
 	require.Contains(t, sql, "ORDER BY total_count DESC, risk_score DESC, name_ru, bin, pid")
-	require.Contains(t, sql, "ORDER BY p.risk_score DESC, p.total_count DESC, p.name_ru, p.bin, p.pid")
+	require.Contains(t, sql, "ORDER BY COALESCE(p.risk_score, 0) DESC, p.total_count DESC, p.name_ru, p.bin, p.pid")
 	require.Contains(t, sql, "LEFT JOIN company company_page ON company_page.pid = p.pid")
 	assert.NotContains(t, sql, "COUNT(*) OVER()")
 	require.Contains(t, sql, "-- name: ListTopCompaniesByCountNoExclusions :many")

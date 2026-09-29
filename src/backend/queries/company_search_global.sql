@@ -17,6 +17,7 @@ WITH scoped_counts AS NOT MATERIALIZED (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
+			WHEN cr.risk_score IS NULL THEN ''::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
 			ELSE sqlc.arg(low_risk_label)::text
@@ -65,7 +66,7 @@ SELECT
 	COALESCE(p.full_name_kk, '')::text AS full_name_kk,
 	COALESCE(p.pid, 0)::bigint AS pid,
 	COALESCE(p.risk_score, 0)::int AS risk_score,
-	COALESCE(p.risk_level, sqlc.arg(low_risk_label)::text)::text AS risk_level,
+	COALESCE(p.risk_level, '')::text AS risk_level,
 	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
 	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
 	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
@@ -110,6 +111,7 @@ WITH scoped_counts AS NOT MATERIALIZED (
 		c.bin, c.name_ru, c.full_name_ru, c.name_kk, c.full_name_kk, c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
+			WHEN cr.risk_score IS NULL THEN ''::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
 			ELSE sqlc.arg(low_risk_label)::text
@@ -157,7 +159,7 @@ SELECT
 	COALESCE(p.full_name_kk, '')::text AS full_name_kk,
 	COALESCE(p.pid, 0)::bigint AS pid,
 	COALESCE(p.risk_score, 0)::int AS risk_score,
-	COALESCE(p.risk_level, sqlc.arg(low_risk_label)::text)::text AS risk_level,
+	COALESCE(p.risk_level, '')::text AS risk_level,
 	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
 	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
 	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
@@ -218,6 +220,7 @@ WITH scoped_counts AS NOT MATERIALIZED (
 		c.bin, c.name_ru, c.full_name_ru, c.name_kk, c.full_name_kk, c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
+			WHEN cr.risk_score IS NULL THEN ''::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
 			ELSE sqlc.arg(low_risk_label)::text
@@ -265,7 +268,7 @@ SELECT
 	COALESCE(p.full_name_kk, '')::text AS full_name_kk,
 	COALESCE(p.pid, 0)::bigint AS pid,
 	COALESCE(p.risk_score, 0)::int AS risk_score,
-	COALESCE(p.risk_level, sqlc.arg(low_risk_label)::text)::text AS risk_level,
+	COALESCE(p.risk_level, '')::text AS risk_level,
 	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
 	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
 	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
@@ -313,6 +316,7 @@ WITH scoped_counts AS NOT MATERIALIZED (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
+			WHEN cr.risk_score IS NULL THEN ''::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
 			ELSE sqlc.arg(low_risk_label)::text
@@ -351,7 +355,7 @@ SELECT
 	COALESCE(p.full_name_kk, '')::text AS full_name_kk,
 	COALESCE(p.pid, 0)::bigint AS pid,
 	COALESCE(p.risk_score, 0)::int AS risk_score,
-	COALESCE(p.risk_level, sqlc.arg(low_risk_label)::text)::text AS risk_level,
+	COALESCE(p.risk_level, '')::text AS risk_level,
 	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
 	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
 	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
@@ -404,6 +408,7 @@ WITH scoped_counts AS NOT MATERIALIZED (
 		c.pid,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
 		CASE
+			WHEN cr.risk_score IS NULL THEN ''::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
 			WHEN COALESCE(cr.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
 			ELSE sqlc.arg(low_risk_label)::text
@@ -476,7 +481,7 @@ SELECT
 	COALESCE(p.full_name_kk, '')::text AS full_name_kk,
 	COALESCE(p.pid, 0)::bigint AS pid,
 	COALESCE(p.risk_score, 0)::int AS risk_score,
-	COALESCE(p.risk_level, sqlc.arg(low_risk_label)::text)::text AS risk_level,
+	COALESCE(p.risk_level, '')::text AS risk_level,
 	COALESCE(p.contract_sum_increase, 0)::int AS contract_sum_increase,
 	COALESCE(p.partnership_intensity, 0)::int AS partnership_intensity,
 	COALESCE(p.accelerated_payments, 0)::int AS accelerated_payments,
@@ -510,6 +515,7 @@ WITH scoped_counts AS NOT MATERIALIZED (
 	SELECT
 		ic.bin,
 		COALESCE(cr.risk_score, 0)::int AS risk_score,
+		(cr.risk_score IS NOT NULL) AS has_risk,
 		COALESCE(ic.contract_sum_increase, 0)::int AS contract_sum_increase,
 		COALESCE(ic.partnership_intensity, 0)::int AS partnership_intensity,
 		COALESCE(ic.accelerated_payments, 0)::int AS accelerated_payments,
@@ -554,6 +560,7 @@ SELECT
 	COALESCE(p.pid, 0)::bigint AS pid,
 	COALESCE(p.risk_score, 0)::int AS risk_score,
 	CASE
+		WHEN NOT COALESCE(p.has_risk, false) THEN ''::text
 		WHEN COALESCE(p.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
 		WHEN COALESCE(p.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
 		ELSE sqlc.arg(low_risk_label)::text
@@ -643,7 +650,7 @@ WITH scoped_counts AS NOT MATERIALIZED (
 ), zero_page AS MATERIALIZED (
 	SELECT
 		bins.*,
-		COALESCE(cr.risk_score, 0)::int AS risk_score,
+		cr.risk_score::int AS risk_score,
 		c.pid,
 		COALESCE(c.name_ru, '') AS name_ru,
 		COALESCE(c.full_name_ru, '') AS full_name_ru,
@@ -673,6 +680,7 @@ SELECT
 	COALESCE(p.pid, 0)::bigint AS pid,
 	COALESCE(p.risk_score, 0)::int AS risk_score,
 	CASE
+		WHEN p.risk_score IS NULL THEN ''::text
 		WHEN COALESCE(p.risk_score, 0) >= sqlc.arg(high_risk_threshold)::int THEN sqlc.arg(high_risk_label)::text
 		WHEN COALESCE(p.risk_score, 0) >= sqlc.arg(medium_risk_threshold)::int THEN sqlc.arg(medium_risk_label)::text
 		ELSE sqlc.arg(low_risk_label)::text
@@ -699,4 +707,4 @@ SELECT
 	(p.bin IS NOT NULL)::boolean AS has_row
 FROM total t
 LEFT JOIN page p ON TRUE
-ORDER BY p.risk_score DESC, p.total_count DESC, p.name_ru, p.bin, p.pid;
+ORDER BY COALESCE(p.risk_score, 0) DESC, p.total_count DESC, p.name_ru, p.bin, p.pid;

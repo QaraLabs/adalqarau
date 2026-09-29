@@ -18,22 +18,22 @@ func TestCalculateScore_ZeroValuedAvailableFactor(t *testing.T) {
 	if risk != "low" {
 		t.Fatalf("expected low risk, got %s", risk)
 	}
-	if len(reasons) != 1 || reasons[0] != "Признаков дробления закупки не обнаружено" {
+	if len(reasons) != 1 || reasons[0] != "Явные риск-факторы не выявлены" {
 		t.Fatalf("unexpected zero-factor reason: %v", reasons)
 	}
 }
 
-func TestCalculateScore_OneFactorAvailableNormalization(t *testing.T) {
+func TestCalculateScore_OneFactorDoesNotAbsorbUnavailableWeights(t *testing.T) {
 	cfg := testConfig()
 
 	score, risk, breakdown, _ := calculateScore(
 		cfg, testWeightRecords(cfg), 0, 0, 10, 1, -1, 0, 0, 0, 0,
 	)
-	if score != 100 {
-		t.Fatalf("expected score 100 with one factor available, got %d", score)
+	if score != 31 {
+		t.Fatalf("expected score 31 with one factor available, got %d", score)
 	}
-	if risk != "high" {
-		t.Fatalf("expected high risk, got %s", risk)
+	if risk != "low" {
+		t.Fatalf("expected low risk, got %s", risk)
 	}
 
 	var lowCompetitionWeight float64
@@ -43,8 +43,8 @@ func TestCalculateScore_OneFactorAvailableNormalization(t *testing.T) {
 			break
 		}
 	}
-	if lowCompetitionWeight != 1 {
-		t.Fatalf("expected normalized weight 1, got %v", lowCompetitionWeight)
+	if lowCompetitionWeight != 0.31 {
+		t.Fatalf("expected fixed weight 0.31, got %v", lowCompetitionWeight)
 	}
 }
 
@@ -94,10 +94,10 @@ func TestCalculateScore_AllFactorsUnavailable(t *testing.T) {
 	if score != 0 {
 		t.Fatalf("expected score 0, got %d", score)
 	}
-	if risk != "low" {
-		t.Fatalf("expected low risk, got %s", risk)
+	if risk != "unknown" {
+		t.Fatalf("expected unknown risk, got %s", risk)
 	}
-	if len(reasons) != 1 || reasons[0] != "Явные риск-факторы не выявлены" {
+	if len(reasons) != 1 || reasons[0] != "Недостаточно данных для оценки риска" {
 		t.Fatalf("unexpected fallback reason: %v", reasons)
 	}
 	for _, factor := range breakdown {
@@ -119,25 +119,29 @@ func TestCalculateScore_PriorityIndexBoundaries(t *testing.T) {
 
 	tests := []struct {
 		name string
-		sum  float64
 		want int
 		risk string
 	}{
-		{name: "59 boundary", sum: 159, want: 59, risk: "low"},
-		{name: "60 boundary", sum: 160, want: 60, risk: "medium"},
-		{name: "79 boundary", sum: 179, want: 79, risk: "medium"},
-		{name: "80 boundary", sum: 180, want: 80, risk: "high"},
+		{name: "59 boundary", want: 59, risk: "low"},
+		{name: "60 boundary", want: 60, risk: "medium"},
+		{name: "79 boundary", want: 79, risk: "medium"},
+		{name: "80 boundary", want: 80, risk: "high"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			weights := testWeightRecords(cfg)
+			weights["low_competition"] = indicatorWeightRecord{LearnedWeight: float64(tt.want) / 100}
+			weights["fragmentation_risk"] = indicatorWeightRecord{LearnedWeight: float64(100-tt.want) / 100}
+			weights["link_concentration"] = indicatorWeightRecord{}
+			weights["dumping_early_sum_increase"] = indicatorWeightRecord{}
 			score, risk, _, _ := calculateScore(
 				cfg,
-				testWeightRecords(cfg),
-				tt.sum,
-				100,
+				weights,
+				0,
 				0,
 				10,
-				-1,
+				1,
+				0,
 				0,
 				0,
 				0,
@@ -150,6 +154,23 @@ func TestCalculateScore_PriorityIndexBoundaries(t *testing.T) {
 				t.Fatalf("risk = %s, want %s", risk, tt.risk)
 			}
 		})
+	}
+}
+
+func TestCalculateScore_MissingParticipantsAndExecutionGapAreNotRisk(t *testing.T) {
+	cfg := testConfig()
+	score, _, breakdown, reasons := calculateScore(
+		cfg, testWeightRecords(cfg), 100, 1, 10, 0, -1, 0, 0, 0, 0,
+	)
+	if score != 0 || len(reasons) != 1 || reasons[0] != "Недостаточно данных для оценки риска" {
+		t.Fatalf("missing participants and partial execution: score=%d reasons=%v", score, reasons)
+	}
+	for _, factor := range breakdown {
+		if factor.Factor == "low_competition" || factor.Factor == "price_deviation" {
+			if factor.Value != 0 || factor.Weight != 0 || factor.Contribution != 0 {
+				t.Fatalf("unsupported factor has a score: %+v", factor)
+			}
+		}
 	}
 }
 
@@ -192,7 +213,7 @@ func TestCalculateScore_DumpingEarlySumIncreaseReason(t *testing.T) {
 	}
 	for _, factor := range breakdown {
 		if factor.Factor == "dumping_early_sum_increase" {
-			if factor.Value != 100 || factor.Contribution != 100 {
+			if factor.Value != 100 || factor.Contribution != 18.75 {
 				t.Fatalf("unexpected composition factor: %+v", factor)
 			}
 			return

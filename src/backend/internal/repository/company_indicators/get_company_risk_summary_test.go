@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestGetCompanyRiskSummary_MissingNightlyProjectionReturnsZeroRisk(t *testing.T) {
+func TestGetCompanyRiskSummary_MissingNightlyProjectionReturnsUnknownRisk(t *testing.T) {
 	t.Parallel()
 
 	pool := &queryPoolStub{}
@@ -19,7 +19,7 @@ func TestGetCompanyRiskSummary_MissingNightlyProjectionReturnsZeroRisk(t *testin
 	summary, err := repository.GetCompanyRiskSummary(contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{}), "123456789012", 2026)
 	require.NoError(t, err)
 	assert.Zero(t, summary.RiskScore)
-	assert.Equal(t, riskLevelLow, summary.RiskLevel)
+	assert.Empty(t, summary.RiskLevel)
 	assert.Empty(t, summary.Trend)
 	require.Len(t, pool.queryRowCalls, 1)
 	assert.Contains(t, pool.queryRowCalls[0].query, "-- name: GetProjectedCompanyRiskSummary")

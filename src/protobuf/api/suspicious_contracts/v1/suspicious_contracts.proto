@@ -38,6 +38,7 @@ message GetSuspiciousContractsRequest {
   optional int32 max_risk_score = 16 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.SortCriteria sort = 17 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.PaginationRequest pagination = 18 [(google.api.field_behavior) = OPTIONAL];
+  optional string priority_level = 19 [(google.api.field_behavior) = OPTIONAL]; // low, medium, high
 }
 
 message GetSuspiciousContractsResponse {
@@ -51,6 +52,8 @@ message SuspiciousContractsMeta {
   int32 page_size = 3 [(google.api.field_behavior) = REQUIRED];
   optional google.protobuf.Timestamp data_freshness = 4;
   bool stale = 5 [(google.api.field_behavior) = REQUIRED];
+  int32 scoring_version = 6 [(google.api.field_behavior) = REQUIRED];
+  bool backfill_in_progress = 7 [(google.api.field_behavior) = REQUIRED];
 }
 
 message SuspiciousContract {
@@ -90,6 +93,7 @@ message FactorBreakdown {
   double weight = 2 [(google.api.field_behavior) = REQUIRED];
   int32 value = 3 [(google.api.field_behavior) = REQUIRED];
   double contribution = 4 [(google.api.field_behavior) = REQUIRED];
+  optional bool available = 6 [(google.api.field_behavior) = OPTIONAL]; // Whether the source data permits evaluation.
 }
 
 message GetSuspiciousContractScoreHistoryRequest {
@@ -107,6 +111,7 @@ message SuspiciousContractScoreHistoryItem {
   int32 score = 1 [(google.api.field_behavior) = REQUIRED];
   string risk_level = 2 [(google.api.field_behavior) = REQUIRED];
   google.protobuf.Timestamp calculated_at = 3 [(google.api.field_behavior) = REQUIRED];
+  int32 algorithm_version = 4 [(google.api.field_behavior) = REQUIRED]; // Score formulas differ between versions.
 }
 
 message GetContractExecutionDetailsRequest {

@@ -2,6 +2,7 @@ package suspiciouscontracts
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -17,6 +18,7 @@ type Repository interface {
 	RecalculateScores(ctx context.Context, cfg config.ConfigSuspiciousContracts) error
 	CleanupHistory(ctx context.Context, keepDays int) error
 	RefreshCompanyRiskView(ctx context.Context) error
+	ScoringBackfillInProgress(ctx context.Context) (bool, error)
 	ListContracts(
 		ctx context.Context,
 		filter suspicious_contracts.ListFilter,
@@ -53,13 +55,19 @@ func (s *Service) ListFilterOptions(ctx context.Context) ([]int32, []string, err
 	return s.repo.ListFilterOptions(ctx)
 }
 
+func (s *Service) ScoringBackfillInProgress(ctx context.Context) (bool, error) {
+	return s.repo.ScoringBackfillInProgress(ctx)
+}
+
 func (s *Service) RecalculateScores(ctx context.Context) error {
 	const op = "suspicious_contracts.Service.RecalculateScores"
 	generation, err := s.repo.CaptureRecalculationGeneration(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	if err = s.repo.RecalculateScores(ctx, s.cfg); err != nil {
+	err = s.repo.RecalculateScores(ctx, s.cfg)
+	pending := errors.Is(err, suspicious_contracts.ErrRecalculationPending)
+	if err != nil && !pending {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	if err = s.repo.CleanupHistory(ctx, s.cfg.History.RetentionDays); err != nil {
@@ -67,6 +75,9 @@ func (s *Service) RecalculateScores(ctx context.Context) error {
 	}
 	if err = s.repo.RefreshCompanyRiskView(ctx); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
+	}
+	if pending {
+		return nil
 	}
 	if err = s.repo.CompleteRecalculationGeneration(ctx, generation); err != nil {
 		return fmt.Errorf("%s: %w", op, err)

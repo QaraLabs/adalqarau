@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
 func TestRecalculateScoresRunsActivePipelineInOrder(t *testing.T) {
@@ -42,6 +43,23 @@ func TestRecalculateScoresLeavesCapturedGenerationPendingAfterFailure(t *testing
 		t.Fatalf("recalculate scores error = %v, want %v", err, expected)
 	}
 	want := []string{"capture", "scores"}
+	if len(repo.calls) != len(want) {
+		t.Fatalf("calls = %v, want %v", repo.calls, want)
+	}
+	for idx := range want {
+		if repo.calls[idx] != want[idx] {
+			t.Fatalf("calls = %v, want %v", repo.calls, want)
+		}
+	}
+}
+
+func TestRecalculateScoresRefreshesPartialPassWithoutCompletingGeneration(t *testing.T) {
+	repo := &recalculationRepositoryStub{scoreErr: model.ErrRecalculationPending}
+	service := NewService(repo, config.ConfigSuspiciousContracts{})
+	if err := service.RecalculateScores(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"capture", "scores", "cleanup", "refresh"}
 	if len(repo.calls) != len(want) {
 		t.Fatalf("calls = %v, want %v", repo.calls, want)
 	}

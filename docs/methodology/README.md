@@ -32,12 +32,16 @@ probability of misconduct.
 
 - [Indicator catalogue](indicators.md) — current rules, rationale, evidence,
   and principal limitations.
+- [Contract review priority](priority-score.md) — score inputs, missing-data
+  policy, versioning, and recalculation coverage.
 - [Data provenance](data-provenance.md) — source boundaries and the provenance
   an operator should preserve.
 - [Validation and reproducibility](validation-and-reproducibility.md) — what
   has and has not been validated, and how to record a reproducible run.
 - [Responsible use](responsible-use.md) — interpretation, privacy, and review
   safeguards.
+- [September 2026 review](2026-09-review.md) — research, corrections, and the
+  limits of the available evidence.
 
 ## Scientific lineage
 

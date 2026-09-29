@@ -444,11 +444,13 @@ LEFT JOIN LATERAL (
                 AND b.selected_median_price IS NOT NULL
                 AND cp.ref_enstru_code = b.ref_enstru_code
                 AND cp.ref_units_code = COALESCE(NULLIF(b.compared_unit_code, ''), b.ref_units_code)
-                AND cp.pln_point_year = b.year
                 AND cp.price <= b.selected_median_price
                 AND c.fin_year = b.year
                 AND cp.price > 0
+                AND COALESCE(cp.is_deleted, 0) = 0
+                AND COALESCE(cp.is_active, 1) <> 0
                 AND c.id = c.root_id
+                AND c.deleted = 0
             ORDER BY cp.price DESC, cp.id
             LIMIT 1
         ) candidate
@@ -478,11 +480,13 @@ LEFT JOIN LATERAL (
                 AND b.selected_median_price IS NOT NULL
                 AND cp.ref_enstru_code = b.ref_enstru_code
                 AND cp.ref_units_code = COALESCE(NULLIF(b.compared_unit_code, ''), b.ref_units_code)
-                AND cp.pln_point_year = b.year
                 AND cp.price >= b.selected_median_price
                 AND c.fin_year = b.year
                 AND cp.price > 0
+                AND COALESCE(cp.is_deleted, 0) = 0
+                AND COALESCE(cp.is_active, 1) <> 0
                 AND c.id = c.root_id
+                AND c.deleted = 0
             ORDER BY cp.price ASC, cp.id
             LIMIT 1
         ) candidate

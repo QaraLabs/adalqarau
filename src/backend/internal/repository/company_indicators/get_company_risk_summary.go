@@ -56,7 +56,9 @@ func (r *Repository) getCachedCompanyRiskSummary(
 		return nil, fmt.Errorf("%s: summary: %w", op, err)
 	}
 
-	summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
+	if summary.SuspiciousContracts > 0 {
+		summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
+	}
 
 	trendRows, err := r.queries.ListCachedCompanyRiskTrend(ctx, bin)
 	if err != nil {
@@ -97,7 +99,9 @@ func (r *Repository) getLiveCompanyRiskSummary(
 		return nil, fmt.Errorf("%s: summary: %w", op, err)
 	}
 
-	summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
+	if summary.SuspiciousContracts > 0 {
+		summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
+	}
 
 	rows, err := r.queries.ListProjectedCompanyRiskTrend(ctx, db.ListProjectedCompanyRiskTrendParams{
 		Bin:             bin,

@@ -15,10 +15,10 @@ type Queries interface {
 	EnsureSuspiciousIndicatorWeight(ctx context.Context, arg db.EnsureSuspiciousIndicatorWeightParams) error
 	GetSuspiciousContractScoresLastUpdated(ctx context.Context) (pgtype.Timestamptz, error)
 	GetContractExecutionDetails(ctx context.Context, arg db.GetContractExecutionDetailsParams) (db.GetContractExecutionDetailsRow, error)
+	GetSuspiciousCronCheckpoint(ctx context.Context) (int64, error)
+	GetSuspiciousScoringBackfillInProgress(ctx context.Context) (*bool, error)
 	GetSuspiciousRecalculationGeneration(ctx context.Context) (int64, error)
-	GetSuspiciousScoreSnapshot(ctx context.Context, contractID int64) (db.GetSuspiciousScoreSnapshotRow, error)
 	HasPartnershipIntensityTable(ctx context.Context, arg db.HasPartnershipIntensityTableParams) (bool, error)
-	InsertSuspiciousScoreHistory(ctx context.Context, arg db.InsertSuspiciousScoreHistoryParams) error
 	ListSuspiciousContracts(ctx context.Context, arg db.ListSuspiciousContractsParams) ([]db.ListSuspiciousContractsRow, error)
 	ListSuspiciousContractsExportBatch(ctx context.Context, arg db.ListSuspiciousContractsExportBatchParams) ([]db.ListSuspiciousContractsExportBatchRow, error)
 	ListSuspiciousContractFilterYears(ctx context.Context) ([]int32, error)
@@ -32,6 +32,6 @@ type Queries interface {
 	RefreshCompanyRiskTrendView(ctx context.Context) error
 	RefreshCompanyRiskView(ctx context.Context) error
 	SuspiciousContractExistsForRegions(ctx context.Context, arg db.SuspiciousContractExistsForRegionsParams) (bool, error)
-	UpsertSuspiciousContractScore(ctx context.Context, arg db.UpsertSuspiciousContractScoreParams) error
+	UpsertSuspiciousContractScoresBatch(ctx context.Context, scores []byte) error
 	UpsertSuspiciousCronInfo(ctx context.Context, arg db.UpsertSuspiciousCronInfoParams) error
 }

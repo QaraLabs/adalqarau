@@ -56,13 +56,18 @@ func TestCompanyRegionalScopePostgres(t *testing.T) {
  INSERT INTO contracts(id,root_id,fin_year,region_id,customer_bin,supplier_bin) VALUES
  (900001,900001,2026,1,'111111111111','222222222222'),
  (900002,900002,2026,2,'111111111111','333333333333'),
- (900003,900003,2026,1,'111111111111','444444444444');
+ (900003,900003,2026,1,'111111111111','444444444444'),
+ (900007,900007,2026,1,'111111111111','555555555555');
  INSERT INTO indicators.super_dumping(id,customer_bin,supplier_bin,year,region_id,total_contract_sum) VALUES
  (900001,'111111111111','222222222222',2026,1,100),
  (900002,'111111111111','333333333333',2026,2,900),
  (900003,'111111111111','444444444444',2026,1,200);
- INSERT INTO suspicious_contract_scores(contract_id,score) VALUES (900001,10),(900002,90),(900003,30);
- INSERT INTO suspicious_contract_score_history(contract_id,score,risk_level) VALUES (900001,10,'low'),(900002,90,'high'),(900003,30,'low');
+ INSERT INTO suspicious_contract_scores(contract_id,score,risk_level,algorithm_version) VALUES
+ (900001,10,'low',2),(900002,90,'high',2),(900003,30,'low',2),
+ (900007,100,'high',1);
+ INSERT INTO suspicious_contract_score_history(contract_id,score,risk_level,algorithm_version) VALUES
+ (900001,10,'low',2),(900002,90,'high',2),(900003,30,'low',2),
+ (900001,100,'high',1);
  `)
 	require.NoError(t, err)
 	q := db.New(pool)
@@ -123,6 +128,15 @@ func TestCompanyRegionalScopePostgres(t *testing.T) {
 			require.NoError(t, queryErr)
 			assert.Equal(t, test.risk, risk.RiskScore)
 			assert.Equal(t, int32(len(test.ids)), risk.SuspiciousContracts)
+			if len(test.ids) == 0 {
+				assert.Empty(t, risk.RiskLevel)
+				assert.Empty(t, risk.Trend)
+			} else {
+				require.Len(t, risk.Trend, 1)
+				assert.Equal(t, test.risk, risk.Trend[0].RiskScore)
+				assert.Equal(t, int32(len(test.ids)), risk.Trend[0].ContractsCount)
+				assert.Equal(t, risk.SuspiciousContracts, risk.HighRiskContracts+risk.MediumRiskContracts+risk.LowRiskContracts)
+			}
 			renderer := &regionalReportRenderer{}
 			service, serviceErr := svc.NewCompanyIndicatorsService(svc.ServiceDependencies{Repository: repository, CustomerSupplierRepository: regionalCompanyRepository{}, ReportStorage: regionalReportStorage{}, ReportCacheRepository: repository, ReportRenderer: renderer, ReportNotifier: svc.NoopCompanyReportNotifier{}})
 			require.NoError(t, serviceErr)
@@ -205,6 +219,49 @@ func TestCompanyRegionalScopePostgres(t *testing.T) {
 			}
 		})
 	}
+	t.Run("unscored companies follow scored companies", func(t *testing.T) {
+		_, insertErr := pool.Exec(ctx, `
+ INSERT INTO company(pid,bin,name_ru,year) VALUES
+ (2,'666666666666','V1 only',2026),
+ (3,'888888888888','Unknown only',2026);
+ INSERT INTO contracts(id,root_id,fin_year,region_id,customer_bin,supplier_bin)
+ VALUES (900009,900009,2026,1,'666666666666','777777777777'),
+        (900010,900010,2026,1,'888888888888','999999999999');
+ INSERT INTO indicators.super_dumping(id,customer_bin,supplier_bin,year,region_id,total_contract_sum)
+ VALUES (900009,'666666666666','777777777777',2026,1,100),
+        (900010,'888888888888','999999999999',2026,1,100);
+ INSERT INTO suspicious_contract_scores(contract_id,score,risk_level,algorithm_version) VALUES
+ (900009,100,'high',1), (900010,0,'unknown',2);
+ INSERT INTO suspicious_contract_score_history(contract_id,score,risk_level,algorithm_version)
+ VALUES (900010,0,'unknown',2);
+ `)
+		require.NoError(t, insertErr)
+		for _, refresh := range []func(context.Context) error{q.RefreshAnalyticsCompanyIndicatorCounts, q.RefreshAnalyticsCompanyIndicatorYearlyCounts, q.RefreshAnalyticsCompanyRiskYearly, q.RefreshAnalyticsCompanyRiskMonthly, q.RefreshRegionalCompanySignals, q.RefreshRegionalCompanyRisk, q.RefreshRegionalCompanyRiskHistory} {
+			require.NoError(t, refresh(ctx))
+		}
+		require.NoError(t, q.RefreshCompanyRiskView(ctx))
+		require.NoError(t, q.RefreshCompanyRiskTrendView(ctx))
+		for _, regions := range []region.Regions{{0}, {1}} {
+			scope := contextinfo.SetContextInfo(ctx, contextinfo.ContextInfo{Regions: regions})
+			for _, bin := range []string{"666666666666", "888888888888"} {
+				risk, riskErr := repository.GetCompanyRiskSummary(scope, bin, 2026)
+				require.NoError(t, riskErr)
+				assert.Empty(t, risk.RiskLevel)
+				assert.Empty(t, risk.Trend)
+				result, searchErr := repository.SearchCompanies(scope, bin, nil, model.CompanySearchSortTotalIndicators, 0, 10, 0)
+				require.NoError(t, searchErr)
+				require.Len(t, result.Companies, 1)
+				assert.Empty(t, result.Companies[0].RiskLevel)
+			}
+			for offset, wantBIN := range []string{"111111111111", "888888888888", "666666666666"} {
+				result, searchErr := repository.SearchCompanies(scope, "", nil, model.CompanySearchSortRiskScore, 0, 1, uint64(offset))
+				require.NoError(t, searchErr)
+				assert.Equal(t, int32(3), result.TotalCount)
+				require.Len(t, result.Companies, 1)
+				assert.Equal(t, wantBIN, result.Companies[0].BIN)
+			}
+		}
+	})
 	t.Run("BIN appearance indexes", func(t *testing.T) {
 		testCompanyAnomalousPricesBINLookup(t, pool, repository)
 	})

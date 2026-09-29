@@ -9,6 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 	"github.com/samber/lo"
 )
@@ -275,7 +276,8 @@ func (r *Repository) AvailableTradeMethods(ctx context.Context) ([]string, error
 
 func (r *Repository) Process(ctx context.Context, percentageThreshold, sumThreshold float64) (int64, int64, error) {
 	result, err := r.queries.ProcessMinimalDumpingContracts(ctx, db.ProcessMinimalDumpingContractsParams{
-		PercentageThreshold: percentageThreshold, SumThreshold: sumThreshold,
+		CompetitiveTradeMethods: indicator.CompetitiveTradeMethods(),
+		PercentageThreshold:     percentageThreshold, SumThreshold: sumThreshold,
 	})
 	if err != nil {
 		return 0, 0, fmt.Errorf("process minimal dumping contracts: %w", err)

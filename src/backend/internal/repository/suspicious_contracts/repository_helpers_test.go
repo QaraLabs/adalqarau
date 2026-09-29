@@ -153,7 +153,8 @@ func TestSuspiciousContractHydrationIsBoundedBeforeAggregation(t *testing.T) {
 		"sd.dumping_percentage >= 20",
 		"csi.contract_sum_diff_percent >= 15",
 		"first_increase.crdate <= c.crdate + INTERVAL '120 days'",
-		"dumping_early_sum_increase",
+		"selected_roots AS MATERIALIZED",
+		"scs.algorithm_version < 2",
 	} {
 		if !strings.Contains(text, required) {
 			t.Fatalf("suspicious contracts query is missing bound %q", required)
@@ -208,12 +209,15 @@ func TestFinalizeRecalculationCleanupAndCheckpointOrder(t *testing.T) {
 					calls = append(calls, "final")
 					return nil
 				},
-				checkpoint: func(context.Context, db.UpsertSuspiciousCronInfoParams) error {
+				checkpoint: func(_ context.Context, params db.UpsertSuspiciousCronInfoParams) error {
+					if params.LastProcessedID != 42 {
+						t.Fatalf("checkpoint = %d, want 42", params.LastProcessedID)
+					}
 					calls = append(calls, "checkpoint")
 					return nil
 				},
 			}
-			if err := finalizeRecalculation(context.Background(), queries, tt.preventive, tt.final); err != nil {
+			if err := finalizeRecalculation(context.Background(), queries, tt.preventive, tt.final, 42); err != nil {
 				t.Fatalf("finalize: %v", err)
 			}
 			if strings.Join(calls, ",") != strings.Join(tt.wantCalls, ",") {

@@ -150,6 +150,35 @@ func TestProcurementClientReturnsGraphQLErrors(t *testing.T) {
 	assert.True(t, contractservice.IsProcurementRetryable(err))
 }
 
+func TestProcurementClientRejectsMissingCollections(t *testing.T) {
+	t.Parallel()
+
+	for _, collection := range []string{"Contract", "ObContract", "TrdApp"} {
+		for _, data := range []string{`{}`, fmt.Sprintf(`{"%s":null}`, collection)} {
+			t.Run(collection+"/"+data, func(t *testing.T) {
+				t.Parallel()
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					_, _ = fmt.Fprintf(w, `{"data":%s}`, data)
+				}))
+				t.Cleanup(server.Close)
+
+				client := NewProcurementClient(server.URL, "token", server.Client())
+				var err error
+				switch collection {
+				case "Contract":
+					_, err = client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+				case "ObContract":
+					_, err = client.FetchArchivalContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+				case "TrdApp":
+					_, err = client.FetchTenderParticipants(t.Context(), 42, 1)
+				}
+				require.ErrorContains(t, err, "missing "+collection+" collection")
+				assert.True(t, contractservice.IsProcurementRetryable(err))
+			})
+		}
+	}
+}
+
 func TestProcurementClientClassifiesPermanentAndRetryableFailures(t *testing.T) {
 	t.Parallel()
 

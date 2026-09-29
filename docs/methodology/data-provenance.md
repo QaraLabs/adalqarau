@@ -27,6 +27,34 @@ especially important for acts, payments, contact details, participant lists,
 and price-comparison groups. For example, “payment with no act in the data” is
 deliberately named after the observed data state, not after non-performance.
 
+Missing or `null` GraphQL collections are failed fetches, not authoritative
+empty snapshots. A valid empty array can finish a page or reconcile an empty
+participant set; an omitted collection must leave existing data intact and
+remain retryable.
+
+## Unified portal access
+
+Public GET probes on 29 September 2026 confirmed anonymous JSON access to
+`https://zakup.gov.kz/api/core/api/public/` resources `contracts`, `lots`,
+`plan-items`, `announcements`, and `organizations`. These are observed frontend
+interfaces, not a published bulk-ingestion contract. Contract lists reject
+offset 10,000 even when the preceding page advertises that next offset.
+No usable incremental cursor or individual payment-transaction resource was
+verified. Cumulative paid amounts cannot replace dated payment records.
+
+The detail response's `external_id` can identify a legacy contract, while the
+new portal URL uses a different internal ID. Match the source system and verify
+that detail mapping before linking identities. Exact contract-number search
+worked in the probe; list filtering by `external_id` did not. The platform
+combines EGZ, Mitwork, and Samruk-Kazyna, whose IDs and procurement semantics
+must not be silently merged.
+
+Accordingly, production ingestion continues through the documented,
+token-authenticated [OWS service](https://ows.goszakup.gov.kz/help/). The public
+portal can support bounded lookups. A complete replacement requires verified
+incremental coverage, stable identities, and payment/participant parity; the
+small probes establish none of those guarantees.
+
 ## Provenance record for a run
 
 For research, audit, or comparison, preserve at least:

@@ -69,6 +69,12 @@ func (impl *Implementation) GetSuspiciousContracts(
 			human_error.Internal,
 		)
 	}
+	backfillInProgress, err := impl.svc.ScoringBackfillInProgress(ctx)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(
+			op, err, "Не удалось получить состояние пересчёта", human_error.Internal,
+		)
+	}
 
 	respItems := make([]*pb.SuspiciousContract, 0, len(items))
 	for _, item := range items {
@@ -76,10 +82,12 @@ func (impl *Implementation) GetSuspiciousContracts(
 	}
 
 	meta := &pb.SuspiciousContractsMeta{
-		Total:    total,
-		Page:     int32(filter.Page),
-		PageSize: int32(filter.PageSize),
-		Stale:    stale,
+		Total:              total,
+		Page:               int32(filter.Page),
+		PageSize:           int32(filter.PageSize),
+		Stale:              stale,
+		ScoringVersion:     2,
+		BackfillInProgress: backfillInProgress,
 	}
 	if freshness != nil {
 		meta.DataFreshness = timestamppb.New(*freshness)
@@ -125,6 +133,7 @@ func parseListFilter(
 		TenderID:     strings.TrimSpace(search.GetTenderId()),
 		SortBy:       strings.TrimSpace(req.GetSort().GetSortField()),
 		SortOrder:    sortOrderName(req.GetSort().GetSortOrder()),
+		RiskLevel:    strings.ToLower(strings.TrimSpace(req.GetPriorityLevel())),
 	}
 	filter.RegionIDs = make([]int32, 0, len(commonFilters.GetRegions()))
 	for _, regionID := range commonFilters.GetRegions() {

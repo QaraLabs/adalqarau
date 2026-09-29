@@ -159,9 +159,8 @@ WITH valid_contracts_base (
 ) AS (
     SELECT
         c.id,
-        (((SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) - c.contract_sum) * 100.0)
-            / (SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) AS calculated_dumping_percentage,
-        (SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) AS total_planned,
+        ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned AS calculated_dumping_percentage,
+        p.total_planned,
         c.contract_sum,
         c.crdate::date AS last_contract_date,
         c.fakt_trade_name,
@@ -170,12 +169,19 @@ WITH valid_contracts_base (
         c.region_id,
         c.fin_year
     FROM contracts c
+    INNER JOIN LATERAL (
+        SELECT SUM(cp.amount) AS total_planned
+        FROM contract_plans cp
+        WHERE cp.contract_id = c.id AND cp.amount > 0
+            AND COALESCE(cp.is_deleted, 0) = 0
+            AND COALESCE(cp.is_active, 1) <> 0
+    ) p ON p.total_planned > c.contract_sum
     WHERE c.id = c.root_id
+        AND c.parent_id = 0
+        AND c.deleted = 0
         AND (c.contract_sum >= sqlc.arg('sum_threshold') OR c.fakt_sum >= sqlc.arg('sum_threshold'))
         AND c.contract_sum > 0
-        AND (SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) > c.contract_sum
-        AND (((SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) - c.contract_sum) * 100.0)
-            / (SELECT SUM(cp.amount) FROM contract_plans cp WHERE cp.contract_id = c.id AND cp.amount > 0) >= sqlc.arg('percentage_threshold')::numeric
+        AND ((p.total_planned - c.contract_sum) * 100.0) / p.total_planned >= sqlc.arg('percentage_threshold')::numeric
 ),
 valid_contracts AS (
     SELECT
@@ -196,13 +202,6 @@ hidden AS (
     SET hidden = true
     WHERE hidden = false
         AND NOT EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = dc.id)
-    RETURNING dc.id
-),
-unhidden AS (
-    UPDATE indicators.super_dumping dc
-    SET hidden = false
-    WHERE hidden = true
-        AND EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = dc.id)
     RETURNING dc.id
 ),
 inserted AS (

@@ -401,6 +401,9 @@ func (c *ProcurementClient) FetchContracts(
 	if err := c.runGraphQL(ctx, graphqlQuery, variables, &response); err != nil {
 		return nil, fmt.Errorf("fetch data: %w", err)
 	}
+	if response.Contract == nil {
+		return nil, contractservice.NewProcurementError(fmt.Errorf("fetch data: missing Contract collection"), true, 0, false)
+	}
 	return response.Contract, nil
 }
 
@@ -422,6 +425,9 @@ func (c *ProcurementClient) FetchArchivalContracts(
 	var response archivalContractsResponse
 	if err := c.runGraphQL(ctx, archivalContractsQuery, variables, &response); err != nil {
 		return nil, fmt.Errorf("fetch archival contracts: %w", err)
+	}
+	if response.ObContract == nil {
+		return nil, contractservice.NewProcurementError(fmt.Errorf("fetch archival contracts: missing ObContract collection"), true, 0, false)
 	}
 	return response.ObContract, nil
 }
@@ -450,6 +456,9 @@ func (c *ProcurementClient) FetchTenderParticipants(
 			"after": after,
 		}, &response); err != nil {
 			return nil, fmt.Errorf("fetch tender participants: %w", err)
+		}
+		if response.TrdApp == nil {
+			return nil, contractservice.NewProcurementError(fmt.Errorf("fetch tender participants: missing TrdApp collection"), true, 0, false)
 		}
 		if len(response.TrdApp) == 0 {
 			return participants, nil

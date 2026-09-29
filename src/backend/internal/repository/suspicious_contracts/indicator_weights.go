@@ -103,13 +103,18 @@ func (r *Repository) loadIndicatorWeightsReadOnly(
 	labels := indicatorLabels()
 	records := make(map[string]indicatorWeightRecord, len(rows))
 	for _, row := range rows {
-		records[row.IndicatorID] = indicatorWeightRecord{
+		record := indicatorWeightRecord{
 			IndicatorID:   row.IndicatorID,
 			Label:         labels[row.IndicatorID],
 			BaseWeight:    row.BaseWeight,
 			LearnedWeight: row.LearnedWeight,
 			UpdatedAt:     row.UpdatedAt.Time,
 		}
+		if row.IndicatorID == "price_deviation" {
+			record.BaseWeight = 0
+			record.LearnedWeight = 0
+		}
+		records[row.IndicatorID] = record
 	}
 	for indicatorID := range defaultIndicatorWeights(cfg) {
 		if _, ok := records[indicatorID]; !ok {
@@ -131,10 +136,10 @@ func defaultIndicatorWeights(cfg config.ConfigSuspiciousContracts) map[string]fl
 
 func indicatorLabels() map[string]string {
 	return map[string]string{
-		"fragmentation_risk":         "Риск фрагментации",
+		"fragmentation_risk":         "Повторные договоры пары",
 		"dumping_early_sum_increase": "Демпинг и раннее увеличение суммы",
 		"link_concentration":         "Концентрация связей",
 		"low_competition":            "Низкая конкуренция",
-		"price_deviation":            "Отклонение цены",
+		"price_deviation":            "Отклонение цены (не рассчитывается)",
 	}
 }

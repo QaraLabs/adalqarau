@@ -1,11 +1,33 @@
 -- name: ListSuspiciousRecalcCandidatesWithPartnership :many
-WITH candidate_contracts AS (
+WITH selected_roots AS MATERIALIZED (
+    SELECT c.id
+    FROM contracts c
+    LEFT JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    WHERE c.id > sqlc.arg(after_id)::bigint
+        AND c.id = c.root_id AND c.parent_id = 0 AND c.deleted = 0
+        AND CASE WHEN sqlc.arg(use_preventive)::bool
+            THEN c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
+            ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
+        END
+        AND (scs.contract_id IS NULL OR scs.algorithm_version < 2
+            OR COALESCE(c.last_update_date, c.crdate) > scs.calculated_at
+            OR scs.calculated_at < DATE_TRUNC('month', NOW())
+            OR EXISTS (SELECT 1 FROM contracts child
+                WHERE child.root_id = c.id AND child.id <> c.id
+                    AND COALESCE(child.last_update_date, child.crdate) > scs.calculated_at)
+            OR EXISTS (SELECT 1 FROM tender_participant_sync_queue sync_change
+                WHERE sync_change.trd_buy_id = c.trd_buy_id
+                    AND sync_change.completed_at > scs.calculated_at))
+    ORDER BY c.id
+    LIMIT sqlc.arg(limit_count)::int
+), candidate_contracts AS (
     SELECT
         c.id,
         COALESCE(c.contract_number_sys, '') AS contract_number,
         COALESCE(c.trd_buy_id, 0) AS trd_buy_id,
         COALESCE(c.customer_bin, '') AS customer_bin,
         COALESCE(c.supplier_bin, '') AS supplier_bin,
+        c.fakt_trade_name,
         COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
         COALESCE(c.fakt_sum, 0)::double precision AS fakt_sum,
         COALESCE(c.ref_contract_status_id, 0) AS status_id,
@@ -15,8 +37,8 @@ WITH candidate_contracts AS (
         COALESCE(composition.sum_increase_percentage, 0)::double precision AS sum_increase_percentage,
         COALESCE(composition.first_increase_days, 0)::int AS first_increase_days,
         convert_to(COALESCE(roadmap.signals, '[]'::jsonb)::text, 'UTF8') AS roadmap_signals
-    FROM contracts c
-    LEFT JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    FROM selected_roots roots
+    INNER JOIN contracts c ON c.id = roots.id
     LEFT JOIN LATERAL (
         SELECT MAX(COALESCE(child.last_update_date, child.crdate)) AS last_update_date
         FROM contracts child
@@ -56,52 +78,17 @@ WITH candidate_contracts AS (
     LEFT JOIN LATERAL (
         SELECT indicators.contract_roadmap_signals(c.id, c.trd_buy_id, c.supplier_bin) AS signals
     ) roadmap ON true
-    WHERE c.id = c.root_id
-        AND (
-            CASE
-                WHEN sqlc.arg(use_preventive)::bool
-                    THEN c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
-                ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
-            END
-        )
-        AND (
-            COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) >=
-                NOW() - make_interval(days => sqlc.arg(lookback_days)::int)
-            OR (
-                composition.dumping_percentage IS NOT NULL
-                AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
-                    @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
-            )
-            OR EXISTS (
-                SELECT 1
-                FROM jsonb_array_elements(COALESCE(roadmap.signals, '[]'::jsonb)) signal
-                WHERE NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
-                    @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('factor', signal ->> 'factor'))
-            )
-        )
-    ORDER BY
-        (
-            composition.dumping_percentage IS NOT NULL
-            AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
-                @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
-        ) DESC,
-        EXISTS (
-            SELECT 1
-            FROM jsonb_array_elements(COALESCE(roadmap.signals, '[]'::jsonb)) signal
-            WHERE NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
-                @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('factor', signal ->> 'factor'))
-        ) DESC,
-        COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) DESC
-    LIMIT sqlc.arg(limit_count)::int
+    ORDER BY c.id
 ),
 participants AS (
-    SELECT tp.trd_buy_id, COUNT(*)::int AS participant_count
+    SELECT tp.trd_buy_id, COUNT(DISTINCT tp.supplier_bin)::int AS participant_count
     FROM tender_participants tp
     INNER JOIN (
         SELECT DISTINCT trd_buy_id
         FROM candidate_contracts
         WHERE trd_buy_id <> 0
     ) cc ON cc.trd_buy_id = tp.trd_buy_id
+    WHERE tp.supplier_bin <> ''
     GROUP BY tp.trd_buy_id
 ),
 siblings AS (
@@ -114,9 +101,11 @@ siblings AS (
     INNER JOIN (
         SELECT DISTINCT customer_bin, supplier_bin, fin_year
         FROM candidate_contracts
+        WHERE customer_bin <> '' AND supplier_bin <> '' AND fin_year > 0
     ) cc ON cc.customer_bin = c.customer_bin
         AND cc.supplier_bin = c.supplier_bin
         AND cc.fin_year = c.fin_year
+    WHERE c.id = c.root_id AND c.parent_id = 0 AND c.deleted = 0
     GROUP BY c.customer_bin, c.supplier_bin, c.fin_year
 )
 SELECT
@@ -129,8 +118,10 @@ SELECT
     cc.fakt_sum,
     cc.status_id,
     cc.last_update_date,
-    COALESCE(tp.participant_count, 0)::int AS participant_count,
-    COALESCE(ps.siblings_count, 0)::int AS siblings_count,
+    CASE WHEN sync.status = 'completed'
+        AND cc.fakt_trade_name = ANY(sqlc.arg(competitive_trade_methods)::text[])
+        THEN COALESCE(tp.participant_count, 0) ELSE 0 END::int AS participant_count,
+    COALESCE(ps.siblings_count, -1)::int AS siblings_count,
     COALESCE(
         GREATEST(
             COALESCE(csp.customer_percentage, 0)::double precision,
@@ -144,6 +135,7 @@ SELECT
     cc.roadmap_signals
 FROM candidate_contracts cc
 LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
+LEFT JOIN tender_participant_sync_queue sync ON sync.trd_buy_id = cc.trd_buy_id
 LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin
     AND ps.supplier_bin = cc.supplier_bin
     AND ps.fin_year = cc.fin_year
@@ -153,63 +145,68 @@ LEFT JOIN partnerships.partnership_intensity_years csp
     AND csp.year = cc.fin_year
 ORDER BY cc.last_update_date DESC;
 
--- name: GetSuspiciousScoreSnapshot :one
-SELECT score, risk_level
-FROM suspicious_contract_scores
-WHERE contract_id = sqlc.arg(contract_id)::bigint;
-
--- name: UpsertSuspiciousContractScore :exec
-INSERT INTO suspicious_contract_scores (
-    contract_id,
-    score,
-    risk_level,
-    factor_breakdown,
-    top_reasons,
-    calculated_at
+-- name: UpsertSuspiciousContractScoresBatch :exec
+WITH input AS MATERIALIZED (
+    SELECT (item ->> 'contract_id')::bigint AS contract_id,
+        (item ->> 'score')::int AS score,
+        item ->> 'risk_level' AS risk_level,
+        item -> 'factor_breakdown' AS factor_breakdown,
+        item -> 'top_reasons' AS top_reasons
+    FROM jsonb_array_elements(convert_from(sqlc.arg(scores)::bytea, 'UTF8')::jsonb) AS item
+), changed AS MATERIALIZED (
+    SELECT input.contract_id, input.score, input.risk_level, old.score AS old_score,
+        old.risk_level AS old_risk,
+        old.algorithm_version AS old_version
+    FROM input
+    LEFT JOIN suspicious_contract_scores old ON old.contract_id = input.contract_id
+), written AS (
+    INSERT INTO suspicious_contract_scores (
+        contract_id, score, risk_level, factor_breakdown, top_reasons, algorithm_version, calculated_at
+    )
+    SELECT contract_id, score, risk_level, factor_breakdown, top_reasons, 2, NOW()
+    FROM input
+    WHERE TRUE
+    ON CONFLICT (contract_id) DO UPDATE SET
+        score = EXCLUDED.score,
+        risk_level = EXCLUDED.risk_level,
+        factor_breakdown = EXCLUDED.factor_breakdown,
+        top_reasons = EXCLUDED.top_reasons,
+        algorithm_version = EXCLUDED.algorithm_version,
+        calculated_at = EXCLUDED.calculated_at
+    RETURNING contract_id
 )
-VALUES (
-    sqlc.arg(contract_id)::bigint,
-    sqlc.arg(score)::int,
-    sqlc.arg(risk_level)::text,
-    convert_from(sqlc.arg(factor_breakdown)::bytea, 'UTF8')::jsonb,
-    convert_from(sqlc.arg(top_reasons)::bytea, 'UTF8')::jsonb,
-    NOW()
-)
-ON CONFLICT (contract_id) DO UPDATE SET
-    score = EXCLUDED.score,
-    risk_level = EXCLUDED.risk_level,
-    factor_breakdown = EXCLUDED.factor_breakdown,
-    top_reasons = EXCLUDED.top_reasons,
-    calculated_at = EXCLUDED.calculated_at;
-
--- name: InsertSuspiciousScoreHistory :exec
 INSERT INTO suspicious_contract_score_history (
-    contract_id,
-    score,
-    risk_level,
-    calculated_at
+    contract_id, score, risk_level, algorithm_version, calculated_at
 )
-VALUES (
-    sqlc.arg(contract_id)::bigint,
-    sqlc.arg(score)::int,
-    sqlc.arg(risk_level)::text,
-    NOW()
-);
+SELECT changed.contract_id, changed.score, changed.risk_level, 2, NOW()
+FROM changed
+INNER JOIN written ON written.contract_id = changed.contract_id
+WHERE changed.old_version IS DISTINCT FROM 2
+    OR changed.old_score IS DISTINCT FROM changed.score
+    OR changed.old_risk IS DISTINCT FROM changed.risk_level
+    OR NOT EXISTS (
+        SELECT 1 FROM suspicious_contract_score_history recent
+        WHERE recent.contract_id = changed.contract_id
+            AND recent.algorithm_version = 2
+            AND recent.calculated_at >= DATE_TRUNC('month', NOW())
+    );
 
 -- name: DeleteSuspiciousScoresOutsidePreventiveStatuses :exec
 DELETE FROM suspicious_contract_scores
-WHERE contract_id IN (
-    SELECT id
-    FROM contracts
-    WHERE ref_contract_status_id <> ALL(sqlc.arg(preventive_status_ids)::bigint[])
+WHERE NOT EXISTS (
+    SELECT 1 FROM contracts c
+    WHERE c.id = suspicious_contract_scores.contract_id
+        AND c.id = c.root_id AND c.parent_id = 0 AND c.deleted = 0
+        AND c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
 );
 
 -- name: DeleteSuspiciousScoresInFinalStatuses :exec
 DELETE FROM suspicious_contract_scores
-WHERE contract_id IN (
-    SELECT id
-    FROM contracts
-    WHERE ref_contract_status_id = ANY(sqlc.arg(final_status_ids)::bigint[])
+WHERE NOT EXISTS (
+    SELECT 1 FROM contracts c
+    WHERE c.id = suspicious_contract_scores.contract_id
+        AND c.id = c.root_id AND c.parent_id = 0 AND c.deleted = 0
+        AND c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
 );
 
 -- name: UpsertSuspiciousCronInfo :exec
@@ -217,6 +214,10 @@ INSERT INTO cron_info (entity_type, last_processed_id)
 VALUES (sqlc.arg(entity_type)::text, sqlc.arg(last_processed_id)::bigint)
 ON CONFLICT (entity_type) DO UPDATE
 SET last_processed_id = EXCLUDED.last_processed_id;
+
+-- name: GetSuspiciousCronCheckpoint :one
+SELECT COALESCE((SELECT last_processed_id FROM cron_info
+    WHERE entity_type = 'suspicious_contracts'), 0)::bigint;
 
 -- name: CleanupSuspiciousScoreHistory :exec
 DELETE FROM suspicious_contract_score_history
@@ -261,13 +262,35 @@ SELECT EXISTS (
 )::bool;
 
 -- name: ListSuspiciousRecalcCandidatesWithoutPartnership :many
-WITH candidate_contracts AS (
+WITH selected_roots AS MATERIALIZED (
+    SELECT c.id
+    FROM contracts c
+    LEFT JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    WHERE c.id > sqlc.arg(after_id)::bigint
+        AND c.id = c.root_id AND c.parent_id = 0 AND c.deleted = 0
+        AND CASE WHEN sqlc.arg(use_preventive)::bool
+            THEN c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
+            ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
+        END
+        AND (scs.contract_id IS NULL OR scs.algorithm_version < 2
+            OR COALESCE(c.last_update_date, c.crdate) > scs.calculated_at
+            OR scs.calculated_at < DATE_TRUNC('month', NOW())
+            OR EXISTS (SELECT 1 FROM contracts child
+                WHERE child.root_id = c.id AND child.id <> c.id
+                    AND COALESCE(child.last_update_date, child.crdate) > scs.calculated_at)
+            OR EXISTS (SELECT 1 FROM tender_participant_sync_queue sync_change
+                WHERE sync_change.trd_buy_id = c.trd_buy_id
+                    AND sync_change.completed_at > scs.calculated_at))
+    ORDER BY c.id
+    LIMIT sqlc.arg(limit_count)::int
+), candidate_contracts AS (
     SELECT
         c.id,
         COALESCE(c.contract_number_sys, '') AS contract_number,
         COALESCE(c.trd_buy_id, 0) AS trd_buy_id,
         COALESCE(c.customer_bin, '') AS customer_bin,
         COALESCE(c.supplier_bin, '') AS supplier_bin,
+        c.fakt_trade_name,
         COALESCE(c.contract_sum, 0)::double precision AS contract_sum,
         COALESCE(c.fakt_sum, 0)::double precision AS fakt_sum,
         COALESCE(c.ref_contract_status_id, 0) AS status_id,
@@ -277,8 +300,8 @@ WITH candidate_contracts AS (
         COALESCE(composition.sum_increase_percentage, 0)::double precision AS sum_increase_percentage,
         COALESCE(composition.first_increase_days, 0)::int AS first_increase_days,
         convert_to(COALESCE(roadmap.signals, '[]'::jsonb)::text, 'UTF8') AS roadmap_signals
-    FROM contracts c
-    LEFT JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    FROM selected_roots roots
+    INNER JOIN contracts c ON c.id = roots.id
     LEFT JOIN LATERAL (
         SELECT MAX(COALESCE(child.last_update_date, child.crdate)) AS last_update_date
         FROM contracts child
@@ -318,61 +341,32 @@ WITH candidate_contracts AS (
     LEFT JOIN LATERAL (
         SELECT indicators.contract_roadmap_signals(c.id, c.trd_buy_id, c.supplier_bin) AS signals
     ) roadmap ON true
-    WHERE c.id = c.root_id
-        AND CASE
-            WHEN sqlc.arg(use_preventive)::bool
-                THEN c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
-            ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
-        END
-        AND (
-            COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) >=
-                NOW() - make_interval(days => sqlc.arg(lookback_days)::int)
-            OR (
-                composition.dumping_percentage IS NOT NULL
-                AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
-                    @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
-            )
-            OR EXISTS (
-                SELECT 1
-                FROM jsonb_array_elements(COALESCE(roadmap.signals, '[]'::jsonb)) signal
-                WHERE NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
-                    @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('factor', signal ->> 'factor'))
-            )
-        )
-    ORDER BY
-        (
-            composition.dumping_percentage IS NOT NULL
-            AND NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
-                @> '[{"factor":"dumping_early_sum_increase"}]'::jsonb
-        ) DESC,
-        EXISTS (
-            SELECT 1
-            FROM jsonb_array_elements(COALESCE(roadmap.signals, '[]'::jsonb)) signal
-            WHERE NOT COALESCE(scs.factor_breakdown, '[]'::jsonb)
-                @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('factor', signal ->> 'factor'))
-        ) DESC,
-        COALESCE(chain.last_update_date, c.last_update_date, c.crdate, NOW()) DESC
-    LIMIT sqlc.arg(limit_count)::int
+    ORDER BY c.id
 ), participants AS (
-    SELECT tp.trd_buy_id, COUNT(*)::int AS participant_count
+    SELECT tp.trd_buy_id, COUNT(DISTINCT tp.supplier_bin)::int AS participant_count
     FROM tender_participants tp
     INNER JOIN (SELECT DISTINCT trd_buy_id FROM candidate_contracts WHERE trd_buy_id <> 0) cc
         ON cc.trd_buy_id = tp.trd_buy_id
+    WHERE tp.supplier_bin <> ''
     GROUP BY tp.trd_buy_id
 ), siblings AS (
     SELECT c.customer_bin, c.supplier_bin, c.fin_year,
         GREATEST(COUNT(*) - 1, 0)::int AS siblings_count
     FROM contracts c
-    INNER JOIN (SELECT DISTINCT customer_bin, supplier_bin, fin_year FROM candidate_contracts) cc
+    INNER JOIN (SELECT DISTINCT customer_bin, supplier_bin, fin_year FROM candidate_contracts
+        WHERE customer_bin <> '' AND supplier_bin <> '' AND fin_year > 0) cc
         ON cc.customer_bin = c.customer_bin
         AND cc.supplier_bin = c.supplier_bin
         AND cc.fin_year = c.fin_year
+    WHERE c.id = c.root_id AND c.parent_id = 0 AND c.deleted = 0
     GROUP BY c.customer_bin, c.supplier_bin, c.fin_year
 )
 SELECT cc.id, cc.contract_number, cc.trd_buy_id, cc.customer_bin, cc.supplier_bin,
     cc.contract_sum, cc.fakt_sum, cc.status_id, cc.last_update_date,
-    COALESCE(tp.participant_count, 0)::int AS participant_count,
-    COALESCE(ps.siblings_count, 0)::int AS siblings_count,
+    CASE WHEN sync.status = 'completed'
+        AND cc.fakt_trade_name = ANY(sqlc.arg(competitive_trade_methods)::text[])
+        THEN COALESCE(tp.participant_count, 0) ELSE 0 END::int AS participant_count,
+    COALESCE(ps.siblings_count, -1)::int AS siblings_count,
     0::double precision AS concentration,
     cc.dumping_percentage,
     cc.sum_increase_percentage,
@@ -380,17 +374,27 @@ SELECT cc.id, cc.contract_number, cc.trd_buy_id, cc.customer_bin, cc.supplier_bi
     cc.roadmap_signals
 FROM candidate_contracts cc
 LEFT JOIN participants tp ON tp.trd_buy_id = cc.trd_buy_id
+LEFT JOIN tender_participant_sync_queue sync ON sync.trd_buy_id = cc.trd_buy_id
 LEFT JOIN siblings ps ON ps.customer_bin = cc.customer_bin
     AND ps.supplier_bin = cc.supplier_bin AND ps.fin_year = cc.fin_year
 ORDER BY cc.last_update_date DESC;
 
 -- name: GetSuspiciousContractScoresLastUpdated :one
-SELECT MAX(calculated_at)::timestamptz FROM suspicious_contract_scores;
+SELECT MAX(calculated_at)::timestamptz FROM suspicious_contract_scores WHERE algorithm_version = 2;
 
 -- name: GetSuspiciousRecalculationGeneration :one
 SELECT requested_generation
 FROM suspicious_recalculation_state
 WHERE singleton = TRUE;
+
+-- name: GetSuspiciousScoringBackfillInProgress :one
+SELECT NOT EXISTS (
+    SELECT 1 FROM suspicious_recalculation_state
+    WHERE singleton = TRUE AND requested_generation = processed_generation
+) OR EXISTS (
+    SELECT 1 FROM cron_info
+    WHERE entity_type = 'suspicious_contracts' AND last_processed_id > 0
+) AS backfill_in_progress;
 
 -- name: CompleteSuspiciousRecalculationGeneration :exec
 UPDATE suspicious_recalculation_state
@@ -400,7 +404,7 @@ WHERE singleton = TRUE
 	AND requested_generation >= sqlc.arg('generation')::bigint;
 
 -- name: ListSuspiciousScoreHistory :many
-SELECT sch.score, sch.risk_level, sch.calculated_at
+SELECT sch.score, sch.risk_level, sch.calculated_at, sch.algorithm_version
 FROM suspicious_contract_score_history sch
 INNER JOIN contracts c ON c.id = sch.contract_id
 WHERE sch.contract_id = sqlc.arg(contract_id)::bigint
@@ -509,7 +513,7 @@ WITH filtered_candidates AS MATERIALIZED (
         COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date,
         scs.score
     FROM contracts c
-    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id AND scs.algorithm_version = 2
     WHERE CASE WHEN sqlc.arg(use_preventive)::bool
             THEN c.ref_contract_status_id = ANY(sqlc.arg(preventive_status_ids)::bigint[])
             ELSE c.ref_contract_status_id <> ALL(sqlc.arg(final_status_ids)::bigint[])
@@ -584,7 +588,7 @@ WITH filtered_candidates AS MATERIALIZED (
         convert_to(scs.factor_breakdown::text, 'UTF8') AS factor_breakdown
     FROM page_ids
     INNER JOIN contracts c ON c.id = page_ids.id
-    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = page_ids.id
+    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = page_ids.id AND scs.algorithm_version = 2
 ), participant_rows AS MATERIALIZED (
     SELECT
         page_tenders.trd_buy_id,
@@ -710,20 +714,21 @@ SELECT EXISTS (
     FROM suspicious_contract_scores scs
     INNER JOIN contracts c ON c.id = scs.contract_id
     WHERE c.id = sqlc.arg(contract_id)::bigint
+        AND scs.algorithm_version = 2
         AND (NOT sqlc.arg(use_allowed_regions)::bool OR c.region_id = ANY(sqlc.arg(allowed_region_ids)::bigint[]))
 )::bool;
 
 -- name: ListSuspiciousContractFilterYears :many
 SELECT DISTINCT c.fin_year::int
 FROM contracts c
-INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id AND scs.algorithm_version = 2
 WHERE c.fin_year IS NOT NULL
 ORDER BY c.fin_year DESC;
 
 -- name: ListSuspiciousContractFilterTradeMethods :many
 SELECT DISTINCT c.fakt_trade_name::text
 FROM contracts c
-INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id AND scs.algorithm_version = 2
 WHERE c.fakt_trade_name <> ''
 ORDER BY c.fakt_trade_name;
 
@@ -731,7 +736,7 @@ ORDER BY c.fakt_trade_name;
 WITH cursor AS (
     SELECT scs.score, COALESCE(c.last_update_date, c.crdate, NOW()) AS last_update_date, c.id
     FROM contracts c
-    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+    INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id AND scs.algorithm_version = 2
     WHERE c.id = sqlc.arg('after_id')
 )
 SELECT
@@ -746,7 +751,7 @@ SELECT
     convert_to(scs.top_reasons::text, 'UTF8') AS top_reasons,
     COALESCE(c.last_update_date, c.crdate, NOW())::timestamptz AS last_update_date
 FROM contracts c
-INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id
+INNER JOIN suspicious_contract_scores scs ON scs.contract_id = c.id AND scs.algorithm_version = 2
 WHERE (sqlc.arg('after_id')::bigint = 0 OR
        scs.score < (SELECT score FROM cursor) OR
        (scs.score = (SELECT score FROM cursor) AND COALESCE(c.last_update_date, c.crdate, NOW()) < (SELECT last_update_date FROM cursor)) OR

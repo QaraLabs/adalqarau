@@ -1,29 +1,31 @@
 -- name: ProcessPaymentWithoutAct :one
 WITH acts_presence AS MATERIALIZED (
-    SELECT DISTINCT contract_id
-    FROM acts
-    WHERE is_deleted = 0
+    SELECT DISTINCT COALESCE(NULLIF(c.root_id, 0), c.id) AS root_id
+    FROM acts a
+    INNER JOIN contracts c ON c.id = a.contract_id
+    WHERE a.is_deleted = 0
 ), method_coverage AS MATERIALIZED (
     SELECT
         c.fin_year,
         c.fakt_trade_name,
         COUNT(*)::integer AS coverage_contract_count,
-        COUNT(a.contract_id)::integer AS coverage_act_contract_count,
-        COUNT(a.contract_id)::numeric / NULLIF(COUNT(*), 0) AS act_coverage
+        COUNT(a.root_id)::integer AS coverage_act_contract_count,
+        COUNT(a.root_id)::numeric / NULLIF(COUNT(*), 0) AS act_coverage
     FROM contracts c
-    LEFT JOIN acts_presence a ON a.contract_id = c.id
+    LEFT JOIN acts_presence a ON a.root_id = c.id
     WHERE c.id = c.root_id
         AND c.parent_id = 0
+        AND c.deleted = 0
     GROUP BY c.fin_year, c.fakt_trade_name
     HAVING COUNT(*) >= sqlc.arg('min_cell_contracts')::bigint
-        AND COUNT(a.contract_id)::numeric / NULLIF(COUNT(*), 0)
+        AND COUNT(a.root_id)::numeric / NULLIF(COUNT(*), 0)
             >= sqlc.arg('act_coverage_threshold')::numeric
 ), payments AS MATERIALIZED (
     SELECT
         contract_id,
         MIN(pay_date) FILTER (WHERE pay_date IS NOT NULL AND pay_sum > 0)
             AS first_payment_date,
-        SUM(pay_sum) FILTER (WHERE pay_sum > 0) AS paid_sum
+        SUM(pay_sum) AS paid_sum
     FROM contract_payments
     GROUP BY contract_id
 ), valid AS MATERIALIZED (
@@ -42,14 +44,14 @@ WITH acts_presence AS MATERIALIZED (
         p.paid_sum,
         p.paid_sum / NULLIF(c.contract_sum, 0) AS paid_share,
         p.first_payment_date,
-        EXTRACT(EPOCH FROM (p.first_payment_date - c.crdate)) / 86400.0
+        EXTRACT(EPOCH FROM (p.first_payment_date - COALESCE(c.sign_date, c.crdate))) / 86400.0
             AS first_payment_days,
         mc.act_coverage,
         mc.coverage_contract_count,
         mc.coverage_act_contract_count,
         jsonb_build_object(
             'contract_id', c.id,
-            'first_payment_days', EXTRACT(EPOCH FROM (p.first_payment_date - c.crdate)) / 86400.0,
+            'first_payment_days', EXTRACT(EPOCH FROM (p.first_payment_date - COALESCE(c.sign_date, c.crdate))) / 86400.0,
             'paid_share', p.paid_sum / NULLIF(c.contract_sum, 0),
             'act_coverage', mc.act_coverage,
             'coverage_contract_count', mc.coverage_contract_count,
@@ -60,6 +62,7 @@ WITH acts_presence AS MATERIALIZED (
     INNER JOIN method_coverage mc
         ON mc.fin_year = c.fin_year
         AND mc.fakt_trade_name = c.fakt_trade_name
+    LEFT JOIN acts_presence a ON a.root_id = c.id
     LEFT JOIN LATERAL (
         SELECT MIN(TRIM(cp.ref_enstru_code)) code,
             MIN(COALESCE(NULLIF(cp.desc_ru, ''), NULLIF(cp.extra_desc_ru, ''), '')) name,
@@ -75,18 +78,16 @@ WITH acts_presence AS MATERIALIZED (
     ) tru ON true
     WHERE c.id = c.root_id
         AND c.parent_id = 0
+        AND c.deleted = 0
         AND c.contract_sum >= sqlc.arg('minimum_contract_sum')::numeric
-        AND NOT EXISTS (
-            SELECT 1
-            FROM acts a
-            WHERE a.contract_id = c.id
-                AND a.is_deleted = 0
-        )
+        AND p.paid_sum > 0
+        AND a.root_id IS NULL
         AND (
             (
                 p.first_payment_date IS NOT NULL
-                AND c.crdate IS NOT NULL
-                AND p.first_payment_date <= c.crdate
+                AND COALESCE(c.sign_date, c.crdate) IS NOT NULL
+                AND p.first_payment_date >= COALESCE(c.sign_date, c.crdate)
+                AND p.first_payment_date <= COALESCE(c.sign_date, c.crdate)
                     + make_interval(days => sqlc.arg('early_payment_days')::int)
             )
             OR p.paid_sum >= c.contract_sum * sqlc.arg('paid_share_threshold')::numeric
@@ -440,7 +441,7 @@ WITH plan_items AS MATERIALIZED (
         COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0)
             AS plan_amount,
         cp.prepayment AS prepayment_percentage,
-        c.crdate
+        COALESCE(c.sign_date, c.crdate) AS crdate
     FROM contracts c
     INNER JOIN contract_plans cp ON cp.contract_id = c.id
     WHERE c.id = c.root_id
@@ -494,15 +495,11 @@ WITH plan_items AS MATERIALIZED (
         gs.group_max_prepayment,
         gs.group_median_prepayment,
         gs.group_mad_prepayment,
-        CASE
-            WHEN gs.group_mad_prepayment = 0
-                AND pi.prepayment_percentage > gs.group_median_prepayment
-                THEN sqlc.arg('minimum_robust_deviation')::numeric
-            ELSE (pi.prepayment_percentage - gs.group_median_prepayment)
-                / NULLIF(1.4826 * gs.group_mad_prepayment, 0)
-        END AS robust_deviation,
-        fp.first_payment_date <= pi.crdate
-            + make_interval(days => sqlc.arg('early_payment_days')::int)
+        (pi.prepayment_percentage - gs.group_median_prepayment)
+            / NULLIF(1.4826 * gs.group_mad_prepayment, 0) AS robust_deviation,
+        fp.first_payment_date >= pi.crdate
+            AND fp.first_payment_date <= pi.crdate
+                + make_interval(days => sqlc.arg('early_payment_days')::int)
             AS first_payment_within_15_days
     FROM plan_items pi
     INNER JOIN group_stats gs

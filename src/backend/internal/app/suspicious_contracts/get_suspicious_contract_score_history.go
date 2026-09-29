@@ -61,9 +61,10 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 	respItems := make([]*pb.SuspiciousContractScoreHistoryItem, 0, len(items))
 	for _, item := range items {
 		respItems = append(respItems, &pb.SuspiciousContractScoreHistoryItem{
-			Score:        int32(item.Score),
-			RiskLevel:    item.RiskLevel,
-			CalculatedAt: timestamppb.New(item.CalculatedAt),
+			Score:            int32(item.Score),
+			RiskLevel:        item.RiskLevel,
+			CalculatedAt:     timestamppb.New(item.CalculatedAt),
+			AlgorithmVersion: int32(item.AlgorithmVersion),
 		})
 	}
 

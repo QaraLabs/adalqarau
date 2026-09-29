@@ -177,10 +177,7 @@ func analysisJobs(cfg *config.Config) []Job {
 		Name:   "process_suspicious_contracts",
 		Config: cfg.Cron.Jobs.ProcessSuspiciousContracts,
 		Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-			if err := refreshRiskIndicatorAnalytics(ctx, deps); err != nil {
-				return err
-			}
-			return processsuspiciouscontracts.RunProcessSuspiciousContractsCron(
+			if err := processsuspiciouscontracts.RunProcessSuspiciousContractsCron(
 				ctx,
 				cfg,
 				deps.TxSource,
@@ -188,7 +185,11 @@ func analysisJobs(cfg *config.Config) []Job {
 				func(tx pgx.Tx) processsuspiciouscontracts.Queries {
 					return deps.QueriesForTx(tx)
 				},
-			)
+			); err != nil {
+				return err
+			}
+			// Company projections must include the scores produced by this pass.
+			return refreshRiskIndicatorAnalytics(ctx, deps)
 		},
 	})
 }

@@ -538,6 +538,7 @@ CREATE TABLE IF NOT EXISTS suspicious_contract_scores (
     risk_level TEXT NOT NULL DEFAULT 'low',
     factor_breakdown JSONB NOT NULL DEFAULT '[]'::jsonb,
     top_reasons JSONB NOT NULL DEFAULT '[]'::jsonb,
+    algorithm_version SMALLINT NOT NULL DEFAULT 1,
     calculated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -546,6 +547,7 @@ CREATE TABLE IF NOT EXISTS suspicious_contract_score_history (
     contract_id BIGINT NOT NULL,
     score INT NOT NULL,
     risk_level TEXT NOT NULL,
+    algorithm_version SMALLINT NOT NULL DEFAULT 1,
     calculated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

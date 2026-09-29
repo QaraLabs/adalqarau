@@ -8,12 +8,14 @@ import (
 var ErrUnknownStatusID = errors.New("unknown suspicious contract status ID")
 
 var ErrContractNotFound = errors.New("contract not found")
+var ErrRecalculationPending = errors.New("suspicious contract recalculation will resume from checkpoint")
 
 type FactorBreakdown struct {
 	Factor       string  `json:"factor"`
 	Weight       float64 `json:"weight"`
 	Value        int     `json:"value"`
 	Contribution float64 `json:"contribution"`
+	Available    bool    `json:"available"`
 }
 
 type IndicatorWeightInfo struct {
@@ -51,9 +53,10 @@ type Contract struct {
 }
 
 type ScoreHistoryPoint struct {
-	Score        int       `json:"score"`
-	RiskLevel    string    `json:"riskLevel"`
-	CalculatedAt time.Time `json:"calculatedAt"`
+	Score            int       `json:"score"`
+	RiskLevel        string    `json:"riskLevel"`
+	CalculatedAt     time.Time `json:"calculatedAt"`
+	AlgorithmVersion int       `json:"algorithmVersion"`
 }
 
 type ExecutionDetails struct {

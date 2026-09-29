@@ -13,6 +13,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -28,12 +29,12 @@ const (
 	defaultHistoryLimit          = 30
 	maxHistoryLimit              = 500
 	lowRiskLevel                 = "low"
+	unknownRiskLevel             = "unknown"
 	mediumRiskLevel              = "medium"
 	highRiskLevel                = "high"
 	scoreMin                     = 0
 	scoreMax                     = 100
 	topReasonsLimit              = 3
-	deviationClampMax            = 100.0
 	roundScale                   = 100.0
 	singleParticipantThreshold   = 1
 	twoParticipantsThreshold     = 2
@@ -42,7 +43,6 @@ const (
 	highConcentrationThreshold   = 80.0
 	mediumConcentrationThreshold = 60.0
 	lowConcentrationThreshold    = 40.0
-	largeScoreChangeThreshold    = 10
 	cleanupHistoryDefaultDays    = 90
 	contributionHighScoreValue   = 100
 	contributionMediumScoreValue = 70
@@ -50,10 +50,10 @@ const (
 	dumpingCompositionThreshold  = 20.0
 	sumIncreaseThreshold         = 15.0
 	firstIncreaseMaxDays         = 120
-	recalculationLookbackDays    = 30
 	recalculationBatchLimit      = 10000
+	recalculationRefreshReserve  = 30 * time.Minute
 	suspiciousCronEntityType     = "suspicious_contracts"
-	suspiciousCronCheckpoint     = int64(1)
+	suspiciousScoreVersion       = 2
 )
 
 type recalcCandidate struct {
@@ -80,6 +80,14 @@ type roadmapSignal struct {
 	Reason string `json:"reason"`
 }
 
+type scoreUpdate struct {
+	ContractID      int64                                  `json:"contract_id"`
+	Score           int                                    `json:"score"`
+	RiskLevel       string                                 `json:"risk_level"`
+	FactorBreakdown []suspicious_contracts.FactorBreakdown `json:"factor_breakdown"`
+	TopReasons      []string                               `json:"top_reasons"`
+}
+
 func (r *Repository) ListFilterOptions(ctx context.Context) ([]int32, []string, error) {
 	years, err := r.queries.ListSuspiciousContractFilterYears(ctx)
 	if err != nil {
@@ -90,6 +98,14 @@ func (r *Repository) ListFilterOptions(ctx context.Context) ([]int32, []string, 
 		return nil, nil, fmt.Errorf("suspicious contract filter trade methods: %w", err)
 	}
 	return years, methods, nil
+}
+
+func (r *Repository) ScoringBackfillInProgress(ctx context.Context) (bool, error) {
+	pending, err := r.queries.GetSuspiciousScoringBackfillInProgress(ctx)
+	if err != nil {
+		return false, fmt.Errorf("get suspicious scoring backfill state: %w", err)
+	}
+	return pending == nil || *pending, nil
 }
 
 type TxSource interface {
@@ -131,13 +147,16 @@ func (r *Repository) RecalculateScores(
 		func(id int, _ int) int64 { return int64(id) },
 	)
 	params := db.ListSuspiciousRecalcCandidatesWithPartnershipParams{
-		UsePreventive:       len(preventiveStatusIDs) > 0,
-		PreventiveStatusIds: preventiveStatusIDs,
-		FinalStatusIds:      finalStatusIDs,
-		LookbackDays:        recalculationLookbackDays,
-		LimitCount:          recalculationBatchLimit,
+		UsePreventive:           len(preventiveStatusIDs) > 0,
+		PreventiveStatusIds:     preventiveStatusIDs,
+		FinalStatusIds:          finalStatusIDs,
+		LimitCount:              recalculationBatchLimit,
+		CompetitiveTradeMethods: indicator.CompetitiveTradeMethods(),
 	}
-
+	checkpoint, err := r.queries.GetSuspiciousCronCheckpoint(ctx)
+	if err != nil {
+		return fmt.Errorf("%s: load recalculation checkpoint: %w", op, err)
+	}
 	hasPartnershipIntensity, err := r.hasPartnershipIntensityTable(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: detect partnership_intensity_years table: %w", op, err)
@@ -146,51 +165,107 @@ func (r *Repository) RecalculateScores(
 	if err != nil {
 		return fmt.Errorf("%s: failed to load indicator weights: %w", op, err)
 	}
-	candidates, err := r.loadRecalculationCandidates(ctx, params, hasPartnershipIntensity)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+	batchCtx := ctx
+	if deadline, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		batchCtx, cancel = context.WithDeadline(ctx, deadline.Add(-recalculationRefreshReserve))
+		defer cancel()
 	}
 
-	tx, err := r.txSource.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("%s: failed to open transaction: %w", op, err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	txQueries := r.queriesForTx(tx)
-	for _, candidate := range candidates {
-		if err = persistCandidateScore(ctx, txQueries, candidate, cfg, weightRecords); err != nil {
+	updated := 0
+	complete := false
+	for batchCtx.Err() == nil {
+		params.AfterID = checkpoint
+		candidates, loadErr := r.loadRecalculationCandidates(batchCtx, params, hasPartnershipIntensity)
+		if loadErr != nil {
+			if batchCtx.Err() != nil && ctx.Err() == nil {
+				break
+			}
+			return fmt.Errorf("%s: %w", op, loadErr)
+		}
+		if len(candidates) == 0 {
+			complete = true
+			break
+		}
+		updates := make([]scoreUpdate, 0, len(candidates))
+		nextCheckpoint := checkpoint
+		for _, candidate := range candidates {
+			update, prepareErr := prepareCandidateScore(candidate, cfg, weightRecords)
+			if prepareErr != nil {
+				return fmt.Errorf("%s: %w", op, prepareErr)
+			}
+			updates = append(updates, update)
+			nextCheckpoint = max(nextCheckpoint, candidate.contractID)
+		}
+		if batchCtx.Err() != nil {
+			break
+		}
+		if err = r.persistScoreBatch(batchCtx, updates, nextCheckpoint); err != nil {
+			if batchCtx.Err() != nil && ctx.Err() == nil {
+				break
+			}
 			return fmt.Errorf("%s: %w", op, err)
 		}
+		checkpoint = nextCheckpoint
+		updated += len(updates)
 	}
-	if err = finalizeRecalculation(ctx, txQueries, preventiveStatusIDs, finalStatusIDs); err != nil {
+	if ctx.Err() != nil {
+		return fmt.Errorf("%s: %w", op, ctx.Err())
+	}
+	if complete {
+		checkpoint = 0
+	}
+	if err = r.finishRecalculation(ctx, preventiveStatusIDs, finalStatusIDs, checkpoint); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("%s: failed to commit suspicious scores transaction: %w", op, err)
-	}
-
-	updated := len(candidates)
 	logger.Info(ctx,
-		"Suspicious score recalculation completed",
+		"Suspicious score recalculation pass finished",
 		"op", op,
 		"updated_contracts", updated,
+		"algorithm_version", suspiciousScoreVersion,
+		"complete", complete,
+		"checkpoint", checkpoint,
 		"preventive_statuses", len(preventiveStatusIDs),
 		"excluded_final_statuses", len(finalStatusIDs),
 	)
-
-	if updated == 0 && len(finalStatusIDs) > 0 {
-		logger.Warn(ctx,
-			"Suspicious recalculation produced no rows; retrying without final status filter",
-			"op", op,
-			"excluded_final_statuses", len(finalStatusIDs),
-		)
-		cfgWithoutFinalStatuses := cfg
-		cfgWithoutFinalStatuses.FinalStatusIds = nil
-		return r.RecalculateScores(ctx, cfgWithoutFinalStatuses)
+	if !complete {
+		return suspicious_contracts.ErrRecalculationPending
 	}
-
 	return nil
+}
+
+func (r *Repository) persistScoreBatch(ctx context.Context, updates []scoreUpdate, checkpoint int64) error {
+	encoded, err := json.Marshal(updates)
+	if err != nil {
+		return fmt.Errorf("encode score batch: %w", err)
+	}
+	tx, err := r.txSource.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin score batch: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	queries := r.queriesForTx(tx)
+	if err = queries.UpsertSuspiciousContractScoresBatch(ctx, encoded); err != nil {
+		return fmt.Errorf("upsert score batch: %w", err)
+	}
+	if err = queries.UpsertSuspiciousCronInfo(ctx, db.UpsertSuspiciousCronInfoParams{
+		EntityType: suspiciousCronEntityType, LastProcessedID: checkpoint,
+	}); err != nil {
+		return fmt.Errorf("update score checkpoint: %w", err)
+	}
+	return tx.Commit(ctx)
+}
+
+func (r *Repository) finishRecalculation(ctx context.Context, preventiveStatusIDs, finalStatusIDs []int64, checkpoint int64) error {
+	tx, err := r.txSource.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin score finalization: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err = finalizeRecalculation(ctx, r.queriesForTx(tx), preventiveStatusIDs, finalStatusIDs, checkpoint); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (r *Repository) loadRecalculationCandidates(
@@ -253,16 +328,14 @@ func mapNonPartnershipCandidate(row db.ListSuspiciousRecalcCandidatesWithoutPart
 	}
 }
 
-func persistCandidateScore(
-	ctx context.Context,
-	queries Queries,
+func prepareCandidateScore(
 	candidate recalcCandidate,
 	cfg config.ConfigSuspiciousContracts,
 	weightRecords map[string]indicatorWeightRecord,
-) error {
+) (scoreUpdate, error) {
 	var roadmapSignals []roadmapSignal
 	if err := json.Unmarshal(candidate.roadmapSignals, &roadmapSignals); err != nil {
-		return fmt.Errorf("failed to decode roadmap signals: %w", err)
+		return scoreUpdate{}, fmt.Errorf("decode roadmap signals for contract %d: %w", candidate.contractID, err)
 	}
 	score, riskLevel, breakdown, topReasons := calculateScore(
 		cfg,
@@ -278,48 +351,10 @@ func persistCandidateScore(
 		candidate.firstIncreaseDays,
 		roadmapSignals...,
 	)
-	breakdownJSON, err := json.Marshal(breakdown)
-	if err != nil {
-		return fmt.Errorf("failed to marshal factor breakdown: %w", err)
-	}
-	reasonsJSON, err := json.Marshal(topReasons)
-	if err != nil {
-		return fmt.Errorf("failed to marshal top reasons: %w", err)
-	}
-
-	var prevScore int32
-	var prevRisk string
-	if snapshot, snapshotErr := queries.GetSuspiciousScoreSnapshot(ctx, candidate.contractID); snapshotErr == nil {
-		prevScore, prevRisk = snapshot.Score, snapshot.RiskLevel
-	}
-	if err = queries.UpsertSuspiciousContractScore(ctx, db.UpsertSuspiciousContractScoreParams{
-		ContractID: candidate.contractID, Score: int32(score), RiskLevel: riskLevel,
-		FactorBreakdown: breakdownJSON, TopReasons: reasonsJSON,
-	}); err != nil {
-		return fmt.Errorf("failed to upsert suspicious score: %w", err)
-	}
-	if err = queries.InsertSuspiciousScoreHistory(ctx, db.InsertSuspiciousScoreHistoryParams{
-		ContractID: candidate.contractID, Score: int32(score), RiskLevel: riskLevel,
-	}); err != nil {
-		return fmt.Errorf("failed to insert score history: %w", err)
-	}
-
-	if math.Abs(float64(int32(score)-prevScore)) >= largeScoreChangeThreshold ||
-		(prevRisk != "" && prevRisk != riskLevel) {
-		logger.Info(ctx,
-			"Suspicious score changed significantly",
-			"op", "suspicious_contracts.Repository.RecalculateScores",
-			"contract_id", candidate.contractID,
-			"contract_number", candidate.contractNumber,
-			"status_id", candidate.statusID,
-			"previous_score", prevScore,
-			"new_score", score,
-			"previous_risk", prevRisk,
-			"new_risk", riskLevel,
-			"last_update_date", candidate.lastUpdateDate.UTC().Format(time.RFC3339),
-		)
-	}
-	return nil
+	return scoreUpdate{
+		ContractID: candidate.contractID, Score: score, RiskLevel: riskLevel,
+		FactorBreakdown: breakdown, TopReasons: topReasons,
+	}, nil
 }
 
 func finalizeRecalculation(
@@ -327,6 +362,7 @@ func finalizeRecalculation(
 	queries Queries,
 	preventiveStatusIDs []int64,
 	finalStatusIDs []int64,
+	checkpoint int64,
 ) error {
 	if len(preventiveStatusIDs) > 0 {
 		if err := queries.DeleteSuspiciousScoresOutsidePreventiveStatuses(ctx, preventiveStatusIDs); err != nil {
@@ -336,7 +372,7 @@ func finalizeRecalculation(
 		return fmt.Errorf("failed cleaning finalized rows: %w", err)
 	}
 	if err := queries.UpsertSuspiciousCronInfo(ctx, db.UpsertSuspiciousCronInfoParams{
-		EntityType: suspiciousCronEntityType, LastProcessedID: suspiciousCronCheckpoint,
+		EntityType: suspiciousCronEntityType, LastProcessedID: checkpoint,
 	}); err != nil {
 		return fmt.Errorf("failed updating cron_info: %w", err)
 	}
@@ -609,6 +645,7 @@ func (r *Repository) GetScoreHistory(
 	for _, row := range rows {
 		items = append(items, suspicious_contracts.ScoreHistoryPoint{
 			Score: int(row.Score), RiskLevel: row.RiskLevel, CalculatedAt: row.CalculatedAt.Time,
+			AlgorithmVersion: int(row.AlgorithmVersion),
 		})
 	}
 	return items, nil
@@ -712,14 +749,14 @@ func calculateScore(
 		{
 			name:      "low_competition",
 			value:     lowCompetitionValue(participants),
-			available: trdBuyID > 0,
+			available: trdBuyID > 0 && participants > 0,
 			reason:    lowCompetitionReason(participants),
 		},
 		{
-			name:      "price_deviation",
-			value:     priceDeviationValue(contractSum, faktSum),
-			available: contractSum > 0 && faktSum > 0,
-			reason:    priceDeviationReason(contractSum, faktSum),
+			name: "price_deviation",
+			// Contract and executed sums do not establish a market-price deviation.
+			// Keep the retired factor in the breakdown for existing consumers.
+			value: scoreMin,
 		},
 		{
 			name:      "fragmentation_risk",
@@ -751,14 +788,11 @@ func calculateScore(
 		})
 	}
 
-	availableWeight := 0.0
-	for _, f := range factors {
-		if f.available {
-			availableWeight += weights[f.name]
+	configuredWeight := 0.0
+	for _, f := range factors[:5] {
+		if f.name != "price_deviation" && weights[f.name] > 0 {
+			configuredWeight += weights[f.name]
 		}
-	}
-	if availableWeight <= 0 {
-		availableWeight = 1
 	}
 
 	breakdown := make([]suspicious_contracts.FactorBreakdown, 0, len(factors))
@@ -769,8 +803,8 @@ func calculateScore(
 			w = 0
 		}
 		normalized := 0.0
-		if w > 0 {
-			normalized = w / availableWeight
+		if w > 0 && configuredWeight > 0 {
+			normalized = w / configuredWeight
 		}
 		factors[i].contribution = normalized * float64(factors[i].value)
 		total += factors[i].contribution
@@ -779,15 +813,23 @@ func calculateScore(
 			Weight:       round2(normalized),
 			Value:        factors[i].value,
 			Contribution: round2(factors[i].contribution),
+			Available:    factors[i].available,
 		})
 	}
 
 	score := min(max(int(math.Round(total)), scoreMin), scoreMax)
 
+	available := false
+	for _, factor := range factors[:5] {
+		available = available || factor.available
+	}
 	risk := lowRiskLevel
-	if score >= cfg.Score.Thresholds.High {
+	switch {
+	case !available:
+		risk = unknownRiskLevel
+	case score >= cfg.Score.Thresholds.High:
 		risk = highRiskLevel
-	} else if score >= cfg.Score.Thresholds.Medium {
+	case score >= cfg.Score.Thresholds.Medium:
 		risk = mediumRiskLevel
 	}
 
@@ -803,7 +845,7 @@ func calculateScore(
 		}
 	}
 	for _, f := range factors {
-		if !f.available || f.contribution > 0 || f.reason == "" || slices.Contains(top, f.reason) {
+		if !f.available || f.value <= 0 || f.contribution > 0 || f.reason == "" || slices.Contains(top, f.reason) {
 			continue
 		}
 		top = append(top, f.reason)
@@ -812,7 +854,11 @@ func calculateScore(
 		}
 	}
 	if len(top) == 0 {
-		top = append(top, "Явные риск-факторы не выявлены")
+		if available {
+			top = append(top, "Явные риск-факторы не выявлены")
+		} else {
+			top = append(top, "Недостаточно данных для оценки риска")
+		}
 	}
 
 	return score, risk, breakdown, top
@@ -832,7 +878,7 @@ func sortByContribution(factors []scoreFactor) {
 
 func lowCompetitionValue(participants int) int {
 	switch {
-	case participants <= singleParticipantThreshold:
+	case participants == singleParticipantThreshold:
 		return contributionHighScoreValue
 	case participants == twoParticipantsThreshold:
 		return contributionMediumScoreValue
@@ -853,35 +899,6 @@ func lowCompetitionReason(participants int) string {
 	return "Сниженная конкуренция среди участников"
 }
 
-func priceDeviationValue(contractSum, faktSum float64) int {
-	deviation, ok := calculatePriceDeviationPercent(contractSum, faktSum)
-	if !ok {
-		return scoreMin
-	}
-	if deviation > deviationClampMax {
-		deviation = deviationClampMax
-	}
-	return int(math.Round(deviation))
-}
-
-func priceDeviationReason(contractSum, faktSum float64) string {
-	deviation, ok := calculatePriceDeviationPercent(contractSum, faktSum)
-	if !ok {
-		return "Недостаточно данных для оценки отклонения цены"
-	}
-	if deviation > deviationClampMax {
-		deviation = deviationClampMax
-	}
-	return fmt.Sprintf("Отклонение цены от базовой суммы: %.1f%%", deviation)
-}
-
-func calculatePriceDeviationPercent(contractSum, faktSum float64) (float64, bool) {
-	if contractSum <= 0 || faktSum <= 0 {
-		return 0, false
-	}
-	return math.Abs(contractSum-faktSum) / faktSum * roundScale, true
-}
-
 func fragmentationValue(siblingsCount int) int {
 	switch {
 	case siblingsCount >= fiveContractsThreshold:
@@ -900,7 +917,7 @@ func fragmentationReason(siblingsCount int) string {
 	if totalContracts <= twoParticipantsThreshold {
 		return "Признаков дробления закупки не обнаружено"
 	}
-	return fmt.Sprintf("Риск дробления: %d связанных контрактов", totalContracts)
+	return fmt.Sprintf("Повторные договоры заказчика и поставщика: %d за год", totalContracts)
 }
 
 func concentrationValue(concentration float64) int {

@@ -20,6 +20,7 @@ type service interface {
 	) ([]model.ScoreHistoryPoint, error)
 	ListContracts(context.Context, model.ListFilter) ([]model.Contract, int64, *time.Time, bool, error)
 	ListFilterOptions(context.Context) ([]int32, []string, error)
+	ScoringBackfillInProgress(context.Context) (bool, error)
 }
 
 type Implementation struct {

@@ -264,7 +264,7 @@ suspicious_contracts:
   score:
     weights:
       low_competition: 25
-      price_deviation: 20
+      price_deviation: 0
       fragmentation_risk: 20
       link_concentration: 20
       dumping_early_sum_increase: 15

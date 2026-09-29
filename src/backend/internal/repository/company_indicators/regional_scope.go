@@ -98,7 +98,10 @@ func (r *Repository) regionalCompanyRisk(ctx context.Context, bin string, year i
 	if err != nil {
 		return nil, fmt.Errorf("regional company risk: %w", err)
 	}
-	result := &model.RiskSummary{RiskScore: row.RiskScore, RiskLevel: riskLevelForCompanyScore(row.RiskScore), SuspiciousContracts: row.SuspiciousContractsCount, HighRiskContracts: row.HighRiskContractsCount, MediumRiskContracts: row.MediumRiskContractsCount, LowRiskContracts: row.LowRiskContractsCount}
+	result := &model.RiskSummary{RiskScore: row.RiskScore, SuspiciousContracts: row.SuspiciousContractsCount, HighRiskContracts: row.HighRiskContractsCount, MediumRiskContracts: row.MediumRiskContractsCount, LowRiskContracts: row.LowRiskContractsCount}
+	if result.SuspiciousContracts > 0 {
+		result.RiskLevel = riskLevelForCompanyScore(result.RiskScore)
+	}
 	trend, err := r.queries.ListRegionalCompanyRiskTrend(ctx, db.ListRegionalCompanyRiskTrendParams{Bin: bin, Year: year, RegionIds: companyRegionIDs(ctx), RiskTrendWindow: companyRiskTrendWindow})
 	if err != nil {
 		return nil, fmt.Errorf("regional company risk trend: %w", err)

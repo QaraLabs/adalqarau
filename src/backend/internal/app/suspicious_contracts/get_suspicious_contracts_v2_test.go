@@ -12,25 +12,28 @@ import (
 
 func TestParseListFilterV2(t *testing.T) {
 	minScore, maxScore := int32(20), int32(80)
+	priority := "HIGH"
 	filter, err := parseListFilter(&pb.GetSuspiciousContractsRequest{
 		CommonFilters: &pbshared.CommonFilters{
 			Years: []int32{2025}, Months: []int32{1},
 			Search: &pbshared.SearchFilter{CustomerBin: "123"},
 		},
-		MinRiskScore: &minScore,
-		MaxRiskScore: &maxScore,
+		MinRiskScore:  &minScore,
+		MaxRiskScore:  &maxScore,
+		PriorityLevel: &priority,
 	})
 	require.NoError(t, err)
 	require.Equal(t, []int32{2025}, filter.Years)
 	require.Equal(t, "123", filter.CustomerBIN)
 	require.Equal(t, 20, *filter.MinScore)
 	require.Equal(t, 80, *filter.MaxScore)
+	require.Equal(t, "high", filter.RiskLevel)
 }
 
 func TestToProtoContractFiltersAdminOnlyFactors(t *testing.T) {
 	contract := suspicious_contracts.Contract{
 		FactorBreakdown: []suspicious_contracts.FactorBreakdown{
-			{Factor: "low_competition", Weight: 0.6, Value: 40, Contribution: 20},
+			{Factor: "low_competition", Weight: 0.6, Value: 40, Contribution: 20, Available: true},
 			{Factor: "dumping_early_sum_increase", Weight: 0.2, Value: 100, Contribution: 15},
 			{Factor: "collusive_competition", Weight: 0.1, Value: 20, Contribution: 10},
 		},
@@ -54,5 +57,6 @@ func TestToProtoContractFiltersAdminOnlyFactors(t *testing.T) {
 		nonAdminFactorNames = append(nonAdminFactorNames, factor.Factor)
 	}
 	require.Equal(t, []string{"low_competition"}, nonAdminFactorNames)
+	require.True(t, nonAdmin.FactorBreakdowns[0].GetAvailable())
 	require.Empty(t, nonAdmin.TopReasons)
 }

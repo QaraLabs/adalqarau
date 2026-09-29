@@ -177,8 +177,13 @@ WITH valid_contracts AS (
         SELECT SUM(amount) AS total_planned
         FROM contract_plans cp
         WHERE cp.contract_id = c.id AND cp.amount > 0
+            AND COALESCE(cp.is_deleted, 0) = 0
+            AND COALESCE(cp.is_active, 1) <> 0
     ) p ON p.total_planned IS NOT NULL
     WHERE c.id = c.root_id
+        AND c.parent_id = 0
+        AND c.deleted = 0
+        AND c.fakt_trade_name = ANY(sqlc.arg('competitive_trade_methods')::text[])
         AND (c.contract_sum >= sqlc.arg('sum_threshold') OR c.fakt_sum >= sqlc.arg('sum_threshold'))
         AND c.contract_sum > 0
         AND p.total_planned > c.contract_sum
@@ -190,13 +195,6 @@ hidden AS (
     SET hidden = true
     WHERE hidden = false
         AND NOT EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = mdc.id)
-    RETURNING mdc.id
-),
-unhidden AS (
-    UPDATE indicators.minimal_dumping mdc
-    SET hidden = false
-    WHERE hidden = true
-        AND EXISTS (SELECT 1 FROM valid_contracts vc WHERE vc.id = mdc.id)
     RETURNING mdc.id
 ),
 inserted AS (

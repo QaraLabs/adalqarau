@@ -1576,7 +1576,8 @@ WITH risk_source AS MATERIALIZED (
 		role.bin,
 		contract.fin_year AS year,
 		score.contract_id,
-		score.score
+		score.score,
+		score.risk_level
 	FROM suspicious_contract_scores AS score
 	INNER JOIN contracts AS contract ON contract.id = score.contract_id
 	CROSS JOIN LATERAL (
@@ -1584,7 +1585,7 @@ WITH risk_source AS MATERIALIZED (
 		FROM unnest(ARRAY[contract.customer_bin, contract.supplier_bin]) AS participant(bin)
 		WHERE participant.bin <> ''
 	) AS role
-	WHERE contract.fin_year > 0
+	WHERE contract.fin_year > 0 AND score.algorithm_version = 2 AND score.risk_level <> 'unknown'
 ), desired (
 	bin,
 	year,
@@ -1600,9 +1601,9 @@ WITH risk_source AS MATERIALIZED (
 		year,
 		LEAST(100, GREATEST(0, ROUND(AVG(score) * 0.6 + MAX(score) * 0.4)))::int AS risk_score,
 		COUNT(*)::int AS suspicious_contracts_count,
-		COUNT(*) FILTER (WHERE score >= 66)::int AS high_risk_contracts_count,
-		COUNT(*) FILTER (WHERE score >= 31 AND score < 66)::int AS medium_risk_contracts_count,
-		COUNT(*) FILTER (WHERE score < 31)::int AS low_risk_contracts_count,
+		COUNT(*) FILTER (WHERE risk_level = 'high')::int AS high_risk_contracts_count,
+		COUNT(*) FILTER (WHERE risk_level = 'medium')::int AS medium_risk_contracts_count,
+		COUNT(*) FILTER (WHERE risk_level = 'low')::int AS low_risk_contracts_count,
 		NOW() AS updated_at
 	FROM risk_source
 	GROUP BY bin, year
@@ -1662,14 +1663,19 @@ WHERE NOT EXISTS (
 );
 
 -- name: RefreshAnalyticsCompanyRiskMonthly :exec
-WITH risk_source AS MATERIALIZED (
+WITH latest_scores AS MATERIALIZED (
+	SELECT DISTINCT ON (contract_id, DATE_TRUNC('month', calculated_at)) *
+	FROM suspicious_contract_score_history
+	WHERE algorithm_version = 2 AND risk_level <> 'unknown'
+	ORDER BY contract_id, DATE_TRUNC('month', calculated_at), calculated_at DESC, id DESC
+), risk_source AS MATERIALIZED (
 	SELECT
 		role.bin,
 		contract.fin_year AS year,
 		score.contract_id,
 		score.score,
 		DATE_TRUNC('month', score.calculated_at)::date AS period
-	FROM suspicious_contract_score_history AS score
+	FROM latest_scores AS score
 	INNER JOIN contracts AS contract ON contract.id = score.contract_id
 	CROSS JOIN LATERAL (
 		SELECT DISTINCT participant.bin

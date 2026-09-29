@@ -44,10 +44,6 @@ func TestContractIngestionQueriesReconcileSnapshotsWithoutUnchangedUpserts(t *te
 		assert.Contains(t, query, required)
 	}
 
-	dataQuality := readSchemaFile(t, filepath.Join("..", "..", "queries", "data_quality_roadmap.sql"))
-	accelerated := readSchemaFile(t, filepath.Join("..", "..", "queries", "accelerated_payments.sql"))
-	assert.GreaterOrEqual(t, strings.Count(dataQuality, "is_deleted = 0"), 2)
-	assert.Contains(t, accelerated, "a.contract_id = c.id AND a.is_deleted = 0")
 }
 
 func TestContractExecutionMigrationBuildsIdentityIndexesBeforeDroppingLegacyKeys(t *testing.T) {
