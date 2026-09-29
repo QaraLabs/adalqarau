@@ -454,7 +454,7 @@
   "suspicious_contracts_queue_review_label": "Review queue",
   "suspicious_contracts_queue_review_description": "Unreviewed contracts with score from 60",
   "suspicious_contracts_queue_fresh_label": "Recently updated",
-  "suspicious_contracts_queue_fresh_description": "Latest recalculations first",
+  "suspicious_contracts_queue_fresh_description": "Recently updated contracts first",
   "suspicious_contracts_queue_amount_label": "Large amounts",
   "suspicious_contracts_queue_amount_description": "Financially significant contracts",
   "suspicious_contracts_status_active": "Active",

@@ -454,7 +454,7 @@
   "suspicious_contracts_queue_review_label": "Талдау кезегі",
   "suspicious_contracts_queue_review_description": "60 балдан жоғары талданбаған шарттар",
   "suspicious_contracts_queue_fresh_label": "Жақында жаңартылған",
-  "suspicious_contracts_queue_fresh_description": "Соңғы қайта есептеулер жоғарыда",
+  "suspicious_contracts_queue_fresh_description": "Жақында жаңартылған шарттар алдымен",
   "suspicious_contracts_queue_amount_label": "Ірі сомалар",
   "suspicious_contracts_queue_amount_description": "Қаржылық тұрғыдан маңызды шарттар",
   "suspicious_contracts_status_active": "Қолданыста",

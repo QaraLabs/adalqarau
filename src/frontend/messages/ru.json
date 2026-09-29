@@ -454,7 +454,7 @@
   "suspicious_contracts_queue_review_label": "Очередь разбора",
   "suspicious_contracts_queue_review_description": "Неразобранные договоры с баллом от 60",
   "suspicious_contracts_queue_fresh_label": "Недавно обновлены",
-  "suspicious_contracts_queue_fresh_description": "Свежие пересчёты сверху",
+  "suspicious_contracts_queue_fresh_description": "Сначала недавно обновлённые договоры",
   "suspicious_contracts_queue_amount_label": "Крупные суммы",
   "suspicious_contracts_queue_amount_description": "Финансово значимые договоры",
   "suspicious_contracts_status_active": "Действует",
