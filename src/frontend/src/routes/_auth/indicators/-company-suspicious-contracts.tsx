@@ -10,10 +10,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { RiskLevel } from "@/lib/api/company-indicators";
 import { formatCurrency, formatDate, timestampToDate } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages.js";
 import type { CompanySuspiciousContract } from "./-company-search.model";
 import { COMPANY_SEARCH_COPY } from "./-company-search.config";
 
@@ -39,7 +39,8 @@ export function CompanySuspiciousContracts({
               {copy.suspiciousContracts}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {copy.latestSuspiciousContracts}
+              {copy.latestSuspiciousContracts} ·{" "}
+              {m.company_search_contract_role_matches()}
             </p>
           </div>
           <Badge variant="secondary" className="text-base font-semibold">
@@ -95,7 +96,7 @@ export function CompanySuspiciousContracts({
                     <TableCell>
                       <RiskScore
                         score={entry.contract.score}
-                        level={toRiskLevel(entry.contract.score)}
+                        level={entry.contract.riskLevel}
                         display="compact"
                       />
                     </TableCell>
@@ -119,10 +120,4 @@ export function CompanySuspiciousContracts({
       </CardContent>
     </Card>
   );
-}
-
-function toRiskLevel(score: number) {
-  if (score >= 66) return RiskLevel.HIGH;
-  if (score >= 31) return RiskLevel.MEDIUM;
-  return RiskLevel.LOW;
 }

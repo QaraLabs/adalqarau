@@ -95,6 +95,7 @@ export function getSuspiciousContractsCopy() {
     riskEvaluation: m.suspicious_contracts_risk_evaluation(),
     scoreByActiveFactors: m.suspicious_contracts_score_by_active_factors(),
     scoreNoActiveFactors: m.suspicious_contracts_score_no_active_factors(),
+    factorUnavailable: m.suspicious_contracts_factor_unavailable(),
     activeFactors: m.suspicious_contracts_active_factors(),
     participants: m.suspicious_contracts_participants(),
     undefinedRisk: m.suspicious_contracts_undefined_risk(),

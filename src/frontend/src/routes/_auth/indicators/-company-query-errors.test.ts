@@ -4,6 +4,7 @@ import {
   GetCompanyIndicatorsResponseSchema,
   GetCompanyIndicatorsSummaryResponseSchema,
 } from "@proto/company_indicators/v1/company_indicators_pb";
+import { GetSuspiciousContractsResponseSchema } from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -150,7 +151,7 @@ describe("company query error rendering", () => {
     expect(html).not.toContain(copy.noData);
   });
 
-  it("does not present missing suspicious counts as a complete total", () => {
+  it("keeps indicator hits separate when suspicious role counts are missing", () => {
     queries.summary.mockReturnValue(
       query(
         create(GetCompanyIndicatorsSummaryResponseSchema, {
@@ -163,10 +164,39 @@ describe("company query error rendering", () => {
     const html = renderToStaticMarkup(
       createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
     );
-    expect(html).toContain(copy.totalRecords);
-    expect(html).not.toContain(">42<");
+    expect(html).toContain(m.company_search_indicator_hits());
+    expect(html).toContain(m.company_search_contract_role_matches());
+    expect(html).toContain(">42<");
     expect(html).toContain("—");
     expect(html).toContain(m.contract_history_error());
+  });
+
+  it("labels indicator hits and contract role matches as separate counts", () => {
+    queries.summary.mockReturnValue(
+      query(
+        create(GetCompanyIndicatorsSummaryResponseSchema, {
+          company: { bin: "123456789012" },
+          summary: { totalCount: 5 },
+        }),
+      ),
+    );
+    queries.suspicious.mockReturnValue(
+      query(
+        create(GetSuspiciousContractsResponseSchema, {
+          meta: { total: 2n },
+        }),
+      ),
+    );
+
+    const html = renderToStaticMarkup(
+      createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
+    );
+
+    expect(html).toContain(m.company_search_indicator_hits());
+    expect(html).toContain(m.company_search_contract_role_matches());
+    expect(html).toContain(">5<");
+    expect(html).toContain(">4<");
+    expect(html).not.toContain(">9<");
   });
 
   it("surfaces summary failure without blocking successful appearances", () => {

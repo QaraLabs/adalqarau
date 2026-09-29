@@ -43,7 +43,12 @@ function riskToneFromLevel(riskLevel: string) {
 export function getRiskInfo(riskLevel: string, copy: SuspiciousContractsCopy) {
   const key = riskKeys[riskLevel] ?? riskKeys[riskLevel?.toLowerCase()];
   return {
-    label: key ? copy.risks[key] : riskLevel || copy.undefinedRisk,
+    label:
+      riskLevel.toLowerCase() === "unknown"
+        ? copy.undefinedRisk
+        : key
+          ? copy.risks[key]
+          : riskLevel || copy.undefinedRisk,
     tone: riskToneFromLevel(riskLevel),
   };
 }
@@ -61,10 +66,23 @@ export function getActiveFactors(
   return [...factors]
     .filter(
       (factor) =>
-        factor.contribution > 0 ||
-        (factor.weight === 0 && factor.value === 100),
+        factor.available !== false &&
+        (factor.contribution > 0 ||
+          (factor.weight === 0 && factor.value === 100)),
     )
     .sort((a, b) => b.contribution - a.contribution);
+}
+
+export function getUnavailableFactors(
+  contract: SuspiciousContract,
+  isAdmin = false,
+) {
+  return contract.factorBreakdowns.filter(
+    (factor) =>
+      factor.available === false &&
+      factor.factor !== "price_deviation" &&
+      (isAdmin || !ADMIN_ONLY_FACTORS.has(factor.factor)),
+  );
 }
 
 export function getFactorLabel(factor: string, copy: SuspiciousContractsCopy) {
@@ -118,11 +136,17 @@ export function participantSupplierName(
 }
 
 export function groupScoreHistory(
-  items: Array<{ score: number; riskLevel: string; calculatedAt?: unknown }>,
+  items: Array<{
+    score: number;
+    riskLevel: string;
+    calculatedAt?: unknown;
+    algorithmVersion: number;
+  }>,
 ) {
   const groups: Array<{
     score: number;
     riskLevel: string;
+    algorithmVersion: number;
     from: string;
     to: string;
   }> = [];
@@ -135,13 +159,15 @@ export function groupScoreHistory(
     if (
       last &&
       last.score === item.score &&
-      last.riskLevel === item.riskLevel
+      last.riskLevel === item.riskLevel &&
+      last.algorithmVersion === item.algorithmVersion
     ) {
       last.to = dateStr;
     } else {
       groups.push({
         score: item.score,
         riskLevel: item.riskLevel,
+        algorithmVersion: item.algorithmVersion,
         from: dateStr,
         to: dateStr,
       });

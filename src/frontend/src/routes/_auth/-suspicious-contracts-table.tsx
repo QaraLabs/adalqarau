@@ -202,9 +202,12 @@ export function SuspiciousContractsTable({
       cell: ({ row }) => {
         const contract = row.original;
         const riskInfo = getRiskInfo(contract.riskLevel, copy);
+        const scoreUnknown = contract.riskLevel.toLowerCase() === "unknown";
         return (
           <div className="flex items-center gap-1.5">
-            <RiskBadge tone={riskInfo.tone}>{contract.score}</RiskBadge>
+            <RiskBadge tone={riskInfo.tone}>
+              {scoreUnknown ? "—" : contract.score}
+            </RiskBadge>
             <span className="hidden text-xs text-muted-foreground md:block">
               {riskInfo.label}
             </span>

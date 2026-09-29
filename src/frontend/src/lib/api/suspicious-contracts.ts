@@ -18,6 +18,7 @@ import { positiveBigIntSchema } from "./validation";
 export type SuspiciousContractsParams = {
   pagination: PaginationInput;
   commonFilters?: CommonFiltersInput;
+  priorityLevel?: string;
   minRiskScore?: number;
   maxRiskScore?: number;
   sort?: SortCriteriaInput;

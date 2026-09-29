@@ -21,6 +21,7 @@ import type {
 } from "./-suspicious-contracts.model";
 import { SuspiciousContractsDetailSheet } from "./-suspicious-contracts-detail-sheet";
 import { SuspiciousContractsFilters } from "./-suspicious-contracts-filters";
+import { SuspiciousContractsMetaStatus } from "./-suspicious-contracts-meta-status";
 import { SuspiciousContractsTable } from "./-suspicious-contracts-table";
 import { getSuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
@@ -101,20 +102,9 @@ function SuspiciousContractsPage() {
         supplierBin: supplierBin || undefined,
       },
     },
-    minRiskScore: minScore
-      ? Number(minScore)
-      : riskLevel === "high"
-        ? 80
-        : riskLevel === "medium"
-          ? 50
-          : undefined,
-    maxRiskScore: maxScore
-      ? Number(maxScore)
-      : riskLevel === "medium"
-        ? 79
-        : riskLevel === "low"
-          ? 49
-          : undefined,
+    priorityLevel: riskLevel || undefined,
+    minRiskScore: minScore ? Number(minScore) : undefined,
+    maxRiskScore: maxScore ? Number(maxScore) : undefined,
     sort: {
       sortField: sortBy,
       indicator: SortIndicator.ALL,
@@ -212,6 +202,7 @@ function SuspiciousContractsPage() {
             {m.suspicious_contracts_high_risk_count()}.{" "}
             {m.suspicious_contracts_medium_risk_count()}.
           </Page.Description>
+          <SuspiciousContractsMetaStatus meta={meta} />
         </div>
         <Page.Updating show={isFetching && !isLoading} />
       </Page.Header>

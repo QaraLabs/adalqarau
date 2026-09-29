@@ -209,15 +209,22 @@ export function CompanyIndicatorHeader({
               )}
               {summaryData?.summary && (
                 <div className="flex flex-col items-end gap-2">
-                  <div className="text-right">
-                    <div className="text-2xl font-bold">
-                      {suspiciousTotal === undefined
-                        ? "—"
-                        : (summaryData.summary.totalCount ?? 0) +
-                          suspiciousTotal}
+                  <div className="grid grid-cols-2 gap-4 text-right">
+                    <div>
+                      <div className="text-2xl font-bold">
+                        {summaryData.summary.totalCount ?? 0}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {m.company_search_indicator_hits()}
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {copy.totalRecords}
+                    <div>
+                      <div className="text-2xl font-bold">
+                        {suspiciousTotal ?? "—"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {m.company_search_contract_role_matches()}
+                      </div>
                     </div>
                   </div>
                   <Button

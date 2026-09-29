@@ -23,12 +23,14 @@ import {
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
+import { m } from "@/paraglide/messages.js";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   customerName,
   formatContribution,
   getActiveFactors,
   getFactorLabel,
+  getUnavailableFactors,
   getRiskInfo,
   groupScoreHistory,
   participantSupplierName,
@@ -45,6 +47,7 @@ export type SuspiciousContractsDetailViewModel = {
     score: number;
     riskLevel: string;
     calculatedAt?: unknown;
+    algorithmVersion: number;
   }>;
   execution?: ContractExecutionDetails;
   executionLoading: boolean;
@@ -76,7 +79,10 @@ export function SuspiciousContractsDetailSheet({
   }
 
   const riskInfo = getRiskInfo(selectedContract.riskLevel, copy);
+  const scoreUnknown = selectedContract.riskLevel.toLowerCase() === "unknown";
   const activeFactors = getActiveFactors(selectedContract, isAdmin);
+  const unavailableFactors = getUnavailableFactors(selectedContract, isAdmin);
+  const displayedFactors = [...activeFactors, ...unavailableFactors];
   const hasDumpingEarlyIncrease = activeFactors.some(
     (factor) => factor.factor === "dumping_early_sum_increase",
   );
@@ -100,7 +106,8 @@ export function SuspiciousContractsDetailSheet({
         <SheetHeader className="sticky top-0 border-b bg-popover p-4 pr-14">
           <SheetTitle>{copy.contractDetails}</SheetTitle>
           <SheetDescription className="sr-only">
-            {copy.riskEvaluation}: {selectedContract.score} · {riskInfo.label}
+            {copy.riskEvaluation}: {scoreUnknown ? "—" : selectedContract.score}{" "}
+            · {riskInfo.label}
           </SheetDescription>
         </SheetHeader>
 
@@ -115,12 +122,12 @@ export function SuspiciousContractsDetailSheet({
                   {copy.riskEvaluation}
                 </h3>
                 <p className="text-3xl font-semibold tabular-nums">
-                  {selectedContract.score}
+                  {scoreUnknown ? "—" : selectedContract.score}
                 </p>
               </div>
               <RiskBadge tone={riskInfo.tone}>{riskInfo.label}</RiskBadge>
             </div>
-            <RiskProgress value={selectedContract.score} />
+            {!scoreUnknown && <RiskProgress value={selectedContract.score} />}
           </section>
 
           {selectedContract.topReasons.length > 0 ? (
@@ -205,9 +212,9 @@ export function SuspiciousContractsDetailSheet({
             <h3 id="factor-title" className="text-sm font-medium">
               {copy.riskFactorBreakdown}
             </h3>
-            {activeFactors.length ? (
+            {displayedFactors.length ? (
               <div className="divide-y">
-                {activeFactors.map((factor) => (
+                {displayedFactors.map((factor) => (
                   <div
                     key={factor.factor}
                     className="flex min-w-0 items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
@@ -217,15 +224,18 @@ export function SuspiciousContractsDetailSheet({
                         {getFactorLabel(factor.factor, copy)}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {copy.value(factor.value)} ·{" "}
-                        {copy.weight(`${(factor.weight * 100).toFixed(0)}%`)}
+                        {factor.available === false
+                          ? copy.factorUnavailable
+                          : `${copy.value(factor.value)} · ${copy.weight(`${(factor.weight * 100).toFixed(0)}%`)}`}
                       </p>
                     </div>
-                    <span className="shrink-0 text-sm font-medium tabular-nums">
-                      {copy.contribution(
-                        formatContribution(factor.contribution),
-                      )}
-                    </span>
+                    {factor.available !== false && (
+                      <span className="shrink-0 text-sm font-medium tabular-nums">
+                        {copy.contribution(
+                          formatContribution(factor.contribution),
+                        )}
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -285,17 +295,28 @@ export function SuspiciousContractsDetailSheet({
                     >
                       <div className="flex items-center gap-2">
                         <span className="font-medium tabular-nums">
-                          {group.score}
+                          {group.riskLevel.toLowerCase() === "unknown"
+                            ? "—"
+                            : group.score}
                         </span>
                         <RiskBadge tone={groupRisk.tone}>
                           {groupRisk.label}
                         </RiskBadge>
                       </div>
-                      <span className="text-right text-xs text-muted-foreground">
-                        {group.from === group.to
-                          ? group.from
-                          : `${group.to} — ${group.from}`}
-                      </span>
+                      <div className="text-right text-xs text-muted-foreground">
+                        {group.algorithmVersion > 0 && (
+                          <div>
+                            {m.suspicious_contracts_score_version({
+                              version: group.algorithmVersion,
+                            })}
+                          </div>
+                        )}
+                        <div>
+                          {group.from === group.to
+                            ? group.from
+                            : `${group.to} — ${group.from}`}
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
