@@ -13,6 +13,7 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
@@ -182,6 +183,16 @@ func buildCreateUnloadFilter(
 	filter.MinRiskScore = req.GetRequest().MinRiskScore
 	filter.MaxRiskScore = req.GetRequest().MaxRiskScore
 	filter.Sort = sort
+	fromDate, toDate, err := handlers.ParseInclusiveCalendarDateRange(
+		req.GetRequest().GetSuspiciousUpdatedFrom(),
+		req.GetRequest().GetSuspiciousUpdatedThrough(),
+	)
+	if err != nil {
+		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Некорректный диапазон дат обновления")
+	}
+	filter.SuspiciousFromDate = fromDate
+	filter.SuspiciousToDate = toDate
+	filter.SuspiciousStatusIDs = append([]int64(nil), req.GetRequest().GetSuspiciousContractStatusIds()...)
 	return filter, nil
 }
 

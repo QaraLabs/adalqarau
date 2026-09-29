@@ -26,6 +26,7 @@ import { SuspiciousContractsTable } from "./-suspicious-contracts-table";
 import { getSuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   QUEUE_MODES,
+  buildSuspiciousContractsDateStatusFilters,
   applySuspiciousContractsSearchPatch,
   getQueueModeConfig,
 } from "./-suspicious-contracts.model";
@@ -103,6 +104,11 @@ function SuspiciousContractsPage() {
       },
     },
     priorityLevel: riskLevel || undefined,
+    ...buildSuspiciousContractsDateStatusFilters(
+      fromDate,
+      toDate,
+      contractStatus,
+    ),
     minRiskScore: minScore ? Number(minScore) : undefined,
     maxRiskScore: maxScore ? Number(maxScore) : undefined,
     sort: {
@@ -244,6 +250,9 @@ function SuspiciousContractsPage() {
               author: user?.username ?? "",
               request: {
                 ...listRequest,
+                suspiciousUpdatedFrom: listRequest.updatedFrom,
+                suspiciousUpdatedThrough: listRequest.updatedThrough,
+                suspiciousContractStatusIds: listRequest.contractStatusIds,
                 isFetchAll: true,
               },
             }),

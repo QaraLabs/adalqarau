@@ -177,6 +177,12 @@ message Request {
   int32 minimum_joint_tender_count = 18 [(google.api.field_behavior) = OPTIONAL];
   // Exact indicator record ID for contract-fragmentation exports.
   optional int64 exact_id = 19 [(google.api.field_behavior) = OPTIONAL];
+  // Inclusive lower bound for suspicious-contract update date (not score calculation time), as an Asia/Almaty calendar date (YYYY-MM-DD).
+  optional string suspicious_updated_from = 20 [(google.api.field_behavior) = OPTIONAL];
+  // Inclusive upper bound for suspicious-contract update date (not score calculation time), as an Asia/Almaty calendar date (YYYY-MM-DD).
+  optional string suspicious_updated_through = 21 [(google.api.field_behavior) = OPTIONAL];
+  // Preventive status IDs for suspicious-contract exports. Empty means all supported preventive statuses.
+  repeated int64 suspicious_contract_status_ids = 22 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UnloadStatus tracks the current state of an export request.

@@ -46,6 +46,9 @@ export type UnloadRequestInput = {
   minDeviation?: number;
   maxDeviation?: number;
   minimumJointTenderCount?: number;
+  suspiciousUpdatedFrom?: string;
+  suspiciousUpdatedThrough?: string;
+  suspiciousContractStatusIds?: bigint[];
 };
 export type CreateUnloadParams = {
   indicator: Indicator;
@@ -68,6 +71,9 @@ const unloadRequestSchema: z.ZodType<UnloadRequestInput> = z.object({
   minDeviation: z.number().finite().optional(),
   maxDeviation: z.number().finite().optional(),
   minimumJointTenderCount: positiveIntegerSchema.optional(),
+  suspiciousUpdatedFrom: z.string().date().optional(),
+  suspiciousUpdatedThrough: z.string().date().optional(),
+  suspiciousContractStatusIds: z.array(z.bigint().positive()).optional(),
 });
 
 const createUnloadParamsSchema: z.ZodType<CreateUnloadParams> = z.object({

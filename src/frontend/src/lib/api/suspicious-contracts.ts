@@ -19,6 +19,9 @@ export type SuspiciousContractsParams = {
   pagination: PaginationInput;
   commonFilters?: CommonFiltersInput;
   priorityLevel?: string;
+  updatedFrom?: string;
+  updatedThrough?: string;
+  contractStatusIds?: bigint[];
   minRiskScore?: number;
   maxRiskScore?: number;
   sort?: SortCriteriaInput;

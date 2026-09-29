@@ -346,6 +346,8 @@ func suspiciousExportFilter(request export.GetIndicatorFilter) suspicious_contra
 		ContractID: parseOptionalInt64(firstStringValue(request.SearchText.ContractID, request.SearchText.ID)),
 		TenderID:   request.SearchText.TenderID,
 		MinScore:   floatToInt(request.MinRiskScore), MaxScore: floatToInt(request.MaxRiskScore),
+		FromDate: request.SuspiciousFromDate, ToDate: request.SuspiciousToDate,
+		StatusIDs: append([]int64(nil), request.SuspiciousStatusIDs...),
 	}
 	filter.SortBy, filter.SortOrder = suspiciousExportSort(request.SortCriteria)
 	if len(filter.Years) == 0 && request.Year > 0 {

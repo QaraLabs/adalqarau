@@ -3,6 +3,7 @@ package unloadexcel
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -53,6 +54,18 @@ func TestSuspiciousExportFilterKeepsNamesAndBINsSeparate(t *testing.T) {
 	assert.Equal(t, "customer-bin", filter.CustomerBIN)
 	assert.Equal(t, "supplier", filter.SupplierName)
 	assert.Equal(t, "supplier-bin", filter.SupplierBIN)
+}
+
+func TestSuspiciousExportFilterCarriesDateAndStatusFilters(t *testing.T) {
+	from := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	through := time.Date(2026, 9, 30, 0, 0, 0, 0, time.UTC)
+	filter := suspiciousExportFilter(export.GetIndicatorFilter{
+		SuspiciousFromDate: &from, SuspiciousToDate: &through,
+		SuspiciousStatusIDs: []int64{190, 290, 310},
+	})
+	assert.Equal(t, &from, filter.FromDate)
+	assert.Equal(t, &through, filter.ToDate)
+	assert.Equal(t, []int64{190, 290, 310}, filter.StatusIDs)
 }
 
 func TestStreamPagedRiskExportPreservesRequestedSort(t *testing.T) {

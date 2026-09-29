@@ -3,6 +3,7 @@ package export
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
@@ -34,7 +35,10 @@ type GetIndicatorFilter struct {
 	MinRiskScore            *float64 `json:"minRiskScore,omitempty"`
 	MaxRiskScore            *float64 `json:"maxRiskScore,omitempty"`
 	// TruCode filters by TRU code prefix (goods/works/services code).
-	TruCode string `json:"truCode,omitempty"`
+	TruCode             string     `json:"truCode,omitempty"`
+	SuspiciousFromDate  *time.Time `json:"suspiciousFromDate,omitempty"`
+	SuspiciousToDate    *time.Time `json:"suspiciousToDate,omitempty"`
+	SuspiciousStatusIDs []int64    `json:"suspiciousStatusIds,omitempty"`
 }
 
 func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {

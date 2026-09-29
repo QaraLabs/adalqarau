@@ -3,6 +3,7 @@ package unloadexcel
 import (
 	"context"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -154,6 +155,34 @@ func TestBuildCreateUnloadFilterPreservesListFiltersAndSort(t *testing.T) {
 	assert.Equal(t, int32(pbanomalous.DeviationType_DEVIATION_TYPE_OVERPRICED), filter.DeviationType)
 	assert.Equal(t, &minDeviation, filter.MinDeviation)
 	assert.Equal(t, &maxDeviation, filter.MaxDeviation)
+}
+
+func TestBuildCreateUnloadFilterCarriesSuspiciousContractFilters(t *testing.T) {
+	filter, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+		Indicator: pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS,
+		Request: &pb.Request{
+			SuspiciousUpdatedFrom: new("2026-09-01"), SuspiciousUpdatedThrough: new("2026-09-29"),
+			SuspiciousContractStatusIds: []int64{190, 290, 310},
+		},
+	}, region.Regions{region.Aktobe})
+	require.NoError(t, err)
+	location, err := time.LoadLocation("Asia/Almaty")
+	require.NoError(t, err)
+	assert.Equal(t, time.Date(2026, 9, 1, 0, 0, 0, 0, location), *filter.SuspiciousFromDate)
+	assert.Equal(t, time.Date(2026, 9, 30, 0, 0, 0, 0, location), *filter.SuspiciousToDate)
+	assert.Equal(t, []int64{190, 290, 310}, filter.SuspiciousStatusIDs)
+}
+
+func TestBuildCreateUnloadFilterRejectsInvalidSuspiciousDateRange(t *testing.T) {
+	_, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+		Indicator: pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS,
+		Request: &pb.Request{
+			SuspiciousUpdatedFrom:    new("2026-09-30"),
+			SuspiciousUpdatedThrough: new("2026-09-01"),
+		},
+	}, region.Regions{region.Aktobe})
+	require.Error(t, err)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
 func TestBuildCreateUnloadFilterAllowsEmptyCommonFilters(t *testing.T) {

@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math"
 	"time"
@@ -42,6 +43,43 @@ func GetContextInfoSafely(
 		)
 	}
 	return contextInfo, nil
+}
+
+// ParseInclusiveCalendarDateRange parses YYYY-MM-DD bounds in Kazakhstan time.
+// The upper bound is advanced one day so repository predicates can remain exclusive.
+func ParseInclusiveCalendarDateRange(fromRaw, throughRaw string) (*time.Time, *time.Time, error) {
+	location, err := time.LoadLocation("Asia/Almaty")
+	if err != nil {
+		return nil, nil, fmt.Errorf("load Asia/Almaty timezone: %w", err)
+	}
+	var fromDate, throughDate time.Time
+	var hasFrom, hasThrough bool
+	if fromRaw != "" {
+		fromDate, err = time.ParseInLocation(time.DateOnly, fromRaw, location)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invalid lower bound, expected YYYY-MM-DD: %w", err)
+		}
+		hasFrom = true
+	}
+	if throughRaw != "" {
+		throughDate, err = time.ParseInLocation(time.DateOnly, throughRaw, location)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invalid upper bound, expected YYYY-MM-DD: %w", err)
+		}
+		hasThrough = true
+	}
+	if hasFrom && hasThrough && fromDate.After(throughDate) {
+		return nil, nil, errors.New("lower bound must not be after upper bound")
+	}
+	var fromPtr, throughPtr *time.Time
+	if hasFrom {
+		fromPtr = &fromDate
+	}
+	if hasThrough {
+		throughExclusive := throughDate.AddDate(0, 0, 1)
+		throughPtr = &throughExclusive
+	}
+	return fromPtr, throughPtr, nil
 }
 
 func ParseSortCriteria(

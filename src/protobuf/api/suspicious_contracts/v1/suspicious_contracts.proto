@@ -39,6 +39,12 @@ message GetSuspiciousContractsRequest {
   shared.v1.SortCriteria sort = 17 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.PaginationRequest pagination = 18 [(google.api.field_behavior) = OPTIONAL];
   optional string priority_level = 19 [(google.api.field_behavior) = OPTIONAL]; // low, medium, high
+  // Inclusive lower bound for the contract update date (not score calculation time), interpreted as an Asia/Almaty calendar date (YYYY-MM-DD).
+  optional string updated_from = 20 [(google.api.field_behavior) = OPTIONAL];
+  // Inclusive upper bound for the contract update date (not score calculation time), interpreted as an Asia/Almaty calendar date (YYYY-MM-DD).
+  optional string updated_through = 21 [(google.api.field_behavior) = OPTIONAL];
+  // Preventive contract status IDs to include. Empty means all supported preventive statuses.
+  repeated int64 contract_status_ids = 22 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message GetSuspiciousContractsResponse {

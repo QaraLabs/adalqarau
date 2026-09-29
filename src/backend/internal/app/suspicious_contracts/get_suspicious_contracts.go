@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -14,6 +13,7 @@ import (
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
@@ -134,7 +134,14 @@ func parseListFilter(
 		SortBy:       strings.TrimSpace(req.GetSort().GetSortField()),
 		SortOrder:    sortOrderName(req.GetSort().GetSortOrder()),
 		RiskLevel:    strings.ToLower(strings.TrimSpace(req.GetPriorityLevel())),
+		StatusIDs:    append([]int64(nil), req.GetContractStatusIds()...),
 	}
+	fromDate, toDate, err := handlers.ParseInclusiveCalendarDateRange(req.GetUpdatedFrom(), req.GetUpdatedThrough())
+	if err != nil {
+		return suspicious_contracts.ListFilter{}, human_error.BadRequest(err, "Некорректный диапазон дат обновления")
+	}
+	filter.FromDate = fromDate
+	filter.ToDate = toDate
 	filter.RegionIDs = make([]int32, 0, len(commonFilters.GetRegions()))
 	for _, regionID := range commonFilters.GetRegions() {
 		filter.RegionIDs = append(filter.RegionIDs, int32(regionID))
@@ -190,46 +197,6 @@ func sortOrderName(order pbshared.SortOrder) string {
 		return "desc"
 	}
 	return ""
-}
-
-func parseOptionalDate(raw string) (time.Time, bool, error) {
-	if raw == "" {
-		return time.Time{}, false, nil
-	}
-	location, err := time.LoadLocation("Asia/Almaty")
-	if err != nil {
-		return time.Time{}, false, fmt.Errorf("load Asia/Almaty timezone: %w", err)
-	}
-	t, err := time.ParseInLocation(time.DateOnly, raw, location)
-	if err != nil {
-		return time.Time{}, false, err
-	}
-	return t, true, nil
-}
-
-func parseInclusiveDateRange(fromRaw, toRaw string) (*time.Time, *time.Time, error) {
-	fromDate, hasFromDate, err := parseOptionalDate(fromRaw)
-	if err != nil {
-		return nil, nil, fmt.Errorf("invalid fromDate, expected YYYY-MM-DD: %w", err)
-	}
-	toDate, hasToDate, err := parseOptionalDate(toRaw)
-	if err != nil {
-		return nil, nil, fmt.Errorf("invalid toDate, expected YYYY-MM-DD: %w", err)
-	}
-	if hasFromDate && hasToDate && fromDate.After(toDate) {
-		return nil, nil, errors.New("fromDate must not be after toDate")
-	}
-
-	var fromDatePtr *time.Time
-	if hasFromDate {
-		fromDatePtr = &fromDate
-	}
-	var toDateExclusivePtr *time.Time
-	if hasToDate {
-		toDateExclusive := toDate.AddDate(0, 0, 1)
-		toDateExclusivePtr = &toDateExclusive
-	}
-	return fromDatePtr, toDateExclusivePtr, nil
 }
 
 func isAllowedRiskLevel(riskLevel string) bool {

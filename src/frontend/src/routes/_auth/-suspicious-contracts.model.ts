@@ -8,6 +8,21 @@ export const CONTRACT_STATUS_OPTIONS = [
   { value: "termination_pending", statusIds: [345] },
 ] as const;
 
+export function buildSuspiciousContractsDateStatusFilters(
+  fromDate: string,
+  toDate: string,
+  contractStatus: string,
+) {
+  const status = CONTRACT_STATUS_OPTIONS.find(
+    (option) => option.value === contractStatus,
+  );
+  return {
+    updatedFrom: fromDate || undefined,
+    updatedThrough: toDate || undefined,
+    contractStatusIds: status?.statusIds.map(BigInt),
+  };
+}
+
 export type SuspiciousContractsSearch = {
   page?: number;
   pageSize?: number;

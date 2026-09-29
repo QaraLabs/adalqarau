@@ -2,6 +2,7 @@ package suspiciouscontracts
 
 import (
 	"testing"
+	"time"
 
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
@@ -28,6 +29,29 @@ func TestParseListFilterV2(t *testing.T) {
 	require.Equal(t, 20, *filter.MinScore)
 	require.Equal(t, 80, *filter.MaxScore)
 	require.Equal(t, "high", filter.RiskLevel)
+}
+
+func TestParseListFilterDateAndStatusFilters(t *testing.T) {
+	filter, err := parseListFilter(&pb.GetSuspiciousContractsRequest{
+		UpdatedFrom: new("2026-09-01"), UpdatedThrough: new("2026-09-29"),
+		ContractStatusIds: []int64{190, 290, 310},
+	})
+	require.NoError(t, err)
+	location, err := time.LoadLocation("Asia/Almaty")
+	require.NoError(t, err)
+	require.Equal(t, time.Date(2026, 9, 1, 0, 0, 0, 0, location), *filter.FromDate)
+	require.Equal(t, time.Date(2026, 9, 30, 0, 0, 0, 0, location), *filter.ToDate)
+	require.Equal(t, []int64{190, 290, 310}, filter.StatusIDs)
+}
+
+func TestParseListFilterRejectsInvalidDateRange(t *testing.T) {
+	for _, request := range []*pb.GetSuspiciousContractsRequest{
+		{UpdatedFrom: new("2026-02-30")},
+		{UpdatedFrom: new("2026-09-30"), UpdatedThrough: new("2026-09-01")},
+	} {
+		_, err := parseListFilter(request)
+		require.Error(t, err)
+	}
 }
 
 func TestToProtoContractFiltersAdminOnlyFactors(t *testing.T) {
