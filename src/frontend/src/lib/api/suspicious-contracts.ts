@@ -28,6 +28,18 @@ export type SuspiciousContractsParams = {
 };
 export type { ContractExecutionDetails, SuspiciousContract };
 
+export function suspiciousContractsQueryKey(
+  params: SuspiciousContractsParams | null,
+) {
+  const queryParams = params
+    ? {
+        ...params,
+        contractStatusIds: params.contractStatusIds?.map(String),
+      }
+    : null;
+  return privateKey("suspicious-contracts", queryParams);
+}
+
 export const getSuspiciousContractsFn = createServerFn({ method: "POST" })
   .validator((data: SuspiciousContractsParams) => data)
   .handler(async ({ data }) => {
@@ -40,7 +52,7 @@ export function useSuspiciousContracts(
 ) {
   const getSuspiciousContracts = useServerFn(getSuspiciousContractsFn);
   return useQuery({
-    queryKey: privateKey("suspicious-contracts", params),
+    queryKey: suspiciousContractsQueryKey(params),
     queryFn: () => getSuspiciousContracts({ data: params! }),
     enabled: !!params,
     placeholderData: (prev) => prev,
