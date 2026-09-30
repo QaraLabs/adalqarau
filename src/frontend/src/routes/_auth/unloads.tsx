@@ -82,6 +82,15 @@ function getUnloadsCopy() {
     year: (year: number) => m.unloads_year({ year }),
     customer: (value: string) => m.unloads_customer({ value }),
     supplier: (value: string) => m.unloads_supplier({ value }),
+    updatedFrom: m.suspicious_contracts_updated_from(),
+    updatedTo: m.suspicious_contracts_updated_to(),
+    contractStatus: m.suspicious_contracts_contract_status(),
+    contractStatuses: {
+      active: m.suspicious_contracts_status_active(),
+      changed: m.suspicious_contracts_status_changed(),
+      extraAgreement: m.suspicious_contracts_status_extra_agreement(),
+      terminationPending: m.suspicious_contracts_status_termination_pending(),
+    },
     sortAsc: m.unloads_sort_asc(),
     sortDesc: m.unloads_sort_desc(),
     sort: (field: string, direction: string, indicator?: string) =>
@@ -230,6 +239,38 @@ function getRequestChips(
   if (search?.customer) chips.push({ label: copy.customer(search.customer) });
   if (search?.supplier) chips.push({ label: copy.supplier(search.supplier) });
   if (search?.id) chips.push({ label: `ID: ${search.id}` });
+
+  if (request.suspiciousUpdatedFrom) {
+    chips.push({
+      label: `${copy.updatedFrom}: ${request.suspiciousUpdatedFrom}`,
+    });
+  }
+  if (request.suspiciousUpdatedThrough) {
+    chips.push({
+      label: `${copy.updatedTo}: ${request.suspiciousUpdatedThrough}`,
+    });
+  }
+  if (request.suspiciousContractStatusIds?.length) {
+    const statusIds = new Set(request.suspiciousContractStatusIds);
+    const statuses: string[] = [];
+    if ([190n, 290n, 310n].some((id) => statusIds.has(id))) {
+      statuses.push(copy.contractStatuses.active);
+    }
+    if (statusIds.has(455n)) statuses.push(copy.contractStatuses.changed);
+    if (statusIds.has(450n)) {
+      statuses.push(copy.contractStatuses.extraAgreement);
+    }
+    if (statusIds.has(345n)) {
+      statuses.push(copy.contractStatuses.terminationPending);
+    }
+    const knownIds = new Set([190n, 290n, 310n, 455n, 450n, 345n]);
+    for (const id of statusIds) {
+      if (!knownIds.has(id)) statuses.push(String(id));
+    }
+    chips.push({
+      label: `${copy.contractStatus}: ${statuses.join(", ")}`,
+    });
+  }
 
   if (request.sort) {
     const criteria = request.sort;
@@ -722,6 +763,10 @@ function UnloadsPage() {
           minDeviation: unload.request?.minDeviation,
           maxDeviation: unload.request?.maxDeviation,
           minimumJointTenderCount: unload.request?.minimumJointTenderCount,
+          suspiciousUpdatedFrom: unload.request?.suspiciousUpdatedFrom,
+          suspiciousUpdatedThrough: unload.request?.suspiciousUpdatedThrough,
+          suspiciousContractStatusIds:
+            unload.request?.suspiciousContractStatusIds,
         },
       }),
   });
