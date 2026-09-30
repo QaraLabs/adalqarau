@@ -248,6 +248,74 @@ The previous two exports were downloaded and checked, but they do not prove
 that the new Repeat action has completed. No third export existed at the last
 bounded server check. No duplicate was inserted through a database shortcut.
 
+## Expanded documentary review and final submission
+
+Master-Paper commit `e5d45f19c393e348c194c5d1c7bad572e148ee02`, pushed to
+`forgejo/main`, expands the judicial evidence and replaces the long technical
+appendices with four compact academic appendices. Methods, provenance,
+missing-evidence interpretation, results, and all six saved matching variants
+are in the main chapters. Query inventories, schema fields, endpoint lists,
+and operator paths were removed from PDF prose and captions.
+
+The additional original-act review covers 18 previously curated development
+episodes, with zero overlap with the five primary matched episodes. All 18
+originals have procurement-related factual narratives; 15 record conviction-only
+dispositions, two mixed outcomes, and one procedural termination. These are
+first-instance document outcomes, not final findings for every linked contract.
+Token-boundary identifier traces occur in 12 originals (32 source-identifier
+rows); six retain original-text trace gaps. Saved metadata contains all 108
+selected identifier values but is not independent corroboration. No additional
+root-contract count was inferred from a source-only join. The primary five-
+episode comparison remains unchanged and does not support H1 or H2. The
+one-control sensitivity retains partial case sets from eight episodes, with
+concordance 0.50; it is not eight complete matched episodes.
+
+The final PDF has 78 pages. Typstyle, Typst compilation, citation closure,
+PDF-text checks for removed implementation markers, and visual inspection of
+the changed pages passed. The two existing 30 September light-theme interface
+captures remain in the thesis. Original court documents and linkable case
+records are excluded from the examiner package.
+
+`Final.zip` contains exactly `dissertation.pdf`, `README.txt`, and four UTF-8
+CSV supplements for populations, indicators, sensitivity, and judicial results.
+The CSVs contain 29, 113, 222, and 122 rows. The builder and an independent
+aggregate check verified cohort arithmetic, primary results, the expanded
+audit, exact archive membership, ZIP integrity, and input/archive byte identity.
+The PDF and ZIP remain ignored local deliverables; their builder and aggregate
+supplements are versioned.
+
+- PDF: 1,419,812 bytes, SHA-256
+  `28ad758c1c5a2e19d82f13a324755f3103520b2832f5bf84d24dd9577617106b`.
+- ZIP: 988,537 bytes, SHA-256
+  `122bec0cbc9c7b0273fa885fcd7c639a6f9e0edcbfb74e6530338cefda6f2e3b`.
+
+This thesis update does not close the remaining authenticated browser
+acceptance below. The collaborative automation host was checked again during
+packaging and still returned `No preview automation host is available`.
+
+## Workstation synchronisation
+
+Both Master-Paper checkouts are clean at `e5d45f19` after a fast-forward-only
+update on xiaoxinpro. The final PDF, ZIP, and restricted regeneration map were
+copied over SSH before reconnecting Syncthing. Their sizes and SHA-256 hashes
+match between the workstations; a differing pre-sync PDF was backed up in the
+ignored continuation cache. Restricted originals and the regeneration map
+remain outside Git and the examiner archive.
+
+Syncthing is connected between ninkear and xiaoxinpro after replacing the
+unresolvable peer addresses and unpausing the existing peer. Documents remains
+send-only on xiaoxinpro and receive-only on ninkear. Both ignore lists now
+exclude Master-Paper's `.git` directory. Scoped Master-Paper scans completed;
+both folder endpoints report idle with zero needed files and bytes. No transfer
+of the already copied deliverables was necessary.
+
+The 646 receive-only local changes reported on ninkear and its four pre-existing
+Git-metadata conflict copies were preserved; no new Master-Paper conflict was
+created. No folder-wide override or revert was used. The unrelated dirty
+AdalQarau checkout on ninkear also remains untouched; continuation commits were
+prepared in the isolated worktree. The xiaoxinpro AdalQarau checkout was updated
+by Git fast-forward, outside the synchronised Documents folder.
+
 ## Remaining acceptance step
 
 Restore the collaborative browser automation host for the current session.
