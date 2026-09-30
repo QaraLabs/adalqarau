@@ -724,7 +724,7 @@ const GraphCanvas = forwardRef<
       ref={containerRef}
       className="relative w-full overflow-hidden rounded-xl"
     >
-      <div className="absolute top-4 left-4 z-10 flex gap-4 text-xs text-white/90">
+      <div className="absolute top-4 left-4 z-10 flex gap-4 text-xs text-foreground">
         {Object.entries(NODE_COLORS).map(([type, color]) => (
           <span key={type} className="flex items-center gap-1">
             <span
