@@ -1,6 +1,7 @@
 package unloadexcel
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -37,24 +39,67 @@ func TestRequestToProtoPreservesV1Shape(t *testing.T) {
 	assert.Equal(t, shared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES, got.GetSort().GetIndicator())
 }
 
-func TestRequestToProtoPreservesSuspiciousContractFilters(t *testing.T) {
+func TestSuspiciousDateFiltersRoundTripThroughPersistedUnload(t *testing.T) {
 	t.Parallel()
 
-	location, err := time.LoadLocation("Asia/Almaty")
-	require.NoError(t, err)
-	from := time.Date(2016, time.December, 20, 0, 0, 0, 0, location)
-	through := from
-	filter := export.GetIndicatorFilter{
-		SuspiciousFromDate:  &from,
-		SuspiciousToDate:    &through,
-		SuspiciousStatusIDs: []int64{455},
+	tests := []struct {
+		name         string
+		from         string
+		through      string
+		utcOffsetSec int
+	}{
+		{name: "2016 Almaty offset", from: "2016-12-20", through: "2016-12-20", utcOffsetSec: 6 * 60 * 60},
+		{name: "2018 persisted export date", through: "2018-03-27", utcOffsetSec: 6 * 60 * 60},
+		{name: "2026 Almaty offset", from: "2026-09-01", through: "2026-09-30", utcOffsetSec: 5 * 60 * 60},
+		{name: "open upper bound", from: "2018-03-27", utcOffsetSec: 6 * 60 * 60},
+		{name: "open lower bound", through: "2018-03-27", utcOffsetSec: 6 * 60 * 60},
 	}
 
-	got := requestToProto(filter)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, "2016-12-20", got.GetSuspiciousUpdatedFrom())
-	assert.Equal(t, "2016-12-20", got.GetSuspiciousUpdatedThrough())
-	assert.Equal(t, []int64{455}, got.GetSuspiciousContractStatusIds())
+			from, through, err := handlers.ParseInclusiveCalendarDateRange(tt.from, tt.through)
+			require.NoError(t, err)
+			for _, value := range []*time.Time{from, through} {
+				if value != nil {
+					_, offset := value.Zone()
+					assert.Equal(t, tt.utcOffsetSec, offset)
+				}
+			}
+
+			filter := export.GetIndicatorFilter{
+				SuspiciousFromDate:  from,
+				SuspiciousToDate:    through,
+				SuspiciousStatusIDs: []int64{455},
+			}
+			persisted, err := json.Marshal(filter)
+			require.NoError(t, err)
+			require.NoError(t, json.Unmarshal(persisted, &filter))
+
+			got := requestToProto(filter)
+			assert.Equal(t, tt.from, got.GetSuspiciousUpdatedFrom())
+			assert.Equal(t, tt.through, got.GetSuspiciousUpdatedThrough())
+			assert.Equal(t, []int64{455}, got.GetSuspiciousContractStatusIds())
+
+			roundTripFrom, roundTripThrough, err := handlers.ParseInclusiveCalendarDateRange(
+				got.GetSuspiciousUpdatedFrom(), got.GetSuspiciousUpdatedThrough(),
+			)
+			require.NoError(t, err)
+			if from == nil {
+				assert.Nil(t, roundTripFrom)
+			} else {
+				require.NotNil(t, roundTripFrom)
+				assert.True(t, from.Equal(*roundTripFrom))
+			}
+			if through == nil {
+				assert.Nil(t, roundTripThrough)
+			} else {
+				require.NotNil(t, roundTripThrough)
+				assert.True(t, through.Equal(*roundTripThrough))
+			}
+		})
+	}
 }
 
 func TestUnloadToProtoDownloadAvailability(t *testing.T) {

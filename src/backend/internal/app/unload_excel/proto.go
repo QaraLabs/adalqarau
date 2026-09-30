@@ -55,7 +55,9 @@ func requestToProto(filter export.GetIndicatorFilter) *pb.Request {
 		suspiciousUpdatedFrom = &date
 	}
 	if filter.SuspiciousToDate != nil {
-		date := filter.SuspiciousToDate.Format(time.DateOnly)
+		// Stored upper bounds are exclusive; subtract a calendar day in the
+		// persisted local offset before returning the inclusive API date.
+		date := filter.SuspiciousToDate.AddDate(0, 0, -1).Format(time.DateOnly)
 		suspiciousUpdatedThrough = &date
 	}
 	return &pb.Request{
