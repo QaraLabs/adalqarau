@@ -7,7 +7,6 @@
     "module": "ESNext",
     "paths": {
       "@/*": ["./src/*"],
-      "@branding/*": ["../../branding/*"],
       "@proto/*": ["./proto/*"]
     },
     "lib": ["ES2022", "DOM", "DOM.Iterable"],

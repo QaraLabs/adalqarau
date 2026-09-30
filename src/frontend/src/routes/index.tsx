@@ -1,5 +1,4 @@
 import type { SVGProps } from "react";
-import logoUrl from "@branding/icon.svg";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -10,6 +9,7 @@ import {
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import kazakhstanUrl from "@/assets/kazakhstan.svg";
+import { BrandMark } from "@/components/brand-mark";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import {
@@ -73,7 +73,7 @@ function LandingPage() {
         <div className="relative mx-auto flex max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
           <header className="flex items-center justify-between gap-4 py-4">
             <Link to="/" className="flex min-w-0 items-center gap-2">
-              <img src={logoUrl} alt="" className="size-7 shrink-0" />
+              <BrandMark className="size-7" />
               <span className="block truncate text-base font-semibold tracking-tight">
                 AdalQarau
               </span>
@@ -165,7 +165,7 @@ function LandingPage() {
         <footer className="mx-auto max-w-6xl py-12 sm:py-14">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <Link to="/" className="flex min-w-0 items-center gap-3">
-              <img src={logoUrl} alt="" className="size-8 shrink-0" />
+              <BrandMark className="size-8" />
               <span className="block truncate text-xl font-semibold tracking-tight">
                 {m.app_name()}
               </span>

@@ -5,7 +5,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
-      "@branding": fileURLToPath(new URL("../../branding", import.meta.url)),
       "@proto": fileURLToPath(new URL("./proto", import.meta.url)),
     },
   },

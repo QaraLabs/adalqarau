@@ -1,4 +1,3 @@
-import logoUrl from "@branding/icon.svg";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -11,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { Fragment } from "react";
+import { BrandMark } from "@/components/brand-mark";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sidebar,
@@ -66,7 +66,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton asChild className="h-9 rounded-lg px-2 py-1">
               <Link to="/">
-                <img src={logoUrl} alt="" className="size-7 shrink-0" />
+                <BrandMark className="size-7" />
                 <div className="min-w-0">
                   <p className="truncate text-[13px] leading-4 font-semibold">
                     AdalQarau

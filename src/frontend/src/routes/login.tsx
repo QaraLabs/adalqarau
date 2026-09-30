@@ -1,5 +1,5 @@
-import logoUrl from "@branding/icon.svg";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { BrandMark } from "@/components/brand-mark";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LoginForm } from "@/components/login-form";
 import ThemeToggle from "@/components/theme-toggle";
@@ -30,7 +30,7 @@ function LoginPage() {
           to="/"
           className="flex items-center gap-2 self-center font-medium"
         >
-          <img src={logoUrl} alt="" className="size-7 rounded-md" />
+          <BrandMark className="size-7" />
           <span>AdalQarau</span>
         </Link>
         <LoginForm />
