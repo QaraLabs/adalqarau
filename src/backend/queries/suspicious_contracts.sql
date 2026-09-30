@@ -414,6 +414,8 @@ WHERE sch.contract_id = sqlc.arg(contract_id)::bigint
 ORDER BY sch.calculated_at DESC, sch.id DESC
 LIMIT sqlc.arg(limit_count)::int;
 
+-- Execution dates are consumed by JavaScript Date; TZH:TZM preserves RFC 3339's
+-- colonized offset, including +00:00 (which the OF token can shorten to +00).
 -- name: GetContractExecutionDetails :one
 SELECT
     c.id,
@@ -425,11 +427,11 @@ SELECT
     COALESCE(c.ref_contract_cancel_id, 0)::bigint AS cancellation_basis_id,
     c.ref_contract_cancel_name AS cancellation_basis,
     c.ref_contract_cancel_name_kk AS cancellation_basis_kk,
-    COALESCE(to_char(c.sign_date, 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text AS signed_at,
-    COALESCE(to_char(c.ec_end_date, 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text AS electronic_end_at,
-    COALESCE(to_char(c.plan_exec_date, 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text AS planned_execution_at,
-    COALESCE(to_char(c.fakt_exec_date, 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text AS actual_execution_at,
-    COALESCE(to_char(c.contract_end_date, 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text AS ended_at,
+    COALESCE(to_char(c.sign_date, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text AS signed_at,
+    COALESCE(to_char(c.ec_end_date, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text AS electronic_end_at,
+    COALESCE(to_char(c.plan_exec_date, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text AS planned_execution_at,
+    COALESCE(to_char(c.fakt_exec_date, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text AS actual_execution_at,
+    COALESCE(to_char(c.contract_end_date, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text AS ended_at,
     c.ref_currency_code AS currency,
     c.exchange_rate::double precision AS exchange_rate,
     (CASE WHEN c.root_id > 0 THEN c.root_id ELSE c.id END)::bigint AS chain_root_id
@@ -447,8 +449,8 @@ SELECT
     c.ref_contract_status_id AS status_id,
     c.ref_contract_status_name AS status_name,
     c.ref_contract_status_name_kk AS status_name_kk,
-    COALESCE(to_char(c.sign_date, 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text AS signed_at,
-    COALESCE(to_char(c.last_update_date, 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text AS updated_at,
+    COALESCE(to_char(c.sign_date, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text AS signed_at,
+    COALESCE(to_char(c.last_update_date, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text AS updated_at,
     (c.deleted <> 0) AS deleted
 FROM contracts c
 WHERE (CASE WHEN c.root_id > 0 THEN c.root_id ELSE c.id END) = sqlc.arg(chain_root_id)::bigint
@@ -468,7 +470,7 @@ FROM (
         'payment'::text AS event_type,
         COALESCE(p.id, 0)::bigint AS source_id,
         p.contract_id,
-        COALESCE(to_char(COALESCE(p.pay_date, p.create_date), 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text AS event_date,
+        COALESCE(to_char(COALESCE(p.pay_date, p.create_date), 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text AS event_date,
         p.pay_sum::double precision AS amount,
         p.currency,
         p.rate::double precision AS exchange_rate,
@@ -488,7 +490,7 @@ FROM (
         'act'::text,
         COALESCE(a.id, 0)::bigint,
         a.contract_id,
-        COALESCE(to_char(COALESCE(a.approve_date, a.akt_date, a.create_date_act), 'YYYY-MM-DD"T"HH24:MI:SSOF'), '')::text,
+        COALESCE(to_char(COALESCE(a.approve_date, a.akt_date, a.create_date_act), 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'), '')::text,
         0::double precision,
         ''::text,
         0::double precision,

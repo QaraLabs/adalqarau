@@ -37,6 +37,26 @@ func TestRequestToProtoPreservesV1Shape(t *testing.T) {
 	assert.Equal(t, shared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES, got.GetSort().GetIndicator())
 }
 
+func TestRequestToProtoPreservesSuspiciousContractFilters(t *testing.T) {
+	t.Parallel()
+
+	location, err := time.LoadLocation("Asia/Almaty")
+	require.NoError(t, err)
+	from := time.Date(2016, time.December, 20, 0, 0, 0, 0, location)
+	through := from
+	filter := export.GetIndicatorFilter{
+		SuspiciousFromDate:  &from,
+		SuspiciousToDate:    &through,
+		SuspiciousStatusIDs: []int64{455},
+	}
+
+	got := requestToProto(filter)
+
+	assert.Equal(t, "2016-12-20", got.GetSuspiciousUpdatedFrom())
+	assert.Equal(t, "2016-12-20", got.GetSuspiciousUpdatedThrough())
+	assert.Equal(t, []int64{455}, got.GetSuspiciousContractStatusIds())
+}
+
 func TestUnloadToProtoDownloadAvailability(t *testing.T) {
 	t.Parallel()
 

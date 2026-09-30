@@ -49,6 +49,15 @@ func requestToProto(filter export.GetIndicatorFilter) *pb.Request {
 	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
 		tradeMethods = []string{filter.FaktTradeMethod}
 	}
+	var suspiciousUpdatedFrom, suspiciousUpdatedThrough *string
+	if filter.SuspiciousFromDate != nil {
+		date := filter.SuspiciousFromDate.Format(time.DateOnly)
+		suspiciousUpdatedFrom = &date
+	}
+	if filter.SuspiciousToDate != nil {
+		date := filter.SuspiciousToDate.Format(time.DateOnly)
+		suspiciousUpdatedThrough = &date
+	}
 	return &pb.Request{
 		IsFetchAll: filter.IsFetchAll,
 		Sort:       sortCriteriaToProto(filter.Sort),
@@ -61,16 +70,21 @@ func requestToProto(filter export.GetIndicatorFilter) *pb.Request {
 				Id: filter.SearchText.ID, ContractId: filter.SearchText.ContractID, TenderId: filter.SearchText.TenderID,
 			},
 		},
-		ExactId:                 filter.ExactID,
-		TruCode:                 filter.TruCode,
-		ParticipantCount:        filter.ParticipantCount,
-		ParticipantBins:         append([]string(nil), filter.FilterBINs...),
-		MinimumJointTenderCount: filter.MinimumJointTenderCount,
-		DeviationType:           indicators.DeviationType(filter.DeviationType),
-		MinDeviation:            filter.MinDeviation,
-		MaxDeviation:            filter.MaxDeviation,
-		MinRiskScore:            filter.MinRiskScore,
-		MaxRiskScore:            filter.MaxRiskScore,
+		ExactId:                  filter.ExactID,
+		TruCode:                  filter.TruCode,
+		ParticipantCount:         filter.ParticipantCount,
+		ParticipantBins:          append([]string(nil), filter.FilterBINs...),
+		MinimumJointTenderCount:  filter.MinimumJointTenderCount,
+		DeviationType:            indicators.DeviationType(filter.DeviationType),
+		MinDeviation:             filter.MinDeviation,
+		MaxDeviation:             filter.MaxDeviation,
+		MinRiskScore:             filter.MinRiskScore,
+		MaxRiskScore:             filter.MaxRiskScore,
+		SuspiciousUpdatedFrom:    suspiciousUpdatedFrom,
+		SuspiciousUpdatedThrough: suspiciousUpdatedThrough,
+		SuspiciousContractStatusIds: append(
+			[]int64(nil), filter.SuspiciousStatusIDs...,
+		),
 	}
 }
 
