@@ -1,4 +1,7 @@
-import type { Request as UnloadRequest } from "@proto/unload_excel/v1/unload_excel_pb";
+import type {
+  Request as UnloadRequest,
+  UnloadInfo,
+} from "@proto/unload_excel/v1/unload_excel_pb";
 import {
   Indicator,
   UnloadExcelService,
@@ -81,6 +84,47 @@ const createUnloadParamsSchema: z.ZodType<CreateUnloadParams> = z.object({
   author: z.string().trim().min(1).max(500),
   request: unloadRequestSchema,
 });
+
+export function buildRepeatUnloadParams(
+  unload: UnloadInfo,
+  author: string,
+): CreateUnloadParams {
+  const request = unload.request;
+  const pagination = request?.pagination;
+  return createUnloadParamsSchema.parse({
+    indicator: unload.indicator,
+    author,
+    request: {
+      isFetchAll: request?.isFetchAll ?? true,
+      commonFilters: request?.commonFilters,
+      sort: request?.sort,
+      pagination:
+        pagination && pagination.page > 0 && pagination.limit > 0
+          ? pagination
+          : undefined,
+      truCode: request?.truCode,
+      exactId:
+        request?.exactId && request.exactId > 0n ? request.exactId : undefined,
+      participantCount:
+        request && request.participantCount > 0
+          ? request.participantCount
+          : undefined,
+      participantBins: request?.participantBins,
+      minRiskScore: request?.minRiskScore,
+      maxRiskScore: request?.maxRiskScore,
+      deviationType: request?.deviationType,
+      minDeviation: request?.minDeviation,
+      maxDeviation: request?.maxDeviation,
+      minimumJointTenderCount:
+        request && request.minimumJointTenderCount > 0
+          ? request.minimumJointTenderCount
+          : undefined,
+      suspiciousUpdatedFrom: request?.suspiciousUpdatedFrom,
+      suspiciousUpdatedThrough: request?.suspiciousUpdatedThrough,
+      suspiciousContractStatusIds: request?.suspiciousContractStatusIds,
+    },
+  });
+}
 
 export const getUnloadListFn = createServerFn({ method: "POST" })
   .validator(z.object({ login: z.string().trim().min(1).max(500) }))

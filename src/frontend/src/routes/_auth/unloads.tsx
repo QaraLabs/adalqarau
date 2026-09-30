@@ -29,6 +29,7 @@ import type {
 } from "@/lib/api/company-indicators";
 import { SortOrder } from "@/lib/api/proto";
 import {
+  buildRepeatUnloadParams,
   useUnloadList,
   useCreateUnload,
   useCancelUnload,
@@ -746,29 +747,9 @@ function UnloadsPage() {
     onCancel: (id) => cancelMutation.mutate(id),
     onDownload: (id) => downloadMutation.mutate(id),
     onRepeat: (unload) =>
-      createMutation.mutate({
-        indicator: unload.indicator,
-        author: user?.username ?? "",
-        request: {
-          isFetchAll: unload.request?.isFetchAll ?? true,
-          commonFilters: unload.request?.commonFilters,
-          sort: unload.request?.sort,
-          pagination: unload.request?.pagination,
-          truCode: unload.request?.truCode,
-          participantCount: unload.request?.participantCount,
-          participantBins: unload.request?.participantBins,
-          minRiskScore: unload.request?.minRiskScore,
-          maxRiskScore: unload.request?.maxRiskScore,
-          deviationType: unload.request?.deviationType,
-          minDeviation: unload.request?.minDeviation,
-          maxDeviation: unload.request?.maxDeviation,
-          minimumJointTenderCount: unload.request?.minimumJointTenderCount,
-          suspiciousUpdatedFrom: unload.request?.suspiciousUpdatedFrom,
-          suspiciousUpdatedThrough: unload.request?.suspiciousUpdatedThrough,
-          suspiciousContractStatusIds:
-            unload.request?.suspiciousContractStatusIds,
-        },
-      }),
+      createMutation.mutate(
+        buildRepeatUnloadParams(unload, user?.username ?? ""),
+      ),
   });
 
   return (
