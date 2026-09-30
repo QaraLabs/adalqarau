@@ -7,6 +7,22 @@ Read [`README.md`](README.md) for setup, commands, and generated-file policy.
 Read [`CONTEXT.md`](CONTEXT.md) before changing domain behavior. Its system
 invariants are requirements, not background information.
 
+## Research context
+
+AdalQarau is the shared product and empirical base for Roman Vassilchenko's
+and Alexandr Tyulkov's master's theses and related publications. Read
+[the research guide](docs/research.md) when work affects research methods,
+visual analytics, evaluation, or claims used in academic writing.
+
+- Roman's thesis concerns anomaly analysis and detection.
+- Alexandr's thesis concerns data analysis and visual representation methods
+  for interpreting anomalies, including their academic evaluation.
+- Implement product behavior here. Keep thesis manuscripts, publication
+  drafts, and study-specific evidence in the respective research repositories.
+- Preserve the distinction between a proposed method, implemented behavior,
+  and an evaluated result. Record data snapshots and implementation revisions
+  when a change affects reproducibility; do not invent academic results.
+
 ## Before editing
 
 - Treat the prompt as the specification, then verify assumptions against the
