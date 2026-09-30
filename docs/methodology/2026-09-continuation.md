@@ -3,6 +3,10 @@
 This handoff is for an agent on another machine. It is a dated checkpoint,
 not a statement that the work is complete. Verify live state before acting.
 
+Subsequent results are recorded in the
+[30 September verification record](2026-09-30-verification.md). The observations
+below remain the original handoff checkpoint.
+
 ## Scope and authorization
 
 Continue the user's existing task to improve AdalQarau and its companion

@@ -42,6 +42,8 @@ probability of misconduct.
   safeguards.
 - [September 2026 review](2026-09-review.md) — research, corrections, and the
   limits of the available evidence.
+- [30 September verification](2026-09-30-verification.md) — measured v2
+  coverage, company projections, deployment, and thesis evidence status.
 
 ## Scientific lineage
 
