@@ -44,6 +44,7 @@ import {
 } from "./indicator-rate-panels";
 import { buildRegionComparisonChart } from "./rate-charts";
 import { getRateCopy } from "./rate-copy";
+import { RegionFunnel } from "./region-funnel";
 import {
   getScopedVisualizationRegion,
   getVisualizationAvailabilityYears,
@@ -193,6 +194,10 @@ export function RegionsTab({
     };
   }, [access, byRegion, contract, copy, indicator, regionLabels]);
   const { categories } = comparison;
+  const regionNames = useMemo(
+    () => new Map(categories.map((category) => [category.key, category.label])),
+    [categories],
+  );
   const comparisonOption = useMemo(
     () =>
       buildRegionComparisonChart(
@@ -363,6 +368,17 @@ export function RegionsTab({
           )}
         </CardContent>
       </Card>
+
+      {contract.status === "available" &&
+      !byRegionQuery.isPending &&
+      !byRegionQuery.isError ? (
+        <RegionFunnel
+          rows={comparison.rows}
+          labels={regionNames}
+          rateCopy={rateCopy}
+          title={`${m.visualization_funnel_title()}: ${indicatorLabel}${selectedYear != null ? `, ${selectedYear}` : ""}`}
+        />
+      ) : null}
 
       <div className="space-y-2">
         <h3 className="text-base font-semibold">

@@ -86,6 +86,12 @@ export function getSuspiciousContractsCopy() {
     factorNotCounted: m.suspicious_contracts_factor_not_counted(),
     listedTotal: m.suspicious_contracts_listed_total(),
     unlistedTotal: m.suspicious_contracts_unlisted_total(),
+    composition: m.suspicious_contracts_composition(),
+    compositionHint: m.suspicious_contracts_composition_hint(),
+    unlistedSegment: m.suspicious_contracts_segment_unlisted(),
+    decisive: m.suspicious_contracts_decisive(),
+    withoutFactor: (score: number, band: string) =>
+      m.suspicious_contracts_without_factor({ score, band }),
     scoreHistory: m.suspicious_contracts_score_history(),
     noActiveFactors: m.suspicious_contracts_no_active_factors(),
     execution: {

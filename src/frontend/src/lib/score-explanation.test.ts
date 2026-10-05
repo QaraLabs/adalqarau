@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   explainScore,
+  factorCounterfactuals,
   factorStatus,
   formatSignedPoints,
+  scoreSegments,
 } from "./score-explanation";
 
 const factor = (
@@ -79,5 +81,68 @@ describe("formatSignedPoints", () => {
     [-0.4, "−0.4"],
   ])("formats %d as %s", (value, expected) => {
     expect(formatSignedPoints(value)).toBe(expected);
+  });
+});
+
+describe("scoreSegments", () => {
+  it("stacks contributing factors and ends the bar at the score", () => {
+    const explanation = explainScore(
+      [
+        factor("large", 0.3, 100, 30),
+        factor("small", 0.2, 40, 8),
+        factor("quiet", 0.2, 0, 0),
+      ],
+      45,
+    );
+    expect(scoreSegments(explanation)).toEqual([
+      { factor: "large", start: 0, end: 30 },
+      { factor: "small", start: 30, end: 38 },
+      { factor: null, start: 38, end: 45 },
+    ]);
+  });
+
+  it("adds no not-itemized segment when the parts already add up", () => {
+    const explanation = explainScore([factor("only", 0.5, 80, 40)], 40);
+    expect(scoreSegments(explanation)).toEqual([
+      { factor: "only", start: 0, end: 40 },
+    ]);
+  });
+});
+
+describe("factorCounterfactuals", () => {
+  it("marks a factor decisive when removing it changes the band", () => {
+    const explanation = explainScore(
+      [factor("big", 0.3, 100, 30), factor("small", 0.2, 25, 5)],
+      84,
+    );
+    expect(factorCounterfactuals(explanation)).toEqual([
+      { factor: "big", scoreWithout: 54, bandWithout: "low", decisive: true },
+      {
+        factor: "small",
+        scoreWithout: 79,
+        bandWithout: "medium",
+        decisive: true,
+      },
+    ]);
+  });
+
+  it("keeps the band when the rest of the score is enough", () => {
+    const explanation = explainScore([factor("small", 0.1, 30, 3)], 92);
+    expect(factorCounterfactuals(explanation)).toEqual([
+      {
+        factor: "small",
+        scoreWithout: 89,
+        bandWithout: "high",
+        decisive: false,
+      },
+    ]);
+  });
+
+  it("ignores factors that did not fire or did not count", () => {
+    const explanation = explainScore(
+      [factor("quiet", 0.2, 0, 0), factor("absent", 0, 0, 0)],
+      0,
+    );
+    expect(factorCounterfactuals(explanation)).toEqual([]);
   });
 });

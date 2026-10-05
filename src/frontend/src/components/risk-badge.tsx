@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 type RiskTone = "default" | "low" | "medium" | "high";
@@ -8,10 +7,6 @@ interface RiskBadgeProps {
   tone?: RiskTone;
   className?: string;
   children: ReactNode;
-}
-
-interface RiskProgressProps {
-  value: number;
 }
 
 /**
@@ -40,8 +35,4 @@ function RiskBadge({ tone = "default", className, children }: RiskBadgeProps) {
   );
 }
 
-function RiskProgress({ value }: RiskProgressProps) {
-  return <Progress value={Math.min(100, Math.max(0, value))} />;
-}
-
-export { RiskBadge, RiskProgress };
+export { RiskBadge };

@@ -1,5 +1,7 @@
 import type { EChartsOption } from "echarts";
 import { formatNumber } from "@/lib/formatters";
+import type { FunnelUnit } from "@/lib/funnel";
+import { controlLimits, limitCurve, Z_95, Z_998 } from "@/lib/funnel";
 import type { RateContract, RateRow } from "@/lib/indicator-rates";
 
 // Fixed chart colors. One hue carries every measure because each panel shows a
@@ -272,4 +274,132 @@ function escapeHtml(value: string) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+export type FunnelChartUnit = FunnelUnit & { label: string };
+
+/**
+ * Funnel plot of region rates: base on a log x axis, rate per 1,000 on y,
+ * the pooled rate as a line, and the 95% and 99.8% limits (widened by tau²)
+ * as dashed curves. Points outside the 95% limits carry their region name,
+ * so the reading does not depend on the point color.
+ */
+export function buildRegionFunnelChart(
+  units: readonly FunnelChartUnit[],
+  p0: number,
+  tau2: number,
+  copy: RateChartCopy,
+): EChartsOption {
+  const bases = units.map((unit) => unit.n);
+  const nMin = Math.max(1, Math.min(...bases) * 0.7);
+  const nMax = Math.max(...bases) * 1.4;
+  const rates = units.map((unit) => unit.rate * 1000);
+  const upperAtMin = controlLimits(p0, nMin, Z_998, tau2).upper * 1000;
+  // Round the top up to a whole step so the axis ends on a readable value.
+  const rawMax = Math.max(...rates, upperAtMin) * 1.1;
+  const step = rawMax > 50 ? 10 : rawMax > 10 ? 5 : 1;
+  const yMax = Math.ceil(rawMax / step) * step;
+  const curve = (z: number, side: "upper" | "lower", width: number) => ({
+    type: "line" as const,
+    data: limitCurve(p0, z, side, nMin, nMax, yMax, 120, tau2),
+    showSymbol: false,
+    silent: true,
+    lineStyle: {
+      color: AXIS_COLOR,
+      width,
+      type: "dashed" as const,
+      opacity: z === Z_998 ? 0.9 : 0.6,
+    },
+    tooltip: { show: false },
+  });
+
+  return {
+    backgroundColor: "transparent",
+    animationDuration: 300,
+    textStyle: { color: AXIS_COLOR, fontFamily: "inherit" },
+    grid: { left: 56, right: 24, top: 24, bottom: 48 },
+    tooltip: {
+      trigger: "item",
+      confine: true,
+      backgroundColor: TOOLTIP_BG,
+      borderColor: TOOLTIP_BORDER,
+      textStyle: { color: "#f8fafc" },
+      formatter: (params: unknown) => {
+        const index = (params as { dataIndex?: number }).dataIndex ?? -1;
+        const unit = units[index];
+        if (!unit) return "";
+        return [
+          `<strong>${escapeHtml(unit.label)}</strong>`,
+          `${escapeHtml(copy.rate)}: ${formatRate(unit.rate * 1000)}`,
+          `${escapeHtml(copy.count)}: ${formatNumber(unit.k)}`,
+          `${escapeHtml(copy.base)}: ${formatNumber(unit.n)}`,
+        ].join("<br/>");
+      },
+    },
+    xAxis: {
+      type: "log",
+      min: nMin,
+      max: nMax,
+      name: copy.baseAxis,
+      nameLocation: "middle",
+      nameGap: 30,
+      nameTextStyle: { color: AXIS_COLOR, fontSize: 11 },
+      axisLabel: {
+        color: AXIS_COLOR,
+        fontSize: 10,
+        formatter: formatAxis,
+        showMinLabel: false,
+        showMaxLabel: false,
+      },
+      axisLine: { lineStyle: { color: AXIS_COLOR } },
+      splitLine: { lineStyle: { color: GRID_COLOR } },
+    },
+    yAxis: {
+      type: "value",
+      min: 0,
+      max: yMax,
+      name: copy.rateAxis,
+      nameTextStyle: { color: AXIS_COLOR, fontSize: 11, align: "left" },
+      axisLabel: { color: AXIS_COLOR, fontSize: 10, formatter: formatAxis },
+      splitLine: { lineStyle: { color: GRID_COLOR } },
+    },
+    series: [
+      {
+        type: "scatter",
+        data: units.map((unit) => [unit.n, unit.rate * 1000]),
+        symbolSize: 9,
+        itemStyle: {
+          color: MEASURE_COLOR,
+          borderColor: "rgba(0,0,0,0.35)",
+          borderWidth: 1,
+        },
+        label: {
+          show: true,
+          position: "right",
+          color: AXIS_COLOR,
+          fontSize: 11,
+          formatter: (params: unknown) => {
+            const unit = units[(params as { dataIndex: number }).dataIndex];
+            return unit && unit.status !== "within" ? unit.label : "";
+          },
+        },
+        z: 3,
+      },
+      {
+        type: "line",
+        data: [
+          [nMin, p0 * 1000],
+          [nMax, p0 * 1000],
+        ],
+        showSymbol: false,
+        silent: true,
+        lineStyle: { color: AXIS_COLOR, width: 1 },
+        tooltip: { show: false },
+      },
+      curve(Z_95, "upper", 1),
+      curve(Z_95, "lower", 1),
+      curve(Z_998, "upper", 1.5),
+      curve(Z_998, "lower", 1.5),
+    ],
+  };
 }

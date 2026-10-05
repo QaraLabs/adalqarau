@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
-import { RiskBadge, RiskProgress } from "@/components/risk-badge";
+import { RiskBadge } from "@/components/risk-badge";
 import {
   Sheet,
   SheetContent,
@@ -23,11 +23,19 @@ import {
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
-import type { ExplainedScoreFactor } from "@/lib/score-explanation";
-import { explainScore, formatSignedPoints } from "@/lib/score-explanation";
+import type {
+  ExplainedScoreFactor,
+  FactorCounterfactual,
+} from "@/lib/score-explanation";
+import {
+  explainScore,
+  factorCounterfactuals,
+  formatSignedPoints,
+} from "@/lib/score-explanation";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
+import { ScoreComposition, segmentShade } from "./-score-composition";
 import {
   customerName,
   getFactorLabel,
@@ -88,6 +96,15 @@ export function SuspiciousContractsDetailSheet({
     (factor) =>
       !(factor.status === "unavailable" && factor.factor === "price_deviation"),
   );
+  const counterfactuals = new Map(
+    factorCounterfactuals(explanation).map((item) => [item.factor, item]),
+  );
+  // Shade index of each factor's bar segment, so a row's swatch matches it.
+  const segmentIndex = new Map(
+    explanation.factors
+      .filter((factor) => factor.status === "contributing")
+      .map((factor, index) => [factor.factor, index]),
+  );
   const hasDumpingEarlyIncrease = factors.some(
     (factor) =>
       factor.factor === "dumping_early_sum_increase" &&
@@ -134,10 +151,58 @@ export function SuspiciousContractsDetailSheet({
               </div>
               <RiskBadge tone={riskInfo.tone}>{riskInfo.label}</RiskBadge>
             </div>
-            {!scoreUnknown && <RiskProgress value={selectedContract.score} />}
             <p className="text-xs text-muted-foreground">
               {copy.preventiveControlDescription}
             </p>
+          </section>
+
+          <section
+            aria-labelledby="factor-title"
+            className="flex flex-col gap-3"
+          >
+            <h3 id="factor-title" className="text-sm font-medium">
+              {copy.riskFactorBreakdown}
+            </h3>
+            {scoreUnknown ? null : (
+              <ScoreComposition explanation={explanation} copy={copy} />
+            )}
+            {factors.length ? (
+              <ul className="divide-y">
+                {factors.map((factor) => (
+                  <FactorRow
+                    key={factor.factor}
+                    factor={factor}
+                    counterfactual={counterfactuals.get(factor.factor)}
+                    shadeIndex={segmentIndex.get(factor.factor)}
+                    copy={copy}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {copy.noActiveFactors}
+              </p>
+            )}
+            {scoreUnknown ? null : (
+              <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
+                <TotalRow
+                  label={copy.listedTotal}
+                  value={explanation.listedTotal.toFixed(1)}
+                />
+                {explanation.unlisted !== 0 ? (
+                  <TotalRow
+                    label={copy.unlistedTotal}
+                    value={formatSignedPoints(explanation.unlisted)}
+                  />
+                ) : null}
+                <TotalRow
+                  label={copy.riskScore}
+                  value={String(explanation.score)}
+                  strong
+                />
+              </dl>
+            )}
+            <p className="text-xs text-muted-foreground">{copy.factorMethod}</p>
           </section>
 
           {selectedContract.topReasons.length > 0 ? (
@@ -214,46 +279,6 @@ export function SuspiciousContractsDetailSheet({
             locale={locale}
             copy={copy}
           />
-
-          <section
-            aria-labelledby="factor-title"
-            className="flex flex-col gap-3"
-          >
-            <h3 id="factor-title" className="text-sm font-medium">
-              {copy.riskFactorBreakdown}
-            </h3>
-            <p className="text-xs text-muted-foreground">{copy.factorMethod}</p>
-            {factors.length ? (
-              <ul className="divide-y">
-                {factors.map((factor) => (
-                  <FactorRow key={factor.factor} factor={factor} copy={copy} />
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {copy.noActiveFactors}
-              </p>
-            )}
-            {scoreUnknown ? null : (
-              <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
-                <TotalRow
-                  label={copy.listedTotal}
-                  value={explanation.listedTotal.toFixed(1)}
-                />
-                {explanation.unlisted !== 0 ? (
-                  <TotalRow
-                    label={copy.unlistedTotal}
-                    value={formatSignedPoints(explanation.unlisted)}
-                  />
-                ) : null}
-                <TotalRow
-                  label={copy.riskScore}
-                  value={String(explanation.score)}
-                  strong
-                />
-              </dl>
-            )}
-          </section>
 
           <section
             aria-labelledby="participants-title"
@@ -507,9 +532,13 @@ function ExecutionSection({
 
 function FactorRow({
   factor,
+  counterfactual,
+  shadeIndex,
   copy,
 }: {
   factor: ExplainedScoreFactor;
+  counterfactual: FactorCounterfactual | undefined;
+  shadeIndex: number | undefined;
   copy: SuspiciousContractsCopy;
 }) {
   const weight = copy.weight(`${(factor.weight * 100).toFixed(0)}%`);
@@ -527,16 +556,40 @@ function FactorRow({
       className="flex min-w-0 items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
       data-factor-status={factor.status}
     >
-      <div className="min-w-0">
-        <p
+      <div className="flex min-w-0 items-start gap-2">
+        <span
+          aria-hidden="true"
           className={cn(
-            "text-sm font-medium break-words",
-            factor.status !== "contributing" && "text-muted-foreground",
+            "mt-1.5 size-2 shrink-0 rounded-[2px]",
+            shadeIndex === undefined
+              ? "bg-transparent"
+              : segmentShade(shadeIndex),
           )}
-        >
-          {getFactorLabel(factor.factor, copy)}
-        </p>
-        <p className="text-xs text-muted-foreground">{detail}</p>
+        />
+        <div className="min-w-0">
+          <p
+            className={cn(
+              "text-sm font-medium break-words",
+              factor.status !== "contributing" && "text-muted-foreground",
+            )}
+          >
+            {getFactorLabel(factor.factor, copy)}
+          </p>
+          <p className="text-xs text-muted-foreground">{detail}</p>
+          {counterfactual ? (
+            <p className="text-xs">
+              {counterfactual.decisive ? (
+                <span className="font-medium">{copy.decisive} · </span>
+              ) : null}
+              <span className="text-muted-foreground">
+                {copy.withoutFactor(
+                  counterfactual.scoreWithout,
+                  copy.risks[counterfactual.bandWithout],
+                )}
+              </span>
+            </p>
+          ) : null}
+        </div>
       </div>
       <span
         className={cn(

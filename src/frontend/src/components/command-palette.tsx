@@ -64,7 +64,7 @@ export function CommandPalette() {
       to: "/indicators",
       icon: AlertTriangle,
     },
-    { label: m.common_visualization(), to: "/visualization", icon: BarChart3 },
+    { label: m.common_visualization(), to: "/statistics", icon: BarChart3 },
     { label: m.common_unloads(), to: "/unloads", icon: Frame },
     { label: m.common_account(), to: "/account", icon: User },
     { label: m.common_help(), to: "/faq", icon: HelpCircle },

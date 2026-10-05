@@ -55,9 +55,9 @@ function getSections(): Section[] {
       matches: ["/indicators"],
     },
     {
-      to: "/visualization",
+      to: "/statistics",
       label: m.common_visualization(),
-      matches: ["/visualization"],
+      matches: ["/statistics"],
     },
   ];
 }

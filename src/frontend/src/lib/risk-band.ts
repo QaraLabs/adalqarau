@@ -12,6 +12,17 @@ export type RiskBand = (typeof RISK_BANDS)[number];
  */
 export const RISK_BAND_THRESHOLDS = { high: 80, medium: 60 } as const;
 
+/**
+ * Band of a score the server never computed, such as the score a contract
+ * would have without one factor. Real contracts must show the server band;
+ * this is only for hypothetical scores, and uses the same thresholds.
+ */
+export function bandForHypotheticalScore(score: number): RiskBand {
+  if (score >= RISK_BAND_THRESHOLDS.high) return "high";
+  if (score >= RISK_BAND_THRESHOLDS.medium) return "medium";
+  return "low";
+}
+
 /** Parses the server `risk_level` string. Unknown values stay unknown. */
 export function parseRiskBand(level: string | null | undefined) {
   const normalized = level?.trim().toLowerCase();

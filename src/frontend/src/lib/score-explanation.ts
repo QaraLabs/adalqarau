@@ -1,3 +1,6 @@
+import type { RiskBand } from "@/lib/risk-band";
+import { bandForHypotheticalScore } from "@/lib/risk-band";
+
 /**
  * Builds a checkable explanation of a weighted risk score.
  *
@@ -92,6 +95,74 @@ export function explainScore(
     unlisted: roundOne(score - listedTotal),
     score,
   };
+}
+
+export type ScoreSegment = {
+  /** Factor key, or `null` for the part of the score that is not itemized. */
+  factor: string | null;
+  start: number;
+  end: number;
+};
+
+/**
+ * The score as consecutive segments on a 0-100 scale, in the order of the
+ * explanation list, followed by the not-itemized part when it is positive.
+ * The last segment ends at the score, so the bar and the list agree.
+ */
+export function scoreSegments(explanation: ScoreExplanation): ScoreSegment[] {
+  const segments: ScoreSegment[] = [];
+  let cursor = 0;
+  for (const factor of explanation.factors) {
+    if (factor.status !== "contributing") continue;
+    segments.push({
+      factor: factor.factor,
+      start: cursor,
+      end: cursor + factor.contribution,
+    });
+    cursor += factor.contribution;
+  }
+  if (explanation.unlisted > 0) {
+    segments.push({ factor: null, start: cursor, end: explanation.score });
+  }
+  return segments;
+}
+
+export type FactorCounterfactual = {
+  factor: string;
+  /** Score if this factor had not fired, rounded to an integer. */
+  scoreWithout: number;
+  bandWithout: RiskBand;
+  /** The contract would fall into a different band without this factor. */
+  decisive: boolean;
+};
+
+/**
+ * What the score would be if one contributing factor had not fired. The
+ * factor had data, so its weight stays in the normalization and the score
+ * drops by exactly its contribution. The server rounds the score from an
+ * unrounded sum, so a result can be off by up to half a point; a factor
+ * whose removal lands within that margin of a threshold is still reported
+ * by the rounded value.
+ */
+export function factorCounterfactuals(
+  explanation: ScoreExplanation,
+): FactorCounterfactual[] {
+  const currentBand = bandForHypotheticalScore(explanation.score);
+  return explanation.factors
+    .filter((factor) => factor.status === "contributing")
+    .map((factor) => {
+      const scoreWithout = Math.max(
+        0,
+        Math.round(explanation.score - factor.contribution),
+      );
+      const bandWithout = bandForHypotheticalScore(scoreWithout);
+      return {
+        factor: factor.factor,
+        scoreWithout,
+        bandWithout,
+        decisive: bandWithout !== currentBand,
+      };
+    });
 }
 
 /** Formats a contribution with an explicit sign and one decimal. */
