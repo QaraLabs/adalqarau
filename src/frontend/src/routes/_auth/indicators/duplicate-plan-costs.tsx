@@ -109,8 +109,8 @@ function DuplicatePlanCostsPage() {
 
   return (
     <StandaloneIndicatorTable
+      indicator="duplicate-plan-costs"
       label={m.indicator_duplicate_plan_costs()}
-      description={m.faq_duplicate_plan_costs_description()}
       page={page}
       searchText={searchText}
       searchVariant={searchVariant}

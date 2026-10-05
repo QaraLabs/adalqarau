@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ErrorState, LoadingRows } from "@/components/data-state";
+import { LoadingRows, RetryableErrorState } from "@/components/data-state";
 import { ActiveFilters, FilterField } from "@/components/filter-layout";
 import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
+import { formatMonthName } from "@/lib/formatters";
+import type { IndicatorSlug } from "@/lib/indicator-evidence";
+import { getIndicatorRule } from "@/lib/indicator-evidence";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
 import { buildSortCriteria } from "@/lib/sort";
 import { cn } from "@/lib/utils";
@@ -30,6 +34,8 @@ type SearchVariant = "id" | "customer" | "supplier";
 type IndicatorYear = number | "all";
 
 interface IndicatorLayoutProps {
+  /** Catalog key of the indicator; selects the rule summary and FAQ anchor. */
+  indicator: IndicatorSlug;
   label: string;
   title?: ReactNode;
   description?: ReactNode;
@@ -74,6 +80,7 @@ interface IndicatorLayoutRootProps {
 }
 
 interface IndicatorHeaderProps {
+  indicator?: IndicatorSlug;
   title?: ReactNode;
   description?: ReactNode;
   totalCount?: number | bigint;
@@ -130,7 +137,29 @@ function IndicatorLayoutRoot({
   return <Page className={className}>{children}</Page>;
 }
 
+function IndicatorRuleSummary({ indicator }: { indicator: IndicatorSlug }) {
+  return (
+    <span className="flex max-w-4xl flex-col gap-1">
+      <span className="text-sm leading-6">
+        {getIndicatorRule(indicator, getLocale())}
+      </span>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span>{m.indicator_layout_signal_note()}</span>
+        <Link
+          to="/faq"
+          hash={indicator}
+          className="inline-flex items-center gap-1 rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <BookOpen aria-hidden="true" className="size-3.5 shrink-0" />
+          {m.indicator_layout_rule_link()}
+        </Link>
+      </span>
+    </span>
+  );
+}
+
 function IndicatorHeader({
+  indicator,
   title,
   description,
   totalCount,
@@ -138,10 +167,11 @@ function IndicatorHeader({
 }: IndicatorHeaderProps) {
   return (
     <Page.Header className="xl:flex-row">
-      <div className="flex flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-2">
         {title ? <Page.Heading>{title}</Page.Heading> : null}
         <Page.Description>
           <span className="flex flex-col items-start gap-2">
+            {indicator ? <IndicatorRuleSummary indicator={indicator} /> : null}
             {description ? (
               <span className="max-w-4xl text-sm leading-6">{description}</span>
             ) : null}
@@ -304,14 +334,10 @@ function IndicatorContent({
       {isLoading ? (
         <LoadingRows />
       ) : isError ? (
-        <div className="space-y-3">
-          <ErrorState title={m.contract_history_error()} />
-          {onRetry ? (
-            <Button type="button" variant="outline" onClick={onRetry}>
-              {m.common_retry()}
-            </Button>
-          ) : null}
-        </div>
+        <RetryableErrorState
+          title={m.contract_history_error()}
+          onRetry={onRetry}
+        />
       ) : (
         <div
           className={cn(
@@ -369,6 +395,7 @@ function IndicatorPagination({
 }
 
 export function IndicatorLayout({
+  indicator,
   label,
   title = label,
   description,
@@ -436,7 +463,7 @@ export function IndicatorLayout({
       ? {
           id: "month",
           label: m.risk_indicator_month(),
-          value: String(month),
+          value: formatMonthName(month),
           onRemove: () => onMonthChange(undefined),
         }
       : null,
@@ -461,6 +488,7 @@ export function IndicatorLayout({
   return (
     <IndicatorLayoutRoot className={className}>
       <IndicatorHeader
+        indicator={indicator}
         title={title}
         description={description}
         totalCount={totalCount}
@@ -535,7 +563,7 @@ export function IndicatorLayout({
                   <SelectItem value="all">—</SelectItem>
                   {months.map((value) => (
                     <SelectItem key={value} value={String(value)}>
-                      {value}
+                      {formatMonthName(value)}
                     </SelectItem>
                   ))}
                 </SelectContent>

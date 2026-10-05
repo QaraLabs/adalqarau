@@ -1,23 +1,29 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import * as z from "zod";
 import { BrandLockup } from "@/components/brand-mark";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LoginForm } from "@/components/login-form";
 import ThemeToggle from "@/components/theme-toggle";
 import { getCurrentSessionFn } from "@/lib/api/auth";
+import { resolveAuthRedirect, safeRedirectPath } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/login")({
-  beforeLoad: async () => {
+  validateSearch: z.object({
+    // Page the user tried to open before sign-in; validated before use.
+    redirect: z.string().optional().catch(undefined),
+  }),
+  beforeLoad: async ({ search }) => {
     const session = await getCurrentSessionFn();
     if (session.user) {
-      throw redirect({
-        to: "/visualization",
-      });
+      throw redirect({ href: resolveAuthRedirect(search.redirect) });
     }
   },
   component: LoginPage,
 });
 
 function LoginPage() {
+  const { redirect: redirectTo } = Route.useSearch();
+
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <header className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
@@ -34,7 +40,10 @@ function LoginPage() {
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 pt-8 pb-24">
-        <LoginForm className="w-full max-w-sm" />
+        <LoginForm
+          className="w-full max-w-sm"
+          redirectTo={safeRedirectPath(redirectTo)}
+        />
       </main>
     </div>
   );

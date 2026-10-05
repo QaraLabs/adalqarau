@@ -23,14 +23,14 @@ import {
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
+import type { ExplainedScoreFactor } from "@/lib/score-explanation";
+import { explainScore, formatSignedPoints } from "@/lib/score-explanation";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   customerName,
-  formatContribution,
-  getActiveFactors,
   getFactorLabel,
-  getUnavailableFactors,
   getRiskInfo,
   groupScoreHistory,
   participantSupplierName,
@@ -41,7 +41,6 @@ export type SuspiciousContractsDetailViewModel = {
   copy: SuspiciousContractsCopy;
   locale: Locale;
   selectedId: bigint | null;
-  isAdmin: boolean;
   contract?: SuspiciousContract;
   historyItems?: Array<{
     score: number;
@@ -68,7 +67,6 @@ export function SuspiciousContractsDetailSheet({
     copy,
     locale,
     selectedId,
-    isAdmin,
     contract: selectedContract,
     historyItems,
     execution,
@@ -80,11 +78,20 @@ export function SuspiciousContractsDetailSheet({
 
   const riskInfo = getRiskInfo(selectedContract.riskLevel, copy);
   const scoreUnknown = selectedContract.riskLevel.toLowerCase() === "unknown";
-  const activeFactors = getActiveFactors(selectedContract, isAdmin);
-  const unavailableFactors = getUnavailableFactors(selectedContract, isAdmin);
-  const displayedFactors = [...activeFactors, ...unavailableFactors];
-  const hasDumpingEarlyIncrease = activeFactors.some(
-    (factor) => factor.factor === "dumping_early_sum_increase",
+  const explanation = explainScore(
+    selectedContract.factorBreakdowns,
+    selectedContract.score,
+  );
+  // Price deviation is not evaluated for most contracts, so listing it as
+  // unavailable on every contract would only add noise.
+  const factors = explanation.factors.filter(
+    (factor) =>
+      !(factor.status === "unavailable" && factor.factor === "price_deviation"),
+  );
+  const hasDumpingEarlyIncrease = factors.some(
+    (factor) =>
+      factor.factor === "dumping_early_sum_increase" &&
+      factor.status === "contributing",
   );
 
   return (
@@ -128,6 +135,9 @@ export function SuspiciousContractsDetailSheet({
               <RiskBadge tone={riskInfo.tone}>{riskInfo.label}</RiskBadge>
             </div>
             {!scoreUnknown && <RiskProgress value={selectedContract.score} />}
+            <p className="text-xs text-muted-foreground">
+              {copy.preventiveControlDescription}
+            </p>
           </section>
 
           {selectedContract.topReasons.length > 0 ? (
@@ -212,37 +222,36 @@ export function SuspiciousContractsDetailSheet({
             <h3 id="factor-title" className="text-sm font-medium">
               {copy.riskFactorBreakdown}
             </h3>
-            {displayedFactors.length ? (
-              <div className="divide-y">
-                {displayedFactors.map((factor) => (
-                  <div
-                    key={factor.factor}
-                    className="flex min-w-0 items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium break-words">
-                        {getFactorLabel(factor.factor, copy)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {factor.available === false
-                          ? copy.factorUnavailable
-                          : `${copy.value(factor.value)} · ${copy.weight(`${(factor.weight * 100).toFixed(0)}%`)}`}
-                      </p>
-                    </div>
-                    {factor.available !== false && (
-                      <span className="shrink-0 text-sm font-medium tabular-nums">
-                        {copy.contribution(
-                          formatContribution(factor.contribution),
-                        )}
-                      </span>
-                    )}
-                  </div>
+            <p className="text-xs text-muted-foreground">{copy.factorMethod}</p>
+            {factors.length ? (
+              <ul className="divide-y">
+                {factors.map((factor) => (
+                  <FactorRow key={factor.factor} factor={factor} copy={copy} />
                 ))}
-              </div>
+              </ul>
             ) : (
               <p className="text-sm text-muted-foreground">
                 {copy.noActiveFactors}
               </p>
+            )}
+            {scoreUnknown ? null : (
+              <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
+                <TotalRow
+                  label={copy.listedTotal}
+                  value={explanation.listedTotal.toFixed(1)}
+                />
+                {explanation.unlisted !== 0 ? (
+                  <TotalRow
+                    label={copy.unlistedTotal}
+                    value={formatSignedPoints(explanation.unlisted)}
+                  />
+                ) : null}
+                <TotalRow
+                  label={copy.riskScore}
+                  value={String(explanation.score)}
+                  strong
+                />
+              </dl>
             )}
           </section>
 
@@ -493,6 +502,84 @@ function ExecutionSection({
         )}
       </div>
     </section>
+  );
+}
+
+function FactorRow({
+  factor,
+  copy,
+}: {
+  factor: ExplainedScoreFactor;
+  copy: SuspiciousContractsCopy;
+}) {
+  const weight = copy.weight(`${(factor.weight * 100).toFixed(0)}%`);
+  const detail =
+    factor.status === "contributing"
+      ? `${copy.value(factor.value)} · ${weight}`
+      : factor.status === "no_signal"
+        ? `${copy.factorNoSignal} · ${weight}`
+        : factor.status === "unavailable"
+          ? copy.factorUnavailable
+          : copy.factorNotCounted;
+
+  return (
+    <li
+      className="flex min-w-0 items-start justify-between gap-4 py-3 first:pt-0 last:pb-0"
+      data-factor-status={factor.status}
+    >
+      <div className="min-w-0">
+        <p
+          className={cn(
+            "text-sm font-medium break-words",
+            factor.status !== "contributing" && "text-muted-foreground",
+          )}
+        >
+          {getFactorLabel(factor.factor, copy)}
+        </p>
+        <p className="text-xs text-muted-foreground">{detail}</p>
+      </div>
+      <span
+        className={cn(
+          "shrink-0 text-sm font-medium tabular-nums",
+          factor.status !== "contributing" && "text-muted-foreground",
+        )}
+      >
+        {factor.status === "not_counted" || factor.status === "unavailable"
+          ? "—"
+          : formatSignedPoints(factor.contribution)}
+      </span>
+    </li>
+  );
+}
+
+function TotalRow({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <dt
+        className={cn(
+          "min-w-0 break-words",
+          strong ? "font-medium" : "text-muted-foreground",
+        )}
+      >
+        {label}
+      </dt>
+      <dd
+        className={cn(
+          "shrink-0 tabular-nums",
+          strong ? "font-semibold" : "font-medium",
+        )}
+      >
+        {value}
+      </dd>
+    </div>
   );
 }
 

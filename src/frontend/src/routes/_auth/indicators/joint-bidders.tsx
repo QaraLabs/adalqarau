@@ -443,10 +443,10 @@ function JointBiddersPage() {
       : []),
     {
       id: "collusionEvidence",
-      header: m.joint_bidders_collusion_header(),
+      header: m.joint_bidders_pattern_header(),
       meta: {
-        headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "table-cell-nowrap text-right",
+        headerClassName: "whitespace-nowrap",
+        cellClassName: "min-w-56 max-w-72 whitespace-normal",
       },
       cell: ({ row }) => {
         const winners = row.original.collusionDistinctWinnerCount;
@@ -460,20 +460,24 @@ function JointBiddersPage() {
                 suppliers: row.original.collusionMarketSupplierCount,
               })
             : m.joint_bidders_collusion_market_unavailable();
+        // The evidence stays visible text so it is readable on touch devices
+        // and by assistive technology, not only in a hover tooltip.
         return (
-          <Badge
-            variant="outline"
-            title={m.joint_bidders_collusion_evidence({
-              winners,
-              switches: row.original.collusionWinnerSwitchCount ?? 0,
-              customers: row.original.collusionDistinctCustomerCount ?? 0,
-              market,
-            })}
-          >
-            {row.original.collusionSingleCustomer
-              ? m.joint_bidders_collusion_single_customer()
-              : m.joint_bidders_collusion_detected()}
-          </Badge>
+          <div className="flex flex-col items-start gap-1">
+            <Badge variant="outline">
+              {row.original.collusionSingleCustomer
+                ? m.joint_bidders_collusion_single_customer()
+                : m.joint_bidders_pattern_matched()}
+            </Badge>
+            <p className="text-xs leading-4 text-muted-foreground">
+              {m.joint_bidders_collusion_evidence({
+                winners,
+                switches: row.original.collusionWinnerSwitchCount ?? 0,
+                customers: row.original.collusionDistinctCustomerCount ?? 0,
+                market,
+              })}
+            </p>
+          </div>
         );
       },
     },
@@ -511,6 +515,7 @@ function JointBiddersPage() {
 
   return (
     <IndicatorLayout
+      indicator="joint-bidders"
       label={copy.jointBidders}
       title={null}
       totalCount={totalCount}

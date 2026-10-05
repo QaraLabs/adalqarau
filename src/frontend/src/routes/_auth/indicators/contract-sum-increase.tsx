@@ -255,6 +255,7 @@ function ContractSumIncreasePage() {
 
   return (
     <IndicatorLayout
+      indicator="contract-sum-increase"
       label={copy.contractSumIncrease}
       title={null}
       totalCount={totalCount}

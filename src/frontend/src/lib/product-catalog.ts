@@ -84,7 +84,6 @@ type CatalogItem = {
   companyCountKey: keyof IndicatorCounts;
   icon: typeof ShieldAlert;
   color: string;
-  hiddenByDefaultInYearChart?: boolean;
 };
 
 export const PRODUCT_INDICATORS = [
@@ -151,7 +150,6 @@ export const PRODUCT_INDICATORS = [
     companyCountKey: "anomalousPrices",
     icon: CircleDollarSign,
     color: "#ec4899",
-    hiddenByDefaultInYearChart: true,
   },
   {
     key: "unit-quantity-anomalies",

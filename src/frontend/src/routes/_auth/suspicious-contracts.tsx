@@ -1,7 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
+import { RetryableErrorState } from "@/components/data-state";
 import { Page } from "@/components/page-shell";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import {
   useContractExecutionDetails,
@@ -25,36 +27,26 @@ import { SuspiciousContractsMetaStatus } from "./-suspicious-contracts-meta-stat
 import { SuspiciousContractsTable } from "./-suspicious-contracts-table";
 import { getSuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
-  QUEUE_MODES,
-  buildSuspiciousContractsDateStatusFilters,
-  applySuspiciousContractsSearchPatch,
   getQueueModeConfig,
+  applySuspiciousContractsSearchPatch,
+  buildSuspiciousContractsDateStatusFilters,
+  suspiciousContractsSearchSchema,
 } from "./-suspicious-contracts.model";
 import { formatCount } from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
-  validateSearch: z.object({
-    page: z.number().optional().catch(undefined),
-    pageSize: z.number().optional().catch(undefined),
-    regionId: z.number().optional().catch(undefined),
-    riskLevel: z.coerce.string().optional(),
-    minScore: z.coerce.string().optional(),
-    maxScore: z.coerce.string().optional(),
-    fromDate: z.coerce.string().optional(),
-    toDate: z.coerce.string().optional(),
-    customerBin: z.coerce.string().optional(),
-    supplierBin: z.coerce.string().optional(),
-    sortBy: z.coerce.string().optional(),
-    sortOrder: z.enum(["asc", "desc"]).optional(),
-    contractStatus: z.coerce.string().optional(),
-    faktTradeMethod: z.coerce.string().optional(),
-    queueMode: z.enum(["risk", "fresh", "amount"]).optional(),
-  }),
+  validateSearch: suspiciousContractsSearchSchema,
   component: SuspiciousContractsPage,
 });
 
+function parseScore(value: string) {
+  if (!value) return undefined;
+  const score = Number(value);
+  return Number.isFinite(score) ? score : undefined;
+}
+
 function SuspiciousContractsPage() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const locale = getLocale();
   const copy = getSuspiciousContractsCopy();
   const regionLabels = useRegionLabels();
@@ -68,16 +60,17 @@ function SuspiciousContractsPage() {
     maxScore = "",
     fromDate = "",
     toDate = "",
+    contractStatus = "",
     customerBin = "",
     supplierBin = "",
     sortBy = "score",
     sortOrder = "desc",
-    contractStatus = "",
     faktTradeMethod,
     queueMode = "risk",
+    contract,
   } = Route.useSearch();
 
-  const [selectedId, setSelectedId] = useState<bigint | null>(null);
+  const selectedId = contract ? BigInt(contract) : null;
   const [copied, setCopied] = useState(false);
 
   function update(updates: SuspiciousContractsSearchPatch, resetPage = true) {
@@ -87,83 +80,80 @@ function SuspiciousContractsPage() {
     });
   }
 
+  function selectContract(id: bigint | null) {
+    update({ contract: id === null ? undefined : String(id) }, false);
+  }
+
   const userRegions: number[] = user?.regions ?? [];
   const hasAllRegions = !userRegions.length || userRegions.includes(0);
   const accessibleRegions: number[] = hasAllRegions
     ? ALL_REGIONS
     : userRegions.filter((region) => region !== 0);
   const { data: filterOptionsData } = useSuspiciousContractsFilterOptions();
-  const listRequest = {
-    pagination: { page, limit: pageSize },
-    commonFilters: {
-      regions: regionId ? [regionId] : [],
-      tradeMethods: faktTradeMethod ? [faktTradeMethod] : [],
-      search: {
-        customerBin: customerBin || undefined,
-        supplierBin: supplierBin || undefined,
-      },
-    },
-    priorityLevel: riskLevel || undefined,
-    ...buildSuspiciousContractsDateStatusFilters(
-      fromDate,
-      toDate,
-      contractStatus,
-    ),
-    minRiskScore: minScore ? Number(minScore) : undefined,
-    maxRiskScore: maxScore ? Number(maxScore) : undefined,
-    sort: {
-      sortField: sortBy,
-      indicator: SortIndicator.ALL,
-      sortOrder: sortOrder === "asc" ? SortOrder.ASC : SortOrder.DESC,
-    },
-  };
-  const { data, isLoading, isFetching } = useSuspiciousContracts(listRequest);
+  const minRiskScore = parseScore(minScore);
+  const maxRiskScore = parseScore(maxScore);
+  // A reversed score range cannot match any contract, so it shows an empty
+  // result instead of sending a request the server rejects.
+  const scoreRangeValid =
+    minRiskScore === undefined ||
+    maxRiskScore === undefined ||
+    minRiskScore <= maxRiskScore;
+  const listRequest = scoreRangeValid
+    ? {
+        pagination: { page, limit: pageSize },
+        commonFilters: {
+          regions: regionId ? [regionId] : [],
+          tradeMethods: faktTradeMethod ? [faktTradeMethod] : [],
+          search: {
+            customerBin: customerBin || undefined,
+            supplierBin: supplierBin || undefined,
+          },
+        },
+        priorityLevel: riskLevel,
+        ...buildSuspiciousContractsDateStatusFilters(
+          fromDate,
+          toDate,
+          contractStatus,
+        ),
+        minRiskScore,
+        maxRiskScore,
+        sort: {
+          sortField: sortBy,
+          indicator: SortIndicator.ALL,
+          sortOrder: sortOrder === "asc" ? SortOrder.ASC : SortOrder.DESC,
+        },
+      }
+    : null;
+  const listQuery = useSuspiciousContracts(listRequest);
+  const { data, isFetching } = listQuery;
+  const isLoading = listQuery.isLoading;
   const { data: historyData } = useSuspiciousContractHistory(selectedId);
   const { data: executionData, isLoading: executionLoading } =
     useContractExecutionDetails(selectedId);
   const exportMutation = useCreateUnload();
 
-  const items = data?.items ?? [];
-  const meta = data?.meta;
+  const items = listRequest ? (data?.items ?? []) : [];
+  const meta = listRequest ? data?.meta : undefined;
   const total = meta ? Number(meta.total) : 0;
   const formattedTotal = formatCount(total, locale);
   const totalPages = meta ? Math.max(1, Math.ceil(total / pageSize)) : 1;
-  const activeQueueMode = QUEUE_MODES.includes(queueMode) ? queueMode : "risk";
-  const displayedItems = items;
-  const selectedContract = displayedItems.find(
-    (contract) => contract.contractId === selectedId,
-  );
+  const selectedContract = items.find((item) => item.contractId === selectedId);
+  const linkedContractMissing =
+    selectedId !== null && !!data && !isFetching && !selectedContract;
 
-  const [yesterdayStr] = useState(() => {
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    return yesterday.toISOString().slice(0, 10);
-  });
   const highPresetActive = riskLevel === "high";
-  const score80PresetActive = minScore === "80";
-  const new24PresetActive = fromDate === yesterdayStr;
   const hasActiveFilters =
     !!regionId ||
-    !!fromDate ||
-    !!toDate ||
     !!minScore ||
     !!maxScore ||
     !!riskLevel ||
+    !!fromDate ||
+    !!toDate ||
+    !!contractStatus ||
     !!customerBin ||
     !!supplierBin ||
-    !!contractStatus ||
     !!faktTradeMethod ||
-    activeQueueMode !== "risk";
-
-  function applyPreset(type: "high" | "score80" | "new24") {
-    if (type === "high") {
-      update({ riskLevel: highPresetActive ? undefined : "high" });
-    } else if (type === "score80") {
-      update({ minScore: score80PresetActive ? undefined : "80" });
-    } else {
-      update({ fromDate: new24PresetActive ? undefined : yesterdayStr });
-    }
-  }
+    queueMode !== "risk";
 
   function clearFilters() {
     void navigate({
@@ -202,13 +192,14 @@ function SuspiciousContractsPage() {
   return (
     <Page>
       <Page.Header>
-        <div>
+        <div className="flex min-w-0 flex-col gap-1">
           <Page.Heading>{m.suspicious_contracts_title()}</Page.Heading>
           <Page.Description>
-            {m.suspicious_contracts_subtitle({ total: formattedTotal })}.{" "}
-            {m.suspicious_contracts_preventive_description()}{" "}
-            {m.suspicious_contracts_high_risk_count()}.{" "}
-            {m.suspicious_contracts_medium_risk_count()}.
+            <p>{copy.preventiveControlDescription}</p>
+            <p>{copy.riskBands.join(" · ")}</p>
+            <p aria-live="polite" className="font-medium text-foreground">
+              {isLoading ? null : copy.subtitle(formattedTotal)}
+            </p>
           </Page.Description>
           <SuspiciousContractsMetaStatus meta={meta} />
         </div>
@@ -220,7 +211,7 @@ function SuspiciousContractsPage() {
           copy,
           accessibleRegions,
           regionLabels,
-          activeQueueMode,
+          activeQueueMode: queueMode,
           regionId,
           riskLevel,
           minScore,
@@ -234,8 +225,6 @@ function SuspiciousContractsPage() {
           pageSize,
           tradeMethods: filterOptionsData?.options?.tradeMethods ?? [],
           highPresetActive,
-          score80PresetActive,
-          new24PresetActive,
           hasActiveFilters,
           copied,
           exportPending: exportMutation.isPending,
@@ -243,10 +232,12 @@ function SuspiciousContractsPage() {
         actions={{
           update,
           applyQueueMode,
-          applyPreset,
+          toggleHighPreset: () =>
+            update({ riskLevel: highPresetActive ? undefined : "high" }),
           clearFilters,
           copyLink: () => void copyLink(),
-          requestExport: () =>
+          requestExport: () => {
+            if (!listRequest) return;
             exportMutation.mutate({
               indicator: Indicator.SUSPICIOUS_CONTRACTS,
               author: user?.username ?? "",
@@ -257,16 +248,39 @@ function SuspiciousContractsPage() {
                 suspiciousContractStatusIds: listRequest.contractStatusIds,
                 isFetchAll: true,
               },
-            }),
+            });
+          },
         }}
       />
+
+      {listQuery.isError ? (
+        <RetryableErrorState
+          title={m.route_error_description()}
+          onRetry={() => void listQuery.refetch()}
+        />
+      ) : null}
+
+      {linkedContractMissing ? (
+        <Alert>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{copy.linkedContractMissing(String(selectedId))}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => selectContract(null)}
+            >
+              {copy.close}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       <SuspiciousContractsTable
         view={{
           copy,
           locale,
-          items: displayedItems,
-          isAdmin,
+          items,
           isLoading,
           selectedId,
           sortBy,
@@ -277,8 +291,8 @@ function SuspiciousContractsPage() {
         }}
         actions={{
           toggleSort,
-          changePage: (nextPage) => update({ page: nextPage }, false),
-          selectContract: setSelectedId,
+          changePage: (nextPage) => update({ page: nextPage }),
+          selectContract,
         }}
       />
 
@@ -286,7 +300,6 @@ function SuspiciousContractsPage() {
         view={{
           copy,
           locale,
-          isAdmin,
           selectedId,
           contract: selectedContract,
           historyItems: historyData?.items,
@@ -294,7 +307,7 @@ function SuspiciousContractsPage() {
           executionLoading,
         }}
         actions={{
-          close: () => setSelectedId(null),
+          close: () => selectContract(null),
         }}
       />
     </Page>

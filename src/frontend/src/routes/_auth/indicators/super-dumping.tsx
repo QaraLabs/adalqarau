@@ -100,6 +100,7 @@ function SuperDumpingPage() {
 
   return (
     <IndicatorLayout
+      indicator="super-dumping"
       label={copy.superDumping}
       title={null}
       totalCount={totalCount}

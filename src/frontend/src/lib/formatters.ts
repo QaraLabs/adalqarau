@@ -79,3 +79,16 @@ export function timestampToDate(
   if (!ts?.seconds) return null;
   return new Date(Number(ts.seconds) * 1000);
 }
+
+/** Formats a 1-based month number as a capitalized, localized month name. */
+export function formatMonthName(month: number): string {
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    return String(month);
+  }
+  const locale = activeIntlLocale();
+  const name = new Intl.DateTimeFormat(locale, {
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2000, month - 1, 1)));
+  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+}

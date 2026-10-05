@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, FileText, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,8 +13,10 @@ import {
 import { TabsContent } from "@/components/ui/tabs";
 import { useProcurementByTradeMethod } from "@/lib/api/visualization";
 import { formatNumber } from "@/lib/formatters";
+import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { VisualizationCopy } from "./visualization-model";
+import { AggregatesFreshness } from "./indicator-rate-panels";
 import {
   buildTradeMethodAreaChart,
   buildTradeMethodStackedBarChart,
@@ -46,8 +49,8 @@ export function MethodsTab({
   >({});
   const [initializedMethodSelection, setInitializedMethodSelection] =
     useState(false);
-  const { data: tradeMethod, isLoading: tradeLoading } =
-    useProcurementByTradeMethod();
+  const tradeMethodQuery = useProcurementByTradeMethod();
+  const { data: tradeMethod, isPending: tradeLoading } = tradeMethodQuery;
 
   useEffect(() => {
     if (!tradeMethod?.tradeMethods.length || initializedMethodSelection) return;
@@ -188,10 +191,20 @@ export function MethodsTab({
         </Popover>
       </div>
 
+      <AggregatesFreshness lastUpdated={tradeMethod?.lastUpdated} />
+      {tradeMethodQuery.isError ? (
+        <RetryableErrorState
+          title={copy.loadError}
+          onRetry={() => void tradeMethodQuery.refetch()}
+        />
+      ) : tradeMethod && tradeMethod.tradeMethods.length === 0 ? (
+        <EmptyState title={m.visualization_no_market_data()} />
+      ) : null}
+
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard
-          title={copy.partnershipsByMethodTitle}
-          description={copy.partnershipsByMethodDescription}
+          title={copy.contractsByMethodTitle}
+          description={copy.contractsByMethodDescription}
           option={buildTradeMethodStackedBarChart(
             filteredTradeMethods,
             methodColorMap,
@@ -225,7 +238,7 @@ export function MethodsTab({
           title={copy.topTradeMethodTitle}
           description={
             topTradeMethod
-              ? `${topTradeMethod.displayName}: ${copy.signalCount(formatNumber(topTradeMethod.count))}`
+              ? `${topTradeMethod.displayName}: ${copy.contractCount(formatNumber(topTradeMethod.count))}`
               : copy.noTradeMethodSelected
           }
           meta={
@@ -244,7 +257,7 @@ export function MethodsTab({
                     sortOrder: "desc",
                   }}
                 >
-                  {copy.contracts}
+                  {m.visualization_method_contracts_link()}
                   <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>

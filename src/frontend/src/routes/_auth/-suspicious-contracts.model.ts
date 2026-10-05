@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { RISK_BANDS } from "@/lib/risk-band";
+
 export const QUEUE_MODES = ["risk", "fresh", "amount"] as const;
 export type QueueMode = (typeof QUEUE_MODES)[number];
 
@@ -7,6 +10,46 @@ export const CONTRACT_STATUS_OPTIONS = [
   { value: "extra_agreement", statusIds: [450] },
   { value: "termination_pending", statusIds: [345] },
 ] as const;
+
+/** Calendar date as sent to the API (YYYY-MM-DD). */
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .optional()
+  .catch(undefined);
+
+/**
+ * URL state of the queue. Everything needed to restore the analyst's view
+ * lives here, including the open contract, so a copied link or a sign-in
+ * redirect reopens the same view.
+ */
+export const suspiciousContractsSearchSchema = z.object({
+  page: z.number().int().positive().optional().catch(undefined),
+  pageSize: z.number().int().positive().optional().catch(undefined),
+  regionId: z.number().optional().catch(undefined),
+  riskLevel: z.enum(RISK_BANDS).optional().catch(undefined),
+  minScore: z.coerce.string().optional(),
+  maxScore: z.coerce.string().optional(),
+  fromDate: isoDate,
+  toDate: isoDate,
+  contractStatus: z.coerce.string().optional(),
+  customerBin: z.coerce.string().optional(),
+  supplierBin: z.coerce.string().optional(),
+  sortBy: z.coerce.string().optional(),
+  sortOrder: z.enum(["asc", "desc"]).optional().catch(undefined),
+  faktTradeMethod: z.coerce.string().optional(),
+  queueMode: z.enum(QUEUE_MODES).optional().catch(undefined),
+  /** Contract ID of the open detail panel, kept as a string to fit int64. */
+  contract: z.coerce
+    .string()
+    .regex(/^[1-9]\d*$/)
+    .optional()
+    .catch(undefined),
+});
+
+export type SuspiciousContractsSearch = z.infer<
+  typeof suspiciousContractsSearchSchema
+>;
 
 export function buildSuspiciousContractsDateStatusFilters(
   fromDate: string,
@@ -23,26 +66,13 @@ export function buildSuspiciousContractsDateStatusFilters(
   };
 }
 
-export type SuspiciousContractsSearch = {
-  page?: number;
-  pageSize?: number;
-  regionId?: number;
-  riskLevel?: string;
-  minScore?: string;
-  maxScore?: string;
-  fromDate?: string;
-  toDate?: string;
-  customerBin?: string;
-  supplierBin?: string;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-  contractStatus?: string;
-  faktTradeMethod?: string;
-  queueMode?: QueueMode;
-};
-
 export type SuspiciousContractsSearchPatch = Partial<SuspiciousContractsSearch>;
 
+/**
+ * Applies a filter or navigation change. Filter changes return to the first
+ * page and close the detail panel, because the open contract may no longer
+ * be in the results.
+ */
 export function applySuspiciousContractsSearchPatch(
   search: SuspiciousContractsSearch,
   patch: SuspiciousContractsSearchPatch,
@@ -50,8 +80,8 @@ export function applySuspiciousContractsSearchPatch(
 ): SuspiciousContractsSearch {
   return {
     ...search,
+    ...(resetPage ? { page: undefined, contract: undefined } : {}),
     ...patch,
-    ...(resetPage ? { page: undefined } : {}),
   };
 }
 

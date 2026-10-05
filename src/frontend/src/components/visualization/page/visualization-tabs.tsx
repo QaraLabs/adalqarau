@@ -4,7 +4,11 @@ import { useIndicatorsByYear, useMarketStats } from "@/lib/api/visualization";
 import { useAuth } from "@/lib/auth-context";
 import type { VisualizationAccess } from "./visualization-access";
 import type { VisualizationCopy } from "./visualization-model";
-import type { VisualizationPageTab } from "./visualization-route";
+import type {
+  VisualizationPageTab,
+  VisualizationSearch,
+  VisualizationSearchUpdate,
+} from "./visualization-route";
 import { MethodsTab } from "./methods-tab";
 import { NetworksTab } from "./networks-tab";
 import { OverviewTab } from "./overview-tab";
@@ -16,7 +20,9 @@ type VisualizationTabsProps = {
   activeTab: VisualizationPageTab;
   copy: VisualizationCopy;
   currentYear: number;
+  search: VisualizationSearch;
   onTabChange: (tab: VisualizationPageTab) => void;
+  onSearchChange: (update: VisualizationSearchUpdate) => void;
   showCurrentYear: boolean;
 };
 
@@ -24,7 +30,9 @@ export function VisualizationTabs({
   activeTab,
   copy,
   currentYear,
+  search,
   onTabChange,
+  onSearchChange,
   showCurrentYear,
 }: VisualizationTabsProps) {
   const { isAdmin, user } = useAuth();
@@ -43,13 +51,15 @@ export function VisualizationTabs({
       value={activeTab}
       onValueChange={(value) => onTabChange(value as VisualizationPageTab)}
     >
-      <TabsList>
-        {VISUALIZATION_PAGE_TABS.map((pageTab) => (
-          <TabsTrigger key={pageTab} value={pageTab}>
-            {copy.pageTabs[pageTab]}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+      <div className="max-w-full overflow-x-auto pb-1">
+        <TabsList className="w-max">
+          {VISUALIZATION_PAGE_TABS.map((pageTab) => (
+            <TabsTrigger key={pageTab} value={pageTab}>
+              {copy.pageTabs[pageTab]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
 
       <OverviewTab
         copy={copy}
@@ -63,6 +73,8 @@ export function VisualizationTabs({
         currentYear={currentYear}
         indicatorsByYearQuery={indicatorsByYearQuery}
         marketQuery={marketQuery}
+        search={search}
+        onSearchChange={onSearchChange}
         showCurrentYear={showCurrentYear}
       />
       <RegionsTab
@@ -70,6 +82,8 @@ export function VisualizationTabs({
         copy={copy}
         currentYear={currentYear}
         indicatorsByYearQuery={indicatorsByYearQuery}
+        search={search}
+        onSearchChange={onSearchChange}
         showCurrentYear={showCurrentYear}
       />
       <MethodsTab

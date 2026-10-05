@@ -24,11 +24,10 @@ import {
 } from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
+import { explainScore, formatSignedPoints } from "@/lib/score-explanation";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   customerName,
-  formatContribution,
-  getActiveFactors,
   getFactorLabel,
   getRiskInfo,
   supplierName,
@@ -38,7 +37,6 @@ export type SuspiciousContractsTableViewModel = {
   copy: SuspiciousContractsCopy;
   locale: Locale;
   items: SuspiciousContract[];
-  isAdmin: boolean;
   isLoading: boolean;
   selectedId: bigint | null;
   sortBy: string;
@@ -224,8 +222,12 @@ export function SuspiciousContractsTable({
       },
       cell: ({ row }) => {
         const contract = row.original;
-        const activeFactors = getActiveFactors(contract, view.isAdmin);
-        const topFactor = activeFactors[0];
+        const [firstFactor] = explainScore(
+          contract.factorBreakdowns,
+          contract.score,
+        ).factors;
+        const topFactor =
+          firstFactor?.status === "contributing" ? firstFactor : undefined;
         if (contract.topReasons.length === 0 && !topFactor) {
           return <span className="text-sm text-muted-foreground">—</span>;
         }
@@ -237,7 +239,7 @@ export function SuspiciousContractsTable({
                   {getFactorLabel(topFactor.factor, copy)}
                 </span>
                 <span className="font-medium text-amber-700 dark:text-amber-300">
-                  {formatContribution(topFactor.contribution)}
+                  {formatSignedPoints(topFactor.contribution)}
                 </span>
               </div>
             ) : null}

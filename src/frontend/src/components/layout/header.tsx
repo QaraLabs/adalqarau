@@ -4,11 +4,13 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { getActiveIndicatorNavItem, useIndicatorNav } from "@/lib/bindings";
+import { useModifierShortcutLabel } from "@/lib/hooks/use-shortcut-label";
 import { m } from "@/paraglide/messages.js";
 import ThemeToggle from "../theme-toggle";
 
 export function AppHeader({ title }: { title?: string }) {
   const indicatorNav = useIndicatorNav();
+  const shortcut = useModifierShortcutLabel("K");
   const location = useRouterState({
     select: (state) => state.location,
   });
@@ -47,7 +49,7 @@ export function AppHeader({ title }: { title?: string }) {
             {m.common_quick_jump()}
           </span>
           <kbd className="pointer-events-none inline-flex h-6 min-w-8 items-center justify-center rounded-md bg-muted py-0 pr-2.5 pl-2 font-mono text-[11px] font-medium text-muted-foreground opacity-100 select-none">
-            <span>⌘K</span>
+            <span>{shortcut}</span>
           </kbd>
         </Button>
 
@@ -66,6 +68,8 @@ function getPageTitle(pathname: string) {
     return m.common_suspicious_contracts();
   if (pathname.startsWith("/visualization")) return m.common_visualization();
   if (pathname.startsWith("/unloads")) return m.common_unloads();
+  if (pathname.startsWith("/indicators/company-search"))
+    return m.common_company_search();
   if (pathname.startsWith("/active-tenders")) return m.active_tenders_title();
   if (pathname.startsWith("/account")) return m.common_account();
   if (pathname.startsWith("/admin")) return m.common_admin();

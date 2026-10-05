@@ -100,6 +100,7 @@ function MinimalDumpingPage() {
 
   return (
     <IndicatorLayout
+      indicator="minimal-dumping"
       label={copy.minimalDumping}
       title={null}
       totalCount={totalCount}

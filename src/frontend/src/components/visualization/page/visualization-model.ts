@@ -11,12 +11,13 @@ import type {
   YearCount,
 } from "@/lib/api/visualization";
 import { formatNumber } from "@/lib/formatters";
+import type { BaseCounts } from "@/lib/indicator-rates";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
 import { parseMessageJson } from "@/lib/message-json";
 import type {
   IndicatorAnalyticsKey,
-  IndicatorRoute,
+  IndicatorFamily,
 } from "@/lib/product-catalog";
 import {
   PRODUCT_INDICATORS,
@@ -25,13 +26,6 @@ import {
 import { m } from "@/paraglide/messages.js";
 import type { VisualizationPageTab } from "./visualization-route";
 import { graphic } from "./echarts-runtime";
-
-export type IndicatorType =
-  | "all"
-  | "costPrices"
-  | "planningFragmentation"
-  | "relationshipsConcentration"
-  | "paymentsExecution";
 
 export const CHART_COLORS = {
   blue: "#3b82f6",
@@ -66,45 +60,6 @@ const CATEGORICAL_COLORS = [
   "#818cf8",
 ];
 
-const INDICATORS_BY_TYPE: Record<
-  Exclude<IndicatorType, "all">,
-  readonly IndicatorAnalyticsKey[]
-> = {
-  costPrices: PRODUCT_INDICATORS_BY_FAMILY.costPrices.map(
-    (indicator) => indicator.analyticsKey,
-  ),
-  planningFragmentation: PRODUCT_INDICATORS_BY_FAMILY.planningFragmentation.map(
-    (indicator) => indicator.analyticsKey,
-  ),
-  relationshipsConcentration:
-    PRODUCT_INDICATORS_BY_FAMILY.relationshipsConcentration.map(
-      (indicator) => indicator.analyticsKey,
-    ),
-  paymentsExecution: PRODUCT_INDICATORS_BY_FAMILY.paymentsExecution.map(
-    (indicator) => indicator.analyticsKey,
-  ),
-};
-
-const INDICATOR_ROUTES = Object.fromEntries(
-  PRODUCT_INDICATORS.map((indicator) => [
-    indicator.analyticsKey,
-    indicator.route,
-  ]),
-) as Record<string, IndicatorRoute>;
-
-const INDICATOR_COLORS = Object.fromEntries(
-  PRODUCT_INDICATORS.map((indicator) => [
-    indicator.analyticsKey,
-    indicator.color,
-  ]),
-) as Record<string, string>;
-
-export const DEFAULT_HIDDEN_YEAR_INDICATORS = PRODUCT_INDICATORS.filter(
-  (indicator) =>
-    "hiddenByDefaultInYearChart" in indicator &&
-    indicator.hiddenByDefaultInYearChart,
-).map((indicator) => indicator.analyticsKey);
-
 function getIndicatorLabels(): Record<string, string> {
   return Object.fromEntries(
     PRODUCT_INDICATORS.map((indicator) => [
@@ -131,9 +86,7 @@ export function getVisualizationCopy(): VisualizationCopy {
     suppliers: m.visualization_suppliers(),
     risk60: m.visualization_risk60(),
     open: m.visualization_open(),
-    openList: m.visualization_open_list(),
     openGroups: m.visualization_open_groups(),
-    goToIndicator: m.visualization_go_to_indicator(),
     marketByYearTitle: m.visualization_market_by_year_title(),
     marketByYearDescription: m.visualization_market_by_year_description(),
     cumulativeMarketTitle: m.visualization_cumulative_market_title(),
@@ -152,15 +105,8 @@ export function getVisualizationCopy(): VisualizationCopy {
     signalsTitle: m.visualization_signals_title(),
     signalsDescription: m.visualization_signals_description(),
     signalsMeta: m.visualization_signals_meta(),
-    cumulativeSuffix: m.visualization_cumulative_suffix(),
     indicatorTrendsSection: m.visualization_indicator_trends_section(),
-    indicatorsByYearTitle: m.visualization_indicators_by_year_title(),
-    indicatorsByYearDescription:
-      m.visualization_indicators_by_year_description(),
-    normalizedValues: m.visualization_normalized_values(),
-    logScale: m.visualization_log_scale(),
-    normalized: m.visualization_normalized(),
-    topYearIndicatorTitle: m.visualization_top_year_indicator_title(),
+    loadError: m.visualization_load_error(),
     noIndicatorData: m.visualization_no_indicator_data(),
     suspiciousContractsTitle: m.visualization_suspicious_contracts_title(),
     suspiciousContractsDescription:
@@ -168,30 +114,16 @@ export function getVisualizationCopy(): VisualizationCopy {
     suspiciousContractsMeta: m.visualization_suspicious_contracts_meta(),
     regionalAnalysisSection: m.visualization_regional_analysis_section(),
     indicatorsByRegionTitle: m.visualization_indicators_by_region_title(),
-    normalizedRegionDescription:
-      m.visualization_normalized_region_description(),
-    totalRegionDescription: m.visualization_total_region_description(),
     regionalTrendsTitle: m.visualization_regional_trends_title(),
-    normalizedRegionalTrendsDescription:
-      m.visualization_normalized_regional_trends_description(),
-    regionalTrendsDescription: m.visualization_regional_trends_description(),
     selectRegion: m.visualization_select_region(),
-    selectRegionPrompt: m.visualization_select_region_prompt(),
     unspecifiedRegion: m.visualization_unspecified_region(),
     regionFallback: (id: number) => m.visualization_region_fallback({ id }),
-    topRegionTitle: m.visualization_top_region_title(),
     noRegionData: m.visualization_no_region_data(),
-    openRegionContractsMeta: m.visualization_open_region_contracts_meta(),
-    regionContracts: m.visualization_region_contracts(),
-    activeIndicator: (region: string) =>
-      m.visualization_active_indicator({ region }),
-    activeRegionIndicator: m.visualization_active_region_indicator(),
-    selectRegionForTrend: m.visualization_select_region_for_trend(),
     tradeMethodsSection: m.visualization_trade_methods_section(),
     chooseMethods: m.visualization_choose_methods(),
-    partnershipsByMethodTitle: m.visualization_partnerships_by_method_title(),
-    partnershipsByMethodDescription:
-      m.visualization_partnerships_by_method_description(),
+    contractsByMethodTitle: m.visualization_contracts_by_method_title(),
+    contractsByMethodDescription:
+      m.visualization_contracts_by_method_description(),
     methodShareTitle: m.visualization_method_share_title(),
     methodShareDescription: m.visualization_method_share_description(),
     topTradeMethodTitle: m.visualization_top_trade_method_title(),
@@ -207,16 +139,9 @@ export function getVisualizationCopy(): VisualizationCopy {
     groupDetailsTitle: m.visualization_group_details_title(),
     groupDetailsDescription: m.visualization_group_details_description(),
     yearManualMeta: m.visualization_year_manual_meta(),
-    indicatorStatDescription: (label: string, count: string, year: number) =>
-      m.visualization_indicator_stat_description({ label, count, year }),
-    indicatorActionMeta: m.visualization_indicator_action_meta(),
-    indicatorLoadingMeta: m.visualization_indicator_loading_meta(),
-    signalCount: (count: string) => m.visualization_signal_count({ count }),
-    indicatorCount: (count: string) =>
-      m.visualization_indicator_count({ count }),
+    contractCount: (count: string) => m.visualization_contract_count({ count }),
     moreItems: (count: number) => m.visualization_more_items({ count }),
     tabs: {
-      all: m.visualization_all(),
       costPrices: m.indicator_group_cost_prices(),
       planningFragmentation: m.indicator_group_planning_fragmentation(),
       relationshipsConcentration:
@@ -242,9 +167,7 @@ export type VisualizationCopy = {
   suppliers: string;
   risk60: string;
   open: string;
-  openList: string;
   openGroups: string;
-  goToIndicator: string;
   marketByYearTitle: string;
   marketByYearDescription: string;
   cumulativeMarketTitle: string;
@@ -261,40 +184,23 @@ export type VisualizationCopy = {
   signalsTitle: string;
   signalsDescription: string;
   signalsMeta: string;
-  cumulativeSuffix: string;
   indicatorTrendsSection: string;
-  indicatorsByYearTitle: string;
-  indicatorsByYearDescription: string;
-  normalizedValues: string;
-  logScale: string;
-  normalized: string;
-  topYearIndicatorTitle: string;
+  loadError: string;
   noIndicatorData: string;
   suspiciousContractsTitle: string;
   suspiciousContractsDescription: string;
   suspiciousContractsMeta: string;
   regionalAnalysisSection: string;
   indicatorsByRegionTitle: string;
-  normalizedRegionDescription: string;
-  totalRegionDescription: string;
   regionalTrendsTitle: string;
-  normalizedRegionalTrendsDescription: string;
-  regionalTrendsDescription: string;
   selectRegion: string;
-  selectRegionPrompt: string;
   unspecifiedRegion: string;
   regionFallback: (id: number) => string;
-  topRegionTitle: string;
   noRegionData: string;
-  openRegionContractsMeta: string;
-  regionContracts: string;
-  activeIndicator: (region: string) => string;
-  activeRegionIndicator: string;
-  selectRegionForTrend: string;
   tradeMethodsSection: string;
   chooseMethods: string;
-  partnershipsByMethodTitle: string;
-  partnershipsByMethodDescription: string;
+  contractsByMethodTitle: string;
+  contractsByMethodDescription: string;
   methodShareTitle: string;
   methodShareDescription: string;
   topTradeMethodTitle: string;
@@ -308,17 +214,9 @@ export type VisualizationCopy = {
   groupDetailsTitle: string;
   groupDetailsDescription: string;
   yearManualMeta: string;
-  indicatorStatDescription: (
-    label: string,
-    count: string,
-    year: number,
-  ) => string;
-  indicatorActionMeta: string;
-  indicatorLoadingMeta: string;
-  signalCount: (count: string) => string;
-  indicatorCount: (count: string) => string;
+  contractCount: (count: string) => string;
   moreItems: (count: number) => string;
-  tabs: Record<IndicatorType, string>;
+  tabs: Record<IndicatorFamily, string>;
   indicators: Record<IndicatorKey, string>;
 };
 
@@ -443,33 +341,14 @@ export function buildCumulativeMarketChart(
     (a, b) => a.year - b.year,
   );
   let contracts = 0;
-  let suppliers = 0;
-  let customers = 0;
 
+  // Only contracts are accumulated. Yearly unique supplier and customer counts
+  // overlap across years, so their running sum would overstate the total.
   return {
     ...getChartBaseOption(),
     tooltip: {
       ...getChartBaseOption().tooltip,
       trigger: "axis",
-    },
-    legend: {
-      ...getChartBaseOption().legend,
-      data: [
-        {
-          name: `${copy.contracts} (${copy.cumulativeSuffix})`,
-          itemStyle: { color: SEMANTIC_COLORS.contracts },
-        },
-        {
-          name: `${copy.suppliers} (${copy.cumulativeSuffix})`,
-          itemStyle: { color: SEMANTIC_COLORS.suppliers },
-        },
-        {
-          name: `${copy.customers} (${copy.cumulativeSuffix})`,
-          itemStyle: { color: SEMANTIC_COLORS.customers },
-        },
-      ],
-      bottom: 0,
-      type: "scroll",
     },
     xAxis: categoryAxis(
       sorted.map((item) => item.year),
@@ -482,7 +361,7 @@ export function buildCumulativeMarketChart(
     }),
     series: [
       {
-        name: `${copy.contracts} (${copy.cumulativeSuffix})`,
+        name: copy.contracts,
         type: "line",
         smooth: true,
         symbol: "circle",
@@ -504,284 +383,7 @@ export function buildCumulativeMarketChart(
           return contracts;
         }),
       },
-      {
-        name: `${copy.suppliers} (${copy.cumulativeSuffix})`,
-        type: "line",
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 8,
-        lineStyle: { width: 3, color: SEMANTIC_COLORS.suppliers },
-        itemStyle: {
-          color: "#f8fafc",
-          borderColor: SEMANTIC_COLORS.suppliers,
-          borderWidth: 3,
-        },
-        data: sorted.map((item) => {
-          suppliers += Number(item.uniqueSuppliers);
-          return suppliers;
-        }),
-      },
-      {
-        name: `${copy.customers} (${copy.cumulativeSuffix})`,
-        type: "line",
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 8,
-        lineStyle: { width: 3, color: SEMANTIC_COLORS.customers },
-        itemStyle: {
-          color: "#f8fafc",
-          borderColor: SEMANTIC_COLORS.customers,
-          borderWidth: 3,
-        },
-        data: sorted.map((item) => {
-          customers += Number(item.uniqueCustomers);
-          return customers;
-        }),
-      },
     ],
-  };
-}
-
-export function buildIndicatorYearChart(
-  indicators: IndicatorYearData[],
-  marketYears: MarketYearStats[],
-  indicatorType: IndicatorType,
-  showNormalized: boolean,
-  showLogScale: boolean,
-  showCurrentYear: boolean,
-  currentYear: number,
-  copy: VisualizationCopy,
-): EChartsOption {
-  const allowedIndicators = getAllowedIndicators(indicatorType);
-  const filteredIndicators = indicators
-    .filter((item) => allowedIndicators.includes(item.indicator))
-    .sort(
-      (left, right) =>
-        allowedIndicators.indexOf(left.indicator) -
-        allowedIndicators.indexOf(right.indicator),
-    );
-  const bases = getNormalizationBasesFromMarketYears(marketYears);
-  const years = getAllYears(filteredIndicators).filter(
-    (year) => showCurrentYear || year !== currentYear,
-  );
-
-  return {
-    ...getChartBaseOption(),
-    tooltip: {
-      ...getChartBaseOption().tooltip,
-      trigger: "axis",
-    },
-    legend: {
-      ...getChartBaseOption().legend,
-      bottom: 0,
-      type: "scroll",
-      data: filteredIndicators.map((item) =>
-        getIndicatorLabel(item.indicator, item.label, copy),
-      ),
-    },
-    xAxis: categoryAxis(years, { boundaryGap: false }),
-    yAxis: valueAxis({
-      type: showLogScale ? "log" : "value",
-      name: showNormalized ? copy.normalized : undefined,
-      nameLocation: "middle",
-      nameGap: 50,
-      min: showLogScale && !showNormalized ? 1 : undefined,
-      axisLabel: {
-        color: AXIS_COLOR,
-        formatter: (value: number) =>
-          showNormalized ? String(value) : formatCompactAxis(value),
-      },
-    }),
-    series: filteredIndicators.map((indicator) => ({
-      name: getIndicatorLabel(indicator.indicator, indicator.label, copy),
-      type: "line",
-      smooth: true,
-      symbol: "circle",
-      symbolSize: 7,
-      lineStyle: {
-        width: 3,
-        color: getIndicatorColor(indicator.indicator),
-      },
-      itemStyle: {
-        color: getIndicatorColor(indicator.indicator),
-      },
-      data: years.map((year) =>
-        getIndicatorValue(indicator, year, bases, showNormalized, showLogScale),
-      ),
-    })),
-  };
-}
-
-export function buildRegionStackedChart(
-  regions: RegionIndicatorData[],
-  indicatorType: IndicatorType,
-  showNormalized: boolean,
-  showLogScale: boolean,
-  copy: VisualizationCopy,
-  regionLabels: RegionLabels,
-): EChartsOption {
-  const allowedIndicators = getAllowedIndicators(indicatorType);
-  const indicators = Array.from(
-    new Set(
-      regions.flatMap((region) =>
-        region.indicators
-          .filter((indicator) =>
-            allowedIndicators.includes(indicator.indicator),
-          )
-          .map((indicator) => indicator.indicator),
-      ),
-    ),
-  ).sort(
-    (left, right) =>
-      allowedIndicators.indexOf(left) - allowedIndicators.indexOf(right),
-  );
-
-  const sortedRegions = [...regions].sort((left, right) => {
-    const leftTotal = sumRegionIndicatorValues(
-      left,
-      indicators,
-      showNormalized,
-    );
-    const rightTotal = sumRegionIndicatorValues(
-      right,
-      indicators,
-      showNormalized,
-    );
-    return rightTotal - leftTotal;
-  });
-
-  return {
-    ...getChartBaseOption(),
-    tooltip: {
-      ...getChartBaseOption().tooltip,
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-    },
-    legend: {
-      ...getChartBaseOption().legend,
-      bottom: 0,
-      type: "scroll",
-      data: indicators.map((indicator) =>
-        getIndicatorLabelFromRegions(indicator, regions, copy),
-      ),
-    },
-    xAxis: categoryAxis(
-      sortedRegions.map((region) =>
-        getRegionDisplayName(region, copy, regionLabels),
-      ),
-      {
-        axisLabel: {
-          color: AXIS_COLOR,
-          rotate: 45,
-          interval: 0,
-        },
-      },
-    ),
-    yAxis: valueAxis({
-      type: showLogScale ? "log" : "value",
-      name: showNormalized ? copy.normalized : undefined,
-      nameLocation: "middle",
-      nameGap: 55,
-      min: showLogScale && !showNormalized ? 1 : undefined,
-      axisLabel: {
-        color: AXIS_COLOR,
-        formatter: (value: number) =>
-          showNormalized ? String(value) : formatCompactAxis(value),
-      },
-    }),
-    series: indicators.map((indicator) => ({
-      name: getIndicatorLabelFromRegions(indicator, regions, copy),
-      type: "bar",
-      stack: "total",
-      emphasis: { focus: "series" },
-      itemStyle: { color: getIndicatorColor(indicator) },
-      data: sortedRegions.map((region) => {
-        const entry = region.indicators.find(
-          (item) => item.indicator === indicator,
-        );
-        const count = Number(entry?.count ?? 0);
-        if (!showNormalized) return showLogScale && count === 0 ? null : count;
-        const baseType = getNormalizationBaseForIndicator(indicator);
-        if (!baseType) return null;
-        const base = getNormalizationBaseForRegion(region, baseType);
-        if (!base) return null;
-        const normalized = Number(((count / base) * 1000).toFixed(2));
-        return showLogScale && normalized === 0 ? null : normalized;
-      }),
-    })),
-  };
-}
-
-export function buildRegionalTrendsChart(
-  indicators: IndicatorYearData[],
-  contracts10mByYears: YearCount[],
-  directContractsByYears: YearCount[],
-  items100kByYears: YearCount[],
-  uniquePairsByYears: YearCount[],
-  indicatorType: IndicatorType,
-  showNormalized: boolean,
-  showLogScale: boolean,
-  showCurrentYear: boolean,
-  currentYear: number,
-  copy: VisualizationCopy,
-): EChartsOption {
-  const allowedIndicators = getAllowedIndicators(indicatorType);
-  const filteredIndicators = indicators
-    .filter((indicator) => allowedIndicators.includes(indicator.indicator))
-    .sort(
-      (left, right) =>
-        allowedIndicators.indexOf(left.indicator) -
-        allowedIndicators.indexOf(right.indicator),
-    );
-  const bases = {
-    contracts10m: toYearMap(contracts10mByYears),
-    direct: toYearMap(directContractsByYears),
-    items100k: toYearMap(items100kByYears),
-    uniquePairs: toYearMap(uniquePairsByYears),
-  };
-  const years = getAllYears(filteredIndicators).filter(
-    (year) => showCurrentYear || year !== currentYear,
-  );
-
-  return {
-    ...getChartBaseOption(),
-    tooltip: {
-      ...getChartBaseOption().tooltip,
-      trigger: "axis",
-    },
-    legend: {
-      ...getChartBaseOption().legend,
-      bottom: 0,
-      type: "scroll",
-      data: filteredIndicators.map((indicator) =>
-        getIndicatorLabel(indicator.indicator, indicator.label, copy),
-      ),
-    },
-    xAxis: categoryAxis(years, { boundaryGap: false }),
-    yAxis: valueAxis({
-      type: showLogScale ? "log" : "value",
-      name: showNormalized ? copy.normalized : undefined,
-      nameLocation: "middle",
-      nameGap: 50,
-      min: showLogScale && !showNormalized ? 1 : undefined,
-    }),
-    series: filteredIndicators.map((indicator) => ({
-      name: getIndicatorLabel(indicator.indicator, indicator.label, copy),
-      type: "line",
-      smooth: true,
-      symbol: "circle",
-      symbolSize: 7,
-      lineStyle: {
-        width: 3,
-        color: getIndicatorColor(indicator.indicator),
-      },
-      itemStyle: {
-        color: getIndicatorColor(indicator.indicator),
-      },
-      data: years.map((year) =>
-        getIndicatorValue(indicator, year, bases, showNormalized, showLogScale),
-      ),
-    })),
   };
 }
 
@@ -907,14 +509,6 @@ export function buildTradeMethodAreaChart(
   };
 }
 
-export type TopIndicatorYearStat = {
-  indicator: string;
-  label: string;
-  route: IndicatorRoute;
-  year: number;
-  count: number;
-};
-
 export function getLatestMarketYear(
   years: MarketYearStats[],
   showCurrentYear: boolean,
@@ -937,57 +531,6 @@ export function getMarketGrowth(years: MarketYearStats[], year: number) {
   return (
     ((Number(current.contractCount) - previousCount) / previousCount) * 100
   );
-}
-
-export function getTopIndicatorYearStat(
-  indicators: IndicatorYearData[],
-  indicatorType: IndicatorType,
-  showCurrentYear: boolean,
-  currentYear: number,
-  copy: VisualizationCopy,
-): TopIndicatorYearStat | undefined {
-  const allowedIndicators = getAllowedIndicators(indicatorType);
-  const filtered = indicators.filter(
-    (indicator) =>
-      allowedIndicators.includes(indicator.indicator) &&
-      INDICATOR_ROUTES[indicator.indicator],
-  );
-  const years = getAllYears(filtered).filter(
-    (year) => showCurrentYear || year !== currentYear,
-  );
-  const latestYear = years.at(-1);
-  if (!latestYear) return undefined;
-
-  return filtered
-    .map((indicator) => ({
-      indicator: indicator.indicator,
-      label: getIndicatorLabel(indicator.indicator, indicator.label, copy),
-      route: INDICATOR_ROUTES[indicator.indicator],
-      year: latestYear,
-      count: Number(
-        indicator.years.find((item) => item.year === latestYear)?.count ?? 0,
-      ),
-    }))
-    .sort((left, right) => right.count - left.count)[0];
-}
-
-export function getTopRegion(
-  regions: RegionIndicatorData[],
-  indicatorType: IndicatorType,
-  copy: VisualizationCopy,
-  regionLabels: RegionLabels,
-) {
-  const allowedIndicators = getAllowedIndicators(indicatorType);
-  return regions
-    .map((region) => ({
-      regionId: region.regionId,
-      name: getRegionDisplayName(region, copy, regionLabels),
-      total: region.indicators
-        .filter((indicator) => allowedIndicators.includes(indicator.indicator))
-        .reduce((sum, indicator) => sum + Number(indicator.count ?? 0), 0),
-    }))
-    .filter((region) => region.total > 0)
-    .sort((left, right) => right.total - left.total)[0];
 }
 
 export function getTopTradeMethod(
@@ -1036,12 +579,91 @@ export function getRegionDisplayName(
   );
 }
 
-function getIndicatorLabel(
+/** The localized indicator label, falling back to the API label. */
+export function getIndicatorLabel(
   indicator: string,
   label: string | undefined,
   copy: VisualizationCopy,
 ) {
   return copy.indicators[indicator] || label || indicator;
+}
+
+const INDICATOR_KEYS: ReadonlySet<string> = new Set(
+  PRODUCT_INDICATORS.map((indicator) => indicator.analyticsKey),
+);
+
+export function isIndicatorKey(value: string): value is IndicatorAnalyticsKey {
+  return INDICATOR_KEYS.has(value);
+}
+
+export function getFamilyIndicators(
+  family: IndicatorFamily,
+): readonly IndicatorAnalyticsKey[] {
+  return PRODUCT_INDICATORS_BY_FAMILY[family].map(
+    (indicator) => indicator.analyticsKey,
+  );
+}
+
+/** Years to plot, ascending, without the partial current year when hidden. */
+export function getVisibleYears(
+  years: Iterable<number>,
+  showCurrentYear: boolean,
+  currentYear: number,
+) {
+  return Array.from(new Set(years))
+    .filter((year) => showCurrentYear || year !== currentYear)
+    .sort((left, right) => left - right);
+}
+
+/** Findings per year for one indicator; absent years stay absent. */
+export function getIndicatorCountsByYear(
+  indicator: IndicatorYearData | undefined,
+): Map<number, number> {
+  return new Map(
+    (indicator?.years ?? []).map((item) => [item.year, Number(item.count)]),
+  );
+}
+
+type BaseCountFields = {
+  contracts10mCount: bigint;
+  items100kCount: bigint;
+  uniquePairsCount: bigint;
+};
+
+/** Rate bases carried on a market-year or region row. */
+export function getBaseCounts(row: BaseCountFields): BaseCounts {
+  return {
+    contracts10m: Number(row.contracts10mCount),
+    items100k: Number(row.items100kCount),
+    uniquePairs: Number(row.uniquePairsCount),
+  };
+}
+
+export function getMarketBasesByYear(
+  years: readonly MarketYearStats[],
+): Map<number, BaseCounts> {
+  return new Map(years.map((year) => [year.year, getBaseCounts(year)]));
+}
+
+/** Rate bases per year from the regional-trends base series. */
+export function getRegionalBasesByYear(trends: {
+  contracts10mByYears: readonly YearCount[];
+  items100kByYears: readonly YearCount[];
+  uniquePairsByYears: readonly YearCount[];
+}): Map<number, BaseCounts> {
+  const bases = new Map<number, BaseCounts>();
+  const add = (series: readonly YearCount[], key: keyof BaseCounts) => {
+    for (const item of series) {
+      bases.set(item.year, {
+        ...bases.get(item.year),
+        [key]: Number(item.count),
+      });
+    }
+  };
+  add(trends.contracts10mByYears, "contracts10m");
+  add(trends.items100kByYears, "items100k");
+  add(trends.uniquePairsByYears, "uniquePairs");
+  return bases;
 }
 
 export function getTradeMethodDisplayName(
@@ -1093,155 +715,6 @@ function filterYearSeries<T extends { year: number }>(
   return showCurrentYear
     ? items
     : items.filter((item) => item.year !== currentYear);
-}
-
-function getAllYears(indicators: IndicatorYearData[]) {
-  return Array.from(
-    new Set(
-      indicators.flatMap((indicator) =>
-        indicator.years.map((year) => year.year),
-      ),
-    ),
-  ).sort((left, right) => left - right);
-}
-
-function getAllowedIndicators(indicatorType: IndicatorType): readonly string[] {
-  return indicatorType === "all"
-    ? Object.values(INDICATORS_BY_TYPE).flat()
-    : INDICATORS_BY_TYPE[indicatorType];
-}
-
-function getIndicatorColor(indicator: string) {
-  return INDICATOR_COLORS[indicator] ?? CHART_COLORS.blue;
-}
-
-type NormalizationBase =
-  | "contracts10m"
-  | "direct"
-  | "items100k"
-  | "uniquePairs";
-
-function getNormalizationBaseForIndicator(
-  indicator: string,
-): NormalizationBase | undefined {
-  switch (indicator) {
-    case "CONTRACT_FRAGMENTATION":
-      return "direct";
-    case "ANOMALOUS_PRICES":
-      return "items100k";
-    case "PARTNERSHIP_INTENSITY":
-    case "JOINT_BIDDERS":
-      return "uniquePairs";
-    case "CONTRACT_SUM_INCREASE":
-    case "SUPER_DUMPING":
-    case "MINIMAL_DUMPING":
-    case "ACCELERATED_PAYMENTS":
-      return "contracts10m";
-    default:
-      return undefined;
-  }
-}
-
-function getNormalizationBasesFromMarketYears(marketYears: MarketYearStats[]) {
-  return {
-    contracts10m: new Map(
-      marketYears.map((year) => [
-        year.year,
-        Number(year.contracts10mCount ?? 0),
-      ]),
-    ),
-    direct: new Map(
-      marketYears.map((year) => [
-        year.year,
-        Number(year.directContractsCount ?? 0),
-      ]),
-    ),
-    items100k: new Map(
-      marketYears.map((year) => [year.year, Number(year.items100kCount ?? 0)]),
-    ),
-    uniquePairs: new Map(
-      marketYears.map((year) => [
-        year.year,
-        Number(year.uniquePairsCount ?? 0),
-      ]),
-    ),
-  };
-}
-
-function toYearMap(years: YearCount[]) {
-  return new Map(years.map((year) => [year.year, Number(year.count ?? 0)]));
-}
-
-function getIndicatorValue(
-  indicator: IndicatorYearData,
-  year: number,
-  bases: {
-    contracts10m: Map<number, number>;
-    direct: Map<number, number>;
-    items100k: Map<number, number>;
-    uniquePairs: Map<number, number>;
-  },
-  showNormalized: boolean,
-  showLogScale: boolean,
-) {
-  const count = Number(
-    indicator.years.find((item) => item.year === year)?.count ?? 0,
-  );
-  if (!showNormalized) {
-    return showLogScale && count === 0 ? null : count;
-  }
-  const baseType = getNormalizationBaseForIndicator(indicator.indicator);
-  if (!baseType) return null;
-  const base = bases[baseType].get(year);
-  if (!base) return null;
-  const normalized = Number(((count / base) * 1000).toFixed(2));
-  return showLogScale && normalized === 0 ? null : normalized;
-}
-
-function getNormalizationBaseForRegion(
-  region: RegionIndicatorData,
-  baseType: NormalizationBase,
-) {
-  switch (baseType) {
-    case "contracts10m":
-      return Number(region.contracts10mCount ?? 0);
-    case "direct":
-      return Number(region.directContractsCount ?? 0);
-    case "items100k":
-      return Number(region.items100kCount ?? 0);
-    case "uniquePairs":
-      return Number(region.uniquePairsCount ?? 0);
-  }
-}
-
-function sumRegionIndicatorValues(
-  region: RegionIndicatorData,
-  indicators: string[],
-  showNormalized: boolean,
-) {
-  return indicators.reduce((sum, indicator) => {
-    const entry = region.indicators.find(
-      (item) => item.indicator === indicator,
-    );
-    const count = Number(entry?.count ?? 0);
-    if (!showNormalized) return sum + count;
-    const baseType = getNormalizationBaseForIndicator(indicator);
-    if (!baseType) return sum;
-    const base = getNormalizationBaseForRegion(region, baseType);
-    if (!base) return sum;
-    return sum + (count / base) * 1000;
-  }, 0);
-}
-
-function getIndicatorLabelFromRegions(
-  indicator: string,
-  regions: RegionIndicatorData[],
-  copy: VisualizationCopy,
-) {
-  const label = regions
-    .flatMap((region) => region.indicators)
-    .find((item) => item.indicator === indicator)?.label;
-  return getIndicatorLabel(indicator, label, copy);
 }
 
 export function generateDistinctColor(index: number, total: number) {

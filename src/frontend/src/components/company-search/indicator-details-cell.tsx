@@ -2,7 +2,11 @@ import type { ReactNode } from "react";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import type { IndicatorDetails } from "@/lib/api/company-indicators";
-import { formatCurrency, formatPercent } from "@/lib/formatters";
+import {
+  formatCurrency,
+  formatMonthName,
+  formatPercent,
+} from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethod } from "@/lib/localized-domain";
 import { m } from "@/paraglide/messages.js";
@@ -173,7 +177,7 @@ function IndicatorDetailsCell({
     return (
       <DetailPanel>
         <DetailRow label={copy.period} emphasis>
-          {d.monthStart} - {d.monthEnd} {copy.months}
+          {formatMonthName(d.monthStart)} – {formatMonthName(d.monthEnd)}
         </DetailRow>
         {d.faktTradeMethod && (
           <DetailRow label={`${indicatorCopy.procurementMethod}:`}>

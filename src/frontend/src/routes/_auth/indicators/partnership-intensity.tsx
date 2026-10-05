@@ -302,6 +302,7 @@ function PartnershipIntensityPage() {
 
   return (
     <IndicatorLayout
+      indicator="partnership-intensity"
       label={copy.partnershipIntensity}
       title={null}
       totalCount={totalCount}

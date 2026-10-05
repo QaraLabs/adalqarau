@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/command";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorNav } from "@/lib/bindings";
+import { useModifierShortcutLabel } from "@/lib/hooks/use-shortcut-label";
 import { m } from "@/paraglide/messages.js";
 
 export function CommandPalette() {
@@ -28,6 +29,7 @@ export function CommandPalette() {
   const navigate = useNavigate();
   const { isAdmin, isParticipantOnly } = useAuth();
   const indicatorNav = useIndicatorNav();
+  const shortcut = useModifierShortcutLabel("K");
 
   const analystNavItems = [
     { label: m.common_visualization(), to: "/visualization", icon: BarChart3 },
@@ -120,9 +122,9 @@ export function CommandPalette() {
         ) : null}
       </CommandList>
       <div className="flex items-center justify-between border-t bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-        <span>{m.common_ctrl_khelp()}</span>
+        <span>{m.common_ctrl_khelp({ shortcut })}</span>
         <CommandShortcut>
-          <kbd className="ml-2">Ctrl+K</kbd>
+          <kbd className="ml-2">{shortcut}</kbd>
         </CommandShortcut>
       </div>
     </CommandDialog>

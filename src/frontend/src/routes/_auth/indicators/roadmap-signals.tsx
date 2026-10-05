@@ -12,6 +12,7 @@ import {
 import type { RoadmapIndicator } from "@/lib/api/indicators/roadmap-signals";
 import { SortOrder } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
+import type { IndicatorSlug } from "@/lib/indicator-evidence";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
@@ -25,37 +26,44 @@ const indicatorSchema = z.enum(ROADMAP_INDICATORS);
 const INDICATORS: Record<
   RoadmapIndicator,
   {
+    slug: IndicatorSlug;
     label: () => string;
     unload: Indicator;
     hasTru: boolean;
   }
 > = {
   direct_award_concentration: {
+    slug: "direct-award-concentration",
     label: m.suspicious_contracts_factor_direct_award_concentration,
     unload: Indicator.DIRECT_AWARD_CONCENTRATION,
     hasTru: true,
   },
   repeated_need: {
+    slug: "repeated-need",
     label: m.suspicious_contracts_factor_repeated_need,
     unload: Indicator.REPEATED_NEED,
     hasTru: true,
   },
   multi_supplier_fragmentation: {
+    slug: "multi-supplier-fragmentation",
     label: m.suspicious_contracts_factor_multi_supplier_fragmentation,
     unload: Indicator.MULTI_SUPPLIER_FRAGMENTATION,
     hasTru: true,
   },
   payment_without_act: {
+    slug: "payment-without-act",
     label: m.suspicious_contracts_factor_payment_without_act,
     unload: Indicator.PAYMENT_WITHOUT_ACT,
     hasTru: true,
   },
   shared_supplier_contacts: {
+    slug: "shared-supplier-contacts",
     label: m.suspicious_contracts_factor_shared_supplier_contacts,
     unload: Indicator.SHARED_SUPPLIER_CONTACTS,
     hasTru: false,
   },
   anomalous_prepayment: {
+    slug: "anomalous-prepayment",
     label: m.suspicious_contracts_factor_anomalous_prepayment,
     unload: Indicator.ANOMALOUS_PREPAYMENT,
     hasTru: true,
@@ -127,6 +135,7 @@ function RoadmapSignalsPage() {
 
   return (
     <IndicatorLayout
+      indicator={indicatorConfig.slug}
       label={indicatorConfig.label()}
       description={m.roadmap_signals_description()}
       totalCount={query.data?.page?.totalCount}

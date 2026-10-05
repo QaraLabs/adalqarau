@@ -5,7 +5,14 @@ import { env } from "@/env";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 
-export function LoginForm({ className, ...props }: ComponentProps<"div">) {
+export function LoginForm({
+  className,
+  redirectTo,
+  ...props
+}: ComponentProps<"div"> & {
+  /** Validated same-origin path to open after the OAuth round trip. */
+  redirectTo?: string;
+}) {
   return (
     <div
       className={cn(
@@ -34,6 +41,11 @@ export function LoginForm({ className, ...props }: ComponentProps<"div">) {
                 "/auth/callback",
                 window.location.origin,
               );
+              // The backend keeps the callback query when it appends the
+              // exchange code, so the target survives the round trip.
+              if (redirectTo) {
+                callback.searchParams.set("redirect", redirectTo);
+              }
               const start = new URL(
                 "/api/auth/oauth2/start/google",
                 env.VITE_API_BASE_URL,

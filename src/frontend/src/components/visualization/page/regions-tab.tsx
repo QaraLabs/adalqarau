@@ -1,7 +1,6 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, MapPin } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Info, MapPin } from "lucide-react";
+import { useMemo } from "react";
+import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import {
   Card,
   CardContent,
@@ -24,343 +23,375 @@ import {
   useIndicatorsByRegion,
   useRegionalTrends,
 } from "@/lib/api/visualization";
-import { useRegionLabels } from "@/lib/bindings";
-import { formatNumber } from "@/lib/formatters";
-import { getLatestAvailableYear } from "@/lib/indicator-filters";
+import { getRegionLabels } from "@/lib/bindings";
+import type { BaseCounts } from "@/lib/indicator-rates";
+import { buildRateRows, getRateContract } from "@/lib/indicator-rates";
+import type { IndicatorAnalyticsKey } from "@/lib/product-catalog";
+import { PRODUCT_INDICATORS } from "@/lib/product-catalog";
+import { m } from "@/paraglide/messages.js";
 import type { VisualizationAccess } from "./visualization-access";
-import type { IndicatorType, VisualizationCopy } from "./visualization-model";
+import type { VisualizationCopy } from "./visualization-model";
+import type {
+  VisualizationSearch,
+  VisualizationSearchUpdate,
+} from "./visualization-route";
+import {
+  AggregatesFreshness,
+  IndicatorYearPanels,
+  RateRowSummary,
+  RateUnavailablePanel,
+  YearSelect,
+} from "./indicator-rate-panels";
+import { buildRegionComparisonChart } from "./rate-charts";
+import { getRateCopy } from "./rate-copy";
 import {
   getScopedVisualizationRegion,
   getVisualizationAvailabilityYears,
   sanitizeVisualizationIndicators,
 } from "./visualization-access";
 import {
-  buildRegionalTrendsChart,
-  buildRegionStackedChart,
-  DEFAULT_HIDDEN_YEAR_INDICATORS,
+  getBaseCounts,
+  getIndicatorCountsByYear,
+  getIndicatorLabel,
+  getRegionalBasesByYear,
   getRegionDisplayName,
-  getRegionName,
-  getTopIndicatorYearStat,
-  getTopRegion,
+  getVisibleYears,
 } from "./visualization-model";
-import {
-  ActionSummaryCard,
-  IndicatorActionCard,
-  IndicatorTabs,
-  LabeledSwitch,
-  LegendAwareChart,
-  SectionTitle,
-} from "./visualization-shared";
+import { EChart, SectionTitle } from "./visualization-shared";
 
 type RegionsTabProps = {
   access: VisualizationAccess;
   copy: VisualizationCopy;
   currentYear: number;
   indicatorsByYearQuery: ReturnType<typeof useIndicatorsByYear>;
+  search: VisualizationSearch;
+  onSearchChange: (update: VisualizationSearchUpdate) => void;
   showCurrentYear: boolean;
 };
+
+const DEFAULT_INDICATOR: IndicatorAnalyticsKey = "CONTRACT_SUM_INCREASE";
 
 export function RegionsTab({
   access,
   copy,
   currentYear,
-  indicatorsByYearQuery: { data: rawByYear },
+  indicatorsByYearQuery,
+  search,
+  onSearchChange,
   showCurrentYear,
 }: RegionsTabProps) {
-  const regionLabels = useRegionLabels();
+  // Changing the locale reloads the page, so labels are fixed for its life.
+  const regionLabels = useMemo(() => getRegionLabels(), []);
   const scopedRegionId = getScopedVisualizationRegion(access.regions);
-  const [selectedRegionId, setSelectedRegionId] = useState<string | undefined>(
-    () => String(scopedRegionId ?? Region.ASTANA),
-  );
-  const [selectedRegionIndicatorType, setSelectedRegionIndicatorType] =
-    useState<IndicatorType>("costPrices");
-  const [selectedTrendsIndicatorType, setSelectedTrendsIndicatorType] =
-    useState<IndicatorType>("costPrices");
-  const [showNormalizedRegions, setShowNormalizedRegions] = useState(false);
-  const [showLogScaleRegions, setShowLogScaleRegions] = useState(false);
-  const [showNormalizedRegionTrends, setShowNormalizedRegionTrends] =
-    useState(false);
-  const [showLogScaleRegionTrends, setShowLogScaleRegionTrends] =
-    useState(false);
+  // A region-scoped user can only select their own regions.
+  const selectedRegion =
+    search.region != null &&
+    search.region !== Region.UNSPECIFIED &&
+    (scopedRegionId == null || access.regions?.includes(search.region))
+      ? search.region
+      : (scopedRegionId ?? Region.ASTANA);
 
-  const numericRegionId = selectedRegionId
-    ? Number(selectedRegionId)
-    : undefined;
-  const { data: rawRegionalTrends, isLoading: regionalTrendsLoading } =
-    useRegionalTrends(numericRegionId);
-  const regionalTrends = useMemo(
+  const regionalTrendsQuery = useRegionalTrends(selectedRegion);
+  const rawRegionalTrends = regionalTrendsQuery.data;
+  const regionalIndicators = useMemo(
     () =>
-      rawRegionalTrends && numericRegionId != null
-        ? {
-            ...rawRegionalTrends,
-            indicators: sanitizeVisualizationIndicators(
-              rawRegionalTrends.indicators,
-              access,
-              { type: "region", regionId: numericRegionId },
-            ),
-          }
-        : rawRegionalTrends,
-    [access, numericRegionId, rawRegionalTrends],
-  );
-
-  const byYear = useMemo(
-    () =>
-      rawByYear
-        ? {
-            ...rawByYear,
-            indicators: sanitizeVisualizationIndicators(
-              rawByYear.indicators,
-              access,
-              { type: "national" },
-            ),
-          }
-        : rawByYear,
-    [access, rawByYear],
-  );
-  const indicatorYears = useMemo(
-    () =>
-      getVisualizationAvailabilityYears(
-        byYear?.indicators,
-        regionalTrends?.indicators,
-        scopedRegionId != null,
+      sanitizeVisualizationIndicators(
+        rawRegionalTrends?.indicators ?? [],
+        access,
+        { type: "region", regionId: selectedRegion },
       ),
-    [byYear, regionalTrends?.indicators, scopedRegionId],
+    [access, rawRegionalTrends, selectedRegion],
   );
-  const visibleIndicatorYears = useMemo(
+  const nationalIndicators = useMemo(
     () =>
-      indicatorYears.filter((item) => showCurrentYear || item !== currentYear),
-    [currentYear, indicatorYears, showCurrentYear],
+      sanitizeVisualizationIndicators(
+        indicatorsByYearQuery.data?.indicators ?? [],
+        access,
+        { type: "national" },
+      ),
+    [access, indicatorsByYearQuery.data],
   );
-  const latestIndicatorYear = getLatestAvailableYear(visibleIndicatorYears);
-  const { data: rawByRegion, isLoading: regionLoading } =
-    useIndicatorsByRegion(latestIndicatorYear);
-  const byRegion = useMemo(
+
+  // Indicators the viewer may see, in catalog order.
+  const indicatorOptions = useMemo(() => {
+    const present = new Set(
+      [...nationalIndicators, ...regionalIndicators].map(
+        (item) => item.indicator,
+      ),
+    );
+    return PRODUCT_INDICATORS.map((item) => item.analyticsKey).filter((key) =>
+      present.has(key),
+    );
+  }, [nationalIndicators, regionalIndicators]);
+  const indicator =
+    search.indicator && indicatorOptions.includes(search.indicator)
+      ? search.indicator
+      : (indicatorOptions[0] ?? DEFAULT_INDICATOR);
+  const contract = getRateContract(indicator);
+  const rateCopy = getRateCopy(contract);
+  const indicatorLabel = getIndicatorLabel(indicator, undefined, copy);
+
+  const years = useMemo(
     () =>
-      rawByRegion
-        ? {
-            ...rawByRegion,
-            regions: rawByRegion.regions.map((region) => ({
-              ...region,
-              indicators: sanitizeVisualizationIndicators(
-                region.indicators,
-                access,
-                { type: "region", regionId: region.regionId },
-              ),
-            })),
-          }
-        : rawByRegion,
-    [access, rawByRegion],
+      getVisibleYears(
+        getVisualizationAvailabilityYears(
+          nationalIndicators,
+          regionalIndicators,
+          scopedRegionId != null,
+        ),
+        showCurrentYear,
+        currentYear,
+      ),
+    [
+      currentYear,
+      nationalIndicators,
+      regionalIndicators,
+      scopedRegionId,
+      showCurrentYear,
+    ],
   );
+  const selectedYear =
+    search.year != null && years.includes(search.year)
+      ? search.year
+      : years.at(-1);
 
-  useEffect(() => {
-    if (
-      scopedRegionId != null &&
-      !access.regions?.includes(Number(selectedRegionId))
-    ) {
-      setSelectedRegionId(String(scopedRegionId));
+  const byRegionQuery = useIndicatorsByRegion(selectedYear);
+  const byRegion = byRegionQuery.data;
+  const comparison = useMemo(() => {
+    const regions = [...(byRegion?.regions ?? [])].sort((left, right) =>
+      // Fixed order by region id, with findings without a region last.
+      left.regionId === 0
+        ? 1
+        : right.regionId === 0
+          ? -1
+          : left.regionId - right.regionId,
+    );
+    const counts = new Map<number, number>();
+    const bases = new Map<number, BaseCounts>();
+    for (const region of regions) {
+      const visible = sanitizeVisualizationIndicators(
+        region.indicators,
+        access,
+        { type: "region", regionId: region.regionId },
+      );
+      const entry = visible.find((item) => item.indicator === indicator);
+      if (entry) counts.set(region.regionId, Number(entry.count));
+      bases.set(region.regionId, getBaseCounts(region));
     }
-  }, [access.regions, scopedRegionId, selectedRegionId]);
+    return {
+      regions,
+      categories: regions.map((region) => ({
+        key: region.regionId,
+        label: getRegionDisplayName(region, copy, regionLabels),
+      })),
+      rows: buildRateRows(
+        contract,
+        regions.map((region) => region.regionId),
+        counts,
+        bases,
+      ),
+    };
+  }, [access, byRegion, contract, copy, indicator, regionLabels]);
+  const { categories } = comparison;
+  const comparisonOption = useMemo(
+    () =>
+      buildRegionComparisonChart(
+        comparison.rows,
+        comparison.categories,
+        contract,
+        getRateCopy(contract).chart,
+        selectedRegion,
+      ),
+    [comparison, contract, selectedRegion],
+  );
 
-  useEffect(() => {
-    if (byRegion?.regions.length && !selectedRegionId) {
-      setSelectedRegionId(String(byRegion.regions[0]?.regionId));
-    }
-  }, [byRegion, selectedRegionId]);
+  const regionalRows = useMemo(() => {
+    const data = regionalIndicators.find(
+      (item) => item.indicator === indicator,
+    );
+    if (!rawRegionalTrends || !data) return [];
+    return buildRateRows(
+      contract,
+      years,
+      getIndicatorCountsByYear(data),
+      getRegionalBasesByYear(rawRegionalTrends),
+    );
+  }, [contract, indicator, rawRegionalTrends, regionalIndicators, years]);
 
-  const regionOptions = byRegion?.regions ?? [];
-  const regionStackedOption = buildRegionStackedChart(
-    byRegion?.regions ?? [],
-    selectedRegionIndicatorType,
-    showNormalizedRegions,
-    showLogScaleRegions,
-    copy,
-    regionLabels,
+  const regionOptions = comparison.regions.filter(
+    (region) => region.regionId !== Region.UNSPECIFIED,
   );
-  const regionalTrendsOption = buildRegionalTrendsChart(
-    regionalTrends?.indicators ?? [],
-    regionalTrends?.contracts10mByYears ?? [],
-    regionalTrends?.directContractsByYears ?? [],
-    regionalTrends?.items100kByYears ?? [],
-    regionalTrends?.uniquePairsByYears ?? [],
-    selectedTrendsIndicatorType,
-    showNormalizedRegionTrends,
-    showLogScaleRegionTrends,
-    showCurrentYear,
-    currentYear,
-    copy,
-  );
-  const topRegion = getTopRegion(
-    byRegion?.regions ?? [],
-    selectedRegionIndicatorType,
-    copy,
-    regionLabels,
-  );
-  const topRegionalTrend = getTopIndicatorYearStat(
-    regionalTrends?.indicators ?? [],
-    selectedTrendsIndicatorType,
-    showCurrentYear,
-    currentYear,
-    copy,
-  );
-  const selectedRegionName = selectedRegionId
-    ? getRegionName(regionOptions, Number(selectedRegionId), copy, regionLabels)
-    : undefined;
+  const selectedRegionName =
+    regionLabels[selectedRegion] ?? copy.regionFallback(selectedRegion);
 
   return (
     <TabsContent value="regions" className="mt-4 space-y-4">
-      <SectionTitle icon={MapPin} title={copy.regionalAnalysisSection} />
-      <Card>
-        <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>{copy.indicatorsByRegionTitle}</CardTitle>
-            <CardDescription>
-              {showNormalizedRegions
-                ? copy.normalizedRegionDescription
-                : copy.totalRegionDescription}
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <IndicatorTabs
-              value={selectedRegionIndicatorType}
-              onChange={setSelectedRegionIndicatorType}
-              copy={copy}
-            />
-            <LabeledSwitch
-              id="normalized-regions"
-              checked={showNormalizedRegions}
-              onCheckedChange={setShowNormalizedRegions}
-              label={copy.normalizedValues}
-            />
-            <LabeledSwitch
-              id="log-scale-regions"
-              checked={showLogScaleRegions}
-              onCheckedChange={setShowLogScaleRegions}
-              label={copy.logScale}
-            />
-          </div>
-        </CardHeader>
-        <CardContent>
-          {regionLoading ? (
-            <Skeleton className="h-[450px] w-full" />
-          ) : (
-            <LegendAwareChart
-              option={regionStackedOption}
-              className="h-[450px] w-full"
-              defaultHiddenNames={[
-                copy.indicators.ANOMALOUS_PRICES,
-                ...DEFAULT_HIDDEN_YEAR_INDICATORS,
-              ]}
-            />
-          )}
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-1">
+        <SectionTitle icon={MapPin} title={copy.regionalAnalysisSection} />
+        <AggregatesFreshness lastUpdated={byRegion?.lastUpdated} />
+      </div>
 
-      <Card>
-        <CardHeader className="flex-col gap-4 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>{copy.regionalTrendsTitle}</CardTitle>
-            <CardDescription>
-              {showNormalizedRegionTrends
-                ? copy.normalizedRegionalTrendsDescription
-                : copy.regionalTrendsDescription}
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <IndicatorTabs
-              value={selectedTrendsIndicatorType}
-              onChange={setSelectedTrendsIndicatorType}
-              copy={copy}
-            />
-            <LabeledSwitch
-              id="normalized-region-trends"
-              checked={showNormalizedRegionTrends}
-              onCheckedChange={setShowNormalizedRegionTrends}
-              label={copy.normalizedValues}
-            />
-            <LabeledSwitch
-              id="log-scale-region-trends"
-              checked={showLogScaleRegionTrends}
-              onCheckedChange={setShowLogScaleRegionTrends}
-              label={copy.logScale}
-            />
-            <Select
-              value={selectedRegionId ?? ""}
-              onValueChange={setSelectedRegionId}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <label
+            htmlFor="regions-indicator"
+            className="text-sm text-muted-foreground"
+          >
+            {m.visualization_indicator_label()}
+          </label>
+          <Select
+            value={indicator}
+            onValueChange={(next) =>
+              onSearchChange({ indicator: next as IndicatorAnalyticsKey })
+            }
+          >
+            <SelectTrigger
+              id="regions-indicator"
+              className="w-[300px] max-w-full"
             >
-              <SelectTrigger className="w-[260px]">
-                <SelectValue placeholder={copy.selectRegion} />
-              </SelectTrigger>
-              <SelectContent>
-                {regionOptions.map((region) => (
-                  <SelectItem
-                    key={region.regionId}
-                    value={String(region.regionId)}
-                  >
-                    {getRegionDisplayName(region, copy, regionLabels)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {indicatorOptions.map((key) => (
+                <SelectItem key={key} value={key}>
+                  {getIndicatorLabel(key, undefined, copy)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {years.length > 0 ? (
+          <YearSelect
+            id="regions-year"
+            years={years}
+            value={selectedYear}
+            onChange={(year) => onSearchChange({ year })}
+          />
+        ) : null}
+        <div className="flex min-w-0 items-center gap-2">
+          <label
+            htmlFor="regions-region"
+            className="text-sm text-muted-foreground"
+          >
+            {copy.selectRegion}
+          </label>
+          <Select
+            value={String(selectedRegion)}
+            onValueChange={(next) => onSearchChange({ region: Number(next) })}
+          >
+            <SelectTrigger id="regions-region" className="w-[260px] max-w-full">
+              <SelectValue placeholder={copy.selectRegion} />
+            </SelectTrigger>
+            <SelectContent>
+              {regionOptions.map((region) => (
+                <SelectItem
+                  key={region.regionId}
+                  value={String(region.regionId)}
+                >
+                  {getRegionDisplayName(region, copy, regionLabels)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            {copy.indicatorsByRegionTitle}: {indicatorLabel}
+            {selectedYear != null ? `, ${selectedYear}` : ""}
+          </CardTitle>
+          <CardDescription className="space-y-1">
+            <span className="block">
+              {m.visualization_region_comparison_description()}
+            </span>
+            <span className="block">{rateCopy.chart.countAxis}</span>
+            {rateCopy.definition ? (
+              <span className="block">{rateCopy.definition}</span>
+            ) : null}
+            {rateCopy.caveat ? (
+              <span className="flex items-start gap-1">
+                <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
+                {rateCopy.caveat}
+              </span>
+            ) : null}
+          </CardDescription>
         </CardHeader>
-        <CardContent>
-          {!selectedRegionId ? (
-            <div className="flex h-[450px] items-center justify-center bg-muted text-lg text-muted-foreground">
-              {copy.selectRegionPrompt}
-            </div>
-          ) : regionalTrendsLoading ? (
-            <Skeleton className="h-[450px] w-full" />
-          ) : (
-            <LegendAwareChart
-              option={regionalTrendsOption}
-              className="h-[450px] w-full"
-              defaultHiddenNames={[
-                copy.indicators.ANOMALOUS_PRICES,
-                ...DEFAULT_HIDDEN_YEAR_INDICATORS,
-              ]}
+        <CardContent className="space-y-3">
+          {byRegionQuery.isError ? (
+            <RetryableErrorState
+              title={copy.loadError}
+              onRetry={() => void byRegionQuery.refetch()}
             />
+          ) : indicatorsByYearQuery.isPending || byRegionQuery.isPending ? (
+            <Skeleton className="h-[520px] w-full" />
+          ) : comparison.rows.every((row) => row.count == null) ? (
+            <EmptyState title={copy.noRegionData} />
+          ) : (
+            <>
+              <EChart
+                option={comparisonOption}
+                className="w-full"
+                style={{
+                  height: `${Math.max(240, categories.length * 26 + 60)}px`,
+                }}
+                ariaLabel={`${copy.indicatorsByRegionTitle}: ${indicatorLabel}`}
+                onCategoryClick={({ name }) => {
+                  const region = categories.find(
+                    (category) => category.label === name,
+                  );
+                  if (region && region.key !== Region.UNSPECIFIED) {
+                    onSearchChange({ region: region.key });
+                  }
+                }}
+              />
+              {contract.status === "unavailable" ? (
+                <RateUnavailablePanel rateCopy={rateCopy} />
+              ) : null}
+              {selectedYear != null ? (
+                <RateRowSummary
+                  row={comparison.rows.find(
+                    (row) => row.key === selectedRegion,
+                  )}
+                  label={`${selectedRegionName}, ${selectedYear}`}
+                  contract={contract}
+                  rateCopy={rateCopy}
+                />
+              ) : null}
+            </>
           )}
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <ActionSummaryCard
-          icon={MapPin}
-          title={copy.topRegionTitle}
-          description={
-            topRegion
-              ? `${topRegion.name}: ${copy.indicatorCount(formatNumber(topRegion.total))}`
-              : copy.noRegionData
-          }
-          meta={copy.openRegionContractsMeta}
-          action={
-            topRegion ? (
-              <Button asChild size="sm" variant="outline">
-                <Link
-                  to="/suspicious-contracts"
-                  search={{
-                    regionId: topRegion.regionId,
-                    sortBy: "score",
-                    sortOrder: "desc",
-                  }}
-                >
-                  {copy.regionContracts}
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-            ) : null
-          }
-        />
-        <IndicatorActionCard
-          stat={topRegionalTrend}
-          title={
-            selectedRegionName
-              ? copy.activeIndicator(selectedRegionName)
-              : copy.activeRegionIndicator
-          }
-          fallback={copy.selectRegionForTrend}
-          copy={copy}
-        />
+      <div className="space-y-2">
+        <h3 className="text-base font-semibold">
+          {copy.regionalTrendsTitle}: {selectedRegionName}
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          {m.visualization_region_trend_description()}
+        </p>
+        {regionalTrendsQuery.isError ? (
+          <RetryableErrorState
+            title={copy.loadError}
+            onRetry={() => void regionalTrendsQuery.refetch()}
+          />
+        ) : regionalTrendsQuery.isPending ? (
+          <Skeleton className="h-[420px] w-full" />
+        ) : regionalRows.length === 0 ? (
+          <EmptyState title={copy.noRegionData} />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <IndicatorYearPanels
+              indicator={indicator}
+              label={indicatorLabel}
+              rows={regionalRows}
+              selectedYear={selectedYear}
+              onSelectYear={(year) => onSearchChange({ year })}
+              region={{ id: selectedRegion, name: selectedRegionName }}
+            />
+          </div>
+        )}
       </div>
     </TabsContent>
   );

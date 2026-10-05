@@ -1,15 +1,12 @@
 import type { ECharts, EChartsOption } from "echarts";
 import type { TrendingUp } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   applyLegendSelection,
   getLegendItems,
   WrappedChartLegend,
 } from "@/components/charts/wrapped-chart-legend";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -26,16 +23,10 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatNumber } from "@/lib/formatters";
-import type {
-  IndicatorType,
-  TopIndicatorYearStat,
-  VisualizationCopy,
-} from "./visualization-model";
+import type { IndicatorFamily } from "@/lib/product-catalog";
+import type { VisualizationCopy } from "./visualization-model";
 import { init } from "./echarts-runtime";
 import { generateDistinctColor } from "./visualization-model";
 
@@ -94,62 +85,23 @@ export function ActionSummaryCard({
   );
 }
 
-export function IndicatorActionCard({
-  stat,
-  title,
-  fallback,
-  copy,
-}: {
-  stat: TopIndicatorYearStat | undefined;
-  title: string;
-  fallback: string;
-  copy: VisualizationCopy;
-}) {
-  return (
-    <ActionSummaryCard
-      icon={AlertTriangle}
-      title={title}
-      description={
-        stat
-          ? copy.indicatorStatDescription(
-              stat.label,
-              formatNumber(stat.count),
-              stat.year,
-            )
-          : fallback
-      }
-      meta={stat ? copy.indicatorActionMeta : copy.indicatorLoadingMeta}
-      action={
-        stat ? (
-          <Button asChild size="sm" variant="outline">
-            <Link to={stat.route} search={{ year: stat.year }}>
-              {copy.goToIndicator}
-              <ArrowRight data-icon="inline-end" />
-            </Link>
-          </Button>
-        ) : null
-      }
-    />
-  );
-}
-
 export function IndicatorTabs({
   value,
   onChange,
   copy,
 }: {
-  value: IndicatorType;
-  onChange: (value: IndicatorType) => void;
+  value: IndicatorFamily;
+  onChange: (value: IndicatorFamily) => void;
   copy: VisualizationCopy;
 }) {
   return (
     <div className="max-w-full overflow-x-auto pb-1">
       <Tabs
         value={value}
-        onValueChange={(next) => onChange(next as IndicatorType)}
+        onValueChange={(next) => onChange(next as IndicatorFamily)}
       >
         <TabsList className="h-9 w-max">
-          {(Object.entries(copy.tabs) as [IndicatorType, string][]).map(
+          {(Object.entries(copy.tabs) as [IndicatorFamily, string][]).map(
             ([tab, label]) => (
               <TabsTrigger key={tab} value={tab} className="px-3 text-xs">
                 {label}
@@ -158,27 +110,6 @@ export function IndicatorTabs({
           )}
         </TabsList>
       </Tabs>
-    </div>
-  );
-}
-
-export function LabeledSwitch({
-  id,
-  checked,
-  onCheckedChange,
-  label,
-}: {
-  id: string;
-  checked: boolean;
-  onCheckedChange: (checked: boolean) => void;
-  label: string;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
-      <Label htmlFor={id} className="cursor-pointer text-sm">
-        {label}
-      </Label>
     </div>
   );
 }
@@ -361,23 +292,42 @@ function normalizeLegendName(name: string) {
   return name.trim().toLowerCase();
 }
 
-function EChart({
+/** The category (x-axis year or y-axis region) of a clicked chart mark. */
+export type ChartCategoryClick = { name: string };
+
+export function EChart({
   option,
   className,
   style,
+  onCategoryClick,
+  ariaLabel,
 }: {
   option: EChartsOption;
   className?: string;
   style?: CSSProperties;
+  onCategoryClick?: (click: ChartCategoryClick) => void;
+  ariaLabel?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ECharts | null>(null);
+  const onCategoryClickRef = useRef(onCategoryClick);
+
+  useEffect(() => {
+    onCategoryClickRef.current = onCategoryClick;
+  }, [onCategoryClick]);
 
   useEffect(() => {
     if (!ref.current) return;
     if (!chartRef.current) {
       chartRef.current = init(ref.current, undefined, {
         renderer: "canvas",
+      });
+      // Mark clicks are a pointer shortcut; every chart that uses them also
+      // renders an equivalent keyboard-reachable control.
+      chartRef.current.on("click", (params) => {
+        if (typeof params.name === "string" && params.name !== "") {
+          onCategoryClickRef.current?.({ name: params.name });
+        }
       });
     }
     chartRef.current.setOption(option, true);
@@ -393,5 +343,13 @@ function EChart({
     };
   }, []);
 
-  return <div ref={ref} className={className} style={style} />;
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={style}
+      role={ariaLabel ? "img" : undefined}
+      aria-label={ariaLabel}
+    />
+  );
 }

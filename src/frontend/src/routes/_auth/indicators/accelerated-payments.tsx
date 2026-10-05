@@ -264,6 +264,7 @@ function AcceleratedPaymentsPage() {
 
   return (
     <IndicatorLayout
+      indicator="accelerated-payments"
       label={copy.acceleratedPayments}
       title={null}
       totalCount={totalCount}

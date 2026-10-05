@@ -102,6 +102,7 @@ function SeasonalYearEndSpikePage() {
 
   return (
     <StandaloneIndicatorTable
+      indicator="seasonal-year-end-spike"
       label={m.indicator_seasonal_year_end_spike()}
       page={page}
       searchText={searchText}

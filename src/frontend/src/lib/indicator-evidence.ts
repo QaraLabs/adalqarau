@@ -1,7 +1,13 @@
 import type { Locale } from "@/lib/locale";
 import { parseMessageJson } from "@/lib/message-json";
+import type { ProductIndicator } from "@/lib/product-catalog";
 import { m } from "@/paraglide/messages.js";
 
+/**
+ * Indicator evidence shared by the FAQ methodology section and the analyst
+ * indicator pages. Slugs are product catalog keys and double as FAQ anchors
+ * (`/faq#<slug>`); the order is the FAQ presentation order.
+ */
 export const indicatorSlugs = [
   "contract-sum-increase",
   "super-dumping",
@@ -20,9 +26,9 @@ export const indicatorSlugs = [
   "payment-without-act",
   "shared-supplier-contacts",
   "anomalous-prepayment",
-] as const;
+] as const satisfies readonly ProductIndicator["key"][];
 
-type IndicatorSlug = (typeof indicatorSlugs)[number];
+export type IndicatorSlug = (typeof indicatorSlugs)[number];
 type IndicatorCopy = {
   title: string;
   rule: string;
@@ -172,13 +178,32 @@ type FaqEvidenceCatalog = {
   labels: Record<string, string>;
 };
 
-export function getFaqEvidence(locale: string) {
-  const supportedLocale: Locale =
-    locale === "kk" || locale === "en" ? locale : "ru";
+const catalogCache = new Map<Locale, FaqEvidenceCatalog>();
 
-  const catalog = parseMessageJson<FaqEvidenceCatalog>(
-    m.faq_evidence_json({}, { locale: supportedLocale }),
-  );
+function supportedLocale(locale: string): Locale {
+  return locale === "kk" || locale === "en" ? locale : "ru";
+}
+
+// The catalog is a large encoded message; decode it once per locale.
+function getEvidenceCatalog(locale: string) {
+  const key = supportedLocale(locale);
+  let catalog = catalogCache.get(key);
+  if (!catalog) {
+    catalog = parseMessageJson<FaqEvidenceCatalog>(
+      m.faq_evidence_json({}, { locale: key }),
+    );
+    catalogCache.set(key, catalog);
+  }
+  return catalog;
+}
+
+/** Returns the localized one-paragraph rule summary for an indicator. */
+export function getIndicatorRule(slug: IndicatorSlug, locale: string) {
+  return getEvidenceCatalog(locale).copies[slug].rule;
+}
+
+export function getFaqEvidence(locale: string) {
+  const catalog = getEvidenceCatalog(locale);
 
   return {
     labels: catalog.labels,

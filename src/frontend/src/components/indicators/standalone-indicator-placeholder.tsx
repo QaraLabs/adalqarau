@@ -12,6 +12,7 @@ import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indica
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
+import type { IndicatorSlug } from "@/lib/indicator-evidence";
 import { localizedName } from "@/lib/localized-domain";
 import { procurementUnitLabel } from "@/lib/procurement-units";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -46,6 +47,7 @@ type EvidenceRendererProps<TItem> =
     };
 
 type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
+  indicator: IndicatorSlug;
   label: string;
   description?: string;
   page: number;
@@ -87,6 +89,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
 } & EvidenceRendererProps<TItem>;
 
 export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
+  indicator,
   label,
   description,
   page,
@@ -219,6 +222,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
 
   return (
     <IndicatorLayout
+      indicator={indicator}
       label={label}
       title={label}
       description={description}

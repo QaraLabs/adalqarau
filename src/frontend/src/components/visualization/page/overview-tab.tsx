@@ -1,11 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, Building2, FileSearch } from "lucide-react";
+import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { TabsContent } from "@/components/ui/tabs";
 import type { useMarketStats } from "@/lib/api/visualization";
 import { formatNumber } from "@/lib/formatters";
+import { m } from "@/paraglide/messages.js";
 import type { VisualizationCopy } from "./visualization-model";
+import { AggregatesFreshness } from "./indicator-rate-panels";
 import {
   buildCumulativeMarketChart,
   buildMarketGrowthChart,
@@ -29,9 +32,10 @@ type OverviewTabProps = {
 export function OverviewTab({
   copy,
   currentYear,
-  marketQuery: { data: marketStats, isLoading: marketLoading },
+  marketQuery,
   showCurrentYear,
 }: OverviewTabProps) {
+  const { data: marketStats, isPending: marketLoading } = marketQuery;
   const summaryStats = marketStats
     ? [
         {
@@ -59,6 +63,13 @@ export function OverviewTab({
 
   return (
     <TabsContent value="overview" className="mt-4 space-y-4">
+      <AggregatesFreshness lastUpdated={marketStats?.lastUpdated} />
+      {marketQuery.isError ? (
+        <RetryableErrorState
+          title={copy.loadError}
+          onRetry={() => void marketQuery.refetch()}
+        />
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {marketLoading
           ? Array.from({ length: 3 }).map((_, index) => (
@@ -93,6 +104,8 @@ export function OverviewTab({
             loading
           />
         </div>
+      ) : marketStats && marketStats.years.length === 0 ? (
+        <EmptyState title={m.visualization_no_market_data()} />
       ) : marketStats?.years.length ? (
         <div className="grid gap-6 lg:grid-cols-2">
           <ChartCard

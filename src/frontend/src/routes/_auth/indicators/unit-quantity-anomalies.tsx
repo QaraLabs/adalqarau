@@ -104,6 +104,7 @@ function UnitQuantityAnomaliesPage() {
 
   return (
     <StandaloneIndicatorTable
+      indicator="unit-quantity-anomalies"
       label={m.indicator_unit_quantity_anomalies()}
       description={m.risk_indicator_unit_price_anomaly_explanation()}
       page={page}

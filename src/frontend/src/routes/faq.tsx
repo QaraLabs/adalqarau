@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useCanGoBack,
+  useRouter,
+} from "@tanstack/react-router";
 import katex from "katex";
 import { ArrowLeft, ChevronDown, LifeBuoy, Send } from "lucide-react";
 import "katex/dist/katex.min.css";
@@ -9,11 +14,11 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getFaqEvidence } from "@/lib/indicator-evidence";
 import { useLocale } from "@/lib/locale-context";
 import { parseMessageJson } from "@/lib/message-json";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
-import { getFaqEvidence } from "./-faq-evidence";
 
 export const Route = createFileRoute("/faq")({
   component: FaqPage,
@@ -77,6 +82,36 @@ function SupportLink({
   );
 }
 
+// Return to the in-app page that opened the FAQ (for example an indicator
+// "How this rule works" link); direct visits fall back to the dashboard.
+function FaqBackButton() {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+
+  if (canGoBack) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        className="-ml-3 rounded-lg"
+        onClick={() => router.history.back()}
+      >
+        <ArrowLeft data-icon="inline-start" />
+        {m.common_back()}
+      </Button>
+    );
+  }
+
+  return (
+    <Button asChild variant="ghost" className="-ml-3 rounded-lg">
+      <Link to="/visualization">
+        <ArrowLeft data-icon="inline-start" />
+        {m.common_visualization()}
+      </Link>
+    </Button>
+  );
+}
+
 function FaqPage() {
   const { locale } = useLocale();
   const copy = getFaqCopy();
@@ -86,12 +121,7 @@ function FaqPage() {
     <main className="min-h-dvh bg-background text-foreground">
       <header className="border-b border-border bg-background">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Button asChild variant="ghost" className="-ml-3 rounded-lg">
-            <Link to="/visualization">
-              <ArrowLeft data-icon="inline-start" />
-              {m.common_visualization()}
-            </Link>
-          </Button>
+          <FaqBackButton />
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <LanguageSwitcher />

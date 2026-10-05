@@ -1,31 +1,14 @@
 import { create } from "@bufbuild/protobuf";
-import {
-  SuspiciousContractSchema,
-  SuspiciousContractScoreHistoryItemSchema,
-} from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
+import { SuspiciousContractScoreHistoryItemSchema } from "@proto/suspicious_contracts/v1/suspicious_contracts_pb";
 import { describe, expect, it } from "vitest";
 import { overwriteGetLocale } from "@/paraglide/runtime.js";
 import { getSuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
-  getActiveFactors,
   getRiskInfo,
   groupScoreHistory,
-  getUnavailableFactors,
 } from "./-suspicious-contracts.view-model";
 
-describe("getActiveFactors", () => {
-  it("keeps unavailable factors separate so the detail view can label them unknown", () => {
-    const contract = create(SuspiciousContractSchema, {
-      factorBreakdowns: [
-        { factor: "low_competition", available: false, value: 0 },
-        { factor: "price_deviation", available: false, value: 0 },
-      ],
-    });
-
-    expect(getActiveFactors(contract)).toHaveLength(0);
-    expect(getUnavailableFactors(contract)).toHaveLength(1);
-  });
-
+describe("suspicious contract view model", () => {
   it("labels an unknown risk level neutrally", () => {
     overwriteGetLocale(() => "en");
 

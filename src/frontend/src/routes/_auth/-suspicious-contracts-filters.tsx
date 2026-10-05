@@ -39,6 +39,8 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
+import type { RiskBand } from "@/lib/risk-band";
+import { RISK_BANDS, parseRiskBand } from "@/lib/risk-band";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
@@ -57,7 +59,7 @@ export type SuspiciousContractsFiltersViewModel = {
   regionLabels: Record<number, string>;
   activeQueueMode: QueueMode;
   regionId?: number;
-  riskLevel?: string;
+  riskLevel?: RiskBand;
   minScore: string;
   maxScore: string;
   fromDate: string;
@@ -69,8 +71,6 @@ export type SuspiciousContractsFiltersViewModel = {
   pageSize: number;
   tradeMethods: string[];
   highPresetActive: boolean;
-  score80PresetActive: boolean;
-  new24PresetActive: boolean;
   hasActiveFilters: boolean;
   copied: boolean;
   exportPending: boolean;
@@ -79,7 +79,7 @@ export type SuspiciousContractsFiltersViewModel = {
 type SuspiciousContractsFiltersActions = {
   update: (patch: SuspiciousContractsSearchPatch) => void;
   applyQueueMode: (mode: QueueMode) => void;
-  applyPreset: (type: "high" | "score80" | "new24") => void;
+  toggleHighPreset: () => void;
   clearFilters: () => void;
   copyLink: () => void;
   requestExport: () => void;
@@ -111,13 +111,11 @@ export function SuspiciousContractsFilters({
     pageSize,
     tradeMethods,
     highPresetActive,
-    score80PresetActive,
-    new24PresetActive,
     hasActiveFilters,
     copied,
     exportPending,
   } = view;
-  const { update, applyQueueMode, applyPreset, clearFilters, copyLink } =
+  const { update, applyQueueMode, toggleHighPreset, clearFilters, copyLink } =
     actions;
 
   return (
@@ -213,18 +211,18 @@ export function SuspiciousContractsFilters({
           <FilterField label={copy.riskLevel}>
             <Select
               value={riskLevel ?? "any"}
-              onValueChange={(v) =>
-                update({ riskLevel: v === "any" ? undefined : v })
-              }
+              onValueChange={(v) => update({ riskLevel: parseRiskBand(v) })}
             >
               <SelectTrigger>
                 <SelectValue placeholder={copy.any} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="any">{copy.any}</SelectItem>
-                <SelectItem value="high">{copy.highRiskOption}</SelectItem>
-                <SelectItem value="medium">{copy.mediumRiskOption}</SelectItem>
-                <SelectItem value="low">{copy.lowRiskOption}</SelectItem>
+                {RISK_BANDS.map((band) => (
+                  <SelectItem key={band} value={band}>
+                    {copy.riskOptions[band]}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </FilterField>
@@ -387,6 +385,16 @@ export function SuspiciousContractsFilters({
                   },
                 ]
               : []),
+            ...(riskLevel
+              ? [
+                  {
+                    id: "risk-level",
+                    label: copy.riskLevel,
+                    value: copy.riskOptions[riskLevel],
+                    onRemove: () => update({ riskLevel: undefined }),
+                  },
+                ]
+              : []),
             ...(minScore
               ? [
                   {
@@ -451,23 +459,10 @@ export function SuspiciousContractsFilters({
           <Button
             variant={highPresetActive ? "default" : "secondary"}
             size="sm"
-            onClick={() => applyPreset("high")}
+            aria-pressed={highPresetActive}
+            onClick={toggleHighPreset}
           >
             {copy.highRisk}
-          </Button>
-          <Button
-            variant={score80PresetActive ? "default" : "secondary"}
-            size="sm"
-            onClick={() => applyPreset("score80")}
-          >
-            {copy.scoreAtLeast80}
-          </Button>
-          <Button
-            variant={new24PresetActive ? "default" : "secondary"}
-            size="sm"
-            onClick={() => applyPreset("new24")}
-          >
-            {copy.last24Hours}
           </Button>
 
           <div className="ml-auto flex items-center gap-2">

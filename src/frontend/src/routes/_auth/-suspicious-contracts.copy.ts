@@ -1,4 +1,14 @@
+import { RISK_BAND_THRESHOLDS } from "@/lib/risk-band";
 import { m } from "@/paraglide/messages.js";
+
+const bandParams = {
+  high: { min: RISK_BAND_THRESHOLDS.high },
+  medium: {
+    min: RISK_BAND_THRESHOLDS.medium,
+    max: RISK_BAND_THRESHOLDS.high - 1,
+  },
+  low: { limit: RISK_BAND_THRESHOLDS.medium },
+};
 
 export function getSuspiciousContractsCopy() {
   return {
@@ -6,8 +16,11 @@ export function getSuspiciousContractsCopy() {
     subtitle: (total: string) => m.suspicious_contracts_subtitle({ total }),
     preventiveControlDescription:
       m.suspicious_contracts_preventive_description(),
-    highRiskCount: m.suspicious_contracts_high_risk_count(),
-    mediumRiskCount: m.suspicious_contracts_medium_risk_count(),
+    riskBands: [
+      m.suspicious_contracts_high_risk_count(bandParams.high),
+      m.suspicious_contracts_medium_risk_count(bandParams.medium),
+      m.suspicious_contracts_low_risk_band(bandParams.low),
+    ],
     averageScoreOnPage: m.suspicious_contracts_average_score_on_page(),
     investigationQueue: m.suspicious_contracts_investigation_queue(),
     investigationQueueDescription:
@@ -16,9 +29,11 @@ export function getSuspiciousContractsCopy() {
     allRegions: m.suspicious_contracts_all_regions(),
     riskLevel: m.suspicious_contracts_risk_level(),
     any: m.suspicious_contracts_any(),
-    highRiskOption: m.suspicious_contracts_high_risk_option(),
-    mediumRiskOption: m.suspicious_contracts_medium_risk_option(),
-    lowRiskOption: m.suspicious_contracts_low_risk_option(),
+    riskOptions: {
+      high: m.suspicious_contracts_high_risk_option(bandParams.high),
+      medium: m.suspicious_contracts_medium_risk_option(bandParams.medium),
+      low: m.suspicious_contracts_low_risk_option(bandParams.low),
+    },
     minScore: m.suspicious_contracts_min_score(),
     maxScore: m.suspicious_contracts_max_score(),
     updatedFrom: m.suspicious_contracts_updated_from(),
@@ -33,8 +48,6 @@ export function getSuspiciousContractsCopy() {
     pageSize: m.suspicious_contracts_page_size(),
     quick: m.suspicious_contracts_quick(),
     highRisk: m.suspicious_contracts_high_risk(),
-    scoreAtLeast80: m.suspicious_contracts_score_at_least_80(),
-    last24Hours: m.suspicious_contracts_last_24_hours(),
     reset: m.suspicious_contracts_reset(),
     copied: m.suspicious_contracts_copied(),
     copyFilterLink: m.suspicious_contracts_copy_filter_link(),
@@ -55,6 +68,9 @@ export function getSuspiciousContractsCopy() {
       totalPages: number,
     ) => m.suspicious_contracts_pagination({ total, shown, page, totalPages }),
     contractDetails: m.suspicious_contracts_contract_details(),
+    linkedContractMissing: (id: string) =>
+      m.suspicious_contracts_linked_contract_missing({ id }),
+    close: m.common_close(),
     riskScore: m.suspicious_contracts_risk_score(),
     contractSum: m.suspicious_contracts_contract_sum(),
     procurementParticipants: m.suspicious_contracts_procurement_participants(),
@@ -65,6 +81,11 @@ export function getSuspiciousContractsCopy() {
       m.suspicious_contracts_contribution({ value }),
     value: (value: number) => m.suspicious_contracts_value({ value }),
     weight: (value: string) => m.suspicious_contracts_weight({ value }),
+    factorMethod: m.suspicious_contracts_factor_method(),
+    factorNoSignal: m.suspicious_contracts_factor_no_signal(),
+    factorNotCounted: m.suspicious_contracts_factor_not_counted(),
+    listedTotal: m.suspicious_contracts_listed_total(),
+    unlistedTotal: m.suspicious_contracts_unlisted_total(),
     scoreHistory: m.suspicious_contracts_score_history(),
     noActiveFactors: m.suspicious_contracts_no_active_factors(),
     execution: {
@@ -150,7 +171,6 @@ export function getSuspiciousContractsCopy() {
       high: m.suspicious_contracts_risk_high(),
       medium: m.suspicious_contracts_risk_medium(),
       low: m.suspicious_contracts_risk_low(),
-      critical: m.suspicious_contracts_risk_critical(),
     },
   } as const;
 }

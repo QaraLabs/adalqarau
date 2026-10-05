@@ -621,6 +621,7 @@ function AnomalousPricesPage() {
   const columns = [idColumn, ...dimensionColumns, ...indicatorColumns];
   return (
     <IndicatorLayout
+      indicator="anomalous-prices"
       label={copy.anomalousPrices}
       title={null}
       totalCount={totalCount}

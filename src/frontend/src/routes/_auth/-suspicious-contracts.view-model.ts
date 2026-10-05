@@ -1,27 +1,13 @@
 import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
 import { formatTimestamp } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
+import { parseRiskBand } from "@/lib/risk-band";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 
 const intlLocales: Record<Locale, string> = {
   ru: "ru-RU",
   en: "en-US",
   kk: "kk-KZ",
-};
-
-const ADMIN_ONLY_FACTORS = new Set([
-  "collusive_competition",
-  "dumping_early_sum_increase",
-]);
-
-const riskKeys: Record<string, keyof SuspiciousContractsCopy["risks"]> = {
-  high: "high",
-  medium: "medium",
-  low: "low",
-  HIGH: "high",
-  MEDIUM: "medium",
-  LOW: "low",
-  CRITICAL: "critical",
 };
 
 type SuspiciousContractWithLocalizedNames = SuspiciousContract & {
@@ -34,63 +20,17 @@ type ParticipantWithLocalizedName =
     supplierNameKk?: string | null;
   };
 
-function riskToneFromLevel(riskLevel: string) {
-  const key = riskKeys[riskLevel] ?? riskKeys[riskLevel?.toLowerCase()];
-  if (key === "critical") return "high";
-  return key ?? "default";
-}
-
+/** Label and tone for the band the server assigned. Never derived from the score. */
 export function getRiskInfo(riskLevel: string, copy: SuspiciousContractsCopy) {
-  const key = riskKeys[riskLevel] ?? riskKeys[riskLevel?.toLowerCase()];
+  const band = parseRiskBand(riskLevel);
   return {
-    label:
-      riskLevel.toLowerCase() === "unknown"
-        ? copy.undefinedRisk
-        : key
-          ? copy.risks[key]
-          : riskLevel || copy.undefinedRisk,
-    tone: riskToneFromLevel(riskLevel),
+    label: band ? copy.risks[band] : copy.undefinedRisk,
+    tone: band ?? ("default" as const),
   };
-}
-
-export function getActiveFactors(
-  contract: SuspiciousContract,
-  isAdmin = false,
-) {
-  const factors = isAdmin
-    ? contract.factorBreakdowns
-    : contract.factorBreakdowns.filter(
-        (factor) => !ADMIN_ONLY_FACTORS.has(factor.factor),
-      );
-
-  return [...factors]
-    .filter(
-      (factor) =>
-        factor.available !== false &&
-        (factor.contribution > 0 ||
-          (factor.weight === 0 && factor.value === 100)),
-    )
-    .sort((a, b) => b.contribution - a.contribution);
-}
-
-export function getUnavailableFactors(
-  contract: SuspiciousContract,
-  isAdmin = false,
-) {
-  return contract.factorBreakdowns.filter(
-    (factor) =>
-      factor.available === false &&
-      factor.factor !== "price_deviation" &&
-      (isAdmin || !ADMIN_ONLY_FACTORS.has(factor.factor)),
-  );
 }
 
 export function getFactorLabel(factor: string, copy: SuspiciousContractsCopy) {
   return copy.factors[factor as keyof typeof copy.factors] ?? factor;
-}
-
-export function formatContribution(value: number) {
-  return `+${value.toFixed(1)}`;
 }
 
 export function formatCount(value: number, locale: Locale) {

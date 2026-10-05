@@ -302,6 +302,7 @@ function ContractFragmentationPage() {
 
   return (
     <IndicatorLayout
+      indicator="contract-fragmentation"
       label={copy.contractFragmentation}
       title={null}
       totalCount={totalCount}

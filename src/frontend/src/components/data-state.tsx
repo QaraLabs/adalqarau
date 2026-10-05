@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertCircle, Inbox } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -11,6 +12,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages.js";
 
 interface LoadingRowsProps {
   rows?: number;
@@ -27,6 +29,11 @@ interface EmptyStateProps {
 interface ErrorStateProps {
   title: ReactNode;
   description?: ReactNode;
+}
+
+interface RetryableErrorStateProps extends ErrorStateProps {
+  onRetry?: () => void;
+  className?: string;
 }
 
 interface InlinePendingProps {
@@ -72,6 +79,25 @@ function ErrorState({ title, description }: ErrorStateProps) {
   );
 }
 
+/** A failed query: the error alert plus a retry action when one is provided. */
+function RetryableErrorState({
+  title,
+  description,
+  onRetry,
+  className,
+}: RetryableErrorStateProps) {
+  return (
+    <div className={cn("space-y-3", className)}>
+      <ErrorState title={title} description={description} />
+      {onRetry ? (
+        <Button type="button" variant="outline" onClick={onRetry}>
+          {m.common_retry()}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 function InlinePending({ children }: InlinePendingProps) {
   return (
     <span className="inline-flex items-center gap-2">
@@ -81,4 +107,10 @@ function InlinePending({ children }: InlinePendingProps) {
   );
 }
 
-export { LoadingRows, EmptyState, ErrorState, InlinePending };
+export {
+  LoadingRows,
+  EmptyState,
+  ErrorState,
+  RetryableErrorState,
+  InlinePending,
+};
