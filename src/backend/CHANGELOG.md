@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.16.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.4...backend-v2.16.5) (2026-10-05)
+
+
+### Bug Fixes
+
+* apply suspicious-contract date and status filters ([5a6fdc9](https://github.com/QaraLabs/adalqarau/commit/5a6fdc9589f05d32bbb21b16eb1568102a474ef8))
+* **backend:** make admin sync and export cleanup recoverable ([f974717](https://github.com/QaraLabs/adalqarau/commit/f974717fbe22da507ed0c81a1c0e887a9a04e071))
+* **backend:** preserve unload filters and execution dates ([5768c9d](https://github.com/QaraLabs/adalqarau/commit/5768c9d30bd7c6cd4cffe61c6b5814435be9fd66))
+* **backend:** round-trip inclusive unload date filters ([208f573](https://github.com/QaraLabs/adalqarau/commit/208f5737a627d11f4149876b2be08f4db3e7581e))
+* **backend:** version procurement scores and correct source eligibility ([4be5638](https://github.com/QaraLabs/adalqarau/commit/4be5638e96c6c837670794a88969e4b37c189c79))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump golang from `512690a` to `f44f6e8` in /src/backend in the backend-images group across 1 directory ([#481](https://github.com/QaraLabs/adalqarau/issues/481)) ([0ae77ba](https://github.com/QaraLabs/adalqarau/commit/0ae77bad73249c4d10f59931d66dc63b4066ff95))
+* **deps:** bump the backend-images group across 1 directory with 2 updates ([40e54df](https://github.com/QaraLabs/adalqarau/commit/40e54df3438ac9b141d7610f30587fabf08a1ec4))
+
+
+### Code Refactoring
+
+* simplify codebase and dependencies ([#490](https://github.com/QaraLabs/adalqarau/issues/490)) ([1262d4e](https://github.com/QaraLabs/adalqarau/commit/1262d4e53b3b5c5178d7518871af824fb08ee919))
+* simplify development and backend infrastructure ([d7f5d7a](https://github.com/QaraLabs/adalqarau/commit/d7f5d7af26f013864d3e27d908e7a501886cccb4))
+
 ## [2.16.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.3...backend-v2.16.4) (2026-09-10)
 
 
