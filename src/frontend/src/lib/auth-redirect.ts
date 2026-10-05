@@ -1,4 +1,4 @@
-export const DEFAULT_AUTH_REDIRECT = "/visualization";
+export const DEFAULT_AUTH_REDIRECT = "/home";
 
 // Only used to parse relative paths; never navigated to.
 const PARSE_ORIGIN = "https://adalqarau.invalid";

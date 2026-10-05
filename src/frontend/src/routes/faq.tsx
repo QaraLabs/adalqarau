@@ -104,9 +104,9 @@ function FaqBackButton() {
 
   return (
     <Button asChild variant="ghost" className="-ml-3 rounded-lg">
-      <Link to="/visualization">
+      <Link to="/home">
         <ArrowLeft data-icon="inline-start" />
-        {m.common_visualization()}
+        {m.common_overview()}
       </Link>
     </Button>
   );

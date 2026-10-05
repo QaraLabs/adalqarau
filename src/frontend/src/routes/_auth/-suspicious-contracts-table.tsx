@@ -116,17 +116,7 @@ export function SuspiciousContractsTable({
         const contract = row.original;
         const localizedCustomerName = customerName(contract, locale);
         return contract.customerBin ? (
-          <Link
-            to="/indicators/company-search"
-            search={{ bin: contract.customerBin }}
-            className="block text-sm leading-5 break-words text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
-            title={localizedCustomerName || contract.customerBin}
-            onClick={(event) => event.stopPropagation()}
-          >
-            {localizedCustomerName
-              ? `${localizedCustomerName} (${contract.customerBin})`
-              : contract.customerBin}
-          </Link>
+          <PartyLink bin={contract.customerBin} name={localizedCustomerName} />
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         );
@@ -143,17 +133,7 @@ export function SuspiciousContractsTable({
         const contract = row.original;
         const localizedSupplierName = supplierName(contract, locale);
         return contract.supplierBin ? (
-          <Link
-            to="/indicators/company-search"
-            search={{ bin: contract.supplierBin }}
-            className="block text-sm leading-5 break-words text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
-            title={localizedSupplierName || contract.supplierBin}
-            onClick={(event) => event.stopPropagation()}
-          >
-            {localizedSupplierName
-              ? `${localizedSupplierName} (${contract.supplierBin})`
-              : contract.supplierBin}
-          </Link>
+          <PartyLink bin={contract.supplierBin} name={localizedSupplierName} />
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         );
@@ -382,5 +362,30 @@ export function SuspiciousContractsTable({
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Company cell: the name is clamped to two lines so long official names do
+ * not stretch the row, and the full name stays available as a tooltip.
+ */
+function PartyLink({ bin, name }: { bin: string; name: string }) {
+  return (
+    <Link
+      to="/indicators/company-search"
+      search={{ bin }}
+      className="group block text-sm leading-5 underline-offset-4"
+      title={name || bin}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <span className="line-clamp-2 break-words text-sky-600 group-hover:text-sky-500 group-hover:underline dark:text-sky-400 dark:group-hover:text-sky-300">
+        {name || bin}
+      </span>
+      {name ? (
+        <span className="block font-mono text-xs text-muted-foreground">
+          {bin}
+        </span>
+      ) : null}
+    </Link>
   );
 }

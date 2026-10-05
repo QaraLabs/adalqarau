@@ -1,8 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   BarChart3,
+  Building2,
   ClipboardList,
   HelpCircle,
+  LayoutDashboard,
   Settings,
   ShieldAlert,
   SquareTerminal,
@@ -32,12 +35,23 @@ export function CommandPalette() {
   const shortcut = useModifierShortcutLabel("K");
 
   const analystNavItems = [
-    { label: m.common_visualization(), to: "/visualization", icon: BarChart3 },
+    { label: m.common_overview(), to: "/home", icon: LayoutDashboard },
     {
       label: m.common_suspicious_contracts(),
       to: "/suspicious-contracts",
       icon: ShieldAlert,
     },
+    {
+      label: m.common_company_search(),
+      to: "/indicators/company-search",
+      icon: Building2,
+    },
+    {
+      label: m.common_risk_indicators(),
+      to: "/indicators",
+      icon: AlertTriangle,
+    },
+    { label: m.common_visualization(), to: "/visualization", icon: BarChart3 },
     { label: m.common_unloads(), to: "/unloads", icon: Frame },
     { label: m.common_account(), to: "/account", icon: User },
     { label: m.common_help(), to: "/faq", icon: HelpCircle },
@@ -101,13 +115,6 @@ export function CommandPalette() {
         </CommandGroup>
         {!isParticipantOnly ? (
           <CommandGroup heading={m.common_indicators()}>
-            <CommandItem
-              value={m.common_company_search()}
-              onSelect={() => go("/indicators/company-search")}
-            >
-              <SquareTerminal />
-              {m.common_company_search()}
-            </CommandItem>
             {indicatorNav.map((item) => (
               <CommandItem
                 key={item.key}

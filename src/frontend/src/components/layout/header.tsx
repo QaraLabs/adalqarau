@@ -63,7 +63,9 @@ export function AppHeader({ title }: { title?: string }) {
 }
 
 function getPageTitle(pathname: string) {
-  if (pathname === "/home") return m.common_home();
+  if (pathname === "/home") return m.common_overview();
+  if (pathname === "/indicators" || pathname === "/indicators/")
+    return m.common_risk_indicators();
   if (pathname.startsWith("/suspicious-contracts"))
     return m.common_suspicious_contracts();
   if (pathname.startsWith("/visualization")) return m.common_visualization();

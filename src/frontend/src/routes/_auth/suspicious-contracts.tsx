@@ -141,7 +141,6 @@ function SuspiciousContractsPage() {
   const linkedContractMissing =
     selectedId !== null && !!data && !isFetching && !selectedContract;
 
-  const highPresetActive = riskLevel === "high";
   const hasActiveFilters =
     !!regionId ||
     !!minScore ||
@@ -196,7 +195,6 @@ function SuspiciousContractsPage() {
           <Page.Heading>{m.suspicious_contracts_title()}</Page.Heading>
           <Page.Description>
             <p>{copy.preventiveControlDescription}</p>
-            <p>{copy.riskBands.join(" · ")}</p>
             <p aria-live="polite" className="font-medium text-foreground">
               {isLoading ? null : copy.subtitle(formattedTotal)}
             </p>
@@ -224,7 +222,6 @@ function SuspiciousContractsPage() {
           faktTradeMethod,
           pageSize,
           tradeMethods: filterOptionsData?.options?.tradeMethods ?? [],
-          highPresetActive,
           hasActiveFilters,
           copied,
           exportPending: exportMutation.isPending,
@@ -232,8 +229,6 @@ function SuspiciousContractsPage() {
         actions={{
           update,
           applyQueueMode,
-          toggleHighPreset: () =>
-            update({ riskLevel: highPresetActive ? undefined : "high" }),
           clearFilters,
           copyLink: () => void copyLink(),
           requestExport: () => {

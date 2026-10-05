@@ -549,14 +549,17 @@ export function IndicatorLayout({
             onPageReset={resetPage}
           />
           {months?.length && onMonthChange ? (
-            <FilterField label={m.risk_indicator_month()}>
+            <FilterField
+              label={m.risk_indicator_month()}
+              className="min-w-32 flex-1 md:max-w-40"
+            >
               <Select
                 value={month?.toString() ?? "all"}
                 onValueChange={(value) =>
                   onMonthChange(value === "all" ? undefined : Number(value))
                 }
               >
-                <SelectTrigger className="w-36">
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -571,14 +574,17 @@ export function IndicatorLayout({
             </FilterField>
           ) : null}
           {effectiveRegions.length > 1 && onRegionChange ? (
-            <FilterField label={m.suspicious_contracts_region()}>
+            <FilterField
+              label={m.suspicious_contracts_region()}
+              className="min-w-40 flex-1 md:max-w-56"
+            >
               <Select
                 value={region?.toString() ?? "all"}
                 onValueChange={(value) =>
                   onRegionChange(value === "all" ? undefined : Number(value))
                 }
               >
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -593,14 +599,17 @@ export function IndicatorLayout({
             </FilterField>
           ) : null}
           {tradeMethods?.length && onTradeMethodChange ? (
-            <FilterField label={m.public_indicators_procurement_method()}>
+            <FilterField
+              label={m.public_indicators_procurement_method()}
+              className="min-w-48 flex-1 md:max-w-72"
+            >
               <Select
                 value={tradeMethod ?? "all"}
                 onValueChange={(value) =>
                   onTradeMethodChange(value === "all" ? undefined : value)
                 }
               >
-                <SelectTrigger className="w-56">
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

@@ -36,7 +36,7 @@ export const Route = createFileRoute("/")({
 
 const TELEGRAM_BOT_URL = "https://t.me/daca_info_bot";
 const TELEGRAM_NEWS_URL = "https://t.me/daca_news";
-const WORKSPACE_PATH = "/visualization";
+const WORKSPACE_PATH = "/home";
 
 type Entry = { to: typeof WORKSPACE_PATH | "/login"; label: string };
 

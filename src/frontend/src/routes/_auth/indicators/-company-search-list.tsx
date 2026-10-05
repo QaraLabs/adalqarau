@@ -10,7 +10,6 @@ import type {
 } from "./-company-search.config";
 import { CompanySearchFilters } from "./-company-search-list-filters";
 import { CompanySearchResults } from "./-company-search-list-results";
-import { COMPANY_SEARCH_COPY } from "./-company-search.config";
 
 export function CompanySearchTab({
   indicatorConfig,
@@ -40,7 +39,6 @@ export function CompanySearchTab({
   onMinimumSignalsChange: (value: number | undefined) => void;
 }) {
   const locale = getLocale();
-  const copy = COMPANY_SEARCH_COPY[locale];
   const [query, setQuery] = useState(initialQuery ?? "");
   const sortBy =
     sort === CompanySearchSort.RISK_SCORE
@@ -94,35 +92,6 @@ export function CompanySearchTab({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex items-start">
-          <div className="flex flex-col gap-1">
-            <h3 className="text-lg font-semibold tracking-tight">
-              {copy.topCompaniesTitle}
-            </h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {copy.topCompaniesDescription}
-            </p>
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-lg border bg-background px-3 py-2">
-            <p className="text-sm font-semibold">{companies.length || "—"}</p>
-            <p className="text-[11px] text-muted-foreground">
-              {copy.inResults}
-            </p>
-          </div>
-          <div className="rounded-lg border bg-background px-3 py-2">
-            <p className="text-sm font-semibold">{enabled.size}</p>
-            <p className="text-[11px] text-muted-foreground">{copy.active}</p>
-          </div>
-          <div className="rounded-lg border bg-background px-3 py-2">
-            <p className="text-sm font-semibold">{pageInfo?.totalPages ?? 1}</p>
-            <p className="text-[11px] text-muted-foreground">{copy.pages}</p>
-          </div>
-        </div>
-      </div>
-
       <CompanySearchFilters
         indicatorConfig={indicatorConfig}
         locale={locale}

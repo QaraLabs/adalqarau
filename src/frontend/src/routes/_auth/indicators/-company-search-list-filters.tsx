@@ -1,7 +1,13 @@
-import { AlertTriangle, Check } from "lucide-react";
+import { AlertTriangle, ChevronDown, ListFilter } from "lucide-react";
 import { ActiveFilters } from "@/components/filter-layout";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -9,15 +15,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { CompanySearchSort } from "@/lib/api/company-indicators";
 import { useIndicatorLabels } from "@/lib/bindings";
-import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import type {
   CompanySearchIndicatorConfig,
@@ -70,79 +69,79 @@ export function CompanySearchFilters({
 
   return (
     <>
-      <div className="flex flex-col gap-4 py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h4 className="text-sm font-medium">{copy.indicatorFilter}</h4>
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onEnabledChange(
-                  new Set(indicatorConfig.map((config) => config.key)),
-                );
-              }}
-            >
-              {copy.selectAll}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onEnabledChange(new Set());
-              }}
-            >
-              {copy.clearAll}
-            </Button>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-2 xl:grid-cols-2 2xl:grid-cols-4">
-          {indicatorConfig.map((config) => {
-            const isEnabled = enabled.has(config.key);
-            const label = indicatorLabels[config.labelKey];
-            return (
-              <TooltipProvider key={config.key}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm transition",
-                        isEnabled
-                          ? "border-border bg-muted"
-                          : "border-border bg-background opacity-60 hover:opacity-100",
-                      )}
-                      onClick={() => toggleIndicator(config.key)}
-                    >
-                      <div
-                        className={cn(
-                          "flex size-4 shrink-0 items-center justify-center rounded border",
-                          isEnabled
-                            ? "border-border bg-secondary text-secondary-foreground"
-                            : "border-input bg-background",
-                        )}
-                      >
-                        {isEnabled ? <Check className="h-3 w-3" /> : null}
-                      </div>
-                      <config.icon />
-                      <span className="truncate">{label}</span>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>{label}</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            );
-          })}
-        </div>
-      </div>
-
       <div className="flex flex-wrap items-center gap-3">
         <Input
-          className="w-full sm:w-[26rem]"
+          className="w-full sm:w-80"
           placeholder={copy.companySearchPlaceholder}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           autoComplete="off"
         />
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className="w-full justify-between sm:w-auto"
+            >
+              <span className="inline-flex items-center gap-2">
+                <ListFilter data-icon="inline-start" />
+                {copy.indicatorFilter}
+              </span>
+              <span className="text-muted-foreground tabular-nums">
+                {m.company_search_indicators_selected({
+                  selected: enabled.size,
+                  total: indicatorConfig.length,
+                })}
+              </span>
+              <ChevronDown data-icon="inline-end" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-[min(28rem,90vw)] p-0">
+            <div className="flex items-center justify-end gap-1 border-b p-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  onEnabledChange(
+                    new Set(indicatorConfig.map((config) => config.key)),
+                  )
+                }
+              >
+                {copy.selectAll}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onEnabledChange(new Set())}
+              >
+                {copy.clearAll}
+              </Button>
+            </div>
+            <ul className="max-h-[min(24rem,60vh)] overflow-y-auto p-1">
+              {indicatorConfig.map((config) => {
+                const id = `company-search-indicator-${config.key}`;
+                return (
+                  <li key={config.key}>
+                    <label
+                      htmlFor={id}
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+                    >
+                      <Checkbox
+                        id={id}
+                        checked={enabled.has(config.key)}
+                        onCheckedChange={() => toggleIndicator(config.key)}
+                      />
+                      <config.icon className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 truncate">
+                        {indicatorLabels[config.labelKey]}
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </PopoverContent>
+        </Popover>
         <Select
           value={String(sortBy)}
           onValueChange={(value) => onSortChange(Number(value))}
@@ -160,7 +159,7 @@ export function CompanySearchFilters({
           </SelectContent>
         </Select>
         <Input
-          className="w-full sm:w-48"
+          className="w-full sm:w-44"
           type="number"
           min={0}
           value={minimumSignals ?? ""}

@@ -2,11 +2,12 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   AlertTriangle,
   BarChart3,
+  Building2,
   ClipboardList,
   Download,
   Eye,
   HelpCircle,
-  Search,
+  LayoutDashboard,
   Users,
 } from "lucide-react";
 import { Fragment } from "react";
@@ -55,9 +56,11 @@ export function AppSidebar() {
     return pathname.startsWith(to);
   };
 
+  // The indicator lists form one section; its sub-navigation is shown only
+  // inside the section so the sidebar stays short everywhere else.
   const isRiskIndicatorActive =
-    pathname.startsWith("/indicators/") &&
-    pathname !== "/indicators/company-search";
+    pathname.startsWith("/indicators") &&
+    !pathname.startsWith("/indicators/company-search");
 
   return (
     <Sidebar collapsible="offcanvas" className="border-sidebar-border/80">
@@ -82,27 +85,16 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="gap-0 px-2 py-3">
-        <SidebarGroup className="px-0 py-0">
-          <SidebarGroupLabel className="h-7 px-2 text-[13px]">
-            {m.common_overview()}
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-1">
-              {isAdmin ? (
-                <NavLink
-                  to="/active-tenders"
-                  icon={<ClipboardList />}
-                  label={m.active_tenders_title()}
-                  active={isActive("/active-tenders")}
-                />
-              ) : null}
-              {!isParticipantOnly ? (
-                <>
+        {!isParticipantOnly ? (
+          <>
+            <SidebarGroup className="px-0 py-0">
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-1">
                   <NavLink
-                    to="/visualization"
-                    icon={<BarChart3 />}
-                    label={m.common_visualization()}
-                    active={isActive("/visualization")}
+                    to="/home"
+                    icon={<LayoutDashboard />}
+                    label={m.common_overview()}
+                    active={isActive("/home")}
                   />
                   <NavLink
                     to="/suspicious-contracts"
@@ -111,73 +103,76 @@ export function AppSidebar() {
                     active={isActive("/suspicious-contracts")}
                   />
                   <NavLink
-                    to="/unloads"
-                    icon={<Download />}
-                    label={m.common_unloads()}
-                    active={isActive("/unloads")}
-                  />
-                  <NavLink
                     to="/indicators/company-search"
-                    icon={<Search />}
+                    icon={<Building2 />}
                     label={m.common_company_search()}
                     active={isActive("/indicators/company-search")}
                   />
-                </>
-              ) : null}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
 
-        {!isParticipantOnly ? <SidebarSeparator className="my-3" /> : null}
+            <SidebarSeparator className="my-3" />
 
-        {!isParticipantOnly ? (
-          <SidebarGroup className="px-0 py-0">
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-1">
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isRiskIndicatorActive}
-                    tooltip={m.common_risk_indicators()}
-                    className="h-9 rounded-lg px-2.5 font-medium"
-                  >
-                    <Link to="/indicators/contract-sum-increase">
-                      <AlertTriangle />
-                      <span>{m.common_risk_indicators()}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                  <SidebarMenuSub className="mx-0 mt-1.5 ml-[18px] gap-0.5 border-sidebar-border/80 py-1 pr-0 pl-3">
-                    {indicatorNav.map((item, index) => (
-                      <Fragment key={item.key}>
-                        {indicatorNav[index - 1]?.group !== item.group ? (
-                          <SidebarMenuSubItem className="px-2 pt-2 pb-1 text-[11px] font-medium text-sidebar-foreground/55 first:pt-0">
-                            {item.group}
-                          </SidebarMenuSubItem>
-                        ) : null}
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            isActive={activeIndicator?.key === item.key}
-                            size="sm"
-                            className="h-7 rounded-md px-2 text-[13px]"
-                          >
-                            <Link to={item.to} search={item.search ?? {}}>
-                              <span className="min-w-0 flex-1 truncate">
-                                {item.label}
-                              </span>
-                            </Link>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      </Fragment>
-                    ))}
-                  </SidebarMenuSub>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+            <SidebarGroup className="px-0 py-0">
+              <SidebarGroupLabel className="h-7 px-2 text-[13px]">
+                {m.nav_group_analysis()}
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-1">
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isRiskIndicatorActive}
+                      tooltip={m.common_risk_indicators()}
+                      className="h-9 rounded-lg px-2.5 text-sm"
+                    >
+                      <Link to="/indicators">
+                        <AlertTriangle />
+                        <span>{m.common_risk_indicators()}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                    {isRiskIndicatorActive ? (
+                      <SidebarMenuSub className="mx-0 mt-1.5 ml-[18px] gap-0.5 border-sidebar-border/80 py-1 pr-0 pl-3">
+                        {indicatorNav.map((item, index) => (
+                          <Fragment key={item.key}>
+                            {indicatorNav[index - 1]?.group !== item.group ? (
+                              <SidebarMenuSubItem className="px-2 pt-2 pb-1 text-[11px] font-medium text-sidebar-foreground/55 first:pt-0">
+                                {item.group}
+                              </SidebarMenuSubItem>
+                            ) : null}
+                            <SidebarMenuSubItem>
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={activeIndicator?.key === item.key}
+                                size="sm"
+                                className="h-7 rounded-md px-2 text-[13px]"
+                              >
+                                <Link to={item.to} search={item.search ?? {}}>
+                                  <span className="min-w-0 flex-1 truncate">
+                                    {item.label}
+                                  </span>
+                                </Link>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          </Fragment>
+                        ))}
+                      </SidebarMenuSub>
+                    ) : null}
+                  </SidebarMenuItem>
+                  <NavLink
+                    to="/visualization"
+                    icon={<BarChart3 />}
+                    label={m.common_visualization()}
+                    active={isActive("/visualization")}
+                  />
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarSeparator className="my-3" />
+          </>
         ) : null}
-
-        <SidebarSeparator className="my-3" />
 
         <SidebarGroup className="px-0 py-0">
           <SidebarGroupLabel className="h-7 px-2 text-[13px]">
@@ -185,6 +180,22 @@ export function AppSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
+              {!isParticipantOnly ? (
+                <NavLink
+                  to="/unloads"
+                  icon={<Download />}
+                  label={m.common_unloads()}
+                  active={isActive("/unloads")}
+                />
+              ) : null}
+              {isAdmin ? (
+                <NavLink
+                  to="/active-tenders"
+                  icon={<ClipboardList />}
+                  label={m.active_tenders_title()}
+                  active={isActive("/active-tenders")}
+                />
+              ) : null}
               <NavLink
                 to="/faq"
                 icon={<HelpCircle />}

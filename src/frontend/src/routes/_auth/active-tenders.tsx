@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_auth/active-tenders")({
       currentSessionQueryOptions(),
     );
     if (!session.user?.roles.includes(UserRole.ADMIN)) {
-      throw redirect({ to: "/visualization" });
+      throw redirect({ to: "/home" });
     }
   },
   component: ActiveTendersPage,

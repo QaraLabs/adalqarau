@@ -67,10 +67,12 @@ export const searchCompaniesFn = createServerFn({ method: "POST" })
       indicators: data.indicators ?? [],
       minimumSignalCount: data.minimumSignalCount,
       sort: {
+        // The backend matches the lower-case field name exactly; any other
+        // value falls back to ranking by total indicator count.
         sortField:
           data.sortBy === CompanySearchSort.RISK_SCORE
-            ? "RISK_SCORE"
-            : "TOTAL_INDICATORS",
+            ? "risk_score"
+            : "total_indicators",
         indicator: SortIndicator.ALL,
         sortOrder: SortOrder.DESC,
       },

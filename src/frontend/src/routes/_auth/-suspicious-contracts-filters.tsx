@@ -4,12 +4,13 @@ import {
   Clock,
   Download,
   Link2,
+  SlidersHorizontal,
   TrendingUp,
 } from "lucide-react";
+import { useState } from "react";
 import { InlinePending } from "@/components/data-state";
 import {
   ActiveFilters,
-  FilterActions,
   FilterField,
   FilterGrid,
 } from "@/components/filter-layout";
@@ -21,13 +22,6 @@ import {
   NumberFieldInput,
 } from "@/components/reui/number-field";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import {
@@ -70,7 +64,6 @@ export type SuspiciousContractsFiltersViewModel = {
   faktTradeMethod?: string;
   pageSize: number;
   tradeMethods: string[];
-  highPresetActive: boolean;
   hasActiveFilters: boolean;
   copied: boolean;
   exportPending: boolean;
@@ -79,7 +72,6 @@ export type SuspiciousContractsFiltersViewModel = {
 type SuspiciousContractsFiltersActions = {
   update: (patch: SuspiciousContractsSearchPatch) => void;
   applyQueueMode: (mode: QueueMode) => void;
-  toggleHighPreset: () => void;
   clearFilters: () => void;
   copyLink: () => void;
   requestExport: () => void;
@@ -110,48 +102,37 @@ export function SuspiciousContractsFilters({
     faktTradeMethod,
     pageSize,
     tradeMethods,
-    highPresetActive,
     hasActiveFilters,
     copied,
     exportPending,
   } = view;
-  const { update, applyQueueMode, toggleHighPreset, clearFilters, copyLink } =
-    actions;
+  const { update, applyQueueMode, clearFilters, copyLink } = actions;
+
+  const advancedActive =
+    !!minScore ||
+    !!maxScore ||
+    !!fromDate ||
+    !!toDate ||
+    !!contractStatus ||
+    !!faktTradeMethod ||
+    pageSize !== 50;
+  const contractStatusOption = CONTRACT_STATUS_OPTIONS.find(
+    (option) => option.value === contractStatus,
+  );
+  const [showAdvanced, setShowAdvanced] = useState(advancedActive);
 
   return (
-    <Card className="min-w-0">
-      <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <CardTitle>{copy.investigationQueue}</CardTitle>
-          <CardDescription>
-            {copy.investigationQueueDescription}
-          </CardDescription>
-        </div>
-        <Select
-          value={activeQueueMode}
-          onValueChange={(value) => applyQueueMode(value as QueueMode)}
-        >
-          <SelectTrigger className="w-full sm:w-[260px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {QUEUE_MODES.map((mode) => (
-              <SelectItem key={mode} value={mode}>
-                {copy.queueModes[mode].label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </CardHeader>
-      <CardContent>
+    <section className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <ToggleGroup
           type="single"
           value={activeQueueMode}
           onValueChange={(value) => {
             if (value) applyQueueMode(value as QueueMode);
           }}
-          className="mb-3 grid w-full min-w-0 gap-2 md:grid-cols-4"
           variant="outline"
+          aria-label={copy.investigationQueue}
+          className="max-w-full overflow-x-auto"
         >
           {QUEUE_MODES.map((mode) => {
             const Icon =
@@ -165,68 +146,132 @@ export function SuspiciousContractsFilters({
               <ToggleGroupItem
                 key={mode}
                 value={mode}
-                className="h-auto min-w-0 justify-start px-3 py-2 text-left"
+                title={copy.queueModes[mode].description}
+                className="px-3"
               >
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                    <Icon data-icon="inline-start" />
-                    <span className="truncate">
-                      {copy.queueModes[mode].label}
-                    </span>
-                  </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {copy.queueModes[mode].description}
-                  </span>
-                </span>
+                <Icon data-icon="inline-start" />
+                {copy.queueModes[mode].label}
               </ToggleGroupItem>
             );
           })}
         </ToggleGroup>
-        <FilterGrid>
-          {/* Region */}
-          {accessibleRegions.length > 1 && (
-            <FilterField label={copy.region}>
-              <Select
-                value={regionId ? String(regionId) : "all"}
-                onValueChange={(v) =>
-                  update({ regionId: v === "all" ? undefined : Number(v) })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={copy.allRegions} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{copy.allRegions}</SelectItem>
-                  {accessibleRegions.map((r) => (
-                    <SelectItem key={r} value={String(r)}>
-                      {regionLabels[r] ?? String(r)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FilterField>
+        <div className="ml-auto flex items-center gap-2">
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              {copy.reset}
+            </Button>
           )}
-
-          {/* Risk level */}
-          <FilterField label={copy.riskLevel}>
+          <Button
+            variant="outline"
+            size="icon"
+            title={copied ? copy.copied : copy.copyFilterLink}
+            aria-label={copied ? copy.copied : copy.copyFilterLink}
+            onClick={copyLink}
+          >
+            {copied ? (
+              <Check data-icon="inline-start" />
+            ) : (
+              <Link2 data-icon="inline-start" />
+            )}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={exportPending}
+            onClick={actions.requestExport}
+          >
+            {exportPending ? (
+              <InlinePending />
+            ) : (
+              <Download data-icon="inline-start" />
+            )}
+            {copy.requestExport}
+          </Button>
+        </div>
+      </div>
+      <FilterGrid>
+        {/* Region */}
+        {accessibleRegions.length > 1 && (
+          <FilterField label={copy.region}>
             <Select
-              value={riskLevel ?? "any"}
-              onValueChange={(v) => update({ riskLevel: parseRiskBand(v) })}
+              value={regionId ? String(regionId) : "all"}
+              onValueChange={(v) =>
+                update({ regionId: v === "all" ? undefined : Number(v) })
+              }
             >
               <SelectTrigger>
-                <SelectValue placeholder={copy.any} />
+                <SelectValue placeholder={copy.allRegions} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="any">{copy.any}</SelectItem>
-                {RISK_BANDS.map((band) => (
-                  <SelectItem key={band} value={band}>
-                    {copy.riskOptions[band]}
+                <SelectItem value="all">{copy.allRegions}</SelectItem>
+                {accessibleRegions.map((r) => (
+                  <SelectItem key={r} value={String(r)}>
+                    {regionLabels[r] ?? String(r)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </FilterField>
+        )}
 
+        {/* Risk level */}
+        <FilterField label={copy.riskLevel}>
+          <Select
+            value={riskLevel ?? "any"}
+            onValueChange={(v) => update({ riskLevel: parseRiskBand(v) })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder={copy.any} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">{copy.any}</SelectItem>
+              {RISK_BANDS.map((band) => (
+                <SelectItem key={band} value={band}>
+                  {copy.riskOptions[band]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FilterField>
+
+        {/* Customer BIN */}
+        <FilterField label={copy.customerBin}>
+          <Input
+            placeholder={copy.enterBin}
+            maxLength={12}
+            value={customerBin}
+            onChange={(e) =>
+              update({ customerBin: e.target.value || undefined })
+            }
+          />
+        </FilterField>
+
+        {/* Supplier BIN */}
+        <FilterField label={copy.supplierBin}>
+          <Input
+            placeholder={copy.enterBin}
+            maxLength={12}
+            value={supplierBin}
+            onChange={(e) =>
+              update({ supplierBin: e.target.value || undefined })
+            }
+          />
+        </FilterField>
+
+        <div className="flex items-end">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={showAdvanced}
+            onClick={() => setShowAdvanced((value) => !value)}
+          >
+            <SlidersHorizontal data-icon="inline-start" />
+            {m.suspicious_contracts_more_filters()}
+          </Button>
+        </div>
+      </FilterGrid>
+      {showAdvanced ? (
+        <FilterGrid>
           <FilterField label={copy.minScore}>
             <NumberField
               min={0}
@@ -266,15 +311,12 @@ export function SuspiciousContractsFilters({
             </NumberField>
           </FilterField>
 
-          {/* Date from */}
           <FilterField label={copy.updatedFrom}>
             <DatePicker
               value={fromDate}
               onChange={(value) => update({ fromDate: value || undefined })}
             />
           </FilterField>
-
-          {/* Date to */}
           <FilterField label={copy.updatedTo}>
             <DatePicker
               value={toDate}
@@ -282,34 +324,10 @@ export function SuspiciousContractsFilters({
             />
           </FilterField>
 
-          {/* Customer BIN */}
-          <FilterField label={copy.customerBin}>
-            <Input
-              placeholder={copy.enterBin}
-              maxLength={12}
-              value={customerBin}
-              onChange={(e) =>
-                update({ customerBin: e.target.value || undefined })
-              }
-            />
-          </FilterField>
-
-          {/* Supplier BIN */}
-          <FilterField label={copy.supplierBin}>
-            <Input
-              placeholder={copy.enterBin}
-              maxLength={12}
-              value={supplierBin}
-              onChange={(e) =>
-                update({ supplierBin: e.target.value || undefined })
-              }
-            />
-          </FilterField>
-
           {/* Contract status */}
           <FilterField label={copy.contractStatus}>
             <Select
-              value={contractStatus || "all"}
+              value={contractStatusOption?.value ?? "all"}
               onValueChange={(v) =>
                 update({ contractStatus: v === "all" ? undefined : v })
               }
@@ -369,137 +387,119 @@ export function SuspiciousContractsFilters({
             </Select>
           </FilterField>
         </FilterGrid>
+      ) : null}
 
-        <ActiveFilters
-          className="mt-3"
-          appliedLabel={m.indicator_layout_applied_filters()}
-          clearAllLabel={m.indicator_layout_clear_all()}
-          filters={[
-            ...(regionId
-              ? [
-                  {
-                    id: "region",
-                    label: copy.region,
-                    value: regionLabels[regionId] ?? String(regionId),
-                    onRemove: () => update({ regionId: undefined }),
-                  },
-                ]
-              : []),
-            ...(riskLevel
-              ? [
-                  {
-                    id: "risk-level",
-                    label: copy.riskLevel,
-                    value: copy.riskOptions[riskLevel],
-                    onRemove: () => update({ riskLevel: undefined }),
-                  },
-                ]
-              : []),
-            ...(minScore
-              ? [
-                  {
-                    id: "min-score",
-                    label: copy.minScore,
-                    value: minScore,
-                    onRemove: () => update({ minScore: undefined }),
-                  },
-                ]
-              : []),
-            ...(maxScore
-              ? [
-                  {
-                    id: "max-score",
-                    label: copy.maxScore,
-                    value: maxScore,
-                    onRemove: () => update({ maxScore: undefined }),
-                  },
-                ]
-              : []),
-            ...(customerBin
-              ? [
-                  {
-                    id: "customer-bin",
-                    label: copy.customerBin,
-                    value: customerBin,
-                    onRemove: () => update({ customerBin: undefined }),
-                  },
-                ]
-              : []),
-            ...(supplierBin
-              ? [
-                  {
-                    id: "supplier-bin",
-                    label: copy.supplierBin,
-                    value: supplierBin,
-                    onRemove: () => update({ supplierBin: undefined }),
-                  },
-                ]
-              : []),
-            ...(faktTradeMethod
-              ? [
-                  {
-                    id: "trade-method",
-                    label: copy.procurementType,
-                    value: localizedTradeMethodName(
-                      faktTradeMethod,
-                      undefined,
-                      locale,
-                    ),
-                    onRemove: () => update({ faktTradeMethod: undefined }),
-                  },
-                ]
-              : []),
-          ]}
-          onClearAll={clearFilters}
-        />
-
-        {/* Presets + actions */}
-        <FilterActions className="mt-3">
-          <span className="text-xs text-muted-foreground">{copy.quick}</span>
-          <Button
-            variant={highPresetActive ? "default" : "secondary"}
-            size="sm"
-            aria-pressed={highPresetActive}
-            onClick={toggleHighPreset}
-          >
-            {copy.highRisk}
-          </Button>
-
-          <div className="ml-auto flex items-center gap-2">
-            {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={clearFilters}>
-                {copy.reset}
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              size="icon"
-              title={copied ? copy.copied : copy.copyFilterLink}
-              aria-label={copied ? copy.copied : copy.copyFilterLink}
-              onClick={copyLink}
-            >
-              {copied ? (
-                <Check data-icon="inline-start" />
-              ) : (
-                <Link2 data-icon="inline-start" />
-              )}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={exportPending}
-              onClick={actions.requestExport}
-            >
-              {exportPending ? (
-                <InlinePending />
-              ) : (
-                <Download data-icon="inline-start" />
-              )}
-              {copy.requestExport}
-            </Button>
-          </div>
-        </FilterActions>
-      </CardContent>
-    </Card>
+      <ActiveFilters
+        appliedLabel={m.indicator_layout_applied_filters()}
+        clearAllLabel={m.indicator_layout_clear_all()}
+        filters={[
+          ...(regionId
+            ? [
+                {
+                  id: "region",
+                  label: copy.region,
+                  value: regionLabels[regionId] ?? String(regionId),
+                  onRemove: () => update({ regionId: undefined }),
+                },
+              ]
+            : []),
+          ...(riskLevel
+            ? [
+                {
+                  id: "risk-level",
+                  label: copy.riskLevel,
+                  value: copy.riskOptions[riskLevel],
+                  onRemove: () => update({ riskLevel: undefined }),
+                },
+              ]
+            : []),
+          ...(minScore
+            ? [
+                {
+                  id: "min-score",
+                  label: copy.minScore,
+                  value: minScore,
+                  onRemove: () => update({ minScore: undefined }),
+                },
+              ]
+            : []),
+          ...(maxScore
+            ? [
+                {
+                  id: "max-score",
+                  label: copy.maxScore,
+                  value: maxScore,
+                  onRemove: () => update({ maxScore: undefined }),
+                },
+              ]
+            : []),
+          ...(fromDate
+            ? [
+                {
+                  id: "from-date",
+                  label: copy.updatedFrom,
+                  value: fromDate,
+                  onRemove: () => update({ fromDate: undefined }),
+                },
+              ]
+            : []),
+          ...(toDate
+            ? [
+                {
+                  id: "to-date",
+                  label: copy.updatedTo,
+                  value: toDate,
+                  onRemove: () => update({ toDate: undefined }),
+                },
+              ]
+            : []),
+          ...(contractStatusOption
+            ? [
+                {
+                  id: "contract-status",
+                  label: copy.contractStatus,
+                  value: copy.contractStatuses[contractStatusOption.value],
+                  onRemove: () => update({ contractStatus: undefined }),
+                },
+              ]
+            : []),
+          ...(customerBin
+            ? [
+                {
+                  id: "customer-bin",
+                  label: copy.customerBin,
+                  value: customerBin,
+                  onRemove: () => update({ customerBin: undefined }),
+                },
+              ]
+            : []),
+          ...(supplierBin
+            ? [
+                {
+                  id: "supplier-bin",
+                  label: copy.supplierBin,
+                  value: supplierBin,
+                  onRemove: () => update({ supplierBin: undefined }),
+                },
+              ]
+            : []),
+          ...(faktTradeMethod
+            ? [
+                {
+                  id: "trade-method",
+                  label: copy.procurementType,
+                  value: localizedTradeMethodName(
+                    faktTradeMethod,
+                    undefined,
+                    locale,
+                  ),
+                  onRemove: () => update({ faktTradeMethod: undefined }),
+                },
+              ]
+            : []),
+        ]}
+        onClearAll={clearFilters}
+      />
+    </section>
   );
 }

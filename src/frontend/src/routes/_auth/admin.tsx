@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_auth/admin")({
   beforeLoad: async () => {
     const session = await getCurrentSessionFn();
     if (!session.user?.roles?.includes(2)) {
-      throw redirect({ to: "/visualization" });
+      throw redirect({ to: "/home" });
     }
   },
   component: AdminPage,

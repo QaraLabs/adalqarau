@@ -1,7 +1,400 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { z } from "zod";
+import { RetryableErrorState } from "@/components/data-state";
+import { IndicatorSignalList } from "@/components/indicators/indicator-signal-list";
+import { Page } from "@/components/page-shell";
+import { RiskBadge } from "@/components/risk-badge";
+import { RiskScore } from "@/components/risk-score";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AggregatesFreshness,
+  YearSelect,
+} from "@/components/visualization/page/indicator-rate-panels";
+import { useSearchCompanies } from "@/lib/api/company-indicators";
+import { useIndicatorYearCounts } from "@/lib/api/home";
+import { SortIndicator, SortOrder } from "@/lib/api/proto";
+import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
+import { useAuth } from "@/lib/auth-context";
+import { useRegionLabels } from "@/lib/bindings";
+import {
+  formatCurrency,
+  formatNumber,
+  formatTimestamp,
+} from "@/lib/formatters";
+import { localizedName } from "@/lib/localized-domain";
+import { defaultSummaryYear, topCompanyIndicators } from "@/lib/overview";
+import type { RiskBand } from "@/lib/risk-band";
+import { RISK_BANDS } from "@/lib/risk-band";
+import { explainScore } from "@/lib/score-explanation";
+import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
+import { getSuspiciousContractsCopy } from "./-suspicious-contracts.copy";
+import {
+  customerName,
+  getFactorLabel,
+  getRiskInfo,
+  supplierName,
+} from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/home")({
-  beforeLoad: () => {
-    throw redirect({ to: "/visualization" });
-  },
+  validateSearch: z.object({
+    year: z.number().int().optional().catch(undefined),
+  }),
+  component: OverviewPage,
 });
+
+const TOP_ROWS = 5;
+
+function OverviewPage() {
+  const { user } = useAuth();
+  const regionLabels = useRegionLabels();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const search = Route.useSearch();
+  const [now] = useState(() => new Date());
+  const year = search.year ?? defaultSummaryYear(now);
+  const { summary, groups, years, lastUpdated } = useIndicatorYearCounts(year);
+
+  const userRegions = (user?.regions ?? []).filter((region) => region !== 0);
+  const scope =
+    userRegions.length === 0
+      ? m.overview_scope_all()
+      : userRegions.map((region) => regionLabels[region] ?? region).join(", ");
+
+  return (
+    <Page className="gap-6">
+      <Page.Header>
+        <div className="min-w-0 space-y-1">
+          <Page.Heading>{m.common_overview()}</Page.Heading>
+          <Page.Description>{m.overview_description()}</Page.Description>
+          <p className="text-xs text-muted-foreground">
+            {m.overview_scope({ regions: scope })}
+          </p>
+        </div>
+      </Page.Header>
+
+      <QueueSummary />
+
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <TopContracts />
+        <TopCompanies />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{m.overview_indicators_title({ year })}</CardTitle>
+          <CardDescription>
+            {m.overview_indicators_description()}
+          </CardDescription>
+          <CardAction>
+            <YearSelect
+              id="overview-year"
+              years={years}
+              value={year}
+              onChange={(next) =>
+                void navigate({ search: { year: next }, replace: true })
+              }
+            />
+          </CardAction>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {year >= now.getFullYear() ? (
+            <p className="text-xs text-muted-foreground">
+              {m.overview_indicators_partial_year({ year })}
+            </p>
+          ) : null}
+          {summary.isError ? (
+            <RetryableErrorState
+              title={m.route_error_description()}
+              onRetry={() => void summary.refetch()}
+            />
+          ) : (
+            <IndicatorSignalList
+              groups={groups}
+              year={year}
+              loading={summary.isLoading}
+            />
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <AggregatesFreshness lastUpdated={lastUpdated} />
+            <Button asChild variant="outline" size="sm">
+              <Link to="/indicators">
+                {m.nav_all_indicators()}
+                <ArrowRight data-icon="inline-end" />
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </Page>
+  );
+}
+
+function bandRequest(band: RiskBand) {
+  return {
+    pagination: { page: 1, limit: 1 },
+    priorityLevel: band,
+  };
+}
+
+/** Queue size per server risk band, each linking to the filtered queue. */
+function QueueSummary() {
+  const copy = getSuspiciousContractsCopy();
+  const high = useSuspiciousContracts(bandRequest("high"));
+  const medium = useSuspiciousContracts(bandRequest("medium"));
+  const low = useSuspiciousContracts(bandRequest("low"));
+  const queries = { high, medium, low };
+  const freshness = high.data?.meta?.dataFreshness;
+  const bandHints = {
+    high: copy.riskBands[0],
+    medium: copy.riskBands[1],
+    low: copy.riskBands[2],
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{m.overview_queue_title()}</CardTitle>
+        <CardDescription>
+          {m.overview_queue_description()}
+          {freshness
+            ? ` ${m.suspicious_contracts_scores_calculated_at({ date: formatTimestamp(freshness) })}`
+            : null}
+        </CardDescription>
+        <CardAction>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/suspicious-contracts">
+              {m.overview_queue_open()}
+              <ArrowRight data-icon="inline-end" />
+            </Link>
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {RISK_BANDS.map((band) => {
+            const query = queries[band];
+            const total = query.data?.meta?.total;
+            return (
+              <Link
+                key={band}
+                to="/suspicious-contracts"
+                search={{ riskLevel: band }}
+                className="group flex flex-col gap-2 rounded-lg border p-4 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <RiskBadge tone={band}>{copy.risks[band]}</RiskBadge>
+                  <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </span>
+                {query.isLoading ? (
+                  <Skeleton className="h-8 w-24" />
+                ) : (
+                  <span className="text-3xl font-semibold tabular-nums">
+                    {total == null
+                      ? m.common_none()
+                      : formatNumber(Number(total))}
+                  </span>
+                )}
+                <span className="text-xs text-muted-foreground">
+                  {bandHints[band]}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The highest-scoring contracts, each opening its panel in the queue. */
+function TopContracts() {
+  const copy = getSuspiciousContractsCopy();
+  const locale = getLocale();
+  // Same sort and page as the queue's default view, so the linked contract is
+  // on the page the queue opens and its detail panel can show it.
+  const query = useSuspiciousContracts({
+    pagination: { page: 1, limit: TOP_ROWS },
+    sort: {
+      sortField: "score",
+      indicator: SortIndicator.ALL,
+      sortOrder: SortOrder.DESC,
+    },
+  });
+  const contracts = query.data?.items ?? [];
+
+  return (
+    <Card className="min-w-0">
+      <CardHeader>
+        <CardTitle>{m.overview_top_contracts_title()}</CardTitle>
+        <CardDescription>
+          {m.overview_top_contracts_description()}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {query.isError ? (
+          <RetryableErrorState
+            title={m.route_error_description()}
+            onRetry={() => void query.refetch()}
+          />
+        ) : query.isLoading ? (
+          <RowSkeletons />
+        ) : contracts.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            {m.overview_top_contracts_empty()}
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {contracts.map((contract) => {
+              const riskInfo = getRiskInfo(contract.riskLevel, copy);
+              const [topFactor] = explainScore(
+                contract.factorBreakdowns,
+                contract.score,
+              ).factors;
+              const customer =
+                customerName(contract, locale) || contract.customerBin;
+              const supplier =
+                supplierName(contract, locale) || contract.supplierBin;
+              return (
+                <li key={String(contract.contractId)}>
+                  <Link
+                    to="/suspicious-contracts"
+                    search={{ contract: String(contract.contractId) }}
+                    className="flex items-start gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <RiskBadge tone={riskInfo.tone} className="mt-0.5 shrink-0">
+                      {contract.score}
+                    </RiskBadge>
+                    <span className="min-w-0 flex-1 space-y-1">
+                      <span className="block truncate text-sm font-medium">
+                        {customer}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        → {supplier}
+                      </span>
+                      {topFactor?.status === "contributing" ? (
+                        <span className="block truncate text-xs text-amber-700 dark:text-amber-300">
+                          {getFactorLabel(topFactor.factor, copy)}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="shrink-0 text-right text-sm tabular-nums">
+                      {contract.contractSum
+                        ? formatCurrency(contract.contractSum)
+                        : m.common_none()}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Organizations ranked by total findings, each opening its profile. */
+function TopCompanies() {
+  const locale = getLocale();
+  const query = useSearchCompanies({ query: "" });
+  const companies = (query.data?.companies ?? []).slice(0, TOP_ROWS);
+
+  return (
+    <Card className="min-w-0">
+      <CardHeader>
+        <CardTitle>{m.overview_top_companies_title()}</CardTitle>
+        <CardDescription>
+          {m.overview_top_companies_description()}
+        </CardDescription>
+        <CardAction>
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/indicators/company-search">
+              {m.overview_top_companies_all()}
+              <ArrowRight data-icon="inline-end" />
+            </Link>
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        {query.isError ? (
+          <RetryableErrorState
+            title={m.route_error_description()}
+            onRetry={() => void query.refetch()}
+          />
+        ) : query.isLoading ? (
+          <RowSkeletons />
+        ) : companies.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            {m.overview_top_companies_empty()}
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y">
+            {companies.map((item) => {
+              const company = item.company;
+              const bin = company?.bin ?? "";
+              const top = topCompanyIndicators(item.indicatorCounts, 2);
+              return (
+                <li key={bin}>
+                  <Link
+                    to="/indicators/company-search"
+                    search={{ bin }}
+                    className="flex items-start gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <RiskScore
+                      score={company?.riskScore}
+                      level={company?.riskLevel}
+                      display="compact"
+                      className="mt-0.5 shrink-0"
+                    />
+                    <span className="min-w-0 flex-1 space-y-1">
+                      <span className="block truncate text-sm font-medium">
+                        {localizedName(company, locale) || bin}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        <span className="font-mono">{bin}</span>
+                        {top.length > 0
+                          ? ` · ${top
+                              .map(
+                                ({ indicator, count }) =>
+                                  `${indicator.message()} ${formatNumber(count)}`,
+                              )
+                              .join(" · ")}`
+                          : null}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right text-sm tabular-nums">
+                      {m.overview_signal_count({
+                        count: formatNumber(item.totalIndicatorCount),
+                      })}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RowSkeletons() {
+  return (
+    <div className="flex flex-col gap-3">
+      {Array.from({ length: TOP_ROWS }, (_, index) => (
+        <Skeleton key={index} className="h-12 w-full" />
+      ))}
+    </div>
+  );
+}
