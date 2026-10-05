@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { BrandMark } from "@/components/brand-mark";
+import { BrandLockup } from "@/components/brand-mark";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LoginForm } from "@/components/login-form";
 import ThemeToggle from "@/components/theme-toggle";
@@ -19,22 +19,23 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   return (
-    <main className="relative flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
-      <div className="absolute top-4 right-4 flex items-center gap-2">
-        <ThemeToggle />
-        <LanguageSwitcher />
-      </div>
-
-      <div className="flex w-full max-w-sm flex-col gap-6">
+    <div className="flex min-h-svh flex-col bg-background">
+      <header className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           to="/"
-          className="flex items-center gap-2 self-center font-medium"
+          className="rounded-md focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
         >
-          <BrandMark className="size-7" />
-          <span>AdalQarau</span>
+          <BrandLockup />
         </Link>
-        <LoginForm />
-      </div>
-    </main>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageSwitcher />
+        </div>
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-4 pt-8 pb-24">
+        <LoginForm className="w-full max-w-sm" />
+      </main>
+    </div>
   );
 }

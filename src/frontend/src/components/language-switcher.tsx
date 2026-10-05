@@ -44,7 +44,7 @@ export function LanguageSwitcher() {
           </span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40 rounded-xl">
+      <DropdownMenuContent align="end" className="w-40 rounded-md">
         <DropdownMenuLabel>{m.language_label()}</DropdownMenuLabel>
         {LOCALES.map((item) => (
           <DropdownMenuItem

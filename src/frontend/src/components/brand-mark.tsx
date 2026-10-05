@@ -23,3 +23,19 @@ export function BrandMark({ className, ...props }: ComponentProps<"svg">) {
     </svg>
   );
 }
+
+/** Mark and wordmark, as used in page headers and footers. */
+export function BrandLockup({
+  className,
+  markClassName,
+}: {
+  className?: string;
+  markClassName?: string;
+}) {
+  return (
+    <span className={cn("flex min-w-0 items-center gap-2", className)}>
+      <BrandMark className={cn("size-7", markClassName)} />
+      <span className="truncate font-semibold tracking-tight">AdalQarau</span>
+    </span>
+  );
+}

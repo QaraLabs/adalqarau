@@ -107,7 +107,7 @@ export function DatePicker({
             type="button"
             variant="outline"
             className={cn(
-              "h-9 min-w-0 flex-1 justify-between rounded-xl px-3 text-sm font-normal",
+              "h-9 min-w-0 flex-1 justify-between rounded-sm px-3 text-sm font-normal",
               !displayValue && "text-muted-foreground",
             )}
           >
@@ -126,7 +126,7 @@ export function DatePicker({
           </Button>
         ) : null}
       </div>
-      <PopoverContent className="w-[19rem] rounded-2xl p-3" align="start">
+      <PopoverContent className="w-[19rem] rounded-md p-3" align="start">
         <div className="flex items-center justify-between pb-3">
           <Button
             type="button"
