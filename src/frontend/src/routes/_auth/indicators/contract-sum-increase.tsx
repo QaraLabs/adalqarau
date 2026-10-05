@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { BinLabel } from "@/components/indicators/bin-label";
+import { CompanyLink } from "@/components/indicators/company-link";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
@@ -182,13 +182,10 @@ function ContractSumIncreasePage() {
       },
       cell: ({ row }) => {
         const name = localizedName(row.original.customer, locale);
-        return (
-          <>
-            <p className="text-sm leading-5 break-words">{name || "—"}</p>
-            {row.original.customer?.bin ? (
-              <BinLabel bin={row.original.customer.bin} name={name} linkable />
-            ) : null}
-          </>
+        return row.original.customer?.bin ? (
+          <CompanyLink bin={row.original.customer.bin} name={name} />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
         );
       },
     },
@@ -201,13 +198,10 @@ function ContractSumIncreasePage() {
       },
       cell: ({ row }) => {
         const name = localizedName(row.original.supplier, locale);
-        return (
-          <>
-            <p className="text-sm leading-5 break-words">{name || "—"}</p>
-            {row.original.supplier?.bin ? (
-              <BinLabel bin={row.original.supplier.bin} name={name} linkable />
-            ) : null}
-          </>
+        return row.original.supplier?.bin ? (
+          <CompanyLink bin={row.original.supplier.bin} name={name} />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
         );
       },
     },
@@ -257,7 +251,6 @@ function ContractSumIncreasePage() {
     <IndicatorLayout
       indicator="contract-sum-increase"
       label={copy.contractSumIncrease}
-      title={null}
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

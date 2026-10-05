@@ -1,18 +1,10 @@
 import type { IndicatorAppearance } from "@proto/company_indicators/v1/company_indicators_pb";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, X } from "lucide-react";
-import { useState } from "react";
 import { IndicatorDetailsCell } from "@/components/company-search/indicator-details-cell";
+import { CompanyLink } from "@/components/indicators/company-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -33,13 +25,6 @@ import { COMPANY_SEARCH_COPY, ROLE_LABEL } from "./-company-search.config";
 
 type CompanyIndicatorAppearancesProps = {
   locale: Locale;
-  bin: string;
-  onBinChange: (value: string) => void;
-  hasInput: boolean;
-  isBinValid: boolean;
-  debouncedBin: string;
-  selectedYear: number;
-  onYearChange: (year: number) => void;
   selectedCardLabel: string | null;
   clearSelectedCard: () => void;
   appearances: IndicatorAppearance[];
@@ -49,18 +34,11 @@ type CompanyIndicatorAppearancesProps = {
   onRetry: () => void;
   page: number;
   totalPages: number;
-  setPage: React.Dispatch<React.SetStateAction<number>>;
+  setPage: (page: number) => void;
 };
 
 export function CompanyIndicatorAppearances({
   locale,
-  bin,
-  onBinChange,
-  hasInput,
-  isBinValid,
-  debouncedBin,
-  selectedYear,
-  onYearChange,
   selectedCardLabel,
   clearSelectedCard,
   appearances,
@@ -73,42 +51,10 @@ export function CompanyIndicatorAppearances({
   setPage,
 }: CompanyIndicatorAppearancesProps) {
   const copy = COMPANY_SEARCH_COPY[locale];
-  const [currentYear] = useState(() => new Date().getFullYear());
-  const years = Array.from(
-    { length: Math.max(0, currentYear - 2015) },
-    (_, i) => currentYear - i,
-  );
   const sortIndicatorLabels = useSortIndicatorLabels();
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Input
-          className="h-9 w-full min-w-40 flex-1 sm:w-64"
-          placeholder={copy.binPlaceholder}
-          inputMode="numeric"
-          autoComplete="off"
-          value={bin}
-          onChange={(event) => onBinChange(event.target.value)}
-        />
-        {hasInput && !isBinValid && debouncedBin === bin.trim() && (
-          <span className="text-xs text-destructive">{copy.binMustBe12}</span>
-        )}
-        <Select
-          value={selectedYear != null ? String(selectedYear) : undefined}
-          onValueChange={(value) => onYearChange(Number(value))}
-        >
-          <SelectTrigger className="w-32">
-            <SelectValue placeholder={copy.yearPlaceholder} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="0">{m.indicator_layout_all_years()}</SelectItem>
-            {years.map((year) => (
-              <SelectItem key={year} value={String(year)}>
-                {year}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         {selectedCardLabel && (
           <Badge
             variant="secondary"
@@ -121,7 +67,7 @@ export function CompanyIndicatorAppearances({
         )}
       </div>
 
-      {isBinValid && isError && (
+      {isError && (
         <CompanyQueryError onRetry={onRetry} isFetching={isFetching} />
       )}
       <div className="rounded-md border">
@@ -143,11 +89,7 @@ export function CompanyIndicatorAppearances({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {!hasInput ? (
-              <EmptyRow message={copy.enterBinToLoad} />
-            ) : !isBinValid ? (
-              <EmptyRow message={copy.binMustBeExactly12} />
-            ) : isLoading ? (
+            {isLoading ? (
               Array.from({ length: 5 }).map((_, rowIndex) => (
                 <TableRow key={rowIndex}>
                   {Array.from({ length: 6 }).map((_, cellIndex) => (
@@ -186,7 +128,7 @@ export function CompanyIndicatorAppearances({
                             searchVariant: "id",
                             year: appearance.year || undefined,
                           }}
-                          className="inline-flex items-center gap-1 font-medium text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
+                          className="inline-flex items-center gap-1 font-medium text-link"
                           target="_blank"
                         >
                           {id}
@@ -212,16 +154,10 @@ export function CompanyIndicatorAppearances({
                     </TableCell>
                     <TableCell>
                       {appearance.counterparty?.bin ? (
-                        <div className="space-y-0.5">
-                          <div className="font-mono text-xs">
-                            {appearance.counterparty.bin}
-                          </div>
-                          {counterpartyName && (
-                            <div className="text-xs text-muted-foreground">
-                              {counterpartyName}
-                            </div>
-                          )}
-                        </div>
+                        <CompanyLink
+                          bin={appearance.counterparty.bin}
+                          name={counterpartyName}
+                        />
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
@@ -252,7 +188,7 @@ export function CompanyIndicatorAppearances({
             variant="outline"
             size="sm"
             disabled={page <= 1}
-            onClick={() => setPage((current) => current - 1)}
+            onClick={() => setPage(page - 1)}
           >
             {copy.previous}
           </Button>
@@ -263,7 +199,7 @@ export function CompanyIndicatorAppearances({
             variant="outline"
             size="sm"
             disabled={page >= totalPages}
-            onClick={() => setPage((current) => current + 1)}
+            onClick={() => setPage(page + 1)}
           >
             {copy.next}
           </Button>

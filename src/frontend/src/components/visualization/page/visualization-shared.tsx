@@ -28,7 +28,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { IndicatorFamily } from "@/lib/product-catalog";
 import type { VisualizationCopy } from "./visualization-model";
 import { init } from "./echarts-runtime";
-import { generateDistinctColor } from "./visualization-model";
+import { categoricalColor } from "./visualization-model";
 
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 
@@ -218,9 +218,7 @@ export function LegendAwareChart({
   style?: CSSProperties;
   defaultHiddenNames?: readonly string[];
 }) {
-  const legendItems = getLegendItems(option, (index) =>
-    generateDistinctColor(index, 12),
-  );
+  const legendItems = getLegendItems(option, categoricalColor);
   const [hiddenNames, setHiddenNames] = useState<Set<string>>(new Set());
   const appliedDefaultHiddenNames = useRef<Set<string>>(new Set());
 

@@ -23,7 +23,7 @@ function AdminPage() {
     <div className="space-y-4">
       <h2 className="text-xl font-semibold">{m.common_admin()}</h2>
       <Tabs defaultValue="users">
-        <TabsList>
+        <TabsList variant="line">
           <TabsTrigger value="users">{m.admin_users()}</TabsTrigger>
           <TabsTrigger value="operations">{m.admin_operations()}</TabsTrigger>
           <TabsTrigger value="exports">{m.common_unloads()}</TabsTrigger>

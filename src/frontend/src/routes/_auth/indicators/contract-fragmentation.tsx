@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
-import { BinLabel } from "@/components/indicators/bin-label";
+import { CompanyLink } from "@/components/indicators/company-link";
 import { ContractFragmentationContractsDialog } from "@/components/indicators/contract-fragmentation-contracts-dialog";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
@@ -164,20 +164,15 @@ function ContractFragmentationPage() {
         headerClassName: "w-[300px]",
         cellClassName: "w-[300px] max-w-[300px] whitespace-normal",
       },
-      cell: ({ row }) => (
-        <div>
-          <p className="text-sm leading-5 break-words">
-            {localizedName(row.original.customer, locale) || "—"}
-          </p>
-          {row.original.customer?.bin && (
-            <BinLabel
-              bin={row.original.customer.bin}
-              name={localizedName(row.original.customer, locale)}
-              linkable
-            />
-          )}
-        </div>
-      ),
+      cell: ({ row }) =>
+        row.original.customer?.bin ? (
+          <CompanyLink
+            bin={row.original.customer.bin}
+            name={localizedName(row.original.customer, locale)}
+          />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
+        ),
     },
     {
       id: "supplier",
@@ -186,20 +181,15 @@ function ContractFragmentationPage() {
         headerClassName: "w-[260px]",
         cellClassName: "w-[260px] max-w-[260px] whitespace-normal",
       },
-      cell: ({ row }) => (
-        <div>
-          <p className="text-sm leading-5 break-words">
-            {localizedName(row.original.supplier, locale) || "—"}
-          </p>
-          {row.original.supplier?.bin && (
-            <BinLabel
-              bin={row.original.supplier.bin}
-              name={localizedName(row.original.supplier, locale)}
-              linkable
-            />
-          )}
-        </div>
-      ),
+      cell: ({ row }) =>
+        row.original.supplier?.bin ? (
+          <CompanyLink
+            bin={row.original.supplier.bin}
+            name={localizedName(row.original.supplier, locale)}
+          />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
+        ),
     },
     {
       accessorKey: "refEnstruCode",
@@ -287,7 +277,7 @@ function ContractFragmentationPage() {
         />
         {truCode && (
           <button
-            className="h-8 rounded-2xl border px-3 text-sm text-muted-foreground hover:bg-muted"
+            className="h-8 rounded-lg border px-3 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
               setTruCodeInput("");
               update({ truCode: undefined });
@@ -304,7 +294,6 @@ function ContractFragmentationPage() {
     <IndicatorLayout
       indicator="contract-fragmentation"
       label={copy.contractFragmentation}
-      title={null}
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

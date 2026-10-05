@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Files, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { BinLabel } from "@/components/indicators/bin-label";
+import { CompanyLink } from "@/components/indicators/company-link";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
@@ -327,15 +327,10 @@ function createAnomalousPriceColumns({
       },
       cell: ({ row }) => {
         const name = localizedName(row.original.customer, locale);
-        return (
-          <div>
-            <p className="text-sm leading-5 break-words">
-              {name || row.original.customerBin || "—"}
-            </p>
-            {row.original.customerBin && (
-              <BinLabel bin={row.original.customerBin} name={name} linkable />
-            )}
-          </div>
+        return row.original.customerBin ? (
+          <CompanyLink bin={row.original.customerBin} name={name} />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
         );
       },
     },
@@ -348,15 +343,10 @@ function createAnomalousPriceColumns({
       },
       cell: ({ row }) => {
         const name = localizedName(row.original.supplier, locale);
-        return (
-          <div>
-            <p className="text-sm leading-5 break-words">
-              {name || row.original.supplierBin || "—"}
-            </p>
-            {row.original.supplierBin && (
-              <BinLabel bin={row.original.supplierBin} name={name} linkable />
-            )}
-          </div>
+        return row.original.supplierBin ? (
+          <CompanyLink bin={row.original.supplierBin} name={name} />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
         );
       },
     },
@@ -500,7 +490,7 @@ function AnomalousPricesFilters({
         />
         {truCode && (
           <button
-            className="h-8 rounded-2xl border px-3 text-sm text-muted-foreground hover:bg-muted"
+            className="h-8 rounded-lg border px-3 text-sm text-muted-foreground hover:bg-muted"
             onClick={() => {
               setTruCodeInput("");
               onUpdate({ truCode: undefined });
@@ -623,7 +613,6 @@ function AnomalousPricesPage() {
     <IndicatorLayout
       indicator="anomalous-prices"
       label={copy.anomalousPrices}
-      title={null}
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

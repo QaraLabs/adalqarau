@@ -1,6 +1,5 @@
 import { ExternalLink, ShieldAlert } from "lucide-react";
 import { RiskScore } from "@/components/risk-score";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -43,9 +42,7 @@ export function CompanySuspiciousContracts({
               {m.company_search_contract_role_matches()}
             </p>
           </div>
-          <Badge variant="secondary" className="text-base font-semibold">
-            {total}
-          </Badge>
+          <span className="text-lg font-semibold tabular-nums">{total}</span>
         </div>
         {contracts.length > 0 && (
           <div className="rounded-md border">
@@ -77,7 +74,7 @@ export function CompanySuspiciousContracts({
                         href={createContractURL(entry.contract.contractId)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
+                        className="inline-flex items-center gap-1 text-link"
                       >
                         {entry.contract.contractNumber ||
                           entry.contract.contractId}

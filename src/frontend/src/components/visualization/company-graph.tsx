@@ -113,14 +113,14 @@ function getCompanyGraphCopy() {
 }
 
 const NODE_COLORS: Record<string, string> = {
-  customer: "#fbbf24",
-  supplier: "#6ee7b7",
-  both: "#60a5fa",
+  customer: "#2a78d6",
+  supplier: "#d95926",
+  both: "#199e70",
 };
 const MIN_COMPANY_GRAPH_EDGE_COUNT = 10;
 
 function getNodeColor(nodeType: string) {
-  return NODE_COLORS[nodeType] ?? "#94a3b8";
+  return NODE_COLORS[nodeType] ?? "#8a8986";
 }
 
 function getNodeRadius(value: number) {
@@ -400,7 +400,7 @@ export function CompanyGraphSection() {
           {isLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-10 w-72" />
-              <Skeleton className="h-[700px] w-full rounded-xl" />
+              <Skeleton className="h-[700px] w-full rounded-md" />
             </div>
           ) : isError ? (
             <div className="space-y-3">
@@ -485,8 +485,8 @@ export function CompanyGraphSection() {
                   {copy.showNetwork}
                 </Button>
                 <Link
-                  to="/indicators/company-search"
-                  search={{ bin: selectedNode.id, tab: "indicators" }}
+                  to="/organizations/$bin"
+                  params={{ bin: selectedNode.id }}
                   target="_blank"
                   className="flex-1"
                   onClick={() => setSelectedNode(null)}
@@ -722,7 +722,7 @@ const GraphCanvas = forwardRef<
   return (
     <div
       ref={containerRef}
-      className="relative w-full overflow-hidden rounded-xl"
+      className="relative w-full overflow-hidden rounded-md"
     >
       <div className="absolute top-4 left-4 z-10 flex gap-4 text-xs text-foreground">
         {Object.entries(NODE_COLORS).map(([type, color]) => (
@@ -756,7 +756,7 @@ const GraphCanvas = forwardRef<
 
       <canvas
         ref={canvasRef}
-        className="block w-full cursor-grab rounded-xl active:cursor-grabbing"
+        className="block w-full cursor-grab rounded-md active:cursor-grabbing"
         style={{ height: dimensions.height }}
         onMouseDown={(event) => {
           dragStateRef.current = {

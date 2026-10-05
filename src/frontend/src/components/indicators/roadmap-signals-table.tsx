@@ -1,3 +1,4 @@
+import { CompanyLink } from "@/components/indicators/company-link";
 import { ContractIdsDialog } from "@/components/indicators/contract-ids-dialog";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { SortableHeader } from "@/components/indicators/sortable-header";
@@ -281,14 +282,7 @@ function Company({
   };
 }) {
   const name = localizedName(company, getLocale());
-  return company ? (
-    <div>
-      <p className="text-sm leading-5">{name || "—"}</p>
-      <p className="font-mono text-xs text-muted-foreground">{company.bin}</p>
-    </div>
-  ) : (
-    <>—</>
-  );
+  return company ? <CompanyLink bin={company.bin} name={name} /> : <>—</>;
 }
 
 function Metrics({

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import {
   ChevronLeft,
   ChevronRight,
@@ -6,6 +5,7 @@ import {
   PanelRightOpen,
 } from "lucide-react";
 import { LoadingRows } from "@/components/data-state";
+import { CompanyLink } from "@/components/indicators/company-link";
 import { RiskBadge } from "@/components/risk-badge";
 import { Button } from "@/components/ui/button";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
@@ -91,7 +91,7 @@ export function SuspiciousContractsTable({
             href={createContractURL(contract.contractId)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 font-mono text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
+            className="flex items-center gap-1 font-mono text-xs text-link"
             onClick={(event) => event.stopPropagation()}
           >
             <span
@@ -116,7 +116,10 @@ export function SuspiciousContractsTable({
         const contract = row.original;
         const localizedCustomerName = customerName(contract, locale);
         return contract.customerBin ? (
-          <PartyLink bin={contract.customerBin} name={localizedCustomerName} />
+          <CompanyLink
+            bin={contract.customerBin}
+            name={localizedCustomerName}
+          />
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         );
@@ -133,7 +136,10 @@ export function SuspiciousContractsTable({
         const contract = row.original;
         const localizedSupplierName = supplierName(contract, locale);
         return contract.supplierBin ? (
-          <PartyLink bin={contract.supplierBin} name={localizedSupplierName} />
+          <CompanyLink
+            bin={contract.supplierBin}
+            name={localizedSupplierName}
+          />
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         );
@@ -215,10 +221,10 @@ export function SuspiciousContractsTable({
           <div className="space-y-1.5">
             {topFactor ? (
               <div className="flex items-center gap-2 text-xs">
-                <span className="rounded-md border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
+                <span className="font-medium">
                   {getFactorLabel(topFactor.factor, copy)}
                 </span>
-                <span className="font-medium text-amber-700 dark:text-amber-300">
+                <span className="text-muted-foreground tabular-nums">
                   {formatSignedPoints(topFactor.contribution)}
                 </span>
               </div>
@@ -362,30 +368,5 @@ export function SuspiciousContractsTable({
         </div>
       </div>
     </>
-  );
-}
-
-/**
- * Company cell: the name is clamped to two lines so long official names do
- * not stretch the row, and the full name stays available as a tooltip.
- */
-function PartyLink({ bin, name }: { bin: string; name: string }) {
-  return (
-    <Link
-      to="/indicators/company-search"
-      search={{ bin }}
-      className="group block text-sm leading-5 underline-offset-4"
-      title={name || bin}
-      onClick={(event) => event.stopPropagation()}
-    >
-      <span className="line-clamp-2 break-words text-sky-600 group-hover:text-sky-500 group-hover:underline dark:text-sky-400 dark:group-hover:text-sky-300">
-        {name || bin}
-      </span>
-      {name ? (
-        <span className="block font-mono text-xs text-muted-foreground">
-          {bin}
-        </span>
-      ) : null}
-    </Link>
   );
 }

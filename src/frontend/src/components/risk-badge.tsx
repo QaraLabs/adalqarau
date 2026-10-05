@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
@@ -15,23 +14,29 @@ interface RiskProgressProps {
   value: number;
 }
 
+/**
+ * Risk level as a colored dot plus text. The tint stays on the dot and the
+ * text so a table of scores reads as data, not as a wall of colored pills.
+ */
 function RiskBadge({ tone = "default", className, children }: RiskBadgeProps) {
   const toneClassName = {
-    default: "border-border bg-muted text-muted-foreground",
-    low: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    medium:
-      "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-    high: "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300",
+    default: "text-muted-foreground before:bg-muted-foreground/60",
+    low: "text-emerald-700 before:bg-emerald-500 dark:text-emerald-400",
+    medium: "text-amber-700 before:bg-amber-500 dark:text-amber-400",
+    high: "text-red-700 before:bg-red-500 dark:text-red-400",
   }[tone];
 
   return (
-    <Badge
-      variant="outline"
+    <span
       data-risk-tone={tone}
-      className={cn("gap-2 font-medium", toneClassName, className)}
+      className={cn(
+        "inline-flex h-5 w-fit shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums before:size-1.5 before:shrink-0 before:rounded-full before:content-['']",
+        toneClassName,
+        className,
+      )}
     >
       {children}
-    </Badge>
+    </span>
   );
 }
 

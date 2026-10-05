@@ -1,11 +1,6 @@
-import {
-  AlertTriangle,
-  CircleHelp,
-  ShieldAlert,
-  ShieldCheck,
-} from "lucide-react";
 import { RiskBadge } from "@/components/risk-badge";
 import { RiskLevel } from "@/lib/api/company-indicators";
+import { parseRiskBand } from "@/lib/risk-band";
 import { m } from "@/paraglide/messages.js";
 
 const LABELS: Record<RiskLevel, () => string> = {
@@ -15,35 +10,25 @@ const LABELS: Record<RiskLevel, () => string> = {
   [RiskLevel.HIGH]: m.risk_score_high,
 };
 
-const LEVEL_STYLES: Record<
-  number,
-  {
-    tone: "default" | "low" | "medium" | "high";
-    Icon: typeof ShieldCheck;
-  }
-> = {
-  [RiskLevel.UNSPECIFIED]: {
-    tone: "default",
-    Icon: CircleHelp,
-  },
-  [RiskLevel.LOW]: {
-    tone: "low",
-    Icon: ShieldCheck,
-  },
-  [RiskLevel.MEDIUM]: {
-    tone: "medium",
-    Icon: AlertTriangle,
-  },
-  [RiskLevel.HIGH]: {
-    tone: "high",
-    Icon: ShieldAlert,
-  },
+const LEVEL_TONES: Record<number, "default" | "low" | "medium" | "high"> = {
+  [RiskLevel.UNSPECIFIED]: "default",
+  [RiskLevel.LOW]: "low",
+  [RiskLevel.MEDIUM]: "medium",
+  [RiskLevel.HIGH]: "high",
 };
+
+const BAND_LEVELS = {
+  low: RiskLevel.LOW,
+  medium: RiskLevel.MEDIUM,
+  high: RiskLevel.HIGH,
+} as const;
 
 type RiskScoreProps = {
   score?: number | null;
+  /** Protobuf enum or the server `risk_level` string. */
   level?: RiskLevel | string;
-  display?: "full" | "compact";
+  /** full: score and label; compact: score only; label: level only. */
+  display?: "full" | "compact" | "label";
   className?: string;
 };
 
@@ -53,39 +38,28 @@ export function RiskScore({
   display = "full",
   className,
 }: RiskScoreProps) {
-  const normalizedLevel =
-    typeof level === "string"
-      ? ((
-          {
-            low: RiskLevel.LOW,
-            medium: RiskLevel.MEDIUM,
-            high: RiskLevel.HIGH,
-          } as const
-        )[level.toLowerCase()] ?? RiskLevel.UNSPECIFIED)
-      : (level ?? RiskLevel.UNSPECIFIED);
-  const resolved =
-    LEVEL_STYLES[normalizedLevel] ?? LEVEL_STYLES[RiskLevel.UNSPECIFIED];
-  const Icon = resolved.Icon;
-  const label = (LABELS[normalizedLevel] ?? LABELS[RiskLevel.UNSPECIFIED])();
+  const band = typeof level === "string" ? parseRiskBand(level) : undefined;
+  const resolvedLevel =
+    typeof level !== "string"
+      ? level
+      : band
+        ? BAND_LEVELS[band]
+        : RiskLevel.UNSPECIFIED;
+  const unknown = resolvedLevel === RiskLevel.UNSPECIFIED;
+  const tone = LEVEL_TONES[resolvedLevel] ?? "default";
+  const label = (LABELS[resolvedLevel] ?? LABELS[RiskLevel.UNSPECIFIED])();
 
+  // Without a level there is no calculated score, so a 0 would be misleading
+  // and the label is always shown to say why the score is missing.
   return (
-    <RiskBadge tone={resolved.tone} className={className}>
-      <Icon data-icon="inline-start" className="shrink-0" />
-      <span>
-        {score == null || normalizedLevel === RiskLevel.UNSPECIFIED
-          ? "—"
-          : score}
-      </span>
-      {display === "full" || normalizedLevel === RiskLevel.UNSPECIFIED ? (
-        <span
-          className={
-            display === "full"
-              ? "hidden sm:inline"
-              : "max-w-32 text-center text-[0.7rem] leading-tight whitespace-normal"
-          }
-        >
-          {label}
-        </span>
+    <RiskBadge tone={tone} className={className}>
+      {display === "label" ? null : (
+        <span>{score == null || unknown ? "—" : score}</span>
+      )}
+      {display === "full" ? (
+        <span className="hidden font-normal sm:inline">{label}</span>
+      ) : display === "label" || unknown ? (
+        <span className="font-normal">{label}</span>
       ) : null}
     </RiskBadge>
   );

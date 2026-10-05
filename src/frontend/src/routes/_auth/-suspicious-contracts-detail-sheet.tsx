@@ -176,7 +176,7 @@ export function SuspiciousContractsDetailSheet({
                   href={createContractURL(selectedContract.contractId)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex max-w-full items-center gap-1 font-mono text-xs break-all text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
+                  className="inline-flex max-w-full items-center gap-1 font-mono text-xs break-all text-link"
                 >
                   {selectedContract.contractNumber ||
                     String(selectedContract.contractId)}
@@ -481,7 +481,7 @@ function ExecutionSection({
                   href={createContractURL(amendment.contractId)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-w-0 items-center gap-1 text-sm text-sky-600 hover:underline dark:text-sky-400"
+                  className="inline-flex min-w-0 items-center gap-1 text-sm text-link"
                 >
                   #{String(amendment.contractId)}
                   <ExternalLink data-icon="inline-end" />
@@ -605,9 +605,9 @@ function Info({
 function CompanyLink({ bin, name }: { bin: string; name: string }) {
   return bin ? (
     <Link
-      to="/indicators/company-search"
-      search={{ bin }}
-      className="block min-w-0 text-sm break-words text-sky-600 underline-offset-4 hover:underline dark:text-sky-400"
+      to="/organizations/$bin"
+      params={{ bin }}
+      className="block min-w-0 text-sm break-words text-link"
     >
       {name ? `${name} (${bin})` : bin}
     </Link>

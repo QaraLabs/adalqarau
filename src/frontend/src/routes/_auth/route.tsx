@@ -1,23 +1,12 @@
-import type { CSSProperties } from "react";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
-import { getCookie } from "@tanstack/react-start/server";
 import { Newspaper, Send } from "lucide-react";
-import { AppHeader } from "@/components/layout/header";
-import { AppSidebar } from "@/components/layout/sidebar";
+import { AppNav } from "@/components/layout/app-nav";
 import { RouteError } from "@/components/route-error";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import {
   currentSessionQueryOptions,
   isParticipantOnlyUser,
 } from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
-
-const getSidebarStateFn = createServerFn({ method: "GET" }).handler(() => {
-  const sidebarState = getCookie("sidebar_state");
-
-  return { defaultOpen: sidebarState ? sidebarState === "true" : true };
-});
 
 export const Route = createFileRoute("/_auth")({
   beforeLoad: async ({ context, location }) => {
@@ -37,37 +26,19 @@ export const Route = createFileRoute("/_auth")({
       throw redirect({ to: "/account" });
     }
   },
-  loader: async () => {
-    return await getSidebarStateFn();
-  },
   component: AuthLayout,
   errorComponent: (props) => <RouteError {...props} authenticated />,
 });
 
 function AuthLayout() {
-  const { defaultOpen } = Route.useLoaderData();
-
   return (
-    <SidebarProvider
-      defaultOpen={defaultOpen}
-      className="min-h-dvh bg-background"
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--sidebar-width-icon": "calc(var(--spacing) * 12)",
-          "--header-height": "calc(var(--spacing) * 14)",
-        } as CSSProperties
-      }
-    >
-      <AppSidebar />
-      <SidebarInset className="min-w-0 overflow-x-hidden pb-4">
-        <AppHeader />
-        <div className="flex max-w-full min-w-0 flex-1 flex-col overflow-x-hidden px-4 py-4 lg:px-6 lg:py-6">
-          <Outlet />
-        </div>
-        <AppFooter />
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="flex min-h-dvh flex-col bg-background">
+      <AppNav />
+      <main className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col px-4 py-6 lg:px-8">
+        <Outlet />
+      </main>
+      <AppFooter />
+    </div>
   );
 }
 
@@ -76,7 +47,7 @@ function AppFooter() {
     "flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
 
   return (
-    <footer className="mt-auto px-4 py-3 lg:px-6">
+    <footer className="mx-auto w-full max-w-[1600px] px-4 py-3 lg:px-8">
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
         <nav className="flex flex-wrap items-center gap-2">
           <FooterExternalLink

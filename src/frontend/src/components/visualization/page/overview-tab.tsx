@@ -169,10 +169,7 @@ export function OverviewTab({
           meta={copy.inspectCompanyMeta}
           action={
             <Button asChild size="sm" variant="outline">
-              <Link
-                to="/indicators/company-search"
-                search={{ tab: "indicators" }}
-              >
+              <Link to="/organizations">
                 {copy.companySearch}
                 <ArrowRight data-icon="inline-end" />
               </Link>

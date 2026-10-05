@@ -52,7 +52,7 @@ export function VisualizationTabs({
       onValueChange={(value) => onTabChange(value as VisualizationPageTab)}
     >
       <div className="max-w-full overflow-x-auto pb-1">
-        <TabsList className="w-max">
+        <TabsList variant="line" className="min-w-max">
           {VISUALIZATION_PAGE_TABS.map((pageTab) => (
             <TabsTrigger key={pageTab} value={pageTab}>
               {copy.pageTabs[pageTab]}

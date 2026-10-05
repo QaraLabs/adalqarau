@@ -181,7 +181,7 @@ function QueueSummary() {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid overflow-hidden rounded-md border sm:grid-cols-3 sm:divide-x">
           {RISK_BANDS.map((band) => {
             const query = queries[band];
             const total = query.data?.meta?.total;
@@ -190,7 +190,7 @@ function QueueSummary() {
                 key={band}
                 to="/suspicious-contracts"
                 search={{ riskLevel: band }}
-                className="group flex flex-col gap-2 rounded-lg border p-4 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="group flex flex-col gap-1.5 p-4 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
               >
                 <span className="flex items-center justify-between gap-2">
                   <RiskBadge tone={band}>{copy.risks[band]}</RiskBadge>
@@ -283,7 +283,7 @@ function TopContracts() {
                         → {supplier}
                       </span>
                       {topFactor?.status === "contributing" ? (
-                        <span className="block truncate text-xs text-amber-700 dark:text-amber-300">
+                        <span className="block truncate text-xs text-foreground/80">
                           {getFactorLabel(topFactor.factor, copy)}
                         </span>
                       ) : null}
@@ -319,7 +319,7 @@ function TopCompanies() {
         </CardDescription>
         <CardAction>
           <Button asChild variant="ghost" size="sm">
-            <Link to="/indicators/company-search">
+            <Link to="/organizations">
               {m.overview_top_companies_all()}
               <ArrowRight data-icon="inline-end" />
             </Link>
@@ -347,8 +347,8 @@ function TopCompanies() {
               return (
                 <li key={bin}>
                   <Link
-                    to="/indicators/company-search"
-                    search={{ bin }}
+                    to="/organizations/$bin"
+                    params={{ bin }}
                     className="flex items-start gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <RiskScore

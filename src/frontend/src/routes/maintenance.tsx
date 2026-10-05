@@ -44,7 +44,7 @@ function MaintenancePage() {
             className="absolute -inset-2 animate-pulse rounded-full bg-primary/10"
             style={{ animationDuration: "2s" }}
           />
-          <div className="relative flex h-28 w-28 items-center justify-center rounded-xl border border-border bg-card">
+          <div className="relative flex h-28 w-28 items-center justify-center rounded-md border border-border bg-card">
             <Wrench
               className="h-12 w-12 text-muted-foreground/70"
               style={{ animation: "wiggle 1s ease-in-out infinite" }}

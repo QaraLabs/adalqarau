@@ -11,9 +11,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { m } from "@/paraglide/messages.js";
 import { overwriteGetLocale } from "@/paraglide/runtime.js";
 import type { IndicatorKey } from "./-company-search.config";
-import { CompanyIndicatorsTab } from "./-company-indicators";
+import type { OrganizationSearch } from "./-organization-profile";
 import { CompanySearchResults } from "./-company-search-list-results";
 import { COMPANY_SEARCH_COPY } from "./-company-search.config";
+import { OrganizationProfile } from "./-organization-profile";
 
 const queries = vi.hoisted(() => ({
   indicators: vi.fn(),
@@ -29,6 +30,9 @@ vi.mock("@/lib/api/company-indicators", async () => ({
 }));
 vi.mock("@/lib/api/suspicious-contracts", () => ({
   useSuspiciousContracts: queries.suspicious,
+}));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children?: unknown }) => children,
 }));
 vi.mock("@/lib/bindings", () => ({
   useIndicatorLabels: () => ({}),
@@ -68,27 +72,47 @@ function search(isError: boolean, cached = false, isPending = false) {
   );
 }
 
+function profile(search: OrganizationSearch = {}) {
+  return renderToStaticMarkup(
+    createElement(OrganizationProfile, {
+      bin: "123456789012",
+      search,
+      onSearchChange: vi.fn(),
+    }),
+  );
+}
+
 // Mock only the query boundary; render the real company views and empty/error states.
 function query<T>(data: T, isError = false, isPending = false) {
-  return { data, isError, isPending, isFetching: false, refetch: retry };
+  return {
+    data,
+    isError,
+    isPending,
+    isSuccess: !isError && !isPending,
+    isFetching: false,
+    refetch: retry,
+  };
 }
+
+const knownCompany = () =>
+  query(
+    create(GetCompanyIndicatorsSummaryResponseSchema, {
+      company: { bin: "123456789012" },
+    }),
+  );
 
 beforeEach(() => {
   overwriteGetLocale(() => "en");
   queries.indicators.mockReturnValue(
     query(create(GetCompanyIndicatorsResponseSchema)),
   );
-  queries.summary.mockReturnValue(
-    query(create(GetCompanyIndicatorsSummaryResponseSchema)),
-  );
+  queries.summary.mockReturnValue(knownCompany());
   queries.suspicious.mockReturnValue(query(undefined, false, true));
 });
 
 describe("company query error rendering", () => {
   it("requests all years by default for company evidence and summary", () => {
-    renderToStaticMarkup(
-      createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
-    );
+    profile();
     expect(queries.indicators).toHaveBeenLastCalledWith({
       bin: "123456789012",
       page: 1,
@@ -121,15 +145,9 @@ describe("company query error rendering", () => {
   });
 
   it("distinguishes failed appearances from successful empty evidence", () => {
-    expect(
-      renderToStaticMarkup(
-        createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
-      ),
-    ).toContain(copy.noData);
+    expect(profile()).toContain(copy.noData);
     queries.indicators.mockReturnValue(query(undefined, true));
-    const html = renderToStaticMarkup(
-      createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
-    );
+    const html = profile();
     expect(html).not.toContain(copy.noData);
     expect(html).toContain(m.contract_history_error());
   });
@@ -143,9 +161,7 @@ describe("company query error rendering", () => {
         true,
       ),
     );
-    const html = renderToStaticMarkup(
-      createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
-    );
+    const html = profile();
     expect(html).toContain("987654321098");
     expect(html).toContain(m.contract_history_error());
     expect(html).not.toContain(copy.noData);
@@ -161,12 +177,8 @@ describe("company query error rendering", () => {
       ),
     );
     queries.suspicious.mockReturnValue(query(undefined, true));
-    const html = renderToStaticMarkup(
-      createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
-    );
-    expect(html).toContain(m.company_search_indicator_hits());
-    expect(html).toContain(m.company_search_contract_role_matches());
-    expect(html).toContain(">42<");
+    const html = profile({ tab: "contracts" });
+    expect(html).toContain(m.organization_kpi_queue());
     expect(html).toContain("—");
     expect(html).toContain(m.contract_history_error());
   });
@@ -188,12 +200,10 @@ describe("company query error rendering", () => {
       ),
     );
 
-    const html = renderToStaticMarkup(
-      createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
-    );
+    const html = profile();
 
-    expect(html).toContain(m.company_search_indicator_hits());
-    expect(html).toContain(m.company_search_contract_role_matches());
+    expect(html).toContain(m.organization_kpi_signals());
+    expect(html).toContain(m.organization_kpi_queue());
     expect(html).toContain(">5<");
     expect(html).toContain(">4<");
     expect(html).not.toContain(">9<");
@@ -201,19 +211,13 @@ describe("company query error rendering", () => {
 
   it("surfaces summary failure without blocking successful appearances", () => {
     queries.summary.mockReturnValue(query(undefined, true));
-    const html = renderToStaticMarkup(
-      createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
-    );
+    const html = profile();
     expect(html).toContain(m.contract_history_error());
     expect(html).toContain(copy.noData);
   });
 
   it("surfaces suspicious-contract failure instead of silently omitting it", () => {
     queries.suspicious.mockReturnValue(query(undefined, true));
-    expect(
-      renderToStaticMarkup(
-        createElement(CompanyIndicatorsTab, { initialBin: "123456789012" }),
-      ),
-    ).toContain(m.contract_history_error());
+    expect(profile({ tab: "contracts" })).toContain(m.contract_history_error());
   });
 });

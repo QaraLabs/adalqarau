@@ -337,7 +337,7 @@ export function AdminUsersTab() {
           />
         </div>
         {isError ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+          <div className="flex items-center justify-between gap-3 rounded-md border p-4">
             <p className="text-sm text-destructive">
               {copy.operations.loadError}
             </p>
@@ -502,7 +502,7 @@ export function AdminOperationsTab() {
         </p>
       </div>
       {isError ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+        <div className="flex items-center justify-between gap-3 rounded-md border p-4">
           <p className="text-sm text-destructive">{copy.common.loadError}</p>
           <Button
             size="sm"
@@ -561,7 +561,7 @@ export function AdminOperationsTab() {
           {copy.operations.scheduledQueue}
         </h5>
         <div className="grid gap-2 sm:grid-cols-3">
-          <div className="rounded-xl border p-3">
+          <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">
               {copy.operations.pending}
             </p>
@@ -569,7 +569,7 @@ export function AdminOperationsTab() {
               {health ? String(health.pendingCount) : "—"}
             </p>
           </div>
-          <div className="rounded-xl border p-3">
+          <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">
               {copy.operations.terminalFailures}
             </p>
@@ -577,7 +577,7 @@ export function AdminOperationsTab() {
               {health ? String(health.terminalFailureCount) : "—"}
             </p>
           </div>
-          <div className="rounded-xl border p-3">
+          <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">
               {copy.operations.oldestPending}
             </p>
@@ -690,7 +690,7 @@ export function AdminOperationsTab() {
             </Button>
           ) : null}
         </div>
-        <div className="divide-y rounded-xl border">
+        <div className="divide-y rounded-md border">
           {failedSyncTasks.map((task) => (
             <div
               key={String(task.id)}
@@ -742,7 +742,7 @@ export function AdminOperationsTab() {
         <h4 id="scheduled-runs-heading" className="font-medium">
           {copy.operations.scheduledRuns}
         </h4>
-        <div className="divide-y rounded-xl border">
+        <div className="divide-y rounded-md border">
           {scheduledRuns.map((run) => (
             <div
               key={String(run.id)}
@@ -1058,7 +1058,7 @@ export function AdminExportsTab() {
           </p>
         </div>
         {unloadsError ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+          <div className="flex items-center justify-between gap-3 rounded-md border p-4">
             <p className="text-sm text-destructive">{copy.common.loadError}</p>
             <Button
               size="sm"
@@ -1095,7 +1095,7 @@ export function AdminExportsTab() {
           </p>
         </div>
         {reportsError ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border p-4">
+          <div className="flex items-center justify-between gap-3 rounded-md border p-4">
             <p className="text-sm text-destructive">{copy.common.loadError}</p>
             <Button
               size="sm"

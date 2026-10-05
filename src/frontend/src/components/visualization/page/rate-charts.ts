@@ -5,7 +5,7 @@ import type { RateContract, RateRow } from "@/lib/indicator-rates";
 // Fixed chart colors. One hue carries every measure because each panel shows a
 // single series; the accent marks only the selected year or region.
 const MEASURE_COLOR = "#2a78d6";
-const SELECTED_COLOR = "#eb6834";
+const SELECTED_COLOR = "#d95926";
 const AXIS_COLOR = "#9ca3af";
 const GRID_COLOR = "rgba(156,163,175,0.2)";
 const TOOLTIP_BG = "rgba(17,24,39,0.96)";

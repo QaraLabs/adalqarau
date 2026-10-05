@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
-import { BinLabel } from "@/components/indicators/bin-label";
+import { CompanyLink } from "@/components/indicators/company-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
@@ -241,20 +241,12 @@ function JointBiddersPage() {
       | (typeof items)[number]["participant3"]
       | (typeof items)[number]["participant4"],
     bin?: string,
-  ) => (
-    <div>
-      <p className="text-sm leading-5 break-words">
-        {localizedName(participant, locale) || bin || "—"}
-      </p>
-      {bin && (
-        <BinLabel
-          bin={bin}
-          name={localizedName(participant, locale)}
-          linkable
-        />
-      )}
-    </div>
-  );
+  ) =>
+    bin ? (
+      <CompanyLink bin={bin} name={localizedName(participant, locale)} />
+    ) : (
+      <span className="text-sm text-muted-foreground">—</span>
+    );
   const dimensionColumns = buildIndicatorDimensionColumns<
     (typeof items)[number]
   >({
@@ -517,7 +509,6 @@ function JointBiddersPage() {
     <IndicatorLayout
       indicator="joint-bidders"
       label={copy.jointBidders}
-      title={null}
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

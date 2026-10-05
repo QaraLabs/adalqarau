@@ -83,7 +83,6 @@ type CatalogItem = {
   unloadIndicator: Indicator;
   companyCountKey: keyof IndicatorCounts;
   icon: typeof ShieldAlert;
-  color: string;
 };
 
 export const PRODUCT_INDICATORS = [
@@ -101,7 +100,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.CONTRACT_SUM_INCREASE,
     companyCountKey: "contractSumIncrease",
     icon: ArrowDownUp,
-    color: "#3b82f6",
   },
   {
     key: "super-dumping",
@@ -117,7 +115,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.SUPER_DUMPING,
     companyCountKey: "superDumping",
     icon: TrendingDown,
-    color: "#ef4444",
   },
   {
     key: "minimal-dumping",
@@ -133,7 +130,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.MINIMAL_DUMPING,
     companyCountKey: "minimalDumping",
     icon: FileWarning,
-    color: "#f97316",
   },
   {
     key: "anomalous-prices",
@@ -149,7 +145,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.ANOMALOUS_PRICES,
     companyCountKey: "anomalousPrices",
     icon: CircleDollarSign,
-    color: "#ec4899",
   },
   {
     key: "unit-quantity-anomalies",
@@ -165,7 +160,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.UNIT_QUANTITY_ANOMALIES,
     companyCountKey: "unitQuantityAnomalies",
     icon: Ruler,
-    color: "#f59e0b",
   },
   {
     key: "contract-fragmentation",
@@ -181,7 +175,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.CONTRACT_FRAGMENTATION,
     companyCountKey: "contractFragmentation",
     icon: Scissors,
-    color: "#84cc16",
   },
   {
     key: "duplicate-plan-costs",
@@ -197,7 +190,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.DUPLICATE_PLAN_COSTS,
     companyCountKey: "duplicatePlanCosts",
     icon: Copy,
-    color: "#6b7280",
   },
   {
     key: "repeated-need",
@@ -214,7 +206,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.REPEATED_NEED,
     companyCountKey: "repeatedNeed",
     icon: ShieldAlert,
-    color: "#a21caf",
   },
   {
     key: "multi-supplier-fragmentation",
@@ -232,7 +223,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.MULTI_SUPPLIER_FRAGMENTATION,
     companyCountKey: "multiSupplierFragmentation",
     icon: ShieldAlert,
-    color: "#0369a1",
   },
   {
     key: "partnership-intensity",
@@ -248,7 +238,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.PARTNERSHIP_INTENSITY,
     companyCountKey: "partnershipIntensity",
     icon: Users,
-    color: "#10b981",
   },
   {
     key: "joint-bidders",
@@ -264,7 +253,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.JOINT_BIDDERS,
     companyCountKey: "jointBidders",
     icon: UserCheck,
-    color: "#06b6d4",
   },
   {
     key: "direct-award-concentration",
@@ -282,7 +270,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.DIRECT_AWARD_CONCENTRATION,
     companyCountKey: "directAwardConcentration",
     icon: ShieldAlert,
-    color: "#0f766e",
   },
   {
     key: "shared-supplier-contacts",
@@ -299,7 +286,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.SHARED_SUPPLIER_CONTACTS,
     companyCountKey: "sharedSupplierContacts",
     icon: ShieldAlert,
-    color: "#4d7c0f",
   },
   {
     key: "accelerated-payments",
@@ -315,7 +301,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.ACCELERATED_PAYMENTS,
     companyCountKey: "acceleratedPayments",
     icon: AlertTriangle,
-    color: "#8b5cf6",
   },
   {
     key: "seasonal-year-end-spike",
@@ -331,7 +316,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.SEASONAL_YEAR_END_SPIKE,
     companyCountKey: "seasonalYearEndSpike",
     icon: CalendarClock,
-    color: "#6366f1",
   },
   {
     key: "payment-without-act",
@@ -348,7 +332,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.PAYMENT_WITHOUT_ACT,
     companyCountKey: "paymentWithoutAct",
     icon: ShieldAlert,
-    color: "#be123c",
   },
   {
     key: "anomalous-prepayment",
@@ -365,7 +348,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.ANOMALOUS_PREPAYMENT,
     companyCountKey: "anomalousPrepayment",
     icon: ShieldAlert,
-    color: "#c2410c",
   },
 ] as const satisfies readonly CatalogItem[];
 

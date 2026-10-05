@@ -1,8 +1,8 @@
 import type { CompanyWithIndicators } from "@proto/company_indicators/v1/company_indicators_pb";
+import { Link } from "@tanstack/react-router";
 import { ChevronRight, Copy, Eye, FileText, Loader2 } from "lucide-react";
 import { useMemo } from "react";
 import { RiskScore } from "@/components/risk-score";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
 import {
@@ -75,7 +75,14 @@ export function useCompanySearchColumns({
           const companyFullName = localizedFullName(company, locale);
           return (
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate font-medium">{companyName || bin}</span>
+              <Link
+                to="/organizations/$bin"
+                params={{ bin }}
+                className="truncate font-medium underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                onClick={(event) => event.stopPropagation()}
+              >
+                {companyName || bin}
+              </Link>
               {companyFullName && companyFullName !== companyName ? (
                 <span className="line-clamp-2 text-sm text-muted-foreground">
                   {companyFullName}
@@ -115,9 +122,9 @@ export function useCompanySearchColumns({
         accessorKey: "totalIndicatorCount",
         header: copy.total,
         cell: ({ row }) => (
-          <Badge variant="secondary" className="text-base font-semibold">
+          <span className="font-medium tabular-nums">
             {row.original.totalIndicatorCount}
-          </Badge>
+          </span>
         ),
         meta: {
           headerClassName: "w-24 min-w-24 text-center whitespace-nowrap",

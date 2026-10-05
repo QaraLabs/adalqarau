@@ -102,7 +102,6 @@ function SuperDumpingPage() {
     <IndicatorLayout
       indicator="super-dumping"
       label={copy.superDumping}
-      title={null}
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

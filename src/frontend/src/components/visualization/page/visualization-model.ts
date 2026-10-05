@@ -27,38 +27,27 @@ import { m } from "@/paraglide/messages.js";
 import type { VisualizationPageTab } from "./visualization-route";
 import { graphic } from "./echarts-runtime";
 
-export const CHART_COLORS = {
-  blue: "#3b82f6",
-  green: "#10b981",
-  amber: "#f59e0b",
-  red: "#ef4444",
-  violet: "#8b5cf6",
-  pink: "#ec4899",
-  cyan: "#06b6d4",
-  lime: "#84cc16",
-  orange: "#f97316",
-  indigo: "#6366f1",
-  gray: "#6b7280",
-};
+/**
+ * Categorical data colors in their fixed, colour-blind-checked order. The
+ * steps pass the palette checks on both the light and the dark surface, so
+ * charts need no theme switch. A series keeps the slot of its entity; series
+ * past the palette share the neutral "other" gray instead of generated hues.
+ */
+const CATEGORICAL_COLORS = [
+  "#2a78d6",
+  "#d95926",
+  "#199e70",
+  "#c98500",
+  "#d55181",
+] as const;
+
+export const OTHER_SERIES_COLOR = "#8a8986";
 
 const SEMANTIC_COLORS = {
-  contracts: CHART_COLORS.blue,
-  suppliers: CHART_COLORS.green,
-  customers: CHART_COLORS.amber,
+  contracts: CATEGORICAL_COLORS[0],
+  suppliers: CATEGORICAL_COLORS[1],
+  customers: CATEGORICAL_COLORS[2],
 };
-
-const CATEGORICAL_COLORS = [
-  "#60a5fa",
-  "#a3e635",
-  "#2563eb",
-  "#fb923c",
-  "#22d3ee",
-  "#facc15",
-  "#f87171",
-  "#c084fc",
-  "#4ade80",
-  "#818cf8",
-];
 
 function getIndicatorLabels(): Record<string, string> {
   return Object.fromEntries(
@@ -426,8 +415,7 @@ export function buildTradeMethodStackedBarChart(
       emphasis: { focus: "series" },
       itemStyle: {
         color:
-          colorMap.get(method.tradeMethod || "") ??
-          generateDistinctColor(index, methods.length),
+          colorMap.get(method.tradeMethod || "") ?? categoricalColor(index),
       },
       data: years.map((year) => {
         const value = method.years.find((item) => item.year === year)?.count;
@@ -490,13 +478,11 @@ export function buildTradeMethodAreaChart(
       lineStyle: {
         width: 2,
         color:
-          colorMap.get(method.tradeMethod || "") ??
-          generateDistinctColor(index, methods.length),
+          colorMap.get(method.tradeMethod || "") ?? categoricalColor(index),
       },
       itemStyle: {
         color:
-          colorMap.get(method.tradeMethod || "") ??
-          generateDistinctColor(index, methods.length),
+          colorMap.get(method.tradeMethod || "") ?? categoricalColor(index),
       },
       data: years.map((year) => {
         const count = Number(
@@ -717,14 +703,9 @@ function filterYearSeries<T extends { year: number }>(
     : items.filter((item) => item.year !== currentYear);
 }
 
-export function generateDistinctColor(index: number, total: number) {
-  if (index < CATEGORICAL_COLORS.length) {
-    return CATEGORICAL_COLORS[index];
-  }
-  const hue = (index * 137.508) % 360;
-  const saturation = 70;
-  const lightness = total > 12 ? 58 : 52;
-  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+/** Color for the series in categorical slot `index`; gray past the palette. */
+export function categoricalColor(index: number): string {
+  return CATEGORICAL_COLORS[index] ?? OTHER_SERIES_COLOR;
 }
 
 function formatCompactAxis(value: number) {

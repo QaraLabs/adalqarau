@@ -1,11 +1,11 @@
 import type { MinimalDumpingContract } from "@proto/indicators/v1/minimal_dumping_pb";
 import type { SuperDumpingContract } from "@proto/indicators/v1/super_dumping_pb";
+import { CompanyLink } from "@/components/indicators/company-link";
 import { formatCurrency } from "@/lib/formatters";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { DataTableColumnDef } from "../ui/data-table";
 import { DataTable } from "../ui/data-table";
-import { BinLabel } from "./bin-label";
 import { ContractLink } from "./contract-link";
 import { useIndicatorCopy } from "./indicator-copy";
 import { buildIndicatorDimensionColumns } from "./indicator-dimension-column";
@@ -61,13 +61,10 @@ export function DumpingTable({
       },
       cell: ({ row }) => {
         const name = localizedName(row.original.customer, locale);
-        return (
-          <>
-            <p className="text-sm leading-5 break-words">{name || "—"}</p>
-            {row.original.customer?.bin ? (
-              <BinLabel bin={row.original.customer.bin} name={name} linkable />
-            ) : null}
-          </>
+        return row.original.customer?.bin ? (
+          <CompanyLink bin={row.original.customer.bin} name={name} />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
         );
       },
     },
@@ -80,13 +77,10 @@ export function DumpingTable({
       },
       cell: ({ row }) => {
         const name = localizedName(row.original.supplier, locale);
-        return (
-          <>
-            <p className="text-sm leading-5 break-words">{name || "—"}</p>
-            {row.original.supplier?.bin ? (
-              <BinLabel bin={row.original.supplier.bin} name={name} linkable />
-            ) : null}
-          </>
+        return row.original.supplier?.bin ? (
+          <CompanyLink bin={row.original.supplier.bin} name={name} />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
         );
       },
     },

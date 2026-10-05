@@ -15,7 +15,8 @@ import { getLocale } from "@/paraglide/runtime.js";
 interface BinLabelProps {
   bin: string;
   name?: string; // if already known, skip fetch
-  linkable?: boolean; // if true, clicking navigates to company search
+  /** Render a direct link to the organization page instead of a popover. */
+  linkable?: boolean;
 }
 
 export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
@@ -33,6 +34,19 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
       data?.companies?.find((result) => result.company?.bin === bin)?.company,
       locale,
     );
+
+  if (linkable) {
+    return (
+      <Link
+        to="/organizations/$bin"
+        params={{ bin }}
+        title={name || bin}
+        className="font-mono text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
+      >
+        {bin}
+      </Link>
+    );
+  }
 
   const trigger = (
     <button
@@ -58,16 +72,6 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
             <p className="mt-0.5 text-xs text-muted-foreground">
               {m.common_bin()}: {bin}
             </p>
-            {linkable && (
-              <Link
-                to="/indicators/company-search"
-                search={{ bin, tab: "indicators" }}
-                className="mt-1 inline-block text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
-                onClick={() => setOpen(false)}
-              >
-                {m.common_open_profile()} →
-              </Link>
-            )}
           </div>
         </div>
       </PopoverContent>

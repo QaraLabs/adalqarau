@@ -1,5 +1,4 @@
 import type { IndicatorSummary } from "@proto/company_indicators/v1/company_indicators_pb";
-import type { ArrowDownUp } from "lucide-react";
 import type { IndicatorSummaryStat } from "@/lib/api/company-indicators";
 import { CompanyRole } from "@/lib/api/company-indicators";
 import { SortIndicator } from "@/lib/api/proto";
@@ -68,7 +67,6 @@ export type SummaryCard = {
   label: string;
   count: number;
   breakdown: IndicatorSummaryStat["breakdown"];
-  icon: typeof ArrowDownUp;
 };
 
 type CompanySummaryCardConfig = {
@@ -76,7 +74,6 @@ type CompanySummaryCardConfig = {
   indicator: SortIndicator;
   labelKey: keyof ReturnType<typeof useIndicatorLabels>;
   fallbackKey?: keyof IndicatorSummary;
-  icon: SummaryCard["icon"];
 };
 
 const SUMMARY_FALLBACK_KEYS: Partial<
@@ -98,7 +95,6 @@ export const COMPANY_SUMMARY_CARD_CONFIG: readonly CompanySummaryCardConfig[] =
     indicator: indicator.sortIndicator,
     labelKey: indicator.labelKey,
     fallbackKey: SUMMARY_FALLBACK_KEYS[indicator.sortIndicator],
-    icon: indicator.icon,
   }));
 
 export const DEFAULT_COMPANY_YEAR = new Date().getFullYear();

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
-import { BinLabel } from "@/components/indicators/bin-label";
+import { CompanyLink } from "@/components/indicators/company-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
@@ -185,20 +185,15 @@ function PartnershipIntensityPage() {
         headerClassName: "w-[320px]",
         cellClassName: "w-[320px] max-w-[320px] whitespace-normal",
       },
-      cell: ({ row }) => (
-        <div>
-          <p className="text-sm leading-5 break-words">
-            {localizedName(row.original.customer, locale) || "—"}
-          </p>
-          {row.original.customer?.bin && (
-            <BinLabel
-              bin={row.original.customer.bin}
-              name={localizedName(row.original.customer, locale)}
-              linkable
-            />
-          )}
-        </div>
-      ),
+      cell: ({ row }) =>
+        row.original.customer?.bin ? (
+          <CompanyLink
+            bin={row.original.customer.bin}
+            name={localizedName(row.original.customer, locale)}
+          />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
+        ),
     },
     {
       id: "supplier",
@@ -207,20 +202,15 @@ function PartnershipIntensityPage() {
         headerClassName: "w-[280px]",
         cellClassName: "w-[280px] max-w-[280px] whitespace-normal",
       },
-      cell: ({ row }) => (
-        <div>
-          <p className="text-sm leading-5 break-words">
-            {localizedName(row.original.supplier, locale) || "—"}
-          </p>
-          {row.original.supplier?.bin && (
-            <BinLabel
-              bin={row.original.supplier.bin}
-              name={localizedName(row.original.supplier, locale)}
-              linkable
-            />
-          )}
-        </div>
-      ),
+      cell: ({ row }) =>
+        row.original.supplier?.bin ? (
+          <CompanyLink
+            bin={row.original.supplier.bin}
+            name={localizedName(row.original.supplier, locale)}
+          />
+        ) : (
+          <span className="text-sm text-muted-foreground">—</span>
+        ),
     },
     {
       accessorKey: "customerPercentage",
@@ -304,7 +294,6 @@ function PartnershipIntensityPage() {
     <IndicatorLayout
       indicator="partnership-intensity"
       label={copy.partnershipIntensity}
-      title={null}
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

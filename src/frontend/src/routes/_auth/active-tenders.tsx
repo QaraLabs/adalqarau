@@ -57,7 +57,7 @@ function ActiveTendersPage() {
       {query.isError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/20 bg-destructive/5 p-4"
         >
           <p className="text-sm text-destructive">
             {m.route_error_description()}
@@ -72,7 +72,7 @@ function ActiveTendersPage() {
         </div>
       ) : null}
       {query.isSuccess && tenders.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">
           {m.active_tenders_empty()}
         </p>
       ) : null}

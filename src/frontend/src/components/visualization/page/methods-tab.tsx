@@ -20,8 +20,8 @@ import { AggregatesFreshness } from "./indicator-rate-panels";
 import {
   buildTradeMethodAreaChart,
   buildTradeMethodStackedBarChart,
-  CHART_COLORS,
-  generateDistinctColor,
+  categoricalColor,
+  OTHER_SERIES_COLOR,
   getTopTradeMethod,
   getTradeMethodDisplayName,
   sumYearCounts,
@@ -37,6 +37,9 @@ type MethodsTabProps = {
   currentYear: number;
   showCurrentYear: boolean;
 };
+
+/** Methods selected by default and given their own color; the rest are gray. */
+const METHOD_COLOR_SLOTS = 5;
 
 export function MethodsTab({
   copy,
@@ -60,7 +63,7 @@ export function MethodsTab({
         sumYearCounts(a.years, true, currentYear),
     );
     const nextSelection: Record<string, boolean> = {};
-    sorted.slice(0, 10).forEach((item) => {
+    sorted.slice(0, METHOD_COLOR_SLOTS).forEach((item) => {
       if (item.tradeMethod) nextSelection[item.tradeMethod] = true;
     });
     setSelectedMethods(nextSelection);
@@ -88,11 +91,22 @@ export function MethodsTab({
       : selectedMethodsCount === allTradeMethods.length
         ? copy.all
         : `${selectedMethodsCount}/${allTradeMethods.length}`;
+  // Colors follow each method's rank by total volume, so a method keeps its
+  // color when the selection changes; methods past the palette share gray.
   const methodColorMap = new Map(
-    allTradeMethods.map((method, index) => [
-      method,
-      generateDistinctColor(index, allTradeMethods.length),
-    ]),
+    [...(tradeMethod?.tradeMethods ?? [])]
+      .sort(
+        (a, b) =>
+          sumYearCounts(b.years, true, currentYear) -
+          sumYearCounts(a.years, true, currentYear),
+      )
+      .filter((item) => item.tradeMethod)
+      .map((item, index) => [
+        item.tradeMethod,
+        index < METHOD_COLOR_SLOTS
+          ? categoricalColor(index)
+          : OTHER_SERIES_COLOR,
+      ]),
   );
   const filteredTradeMethods =
     tradeMethod?.tradeMethods.filter(
@@ -178,7 +192,7 @@ export function MethodsTab({
                     className="h-3 w-3 shrink-0 rounded-sm"
                     style={{
                       backgroundColor:
-                        methodColorMap.get(method) ?? CHART_COLORS.gray,
+                        methodColorMap.get(method) ?? OTHER_SERIES_COLOR,
                     }}
                   />
                   <span className="truncate text-sm">

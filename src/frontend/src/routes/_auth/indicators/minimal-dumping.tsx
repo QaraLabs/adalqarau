@@ -102,7 +102,6 @@ function MinimalDumpingPage() {
     <IndicatorLayout
       indicator="minimal-dumping"
       label={copy.minimalDumping}
-      title={null}
       totalCount={totalCount}
       searchVariant={searchVariant}
       searchText={searchText}

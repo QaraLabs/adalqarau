@@ -50,13 +50,6 @@ describe("company indicator navigation", () => {
       const html = renderToStaticMarkup(
         <CompanyIndicatorAppearances
           locale="en"
-          bin="123456789012"
-          onBinChange={vi.fn()}
-          hasInput
-          isBinValid
-          debouncedBin="123456789012"
-          selectedYear={2024}
-          onYearChange={vi.fn()}
           selectedCardLabel={null}
           clearSelectedCard={vi.fn()}
           appearances={[

@@ -22,15 +22,28 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command";
+import { useSearchCompanies } from "@/lib/api/company-indicators";
 import { useAuth } from "@/lib/auth-context";
 import { useIndicatorNav } from "@/lib/bindings";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useModifierShortcutLabel } from "@/lib/hooks/use-shortcut-label";
+import { localizedName } from "@/lib/localized-domain";
 import { m } from "@/paraglide/messages.js";
+import { getLocale } from "@/paraglide/runtime.js";
 
 export function CommandPalette() {
-  const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
   const { isAdmin, isParticipantOnly } = useAuth();
+  const locale = getLocale();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const companyQuery = useDebouncedValue(query.trim(), 250);
+  const companySearch = useSearchCompanies(
+    { query: companyQuery },
+    open && !isParticipantOnly && companyQuery.length >= 2,
+  );
+  const companies = (companySearch.data?.companies ?? []).slice(0, 6);
+  const typedBin = /^\d{12}$/.test(companyQuery) ? companyQuery : undefined;
+  const navigate = useNavigate();
   const indicatorNav = useIndicatorNav();
   const shortcut = useModifierShortcutLabel("K");
 
@@ -43,7 +56,7 @@ export function CommandPalette() {
     },
     {
       label: m.common_company_search(),
-      to: "/indicators/company-search",
+      to: "/organizations",
       icon: Building2,
     },
     {
@@ -90,11 +103,64 @@ export function CommandPalette() {
     void navigate({ to, search });
   }
 
+  function openCompany(bin: string) {
+    setOpen(false);
+    void navigate({ to: "/organizations/$bin", params: { bin } });
+  }
+
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder={m.common_quick_jump_placeholder()} />
+    <CommandDialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setQuery("");
+      }}
+    >
+      <CommandInput
+        placeholder={m.common_quick_jump_placeholder()}
+        value={query}
+        onValueChange={setQuery}
+      />
       <CommandList>
-        <CommandEmpty>{m.common_no_results()}</CommandEmpty>
+        {companies.length === 0 && !typedBin ? (
+          <CommandEmpty>{m.common_no_results()}</CommandEmpty>
+        ) : null}
+        {/* Organizations come from the server search, so they skip the
+            palette's local text filter. */}
+        {companies.length > 0 || typedBin ? (
+          <CommandGroup heading={m.common_company_search()} forceMount>
+            {companies.map((item) => {
+              const bin = item.company?.bin ?? "";
+              return (
+                <CommandItem
+                  key={bin}
+                  value={`organization-${bin}`}
+                  forceMount
+                  onSelect={() => openCompany(bin)}
+                >
+                  <Building2 />
+                  <span className="min-w-0 flex-1 truncate">
+                    {localizedName(item.company, locale) || bin}
+                  </span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {bin}
+                  </span>
+                </CommandItem>
+              );
+            })}
+            {typedBin &&
+            !companies.some((item) => item.company?.bin === typedBin) ? (
+              <CommandItem
+                value={`organization-${typedBin}`}
+                forceMount
+                onSelect={() => openCompany(typedBin)}
+              >
+                <Building2 />
+                <span className="font-mono">{typedBin}</span>
+              </CommandItem>
+            ) : null}
+          </CommandGroup>
+        ) : null}
         <CommandGroup heading={m.common_navigation()}>
           {navItems.map((item) => (
             <CommandItem
