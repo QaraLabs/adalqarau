@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_auth/visualization")({
 
 function VisualizationPage() {
   const copy = getVisualizationCopy();
-  const currentYear = new Date().getFullYear();
+  const [currentYear] = useState(() => new Date().getFullYear());
   const { tab } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const activePageTab = tab ?? "overview";

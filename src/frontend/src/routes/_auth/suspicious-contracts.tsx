@@ -134,9 +134,11 @@ function SuspiciousContractsPage() {
     (contract) => contract.contractId === selectedId,
   );
 
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yesterdayStr = yesterday.toISOString().slice(0, 10);
+  const [yesterdayStr] = useState(() => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    return yesterday.toISOString().slice(0, 10);
+  });
   const highPresetActive = riskLevel === "high";
   const score80PresetActive = minScore === "80";
   const new24PresetActive = fromDate === yesterdayStr;

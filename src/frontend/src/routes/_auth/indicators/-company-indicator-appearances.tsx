@@ -1,6 +1,7 @@
 import type { IndicatorAppearance } from "@proto/company_indicators/v1/company_indicators_pb";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, X } from "lucide-react";
+import { useState } from "react";
 import { IndicatorDetailsCell } from "@/components/company-search/indicator-details-cell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -72,7 +73,7 @@ export function CompanyIndicatorAppearances({
   setPage,
 }: CompanyIndicatorAppearancesProps) {
   const copy = COMPANY_SEARCH_COPY[locale];
-  const currentYear = new Date().getFullYear();
+  const [currentYear] = useState(() => new Date().getFullYear());
   const years = Array.from(
     { length: Math.max(0, currentYear - 2015) },
     (_, i) => currentYear - i,

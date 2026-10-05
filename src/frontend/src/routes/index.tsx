@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
 
 function LandingPage() {
   const { isAuthenticated } = useAuth();
-  const currentYear = new Date().getFullYear();
+  const [currentYear] = useState(() => new Date().getFullYear());
   const authenticatedEntryPoint = "/visualization";
   const quickLinks = [
     {

@@ -86,7 +86,9 @@ export function DatePicker({
   ];
   const selectedDate = parseDateValue(value);
   const [open, setOpen] = useState(false);
-  const [viewDate, setViewDate] = useState<Date>(selectedDate ?? new Date());
+  const [viewDate, setViewDate] = useState<Date>(
+    () => selectedDate ?? new Date(),
+  );
 
   const monthDays = getMonthDays(viewDate);
   const displayValue = formatDisplayDate(value);
