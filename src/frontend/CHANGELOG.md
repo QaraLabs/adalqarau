@@ -1,5 +1,43 @@
 # Changelog
 
+## [6.18.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.4...frontend-v6.18.0) (2026-10-05)
+
+
+### Features
+
+* **frontend:** add organization pages and top navigation ([#500](https://github.com/QaraLabs/adalqarau/issues/500)) ([d269648](https://github.com/QaraLabs/adalqarau/commit/d26964894096952d8b1742f5c880f9319417e858))
+* **frontend:** add overview home and declutter the review queue ([#499](https://github.com/QaraLabs/adalqarau/issues/499)) ([d73f7fe](https://github.com/QaraLabs/adalqarau/commit/d73f7fec231a750f02fa67895206de60fccf5337))
+* **frontend:** adopt viewfinder mark as the AdalQarau logo ([#496](https://github.com/QaraLabs/adalqarau/issues/496)) ([c2c07d2](https://github.com/QaraLabs/adalqarau/commit/c2c07d2c11d6a195032a39f809aafa7f5650d3ab))
+* **frontend:** explain scores and compare regions with funnel limits ([#501](https://github.com/QaraLabs/adalqarau/issues/501)) ([e15bd6a](https://github.com/QaraLabs/adalqarau/commit/e15bd6ad3f9780384a5769305b29c47cda7315ea))
+* **frontend:** make risk signals interpretable ([#498](https://github.com/QaraLabs/adalqarau/issues/498)) ([b2610b5](https://github.com/QaraLabs/adalqarau/commit/b2610b5828d15f859705a2fc09e4f5bc8e459c37))
+* **frontend:** redesign landing and sign-in in monochrome ([#497](https://github.com/QaraLabs/adalqarau/issues/497)) ([552c032](https://github.com/QaraLabs/adalqarau/commit/552c0327f8526a1bb1a728f72550261cd1a583df))
+
+
+### Bug Fixes
+
+* apply suspicious-contract date and status filters ([5a6fdc9](https://github.com/QaraLabs/adalqarau/commit/5a6fdc9589f05d32bbb21b16eb1568102a474ef8))
+* **frontend:** describe contract update ordering ([cfc2c13](https://github.com/QaraLabs/adalqarau/commit/cfc2c13940daceef0452563e8296e5fbd7dd3fa3))
+* **frontend:** distinguish unavailable and versioned risk scores ([590e90c](https://github.com/QaraLabs/adalqarau/commit/590e90c62c143697add7a1e39bec204fb09b665f))
+* **frontend:** keep graph legend readable in light theme ([177b899](https://github.com/QaraLabs/adalqarau/commit/177b8997952f979d15c9a45b88cdd1fc063441a0))
+* **frontend:** make admin operations actionable and accurate ([f72173e](https://github.com/QaraLabs/adalqarau/commit/f72173e170151aea242b0c6cf40a7c0b250e28f3))
+* **frontend:** omit protobuf defaults when repeating unload ([5e3fd40](https://github.com/QaraLabs/adalqarau/commit/5e3fd40d563579c93cf93a95962d0431e8cd0900))
+* **frontend:** preserve unload filters when repeating ([21fc65f](https://github.com/QaraLabs/adalqarau/commit/21fc65f0ab2c7fe6257ae12f2fd33e68d4d8aecd))
+* **frontend:** serialize contract status query keys ([532e796](https://github.com/QaraLabs/adalqarau/commit/532e796ac75d08e0b2941092448f2c64df43d3f0))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump the frontend group across 1 directory with 23 updates ([9b59974](https://github.com/QaraLabs/adalqarau/commit/9b59974a1fe24cfb1f2b2a8f1f6ced98fb44d699))
+* **deps:** bump the frontend group in /src/frontend with 22 updates ([#489](https://github.com/QaraLabs/adalqarau/issues/489)) ([5e8416f](https://github.com/QaraLabs/adalqarau/commit/5e8416f89fc61db70f7c7a43f19f655f83de32fa))
+* **deps:** bump the frontend group in /src/frontend with 25 updates ([#482](https://github.com/QaraLabs/adalqarau/issues/482)) ([7f43158](https://github.com/QaraLabs/adalqarau/commit/7f43158659287ec96ad8784ac803dc7bad5e0d55))
+* **deps:** bump the frontend group in /src/frontend with 5 updates ([#486](https://github.com/QaraLabs/adalqarau/issues/486)) ([f5bba6d](https://github.com/QaraLabs/adalqarau/commit/f5bba6d9b4820252849ccf06c2940e93aa8c1009))
+
+
+### Code Refactoring
+
+* simplify codebase and dependencies ([#490](https://github.com/QaraLabs/adalqarau/issues/490)) ([1262d4e](https://github.com/QaraLabs/adalqarau/commit/1262d4e53b3b5c5178d7518871af824fb08ee919))
+* simplify development and backend infrastructure ([d7f5d7a](https://github.com/QaraLabs/adalqarau/commit/d7f5d7af26f013864d3e27d908e7a501886cccb4))
+
 ## [6.17.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.3...frontend-v6.17.4) (2026-09-10)
 
 
