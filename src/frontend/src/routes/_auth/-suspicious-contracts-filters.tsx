@@ -147,7 +147,6 @@ export function SuspiciousContractsFilters({
                 key={mode}
                 value={mode}
                 title={copy.queueModes[mode].description}
-                className="px-3"
               >
                 <Icon data-icon="inline-start" />
                 {copy.queueModes[mode].label}

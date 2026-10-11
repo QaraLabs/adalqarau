@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { Newspaper, Send } from "lucide-react";
 import { AppNav } from "@/components/layout/app-nav";
 import { RouteError } from "@/components/route-error";
+import { Button } from "@/components/ui/button";
 import {
   currentSessionQueryOptions,
   isParticipantOnlyUser,
@@ -43,32 +44,20 @@ function AuthLayout() {
 }
 
 function AppFooter() {
-  const linkClassName =
-    "flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
-
   return (
     <footer className="mx-auto w-full max-w-[1600px] px-4 py-3 lg:px-8">
-      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-4">
-        <nav className="flex flex-wrap items-center gap-2">
-          <FooterExternalLink
-            href="https://t.me/daca_news"
-            className={linkClassName}
-          >
-            <Newspaper className="h-4 w-4" />
-            <span>{m.common_news()}</span>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-3">
+        <nav className="-ml-3 flex flex-wrap items-center gap-1">
+          <FooterExternalLink href="https://t.me/daca_news">
+            <Newspaper data-icon="inline-start" />
+            {m.common_news()}
           </FooterExternalLink>
-          <FooterExternalLink
-            href="https://t.me/daca_news_chat"
-            className={linkClassName}
-          >
-            <span>{m.common_support()}</span>
+          <FooterExternalLink href="https://t.me/daca_news_chat">
+            {m.common_support()}
           </FooterExternalLink>
-          <FooterExternalLink
-            href="https://t.me/daca_info_bot"
-            className={linkClassName}
-          >
-            <Send className="h-4 w-4" />
-            <span>Telegram</span>
+          <FooterExternalLink href="https://t.me/daca_info_bot">
+            <Send data-icon="inline-start" />
+            Telegram
           </FooterExternalLink>
         </nav>
         <p className="text-xs text-muted-foreground">{m.footer_tagline()}</p>
@@ -79,21 +68,16 @@ function AppFooter() {
 
 function FooterExternalLink({
   children,
-  className,
   href,
 }: {
   children: React.ReactNode;
-  className?: string;
   href: string;
 }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={className}
-    >
-      {children}
-    </a>
+    <Button asChild variant="ghost" size="sm">
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    </Button>
   );
 }

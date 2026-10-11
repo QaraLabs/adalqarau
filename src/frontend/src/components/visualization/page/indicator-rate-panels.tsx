@@ -232,7 +232,7 @@ export function IndicatorYearPanels({
   return (
     <Card size="sm" className="min-w-0">
       <CardHeader>
-        <CardTitle className="text-base">{label}</CardTitle>
+        <CardTitle>{label}</CardTitle>
         <CardDescription>
           {rateCopy.chart.countAxis}
           {rateCopy.caveat ? (

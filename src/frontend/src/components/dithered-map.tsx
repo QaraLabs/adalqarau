@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 const MASK_WIDTH = 1000;
 const MASK_HEIGHT = 549;
 const CELL_SIZE = 4;
+// Cells this close to the outline never light up.
+const HIGHLIGHT_MARGIN = 3;
 
 /**
  * Decorative pixel map of Kazakhstan with a few cells that brighten and fade,
@@ -68,6 +70,25 @@ export function DitheredMap({ className }: { className?: string }) {
       return mask.data[(maskY * MASK_WIDTH + maskX) * 4 + 3] >= 128;
     };
 
+    const isClearOfBorder = (
+      horizontal: number,
+      vertical: number,
+      mapWidth: number,
+      mapHeight: number,
+    ) => {
+      for (let dy = -HIGHLIGHT_MARGIN; dy <= HIGHLIGHT_MARGIN; dy += 1) {
+        for (let dx = -HIGHLIGHT_MARGIN; dx <= HIGHLIGHT_MARGIN; dx += 1) {
+          if (
+            !isInsideMask(horizontal + dx / mapWidth, vertical + dy / mapHeight)
+          ) {
+            return false;
+          }
+        }
+      }
+
+      return true;
+    };
+
     const draw = (time: number) => {
       const { width, height } = canvas;
 
@@ -110,8 +131,15 @@ export function DitheredMap({ className }: { className?: string }) {
             cellHash(x + cycle * 101, y - cycle * 53) > 0.99;
           const nextHighlight =
             cellHash(x + (cycle + 1) * 101, y - (cycle + 1) * 53) > 0.99;
+          // Highlights stay clear of the outline, so a bright cell never
+          // merges with the border. Checked only for the few lit cells.
+          const canHighlight =
+            (currentHighlight || nextHighlight) &&
+            isClearOfBorder(horizontal, vertical, mapWidth, mapHeight);
           const brightness = Math.sqrt(
-            (currentHighlight ? 1 - blend : 0) + (nextHighlight ? blend : 0),
+            canHighlight
+              ? (currentHighlight ? 1 - blend : 0) + (nextHighlight ? blend : 0)
+              : 0,
           );
           // Only alpha matters here; the colour is applied below.
           image.data[(y * width + x) * 4 + 3] = Math.max(

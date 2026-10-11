@@ -339,11 +339,10 @@ function createCompanyReportColumns(
           <Button
             variant="outline"
             size="sm"
-            className="h-7 gap-2"
             disabled={!report.url}
             onClick={() => onSelectReport(report)}
           >
-            <List className="h-4 w-4" />
+            <List data-icon="inline-start" />
             {copy.show}
           </Button>
         );
@@ -358,13 +357,13 @@ function createCompanyReportColumns(
       },
       cell: ({ row }) =>
         row.original.url ? (
-          <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+          <Button asChild size="sm" variant="outline">
             <a
               href={row.original.url}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Download className="mr-1 h-3 w-3" />
+              <Download data-icon="inline-start" />
               {copy.download}
             </a>
           </Button>
@@ -490,11 +489,10 @@ function createDataUnloadColumns({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-7 text-xs"
                 onClick={() => onDownload(unload.unloadId)}
                 disabled={downloadPending}
               >
-                <Download className="mr-1 h-3 w-3" />
+                <Download data-icon="inline-start" />
                 {copy.download}
               </Button>
             )}
@@ -502,11 +500,10 @@ function createDataUnloadColumns({
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 text-xs text-muted-foreground"
                 onClick={() => onCancel(unload.unloadId)}
                 disabled={cancelPending}
               >
-                <X className="mr-1 h-3 w-3" />
+                <X data-icon="inline-start" />
                 {copy.cancel}
               </Button>
             ) : null}
@@ -514,11 +511,10 @@ function createDataUnloadColumns({
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 text-xs"
                 onClick={() => onRepeat(unload)}
                 disabled={createPending}
               >
-                <RotateCcw className="mr-1 h-3 w-3" />
+                <RotateCcw data-icon="inline-start" />
                 {copy.repeat}
               </Button>
             )}

@@ -245,7 +245,7 @@ export function AdminUsersTab() {
       cell: ({ row }) => (
         <div className="flex flex-wrap gap-1">
           {row.original.roles.map((role) => (
-            <Badge key={role} variant="secondary" className="py-0 text-xs">
+            <Badge key={role} variant="secondary">
               {roleLabels[role] ?? role}
             </Badge>
           ))}
@@ -301,23 +301,21 @@ export function AdminUsersTab() {
         return (
           <div className="flex items-center justify-end gap-1">
             <Button
-              size="sm"
+              size="icon-sm"
               variant="ghost"
-              className="h-7 w-7 p-0"
               onClick={() => setEditingUser(userInfo)}
               aria-label={`${m.account_edit_profile()}: ${user.username}`}
             >
-              <UserPen className="h-3.5 w-3.5" />
+              <UserPen />
             </Button>
             <Button
-              size="sm"
-              variant="ghost"
-              className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+              size="icon-sm"
+              variant="destructive"
               onClick={() => setUserToDelete(userInfo)}
               disabled={deleteMutation.isPending}
               aria-label={`${copy.common.delete}: ${user.username}`}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 />
             </Button>
           </div>
         );
@@ -967,9 +965,8 @@ export function AdminExportsTab() {
       cell: ({ row }) => (
         <div className="flex justify-end">
           <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+            size="icon-sm"
+            variant="destructive"
             aria-label={copy.common.delete}
             onClick={() => {
               if (confirm(copy.exports.deleteConfirm))
@@ -977,7 +974,7 @@ export function AdminExportsTab() {
             }}
             disabled={deleteUnloadMutation.isPending}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 />
           </Button>
         </div>
       ),
@@ -1009,9 +1006,8 @@ export function AdminExportsTab() {
       cell: ({ row }) => (
         <div className="flex justify-end">
           <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+            size="icon-sm"
+            variant="destructive"
             aria-label={copy.common.delete}
             onClick={() => {
               if (confirm(copy.exports.deleteConfirm))
@@ -1019,7 +1015,7 @@ export function AdminExportsTab() {
             }}
             disabled={deleteReportMutation.isPending}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 />
           </Button>
         </div>
       ),

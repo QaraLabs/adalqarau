@@ -100,10 +100,10 @@ export function IndicatorTabs({
         value={value}
         onValueChange={(next) => onChange(next as IndicatorFamily)}
       >
-        <TabsList className="h-9 w-max">
+        <TabsList className="w-max">
           {(Object.entries(copy.tabs) as [IndicatorFamily, string][]).map(
             ([tab, label]) => (
-              <TabsTrigger key={tab} value={tab} className="px-3 text-xs">
+              <TabsTrigger key={tab} value={tab}>
                 {label}
               </TabsTrigger>
             ),

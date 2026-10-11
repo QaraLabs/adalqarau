@@ -83,7 +83,12 @@ export function DataTable<TData extends RowData>({
   });
 
   return (
-    <div className={cn("min-w-0 overflow-hidden rounded-md border", className)}>
+    <div
+      className={cn(
+        "min-w-0 overflow-hidden rounded-md border bg-background",
+        className,
+      )}
+    >
       <Table className="[width:max-content] min-w-full">
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (

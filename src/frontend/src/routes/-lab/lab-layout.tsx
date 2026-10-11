@@ -2,6 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { FlaskConical } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/locale-context";
 import { m } from "@/paraglide/messages.js";
 import { LAB_METHODS, LabBanner } from "./lab-page";
@@ -60,12 +61,10 @@ function LabNavLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link
-      to={to}
-      activeOptions={{ exact }}
-      className="block rounded-lg px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[status=active]:bg-muted data-[status=active]:font-medium data-[status=active]:text-foreground"
-    >
-      {children}
-    </Link>
+    <Button asChild variant="ghost">
+      <Link to={to} activeOptions={{ exact }}>
+        {children}
+      </Link>
+    </Button>
   );
 }

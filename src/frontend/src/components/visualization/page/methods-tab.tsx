@@ -146,7 +146,6 @@ export function MethodsTab({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="px-2"
                   onClick={() =>
                     setSelectedMethods(
                       Object.fromEntries(
@@ -160,7 +159,6 @@ export function MethodsTab({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="px-2"
                   onClick={() =>
                     setSelectedMethods(
                       Object.fromEntries(

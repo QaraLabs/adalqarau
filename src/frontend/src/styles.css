@@ -1,81 +1,108 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
 @import "@fontsource-variable/manrope";
-@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
+/* Lets the design system page pin interaction states with
+   data-preview="hover focus active". */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  &[data-preview~="hover"] {
+    @slot;
+  }
+}
+@custom-variant focus-visible (&:focus-visible, &[data-preview~="focus"]);
+@custom-variant active (&:active, &[data-preview~="active"]);
+
+/* Tokens follow DESIGN.md (warm-white paper, beige panels, near-black pills).
+   The interface is achromatic: colour is reserved for data and risk levels. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --background: #ffffff;
+  --foreground: #121212;
+  --card: #fbfaf9;
+  --card-foreground: #121212;
+  --popover: #ffffff;
+  --popover-foreground: #121212;
+  --primary: #171717;
+  --primary-hover: #121212;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f4ef;
+  --secondary-hover: #eae6dd;
+  --secondary-foreground: #121212;
+  --muted: #f6f4ef;
+  /* DESIGN.md's muted ink (#848281) is 3.8:1 on paper and is meant for
+     13-15px captions only. Muted text here carries data at 13px, so it is
+     darkened to hold 4.5:1 on the page, panels and pills. */
+  --muted-foreground: #6f6d6b;
+  --accent: #f6f4ef;
+  --accent-foreground: #121212;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: #efedea;
+  --input: #eae6dd;
+  --ring: #848281;
+  --shadow-color: #121212;
   /* Categorical data colors in fixed order (blue, orange, aqua, yellow,
-     magenta); the same steps pass the palette checks on both surfaces.
-     Colour is reserved for data and risk; the interface itself is neutral. */
+     magenta); the same steps pass the palette checks on both surfaces. */
   --chart-1: #2a78d6;
   --chart-2: #d95926;
   --chart-3: #199e70;
   --chart-4: #c98500;
   --chart-5: #d55181;
-  --radius: 0.45rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 12px;
+  --sidebar: #fbfaf9;
+  --sidebar-foreground: #121212;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f6f4ef;
+  --sidebar-accent-foreground: #121212;
+  --sidebar-border: #efedea;
+  --sidebar-ring: #848281;
 }
 
+/* DESIGN.md is light-only. The dark scheme is derived from its near-black
+   ink and warm paper, keeping the same roles. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.178 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.19 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.235 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.235 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.235 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #121212;
+  --foreground: #f6f4ef;
+  --card: #1a1a19;
+  --card-foreground: #f6f4ef;
+  --popover: #1a1a19;
+  --popover-foreground: #f6f4ef;
+  --primary: #f6f4ef;
+  --primary-hover: #ffffff;
+  --primary-foreground: #121212;
+  --secondary: #242423;
+  --secondary-hover: #2f2e2c;
+  --secondary-foreground: #f6f4ef;
+  --muted: #242423;
+  --muted-foreground: #a3a09c;
+  --accent: #242423;
+  --accent-foreground: #f6f4ef;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 13%);
-  --ring: oklch(0.556 0 0);
+  --border: #2a2928;
+  --input: #353432;
+  --ring: #848281;
+  --shadow-color: #000000;
   --chart-1: #2a78d6;
   --chart-2: #d95926;
   --chart-3: #199e70;
   --chart-4: #c98500;
   --chart-5: #d55181;
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.922 0 0);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #1a1a19;
+  --sidebar-foreground: #f6f4ef;
+  --sidebar-primary: #f6f4ef;
+  --sidebar-primary-foreground: #121212;
+  --sidebar-accent: #242423;
+  --sidebar-accent-foreground: #f6f4ef;
+  --sidebar-border: #2a2928;
+  --sidebar-ring: #848281;
 }
 
 @keyframes accordion-down {
@@ -97,7 +124,23 @@
 }
 
 @theme inline {
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* DESIGN.md names Plus Jakarta Sans, which has no basic Cyrillic. Manrope
+     is the closest geometric grotesk that covers Russian and Kazakh. */
+  --font-display:
+    "Manrope Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Small component titles stay on the body face; display type is for page
+     headlines only. */
+  --font-heading: var(--font-sans);
+  /* DESIGN.md type scale: 11 / 13 / 14 / 15 / 17 / 19 / 24 / 44 / 68. */
+  --text-xs: 0.8125rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: calc(26 / 17);
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: calc(27 / 19);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary-hover: var(--secondary-hover);
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -131,14 +174,31 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
-  --font-heading: "Geist Variable", sans-serif;
+  /* DESIGN.md radius step -> the class the kit uses for it. */
+  --radius-sm: 6px; /* chips: badges, menu items, tooltips. */
+  --radius-md: 10px; /* fields, menus, in-panel fragments. */
+  --radius-lg: 12px; /* panels: cards, dialogs, popovers. */
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --radius-4xl: 32px; /* pills: buttons, toggles, tabs. */
+}
+
+/* Depth comes from beige panels and hairline rings, not shadows. The one
+   real drop shadow is kept for floating layers (menus, dialogs). */
+@theme {
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 3px 16px
+    color-mix(in srgb, var(--shadow-color) 10%, transparent);
+  --shadow-lg: 0 3px 16px
+    color-mix(in srgb, var(--shadow-color) 10%, transparent);
+  --shadow-xl: 0 3px 16px
+    color-mix(in srgb, var(--shadow-color) 10%, transparent);
+  --shadow-2xl: 0 3px 16px
+    color-mix(in srgb, var(--shadow-color) 10%, transparent);
+  --ease-travel: cubic-bezier(0.19, 1, 0.22, 1);
 }
 
 .theme-icon {
@@ -167,14 +227,6 @@ html[data-theme="light"] .theme-icon-light {
 }
 
 @layer utilities {
-  .surface-glass {
-    @apply border-border bg-card shadow-none;
-  }
-
-  .surface-panel {
-    @apply border-border bg-card shadow-none;
-  }
-
   [data-slot="table-cell"] {
     overflow-wrap: normal;
     white-space: normal;
@@ -186,8 +238,44 @@ html[data-theme="light"] .theme-icon-light {
   }
 }
 
-.font-display {
-  font-family: "Manrope Variable", sans-serif;
+/* Type tokens from DESIGN.md. Headlines are display face, weight 500, tight
+   tracking, never bold. Sizes clamp so they hold on narrow screens. */
+@utility type-headline-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw + 1rem, 4.25rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+@utility type-headline-lg {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3vw + 1rem, 2.75rem);
+  font-weight: 500;
+  line-height: calc(48 / 44);
+  letter-spacing: -0.045em;
+}
+
+/* Page title inside the app: the 24px step of the scale. */
+@utility type-headline-sm {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: calc(30 / 24);
+  letter-spacing: -0.045em;
+}
+
+@utility type-body-md {
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: calc(26 / 17);
+  letter-spacing: -0.01em;
+}
+
+@utility type-label-md {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 /* In-text link: interface ink with a quiet underline that firms up on hover.

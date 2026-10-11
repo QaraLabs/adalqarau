@@ -134,7 +134,7 @@ function BinFilter({
       {bins.length < MAX_BINS && (
         <div className="flex gap-1">
           <Input
-            className="h-7 w-40 text-xs"
+            className="w-40"
             placeholder={placeholder}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -145,13 +145,7 @@ function BinFilter({
               }
             }}
           />
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 px-2 text-xs"
-            onClick={addBin}
-            disabled={!input.trim()}
-          >
+          <Button variant="outline" onClick={addBin} disabled={!input.trim()}>
             +
           </Button>
         </div>
@@ -482,9 +476,7 @@ function JointBiddersPage() {
         {[2, 3].map((n) => (
           <Button
             key={n}
-            size="sm"
             variant={displayedParticipantCount === n ? "default" : "outline"}
-            className="h-7 w-8 text-xs"
             onClick={() => update({ participantCount: n })}
           >
             {n}

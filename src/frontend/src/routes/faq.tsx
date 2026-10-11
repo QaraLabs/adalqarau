@@ -93,7 +93,7 @@ function FaqBackButton() {
       <Button
         type="button"
         variant="ghost"
-        className="-ml-3 rounded-lg"
+        className="-ml-3"
         onClick={() => router.history.back()}
       >
         <ArrowLeft data-icon="inline-start" />
@@ -103,7 +103,7 @@ function FaqBackButton() {
   }
 
   return (
-    <Button asChild variant="ghost" className="-ml-3 rounded-lg">
+    <Button asChild variant="ghost" className="-ml-3">
       <Link to="/home">
         <ArrowLeft data-icon="inline-start" />
         {m.common_overview()}
@@ -261,7 +261,7 @@ function FaqPage() {
           <div className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
+                <CardTitle className="flex items-center gap-2">
                   <LifeBuoy className="h-4 w-4" />
                   {copy.support}
                 </CardTitle>

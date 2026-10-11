@@ -108,7 +108,7 @@ function ActiveTendersPage() {
                   </Badge>
                 </div>
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                  <CardTitle className="min-w-0 text-base leading-snug font-semibold sm:max-w-3xl">
+                  <CardTitle className="min-w-0 sm:max-w-3xl">
                     {locale === "kk"
                       ? tender.nameKk || tender.nameRu
                       : tender.nameRu || tender.nameKk}
@@ -163,23 +163,19 @@ function ActiveTendersPage() {
                     <TableHeader className="bg-muted/30 text-xs">
                       <TableRow>
                         {columns.name ? (
-                          <TableHead className="px-3 py-3 text-xs">
-                            {m.active_tenders_item()}
-                          </TableHead>
+                          <TableHead>{m.active_tenders_item()}</TableHead>
                         ) : null}
                         {columns.enstru ? (
-                          <TableHead className="px-3 py-3 text-xs">
-                            {m.active_tenders_enstru()}
-                          </TableHead>
+                          <TableHead>{m.active_tenders_enstru()}</TableHead>
                         ) : null}
-                        <TableHead className="px-3 py-3 text-right text-xs">
+                        <TableHead className="text-right">
                           {m.active_tenders_quantity()}
                         </TableHead>
-                        <TableHead className="px-3 py-3 text-right text-xs">
+                        <TableHead className="text-right">
                           {m.active_tenders_amount()}
                         </TableHead>
                         {columns.averagePrice ? (
-                          <TableHead className="w-44 px-3 py-3 text-right text-xs whitespace-normal">
+                          <TableHead className="w-44 text-right whitespace-normal">
                             {m.active_tenders_average_price()}
                           </TableHead>
                         ) : null}

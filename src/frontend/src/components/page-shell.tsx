@@ -35,7 +35,7 @@ interface PageUpdatingProps {
 
 function Page({ className, children }: PageProps) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-4 pb-6", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-6 pb-6", className)}>
       {children}
     </div>
   );
@@ -57,7 +57,7 @@ function PageHeader({ className, children }: PageHeaderProps) {
 function PageHeading({ children }: PageHeadingProps) {
   return (
     <div className="min-w-0">
-      <h2 className="text-xl font-semibold">{children}</h2>
+      <h2 className="type-headline-sm">{children}</h2>
     </div>
   );
 }

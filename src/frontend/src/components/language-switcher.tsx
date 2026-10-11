@@ -33,8 +33,6 @@ export function LanguageSwitcher() {
         <Button
           type="button"
           variant="outline"
-          size="default"
-          className="rounded-lg"
           aria-label={m.language_label()}
           title={m.language_label()}
         >

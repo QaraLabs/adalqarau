@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
 import { BrandLockup } from "@/components/brand-mark";
 import { DitheredMap } from "@/components/dithered-map";
@@ -13,11 +13,19 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth-context";
 import { appVersion } from "@/lib/build-info";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import {
+  HeroCluster,
   OrganizationPreview,
   PreviewFrame,
   QueuePreview,
@@ -61,9 +69,16 @@ function LandingPage() {
   );
 }
 
-function Container({ children }: { children: ReactNode }) {
+/** The 1024px page column. */
+function Container({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div className={cn("mx-auto w-full max-w-5xl px-6", className)}>
       {children}
     </div>
   );
@@ -71,125 +86,165 @@ function Container({ children }: { children: ReactNode }) {
 
 function LandingHeader({ isAuthenticated }: { isAuthenticated: boolean }) {
   return (
-    <header>
-      <Container>
-        <div className="flex h-16 items-center gap-8">
-          <Link
-            to="/"
-            className="rounded-md focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
-          >
-            <BrandLockup />
-          </Link>
-          <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-            <a href="#features" className="hover:text-foreground">
-              {m.landing_nav_features()}
-            </a>
-            <a href="#faq" className="hover:text-foreground">
-              {m.landing_nav_faq()}
-            </a>
-            <Link to="/faq" className="hover:text-foreground">
-              {m.footer_faq()}
+    <header className="sticky top-0 z-30 bg-background">
+      <Container className="flex h-20 items-center gap-6">
+        <Link
+          to="/"
+          className="rounded-md focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+        >
+          <BrandLockup />
+        </Link>
+        <nav className="hidden items-center md:flex">
+          <Button asChild variant="ghost">
+            <a href="#features">{m.landing_nav_features()}</a>
+          </Button>
+          <Button asChild variant="ghost">
+            <a href="#faq">{m.landing_nav_faq()}</a>
+          </Button>
+          <Button asChild variant="ghost">
+            <Link to="/faq">{m.footer_faq()}</Link>
+          </Button>
+        </nav>
+        <div className="ms-auto flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageSwitcher />
+          <Button asChild>
+            <Link to={isAuthenticated ? WORKSPACE_PATH : "/login"}>
+              {isAuthenticated ? m.common_continue_work() : m.common_sign_in()}
             </Link>
-          </nav>
-          <div className="ms-auto flex items-center gap-2">
-            <ThemeToggle />
-            <LanguageSwitcher />
-            <Button asChild>
-              <Link to={isAuthenticated ? WORKSPACE_PATH : "/login"}>
-                {isAuthenticated
-                  ? m.common_continue_work()
-                  : m.common_sign_in()}
-              </Link>
-            </Button>
-          </div>
+          </Button>
         </div>
       </Container>
     </header>
   );
 }
 
+/** A centred headline between two clusters of product fragments. */
 function Hero({ entry }: { entry: Entry }) {
   return (
-    <section className="pt-16 pb-20 sm:pt-24">
-      <Container>
-        <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div>
-            <h1 className="text-4xl leading-[1.08] font-semibold tracking-[-0.035em] text-balance sm:text-5xl lg:text-[3.5rem]">
-              {m.landing_hero_title()}
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-pretty text-muted-foreground">
-              {m.landing_hero_description()}
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg">
-                <Link to={entry.to}>
-                  {entry.label}
-                  <ArrowRight data-icon="inline-end" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="ghost">
-                <a href="#features">{m.landing_hero_secondary_action()}</a>
-              </Button>
-            </div>
-            <p className="mt-6 text-sm text-muted-foreground">
-              {m.landing_access_note()}
-            </p>
-          </div>
-          <DitheredMap className="aspect-[1000/549] w-full text-foreground" />
+    <section className="relative py-20 sm:py-28">
+      <div className="absolute top-1/2 right-[calc(50%+21rem)] hidden -translate-y-1/2 xl:block">
+        <HeroCluster side="start" />
+      </div>
+      <div className="absolute top-1/2 left-[calc(50%+21rem)] hidden -translate-y-1/2 xl:block">
+        <HeroCluster side="end" />
+      </div>
+      <Container className="flex flex-col items-center gap-6 text-center">
+        <h1 className="max-w-2xl type-headline-display text-balance">
+          {m.landing_hero_title()}
+        </h1>
+        <p className="max-w-lg text-base font-medium text-pretty text-muted-foreground">
+          {m.landing_hero_description()}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button asChild size="xl">
+            <Link to={entry.to}>
+              {entry.label}
+              <ArrowRight data-icon="inline-end" />
+            </Link>
+          </Button>
+          <Button asChild size="xl" variant="secondary">
+            <a href="#features">{m.landing_hero_secondary_action()}</a>
+          </Button>
         </div>
-
-        <figure className="mt-16 sm:mt-24">
-          <PreviewFrame>
-            <QueuePreview />
-          </PreviewFrame>
-          <figcaption className="mt-3 text-center text-sm text-muted-foreground">
-            {m.landing_preview_caption()}
-          </figcaption>
-        </figure>
+        <p className="text-sm text-muted-foreground">
+          {m.landing_access_note()}
+        </p>
       </Container>
     </section>
   );
 }
 
+/** One data hue per feature, used for the eyebrow mark and its ticks only. */
+const FEATURE_HUES = ["text-chart-3", "text-chart-2", "text-chart-1"] as const;
+
 function Features() {
   const features = [
     {
+      eyebrow: m.landing_feature_queue_eyebrow(),
+      title: m.landing_feature_queue_title(),
+      description: m.landing_feature_queue_description(),
+      ticks: [
+        m.landing_feature_queue_tick_sorted(),
+        m.landing_feature_queue_tick_levels(),
+        m.landing_feature_queue_tick_factor(),
+      ],
+      preview: <QueuePreview />,
+    },
+    {
+      eyebrow: m.landing_feature_score_eyebrow(),
       title: m.landing_feature_score_title(),
       description: m.landing_feature_score_description(),
+      ticks: [
+        m.landing_feature_score_tick_contribution(),
+        m.landing_feature_score_tick_thresholds(),
+        m.landing_feature_score_tick_decisive(),
+      ],
       preview: <ScorePreview />,
     },
     {
+      eyebrow: m.landing_feature_org_eyebrow(),
       title: m.landing_feature_org_title(),
       description: m.landing_feature_org_description(),
+      ticks: [
+        m.landing_feature_org_tick_search(),
+        m.landing_feature_org_tick_signals(),
+        m.landing_feature_org_tick_trend(),
+      ],
       preview: <OrganizationPreview />,
     },
   ];
 
   return (
-    <section id="features" className="scroll-mt-8 py-20 sm:py-28">
+    <section id="features" className="scroll-mt-20">
       <Container>
-        <SectionHeading
-          title={m.landing_features_title()}
-          description={m.landing_features_description()}
-        />
-        <div className="mt-16 space-y-20 sm:space-y-24">
-          {features.map((feature, index) => (
-            <div
-              key={feature.title}
-              className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16"
-            >
-              <div className={index % 2 === 1 ? "lg:order-last" : undefined}>
-                <h3 className="text-2xl font-semibold tracking-tight">
-                  {feature.title}
-                </h3>
-                <p className="mt-4 max-w-lg text-lg leading-8 text-muted-foreground">
-                  {feature.description}
-                </p>
-              </div>
-              <PreviewFrame>{feature.preview}</PreviewFrame>
-            </div>
-          ))}
+        <div className="flex flex-col items-center gap-4 py-12 text-center sm:py-16">
+          <h2 className="max-w-2xl type-headline-lg text-balance">
+            {m.landing_features_title()}
+          </h2>
+          <p className="max-w-xl text-lg text-pretty text-muted-foreground">
+            {m.landing_features_description()}
+          </p>
         </div>
+        {features.map((feature, index) => (
+          <div
+            key={feature.title}
+            className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-16"
+          >
+            <div
+              className={cn(
+                "flex flex-col gap-5",
+                index % 2 === 1 && "lg:order-last",
+              )}
+            >
+              <p className="flex items-center gap-2 type-label-md">
+                <span
+                  className={cn(
+                    "size-2 rounded-full bg-current",
+                    FEATURE_HUES[index],
+                  )}
+                />
+                {feature.eyebrow}
+              </p>
+              <h3 className="type-headline-lg text-balance">{feature.title}</h3>
+              <p className="max-w-md text-lg text-pretty text-muted-foreground">
+                {feature.description}
+              </p>
+              <ul className="flex flex-col gap-3 text-base font-medium">
+                {feature.ticks.map((tick) => (
+                  <li key={tick} className="flex items-center gap-4">
+                    <Check
+                      aria-hidden="true"
+                      className={cn("size-5 shrink-0", FEATURE_HUES[index])}
+                    />
+                    {tick}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <PreviewFrame>{feature.preview}</PreviewFrame>
+          </div>
+        ))}
       </Container>
     </section>
   );
@@ -212,21 +267,25 @@ function Principles() {
   ];
 
   return (
-    <section className="bg-muted/50 py-20 sm:py-28">
+    <section>
       <Container>
-        <h2 className="max-w-2xl text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl">
-          {m.landing_principles_title()}
-        </h2>
-        <dl className="mt-12 grid gap-10 sm:grid-cols-3 sm:gap-8">
-          {principles.map((principle) => (
-            <div key={principle.title}>
-              <dt className="font-semibold">{principle.title}</dt>
-              <dd className="mt-2 leading-7 text-muted-foreground">
-                {principle.description}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="flex flex-col gap-12 py-20 sm:py-24">
+          <h2 className="max-w-2xl type-headline-lg text-balance">
+            {m.landing_principles_title()}
+          </h2>
+          <ul className="grid gap-6 md:grid-cols-3">
+            {principles.map((principle) => (
+              <li key={principle.title}>
+                <Card className="h-full">
+                  <CardHeader>
+                    <CardTitle>{principle.title}</CardTitle>
+                    <CardDescription>{principle.description}</CardDescription>
+                  </CardHeader>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Container>
     </section>
   );
@@ -253,14 +312,12 @@ function Faq() {
   ];
 
   return (
-    <section id="faq" className="scroll-mt-8 py-20 sm:py-28">
+    <section id="faq" className="scroll-mt-20">
       <Container>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
-          <div>
-            <h2 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-              {m.landing_faq_title()}
-            </h2>
-            <p className="mt-4 text-muted-foreground">
+        <div className="grid gap-10 py-20 sm:py-24 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
+          <div className="flex flex-col items-start gap-4">
+            <h2 className="type-headline-lg">{m.landing_faq_title()}</h2>
+            <p className="text-muted-foreground">
               {m.landing_faq_more_title()}{" "}
               <a
                 href={TELEGRAM_BOT_URL}
@@ -270,29 +327,19 @@ function Faq() {
               >
                 {m.footer_telegram_bot()}
               </a>
-              {" · "}
-              <Link to="/faq" className="text-link">
-                {m.footer_faq()}
-              </Link>
             </p>
+            <Button asChild variant="secondary">
+              <Link to="/faq">
+                {m.footer_faq()}
+                <ArrowRight data-icon="inline-end" />
+              </Link>
+            </Button>
           </div>
-          <Accordion
-            type="single"
-            collapsible
-            className="gap-2 overflow-visible rounded-none border-0"
-          >
+          <Accordion type="single" collapsible>
             {items.map((item) => (
-              <AccordionItem
-                key={item.question}
-                value={item.question}
-                className="rounded-lg bg-muted/50 not-last:border-b-0 data-open:bg-muted/50"
-              >
-                <AccordionTrigger className="items-center px-5 py-4 text-base hover:no-underline">
-                  {item.question}
-                </AccordionTrigger>
-                <AccordionContent className="px-5 text-base leading-7 text-muted-foreground">
-                  {item.answer}
-                </AccordionContent>
+              <AccordionItem key={item.question} value={item.question}>
+                <AccordionTrigger>{item.question}</AccordionTrigger>
+                <AccordionContent>{item.answer}</AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
@@ -302,15 +349,19 @@ function Faq() {
   );
 }
 
+/** Full-bleed beige band: headline and action left, the map right. */
 function ClosingCta({ entry }: { entry: Entry }) {
   return (
-    <section className="pb-24 sm:pb-32">
-      <Container>
-        <div className="flex flex-col items-center text-center">
-          <h2 className="max-w-2xl text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl">
+    <section className="bg-card">
+      <Container className="grid items-center gap-10 py-20 sm:py-24 lg:grid-cols-2 lg:gap-16">
+        <div className="flex flex-col items-start gap-5">
+          <h2 className="type-headline-lg text-balance">
             {m.landing_cta_title()}
           </h2>
-          <Button asChild size="lg" className="mt-8">
+          <p className="text-lg text-muted-foreground">
+            {m.landing_access_note()}
+          </p>
+          <Button asChild size="xl">
             <Link to={entry.to}>
               {entry.to === WORKSPACE_PATH
                 ? entry.label
@@ -318,31 +369,10 @@ function ClosingCta({ entry }: { entry: Entry }) {
               <ArrowRight data-icon="inline-end" />
             </Link>
           </Button>
-          <p className="mt-4 text-sm text-muted-foreground">
-            {m.landing_access_note()}
-          </p>
         </div>
+        <DitheredMap className="aspect-[1000/549] w-full text-foreground" />
       </Container>
     </section>
-  );
-}
-
-function SectionHeading({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="max-w-2xl">
-      <h2 className="text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl">
-        {title}
-      </h2>
-      <p className="mt-4 text-lg leading-8 text-pretty text-muted-foreground">
-        {description}
-      </p>
-    </div>
   );
 }
 
@@ -354,9 +384,9 @@ function FooterLinks({
   children: ReactNode;
 }) {
   return (
-    <div>
-      <p className="text-sm font-medium">{title}</p>
-      <ul className="mt-4 space-y-3 text-sm text-muted-foreground [&_a:hover]:text-foreground">
+    <div className="flex flex-col gap-4 text-xs">
+      <p className="font-medium">{title}</p>
+      <ul className="flex flex-col gap-3 text-muted-foreground [&_a:hover]:text-foreground">
         {children}
       </ul>
     </div>
@@ -367,17 +397,17 @@ function LandingFooter() {
   const [currentYear] = useState(() => new Date().getFullYear());
 
   return (
-    <footer className="bg-muted/50">
+    <footer>
       <Container>
         <div className="grid gap-10 py-14 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="space-y-4">
+          <div className="flex flex-col items-start gap-4">
             <Link
               to="/"
-              className="block w-fit rounded-md focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
+              className="rounded-md focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
             >
               <BrandLockup />
             </Link>
-            <p className="max-w-xs text-sm leading-6 text-muted-foreground">
+            <p className="max-w-xs text-xs leading-5 text-muted-foreground">
               {m.app_short_description()}
               <br />
               {m.landing_supported_by()}
@@ -415,7 +445,7 @@ function LandingFooter() {
             </li>
           </FooterLinks>
         </div>
-        <div className="flex flex-wrap justify-between gap-2 pb-10 text-sm text-muted-foreground">
+        <div className="flex flex-wrap justify-between gap-2 border-t py-6 text-xs text-muted-foreground">
           <span>{m.footer_rights({ year: currentYear })}</span>
           <span>{m.footer_version({ version: appVersion })}</span>
         </div>

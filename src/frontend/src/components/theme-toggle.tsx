@@ -86,7 +86,6 @@ export default function ThemeToggle() {
       onClick={toggleMode}
       aria-label={m.common_switch_theme()}
       title={m.common_switch_theme()}
-      className="rounded-lg"
     >
       <Monitor className="theme-icon theme-icon-auto" />
       <Sun className="theme-icon theme-icon-dark" />

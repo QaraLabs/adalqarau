@@ -71,7 +71,7 @@ function AccountPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 pb-6">
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <User data-icon="inline-start" />
             {m.common_profile()}
           </CardTitle>
@@ -95,7 +95,7 @@ function AccountPage() {
               <div className="flex flex-wrap gap-1">
                 {user?.roles?.length ? (
                   user.roles.map((r) => (
-                    <Badge key={r} variant="secondary" className="text-xs">
+                    <Badge key={r} variant="secondary">
                       {roleLabels[r] ?? String(r)}
                     </Badge>
                   ))
@@ -111,7 +111,7 @@ function AccountPage() {
               <div className="flex flex-wrap gap-1">
                 {effectiveUserRegions.length ? (
                   effectiveUserRegions.map((r) => (
-                    <Badge key={r} variant="outline" className="text-xs">
+                    <Badge key={r} variant="outline">
                       {regionLabels[r] ?? String(r)}
                     </Badge>
                   ))
@@ -149,7 +149,7 @@ function AccountPage() {
       {!isParticipantOnly ? (
         <Card>
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2">
               <Shield data-icon="inline-start" />
               Telegram
             </CardTitle>
@@ -235,7 +235,7 @@ function AccountPage() {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <Languages data-icon="inline-start" />
             {m.language_label()}
           </CardTitle>
@@ -247,7 +247,7 @@ function AccountPage() {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <LogOut data-icon="inline-start" />
             {m.account_session_title()}
           </CardTitle>

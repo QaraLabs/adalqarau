@@ -21,11 +21,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Kbd } from "@/components/ui/kbd";
 import { useAuth } from "@/lib/auth-context";
 import { appVersion } from "@/lib/build-info";
 import { useModifierShortcutLabel } from "@/lib/hooks/use-shortcut-label";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
-import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import ThemeToggle from "../theme-toggle";
 
@@ -79,15 +79,15 @@ export function AppNav() {
   const sections = isParticipantOnly ? [] : getSections();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background">
+    <header className="sticky top-0 z-30 border-b bg-background">
       <div className="flex h-14 items-center gap-3 px-4 lg:px-6">
         <Link
           to={isParticipantOnly ? "/account" : "/home"}
-          className="flex shrink-0 items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex shrink-0 items-center gap-2 rounded-md focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none"
         >
           <BrandMark className="size-7" />
           <span className="hidden flex-col leading-tight sm:flex">
-            <span className="text-sm font-semibold">AdalQarau</span>
+            <span className="text-base font-bold">AdalQarau</span>
             <span className="text-[11px] text-muted-foreground">
               {appVersion}
             </span>
@@ -106,42 +106,32 @@ export function AppNav() {
       {sections.length > 0 ? (
         <nav
           aria-label={m.common_navigation()}
-          className="flex h-11 items-stretch gap-1 overflow-x-auto px-2 lg:px-4"
+          className="flex items-center gap-1 overflow-x-auto px-2 pb-2 lg:px-4"
         >
           {sections.map((section) => {
             const active = isSectionActive(section, pathname);
             return (
-              <Link
-                key={section.to}
-                to={section.to}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex shrink-0 items-center rounded-md px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                  active &&
-                    "font-medium text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-foreground",
-                )}
-              >
-                {section.label}
-              </Link>
+              <Button key={section.to} asChild variant="ghost">
+                <Link
+                  to={section.to}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {section.label}
+                </Link>
+              </Button>
             );
           })}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            <Button asChild variant="ghost" size="sm">
-              <Link
-                to="/unloads"
-                aria-current={
-                  pathname.startsWith("/unloads") ? "page" : undefined
-                }
-                className={cn(
-                  "text-muted-foreground",
-                  pathname.startsWith("/unloads") && "text-foreground",
-                )}
-              >
-                <Download data-icon="inline-start" />
-                {m.common_unloads()}
-              </Link>
-            </Button>
-          </div>
+          <Button asChild variant="ghost" className="ml-auto">
+            <Link
+              to="/unloads"
+              aria-current={
+                pathname.startsWith("/unloads") ? "page" : undefined
+              }
+            >
+              <Download data-icon="inline-start" />
+              {m.common_unloads()}
+            </Link>
+          </Button>
         </nav>
       ) : null}
     </header>
@@ -164,15 +154,13 @@ function SearchButton() {
         )
       }
       aria-label={m.nav_search()}
-      className="justify-between gap-3 rounded-lg text-muted-foreground md:w-72 xl:w-96"
+      className="md:w-72 md:justify-start xl:w-96"
     >
-      <span className="inline-flex min-w-0 items-center gap-2">
-        <Search data-icon="inline-start" />
-        <span className="hidden truncate md:inline">{m.nav_search()}</span>
+      <Search data-icon="inline-start" />
+      <span className="hidden truncate text-muted-foreground md:inline">
+        {m.nav_search()}
       </span>
-      <kbd className="pointer-events-none hidden h-6 min-w-8 items-center justify-center rounded-md bg-muted px-2 font-mono text-[11px] font-medium select-none md:inline-flex">
-        {shortcut}
-      </kbd>
+      <Kbd className="ml-auto hidden md:inline-flex">{shortcut}</Kbd>
     </Button>
   );
 }
@@ -195,13 +183,10 @@ function AccountMenu({
         <Button
           variant="ghost"
           size="icon"
-          className="rounded-full"
           aria-label={m.common_account_settings()}
         >
-          <Avatar className="size-8">
-            <AvatarFallback className="text-xs font-medium">
-              {initials || "U"}
-            </AvatarFallback>
+          <Avatar>
+            <AvatarFallback>{initials || "U"}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
