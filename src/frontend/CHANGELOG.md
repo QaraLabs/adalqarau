@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.19.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.18.0...frontend-v6.19.0) (2026-10-11)
+
+
+### Features
+
+* **frontend:** add design system and adopt shadcn styling ([#506](https://github.com/QaraLabs/adalqarau/issues/506)) ([0400728](https://github.com/QaraLabs/adalqarau/commit/0400728a621cd32a2b7202ba56e4c0595f5b7f55))
+
 ## [6.18.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.17.4...frontend-v6.18.0) (2026-10-05)
 
 
