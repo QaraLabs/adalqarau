@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.20.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.19.0...frontend-v6.20.0) (2026-10-12)
+
+
+### Features
+
+* **frontend:** add reading container and open contracts and organizations in dialogs ([#511](https://github.com/QaraLabs/adalqarau/issues/511)) ([973ed10](https://github.com/QaraLabs/adalqarau/commit/973ed10f7a73204bbee26222a02fbe19cd9d0b1a))
+
 ## [6.19.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.18.0...frontend-v6.19.0) (2026-10-11)
 
 
