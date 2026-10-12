@@ -25,6 +25,7 @@ import { useAuth } from "@/lib/auth-context";
 import { appVersion } from "@/lib/build-info";
 import { useModifierShortcutLabel } from "@/lib/hooks/use-shortcut-label";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import ThemeToggle from "../theme-toggle";
 
@@ -39,14 +40,14 @@ function getSections(): Section[] {
   return [
     { to: "/home", label: m.common_overview(), matches: ["/home"] },
     {
-      to: "/suspicious-contracts",
-      label: m.common_suspicious_contracts(),
-      matches: ["/suspicious-contracts"],
-    },
-    {
       to: "/organizations",
       label: m.common_company_search(),
       matches: ["/organizations"],
+    },
+    {
+      to: "/statistics",
+      label: m.common_visualization(),
+      matches: ["/statistics"],
     },
     {
       to: "/indicators",
@@ -54,12 +55,20 @@ function getSections(): Section[] {
       matches: ["/indicators"],
     },
     {
-      to: "/statistics",
-      label: m.common_visualization(),
-      matches: ["/statistics"],
+      to: "/suspicious-contracts",
+      label: m.common_suspicious_contracts(),
+      matches: ["/suspicious-contracts"],
     },
   ];
 }
+
+/**
+ * A section tab: plain text with the current section underlined on the
+ * header's bottom border. The focus ring is inset because the scrollable
+ * row would clip an outer one.
+ */
+const NAV_TAB_CLASS =
+  "relative flex h-10 shrink-0 items-center gap-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-foreground after:opacity-0 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset aria-[current=page]:text-foreground aria-[current=page]:after:opacity-100";
 
 function isSectionActive(section: Section, pathname: string) {
   return section.matches.some((prefix) => pathname.startsWith(prefix));
@@ -105,32 +114,28 @@ export function AppNav() {
       {sections.length > 0 ? (
         <nav
           aria-label={m.common_navigation()}
-          className="flex items-center gap-1 overflow-x-auto px-2 pb-2 lg:px-4"
+          className="flex items-stretch gap-6 overflow-x-auto px-4 lg:px-6"
         >
-          {sections.map((section) => {
-            const active = isSectionActive(section, pathname);
-            return (
-              <Button key={section.to} asChild variant="ghost">
-                <Link
-                  to={section.to}
-                  aria-current={active ? "page" : undefined}
-                >
-                  {section.label}
-                </Link>
-              </Button>
-            );
-          })}
-          <Button asChild variant="ghost" className="ml-auto">
+          {sections.map((section) => (
             <Link
-              to="/unloads"
+              key={section.to}
+              to={section.to}
               aria-current={
-                pathname.startsWith("/unloads") ? "page" : undefined
+                isSectionActive(section, pathname) ? "page" : undefined
               }
+              className={NAV_TAB_CLASS}
             >
-              <Download data-icon="inline-start" />
-              {m.common_unloads()}
+              {section.label}
             </Link>
-          </Button>
+          ))}
+          <Link
+            to="/unloads"
+            aria-current={pathname.startsWith("/unloads") ? "page" : undefined}
+            className={cn(NAV_TAB_CLASS, "ml-auto")}
+          >
+            <Download className="size-4" />
+            {m.common_unloads()}
+          </Link>
         </nav>
       ) : null}
     </header>

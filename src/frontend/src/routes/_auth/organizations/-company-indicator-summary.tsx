@@ -5,9 +5,18 @@ import type {
 import { RnuStatus } from "@proto/company_indicators/v1/company_indicators_pb";
 import { Check, Copy, FileText, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { RiskScore } from "@/components/risk-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Tooltip,
   TooltipContent,
@@ -203,18 +212,20 @@ export function OrganizationKpis({
       {items.map((item) => (
         <div key={item.label} className="flex flex-col gap-1 bg-background p-4">
           <span className="text-sm text-muted-foreground">{item.label}</span>
-          {item.value === undefined ? (
-            <Skeleton className="h-8 w-16" />
-          ) : item.value === null ? (
-            <span className="text-2xl font-semibold text-muted-foreground">
-              —
-            </span>
-          ) : (
-            <span className="text-2xl font-semibold tabular-nums">
-              {formatNumber(item.value)}
-            </span>
-          )}
-          {item.detail}
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            {item.value === undefined ? (
+              <Skeleton className="h-8 w-16" />
+            ) : item.value === null ? (
+              <span className="text-2xl font-semibold text-muted-foreground">
+                —
+              </span>
+            ) : (
+              <span className="text-2xl font-semibold tabular-nums">
+                {formatNumber(item.value)}
+              </span>
+            )}
+            {item.detail}
+          </div>
         </div>
       ))}
     </div>
@@ -344,6 +355,18 @@ export function CompanySummaryCards({
   );
 }
 
+const RISK_LEVEL_FILL: Record<RiskLevel, string> = {
+  [RiskLevel.UNSPECIFIED]: "bg-muted-foreground/60",
+  [RiskLevel.LOW]: "bg-emerald-500",
+  [RiskLevel.MEDIUM]: "bg-amber-500",
+  [RiskLevel.HIGH]: "bg-red-500",
+};
+
+/**
+ * The organization's risk index by month, then its queue contracts split by
+ * risk level. Every month's bar uses the same 0–100 index scale, so the bars
+ * are comparable between months.
+ */
 export function CompanyRiskTrend({
   trend,
   locale,
@@ -352,65 +375,119 @@ export function CompanyRiskTrend({
   locale: Locale;
 }) {
   const copy = COMPANY_SEARCH_COPY[locale];
-  const maxScore = Math.max(
-    ...trend.trend.map((point) => point.riskScore),
-    trend.riskScore,
-    1,
-  );
-  return (
-    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_13rem]">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {trend.trend.map((point) => (
-          <div
-            key={point.period}
-            className="rounded-lg border bg-background/70 px-3 py-3"
-          >
-            <div className="mb-3 flex items-end gap-2">
-              <div className="flex h-16 flex-1 items-end rounded-md bg-muted/60 px-2 py-2">
-                <div
-                  className={cn(
-                    "w-full rounded-lg",
-                    riskBarClass(point.riskLevel),
-                  )}
-                  style={{
-                    height: `${Math.max(14, Math.round((point.riskScore / maxScore) * 100))}%`,
-                  }}
-                />
-              </div>
-              <span className="text-lg font-semibold">{point.riskScore}</span>
-            </div>
-            <div className="text-sm font-medium">
-              {formatRiskPeriod(point.period, locale)}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {m.company_search_contracts(
-                { count: point.contractsCount },
-                { locale },
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="grid gap-2 rounded-lg border bg-background/70 p-4 text-sm">
-        <TrendCount
-          label={copy.highRisk}
-          value={trend.highRiskContractsCount}
-        />
-        <TrendCount
-          label={copy.mediumRisk}
-          value={trend.mediumRiskContractsCount}
-        />
-        <TrendCount label={copy.lowRisk} value={trend.lowRiskContractsCount} />
-      </div>
-    </div>
-  );
-}
+  const levels = [
+    {
+      level: RiskLevel.HIGH,
+      label: m.risk_score_high(),
+      count: trend.highRiskContractsCount,
+    },
+    {
+      level: RiskLevel.MEDIUM,
+      label: m.risk_score_medium(),
+      count: trend.mediumRiskContractsCount,
+    },
+    {
+      level: RiskLevel.LOW,
+      label: m.risk_score_low(),
+      count: trend.lowRiskContractsCount,
+    },
+  ];
+  const shownLevels = levels.filter((item) => item.count > 0);
 
-function TrendCount({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-semibold text-foreground">{value}</span>
+    <div className="flex flex-col gap-6">
+      <section className="space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold">{copy.riskTrendTitle}</h3>
+          <p className="text-xs text-muted-foreground">
+            {copy.riskTrendDescription}
+          </p>
+        </div>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="whitespace-nowrap">
+                  {m.organization_risk_month()}
+                </TableHead>
+                <TableHead className="w-full whitespace-nowrap">
+                  {m.organization_kpi_risk()}
+                </TableHead>
+                <TableHead className="text-right whitespace-nowrap">
+                  {m.organization_risk_contracts()}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {trend.trend.map((point) => (
+                <TableRow key={point.period}>
+                  <TableCell className="whitespace-nowrap">
+                    {formatRiskPeriod(point.period, locale)}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <RiskScore
+                        score={point.riskScore}
+                        level={point.riskLevel}
+                        display="compact"
+                        className="w-10"
+                      />
+                      <div
+                        aria-hidden
+                        className="h-1.5 max-w-80 min-w-16 flex-1 overflow-hidden rounded-full bg-muted"
+                      >
+                        <div
+                          className={cn(
+                            "h-full rounded-full",
+                            RISK_LEVEL_FILL[point.riskLevel],
+                          )}
+                          style={{
+                            width: `${Math.min(100, Math.max(0, point.riskScore))}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatNumber(point.contractsCount)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold">
+          {m.organization_risk_levels_title()}
+        </h3>
+        {shownLevels.length > 0 ? (
+          <div aria-hidden className="flex h-1.5 gap-0.5">
+            {shownLevels.map((item) => (
+              <div
+                key={item.level}
+                className={cn(
+                  "min-w-1 rounded-full",
+                  RISK_LEVEL_FILL[item.level],
+                )}
+                style={{ flexGrow: item.count }}
+              />
+            ))}
+          </div>
+        ) : null}
+        <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+          {levels.map((item) => (
+            <div key={item.level} className="flex items-center gap-2">
+              <dt>
+                <RiskScore level={item.level} display="label" />
+              </dt>
+              <dd className="font-semibold tabular-nums">
+                {formatNumber(item.count)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </div>
   );
 }
@@ -420,12 +497,6 @@ function formatRiskPeriod(period: string, locale: Locale) {
   const date = new Date(Number(year), Number(month) - 1, 1);
   return date.toLocaleDateString(
     { ru: "ru-RU", en: "en-US", kk: "kk-KZ" }[locale],
-    { month: "short", year: "numeric" },
+    { month: "long", year: "numeric" },
   );
-}
-
-function riskBarClass(level: RiskLevel) {
-  if (level === RiskLevel.HIGH) return "bg-red-500";
-  if (level === RiskLevel.MEDIUM) return "bg-amber-500";
-  return "bg-emerald-500";
 }

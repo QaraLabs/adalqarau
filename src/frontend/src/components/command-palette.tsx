@@ -49,21 +49,21 @@ export function CommandPalette() {
   const analystNavItems = [
     { label: m.common_overview(), to: "/home", icon: LayoutDashboard },
     {
-      label: m.common_suspicious_contracts(),
-      to: "/suspicious-contracts",
-      icon: ShieldAlert,
-    },
-    {
       label: m.common_company_search(),
       to: "/organizations",
       icon: Building2,
     },
+    { label: m.common_visualization(), to: "/statistics", icon: BarChart3 },
     {
       label: m.common_risk_indicators(),
       to: "/indicators",
       icon: AlertTriangle,
     },
-    { label: m.common_visualization(), to: "/statistics", icon: BarChart3 },
+    {
+      label: m.common_suspicious_contracts(),
+      to: "/suspicious-contracts",
+      icon: ShieldAlert,
+    },
     { label: m.common_unloads(), to: "/unloads", icon: Frame },
     { label: m.common_account(), to: "/account", icon: User },
     { label: m.common_help(), to: "/faq", icon: HelpCircle },

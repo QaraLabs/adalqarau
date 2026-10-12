@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -35,9 +36,20 @@ export function OrganizationDialog({
       <DialogContent
         overlayClassName="z-60"
         className="z-60 grid h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-6xl"
+        showCloseButton={false}
+        // Focus starts on the dialog itself, so opening it does not draw a
+        // focus ring around the first header action.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus();
+          }
+        }}
       >
-        <DialogHeader className="flex-row items-center justify-between gap-3 border-b px-6 py-3 pr-14">
-          <DialogTitle>{m.organization_dialog_title()}</DialogTitle>
+        <DialogHeader className="flex-row items-center gap-2 border-b py-3 pr-4 pl-6">
+          <DialogTitle className="mr-auto">
+            {m.organization_dialog_title()}
+          </DialogTitle>
           <DialogDescription className="sr-only">{bin}</DialogDescription>
           <Button asChild variant="outline" size="sm">
             <Link to="/organizations/$bin" params={{ bin }} search={search}>
@@ -45,6 +57,12 @@ export function OrganizationDialog({
               <ArrowUpRight data-icon="inline-end" />
             </Link>
           </Button>
+          <DialogClose asChild>
+            <Button variant="ghost" size="icon-sm">
+              <X />
+              <span className="sr-only">{m.common_close()}</span>
+            </Button>
+          </DialogClose>
         </DialogHeader>
         <div className="min-w-0 overflow-y-auto px-6 py-6">
           <OrganizationProfile

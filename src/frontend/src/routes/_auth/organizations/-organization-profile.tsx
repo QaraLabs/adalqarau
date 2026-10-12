@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { LoadingRows } from "@/components/data-state";
 import { RiskScore } from "@/components/risk-score";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -150,7 +149,11 @@ export function OrganizationProfile({
         })
       }
     >
-      <SelectTrigger className="w-36" aria-label={copy.yearPlaceholder}>
+      <SelectTrigger
+        size="sm"
+        className="w-36"
+        aria-label={copy.yearPlaceholder}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -277,21 +280,7 @@ export function OrganizationProfile({
           />
         </TabsContent>
 
-        <TabsContent value="contracts" className="mt-4 space-y-4">
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link to="/suspicious-contracts" search={{ customerBin: bin }}>
-                {m.organization_queue_as_customer()}
-                <ArrowRight data-icon="inline-end" />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/suspicious-contracts" search={{ supplierBin: bin }}>
-                {m.organization_queue_as_supplier()}
-                <ArrowRight data-icon="inline-end" />
-              </Link>
-            </Button>
-          </div>
+        <TabsContent value="contracts" className="mt-4">
           {suspiciousFailed ? (
             <CompanyQueryError
               onRetry={() => {
@@ -309,25 +298,35 @@ export function OrganizationProfile({
               locale={locale}
               total={suspiciousTotal}
               contracts={suspiciousContracts}
+              actions={
+                <>
+                  <Button asChild variant="outline" size="sm">
+                    <Link
+                      to="/suspicious-contracts"
+                      search={{ customerBin: bin }}
+                    >
+                      {m.organization_queue_as_customer()}
+                      <ArrowRight data-icon="inline-end" />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link
+                      to="/suspicious-contracts"
+                      search={{ supplierBin: bin }}
+                    >
+                      {m.organization_queue_as_supplier()}
+                      <ArrowRight data-icon="inline-end" />
+                    </Link>
+                  </Button>
+                </>
+              }
             />
           )}
         </TabsContent>
 
         <TabsContent value="risk" className="mt-4">
           {risk && risk.trend.length > 0 ? (
-            <Card>
-              <CardContent className="space-y-4 pt-6">
-                <div>
-                  <h3 className="text-sm font-semibold">
-                    {copy.riskTrendTitle}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {copy.riskTrendDescription}
-                  </p>
-                </div>
-                <CompanyRiskTrend trend={risk} locale={locale} />
-              </CardContent>
-            </Card>
+            <CompanyRiskTrend trend={risk} locale={locale} />
           ) : summaryQuery.isPending ? (
             <LoadingRows />
           ) : (
