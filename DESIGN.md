@@ -126,7 +126,7 @@ Plus Jakarta Sans stands in for the reference's proprietary house face: both are
 - Max width 1024px (+24px gutters); hero stickers bleed to the viewport edges.
 - Base unit 4px; spacing 4 / 8 / 12 / 16 / 24 / 32 / 64 / 128.
 - Section rhythm ~88–112px, with a 1px `--border` rule between most feature sections inside the column.
-- Grid: hero centred 500px column between two 460px sticker clusters; bento 3 columns, 34px gap, first card spans 2 rows; feature sections are 50/50 splits (text / 532px-tall panel) alternating sides; details section is a sticky left title with a right column of stacked panels; FAQ is title-left / accordion-right.
+- Grid: hero centred 500px column between two 460px sticker clusters; bento 3 columns, 34px gap, first card spans 2 rows; feature sections are 50/50 splits (text / 532px-tall panel) alternating sides; details section is a sticky left title with a right column of stacked panels; FAQ is a centred title over a two-column accordion with a help row below.
 - Density: airy — lots of white, content blocks small and quiet.
 - Full-bleed `--bg-2` bands only for the stats and the final "Explore" CTA.
 

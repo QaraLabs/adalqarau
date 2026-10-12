@@ -5,12 +5,14 @@ import {
   defaultSummaryYear,
   groupIndicatorYearCounts,
   latestTimestamp,
+  latestYearWithSignals,
   topCompanyIndicators,
+  yearRange,
 } from "./overview";
 
 describe("groupIndicatorYearCounts", () => {
   it("keeps catalog families and order", () => {
-    const groups = groupIndicatorYearCounts([], []);
+    const groups = groupIndicatorYearCounts(new Map(), 2025);
     expect(groups.map((group) => group.family)).toEqual([
       "costPrices",
       "planningFragmentation",
@@ -22,11 +24,17 @@ describe("groupIndicatorYearCounts", () => {
 
   it("leaves indicators absent from the summary unknown, not zero", () => {
     const groups = groupIndicatorYearCounts(
-      [
-        { indicator: "SUPER_DUMPING", total: 12n },
-        { indicator: "MINIMAL_DUMPING", total: 0n },
-      ],
-      [{ indicator: "SUPER_DUMPING", total: 30n }],
+      new Map([
+        [2024, [{ indicator: "SUPER_DUMPING", total: 30n }]],
+        [
+          2025,
+          [
+            { indicator: "SUPER_DUMPING", total: 12n },
+            { indicator: "MINIMAL_DUMPING", total: 0n },
+          ],
+        ],
+      ]),
+      2025,
     );
     const rows = new Map(
       groups
@@ -36,12 +44,41 @@ describe("groupIndicatorYearCounts", () => {
     expect(rows.get("SUPER_DUMPING")).toMatchObject({
       count: 12,
       previous: 30,
+      series: [
+        { year: 2024, count: 30 },
+        { year: 2025, count: 12 },
+      ],
     });
     expect(rows.get("MINIMAL_DUMPING")).toMatchObject({
       count: 0,
       previous: undefined,
     });
     expect(rows.get("JOINT_BIDDERS")?.count).toBeUndefined();
+  });
+});
+
+describe("latestYearWithSignals", () => {
+  const summaries = new Map([
+    [2023, [{ indicator: "SUPER_DUMPING", total: 4n }]],
+    [2024, [{ indicator: "SUPER_DUMPING", total: 0n }]],
+    [2025, undefined],
+    [2026, [{ indicator: "SUPER_DUMPING", total: 9n }]],
+  ]);
+
+  it("skips years without findings and years after the limit", () => {
+    expect(latestYearWithSignals(summaries, 2026)).toBe(2026);
+    expect(latestYearWithSignals(summaries, 2025)).toBe(2023);
+  });
+
+  it("returns undefined when no year has findings", () => {
+    expect(latestYearWithSignals(summaries, 2022)).toBeUndefined();
+  });
+});
+
+describe("yearRange", () => {
+  it("fills the gaps between the earliest and latest year", () => {
+    expect(yearRange([2026, 2023])).toEqual([2023, 2024, 2025, 2026]);
+    expect(yearRange([])).toEqual([]);
   });
 });
 

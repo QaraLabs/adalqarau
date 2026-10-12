@@ -1,6 +1,5 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import {
-  ClipboardList,
   Download,
   HelpCircle,
   LogOut,
@@ -221,12 +220,6 @@ function AccountMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
-                <Link to="/active-tenders">
-                  <ClipboardList />
-                  {m.active_tenders_title()}
-                </Link>
-              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/admin">
                   <Users />

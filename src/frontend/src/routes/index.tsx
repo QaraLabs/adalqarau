@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import { BrandLockup } from "@/components/brand-mark";
 import { DitheredMap } from "@/components/dithered-map";
@@ -19,6 +19,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth-context";
 import { appVersion } from "@/lib/build-info";
@@ -44,6 +52,7 @@ export const Route = createFileRoute("/")({
 
 const TELEGRAM_BOT_URL = "https://t.me/daca_info_bot";
 const TELEGRAM_NEWS_URL = "https://t.me/daca_news";
+const TELEGRAM_SUPPORT_URL = "https://t.me/daca_news_chat";
 const WORKSPACE_PATH = "/home";
 
 type Entry = { to: typeof WORKSPACE_PATH | "/login"; label: string };
@@ -291,58 +300,98 @@ function Principles() {
   );
 }
 
+/**
+ * Centred heading, the questions in two independent columns so opening one
+ * does not push the other, and a closing row with the two ways to get help.
+ */
 function Faq() {
-  const items = [
-    {
-      question: m.landing_faq_what_question(),
-      answer: m.landing_faq_what_answer(),
-    },
-    {
-      question: m.landing_faq_score_question(),
-      answer: m.landing_faq_score_answer(),
-    },
-    {
-      question: m.landing_faq_source_question(),
-      answer: m.landing_faq_source_answer(),
-    },
-    {
-      question: m.landing_faq_access_question(),
-      answer: m.landing_faq_access_answer(),
-    },
+  const columns = [
+    [
+      {
+        question: m.landing_faq_what_question(),
+        answer: m.landing_faq_what_answer(),
+      },
+      {
+        question: m.landing_faq_score_question(),
+        answer: m.landing_faq_score_answer(),
+      },
+      {
+        question: m.landing_faq_signal_question(),
+        answer: m.landing_faq_signal_answer(),
+      },
+    ],
+    [
+      {
+        question: m.landing_faq_source_question(),
+        answer: m.landing_faq_source_answer(),
+      },
+      {
+        question: m.landing_faq_access_question(),
+        answer: m.landing_faq_access_answer(),
+      },
+      {
+        question: m.landing_faq_export_question(),
+        answer: m.landing_faq_export_answer(),
+      },
+    ],
   ];
 
   return (
     <section id="faq" className="scroll-mt-20">
       <Container>
-        <div className="grid gap-10 py-20 sm:py-24 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
-          <div className="flex flex-col items-start gap-4">
-            <h2 className="type-headline-lg">{m.landing_faq_title()}</h2>
-            <p className="text-muted-foreground">
-              {m.landing_faq_more_title()}{" "}
-              <a
-                href={TELEGRAM_BOT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-link"
-              >
-                {m.footer_telegram_bot()}
-              </a>
+        <div className="flex flex-col gap-12 py-20 sm:py-24">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <h2 className="max-w-2xl type-headline-lg text-balance">
+              {m.landing_faq_title()}
+            </h2>
+            <p className="max-w-xl text-lg text-pretty text-muted-foreground">
+              {m.landing_faq_description()}
             </p>
-            <Button asChild variant="secondary">
-              <Link to="/faq">
-                {m.footer_faq()}
-                <ArrowRight data-icon="inline-end" />
-              </Link>
-            </Button>
           </div>
-          <Accordion type="single" collapsible>
-            {items.map((item) => (
-              <AccordionItem key={item.question} value={item.question}>
-                <AccordionTrigger>{item.question}</AccordionTrigger>
-                <AccordionContent>{item.answer}</AccordionContent>
-              </AccordionItem>
+          <div className="grid gap-x-16 md:grid-cols-2">
+            {columns.map((items, index) => (
+              <Accordion
+                key={index}
+                type="multiple"
+                defaultValue={index === 0 ? [items[0].question] : []}
+              >
+                {items.map((item) => (
+                  <AccordionItem key={item.question} value={item.question}>
+                    <AccordionTrigger>{item.question}</AccordionTrigger>
+                    <AccordionContent className="text-base text-muted-foreground">
+                      {item.answer}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
             ))}
-          </Accordion>
+          </div>
+          <Item variant="muted" className="bg-card">
+            <ItemMedia variant="icon">
+              <MessagesSquare />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>{m.landing_faq_more_title()}</ItemTitle>
+              <ItemDescription>
+                {m.landing_faq_more_description()}
+              </ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Button asChild variant="ghost">
+                <Link to="/faq">{m.footer_faq()}</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <a
+                  href={TELEGRAM_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {m.faq_support_chat()}
+                  <ArrowUpRight data-icon="inline-end" />
+                </a>
+              </Button>
+            </ItemActions>
+          </Item>
         </div>
       </Container>
     </section>

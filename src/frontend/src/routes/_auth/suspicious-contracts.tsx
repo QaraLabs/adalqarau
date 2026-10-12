@@ -81,8 +81,18 @@ function SuspiciousContractsPage() {
     });
   }
 
+  // The detail dialog opens over the list, so the list keeps its scroll
+  // position instead of jumping to the top behind the dialog.
   function selectContract(id: bigint | null) {
-    update({ contract: id === null ? undefined : String(id) }, false);
+    void navigate({
+      search: (prev: SuspiciousContractsSearch) =>
+        applySuspiciousContractsSearchPatch(
+          prev,
+          { contract: id === null ? undefined : String(id) },
+          false,
+        ),
+      resetScroll: false,
+    });
   }
 
   const userRegions: number[] = user?.regions ?? [];

@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   BarChart3,
   Building2,
-  ClipboardList,
   HelpCircle,
   LayoutDashboard,
   Settings,
@@ -74,18 +73,7 @@ export function CommandPalette() {
         { label: m.common_account(), to: "/account", icon: User },
         { label: m.common_help(), to: "/faq", icon: HelpCircle },
       ] as const)
-    : [
-        ...(isAdmin
-          ? [
-              {
-                label: m.active_tenders_title(),
-                to: "/active-tenders",
-                icon: ClipboardList,
-              } as const,
-            ]
-          : []),
-        ...analystNavItems,
-      ];
+    : analystNavItems;
 
   useEffect(() => {
     function handleKeydown(e: KeyboardEvent) {

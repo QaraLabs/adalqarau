@@ -3,11 +3,9 @@ import { useState } from "react";
 import { z } from "zod";
 import { RetryableErrorState } from "@/components/data-state";
 import { IndicatorSignalList } from "@/components/indicators/indicator-signal-list";
+import { YearScrubber } from "@/components/indicators/year-scrubber";
 import { Page } from "@/components/page-shell";
-import {
-  AggregatesFreshness,
-  YearSelect,
-} from "@/components/visualization/page/indicator-rate-panels";
+import { AggregatesFreshness } from "@/components/visualization/page/indicator-rate-panels";
 import { useIndicatorYearCounts } from "@/lib/api/home";
 import { defaultSummaryYear } from "@/lib/overview";
 import { m } from "@/paraglide/messages.js";
@@ -23,8 +21,11 @@ export const Route = createFileRoute("/_auth/indicators/")({
 function IndicatorCatalogPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const [now] = useState(() => new Date());
-  const year = Route.useSearch().year ?? defaultSummaryYear(now);
-  const { summary, groups, years, lastUpdated } = useIndicatorYearCounts(year);
+  const indicators = useIndicatorYearCounts(
+    Route.useSearch().year,
+    defaultSummaryYear(now),
+  );
+  const { year } = indicators;
 
   return (
     <Page className="gap-6">
@@ -35,7 +36,7 @@ function IndicatorCatalogPage() {
             {m.indicators_catalog_description()}
           </Page.Description>
           <div className="pt-1">
-            <AggregatesFreshness lastUpdated={lastUpdated} />
+            <AggregatesFreshness lastUpdated={indicators.lastUpdated} />
             {year >= now.getFullYear() ? (
               <p className="text-xs text-muted-foreground">
                 {m.overview_indicators_partial_year({ year })}
@@ -44,26 +45,31 @@ function IndicatorCatalogPage() {
           </div>
         </div>
         <Page.Actions>
-          <YearSelect
+          <YearScrubber
             id="indicator-catalog-year"
-            years={years}
+            className="w-full sm:w-80"
+            years={indicators.years}
             value={year}
             onChange={(next) =>
-              void navigate({ search: { year: next }, replace: true })
+              void navigate({
+                search: { year: next },
+                replace: true,
+                resetScroll: false,
+              })
             }
           />
         </Page.Actions>
       </Page.Header>
-      {summary.isError ? (
+      {indicators.isError ? (
         <RetryableErrorState
           title={m.route_error_description()}
-          onRetry={() => void summary.refetch()}
+          onRetry={() => void indicators.refetch()}
         />
       ) : (
         <IndicatorSignalList
-          groups={groups}
+          groups={indicators.groups}
           year={year}
-          loading={summary.isLoading}
+          loading={indicators.isLoading}
           detailed
         />
       )}

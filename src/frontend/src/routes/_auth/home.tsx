@@ -4,6 +4,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { RetryableErrorState } from "@/components/data-state";
 import { IndicatorSignalList } from "@/components/indicators/indicator-signal-list";
+import { YearScrubber } from "@/components/indicators/year-scrubber";
 import { Page } from "@/components/page-shell";
 import { RiskBadge } from "@/components/risk-badge";
 import { RiskScore } from "@/components/risk-score";
@@ -17,10 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AggregatesFreshness,
-  YearSelect,
-} from "@/components/visualization/page/indicator-rate-panels";
+import { AggregatesFreshness } from "@/components/visualization/page/indicator-rate-panels";
 import { useSearchCompanies } from "@/lib/api/company-indicators";
 import { useIndicatorYearCounts } from "@/lib/api/home";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";
@@ -62,8 +60,11 @@ function OverviewPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const search = Route.useSearch();
   const [now] = useState(() => new Date());
-  const year = search.year ?? defaultSummaryYear(now);
-  const { summary, groups, years, lastUpdated } = useIndicatorYearCounts(year);
+  const indicators = useIndicatorYearCounts(
+    search.year,
+    defaultSummaryYear(now),
+  );
+  const { year } = indicators;
 
   const userRegions = (user?.regions ?? []).filter((region) => region !== 0);
   const scope =
@@ -96,37 +97,42 @@ function OverviewPage() {
           <CardDescription>
             {m.overview_indicators_description()}
           </CardDescription>
-          <CardAction>
-            <YearSelect
-              id="overview-year"
-              years={years}
-              value={year}
-              onChange={(next) =>
-                void navigate({ search: { year: next }, replace: true })
-              }
-            />
-          </CardAction>
         </CardHeader>
         <CardContent className="space-y-4">
-          {year >= now.getFullYear() ? (
-            <p className="text-xs text-muted-foreground">
-              {m.overview_indicators_partial_year({ year })}
-            </p>
-          ) : null}
-          {summary.isError ? (
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+            <YearScrubber
+              id="overview-year"
+              className="w-full sm:w-96"
+              years={indicators.years}
+              value={year}
+              onChange={(next) =>
+                void navigate({
+                  search: { year: next },
+                  replace: true,
+                  resetScroll: false,
+                })
+              }
+            />
+            {year >= now.getFullYear() ? (
+              <p className="text-xs text-muted-foreground">
+                {m.overview_indicators_partial_year({ year })}
+              </p>
+            ) : null}
+          </div>
+          {indicators.isError ? (
             <RetryableErrorState
               title={m.route_error_description()}
-              onRetry={() => void summary.refetch()}
+              onRetry={() => void indicators.refetch()}
             />
           ) : (
             <IndicatorSignalList
-              groups={groups}
+              groups={indicators.groups}
               year={year}
-              loading={summary.isLoading}
+              loading={indicators.isLoading}
             />
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <AggregatesFreshness lastUpdated={lastUpdated} />
+            <AggregatesFreshness lastUpdated={indicators.lastUpdated} />
             <Button asChild variant="outline" size="sm">
               <Link to="/indicators">
                 {m.nav_all_indicators()}

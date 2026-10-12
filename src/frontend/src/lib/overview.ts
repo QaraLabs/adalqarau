@@ -30,12 +30,26 @@ export function latestTimestamp<T extends TimestampLike>(
 
 type SummaryRow = { indicator: string; total: bigint };
 
+/** Yearly summaries keyed by financial year; a year not loaded is undefined. */
+export type YearSummaries = ReadonlyMap<
+  number,
+  readonly SummaryRow[] | undefined
+>;
+
+export type IndicatorYearPoint = {
+  year: number;
+  /** Findings in the year, or undefined when the API has no row. */
+  count: number | undefined;
+};
+
 export type IndicatorYearCount = {
   indicator: ProductIndicator;
   /** Findings in the selected year, or undefined when the API has no row. */
   count: number | undefined;
   /** Findings in the year before, or undefined when unknown. */
   previous: number | undefined;
+  /** Findings in every summarized year, oldest first. */
+  series: IndicatorYearPoint[];
 };
 
 function countsByIndicator(rows: readonly SummaryRow[] | undefined) {
@@ -45,28 +59,51 @@ function countsByIndicator(rows: readonly SummaryRow[] | undefined) {
 }
 
 /**
- * Joins two yearly summaries onto the product catalog, in catalog order and
+ * Joins yearly summaries onto the product catalog, in catalog order and
  * grouped by family. An indicator absent from a summary keeps `undefined`
  * instead of zero: the summary omits indicators it does not aggregate, and a
  * missing row must not read as "no findings".
  */
 export function groupIndicatorYearCounts(
-  current: readonly SummaryRow[] | undefined,
-  previous: readonly SummaryRow[] | undefined,
+  summaries: YearSummaries,
+  year: number,
 ) {
-  const currentCounts = countsByIndicator(current);
-  const previousCounts = countsByIndicator(previous);
+  const years = [...summaries.keys()].sort((a, b) => a - b);
+  const counts = new Map(
+    years.map((key) => [key, countsByIndicator(summaries.get(key))]),
+  );
   const groups = new Map<IndicatorFamily, IndicatorYearCount[]>();
   for (const indicator of PRODUCT_INDICATORS) {
     const rows = groups.get(indicator.family) ?? [];
+    const countIn = (key: number) =>
+      counts.get(key)?.get(indicator.analyticsKey);
     rows.push({
       indicator,
-      count: currentCounts.get(indicator.analyticsKey),
-      previous: previousCounts.get(indicator.analyticsKey),
+      count: countIn(year),
+      previous: countIn(year - 1),
+      series: years.map((key) => ({ year: key, count: countIn(key) })),
     });
     groups.set(indicator.family, rows);
   }
   return [...groups.entries()].map(([family, rows]) => ({ family, rows }));
+}
+
+/** The latest year up to `upTo` in which any indicator has findings. */
+export function latestYearWithSignals(summaries: YearSummaries, upTo: number) {
+  let latest: number | undefined;
+  for (const [year, rows] of summaries) {
+    if (year > upTo || (latest !== undefined && year < latest)) continue;
+    if (rows?.some((row) => row.total > 0n)) latest = year;
+  }
+  return latest;
+}
+
+/** Every year from the earliest to the latest given, oldest first. */
+export function yearRange(years: readonly number[]) {
+  if (years.length === 0) return [];
+  const first = Math.min(...years);
+  const last = Math.max(...years);
+  return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
 /** Indicators with the most findings for one company, largest first. */
