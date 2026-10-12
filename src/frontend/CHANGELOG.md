@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.21.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.21.1...frontend-v6.21.2) (2026-10-12)
+
+
+### Bug Fixes
+
+* **frontend:** replace explanatory text with interface elements and trim descriptions ([#520](https://github.com/QaraLabs/adalqarau/issues/520)) ([1f9ad6c](https://github.com/QaraLabs/adalqarau/commit/1f9ad6c7ea67aab88560edfe4794ca45843c1be3))
+* **frontend:** use the page shell for every app page title and section heading ([#517](https://github.com/QaraLabs/adalqarau/issues/517)) ([a49195a](https://github.com/QaraLabs/adalqarau/commit/a49195aac48464b54db9e7c8bc524f49c604b62d))
+
 ## [6.21.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.21.0...frontend-v6.21.1) (2026-10-12)
 
 
