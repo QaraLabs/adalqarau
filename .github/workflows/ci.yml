@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  GO_VERSION: "1.26.7"
+  GO_VERSION: "1.26.9"
   JUST_VERSION: "1.58.0"
   NODE_VERSION: "26.8.1"
   PNPM_VERSION: "11.22.0"
@@ -259,7 +259,6 @@ jobs:
         timeout-minutes: 7
       - name: Repository and service PostgreSQL integration tests
         env:
-          ADALQARAU_SCHEDULED_RUN_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
           ANALYTICS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
           ADALQARAU_SYNC_PIPELINE_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
           ALL_INDICATORS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
@@ -267,16 +266,15 @@ jobs:
           cd src/backend
           output=$(mktemp)
           if ! go test -json -count=1 -timeout=6m \
-            ./internal/repository/scheduledrun ./internal/repository/analytics \
+            ./internal/repository/analytics \
             ./internal/repository/company_indicators \
             ./internal/service/syncpipeline ./internal/service/unload_excel \
-            -run '^(TestScheduledRunLifecycle|TestAnalyticsDifferentialRefresh_PostgreSQL|TestCompanyRegionalScopePostgres|TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestIndividualIndicatorSnapshot(SurvivesPublication|ReleasesOnFailureAndRetries)|TestAllIndicatorsSnapshot(SurvivesConcurrentMutationWithoutMissingOrDuplicateRows|DeadlineRollsBackAndAllowsRetry))$' >"$output"; then
+            -run '^(TestAnalyticsDifferentialRefresh_PostgreSQL|TestCompanyRegionalScopePostgres|TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestIndividualIndicatorSnapshot(SurvivesPublication|ReleasesOnFailureAndRetries)|TestAllIndicatorsSnapshot(SurvivesConcurrentMutationWithoutMissingOrDuplicateRows|DeadlineRollsBackAndAllowsRetry))$' >"$output"; then
             cat "$output"
             exit 1
           fi
           cat "$output"
           for test in \
-            TestScheduledRunLifecycle \
             TestAnalyticsDifferentialRefresh_PostgreSQL \
             TestCompanyRegionalScopePostgres \
             TestSyncPipelineConcurrentClaimsAndArchivalEnsure \
@@ -290,6 +288,33 @@ jobs:
             }
           done
         timeout-minutes: 7
+      - name: Job engine integration tests
+        env:
+          DB_USER: postgres
+          DB_NAME: adalqarau_migration_ci
+          DB_HOST: localhost
+          DB_PORT: "5432"
+          ADALQARAU_JOB_ENGINE_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+        run: |
+          cd src/backend
+          # The engine tests run on the real schema, including River's tables.
+          go run ./cmd/migrator
+          output=$(mktemp)
+          if ! go test -json -count=1 -timeout=8m ./internal/bootstrap/jobs \
+            -run '^(TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase)$' >"$output"; then
+            cat "$output"
+            exit 1
+          fi
+          cat "$output"
+          for test in \
+            TestJobEngineOnPostgres \
+            TestJobEngineServesMigratedDatabase; do
+            grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
+              echo "required job engine integration test did not pass: $test" >&2
+              exit 1
+            }
+          done
+        timeout-minutes: 9
       - name: Company regional authorization integration
         env:
           ANALYTICS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable

@@ -173,8 +173,8 @@ func analysisJobs(cfg *config.Config) []Job {
 			},
 		})
 	}
-	return append(jobs, Job{
-		Name:   "process_suspicious_contracts",
+	return nightlyAnalysisSteps(append(jobs, Job{
+		Name:   suspiciousContractsJob,
 		Config: cfg.Cron.Jobs.ProcessSuspiciousContracts,
 		Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
 			if err := processsuspiciouscontracts.RunProcessSuspiciousContractsCron(
@@ -191,5 +191,44 @@ func analysisJobs(cfg *config.Config) []Job {
 			// Company projections must include the scores produced by this pass.
 			return refreshRiskIndicatorAnalytics(ctx, deps)
 		},
-	})
+	}))
+}
+
+const (
+	suspiciousContractsJob = "process_suspicious_contracts"
+	anomalousPricesJob     = "process_anomalous_prices"
+	collectEnstruPricesJob = "collect_enstru_prices"
+)
+
+// statefulAnalysisSteps keep their own progress between runs (cursors,
+// generations, resumable windows), so an unchanged input fingerprint does not
+// mean there is nothing left to do. They always run.
+var statefulAnalysisSteps = map[string]bool{
+	"process_joint_bidders":          true,
+	"process_contract_fragmentation": true,
+	suspiciousContractsJob:           true,
+}
+
+// nightlyAnalysisSteps places every analysis job in the nightly pipeline.
+// Indicators are independent; scoring reads all of them and therefore waits
+// for all of them.
+func nightlyAnalysisSteps(jobs []Job) []Job {
+	indicators := make([]string, 0, len(jobs))
+	for _, job := range jobs {
+		if job.Name != suspiciousContractsJob {
+			indicators = append(indicators, job.Name)
+		}
+	}
+	for index := range jobs {
+		step := &NightlyStep{SkipUnchanged: !statefulAnalysisSteps[jobs[index].Name]}
+		switch jobs[index].Name {
+		case suspiciousContractsJob:
+			step.After = indicators
+		case anomalousPricesJob:
+			step.After = []string{collectEnstruPricesJob}
+		}
+		jobs[index].Queue = QueueAnalysis
+		jobs[index].Nightly = step
+	}
+	return jobs
 }

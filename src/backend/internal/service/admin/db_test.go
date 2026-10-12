@@ -188,6 +188,8 @@ func (r *adminRows) CommandTag() pgconn.CommandTag {
 	return pgconn.NewCommandTag(fmt.Sprintf("SELECT %d", len(r.values)))
 }
 
+func (r *adminRows) TypeMap() *pgtype.Map { return nil }
+
 func (r *adminRows) FieldDescriptions() []pgconn.FieldDescription {
 	return nil
 }

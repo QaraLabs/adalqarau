@@ -1603,6 +1603,22 @@ CREATE UNLOGGED TABLE IF NOT EXISTS cache (
 
 CREATE INDEX IF NOT EXISTS idx_cache_expires_at ON cache (expires_at);
 
+CREATE TABLE IF NOT EXISTS analysis_runs (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    scheduled_at TIMESTAMPTZ NOT NULL UNIQUE,
+    status TEXT NOT NULL DEFAULT 'running',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    finished_at TIMESTAMPTZ,
+    CHECK (status IN ('running', 'completed', 'partial'))
+);
+
+CREATE TABLE IF NOT EXISTS ingestion_generation (
+    singleton BOOLEAN PRIMARY KEY DEFAULT TRUE,
+    generation BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (singleton)
+);
+
 CREATE TABLE IF NOT EXISTS scheduled_runs (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     job_name TEXT NOT NULL,
@@ -1618,17 +1634,30 @@ CREATE TABLE IF NOT EXISTS scheduled_runs (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     started_at TIMESTAMPTZ,
     finished_at TIMESTAMPTZ,
+    river_job_id BIGINT,
+    analysis_run_id BIGINT REFERENCES analysis_runs (id),
+    depends_on TEXT[] NOT NULL DEFAULT '{}',
+    input_fingerprint TEXT,
     UNIQUE (job_name, scheduled_at),
-    CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+    CHECK (status IN ('pending', 'running', 'completed', 'failed', 'skipped')),
     CHECK (attempts >= 0 AND max_attempts > 0 AND attempts <= max_attempts)
 );
 
-CREATE INDEX IF NOT EXISTS scheduled_runs_claim_idx
-    ON scheduled_runs (available_at, scheduled_at, id)
-    WHERE status = 'pending';
-CREATE INDEX IF NOT EXISTS scheduled_runs_expired_lease_idx
-    ON scheduled_runs (lease_expires_at, id)
+CREATE INDEX IF NOT EXISTS scheduled_runs_dispatch_idx
+    ON scheduled_runs (available_at, id)
+    WHERE status = 'pending' AND river_job_id IS NULL;
+CREATE INDEX IF NOT EXISTS scheduled_runs_running_idx
+    ON scheduled_runs (heartbeat_at)
     WHERE status = 'running';
+CREATE UNIQUE INDEX IF NOT EXISTS scheduled_runs_one_running_per_job_key
+    ON scheduled_runs (job_name)
+    WHERE status = 'running';
+CREATE UNIQUE INDEX IF NOT EXISTS scheduled_runs_river_job_key
+    ON scheduled_runs (river_job_id)
+    WHERE river_job_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS scheduled_runs_analysis_run_idx
+    ON scheduled_runs (analysis_run_id)
+    WHERE analysis_run_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS cron_jobs (
     job_name TEXT PRIMARY KEY,

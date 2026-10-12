@@ -122,12 +122,12 @@ func (r *tenderRepositoryStub) SaveTenderParticipants(
 	return nil
 }
 
-func TestFetchTenderParticipantsReconcilesEmptyAndDeletedSnapshot(t *testing.T) {
+func TestFetchTenderParticipantsReconcilesEmptySnapshot(t *testing.T) {
 	t.Parallel()
 
 	repository := &tenderRepositoryStub{}
 	client := procurementClientStub{fetchTenderParticipants: func(context.Context, int64, int) ([]contractModel.TenderParticipant, error) {
-		return []contractModel.TenderParticipant{{ID: 1, IsDeleted: 1}}, nil
+		return nil, nil
 	}}
 	service := NewIngestionService(repository, businessConfigRepositoryStub{}, client)
 

@@ -28,9 +28,15 @@ func (r *Repository) Save(
 		return fmt.Errorf("save contracts: %w (got %d)", errInvalidBatchSize, batchSize)
 	}
 
+	if err := r.markIngestion(ctx); err != nil {
+		return fmt.Errorf("save contracts: %w", err)
+	}
 	enrichedContracts := r.enrichRegionData(ctx, contracts)
 	updatedContracts := r.updateBins(enrichedContracts)
 	if err := r.saveContractsBatches(ctx, updatedContracts, batchSize); err != nil {
+		return fmt.Errorf("save contracts: %w", err)
+	}
+	if err := r.markIngestion(ctx); err != nil {
 		return fmt.Errorf("save contracts: %w", err)
 	}
 	return nil
@@ -711,4 +717,16 @@ func newestContractSnapshots(contracts []contract.Contract) []contract.Contract 
 		result = append(result, unique[id])
 	}
 	return result
+}
+
+// markIngestion records that analysis inputs changed. Every write is bracketed
+// by two marks, each committed on its own. The mark after the write is the one
+// a nightly step relies on: a step that fingerprinted its inputs while the
+// write was still open sees a different generation the next night. The mark
+// before the write covers a process that dies between the write and that mark.
+func (r *Repository) markIngestion(ctx context.Context) error {
+	if err := r.queries.BumpIngestionGeneration(ctx); err != nil {
+		return fmt.Errorf("mark ingestion: %w", err)
+	}
+	return nil
 }

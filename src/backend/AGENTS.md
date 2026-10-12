@@ -11,6 +11,9 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
   services, adapters, and infrastructure.
 - `internal/bootstrap/cronjobs/<name>` contains scheduled job composition and
   handlers invoked through its registry; these are not standalone commands.
+- `internal/bootstrap/jobs` is the River job engine that schedules, dispatches,
+  and executes those handlers. `scheduled_runs` records every occurrence; see
+  `ARCHITECTURE.md` before changing queues, retries, or the nightly pipeline.
 - `internal/app/<domain>` contains Connect inbound adapters and protobuf conversion.
 - `internal/service/<domain>` contains application use cases and owned ports.
 - `internal/repository/<domain>` and `internal/adapter/<system>` implement outbound

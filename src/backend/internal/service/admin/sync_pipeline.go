@@ -185,7 +185,7 @@ func (s *Service) RunCronJob(ctx context.Context, jobName string) (ScheduledRun,
 
 func validScheduledRunStatus(status string) bool {
 	switch status {
-	case "pending", "running", "completed", "failed":
+	case "pending", "running", "completed", "failed", "skipped":
 		return true
 	default:
 		return false

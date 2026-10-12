@@ -7,6 +7,7 @@ import (
 )
 
 type Queries interface {
+	BumpIngestionGeneration(ctx context.Context) error
 	GetLastProcessedID(ctx context.Context, entityType string) (*int64, error)
 	HasPriceData(ctx context.Context, arg db.HasPriceDataParams) (bool, error)
 	ListContractPlansBatch(ctx context.Context, arg db.ListContractPlansBatchParams) ([]db.ListContractPlansBatchRow, error)

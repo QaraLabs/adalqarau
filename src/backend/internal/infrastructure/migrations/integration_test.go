@@ -366,6 +366,7 @@ func resetMigrationDatabase(t *testing.T, ctx context.Context, database *sql.DB)
 	if _, err := database.ExecContext(ctx, `
 		DROP SCHEMA IF EXISTS indicators CASCADE;
 		DROP SCHEMA IF EXISTS partnerships CASCADE;
+		DROP SCHEMA IF EXISTS river CASCADE;
 		DROP SCHEMA IF EXISTS public CASCADE;
 		CREATE SCHEMA public;
 		ALTER SCHEMA public OWNER TO pg_database_owner;

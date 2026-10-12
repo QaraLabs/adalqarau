@@ -53,6 +53,7 @@ type Service struct {
 	telegram                TelegramService
 	secretKey               string
 	workerID                string
+	queue                   WorkQueue
 
 	openIndicatorSnapshot     IndicatorSnapshotOpener
 	openAllIndicatorsSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error)
@@ -149,9 +150,16 @@ type RiskIndicatorExportSource interface {
 	ListRoadmapExport(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapExportRow, error)
 }
 
+// WorkQueue starts processing of pending unload requests.
+type WorkQueue interface {
+	WakeUnloads(context.Context) error
+}
+
 type ServiceDependencies struct {
 	Repository Repository
 	Storage    S3
+	// Queue is optional. Without it a new request waits for the periodic sweep.
+	Queue WorkQueue
 }
 
 type IndicatorExportSources struct {
@@ -290,7 +298,7 @@ func NewService(deps ServiceDependencies) (*Service, error) {
 	if deps.Storage == nil {
 		return nil, fmt.Errorf("unload excel service: storage is required")
 	}
-	return &Service{repo: deps.Repository, s3: deps.Storage}, nil
+	return &Service{repo: deps.Repository, s3: deps.Storage, queue: deps.Queue}, nil
 }
 
 func NewWorker(deps WorkerDependencies) (*Service, error) {

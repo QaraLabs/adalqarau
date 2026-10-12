@@ -603,6 +603,7 @@
   "admin_operations_status_completed": "Аяқталды",
   "admin_operations_status_error": "Қате",
   "admin_operations_status_failed": "Орындалмады",
+  "admin_operations_status_skipped": "Өткізілді: деректер өзгерген жоқ",
   "admin_delete_user_title": "Пайдаланушы жойылсын ба?",
   "admin_delete_user_description": "@{username} пайдаланушысы қалпына келтіру мүмкіндігінсіз жойылады.",
   "faq_title": "Анықтама",

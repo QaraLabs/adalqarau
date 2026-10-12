@@ -17,7 +17,10 @@ export function OrganizationLink({
   return (
     <Link
       to="."
-      search={(previous) => ({ ...previous, org: bin })}
+      search={(previous: Record<string, unknown>) => ({
+        ...previous,
+        org: bin,
+      })}
       mask={{
         to: "/organizations/$bin",
         params: { bin },

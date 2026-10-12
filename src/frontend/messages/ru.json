@@ -603,6 +603,7 @@
   "admin_operations_status_completed": "Завершено",
   "admin_operations_status_error": "Ошибка",
   "admin_operations_status_failed": "Не выполнено",
+  "admin_operations_status_skipped": "Пропущено: данные не изменились",
   "admin_delete_user_title": "Удалить пользователя?",
   "admin_delete_user_description": "Пользователь @{username} будет удалён без возможности восстановления.",
   "faq_title": "Справка",

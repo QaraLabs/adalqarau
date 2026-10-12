@@ -30,6 +30,7 @@ import (
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	unloadexcelimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/unload_excel"
 	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
+	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
@@ -611,9 +612,14 @@ func setupServices(
 		return nil, fmt.Errorf("setup admin service: %w", err)
 	}
 
+	unloadQueue, err := jobsbootstrap.NewWaker(pool)
+	if err != nil {
+		return nil, fmt.Errorf("setup unload queue: %w", err)
+	}
 	unloadExcelSvc, err := unload_excel.NewService(unload_excel.ServiceDependencies{
 		Repository: repos.UnloadExcel,
 		Storage:    s3,
+		Queue:      unloadQueue,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("setup unload excel service: %w", err)

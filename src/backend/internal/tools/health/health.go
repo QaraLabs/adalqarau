@@ -21,6 +21,9 @@ const (
 	WorkerTimeout         = 5 * time.Second
 	WorkerHeartbeatMaxAge = 2 * time.Minute
 
+	// jobEngineProcess is the heartbeat name the job engine reports under.
+	jobEngineProcess = "job_engine"
+
 	statusOK          = "OK"
 	statusUnavailable = "Unavailable"
 )
@@ -128,12 +131,12 @@ func (hc *Checker) checks() []healthCheck {
 }
 
 func (hc *Checker) checkBackgroundWorkers(ctx context.Context) error {
-	const expectedProcesses = 2
+	const expectedProcesses = 1
 	counts, err := hc.queries.CountFreshOperationalProcessHeartbeats(
 		ctx,
 		db.CountFreshOperationalProcessHeartbeatsParams{
 			MaxAgeSeconds: int32(WorkerHeartbeatMaxAge.Seconds()),
-			ProcessNames:  []string{"cron_scheduler", "sync_worker"},
+			ProcessNames:  []string{jobEngineProcess},
 		},
 	)
 	if err != nil {

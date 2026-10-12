@@ -21,9 +21,9 @@ import (
 
 func workflowJobs(cfg *config.Config) []Job {
 	return []Job{
-		{Name: "sync_contracts", Config: cfg.Cron.Jobs.SyncContracts, Handler: enqueueIncrementalContractSync},
-		{Name: "sync_active_tenders", Config: cfg.Cron.Jobs.SyncActiveTenders, Handler: syncActiveTenders},
-		{Name: "sync_rnu_registry", Config: cfg.Cron.Jobs.SyncRnuRegistry, Handler: syncRNURegistry},
+		{Name: "sync_contracts", Config: cfg.Cron.Jobs.SyncContracts, Handler: enqueueIncrementalContractSync, Queue: QueueIngest, CatchUp: 50 * time.Minute},
+		{Name: "sync_active_tenders", Config: cfg.Cron.Jobs.SyncActiveTenders, Handler: syncActiveTenders, Queue: QueueIngest, CatchUp: 50 * time.Minute},
+		{Name: "sync_rnu_registry", Config: cfg.Cron.Jobs.SyncRnuRegistry, Handler: syncRNURegistry, Queue: QueueIngest, CatchUp: 6 * time.Hour},
 	}
 }
 

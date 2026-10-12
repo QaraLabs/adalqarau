@@ -100,9 +100,7 @@ func (s *Service) enrichTenderParticipants(
 			participants[i].SupplierFullName = participants[i].Supplier.FullNameRu
 		}
 	}
-	return lo.Filter(participants, func(participant contract.TenderParticipant, _ int) bool {
-		return participant.IsDeleted == 0
-	})
+	return participants
 }
 
 // resolveTenderParticipantBIN resolves BIN from various sources.

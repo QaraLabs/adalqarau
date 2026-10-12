@@ -167,6 +167,7 @@ function getAdminTabsCopy() {
         completed: m.admin_operations_status_completed(),
         error: m.admin_operations_status_error(),
         failed: m.admin_operations_status_failed(),
+        skipped: m.admin_operations_status_skipped(),
       } as Record<string, string>,
     },
     deleteUser: {

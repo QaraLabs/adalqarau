@@ -141,6 +141,10 @@ func (r *Service) UpsertPriceData(
 		}
 	}
 
+	// Reference prices feed the anomalous-price step; see contract.Repository.markIngestion.
+	if err := r.queries.BumpIngestionGeneration(ctx); err != nil {
+		return fmt.Errorf("%s: mark ingestion: %w", op, err)
+	}
 	id, err := r.queries.UpsertPriceData(ctx, db.UpsertPriceDataParams{
 		RefEnstruCode: data.RefEnstruCode,
 		RefUnitsCode:  data.RefUnitsCode,
@@ -150,6 +154,9 @@ func (r *Service) UpsertPriceData(
 	})
 	if err != nil {
 		return fmt.Errorf("%s: upsert price data: %w", op, err)
+	}
+	if err = r.queries.BumpIngestionGeneration(ctx); err != nil {
+		return fmt.Errorf("%s: mark ingestion: %w", op, err)
 	}
 	data.ID = id
 

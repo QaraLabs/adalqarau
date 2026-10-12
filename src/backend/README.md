@@ -13,8 +13,8 @@ The production image contains these commands:
 
 | Command | Purpose |
 | --- | --- |
-| `adalqarau-runtime` | Runs the API, cron scheduler/executor, sync worker, and Telegram bot |
-| `adalqarau-migrator` | Applies advisory-locked Goose migrations |
+| `adalqarau-runtime` | Runs the API, the River job engine, and the Telegram bot |
+| `adalqarau-migrator` | Applies advisory-locked Goose migrations, then River's migrations |
 
 PostgreSQL owns transactional, operational, and analytics state. RustFS stores
 generated files through its S3-compatible API. See

@@ -324,6 +324,7 @@ const archivalContractsQuery = `
 	}
 `
 
+// OWS removed isDeleted from TrdApp; requesting it fails the whole query.
 const trdAppQuery = `
 	query TrdApp($buyId: Int!, $limit: Int, $after: Int) {
 		TrdApp(filter: { buyId: $buyId }, limit: $limit, after: $after) {
@@ -331,7 +332,6 @@ const trdAppQuery = `
 			supplierId
 			supplierBinIin
 			dateApply
-			isDeleted
 			Supplier {
 				pid
 				bin
@@ -356,8 +356,23 @@ type graphQLError struct {
 }
 
 type graphQLResponse struct {
-	Data   json.RawMessage
-	Errors []graphQLError
+	Data       json.RawMessage
+	Errors     []graphQLError
+	Extensions struct {
+		PageInfo *graphQLPageInfo `json:"pageInfo"`
+	} `json:"extensions"`
+}
+
+// graphQLPageInfo is the pagination summary OWS attaches to every response.
+type graphQLPageInfo struct {
+	HasNextPage bool `json:"hasNextPage"`
+}
+
+// confirmsEnd reports that OWS itself says there is nothing after this page.
+// OWS returns a null collection for an empty page, which is indistinguishable
+// from a malformed response unless the page info confirms the end.
+func (p *graphQLPageInfo) confirmsEnd() bool {
+	return p != nil && !p.HasNextPage
 }
 
 type contractsResponse struct {
@@ -398,10 +413,14 @@ func (c *ProcurementClient) FetchContracts(
 	}
 
 	var response contractsResponse
-	if err := c.runGraphQL(ctx, graphqlQuery, variables, &response); err != nil {
+	page, err := c.runGraphQL(ctx, graphqlQuery, variables, &response)
+	if err != nil {
 		return nil, fmt.Errorf("fetch data: %w", err)
 	}
 	if response.Contract == nil {
+		if page.confirmsEnd() {
+			return []contractmodel.Contract{}, nil
+		}
 		return nil, contractservice.NewProcurementError(fmt.Errorf("fetch data: missing Contract collection"), true, 0, false)
 	}
 	return response.Contract, nil
@@ -423,10 +442,14 @@ func (c *ProcurementClient) FetchArchivalContracts(
 	}
 
 	var response archivalContractsResponse
-	if err := c.runGraphQL(ctx, archivalContractsQuery, variables, &response); err != nil {
+	page, err := c.runGraphQL(ctx, archivalContractsQuery, variables, &response)
+	if err != nil {
 		return nil, fmt.Errorf("fetch archival contracts: %w", err)
 	}
 	if response.ObContract == nil {
+		if page.confirmsEnd() {
+			return []contractmodel.Contract{}, nil
+		}
 		return nil, contractservice.NewProcurementError(fmt.Errorf("fetch archival contracts: missing ObContract collection"), true, 0, false)
 	}
 	return response.ObContract, nil
@@ -450,14 +473,18 @@ func (c *ProcurementClient) FetchTenderParticipants(
 	seen := map[int64]struct{}{0: {}}
 	for {
 		var response contractmodel.TrdAppResponse
-		if err := c.runGraphQL(ctx, trdAppQuery, map[string]any{
+		page, err := c.runGraphQL(ctx, trdAppQuery, map[string]any{
 			"buyId": trdBuyID,
 			"limit": limit,
 			"after": after,
-		}, &response); err != nil {
+		}, &response)
+		if err != nil {
 			return nil, fmt.Errorf("fetch tender participants: %w", err)
 		}
 		if response.TrdApp == nil {
+			if page.confirmsEnd() {
+				return participants, nil
+			}
 			return nil, contractservice.NewProcurementError(fmt.Errorf("fetch tender participants: missing TrdApp collection"), true, 0, false)
 		}
 		if len(response.TrdApp) == 0 {
@@ -485,9 +512,9 @@ func (c *ProcurementClient) runGraphQL(
 	query string,
 	variables map[string]any,
 	result any,
-) error {
+) (*graphQLPageInfo, error) {
 	if c.httpClient == nil {
-		return contractservice.NewProcurementError(
+		return nil, contractservice.NewProcurementError(
 			fmt.Errorf("HTTP client is not configured"), false, 0, false,
 		)
 	}
@@ -497,7 +524,7 @@ func (c *ProcurementClient) runGraphQL(
 		"variables": variables,
 	})
 	if err != nil {
-		return fmt.Errorf("marshal request: %w", err)
+		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 	req, err := http.NewRequestWithContext(
 		ctx,
@@ -506,14 +533,14 @@ func (c *ProcurementClient) runGraphQL(
 		bytes.NewReader(payload),
 	)
 	if err != nil {
-		return fmt.Errorf("create request: %w", err)
+		return nil, fmt.Errorf("create request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return contractservice.NewProcurementError(fmt.Errorf("send request: %w", err), true, 0, false)
+		return nil, contractservice.NewProcurementError(fmt.Errorf("send request: %w", err), true, 0, false)
 	}
 	defer resp.Body.Close()
 
@@ -525,7 +552,7 @@ func (c *ProcurementClient) runGraphQL(
 		}
 		retryable := resp.StatusCode == http.StatusRequestTimeout ||
 			resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
-		return contractservice.NewProcurementError(
+		return nil, contractservice.NewProcurementError(
 			fmt.Errorf("unexpected HTTP status %s", resp.Status),
 			retryable,
 			parseRetryAfter(resp.Header.Get("Retry-After"), time.Now()),
@@ -535,7 +562,7 @@ func (c *ProcurementClient) runGraphQL(
 
 	var envelope graphQLResponse
 	if err = json.NewDecoder(resp.Body).Decode(&envelope); err != nil {
-		return fmt.Errorf("decode response: %w", err)
+		return nil, fmt.Errorf("decode response: %w", err)
 	}
 	if len(envelope.Errors) > 0 {
 		messages := make([]string, 0, len(envelope.Errors))
@@ -547,7 +574,7 @@ func (c *ProcurementClient) runGraphQL(
 		if authRejected {
 			logger.Warn(ctx, "Goszakup GraphQL authentication rejected")
 		}
-		return contractservice.NewProcurementError(
+		return nil, contractservice.NewProcurementError(
 			fmt.Errorf("graphql errors: %s", message),
 			!authRejected && !isGraphQLValidationError(message),
 			0,
@@ -555,9 +582,9 @@ func (c *ProcurementClient) runGraphQL(
 		)
 	}
 	if err = json.Unmarshal(envelope.Data, result); err != nil {
-		return fmt.Errorf("decode response data: %w", err)
+		return nil, fmt.Errorf("decode response data: %w", err)
 	}
-	return nil
+	return envelope.Extensions.PageInfo, nil
 }
 
 func isGraphQLAuthenticationError(message string) bool {

@@ -7,9 +7,8 @@ import (
 	"time"
 
 	apibootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/api"
-	cronbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronscheduler"
+	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	migratorbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/migrator"
-	syncbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/syncworker"
 )
 
 const shutdownTimeout = 40 * time.Second
@@ -36,8 +35,7 @@ func Run(ctx context.Context) error {
 
 	components := []component{
 		{name: "api", required: true, run: apibootstrap.Run},
-		{name: "cron", required: true, run: cronbootstrap.Run},
-		{name: "sync-worker", required: true, run: syncbootstrap.Run},
+		{name: "jobs", required: true, run: jobsbootstrap.Run},
 	}
 	return runComponents(ctx, components)
 }

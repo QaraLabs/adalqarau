@@ -87,6 +87,8 @@ func (r *contractDiffRowsStub) CommandTag() pgconn.CommandTag {
 	return pgconn.NewCommandTag(fmt.Sprintf("SELECT %d", len(r.rows)))
 }
 
+func (r *contractDiffRowsStub) TypeMap() *pgtype.Map { return nil }
+
 func (r *contractDiffRowsStub) FieldDescriptions() []pgconn.FieldDescription {
 	return nil
 }

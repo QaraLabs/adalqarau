@@ -84,7 +84,10 @@ function AuthLayout() {
           onClose={() =>
             void navigate({
               to: ".",
-              search: (previous) => ({ ...previous, org: undefined }),
+              search: (previous: Record<string, unknown>) => ({
+                ...previous,
+                org: undefined,
+              }),
               resetScroll: false,
             })
           }

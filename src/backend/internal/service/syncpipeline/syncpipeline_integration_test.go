@@ -409,6 +409,28 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		}
 	})
 
+	t.Run("failed incremental run does not block the next enqueue", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, `
+			TRUNCATE contract_sync_chunks, contract_sync_runs;
+			INSERT INTO contract_sync_runs (id, mode, status) VALUES (710, 'incremental', 'error')`); err != nil {
+			t.Fatal(err)
+		}
+		syncTo := time.Now().UTC()
+		runID, chunks, err := repository.EnqueueRange(
+			ctx,
+			syncmodel.RunModeIncremental,
+			syncTo.AddDate(0, 0, -2),
+			syncTo,
+			1,
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if runID == 0 || chunks == 0 {
+			t.Fatalf("enqueue after failed run = run %d with %d chunks", runID, chunks)
+		}
+	})
+
 	t.Run("run waits for siblings and retry resumes all exhausted tasks", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
 			TRUNCATE contract_sync_chunks, contract_sync_runs;

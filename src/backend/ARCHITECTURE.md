@@ -6,12 +6,26 @@ The backend is one Go module with two executable adapters and a shared internal 
 
 | Command | Lifecycle |
 |---|---|
-| `cmd/runtime` | Applies migrations, then runs API, cron scheduling/execution, synchronization, unloads, and the Telegram webhook in one process |
-| `cmd/migrator` | Applies forward Goose migrations under a PostgreSQL advisory lock |
+| `cmd/runtime` | Applies migrations, then runs the API, the job engine, and the Telegram webhook in one process |
+| `cmd/migrator` | Applies forward Goose migrations under a PostgreSQL advisory lock, then River's own migrations |
 
 Every `cmd` package owns OS signal handling, writes the terminal process error, and is the only layer allowed to call `os.Exit`. Each `internal/bootstrap/<component>` module accepts a parent `context.Context`, owns composition and cleanup, waits for the work it starts, and returns an error. The runtime cancels every component if a required component exits. The API mounts and registers the Telegram webhook when `TELEGRAM_WEBHOOK_URL` and `TELEGRAM_WEBHOOK_SECRET` are set.
 
-The scheduler uses `Asia/Almaty`: contract synchronization and expired-cache cleanup run from 07:00 to 23:00, while each of the 17 indicators has its own staggered cron job in the 23:00 to 07:00 window. A single global worker prevents concurrent cron execution.
+## Background jobs
+
+`internal/bootstrap/jobs` runs all background work on [River](https://riverqueue.com), a job queue that lives in the application database (schema `river`). Only its open-source tier is used.
+
+- **`scheduled_runs` is the record of every job occurrence**; River only executes. The cron scheduler (timezone `Asia/Almaty`) adds a pending row when an expression fires, the admin API adds one for a manual run or a retry, and the nightly pipeline adds one per step. A single dispatcher turns ready rows into River jobs, and the worker mirrors each outcome back onto the row.
+- **Queues are concurrency lanes.** `analysis` runs heavy SQL and is sized to the database (two workers); `ingest` waits on the procurement source; `maintenance` holds short housekeeping; `sync` and `export` drain the contract-sync and unload tables, around the clock. A job never waits behind another lane.
+- **Nightly analysis is one pipeline, not clock times.** `nightly_analysis` starts at 23:00 and creates an `analysis_runs` row with one step per analysis job. A step starts when the steps it depends on are terminal: indicators are independent, scoring waits for all of them, table maintenance waits for scoring, and on Sunday nights the anomalous-price step waits for the weekly reference-price collection. A failed step leaves the run `partial`; later steps still run and an alert is sent.
+- **Unchanged inputs are skipped.** A stateless step is recorded as `skipped` when the code revision, the ingestion generation, the business configuration, and its upstream results match its last result. Every ingestion write bumps the generation before and after it commits. The ISO week is part of the fingerprint, so every step recomputes at least weekly. Steps that keep their own progress (joint bidders, contract fragmentation, scoring) always run.
+- **Contract synchronization runs from 07:00 to 23:00** so ingestion does not change data while the pipeline reads it.
+- **A job runs one occurrence at a time**, enforced by a unique index on running rows. A run whose worker stops heartbeating for two minutes is handed to a fresh River job; a run interrupted by shutdown resumes without spending an attempt.
+- **`monitor_operations` alerts** through Telegram when the last completed contract sync is older than its limit or a nightly pipeline is still running past its deadline. Final job failures alert as well, at most once per six hours per condition.
+
+The engine refuses to start when `CRON_DB_MAX_CONNS` or `SYNC_DB_MAX_CONNS` is smaller than the configured lanes need, so raising `analysis_workers` or `ingest_workers` means raising the matching pool.
+
+Adding a job means adding it to a catalog in `internal/bootstrap/cronjobs/registry` with its queue; analysis jobs also declare what they follow in the pipeline.
 
 ## Dependency direction
 

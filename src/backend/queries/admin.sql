@@ -129,9 +129,7 @@ WHERE (sqlc.narg('bin')::text IS NULL
     AND (sqlc.narg('is_deleted')::bool IS NULL OR is_deleted = sqlc.narg('is_deleted')::bool);
 
 -- name: ListAdminScheduledRuns :many
-SELECT id, job_name, scheduled_at, available_at, status, attempts, max_attempts,
-    lease_owner, lease_expires_at, heartbeat_at, last_error, created_at,
-    started_at, finished_at
+SELECT *
 FROM scheduled_runs
 WHERE (sqlc.narg('job_name')::text IS NULL
         OR job_name = sqlc.narg('job_name')::text)
@@ -169,12 +167,7 @@ INSERT INTO scheduled_runs (job_name, scheduled_at, available_at, max_attempts)
 SELECT job.job_name, NOW(), NOW(), job.max_attempts
 FROM cron_jobs job
 WHERE job.job_name = sqlc.arg('job_name') AND job.enabled
-RETURNING scheduled_runs.id, scheduled_runs.job_name, scheduled_runs.scheduled_at,
-    scheduled_runs.available_at, scheduled_runs.status, scheduled_runs.attempts,
-    scheduled_runs.max_attempts, scheduled_runs.lease_owner,
-    scheduled_runs.lease_expires_at, scheduled_runs.heartbeat_at,
-    scheduled_runs.last_error, scheduled_runs.created_at,
-    scheduled_runs.started_at, scheduled_runs.finished_at;
+RETURNING scheduled_runs.*;
 
 -- name: CountAdminScheduledRuns :one
 SELECT COUNT(*)::bigint
@@ -188,11 +181,9 @@ WHERE (sqlc.narg('job_name')::text IS NULL
 UPDATE scheduled_runs
 SET status = 'pending', attempts = 0, available_at = NOW(), lease_owner = NULL,
     lease_expires_at = NULL, heartbeat_at = NULL, last_error = NULL,
-    started_at = NULL, finished_at = NULL
+    started_at = NULL, finished_at = NULL, river_job_id = NULL
 WHERE id = sqlc.arg('id') AND status = 'failed'
-RETURNING id, job_name, scheduled_at, available_at, status, attempts, max_attempts,
-    lease_owner, lease_expires_at, heartbeat_at, last_error, created_at,
-    started_at, finished_at;
+RETURNING *;
 
 -- name: GetAdminScheduledRunQueueHealth :one
 SELECT

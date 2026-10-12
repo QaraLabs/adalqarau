@@ -18,8 +18,8 @@ import (
 func TestRegistryContract(t *testing.T) {
 	cfg := &config.Config{}
 	jobs := All(cfg)
-	if len(jobs) != 25 {
-		t.Fatalf("All() returned %d jobs, want 25", len(jobs))
+	if len(jobs) != 28 {
+		t.Fatalf("All() returned %d jobs, want 28", len(jobs))
 	}
 
 	expectedNames := []string{
@@ -27,6 +27,9 @@ func TestRegistryContract(t *testing.T) {
 		"cleanup_expired_exports",
 		"collect_enstru_prices",
 		"compare_ows_journal_shadow",
+		"maintain_analysis_tables",
+		"monitor_operations",
+		"nightly_analysis",
 		"process_accelerated_payments",
 		"process_anomalous_prepayment",
 		"process_anomalous_prices",
@@ -49,7 +52,7 @@ func TestRegistryContract(t *testing.T) {
 		"sync_active_tenders",
 		"sync_rnu_registry",
 	}
-	if got, want := len(expectedNames)-8, len(indicatormodel.Catalog()); got != want {
+	if got, want := len(expectedNames)-11, len(indicatormodel.Catalog()); got != want {
 		t.Fatalf("indicator cron jobs = %d, catalog indicators = %d", got, want)
 	}
 	sort.Strings(expectedNames)
@@ -64,7 +67,7 @@ func TestRegistryContract(t *testing.T) {
 	for _, name := range expectedNames {
 		if job, err := Find(cfg, name); err != nil || job.Name != name {
 			t.Errorf("Find(%q) = (%q, %v)", name, job.Name, err)
-		} else if job.Config == nil || job.Handler == nil {
+		} else if job.Config == nil || job.Handler == nil || job.Queue == "" {
 			t.Errorf("Find(%q) returned incomplete job", name)
 		}
 	}
@@ -73,7 +76,8 @@ func TestRegistryContract(t *testing.T) {
 	}
 }
 
-func TestCronJobsStayInOperationalWindows(t *testing.T) {
+func loadRepositoryConfig(t *testing.T) *config.Config {
+	t.Helper()
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("resolve test file path")
@@ -86,61 +90,105 @@ func TestCronJobsStayInOperationalWindows(t *testing.T) {
 	if err = yaml.Unmarshal(data, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Cron.Scheduler.Timezone != "Asia/Almaty" || cfg.Cron.Scheduler.MaxConcurrentJobs != 1 {
-		t.Fatalf("scheduler = (%q, %d), want (Asia/Almaty, 1)", cfg.Cron.Scheduler.Timezone, cfg.Cron.Scheduler.MaxConcurrentJobs)
+	return &cfg
+}
+
+func TestNightlyPipelineOrdersAnalysisAfterItsInputs(t *testing.T) {
+	cfg := loadRepositoryConfig(t)
+	if cfg.Cron.Scheduler.Timezone != "Asia/Almaty" {
+		t.Fatalf("scheduler timezone = %q, want Asia/Almaty", cfg.Cron.Scheduler.Timezone)
+	}
+	// Two analysis lanes is what the database is sized for; more ran every
+	// step several times slower when it was tried.
+	if cfg.Cron.Scheduler.AnalysisWorkers != 2 || cfg.Cron.Scheduler.IngestWorkers < 1 {
+		t.Fatalf("lanes = (%d analysis, %d ingest), want (2, >=1)",
+			cfg.Cron.Scheduler.AnalysisWorkers, cfg.Cron.Scheduler.IngestWorkers)
 	}
 
-	nightJobs := []struct {
-		name     string
-		enabled  bool
-		schedule string
+	indicators := 0
+	for _, job := range All(cfg) {
+		if job.Queue != QueueAnalysis {
+			continue
+		}
+		indicators++
+		if job.Nightly == nil {
+			t.Errorf("%s is an analysis job outside the nightly pipeline", job.Name)
+		}
+		if job.Config.GetSchedule() != "" {
+			t.Errorf("%s has its own schedule %q; pipeline steps start from dependencies", job.Name, job.Config.GetSchedule())
+		}
+	}
+	if want := len(indicatormodel.Catalog()) + 1; indicators != want {
+		t.Fatalf("analysis steps = %d, want %d (every indicator plus scoring)", indicators, want)
+	}
+
+	for _, night := range []struct {
+		weekday     time.Weekday
+		wantSteps   int
+		priceInputs []string
 	}{
-		{"collect_enstru_prices", cfg.Cron.Jobs.CollectEnstruPrices.Enabled, cfg.Cron.Jobs.CollectEnstruPrices.Schedule},
-		{"process_seasonal_year_end_spike", cfg.Cron.Jobs.ProcessSeasonalYearEndSpike.Enabled, cfg.Cron.Jobs.ProcessSeasonalYearEndSpike.Schedule},
-		{"process_duplicate_plan_costs", cfg.Cron.Jobs.ProcessDuplicatePlanCosts.Enabled, cfg.Cron.Jobs.ProcessDuplicatePlanCosts.Schedule},
-		{"process_unit_quantity_anomalies", cfg.Cron.Jobs.ProcessUnitQuantityAnomalies.Enabled, cfg.Cron.Jobs.ProcessUnitQuantityAnomalies.Schedule},
-		{"process_direct_award_concentration", cfg.Cron.Jobs.ProcessDirectAwardConcentration.Enabled, cfg.Cron.Jobs.ProcessDirectAwardConcentration.Schedule},
-		{"process_repeated_need", cfg.Cron.Jobs.ProcessRepeatedNeed.Enabled, cfg.Cron.Jobs.ProcessRepeatedNeed.Schedule},
-		{"process_multi_supplier_fragmentation", cfg.Cron.Jobs.ProcessMultiSupplierFragmentation.Enabled, cfg.Cron.Jobs.ProcessMultiSupplierFragmentation.Schedule},
-		{"process_payment_without_act", cfg.Cron.Jobs.ProcessPaymentWithoutAct.Enabled, cfg.Cron.Jobs.ProcessPaymentWithoutAct.Schedule},
-		{"process_shared_supplier_contacts", cfg.Cron.Jobs.ProcessSharedSupplierContacts.Enabled, cfg.Cron.Jobs.ProcessSharedSupplierContacts.Schedule},
-		{"process_anomalous_prepayment", cfg.Cron.Jobs.ProcessAnomalousPrepayment.Enabled, cfg.Cron.Jobs.ProcessAnomalousPrepayment.Schedule},
-		{"process_contract_sum_increase", cfg.Cron.Jobs.ProcessContractDiff.Enabled, cfg.Cron.Jobs.ProcessContractDiff.Schedule},
-		{"process_contract_fragmentation", cfg.Cron.Jobs.ProcessContractFragmentation.Enabled, cfg.Cron.Jobs.ProcessContractFragmentation.Schedule},
-		{"process_partnership_intensity", cfg.Cron.Jobs.ProcessPairs.Enabled, cfg.Cron.Jobs.ProcessPairs.Schedule},
-		{"process_joint_bidders", cfg.Cron.Jobs.ProcessJointBidders.Enabled, cfg.Cron.Jobs.ProcessJointBidders.Schedule},
-		{"process_accelerated_payments", cfg.Cron.Jobs.ProcessProblematicContracts.Enabled, cfg.Cron.Jobs.ProcessProblematicContracts.Schedule},
-		{"process_super_dumping", cfg.Cron.Jobs.ProcessDumpingContracts.Enabled, cfg.Cron.Jobs.ProcessDumpingContracts.Schedule},
-		{"process_minimal_dumping", cfg.Cron.Jobs.ProcessMinimalDumpingContracts.Enabled, cfg.Cron.Jobs.ProcessMinimalDumpingContracts.Schedule},
-		{"process_anomalous_prices", cfg.Cron.Jobs.ProcessAnomalousPrices.Enabled, cfg.Cron.Jobs.ProcessAnomalousPrices.Schedule},
-		{"process_suspicious_contracts", cfg.Cron.Jobs.ProcessSuspiciousContracts.Enabled, cfg.Cron.Jobs.ProcessSuspiciousContracts.Schedule},
+		{time.Sunday, indicators + 2, []string{"collect_enstru_prices"}},
+		{time.Wednesday, indicators + 1, []string{}},
+	} {
+		steps := NightlySteps(cfg, night.weekday)
+		if len(steps) != night.wantSteps {
+			t.Errorf("%s night has %d steps, want %d", night.weekday, len(steps), night.wantSteps)
+		}
+		byName := make(map[string][]string, len(steps))
+		for _, step := range steps {
+			byName[step.JobName] = step.DependsOn
+		}
+		if !slices.Equal(byName["process_anomalous_prices"], night.priceInputs) {
+			t.Errorf("%s night: anomalous prices wait for %v, want %v",
+				night.weekday, byName["process_anomalous_prices"], night.priceInputs)
+		}
+		if got := len(byName["process_suspicious_contracts"]); got != indicators-1 {
+			t.Errorf("%s night: scoring waits for %d steps, want every indicator (%d)",
+				night.weekday, got, indicators-1)
+		}
+		if !slices.Equal(byName["maintain_analysis_tables"], []string{"process_suspicious_contracts"}) {
+			t.Errorf("%s night: table maintenance waits for %v, want scoring",
+				night.weekday, byName["maintain_analysis_tables"])
+		}
+		for name, dependencies := range byName {
+			for _, dependency := range dependencies {
+				if _, ok := byName[dependency]; !ok {
+					t.Errorf("%s night: %s waits for %s, which is not part of the night",
+						night.weekday, name, dependency)
+				}
+			}
+		}
 	}
 
+	for _, stateful := range []string{"process_joint_bidders", "process_contract_fragmentation", "process_suspicious_contracts"} {
+		job, err := Find(cfg, stateful)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if job.Nightly.SkipUnchanged {
+			t.Errorf("%s keeps progress between runs and must not be skipped on unchanged inputs", stateful)
+		}
+	}
+}
+
+func TestScheduledJobsStayInOperationalWindows(t *testing.T) {
+	cfg := loadRepositoryConfig(t)
 	location, err := time.LoadLocation(cfg.Cron.Scheduler.Timezone)
 	if err != nil {
 		t.Fatal(err)
 	}
 	parser := robfigcron.NewParser(robfigcron.Second | robfigcron.Minute | robfigcron.Hour | robfigcron.Dom | robfigcron.Month | robfigcron.Dow)
-	reference := time.Date(2026, time.August, 23, 22, 0, 0, 0, location) // Sunday before the weekly snapshot.
-	var previous time.Time
-	for _, job := range nightJobs {
-		if !job.enabled {
-			continue
-		}
-		schedule, parseErr := parser.Parse(job.schedule)
-		if parseErr != nil {
-			t.Fatalf("parse %s: %v", job.name, parseErr)
-		}
-		next := schedule.Next(reference).In(location)
-		if next.Hour() >= 7 && next.Hour() < 23 {
-			t.Errorf("%s next runs at %s, outside 23:00-07:00", job.name, next)
-		}
-		if !previous.IsZero() && !previous.Before(next) {
-			t.Errorf("%s at %s does not follow previous job at %s", job.name, next, previous)
-		}
-		previous = next
+	reference := time.Date(2026, time.August, 23, 22, 0, 0, 0, location)
+
+	pipeline, err := parser.Parse(cfg.Cron.Jobs.NightlyAnalysis.Schedule)
+	if err != nil {
+		t.Fatalf("parse nightly_analysis: %v", err)
+	}
+	if start := pipeline.Next(reference).In(location); start.Hour() != 23 {
+		t.Errorf("nightly analysis starts at %s, want 23:00 after daytime ingestion stops", start)
 	}
 
+	// Ingestion must not change the data while the pipeline reads it.
 	dayJobs := []struct {
 		name     string
 		schedule string

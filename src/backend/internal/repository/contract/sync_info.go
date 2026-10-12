@@ -64,6 +64,9 @@ func (r *Repository) SaveTenderParticipants(
 	if err != nil {
 		return fmt.Errorf("marshal tender participants: %w", err)
 	}
+	if err = r.markIngestion(ctx); err != nil {
+		return fmt.Errorf("save tender participants: %w", err)
+	}
 	if err = r.queries.ReconcileTenderParticipantsFromJSON(
 		ctx,
 		db.ReconcileTenderParticipantsFromJSONParams{
@@ -71,6 +74,9 @@ func (r *Repository) SaveTenderParticipants(
 			Participants: string(payload),
 		},
 	); err != nil {
+		return fmt.Errorf("save tender participants: %w", err)
+	}
+	if err = r.markIngestion(ctx); err != nil {
 		return fmt.Errorf("save tender participants: %w", err)
 	}
 	return nil

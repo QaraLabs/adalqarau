@@ -603,6 +603,7 @@
   "admin_operations_status_completed": "Completed",
   "admin_operations_status_error": "Error",
   "admin_operations_status_failed": "Failed",
+  "admin_operations_status_skipped": "Skipped: inputs unchanged",
   "admin_delete_user_title": "Delete user?",
   "admin_delete_user_description": "User @{username} will be permanently deleted.",
   "faq_title": "Help",

@@ -4,10 +4,12 @@ VALUES (sqlc.arg('mode'), sqlc.arg('sync_from'), sqlc.arg('sync_to'), sqlc.arg('
 RETURNING id;
 
 -- name: HasActiveIncrementalContractSyncRun :one
+-- A failed run must not block the next one: the watermark only advances on
+-- completed runs, so the next run re-covers the failed window.
 SELECT EXISTS (
     SELECT 1
     FROM contract_sync_runs
-    WHERE mode = 'incremental' AND status IN ('pending', 'running', 'error')
+    WHERE mode = 'incremental' AND status IN ('pending', 'running')
 )::bool;
 
 -- name: EnqueueContractSyncChunk :exec
@@ -490,3 +492,8 @@ WHERE id = sqlc.arg('id')
     AND status = sqlc.arg('running_status')
     AND lease_owner = sqlc.arg('lease_owner')
     AND leased_until >= NOW();
+
+-- name: GetLastCompletedIncrementalContractSyncTime :one
+SELECT MAX(completed_at)::timestamptz AS completed_at
+FROM contract_sync_runs
+WHERE mode = 'incremental' AND status = 'completed';

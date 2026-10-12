@@ -1,9 +1,3 @@
--- name: TryAdvisoryLock :one
-SELECT pg_try_advisory_lock(sqlc.arg('lock_id'));
-
--- name: ReleaseAdvisoryLock :one
-SELECT pg_advisory_unlock(sqlc.arg('lock_id'));
-
 -- name: TryAdvisoryXactLock :one
 SELECT pg_try_advisory_xact_lock(sqlc.arg('lock_id'));
 
@@ -29,3 +23,9 @@ WHERE ctid IN (
 
 -- name: SetTransactionReadCommitted :exec
 SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+
+-- name: VacuumSuspiciousContractScores :exec
+VACUUM (ANALYZE) suspicious_contract_scores;
+
+-- name: VacuumSuspiciousContractScoreHistory :exec
+VACUUM (ANALYZE) suspicious_contract_score_history;

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -259,7 +260,9 @@ type emptyRiskIndicatorRows struct{}
 func (emptyRiskIndicatorRows) Close()     {}
 func (emptyRiskIndicatorRows) Err() error { return nil }
 
-func (emptyRiskIndicatorRows) CommandTag() pgconn.CommandTag                { return pgconn.CommandTag{} }
+func (emptyRiskIndicatorRows) CommandTag() pgconn.CommandTag { return pgconn.CommandTag{} }
+func (emptyRiskIndicatorRows) TypeMap() *pgtype.Map          { return nil }
+
 func (emptyRiskIndicatorRows) FieldDescriptions() []pgconn.FieldDescription { return nil }
 func (emptyRiskIndicatorRows) Next() bool                                   { return false }
 func (emptyRiskIndicatorRows) Scan(...any) error                            { return nil }

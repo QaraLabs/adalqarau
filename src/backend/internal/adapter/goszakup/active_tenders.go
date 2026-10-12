@@ -79,7 +79,7 @@ func (c *ProcurementClient) FetchActiveTendersPage(
 	var response struct {
 		Tenders []activeTenderWire `json:"TrdBuy"`
 	}
-	if err := c.runGraphQL(ctx, activeTendersQuery, map[string]any{
+	if _, err := c.runGraphQL(ctx, activeTendersQuery, map[string]any{
 		"publishDate": []string{windowStart.Format("2006-01-02"), windowEnd.Format("2006-01-02")},
 		"limit":       activeTendersPageSize,
 		"after":       after,

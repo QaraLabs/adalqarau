@@ -56,7 +56,7 @@ func (c *ProcurementClient) FetchRNUPage(ctx context.Context, after int64, limit
 	var response struct {
 		Entries []rnuWire `json:"Rnu"`
 	}
-	if err := c.runGraphQL(ctx, rnuQuery, map[string]any{"limit": limit, "after": after}, &response); err != nil {
+	if _, err := c.runGraphQL(ctx, rnuQuery, map[string]any{"limit": limit, "after": after}, &response); err != nil {
 		return nil, after, false, fmt.Errorf("fetch RNU page: %w", err)
 	}
 	if len(response.Entries) == 0 {

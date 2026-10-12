@@ -216,9 +216,7 @@ function IndicatorSignalRow({
         <span className="min-w-0 flex-1">
           <span className="block text-sm">{label}</span>
           {note ? (
-            <span className="block text-xs text-muted-foreground">
-              {note}
-            </span>
+            <span className="block text-xs text-muted-foreground">{note}</span>
           ) : null}
         </span>
         {trend}

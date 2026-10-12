@@ -52,7 +52,7 @@ func TestDSNWithTimeoutsConfiguresConnectionAndSessionTimeouts(t *testing.T) {
 	}
 	for _, want := range []string{
 		"connect_timeout=2",
-		"options=-c+lock_timeout%3D2000ms+-c+statement_timeout%3D180000ms",
+		"options=-c%20lock_timeout%3D2000ms%20-c%20statement_timeout%3D180000ms",
 	} {
 		if !strings.Contains(dsn, want) {
 			t.Errorf("dsn = %q, missing %q", dsn, want)

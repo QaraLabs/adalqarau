@@ -31,69 +31,103 @@ joint_bidders_analytics_refresh_enabled: true
 
 cron:
   jobs:
+    # Starts the nightly analysis pipeline. Its steps are the jobs below with an
+    # empty schedule: each starts when its dependencies finish, not at a clock time.
+    nightly_analysis:
+      enabled: true
+      schedule: "0 0 23 * * *"
+      retry_attempts: 3
+      retry_delay: "1m"
+      singleton: true
+      timeout: "5m"
+
+    # Final pipeline step: reclaims the rows rewritten by the night's recalculation.
+    maintain_analysis_tables:
+      enabled: true
+      schedule: ""
+      retry_attempts: 2
+      retry_delay: "1m"
+      singleton: true
+      timeout: "1h"
+
+    # Alerts when contract ingestion goes stale or the nightly pipeline overruns.
+    monitor_operations:
+      enabled: true
+      schedule: "0 */10 * * * *"
+      retry_attempts: 1
+      retry_delay: "30s"
+      singleton: true
+      timeout: "2m"
+      # Longer than the nightly pause in contract synchronization (22:15 to 07:15).
+      contract_sync_max_age: "12h"
+      analysis_deadline: "8h"
+
     # Nightly analyses use prepared PostgreSQL data; daytime requests only read results.
+    # Timeouts are a backstop, not a budget: two steps sharing the disk can each
+    # run more than twice as long as one alone, and a step killed at its limit
+    # starts over from scratch.
     process_contract_diff:
       enabled: true
-      schedule: "0 50 2 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "2h"
+      timeout: "6h"
 
     process_contract_fragmentation:
       enabled: true
-      schedule: "0 15 3 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "3h"
+      timeout: "6h"
 
     process_pairs:
       enabled: true
-      schedule: "0 40 3 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "2h"
+      timeout: "6h"
 
     # Pair-and-triple generation is resumable; analytics runs only after publication.
     process_joint_bidders:
       enabled: true
-      schedule: "0 5 4 * * *"
+      schedule: ""
       retry_attempts: 1
       retry_delay: "30s"
       singleton: true
-      timeout: "3h"
+      timeout: "6h"
       processing_window: "2h45m"
 
     process_problematic_contracts:
       enabled: true
-      schedule: "0 30 4 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "2h"
+      timeout: "6h"
 
     process_dumping_contracts:
       enabled: true
-      schedule: "0 55 4 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "2h"
+      timeout: "6h"
 
     process_minimal_dumping_contracts:
       enabled: true
-      schedule: "0 20 5 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
-      timeout: "2h"
+      timeout: "6h"
 
-    # Weekly source snapshot precedes that night's anomalous-price calculation.
+    # Weekly (Sunday night) source snapshot; that night's anomalous-price step waits for it.
     collect_enstru_prices:
       enabled: true
-      schedule: "0 0 23 * * 0"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
@@ -101,24 +135,24 @@ cron:
 
     process_anomalous_prices:
       enabled: true
-      schedule: "0 45 5 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
-      timeout: "2h"
+      timeout: "6h"
 
     process_suspicious_contracts:
       enabled: true
-      schedule: "0 30 6 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "5m"
       singleton: true
-      timeout: "2h"
+      timeout: "6h"
 
     # Each materialized indicator is independently retryable and observable.
     process_seasonal_year_end_spike:
       enabled: true
-      schedule: "0 5 23 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -126,7 +160,7 @@ cron:
 
     process_duplicate_plan_costs:
       enabled: true
-      schedule: "0 30 23 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -134,7 +168,7 @@ cron:
 
     process_unit_quantity_anomalies:
       enabled: true
-      schedule: "0 55 23 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -142,7 +176,7 @@ cron:
 
     process_direct_award_concentration:
       enabled: true
-      schedule: "0 20 0 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -150,7 +184,7 @@ cron:
 
     process_repeated_need:
       enabled: true
-      schedule: "0 45 0 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -158,7 +192,7 @@ cron:
 
     process_multi_supplier_fragmentation:
       enabled: true
-      schedule: "0 10 1 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -166,7 +200,7 @@ cron:
 
     process_payment_without_act:
       enabled: true
-      schedule: "0 35 1 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -174,7 +208,7 @@ cron:
 
     process_shared_supplier_contacts:
       enabled: true
-      schedule: "0 0 2 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -182,7 +216,7 @@ cron:
 
     process_anomalous_prepayment:
       enabled: true
-      schedule: "0 25 2 * * *"
+      schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
       singleton: true
@@ -198,12 +232,14 @@ cron:
 
     cleanup_expired_exports:
       enabled: true
-      schedule: "0 * * * * *"
+      schedule: "0 */10 * * * *"
       retry_attempts: 3
       retry_delay: "30s"
       singleton: true
       timeout: "10m"
 
+    # Jobs that read the procurement source retry 5, 15, then 30 minutes apart:
+    # its outages last minutes to hours, so quick retries only burn attempts.
     sync_contracts:
       enabled: true
       schedule: "0 15 7-22 * * *"
@@ -215,7 +251,7 @@ cron:
     sync_active_tenders:
       enabled: true
       schedule: "0 45 7-22 * * *"
-      retry_attempts: 3
+      retry_attempts: 4
       retry_delay: "30s"
       singleton: true
       timeout: "20m"
@@ -224,7 +260,7 @@ cron:
     sync_rnu_registry:
       enabled: true
       schedule: "0 5 22 * * *"
-      retry_attempts: 2
+      retry_attempts: 4
       retry_delay: "1m"
       singleton: true
       timeout: "45m"
@@ -233,7 +269,7 @@ cron:
     compare_ows_journal_shadow:
       enabled: true
       schedule: "0 55 22 * * *"
-      retry_attempts: 2
+      retry_attempts: 3
       retry_delay: "1m"
       singleton: true
       timeout: "45m"
@@ -242,9 +278,10 @@ cron:
 
   scheduler:
     timezone: "Asia/Almaty"
-    max_concurrent_jobs: 1
+    # Concurrency lanes. Analysis runs SQL inside PostgreSQL; ingest waits on OWS.
+    analysis_workers: 2
+    ingest_workers: 4
     graceful_shutdown_timeout: "30s"
-    event_listeners: true
 
   fetch_contracts_batch_size: 100
   save_contracts_batch_size: 100

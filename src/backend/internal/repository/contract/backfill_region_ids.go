@@ -135,5 +135,11 @@ func (r *Repository) updateContractRegionIDs(
 	if err != nil {
 		return 0, fmt.Errorf("update contract region ids: %w", err)
 	}
+	// Region is an input of the regional indicators.
+	if rows > 0 {
+		if err = r.markIngestion(ctx); err != nil {
+			return 0, fmt.Errorf("update contract region ids: %w", err)
+		}
+	}
 	return rows, nil
 }

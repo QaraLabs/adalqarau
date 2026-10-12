@@ -52,6 +52,35 @@ type ConfigCronJobsCompareOwsJournalShadow struct {
 	Timeout       string `yaml:"timeout"`
 }
 
+type ConfigCronJobsMaintainAnalysisTables struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
+type ConfigCronJobsMonitorOperations struct {
+	AnalysisDeadline   string `yaml:"analysis_deadline"`
+	ContractSyncMaxAge string `yaml:"contract_sync_max_age"`
+	Enabled            bool   `yaml:"enabled"`
+	RetryAttempts      int    `yaml:"retry_attempts"`
+	RetryDelay         string `yaml:"retry_delay"`
+	Schedule           string `yaml:"schedule"`
+	Singleton          bool   `yaml:"singleton"`
+	Timeout            string `yaml:"timeout"`
+}
+
+type ConfigCronJobsNightlyAnalysis struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsProcessAnomalousPrepayment struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -247,6 +276,9 @@ type ConfigCronJobs struct {
 	CleanupExpiredExports             ConfigCronJobsCleanupExpiredExports             `yaml:"cleanup_expired_exports"`
 	CollectEnstruPrices               ConfigCronJobsCollectEnstruPrices               `yaml:"collect_enstru_prices"`
 	CompareOwsJournalShadow           ConfigCronJobsCompareOwsJournalShadow           `yaml:"compare_ows_journal_shadow"`
+	MaintainAnalysisTables            ConfigCronJobsMaintainAnalysisTables            `yaml:"maintain_analysis_tables"`
+	MonitorOperations                 ConfigCronJobsMonitorOperations                 `yaml:"monitor_operations"`
+	NightlyAnalysis                   ConfigCronJobsNightlyAnalysis                   `yaml:"nightly_analysis"`
 	ProcessAnomalousPrepayment        ConfigCronJobsProcessAnomalousPrepayment        `yaml:"process_anomalous_prepayment"`
 	ProcessAnomalousPrices            ConfigCronJobsProcessAnomalousPrices            `yaml:"process_anomalous_prices"`
 	ProcessContractDiff               ConfigCronJobsProcessContractDiff               `yaml:"process_contract_diff"`
@@ -271,9 +303,9 @@ type ConfigCronJobs struct {
 }
 
 type ConfigCronScheduler struct {
-	EventListeners          bool   `yaml:"event_listeners"`
+	AnalysisWorkers         int    `yaml:"analysis_workers"`
 	GracefulShutdownTimeout string `yaml:"graceful_shutdown_timeout"`
-	MaxConcurrentJobs       int    `yaml:"max_concurrent_jobs"`
+	IngestWorkers           int    `yaml:"ingest_workers"`
 	Timezone                string `yaml:"timezone"`
 }
 
@@ -409,6 +441,18 @@ func (c ConfigCronJobsCompareOwsJournalShadow) IsEnabled() bool               { 
 func (c ConfigCronJobsCompareOwsJournalShadow) GetSchedule() string           { return c.Schedule }
 func (c ConfigCronJobsCompareOwsJournalShadow) GetTimeout() string            { return c.Timeout }
 func (c ConfigCronJobsCompareOwsJournalShadow) GetRetryAttempts() int         { return c.RetryAttempts }
+func (c ConfigCronJobsMaintainAnalysisTables) IsEnabled() bool                { return c.Enabled }
+func (c ConfigCronJobsMaintainAnalysisTables) GetSchedule() string            { return c.Schedule }
+func (c ConfigCronJobsMaintainAnalysisTables) GetTimeout() string             { return c.Timeout }
+func (c ConfigCronJobsMaintainAnalysisTables) GetRetryAttempts() int          { return c.RetryAttempts }
+func (c ConfigCronJobsMonitorOperations) IsEnabled() bool                     { return c.Enabled }
+func (c ConfigCronJobsMonitorOperations) GetSchedule() string                 { return c.Schedule }
+func (c ConfigCronJobsMonitorOperations) GetTimeout() string                  { return c.Timeout }
+func (c ConfigCronJobsMonitorOperations) GetRetryAttempts() int               { return c.RetryAttempts }
+func (c ConfigCronJobsNightlyAnalysis) IsEnabled() bool                       { return c.Enabled }
+func (c ConfigCronJobsNightlyAnalysis) GetSchedule() string                   { return c.Schedule }
+func (c ConfigCronJobsNightlyAnalysis) GetTimeout() string                    { return c.Timeout }
+func (c ConfigCronJobsNightlyAnalysis) GetRetryAttempts() int                 { return c.RetryAttempts }
 func (c ConfigCronJobsProcessAnomalousPrepayment) IsEnabled() bool            { return c.Enabled }
 func (c ConfigCronJobsProcessAnomalousPrepayment) GetSchedule() string        { return c.Schedule }
 func (c ConfigCronJobsProcessAnomalousPrepayment) GetTimeout() string         { return c.Timeout }

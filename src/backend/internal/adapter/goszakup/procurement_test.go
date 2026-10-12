@@ -179,6 +179,55 @@ func TestProcurementClientRejectsMissingCollections(t *testing.T) {
 	}
 }
 
+func TestProcurementClientTreatsConfirmedNullCollectionAsEmptyPage(t *testing.T) {
+	t.Parallel()
+
+	// OWS answers the page after the last row with a null collection and page
+	// info that says there is no next page.
+	for _, collection := range []string{"Contract", "ObContract", "TrdApp"} {
+		t.Run(collection, func(t *testing.T) {
+			t.Parallel()
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = fmt.Fprintf(w,
+					`{"data":{"%s":null},"extensions":{"pageInfo":{"totalCount":0,"hasNextPage":false,"lastId":0}}}`,
+					collection)
+			}))
+			t.Cleanup(server.Close)
+
+			client := NewProcurementClient(server.URL, "token", server.Client())
+			switch collection {
+			case "Contract":
+				contracts, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+				require.NoError(t, err)
+				assert.Empty(t, contracts)
+				assert.NotNil(t, contracts)
+			case "ObContract":
+				contracts, err := client.FetchArchivalContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+				require.NoError(t, err)
+				assert.Empty(t, contracts)
+				assert.NotNil(t, contracts)
+			case "TrdApp":
+				participants, err := client.FetchTenderParticipants(t.Context(), 42, 1)
+				require.NoError(t, err)
+				assert.Empty(t, participants)
+			}
+		})
+	}
+}
+
+func TestProcurementClientRejectsNullCollectionWhenMorePagesAreClaimed(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"Contract":null},"extensions":{"pageInfo":{"hasNextPage":true}}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewProcurementClient(server.URL, "token", server.Client())
+	_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+	require.ErrorContains(t, err, "missing Contract collection")
+}
+
 func TestProcurementClientClassifiesPermanentAndRetryableFailures(t *testing.T) {
 	t.Parallel()
 

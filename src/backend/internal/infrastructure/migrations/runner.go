@@ -14,6 +14,8 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
+	"github.com/riverqueue/river/riverdriver/riverdatabasesql"
+	"github.com/riverqueue/river/rivermigrate"
 )
 
 const (
@@ -27,6 +29,10 @@ const (
 	migrationStatementKey   = "statement_timeout"
 	migrationConnectTimeout = "connect_timeout"
 	migrationSessionOptions = "options"
+
+	// RiverSchema holds the job engine's own tables. A Goose migration creates
+	// the schema; River's migrator owns everything inside it.
+	RiverSchema = "river"
 )
 
 var ErrInvalidConfig = errors.New("invalid migration configuration")
@@ -163,6 +169,51 @@ func Run(ctx context.Context, cfg Config) error {
 		}
 		return fmt.Errorf("apply migrations: %w", err)
 	}
+	if err = migrateRiver(runCtx, db, sessionLocker, cfg.unlockTimeout()); err != nil {
+		if runCtx.Err() != nil {
+			return fmt.Errorf("migration timeout: %w", runCtx.Err())
+		}
+		return err
+	}
+	return nil
+}
+
+// migrateRiver brings River's tables to the version of the linked library.
+// It runs after Goose so the schema exists, and is a no-op once current.
+//
+// River's migrator takes no lock of its own, so it runs under the session lock
+// Goose uses. The deploy-time migrator and the runtime's start-up gate then
+// cannot create River's tables at the same time.
+func migrateRiver(
+	ctx context.Context,
+	db *sql.DB,
+	locker lock.SessionLocker,
+	unlockTimeout time.Duration,
+) (err error) {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("acquire River migration lock connection: %w", err)
+	}
+	defer func() { _ = conn.Close() }()
+	if err = locker.SessionLock(ctx, conn); err != nil {
+		return fmt.Errorf("acquire River migration lock: %w", err)
+	}
+	defer func() {
+		// Unlock even when the migration context is already done.
+		unlockCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), unlockTimeout)
+		defer cancel()
+		if unlockErr := locker.SessionUnlock(unlockCtx, conn); unlockErr != nil && err == nil {
+			err = fmt.Errorf("release River migration lock: %w", unlockErr)
+		}
+	}()
+
+	migrator, err := rivermigrate.New(riverdatabasesql.New(db), &rivermigrate.Config{Schema: RiverSchema})
+	if err != nil {
+		return fmt.Errorf("create River migrator: %w", err)
+	}
+	if _, err = migrator.Migrate(ctx, rivermigrate.DirectionUp, nil); err != nil {
+		return fmt.Errorf("apply River migrations: %w", err)
+	}
 	return nil
 }
 
@@ -180,7 +231,9 @@ func dsnWithTimeouts(cfg Config) (string, error) {
 		migrationStatementKey,
 		postgresDuration(cfg.StatementTimeout),
 	))
-	parsed.RawQuery = values.Encode()
+	// pgx reads the query literally, so a space must be %20: the "+" that
+	// url.Values emits would become part of the option name.
+	parsed.RawQuery = strings.ReplaceAll(values.Encode(), "+", "%20")
 	return parsed.String(), nil
 }
 

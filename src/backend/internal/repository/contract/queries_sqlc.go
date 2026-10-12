@@ -8,6 +8,7 @@ import (
 )
 
 type Queries interface {
+	BumpIngestionGeneration(ctx context.Context) error
 	ListAcceptedContractSnapshotIDs(ctx context.Context, contracts string) ([]int64, error)
 	CountContracts(ctx context.Context, arg db.CountContractsParams) (int64, error)
 	GetContracts(ctx context.Context, arg db.GetContractsParams) ([]db.GetContractsRow, error)
