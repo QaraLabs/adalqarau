@@ -753,7 +753,6 @@ function UnloadsPage() {
       <Page.Header>
         <Page.Intro>
           <Page.Heading>{copy.pageTitle}</Page.Heading>
-          <Page.Description>{m.unloads_page_description()}</Page.Description>
         </Page.Intro>
         <Page.Actions>
           <Button onClick={() => setCreateOpen(true)}>

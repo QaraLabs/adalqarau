@@ -1,6 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Languages, LogOut, Shield, User, UserPen } from "lucide-react";
+import { LogOut, UserPen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Page } from "@/components/page-shell";
@@ -75,10 +75,7 @@ function AccountPage() {
       </Page.Header>
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2">
-            <User data-icon="inline-start" />
-            {m.common_profile()}
-          </CardTitle>
+          <CardTitle>{m.common_profile()}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
@@ -153,10 +150,7 @@ function AccountPage() {
       {!isParticipantOnly ? (
         <Card>
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-2">
-              <Shield data-icon="inline-start" />
-              Telegram
-            </CardTitle>
+            <CardTitle>Telegram</CardTitle>
             <CardDescription>
               {user?.telegramConnected
                 ? m.account_telegram_connected()
@@ -239,10 +233,7 @@ function AccountPage() {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2">
-            <Languages data-icon="inline-start" />
-            {m.language_label()}
-          </CardTitle>
+          <CardTitle>{m.language_label()}</CardTitle>
         </CardHeader>
         <CardContent>
           <LanguageSwitcher />
@@ -251,10 +242,7 @@ function AccountPage() {
 
       <Card>
         <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2">
-            <LogOut data-icon="inline-start" />
-            {m.account_session_title()}
-          </CardTitle>
+          <CardTitle>{m.account_session_title()}</CardTitle>
           <CardDescription>{m.account_session_description()}</CardDescription>
         </CardHeader>
         <CardContent>

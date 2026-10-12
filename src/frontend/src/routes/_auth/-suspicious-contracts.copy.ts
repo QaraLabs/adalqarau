@@ -16,11 +16,6 @@ export function getSuspiciousContractsCopy() {
     subtitle: (total: string) => m.suspicious_contracts_subtitle({ total }),
     preventiveControlDescription:
       m.suspicious_contracts_preventive_description(),
-    riskBands: [
-      m.suspicious_contracts_high_risk_count(bandParams.high),
-      m.suspicious_contracts_medium_risk_count(bandParams.medium),
-      m.suspicious_contracts_low_risk_band(bandParams.low),
-    ],
     averageScoreOnPage: m.suspicious_contracts_average_score_on_page(),
     investigationQueue: m.suspicious_contracts_investigation_queue(),
     investigationQueueDescription:

@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { Page } from "@/components/page-shell";
 import { useAuth } from "@/lib/auth-context";
-import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { IndicatorKey } from "./-company-search.config";
 import { CompanySearchTab } from "./-company-search-list";
@@ -77,7 +76,6 @@ function CompanySearchPage() {
       <Page.Header>
         <Page.Intro>
           <Page.Heading>{copy.title}</Page.Heading>
-          <Page.Description>{m.organizations_description()}</Page.Description>
         </Page.Intro>
       </Page.Header>
 

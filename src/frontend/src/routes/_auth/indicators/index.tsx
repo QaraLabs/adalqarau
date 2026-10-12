@@ -33,7 +33,7 @@ function IndicatorCatalogPage() {
         <Page.Intro>
           <Page.Heading>{m.common_risk_indicators()}</Page.Heading>
           <Page.Description>
-            {m.indicators_catalog_description()}
+            {m.indicator_layout_signal_note()}
           </Page.Description>
           <div className="pt-1">
             <AggregatesFreshness lastUpdated={indicators.lastUpdated} />

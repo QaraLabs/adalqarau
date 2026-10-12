@@ -350,11 +350,7 @@ function Faq() {
           </div>
           <div className="grid gap-x-16 md:grid-cols-2">
             {columns.map((items, index) => (
-              <Accordion
-                key={index}
-                type="multiple"
-                defaultValue={index === 0 ? [items[0].question] : []}
-              >
+              <Accordion key={index} type="multiple">
                 {items.map((item) => (
                   <AccordionItem key={item.question} value={item.question}>
                     <AccordionTrigger>{item.question}</AccordionTrigger>
@@ -408,7 +404,7 @@ function ClosingCta({ entry }: { entry: Entry }) {
             {m.landing_cta_title()}
           </h2>
           <p className="text-lg text-muted-foreground">
-            {m.landing_access_note()}
+            {m.landing_cta_description()}
           </p>
           <Button asChild size="xl">
             <Link to={entry.to}>

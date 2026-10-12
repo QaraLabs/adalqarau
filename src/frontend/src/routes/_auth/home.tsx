@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown, MapPin } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 import { RetryableErrorState } from "@/components/data-state";
@@ -17,6 +17,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AggregatesFreshness } from "@/components/visualization/page/indicator-rate-panels";
 import { useSearchCompanies } from "@/lib/api/company-indicators";
@@ -24,7 +29,7 @@ import { useIndicatorYearCounts } from "@/lib/api/home";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
 import { useAuth } from "@/lib/auth-context";
-import { useRegionLabels } from "@/lib/bindings";
+import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
 import {
   formatCurrency,
   formatNumber,
@@ -33,8 +38,9 @@ import {
 import { localizedName } from "@/lib/localized-domain";
 import { defaultSummaryYear, topCompanyIndicators } from "@/lib/overview";
 import type { RiskBand } from "@/lib/risk-band";
-import { RISK_BANDS } from "@/lib/risk-band";
+import { RISK_BAND_THRESHOLDS, RISK_BANDS } from "@/lib/risk-band";
 import { explainScore } from "@/lib/score-explanation";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { getSuspiciousContractsCopy } from "./-suspicious-contracts.copy";
@@ -55,8 +61,6 @@ export const Route = createFileRoute("/_auth/home")({
 const TOP_ROWS = 5;
 
 function OverviewPage() {
-  const { user } = useAuth();
-  const regionLabels = useRegionLabels();
   const navigate = useNavigate({ from: Route.fullPath });
   const search = Route.useSearch();
   const [now] = useState(() => new Date());
@@ -66,22 +70,15 @@ function OverviewPage() {
   );
   const { year } = indicators;
 
-  const userRegions = (user?.regions ?? []).filter((region) => region !== 0);
-  const scope =
-    userRegions.length === 0
-      ? m.overview_scope_all()
-      : userRegions.map((region) => regionLabels[region] ?? region).join(", ");
-
   return (
     <Page className="gap-6">
       <Page.Header>
         <Page.Intro>
           <Page.Heading>{m.common_overview()}</Page.Heading>
-          <Page.Description>{m.overview_description()}</Page.Description>
-          <p className="text-xs text-muted-foreground">
-            {m.overview_scope({ regions: scope })}
-          </p>
         </Page.Intro>
+        <Page.Actions>
+          <RegionScope />
+        </Page.Actions>
       </Page.Header>
 
       <QueueSummary />
@@ -94,9 +91,6 @@ function OverviewPage() {
       <Card>
         <CardHeader>
           <CardTitle>{m.overview_indicators_title({ year })}</CardTitle>
-          <CardDescription>
-            {m.overview_indicators_description()}
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
@@ -146,6 +140,83 @@ function OverviewPage() {
   );
 }
 
+/**
+ * Regions the user's data is limited to. A restricted user gets the count and
+ * the list on demand, so twenty region names never sit above the page.
+ */
+function RegionScope() {
+  const { user } = useAuth();
+  const regionLabels = useRegionLabels();
+  const restricted = (user?.regions ?? []).some((region) => region !== 0);
+  const regions = getEffectiveUserRegions(user?.regions);
+
+  if (!restricted || regions.length <= 1) {
+    const [region] = restricted ? regions : [];
+    return (
+      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <MapPin className="size-4" />
+        {region === undefined ? m.overview_scope_all() : regionLabels[region]}
+      </span>
+    );
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm">
+          <MapPin data-icon="inline-start" />
+          {m.overview_scope_count({ count: regions.length })}
+          <ChevronDown data-icon="inline-end" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 p-0">
+        <ul className="max-h-[min(24rem,60vh)] overflow-y-auto p-1">
+          {regions.map((region) => (
+            <li key={region} className="px-2 py-1.5 text-sm">
+              {regionLabels[region]}
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Score range of each risk band on the 0-100 scale, lowest score first. */
+const BAND_SCORE_RANGES = {
+  high: { min: RISK_BAND_THRESHOLDS.high, max: 100 },
+  medium: {
+    min: RISK_BAND_THRESHOLDS.medium,
+    max: RISK_BAND_THRESHOLDS.high - 1,
+  },
+  low: { min: 0, max: RISK_BAND_THRESHOLDS.medium - 1 },
+};
+
+const BAND_FILL = {
+  high: "bg-red-500",
+  medium: "bg-amber-500",
+  low: "bg-emerald-500",
+};
+
+/** Where a risk band sits on the 0-100 score scale. */
+function BandScoreRange({ band }: { band: RiskBand }) {
+  const { min, max } = BAND_SCORE_RANGES[band];
+  return (
+    <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+      <span
+        aria-hidden
+        className="relative h-1 w-20 overflow-hidden rounded-full bg-muted"
+      >
+        <span
+          className={cn("absolute inset-y-0", BAND_FILL[band])}
+          style={{ left: `${min}%`, right: `${Math.max(0, 99 - max)}%` }}
+        />
+      </span>
+      {m.overview_queue_band_range({ min, max })}
+    </span>
+  );
+}
+
 function bandRequest(band: RiskBand) {
   return {
     pagination: { page: 1, limit: 1 },
@@ -161,22 +232,11 @@ function QueueSummary() {
   const low = useSuspiciousContracts(bandRequest("low"));
   const queries = { high, medium, low };
   const freshness = high.data?.meta?.dataFreshness;
-  const bandHints = {
-    high: copy.riskBands[0],
-    medium: copy.riskBands[1],
-    low: copy.riskBands[2],
-  };
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{m.overview_queue_title()}</CardTitle>
-        <CardDescription>
-          {m.overview_queue_description()}
-          {freshness
-            ? ` ${m.suspicious_contracts_scores_calculated_at({ date: formatTimestamp(freshness) })}`
-            : null}
-        </CardDescription>
         <CardAction>
           <Button asChild variant="outline" size="sm">
             <Link to="/suspicious-contracts">
@@ -211,13 +271,18 @@ function QueueSummary() {
                       : formatNumber(Number(total))}
                   </span>
                 )}
-                <span className="text-xs text-muted-foreground">
-                  {bandHints[band]}
-                </span>
+                <BandScoreRange band={band} />
               </Link>
             );
           })}
         </div>
+        {freshness ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            {m.suspicious_contracts_scores_calculated_at({
+              date: formatTimestamp(freshness),
+            })}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -243,9 +308,6 @@ function TopContracts() {
     <Card className="min-w-0">
       <CardHeader>
         <CardTitle>{m.overview_top_contracts_title()}</CardTitle>
-        <CardDescription>
-          {m.overview_top_contracts_description()}
-        </CardDescription>
       </CardHeader>
       <CardContent>
         {query.isError ? (
@@ -282,14 +344,14 @@ function TopContracts() {
                       {contract.score}
                     </RiskBadge>
                     <span className="min-w-0 flex-1 space-y-1">
-                      <span className="block truncate text-sm font-medium">
+                      <span className="line-clamp-2 text-sm font-medium">
                         {customer}
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <span className="line-clamp-2 text-xs text-muted-foreground">
                         → {supplier}
                       </span>
                       {topFactor?.status === "contributing" ? (
-                        <span className="block truncate text-xs text-foreground/80">
+                        <span className="block text-xs text-foreground/80">
                           {getFactorLabel(topFactor.factor, copy)}
                         </span>
                       ) : null}
@@ -364,10 +426,10 @@ function TopCompanies() {
                       className="mt-0.5 shrink-0"
                     />
                     <span className="min-w-0 flex-1 space-y-1">
-                      <span className="block truncate text-sm font-medium">
+                      <span className="line-clamp-2 text-sm font-medium">
                         {localizedName(company, locale) || bin}
                       </span>
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         <span className="font-mono">{bin}</span>
                         {top.length > 0
                           ? ` · ${top

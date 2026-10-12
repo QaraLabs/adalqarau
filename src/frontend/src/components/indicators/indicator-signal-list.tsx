@@ -214,9 +214,9 @@ function IndicatorSignalRow({
         className="flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm">{label}</span>
+          <span className="block text-sm">{label}</span>
           {note ? (
-            <span className="block truncate text-xs text-muted-foreground">
+            <span className="block text-xs text-muted-foreground">
               {note}
             </span>
           ) : null}

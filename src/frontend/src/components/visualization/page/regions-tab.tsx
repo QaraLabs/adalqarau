@@ -311,9 +311,6 @@ export function RegionsTab({
             {selectedYear != null ? `, ${selectedYear}` : ""}
           </CardTitle>
           <CardDescription className="space-y-1">
-            <span className="block">
-              {m.visualization_region_comparison_description()}
-            </span>
             <span className="block">{rateCopy.chart.countAxis}</span>
             {rateCopy.definition ? (
               <span className="block">{rateCopy.definition}</span>

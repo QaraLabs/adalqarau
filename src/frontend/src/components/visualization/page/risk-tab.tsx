@@ -107,9 +107,6 @@ export function RiskTab({
     <TabsContent value="risk" className="mt-4 space-y-4">
       <div className="flex flex-col gap-1">
         <Page.SectionHeading>{copy.indicatorTrendsSection}</Page.SectionHeading>
-        <p className="text-sm text-muted-foreground">
-          {m.visualization_risk_description()}
-        </p>
         <AggregatesFreshness lastUpdated={rawByYear?.lastUpdated} />
       </div>
 
@@ -127,9 +124,6 @@ export function RiskTab({
             onChange={(year) => onSearchChange({ year })}
           />
         ) : null}
-        <p className="text-xs text-muted-foreground">
-          {m.visualization_select_year_hint()}
-        </p>
       </div>
 
       {marketQuery.isError ? (
