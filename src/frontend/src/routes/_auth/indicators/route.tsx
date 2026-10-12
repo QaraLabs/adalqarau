@@ -5,7 +5,7 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
-import { LayoutList, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/indicators")({
+  staticData: { wide: true },
   component: IndicatorsSection,
 });
 
@@ -54,9 +55,8 @@ function IndicatorsSection() {
             <Link
               to="/indicators"
               activeOptions={{ exact: true }}
-              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted data-[status=active]:bg-muted"
+              className="rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted data-[status=active]:bg-muted"
             >
-              <LayoutList className="size-4" />
               {m.nav_all_indicators()}
             </Link>
             <Button
@@ -74,7 +74,7 @@ function IndicatorsSection() {
             {navigation.map((item, index) => (
               <Fragment key={item.key}>
                 {navigation[index - 1]?.group !== item.group ? (
-                  <li className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground first:pt-0">
+                  <li className="mt-3 border-t px-2 pt-4 pb-1 text-xs font-semibold text-foreground first:mt-0 first:border-t-0 first:pt-0">
                     {item.group}
                   </li>
                 ) : null}
@@ -84,7 +84,7 @@ function IndicatorsSection() {
                     search={item.search ?? {}}
                     aria-current={active?.key === item.key ? "page" : undefined}
                     className={cn(
-                      "block rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      "block rounded-md px-2 py-1.5 text-sm leading-snug text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                       active?.key === item.key &&
                         "bg-muted font-medium text-foreground",
                     )}

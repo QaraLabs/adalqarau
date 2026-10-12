@@ -1,4 +1,4 @@
-import { Info, MapPin } from "lucide-react";
+import { Info } from "lucide-react";
 import { useMemo } from "react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import {
@@ -232,7 +232,7 @@ export function RegionsTab({
   return (
     <TabsContent value="regions" className="mt-4 space-y-4">
       <div className="flex flex-col gap-1">
-        <SectionTitle icon={MapPin} title={copy.regionalAnalysisSection} />
+        <SectionTitle title={copy.regionalAnalysisSection} />
         <AggregatesFreshness lastUpdated={byRegion?.lastUpdated} />
       </div>
 

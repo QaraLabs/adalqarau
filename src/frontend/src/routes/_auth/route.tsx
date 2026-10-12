@@ -1,5 +1,11 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { Newspaper, Send } from "lucide-react";
+import {
+  createFileRoute,
+  Outlet,
+  redirect,
+  useMatches,
+  useNavigate,
+} from "@tanstack/react-router";
+import { z } from "zod";
 import { AppNav } from "@/components/layout/app-nav";
 import { RouteError } from "@/components/route-error";
 import { Button } from "@/components/ui/button";
@@ -7,9 +13,33 @@ import {
   currentSessionQueryOptions,
   isParticipantOnlyUser,
 } from "@/lib/api/auth";
+import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
+import { OrganizationDialog } from "./organizations/-organization-dialog";
+
+declare module "@tanstack/react-router" {
+  interface StaticDataRouteOption {
+    /**
+     * Table-first pages keep the full work width. Every other page uses the
+     * narrower reading column.
+     */
+    wide?: boolean;
+  }
+}
 
 export const Route = createFileRoute("/_auth")({
+  validateSearch: z.object({
+    /**
+     * BIN of the organization shown in a dialog over the current page. Links
+     * mask this location as the organization page, so the address bar shows
+     * that page and a reload opens it in full.
+     */
+    org: z
+      .string()
+      .regex(/^\d{12}$/)
+      .optional()
+      .catch(undefined),
+  }),
   beforeLoad: async ({ context, location }) => {
     const session = await context.queryClient.ensureQueryData({
       ...currentSessionQueryOptions(),
@@ -32,31 +62,52 @@ export const Route = createFileRoute("/_auth")({
 });
 
 function AuthLayout() {
+  const { org } = Route.useSearch();
+  const navigate = useNavigate();
+  const wide = useMatches({
+    select: (matches) => matches.some((match) => match.staticData.wide),
+  });
+  const container = cn(
+    "mx-auto w-full px-4 lg:px-8",
+    wide ? "max-w-[1600px]" : "max-w-6xl",
+  );
+
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <AppNav />
-      <main className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col px-4 py-6 lg:px-8">
+      <main className={cn(container, "flex min-w-0 flex-1 flex-col py-6")}>
         <Outlet />
       </main>
-      <AppFooter />
+      <AppFooter className={container} />
+      {org ? (
+        <OrganizationDialog
+          key={org}
+          bin={org}
+          onClose={() =>
+            void navigate({
+              to: ".",
+              search: (previous) => ({ ...previous, org: undefined }),
+              resetScroll: false,
+            })
+          }
+        />
+      ) : null}
     </div>
   );
 }
 
-function AppFooter() {
+function AppFooter({ className }: { className: string }) {
   return (
-    <footer className="mx-auto w-full max-w-[1600px] px-4 py-3 lg:px-8">
+    <footer className={cn(className, "py-3")}>
       <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-3">
         <nav className="-ml-3 flex flex-wrap items-center gap-1">
           <FooterExternalLink href="https://t.me/daca_news">
-            <Newspaper data-icon="inline-start" />
             {m.common_news()}
           </FooterExternalLink>
           <FooterExternalLink href="https://t.me/daca_news_chat">
             {m.common_support()}
           </FooterExternalLink>
           <FooterExternalLink href="https://t.me/daca_info_bot">
-            <Send data-icon="inline-start" />
             Telegram
           </FooterExternalLink>
         </nav>

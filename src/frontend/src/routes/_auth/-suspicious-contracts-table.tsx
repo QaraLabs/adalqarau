@@ -2,7 +2,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  PanelRightOpen,
+  Maximize2,
 } from "lucide-react";
 import { LoadingRows } from "@/components/data-state";
 import { CompanyLink } from "@/components/indicators/company-link";
@@ -304,7 +304,7 @@ export function SuspiciousContractsTable({
               selectContract(contract.contractId);
             }}
           >
-            <PanelRightOpen />
+            <Maximize2 />
           </Button>
         );
       },

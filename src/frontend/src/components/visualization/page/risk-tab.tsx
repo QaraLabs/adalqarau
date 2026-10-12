@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowRight, FileSearch } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Button } from "@/components/ui/button";
@@ -109,10 +109,7 @@ export function RiskTab({
   return (
     <TabsContent value="risk" className="mt-4 space-y-4">
       <div className="flex flex-col gap-1">
-        <SectionTitle
-          icon={AlertTriangle}
-          title={copy.indicatorTrendsSection}
-        />
+        <SectionTitle title={copy.indicatorTrendsSection} />
         <p className="text-sm text-muted-foreground">
           {m.visualization_risk_description()}
         </p>
@@ -175,7 +172,6 @@ export function RiskTab({
       )}
 
       <ActionSummaryCard
-        icon={FileSearch}
         title={copy.suspiciousContractsTitle}
         description={copy.suspiciousContractsDescription}
         meta={copy.suspiciousContractsMeta}

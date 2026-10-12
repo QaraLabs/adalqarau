@@ -21,7 +21,7 @@ import type {
   SuspiciousContractsSearch,
   SuspiciousContractsSearchPatch,
 } from "./-suspicious-contracts.model";
-import { SuspiciousContractsDetailSheet } from "./-suspicious-contracts-detail-sheet";
+import { SuspiciousContractsDetailDialog } from "./-suspicious-contracts-detail-dialog";
 import { SuspiciousContractsFilters } from "./-suspicious-contracts-filters";
 import { SuspiciousContractsMetaStatus } from "./-suspicious-contracts-meta-status";
 import { SuspiciousContractsTable } from "./-suspicious-contracts-table";
@@ -35,6 +35,7 @@ import {
 import { formatCount } from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
+  staticData: { wide: true },
   validateSearch: suspiciousContractsSearchSchema,
   component: SuspiciousContractsPage,
 });
@@ -291,7 +292,7 @@ function SuspiciousContractsPage() {
         }}
       />
 
-      <SuspiciousContractsDetailSheet
+      <SuspiciousContractsDetailDialog
         view={{
           copy,
           locale,

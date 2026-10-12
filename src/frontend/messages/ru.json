@@ -1056,6 +1056,8 @@
   "suspicious_contracts_more_filters": "Ещё фильтры",
   "organizations_description": "Заказчики и поставщики, ранжированные по числу сигналов. Откройте организацию, чтобы увидеть её сигналы, договоры в очереди и динамику риска.",
   "organization_back": "Все организации",
+  "organization_dialog_title": "Организация",
+  "organization_open_page": "Открыть страницу",
   "organization_invalid_bin": "БИН должен состоять из 12 цифр.",
   "organization_not_found": "Организация не найдена или недоступна в ваших регионах.",
   "organization_tab_signals": "Сигналы",

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -11,11 +10,12 @@ import { useAuth } from "@/lib/auth-context";
 import { localizedName } from "@/lib/localized-domain";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { OrganizationLink } from "./company-link";
 
 interface BinLabelProps {
   bin: string;
   name?: string; // if already known, skip fetch
-  /** Render a direct link to the organization page instead of a popover. */
+  /** Render a link that opens the organization instead of a popover. */
   linkable?: boolean;
 }
 
@@ -37,14 +37,13 @@ export function BinLabel({ bin, name, linkable = false }: BinLabelProps) {
 
   if (linkable) {
     return (
-      <Link
-        to="/organizations/$bin"
-        params={{ bin }}
+      <OrganizationLink
+        bin={bin}
         title={name || bin}
         className="font-mono text-xs text-sky-600 underline-offset-4 hover:text-sky-500 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
       >
         {bin}
-      </Link>
+      </OrganizationLink>
     );
   }
 

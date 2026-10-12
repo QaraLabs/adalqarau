@@ -34,7 +34,14 @@ function IndicatorCatalogPage() {
           <Page.Description>
             {m.indicators_catalog_description()}
           </Page.Description>
-          <AggregatesFreshness lastUpdated={lastUpdated} />
+          <div className="pt-1">
+            <AggregatesFreshness lastUpdated={lastUpdated} />
+            {year >= now.getFullYear() ? (
+              <p className="text-xs text-muted-foreground">
+                {m.overview_indicators_partial_year({ year })}
+              </p>
+            ) : null}
+          </div>
         </div>
         <Page.Actions>
           <YearSelect
@@ -47,11 +54,6 @@ function IndicatorCatalogPage() {
           />
         </Page.Actions>
       </Page.Header>
-      {year >= now.getFullYear() ? (
-        <p className="text-xs text-muted-foreground">
-          {m.overview_indicators_partial_year({ year })}
-        </p>
-      ) : null}
       {summary.isError ? (
         <RetryableErrorState
           title={m.route_error_description()}

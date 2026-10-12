@@ -22,6 +22,7 @@ import { procurementUnitLabel } from "@/lib/procurement-units";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/active-tenders")({
+  staticData: { wide: true },
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.ensureQueryData(
       currentSessionQueryOptions(),

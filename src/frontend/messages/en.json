@@ -1056,6 +1056,8 @@
   "suspicious_contracts_more_filters": "More filters",
   "organizations_description": "Customers and suppliers ranked by signal count. Open an organization to see its signals, queued contracts and risk trend.",
   "organization_back": "All organizations",
+  "organization_dialog_title": "Organization",
+  "organization_open_page": "Open page",
   "organization_invalid_bin": "A BIN must have 12 digits.",
   "organization_not_found": "Organization not found or not available in your regions.",
   "organization_tab_signals": "Signals",

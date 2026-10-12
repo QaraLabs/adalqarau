@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, FileText, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Badge } from "@/components/ui/badge";
@@ -122,7 +122,7 @@ export function MethodsTab({
   return (
     <TabsContent value="methods" className="mt-4 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <SectionTitle icon={FileText} title={copy.tradeMethodsSection} />
+        <SectionTitle title={copy.tradeMethodsSection} />
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline">
@@ -246,7 +246,6 @@ export function MethodsTab({
 
       <div className="grid gap-3 lg:grid-cols-2">
         <ActionSummaryCard
-          icon={FileText}
           title={copy.topTradeMethodTitle}
           description={
             topTradeMethod
@@ -277,7 +276,6 @@ export function MethodsTab({
           }
         />
         <ActionSummaryCard
-          icon={Users}
           title={copy.jointBiddersTitle}
           description={copy.jointBiddersDescription}
           meta={copy.jointBiddersMeta}

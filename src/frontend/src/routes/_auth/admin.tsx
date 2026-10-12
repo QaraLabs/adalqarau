@@ -9,6 +9,7 @@ import {
 } from "./-admin-tabs";
 
 export const Route = createFileRoute("/_auth/admin")({
+  staticData: { wide: true },
   beforeLoad: async () => {
     const session = await getCurrentSessionFn();
     if (!session.user?.roles?.includes(2)) {

@@ -1,6 +1,6 @@
 import { GraphType } from "@proto/visualization/v1/visualization_pb";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink, Network, RotateCcw, ZoomIn } from "lucide-react";
+import { ExternalLink, RotateCcw, ZoomIn } from "lucide-react";
 import {
   forwardRef,
   useCallback,
@@ -27,7 +27,6 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
@@ -219,15 +218,9 @@ export function CompanyGraphSection() {
 
   return (
     <section className="space-y-4">
-      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {copy.graphTitle}
-      </h3>
       <Card>
         <CardHeader>
           <Item size="sm" className="p-0">
-            <ItemMedia variant="icon">
-              <Network />
-            </ItemMedia>
             <ItemContent>
               <ItemTitle>{copy.graphTitle}</ItemTitle>
               <ItemDescription>{copy.graphDescription}</ItemDescription>

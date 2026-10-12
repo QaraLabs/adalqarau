@@ -1056,6 +1056,8 @@
   "suspicious_contracts_more_filters": "Қосымша сүзгілер",
   "organizations_description": "Сигналдар саны бойынша реттелген тапсырыс берушілер мен жеткізушілер. Ұйымның сигналдарын, кезектегі шарттарын және тәуекел динамикасын көру үшін оны ашыңыз.",
   "organization_back": "Барлық ұйымдар",
+  "organization_dialog_title": "Ұйым",
+  "organization_open_page": "Бетті ашу",
   "organization_invalid_bin": "БСН 12 цифрдан тұруы керек.",
   "organization_not_found": "Ұйым табылмады немесе сіздің өңірлеріңізде қолжетімсіз.",
   "organization_tab_signals": "Сигналдар",

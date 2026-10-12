@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowRight, Building2, FileSearch } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -135,7 +135,6 @@ export function OverviewTab({
 
       <div className="grid gap-3 lg:grid-cols-3">
         <ActionSummaryCard
-          icon={FileSearch}
           title={copy.checkContractsTitle}
           description={
             latestMarketYear
@@ -163,7 +162,6 @@ export function OverviewTab({
           }
         />
         <ActionSummaryCard
-          icon={Building2}
           title={copy.inspectCompanyTitle}
           description={copy.inspectCompanyDescription}
           meta={copy.inspectCompanyMeta}
@@ -177,7 +175,6 @@ export function OverviewTab({
           }
         />
         <ActionSummaryCard
-          icon={AlertTriangle}
           title={copy.signalsTitle}
           description={copy.signalsDescription}
           meta={copy.signalsMeta}

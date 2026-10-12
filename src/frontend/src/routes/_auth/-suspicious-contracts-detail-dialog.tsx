@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
+import { OrganizationLink } from "@/components/indicators/company-link";
 import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
 import { RiskBadge } from "@/components/risk-badge";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type {
   ContractExecutionDetails,
   SuspiciousContract,
@@ -64,7 +64,7 @@ type SuspiciousContractsDetailActions = {
   close: () => void;
 };
 
-export function SuspiciousContractsDetailSheet({
+export function SuspiciousContractsDetailDialog({
   view,
   actions,
 }: {
@@ -112,12 +112,12 @@ export function SuspiciousContractsDetailSheet({
   );
 
   return (
-    <Sheet
+    <Dialog
       open={!!selectedId}
       onOpenChange={(open) => !open && actions.close()}
     >
-      <SheetContent
-        className="w-full overflow-hidden p-0 sm:max-w-xl"
+      <DialogContent
+        className="grid max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-5xl"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           document
@@ -127,239 +127,246 @@ export function SuspiciousContractsDetailSheet({
             ?.focus();
         }}
       >
-        <SheetHeader className="sticky top-0 border-b bg-popover p-4 pr-14">
-          <SheetTitle>{copy.contractDetails}</SheetTitle>
-          <SheetDescription className="sr-only">
+        <DialogHeader className="border-b px-6 py-4 pr-14">
+          <DialogTitle>{copy.contractDetails}</DialogTitle>
+          <DialogDescription className="sr-only">
             {copy.riskEvaluation}: {scoreUnknown ? "—" : selectedContract.score}{" "}
             · {riskInfo.label}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-5 sm:px-6">
-          <section
-            aria-labelledby="risk-summary-title"
-            className="flex flex-col gap-3"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h3 id="risk-summary-title" className="text-sm font-medium">
-                  {copy.riskEvaluation}
-                </h3>
-                <p className="text-3xl font-semibold tabular-nums">
-                  {scoreUnknown ? "—" : selectedContract.score}
-                </p>
-              </div>
-              <RiskBadge tone={riskInfo.tone}>{riskInfo.label}</RiskBadge>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {copy.preventiveControlDescription}
-            </p>
-          </section>
-
-          <section
-            aria-labelledby="factor-title"
-            className="flex flex-col gap-3"
-          >
-            <h3 id="factor-title" className="text-sm font-medium">
-              {copy.riskFactorBreakdown}
-            </h3>
-            {scoreUnknown ? null : (
-              <ScoreComposition explanation={explanation} copy={copy} />
-            )}
-            {factors.length ? (
-              <ul className="divide-y">
-                {factors.map((factor) => (
-                  <FactorRow
-                    key={factor.factor}
-                    factor={factor}
-                    counterfactual={counterfactuals.get(factor.factor)}
-                    shadeIndex={segmentIndex.get(factor.factor)}
-                    copy={copy}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {copy.noActiveFactors}
-              </p>
-            )}
-            {scoreUnknown ? null : (
-              <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
-                <TotalRow
-                  label={copy.listedTotal}
-                  value={explanation.listedTotal.toFixed(1)}
-                />
-                {explanation.unlisted !== 0 ? (
-                  <TotalRow
-                    label={copy.unlistedTotal}
-                    value={formatSignedPoints(explanation.unlisted)}
-                  />
-                ) : null}
-                <TotalRow
-                  label={copy.riskScore}
-                  value={String(explanation.score)}
-                  strong
-                />
-              </dl>
-            )}
-            <p className="text-xs text-muted-foreground">{copy.factorMethod}</p>
-          </section>
-
-          {selectedContract.topReasons.length > 0 ? (
+        {/* Two columns on wide screens: why the contract scored on the left,
+            the contract itself on the right. They stack on narrow screens. */}
+        <div className="grid min-h-0 gap-x-10 gap-y-6 overflow-y-auto px-6 py-6 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-6">
             <section
-              aria-labelledby="reasons-title"
+              aria-labelledby="risk-summary-title"
               className="flex flex-col gap-3"
             >
-              <div className="flex items-center justify-between gap-3">
-                <h3 id="reasons-title" className="text-sm font-medium">
-                  {copy.mainRisks}
-                </h3>
-                {hasDumpingEarlyIncrease ? (
-                  <ContractSumIncreaseHistoryDialog
-                    rootContractId={selectedContract.contractId}
-                  />
-                ) : null}
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h3 id="risk-summary-title" className="text-sm font-medium">
+                    {copy.riskEvaluation}
+                  </h3>
+                  <p className="text-3xl font-semibold tabular-nums">
+                    {scoreUnknown ? "—" : selectedContract.score}
+                  </p>
+                </div>
+                <RiskBadge tone={riskInfo.tone}>{riskInfo.label}</RiskBadge>
               </div>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                {selectedContract.topReasons.map((reason) => (
-                  <li key={reason}>{reason}</li>
-                ))}
-              </ul>
+              <p className="text-xs text-muted-foreground">
+                {copy.preventiveControlDescription}
+              </p>
             </section>
-          ) : null}
 
-          <section
-            aria-labelledby="contract-info-title"
-            className="flex flex-col gap-3"
-          >
-            <h3 id="contract-info-title" className="text-sm font-medium">
-              {copy.contractDetails}
-            </h3>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
-              <Info label={copy.contractNumber}>
-                <a
-                  href={createContractURL(selectedContract.contractId)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex max-w-full items-center gap-1 font-mono text-xs break-all text-link"
-                >
-                  {selectedContract.contractNumber ||
-                    String(selectedContract.contractId)}
-                  <ExternalLink data-icon="inline-end" />
-                </a>
-              </Info>
-              <Info label={copy.contractSum}>
-                {selectedContract.contractSum
-                  ? formatCurrency(selectedContract.contractSum)
-                  : "—"}
-              </Info>
-              <Info label={copy.updated}>
-                {formatRelativeTime(
-                  timestampToDate(selectedContract.lastUpdateDate),
-                )}
-              </Info>
-              <Info label={copy.customer} className="col-span-2">
-                <CompanyLink
-                  bin={selectedContract.customerBin}
-                  name={customerName(selectedContract, locale)}
-                />
-              </Info>
-              <Info label={copy.supplier} className="col-span-2">
-                <CompanyLink
-                  bin={selectedContract.supplierBin}
-                  name={supplierName(selectedContract, locale)}
-                />
-              </Info>
-            </dl>
-          </section>
-
-          <ExecutionSection
-            details={execution}
-            loading={executionLoading}
-            locale={locale}
-            copy={copy}
-          />
-
-          <section
-            aria-labelledby="participants-title"
-            className="flex flex-col gap-3"
-          >
-            <h3 id="participants-title" className="text-sm font-medium">
-              {copy.procurementParticipants}
-              {selectedContract.participants.length > 0
-                ? ` · ${selectedContract.participants.length}`
-                : ""}
-            </h3>
-            {selectedContract.participants.length ? (
-              <ul className="divide-y">
-                {selectedContract.participants.map((participant) => (
-                  <li
-                    key={`${participant.supplierBin}-${String(participant.supplierPid)}`}
-                    className="min-w-0 py-3 first:pt-0 last:pb-0"
-                  >
-                    <CompanyLink
-                      bin={participant.supplierBin}
-                      name={participantSupplierName(participant, locale)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {copy.noParticipantData}
-              </p>
-            )}
-          </section>
-
-          {historyItems && historyItems.length > 0 ? (
             <section
-              aria-labelledby="history-title"
+              aria-labelledby="factor-title"
               className="flex flex-col gap-3"
             >
-              <h3 id="history-title" className="text-sm font-medium">
-                {copy.scoreHistory}
+              <h3 id="factor-title" className="text-sm font-medium">
+                {copy.riskFactorBreakdown}
               </h3>
-              <div className="divide-y">
-                {groupScoreHistory(historyItems).map((group, index) => {
-                  const groupRisk = getRiskInfo(group.riskLevel, copy);
-                  return (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+              {scoreUnknown ? null : (
+                <ScoreComposition explanation={explanation} copy={copy} />
+              )}
+              {factors.length ? (
+                <ul className="divide-y">
+                  {factors.map((factor) => (
+                    <FactorRow
+                      key={factor.factor}
+                      factor={factor}
+                      counterfactual={counterfactuals.get(factor.factor)}
+                      shadeIndex={segmentIndex.get(factor.factor)}
+                      copy={copy}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {copy.noActiveFactors}
+                </p>
+              )}
+              {scoreUnknown ? null : (
+                <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
+                  <TotalRow
+                    label={copy.listedTotal}
+                    value={explanation.listedTotal.toFixed(1)}
+                  />
+                  {explanation.unlisted !== 0 ? (
+                    <TotalRow
+                      label={copy.unlistedTotal}
+                      value={formatSignedPoints(explanation.unlisted)}
+                    />
+                  ) : null}
+                  <TotalRow
+                    label={copy.riskScore}
+                    value={String(explanation.score)}
+                    strong
+                  />
+                </dl>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {copy.factorMethod}
+              </p>
+            </section>
+
+            {selectedContract.topReasons.length > 0 ? (
+              <section
+                aria-labelledby="reasons-title"
+                className="flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 id="reasons-title" className="text-sm font-medium">
+                    {copy.mainRisks}
+                  </h3>
+                  {hasDumpingEarlyIncrease ? (
+                    <ContractSumIncreaseHistoryDialog
+                      rootContractId={selectedContract.contractId}
+                    />
+                  ) : null}
+                </div>
+                <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                  {selectedContract.topReasons.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+          <div className="flex min-w-0 flex-col gap-6">
+            <section
+              aria-labelledby="contract-info-title"
+              className="flex flex-col gap-3"
+            >
+              <h3 id="contract-info-title" className="text-sm font-medium">
+                {copy.contractDetails}
+              </h3>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+                <Info label={copy.contractNumber}>
+                  <a
+                    href={createContractURL(selectedContract.contractId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex max-w-full items-center gap-1 font-mono text-xs break-all text-link"
+                  >
+                    {selectedContract.contractNumber ||
+                      String(selectedContract.contractId)}
+                    <ExternalLink className="size-3 shrink-0 opacity-60" />
+                  </a>
+                </Info>
+                <Info label={copy.contractSum}>
+                  {selectedContract.contractSum
+                    ? formatCurrency(selectedContract.contractSum)
+                    : "—"}
+                </Info>
+                <Info label={copy.updated}>
+                  {formatRelativeTime(
+                    timestampToDate(selectedContract.lastUpdateDate),
+                  )}
+                </Info>
+                <Info label={copy.customer} className="col-span-2">
+                  <CompanyLink
+                    bin={selectedContract.customerBin}
+                    name={customerName(selectedContract, locale)}
+                  />
+                </Info>
+                <Info label={copy.supplier} className="col-span-2">
+                  <CompanyLink
+                    bin={selectedContract.supplierBin}
+                    name={supplierName(selectedContract, locale)}
+                  />
+                </Info>
+              </dl>
+            </section>
+
+            <ExecutionSection
+              details={execution}
+              loading={executionLoading}
+              locale={locale}
+              copy={copy}
+            />
+
+            <section
+              aria-labelledby="participants-title"
+              className="flex flex-col gap-3"
+            >
+              <h3 id="participants-title" className="text-sm font-medium">
+                {copy.procurementParticipants}
+                {selectedContract.participants.length > 0
+                  ? ` · ${selectedContract.participants.length}`
+                  : ""}
+              </h3>
+              {selectedContract.participants.length ? (
+                <ul className="divide-y">
+                  {selectedContract.participants.map((participant) => (
+                    <li
+                      key={`${participant.supplierBin}-${String(participant.supplierPid)}`}
+                      className="min-w-0 py-3 first:pt-0 last:pb-0"
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium tabular-nums">
-                          {group.riskLevel.toLowerCase() === "unknown"
-                            ? "—"
-                            : group.score}
-                        </span>
-                        <RiskBadge tone={groupRisk.tone}>
-                          {groupRisk.label}
-                        </RiskBadge>
-                      </div>
-                      <div className="text-right text-xs text-muted-foreground">
-                        {group.algorithmVersion > 0 && (
+                      <CompanyLink
+                        bin={participant.supplierBin}
+                        name={participantSupplierName(participant, locale)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {copy.noParticipantData}
+                </p>
+              )}
+            </section>
+
+            {historyItems && historyItems.length > 0 ? (
+              <section
+                aria-labelledby="history-title"
+                className="flex flex-col gap-3"
+              >
+                <h3 id="history-title" className="text-sm font-medium">
+                  {copy.scoreHistory}
+                </h3>
+                <div className="divide-y">
+                  {groupScoreHistory(historyItems).map((group, index) => {
+                    const groupRisk = getRiskInfo(group.riskLevel, copy);
+                    return (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium tabular-nums">
+                            {group.riskLevel.toLowerCase() === "unknown"
+                              ? "—"
+                              : group.score}
+                          </span>
+                          <RiskBadge tone={groupRisk.tone}>
+                            {groupRisk.label}
+                          </RiskBadge>
+                        </div>
+                        <div className="text-right text-xs text-muted-foreground">
+                          {group.algorithmVersion > 0 && (
+                            <div>
+                              {m.suspicious_contracts_score_version({
+                                version: group.algorithmVersion,
+                              })}
+                            </div>
+                          )}
                           <div>
-                            {m.suspicious_contracts_score_version({
-                              version: group.algorithmVersion,
-                            })}
+                            {group.from === group.to
+                              ? group.from
+                              : `${group.to} — ${group.from}`}
                           </div>
-                        )}
-                        <div>
-                          {group.from === group.to
-                            ? group.from
-                            : `${group.to} — ${group.from}`}
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ) : null}
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+          </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -509,7 +516,7 @@ function ExecutionSection({
                   className="inline-flex min-w-0 items-center gap-1 text-sm text-link"
                 >
                   #{String(amendment.contractId)}
-                  <ExternalLink data-icon="inline-end" />
+                  <ExternalLink className="size-3 shrink-0 opacity-60" />
                 </a>
                 <div className="text-right text-xs text-muted-foreground">
                   <p>{amount(amendment.contractSum)}</p>
@@ -657,13 +664,12 @@ function Info({
 
 function CompanyLink({ bin, name }: { bin: string; name: string }) {
   return bin ? (
-    <Link
-      to="/organizations/$bin"
-      params={{ bin }}
+    <OrganizationLink
+      bin={bin}
       className="block min-w-0 text-sm break-words text-link"
     >
       {name ? `${name} (${bin})` : bin}
-    </Link>
+    </OrganizationLink>
   ) : (
     "—"
   );

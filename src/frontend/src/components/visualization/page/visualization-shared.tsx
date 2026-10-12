@@ -1,5 +1,4 @@
 import type { ECharts, EChartsOption } from "echarts";
-import type { TrendingUp } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -20,7 +19,6 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,29 +30,16 @@ import { categoricalColor } from "./visualization-model";
 
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 
-export function SectionTitle({
-  icon: Icon,
-  title,
-}: {
-  icon: typeof TrendingUp;
-  title: string;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <Icon className="h-5 w-5 text-primary" />
-      <h2 className="text-lg font-semibold">{title}</h2>
-    </div>
-  );
+export function SectionTitle({ title }: { title: string }) {
+  return <h2 className="text-lg font-semibold">{title}</h2>;
 }
 
 export function ActionSummaryCard({
-  icon: Icon,
   title,
   description,
   meta,
   action,
 }: {
-  icon: typeof TrendingUp;
   title: string;
   description: string;
   meta: string;
@@ -64,12 +49,11 @@ export function ActionSummaryCard({
     <Card size="sm">
       <CardHeader>
         <Item size="sm" className="p-0">
-          <ItemMedia variant="icon">
-            <Icon />
-          </ItemMedia>
           <ItemContent>
             <ItemTitle>{title}</ItemTitle>
-            <ItemDescription>{description}</ItemDescription>
+            <ItemDescription className="line-clamp-none">
+              {description}
+            </ItemDescription>
           </ItemContent>
           {action ? (
             <ItemActions>
