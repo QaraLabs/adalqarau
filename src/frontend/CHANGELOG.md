@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.21.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.20.0...frontend-v6.21.0) (2026-10-12)
+
+
+### Features
+
+* **frontend:** add indicator trends with a year handle, rework landing FAQ, remove active tenders ([#513](https://github.com/QaraLabs/adalqarau/issues/513)) ([5371fc0](https://github.com/QaraLabs/adalqarau/commit/5371fc0f85dc80f351a54d5c63d616863ec42071))
+
 ## [6.20.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.19.0...frontend-v6.20.0) (2026-10-12)
 
 
