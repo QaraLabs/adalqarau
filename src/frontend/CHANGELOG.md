@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.21.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.21.0...frontend-v6.21.1) (2026-10-12)
+
+
+### Bug Fixes
+
+* **frontend:** tidy organization dialog, use tab navigation, remove app footer ([#515](https://github.com/QaraLabs/adalqarau/issues/515)) ([72025d7](https://github.com/QaraLabs/adalqarau/commit/72025d7a27924a76d7c58de9df50a643d8b4eadc))
+
 ## [6.21.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.20.0...frontend-v6.21.0) (2026-10-12)
 
 
