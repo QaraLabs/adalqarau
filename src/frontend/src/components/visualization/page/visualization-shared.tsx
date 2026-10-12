@@ -30,10 +30,6 @@ import { categoricalColor } from "./visualization-model";
 
 const EMPTY_DEFAULT_HIDDEN_NAMES: readonly string[] = [];
 
-export function SectionTitle({ title }: { title: string }) {
-  return <h2 className="text-lg font-semibold">{title}</h2>;
-}
-
 export function ActionSummaryCard({
   title,
   description,

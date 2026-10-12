@@ -53,9 +53,7 @@ function MaintenancePage() {
         </div>
 
         <div className="flex flex-col items-center gap-4 text-center">
-          <h1 className="text-2xl font-semibold sm:text-3xl">
-            {m.maintenance_title()}
-          </h1>
+          <h1 className="type-headline-sm">{m.maintenance_title()}</h1>
           <p className="max-w-md text-muted-foreground">
             {m.maintenance_description()}
           </p>

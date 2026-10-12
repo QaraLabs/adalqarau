@@ -3,6 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Languages, LogOut, Shield, User, UserPen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { Page } from "@/components/page-shell";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,10 @@ function AccountPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 pb-6">
+    <Page className="mx-auto w-full max-w-3xl">
+      <Page.Header>
+        <Page.Heading>{m.common_account()}</Page.Heading>
+      </Page.Header>
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="flex items-center gap-2">
@@ -260,6 +264,6 @@ function AccountPage() {
           </Button>
         </CardContent>
       </Card>
-    </div>
+    </Page>
   );
 }

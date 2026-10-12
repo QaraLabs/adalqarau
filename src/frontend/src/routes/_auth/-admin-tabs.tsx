@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
+import { Page } from "@/components/page-shell";
 import {
   Accordion,
   AccordionContent,
@@ -494,7 +495,7 @@ export function AdminOperationsTab() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-base font-medium">{copy.operations.title}</h3>
+        <Page.SectionHeading>{copy.operations.title}</Page.SectionHeading>
         <p className="text-sm text-muted-foreground">
           {copy.operations.description}
         </p>
@@ -1048,7 +1049,7 @@ export function AdminExportsTab() {
       </div>
       <section className="space-y-2">
         <div>
-          <h3 className="text-base font-medium">{copy.exports.unloads}</h3>
+          <Page.SectionHeading>{copy.exports.unloads}</Page.SectionHeading>
           <p className="text-sm text-muted-foreground">
             {copy.exports.unloadsDescription}
           </p>
@@ -1085,7 +1086,7 @@ export function AdminExportsTab() {
       </section>
       <section className="space-y-2">
         <div>
-          <h3 className="text-base font-medium">{copy.exports.reports}</h3>
+          <Page.SectionHeading>{copy.exports.reports}</Page.SectionHeading>
           <p className="text-sm text-muted-foreground">
             {copy.exports.reportsDescription}
           </p>

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
+import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -26,11 +27,7 @@ import {
   getTradeMethodDisplayName,
   sumYearCounts,
 } from "./visualization-model";
-import {
-  ActionSummaryCard,
-  ChartCard,
-  SectionTitle,
-} from "./visualization-shared";
+import { ActionSummaryCard, ChartCard } from "./visualization-shared";
 
 type MethodsTabProps = {
   copy: VisualizationCopy;
@@ -122,7 +119,7 @@ export function MethodsTab({
   return (
     <TabsContent value="methods" className="mt-4 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <SectionTitle title={copy.tradeMethodsSection} />
+        <Page.SectionHeading>{copy.tradeMethodsSection}</Page.SectionHeading>
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline">

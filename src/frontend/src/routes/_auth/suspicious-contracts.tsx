@@ -202,7 +202,7 @@ function SuspiciousContractsPage() {
   return (
     <Page>
       <Page.Header>
-        <div className="flex min-w-0 flex-col gap-1">
+        <Page.Intro>
           <Page.Heading>{m.suspicious_contracts_title()}</Page.Heading>
           <Page.Description>
             <p>{copy.preventiveControlDescription}</p>
@@ -211,7 +211,7 @@ function SuspiciousContractsPage() {
             </p>
           </Page.Description>
           <SuspiciousContractsMetaStatus meta={meta} />
-        </div>
+        </Page.Intro>
         <Page.Updating show={isFetching && !isLoading} />
       </Page.Header>
 

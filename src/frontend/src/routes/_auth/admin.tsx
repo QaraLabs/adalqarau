@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Page } from "@/components/page-shell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getCurrentSessionFn } from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
@@ -21,8 +22,10 @@ export const Route = createFileRoute("/_auth/admin")({
 
 function AdminPage() {
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-semibold">{m.common_admin()}</h2>
+    <Page>
+      <Page.Header>
+        <Page.Heading>{m.common_admin()}</Page.Heading>
+      </Page.Header>
       <Tabs defaultValue="users">
         <TabsList variant="line">
           <TabsTrigger value="users">{m.admin_users()}</TabsTrigger>
@@ -39,6 +42,6 @@ function AdminPage() {
           <AdminOperationsTab />
         </TabsContent>
       </Tabs>
-    </div>
+    </Page>
   );
 }

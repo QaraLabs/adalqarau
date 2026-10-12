@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 import { useMemo } from "react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
+import { Page } from "@/components/page-shell";
 import {
   Card,
   CardContent,
@@ -58,7 +59,7 @@ import {
   getRegionDisplayName,
   getVisibleYears,
 } from "./visualization-model";
-import { EChart, SectionTitle } from "./visualization-shared";
+import { EChart } from "./visualization-shared";
 
 type RegionsTabProps = {
   access: VisualizationAccess;
@@ -232,7 +233,9 @@ export function RegionsTab({
   return (
     <TabsContent value="regions" className="mt-4 space-y-4">
       <div className="flex flex-col gap-1">
-        <SectionTitle title={copy.regionalAnalysisSection} />
+        <Page.SectionHeading>
+          {copy.regionalAnalysisSection}
+        </Page.SectionHeading>
         <AggregatesFreshness lastUpdated={byRegion?.lastUpdated} />
       </div>
 

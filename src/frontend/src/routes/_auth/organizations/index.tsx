@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
+import { Page } from "@/components/page-shell";
 import { useAuth } from "@/lib/auth-context";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -72,13 +73,13 @@ function CompanySearchPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 pb-6">
-      <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight">{copy.title}</h2>
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          {m.organizations_description()}
-        </p>
-      </div>
+    <Page>
+      <Page.Header>
+        <Page.Intro>
+          <Page.Heading>{copy.title}</Page.Heading>
+          <Page.Description>{m.organizations_description()}</Page.Description>
+        </Page.Intro>
+      </Page.Header>
 
       <CompanySearchTab
         indicatorConfig={indicatorConfig}
@@ -110,6 +111,6 @@ function CompanySearchPage() {
           })
         }
       />
-    </div>
+    </Page>
   );
 }

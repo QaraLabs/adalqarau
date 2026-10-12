@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { z } from "zod";
+import { Page } from "@/components/page-shell";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getVisualizationCopy } from "@/components/visualization/page/visualization-model";
@@ -51,15 +52,13 @@ function StatisticsPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-xl font-semibold">{copy.title}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {copy.description}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <Page>
+      <Page.Header>
+        <Page.Intro>
+          <Page.Heading>{copy.title}</Page.Heading>
+          <Page.Description>{copy.description}</Page.Description>
+        </Page.Intro>
+        <Page.Actions>
           <Switch
             id="show-current-year"
             checked={showCurrentYear}
@@ -68,8 +67,8 @@ function StatisticsPage() {
           <Label htmlFor="show-current-year" className="cursor-pointer">
             {copy.showCurrentYear(currentYear)}
           </Label>
-        </div>
-      </div>
+        </Page.Actions>
+      </Page.Header>
 
       <VisualizationTabs
         activeTab={activePageTab}
@@ -92,6 +91,6 @@ function StatisticsPage() {
         }
         showCurrentYear={showCurrentYear}
       />
-    </div>
+    </Page>
   );
 }

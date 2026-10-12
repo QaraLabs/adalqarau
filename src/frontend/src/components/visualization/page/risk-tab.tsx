@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
+import { Page } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
@@ -30,11 +31,7 @@ import {
   getMarketBasesByYear,
   getVisibleYears,
 } from "./visualization-model";
-import {
-  ActionSummaryCard,
-  IndicatorTabs,
-  SectionTitle,
-} from "./visualization-shared";
+import { ActionSummaryCard, IndicatorTabs } from "./visualization-shared";
 
 type RiskTabProps = {
   access: VisualizationAccess;
@@ -109,7 +106,7 @@ export function RiskTab({
   return (
     <TabsContent value="risk" className="mt-4 space-y-4">
       <div className="flex flex-col gap-1">
-        <SectionTitle title={copy.indicatorTrendsSection} />
+        <Page.SectionHeading>{copy.indicatorTrendsSection}</Page.SectionHeading>
         <p className="text-sm text-muted-foreground">
           {m.visualization_risk_description()}
         </p>

@@ -537,7 +537,7 @@ function CompanyReportsSection({
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-3">
-        <h3 className="text-base font-medium">{copy.companyReports}</h3>
+        <Page.SectionHeading>{copy.companyReports}</Page.SectionHeading>
         <Badge variant="secondary">{reports.length}</Badge>
       </div>
       <DataTable
@@ -562,7 +562,7 @@ function DataUnloadsSection({
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-3">
-        <h3 className="text-base font-medium">{copy.dataUnloads}</h3>
+        <Page.SectionHeading>{copy.dataUnloads}</Page.SectionHeading>
         <Badge variant="secondary">{unloads.length}</Badge>
       </div>
       <DataTable
@@ -751,10 +751,10 @@ function UnloadsPage() {
   return (
     <Page>
       <Page.Header>
-        <div>
+        <Page.Intro>
           <Page.Heading>{copy.pageTitle}</Page.Heading>
           <Page.Description>{m.unloads_page_description()}</Page.Description>
-        </div>
+        </Page.Intro>
         <Page.Actions>
           <Button onClick={() => setCreateOpen(true)}>
             <Download className="mr-2 h-4 w-4" />

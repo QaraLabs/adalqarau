@@ -266,12 +266,12 @@ export function Recipes() {
         <div className="rounded-lg border p-6">
           <Page>
             <Page.Header>
-              <div className="flex min-w-0 flex-col gap-1">
+              <Page.Intro>
                 <Page.Heading>Suspicious contracts</Page.Heading>
                 <Page.Description>
                   Contracts ordered by risk score. Synthetic rows.
                 </Page.Description>
-              </div>
+              </Page.Intro>
               <Page.Actions>
                 <Button variant="secondary">
                   <Download data-icon="inline-start" />

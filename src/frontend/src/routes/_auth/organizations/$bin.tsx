@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
+import { Page } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages.js";
 import type { OrganizationSearch } from "./-organization-profile";
@@ -27,7 +28,7 @@ function OrganizationPage() {
   const navigate = useNavigate({ from: Route.fullPath });
 
   return (
-    <div className="flex flex-col gap-6 pb-6">
+    <Page>
       <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
         <Link to="/organizations">
           <ArrowLeft data-icon="inline-start" />
@@ -53,6 +54,6 @@ function OrganizationPage() {
           {m.organization_invalid_bin()}
         </p>
       )}
-    </div>
+    </Page>
   );
 }

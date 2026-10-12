@@ -132,9 +132,7 @@ function FaqPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 lg:px-8">
         <section className="space-y-3">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-normal sm:text-3xl">
-              {copy.title}
-            </h1>
+            <h1 className="type-headline-lg">{copy.title}</h1>
             <p className="text-base text-muted-foreground">{copy.subtitle}</p>
           </div>
           <p className="max-w-3xl text-sm leading-7 text-muted-foreground">

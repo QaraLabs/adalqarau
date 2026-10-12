@@ -167,7 +167,7 @@ function IndicatorHeader({
 }: IndicatorHeaderProps) {
   return (
     <Page.Header className="xl:flex-row">
-      <div className="flex min-w-0 flex-col gap-2">
+      <Page.Intro>
         {title ? <Page.Heading>{title}</Page.Heading> : null}
         <Page.Description>
           <span className="flex flex-col items-start gap-2">
@@ -186,7 +186,7 @@ function IndicatorHeader({
             </span>
           </span>
         </Page.Description>
-      </div>
+      </Page.Intro>
       {action}
     </Page.Header>
   );

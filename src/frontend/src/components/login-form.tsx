@@ -22,9 +22,7 @@ export function LoginForm({
       {...props}
     >
       <div className="flex flex-col items-center gap-2 text-center">
-        <h1 className="text-xl font-semibold tracking-tight">
-          {m.login_card_title()}
-        </h1>
+        <h1 className="type-headline-sm">{m.login_card_title()}</h1>
         <p className="text-sm text-muted-foreground">
           {m.login_card_description()}
         </p>

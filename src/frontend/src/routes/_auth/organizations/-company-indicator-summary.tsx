@@ -113,7 +113,7 @@ export function OrganizationHeader({
           </>
         ) : (
           <>
-            <h2 className="text-2xl font-semibold tracking-tight text-balance">
+            <h2 className="type-headline-sm text-balance">
               {companyName || bin}
             </h2>
             {companyFullName && companyFullName !== companyName ? (

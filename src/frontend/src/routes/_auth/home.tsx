@@ -75,13 +75,13 @@ function OverviewPage() {
   return (
     <Page className="gap-6">
       <Page.Header>
-        <div className="min-w-0 space-y-1">
+        <Page.Intro>
           <Page.Heading>{m.common_overview()}</Page.Heading>
           <Page.Description>{m.overview_description()}</Page.Description>
           <p className="text-xs text-muted-foreground">
             {m.overview_scope({ regions: scope })}
           </p>
-        </div>
+        </Page.Intro>
       </Page.Header>
 
       <QueueSummary />

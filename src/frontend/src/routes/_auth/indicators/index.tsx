@@ -30,7 +30,7 @@ function IndicatorCatalogPage() {
   return (
     <Page className="gap-6">
       <Page.Header>
-        <div className="min-w-0 space-y-1">
+        <Page.Intro>
           <Page.Heading>{m.common_risk_indicators()}</Page.Heading>
           <Page.Description>
             {m.indicators_catalog_description()}
@@ -43,7 +43,7 @@ function IndicatorCatalogPage() {
               </p>
             ) : null}
           </div>
-        </div>
+        </Page.Intro>
         <Page.Actions>
           <YearScrubber
             id="indicator-catalog-year"
