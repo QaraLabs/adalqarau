@@ -1,0 +1,75 @@
+name: Setup CI dependencies
+description: Install the backend or frontend toolchain and dependencies, from cache when possible.
+inputs:
+  stack:
+    description: '"backend" or "frontend"'
+    required: true
+runs:
+  using: composite
+  steps:
+    # Go comes from go.mod so the module and CI cannot drift apart.
+    - name: Setup Go
+      id: go
+      if: inputs.stack == 'backend'
+      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
+      with:
+        go-version-file: src/backend/go.mod
+        cache-dependency-path: src/backend/go.sum
+
+    - name: Setup just
+      if: inputs.stack == 'backend'
+      uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0  # v2
+      with:
+        tool: just@1.58.0
+
+    # Compiling these tools takes minutes, so the binaries are cached. The key
+    # names this file and the Go version: bumping a tool below, or Go itself,
+    # starts a fresh entry.
+    - name: Cache Go tools
+      id: tools
+      if: inputs.stack == 'backend'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: ~/.adalqarau-ci-tools
+        key: go-tools-${{ runner.os }}-go${{ steps.go.outputs.go-version }}-${{ hashFiles('.github/actions/setup-ci-deps/action.yml') }}
+
+    - name: Install Go tools
+      if: inputs.stack == 'backend' && steps.tools.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        export GOBIN="$HOME/.adalqarau-ci-tools"
+        for tool in \
+          github.com/bufbuild/buf/cmd/buf@v1.72.0 \
+          google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 \
+          connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.0 \
+          github.com/gojuno/minimock/v3/cmd/minimock@v3.4.7 \
+          github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 \
+          golang.org/x/tools/cmd/goimports@v0.50.0 \
+          github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2; do
+          go install "$tool"
+        done
+
+    - name: Add Go tools to PATH
+      if: inputs.stack == 'backend'
+      shell: bash
+      run: echo "$HOME/.adalqarau-ci-tools" >> "$GITHUB_PATH"
+
+    # pnpm comes from packageManager in package.json.
+    - name: Setup pnpm
+      if: inputs.stack == 'frontend'
+      uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413  # v6.1.0
+      with:
+        package_json_file: src/frontend/package.json
+
+    - name: Setup Node.js
+      if: inputs.stack == 'frontend'
+      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
+      with:
+        node-version: "26.8.1"
+        cache: pnpm
+        cache-dependency-path: src/frontend/pnpm-lock.yaml
+
+    - name: Install frontend dependencies
+      if: inputs.stack == 'frontend'
+      shell: bash
+      run: pnpm --dir src/frontend install --frozen-lockfile --ignore-scripts

@@ -1,7 +1,6 @@
 .git
 .github
 .release-please
-.commitlint
 .local-data
 
 .env

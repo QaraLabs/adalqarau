@@ -140,6 +140,6 @@ credentials or `.env` values.
 ## Failure Handling
 
 - If CI formatting fails, run `cd src/frontend && pnpm format-check`; if needed run `pnpm format`, commit the formatting fix to `trunk`, push, and restart from release-please.
-- If PR title commitlint fails, create a new PR or edit the title to a conventional form such as `chore(frontend): deploy analytics improvements`; do not merge failed PRs.
+- If the conventional PR title check fails, create a new PR or edit the title to a conventional form such as `chore(frontend): deploy analytics improvements`; do not merge failed PRs.
 - If a PR was merged before checks completed and checks later failed, treat it as a bad deploy attempt: fix the root cause on `trunk`, push, and deploy through release-please again.
 - Never force-push production branches unless the workflow explicitly did it and the repository workflow owns that branch update.

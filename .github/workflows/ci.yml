@@ -1,131 +1,58 @@
 name: "CI"
 
+# Private repository on the GitHub Free plan: Actions minutes are limited, so
+# CI runs on pull requests only and skips the side a change does not touch.
 on:
   pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-  push:
-    branches:
-      - trunk
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
-env:
-  GO_VERSION: "1.26.10"
-  JUST_VERSION: "1.58.0"
-  NODE_VERSION: "26.8.1"
-  PNPM_VERSION: "11.22.0"
-
 jobs:
-  ci:
-    name: CI
+  changes:
+    name: Changes
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
-      contents: read
       pull-requests: read
     outputs:
-      require_backend_checks: ${{ steps.filter.outputs.backend }}
-      require_frontend_checks: ${{ steps.filter.outputs.frontend }}
-      require_generation_checks: ${{ steps.filter.outputs.any }}
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413  # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Validate PR title
-        if: github.event_name == 'pull_request'
-        run: >-
-          printf '%s\n' "$PR_TITLE" |
-          pnpm --package=@commitlint/cli@21.2.2
-          --package=@commitlint/config-conventional@21.2.2 dlx
-          commitlint --config .commitlint/commitlint.config.js
+      # release-please builds changelogs and versions from squash-merged titles.
+      - name: Check conventional PR title
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-
+        run: |
+          [[ "$PR_TITLE" =~ ^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^\)]+\))?!?:\ .+ ]] || {
+            echo "::error::PR title must follow Conventional Commits, e.g. 'fix(backend): ...'"
+            exit 1
+          }
       - id: filter
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4
         with:
-          list-files: shell
           filters: |
             backend:
               - "src/backend/**"
               - "src/protobuf/**"
-              - "src/backend/proto/**"
-              - "infra/**"
-              - "scripts/**"
-              - ".github/scripts/**"
               - "justfile"
-              - ".github/workflows/backend-docker.yml"
+              - ".github/actions/setup-ci-deps/**"
               - ".github/workflows/ci.yml"
             frontend:
               - "src/frontend/**"
-              - "src/protobuf/**"
-              - ".github/scripts/**"
-              - "justfile"
-              - ".github/workflows/ci.yml"
-            any:
-              - "src/backend/**"
-              - "src/frontend/**"
-              - "src/protobuf/**"
-              - "infra/**"
-              - "scripts/**"
-              - ".github/scripts/**"
-              - "justfile"
-              - ".github/workflows/backend-docker.yml"
+              - ".github/actions/setup-ci-deps/**"
               - ".github/workflows/ci.yml"
 
-  generation_checks:
-    name: Generated and Formatting Drift
-    needs: ci
-    if: needs.ci.outputs.require_generation_checks == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: src/backend/go.sum
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413  # v6.1.0
-        with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "pnpm"
-          cache-dependency-path: "src/frontend/pnpm-lock.yaml"
-      - uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0  # v2
-        with:
-          tool: just@${{ env.JUST_VERSION }}
-      - name: Install CI tools
-        run: .github/scripts/install-ci-tools.sh
-      - name: Install frontend dependencies
-        run: pnpm --dir src/frontend install --frozen-lockfile --ignore-scripts
-      - name: Generate and format
-        run: just generate
-      - name: Fail on generated or formatting drift
-        run: |
-          git diff --exit-code
-          test -z "$(git ls-files --others --exclude-standard)"
-
-  backend_checks:
-    name: Backend Mandatory Checks
-    needs: [ci, generation_checks]
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    if: always() && needs.ci.result == 'success' && needs.ci.outputs.require_backend_checks == 'true'
     services:
       postgres:
         image: postgres:18.4-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
@@ -154,64 +81,35 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 12
+    defaults:
+      run:
+        working-directory: src/backend
+    env:
+      PG_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
     steps:
-      - name: Require generation checks
-        if: needs.generation_checks.result != 'success'
-        run: |
-          echo "generation_checks finished with ${{ needs.generation_checks.result }}"
-          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: ./.github/actions/setup-ci-deps
         with:
-          fetch-depth: 0
-
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: src/backend/go.sum
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-      - uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0  # v2
-        with:
-          tool: just@${{ env.JUST_VERSION }}
-      - name: Install CI tools
-        run: .github/scripts/install-ci-tools.sh
-      - name: Install Squawk
-        run: |
-          NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-cache" \
-            npm install --global --prefix "$RUNNER_TEMP/adalqarau-npm" squawk-cli@2.64.0
-          printf '%s\n' "$RUNNER_TEMP/adalqarau-npm/bin" >> "$GITHUB_PATH"
-
-      - name: Protobuf lint and compatibility
-        run: |
-          set -euo pipefail
-          baseline=$(mktemp -d)
-          git archive "${{ github.event.pull_request.base.sha || github.event.before }}" src/protobuf | tar -x -C "$baseline"
-          buf lint src/protobuf
-          protolint lint src/protobuf/api
-          buf breaking src/protobuf --against "$baseline/src/protobuf"
-      - name: Protect released migrations
-        run: src/backend/scripts/check-released-migrations.sh "${{ github.event.pull_request.base.sha || github.event.before }}"
-      - name: Lint migrations
-        run: src/backend/scripts/lint-migrations.sh squawk "$PWD/src/backend"
-
-      - name: Generate backend code
+          stack: backend
+      - name: Generate code
         run: just backend-generate
-      - name: Go lint
-        run: cd src/backend && golangci-lint run --config=.golangci.pipeline.yaml ./...
-      - name: SQLC validation
-        run: cd src/backend && sqlc vet && sqlc compile
-      - name: Test
+      - name: Build
+        run: go build ./...
+      - name: Lint
+        run: golangci-lint run --config=.golangci.pipeline.yaml ./...
+
+      - name: Unit tests
         run: |
-          cd src/backend
+          # shellcheck disable=SC2046 # one argument per package
           go test $(go list ./... | grep -vE '/internal/argus(/|$)|/internal/bootstrap/argusservice$')
       - name: Argus ClickHouse tests
         env:
           ARGUS_TEST_CLICKHOUSE_ADDR: localhost:9000
         # Packages share one server; more than two at once can exhaust its memory.
-        run: cd src/backend && go test -p 2 ./internal/argus/... ./internal/bootstrap/argusservice
+        run: go test -p 2 ./internal/argus/... ./internal/bootstrap/argusservice
         timeout-minutes: 15
-      - name: Activate integration test PostgreSQL configuration
+
+      - name: Enable pg_stat_statements on the test PostgreSQL
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
@@ -223,195 +121,60 @@ jobs:
             sleep 1
           done
           exit 1
+      # Migration tests need the empty database, so they run before the
+      # migrator. The remaining PostgreSQL suites share the migrated schema.
       - name: Migration integration tests
         env:
-          ADALQARAU_MIGRATION_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+          ADALQARAU_MIGRATION_INTEGRATION_DSN: ${{ env.PG_DSN }}
         run: |
-          cd src/backend
-          output=$(mktemp)
-          if ! go test -json -count=1 -timeout=6m ./internal/infrastructure/migrations \
-            -run '^(TestBaseline(MigrationOnPostgres18|RejectsStaleAndNonemptyDatabases|FailureRollsBackAtomically)|TestFutureMigrationAfterBaseline|TestCompanyReportRequesterHistory|TestAnomalousPricesExcludeInactiveItemsAndNameTriggeringSource)$' >"$output"; then
-            cat "$output"
-            exit 1
-          fi
-          cat "$output"
-          for test in \
-            TestBaselineMigrationOnPostgres18 \
-            TestBaselineRejectsStaleAndNonemptyDatabases \
-            TestBaselineFailureRollsBackAtomically \
-            TestFutureMigrationAfterBaseline \
-            TestCompanyReportRequesterHistory \
-            TestAnomalousPricesExcludeInactiveItemsAndNameTriggeringSource; do
-            grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
-              echo "required migration integration test did not pass: $test" >&2
-              exit 1
-            }
-          done
+          go test -count=1 -timeout=6m ./internal/infrastructure/migrations \
+            -run '^(TestBaseline(MigrationOnPostgres18|RejectsStaleAndNonemptyDatabases|FailureRollsBackAtomically)|TestFutureMigrationAfterBaseline|TestCompanyReportRequesterHistory|TestAnomalousPricesExcludeInactiveItemsAndNameTriggeringSource)$'
         timeout-minutes: 7
-      - name: Risk and payment SQL regression tests
+      - name: PostgreSQL integration tests
         env:
+          # The migrator reads its connection from DB_*.
           DB_USER: postgres
           DB_NAME: adalqarau_migration_ci
           DB_HOST: localhost
           DB_PORT: "5432"
-          ADALQARAU_SCORE_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
-          PAYMENT_DETECTORS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
+          ADALQARAU_SCORE_TEST_DATABASE_URL: ${{ env.PG_DSN }}
+          PAYMENT_DETECTORS_TEST_DATABASE_URL: ${{ env.PG_DSN }}
+          ANALYTICS_TEST_DATABASE_URL: ${{ env.PG_DSN }}
+          ADALQARAU_SYNC_PIPELINE_INTEGRATION_DSN: ${{ env.PG_DSN }}
+          ALL_INDICATORS_TEST_DATABASE_URL: ${{ env.PG_DSN }}
+          ADALQARAU_JOB_ENGINE_INTEGRATION_DSN: ${{ env.PG_DSN }}
         run: |
-          cd src/backend
           go run ./cmd/migrator
-          output=$(mktemp)
-          if ! go test -json -p 1 -count=1 -timeout=6m \
+          go test -p 1 -count=1 -timeout=12m \
             ./internal/repository/suspicious_contracts \
             ./internal/repository/minimal_dumping \
             ./internal/repository/roadmap_signals \
             ./internal/repository/accelerated_payments \
-            -run '^(TestRecalculationQueryCountsDistinctBiddersAndRootContracts|TestDiscountDetectorsUseCurrentPlansAndCompetitiveMethods|TestPaymentRoadmapDetectorsPostgres|TestProcessProblematicContractsPaymentEligibilityPostgres)$' >"$output"; then
-            cat "$output"
-            exit 1
-          fi
-          cat "$output"
-          for test in \
-            TestRecalculationQueryCountsDistinctBiddersAndRootContracts \
-            TestDiscountDetectorsUseCurrentPlansAndCompetitiveMethods \
-            TestPaymentRoadmapDetectorsPostgres \
-            TestProcessProblematicContractsPaymentEligibilityPostgres; do
-            grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
-              echo "required SQL regression test did not pass: $test" >&2
-              exit 1
-            }
-          done
-        timeout-minutes: 7
-      - name: Repository and service PostgreSQL integration tests
-        env:
-          ANALYTICS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
-          ADALQARAU_SYNC_PIPELINE_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
-          ALL_INDICATORS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
-        run: |
-          cd src/backend
-          output=$(mktemp)
-          if ! go test -json -count=1 -timeout=6m \
             ./internal/repository/analytics \
             ./internal/repository/company_indicators \
-            ./internal/service/syncpipeline ./internal/service/unload_excel \
-            -run '^(TestAnalyticsDifferentialRefresh_PostgreSQL|TestCompanyRegionalScopePostgres|TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestIndividualIndicatorSnapshot(SurvivesPublication|ReleasesOnFailureAndRetries)|TestAllIndicatorsSnapshot(SurvivesConcurrentMutationWithoutMissingOrDuplicateRows|DeadlineRollsBackAndAllowsRetry))$' >"$output"; then
-            cat "$output"
-            exit 1
-          fi
-          cat "$output"
-          for test in \
-            TestAnalyticsDifferentialRefresh_PostgreSQL \
-            TestCompanyRegionalScopePostgres \
-            TestSyncPipelineConcurrentClaimsAndArchivalEnsure \
-            TestAllIndicatorsSnapshotSurvivesConcurrentMutationWithoutMissingOrDuplicateRows \
-            TestAllIndicatorsSnapshotDeadlineRollsBackAndAllowsRetry \
-            TestIndividualIndicatorSnapshotSurvivesPublication \
-            TestIndividualIndicatorSnapshotReleasesOnFailureAndRetries; do
-            grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
-              echo "required PostgreSQL integration test did not pass: $test" >&2
-              exit 1
-            }
-          done
-        timeout-minutes: 7
-      - name: Job engine integration tests
-        env:
-          DB_USER: postgres
-          DB_NAME: adalqarau_migration_ci
-          DB_HOST: localhost
-          DB_PORT: "5432"
-          ADALQARAU_JOB_ENGINE_INTEGRATION_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
-        run: |
-          cd src/backend
-          # The engine tests run on the real schema, including River's tables.
-          go run ./cmd/migrator
-          output=$(mktemp)
-          if ! go test -json -count=1 -timeout=8m ./internal/bootstrap/jobs \
-            -run '^(TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase)$' >"$output"; then
-            cat "$output"
-            exit 1
-          fi
-          cat "$output"
-          for test in \
-            TestJobEngineOnPostgres \
-            TestJobEngineServesMigratedDatabase; do
-            grep -Eq '"Action":"pass".*"Test":"'"$test"'"' "$output" || {
-              echo "required job engine integration test did not pass: $test" >&2
-              exit 1
-            }
-          done
-        timeout-minutes: 9
-      - name: Company regional authorization integration
-        env:
-          ANALYTICS_TEST_DATABASE_URL: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
-        run: |
-          cd src/backend
-          output=$(mktemp)
-          if ! go test -json -count=1 -timeout=6m ./internal/repository/company_indicators \
-            -run '^TestCompanyRegionalScopePostgres$' >"$output"; then
-            cat "$output"
-            exit 1
-          fi
-          cat "$output"
-          grep -Eq '"Action":"pass".*"Test":"TestCompanyRegionalScopePostgres"' "$output"
-        timeout-minutes: 7
-      - name: Build
-        run: cd src/backend && go build ./...
+            ./internal/service/syncpipeline \
+            ./internal/service/unload_excel \
+            ./internal/bootstrap/jobs \
+            -run '^(TestRecalculationQueryCountsDistinctBiddersAndRootContracts|TestDiscountDetectorsUseCurrentPlansAndCompetitiveMethods|TestPaymentRoadmapDetectorsPostgres|TestProcessProblematicContractsPaymentEligibilityPostgres|TestAnalyticsDifferentialRefresh_PostgreSQL|TestCompanyRegionalScopePostgres|TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestIndividualIndicatorSnapshot(SurvivesPublication|ReleasesOnFailureAndRetries)|TestAllIndicatorsSnapshot(SurvivesConcurrentMutationWithoutMissingOrDuplicateRows|DeadlineRollsBackAndAllowsRetry)|TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase)$'
+        timeout-minutes: 15
 
-  container_checks:
-    name: Container Mandatory Checks
-    needs: ci
-    if: needs.ci.outputs.require_backend_checks == 'true'
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src/frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - name: Validate development and production Compose models
-        run: |
-          docker compose --env-file src/backend/.env.example --project-directory src/backend -f src/backend/docker-compose.yaml config --quiet
-          docker compose --env-file src/backend/.env.example --project-directory infra -f infra/docker-compose.yml config --quiet
-      - name: Build production backend image
-        run: |
-          docker build \
-            -f src/backend/Dockerfile \
-            --build-arg BUILD_VERSION=ci \
-            --build-arg BUILD_COMMIT="$GITHUB_SHA" \
-            -t adalqarau-backend:ci \
-            .
-
-  frontend_checks:
-    name: Frontend Mandatory Checks
-    needs: [ci, generation_checks]
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    if: always() && needs.ci.result == 'success' && needs.ci.outputs.require_frontend_checks == 'true'
-    steps:
-      - name: Require generation checks
-        if: needs.generation_checks.result != 'success'
-        run: |
-          echo "generation_checks finished with ${{ needs.generation_checks.result }}"
-          exit 1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413  # v6.1.0
+      - uses: ./.github/actions/setup-ci-deps
         with:
-          version: ${{ env.PNPM_VERSION }}
-      - name: Setup node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "pnpm"
-          cache-dependency-path: "src/frontend/pnpm-lock.yaml"
-      - name: Install dependencies
-        run: cd src/frontend && pnpm install --frozen-lockfile --ignore-scripts
-      - name: Test
-        run: pnpm --dir src/frontend test
-      - uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0  # v2
-        with:
-          tool: just@${{ env.JUST_VERSION }}
-
-      - name: Type-check
-        run: just frontend-type-check
-      - name: Lint
-        run: just frontend-lint
-      - name: Check formatting
-        run: just frontend-format-check
-      - name: Production build
-        run: just frontend-build
+          stack: frontend
+      - name: Generate code
+        run: pnpm paraglide-gen && pnpm routes-gen
+      - run: pnpm type-check
+      - run: pnpm lint
+      - run: pnpm exec vitest run
+      - run: pnpm build

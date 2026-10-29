@@ -3,8 +3,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "04:00"
       timezone: Asia/Almaty
     open-pull-requests-limit: 5
@@ -16,8 +15,7 @@ updates:
   - package-ecosystem: npm
     directory: /src/frontend
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "04:30"
       timezone: Asia/Almaty
     open-pull-requests-limit: 5
@@ -29,8 +27,7 @@ updates:
   - package-ecosystem: docker
     directory: /src/backend
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "04:45"
       timezone: Asia/Almaty
     open-pull-requests-limit: 5
