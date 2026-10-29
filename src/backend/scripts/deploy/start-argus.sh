@@ -15,7 +15,10 @@ compose() {
   docker compose --project-directory "$project_directory" -f "$compose_file" "$@"
 }
 
-if ! compose config --services | grep -qx argus; then
+# Read the list first: under pipefail, grep -q closing the pipe early can fail
+# compose with SIGPIPE, which reads as "no argus service" and skips Argus.
+services=$(compose config --services)
+if ! grep -qx argus <<<"$services"; then
   echo "Compose file defines no argus service; nothing to start"
   exit 0
 fi
