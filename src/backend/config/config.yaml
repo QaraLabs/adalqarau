@@ -40,6 +40,11 @@ joint_bidders_analytics_refresh_enabled: true
 
 cron:
   jobs:
+    # Argus computes every indicator, the scores, and the analytics the pages
+    # read (build_argus), and every reader of them reads Argus. The PostgreSQL
+    # jobs that computed the same tables are off; their tables are no longer
+    # refreshed. Turning a job back on is only needed to route its module back
+    # to PostgreSQL (ARGUS_READ_MODULES).
     # Starts the nightly analysis pipeline. Its steps are the jobs below with an
     # empty schedule: each starts when its dependencies finish, not at a clock time.
     nightly_analysis:
@@ -52,7 +57,7 @@ cron:
 
     # Final pipeline step: reclaims the rows rewritten by the night's recalculation.
     maintain_analysis_tables:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 2
       retry_delay: "1m"
@@ -76,7 +81,7 @@ cron:
     # run more than twice as long as one alone, and a step killed at its limit
     # starts over from scratch.
     process_contract_diff:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
@@ -84,7 +89,7 @@ cron:
       timeout: "6h"
 
     process_contract_fragmentation:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
@@ -92,7 +97,7 @@ cron:
       timeout: "6h"
 
     process_pairs:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
@@ -101,7 +106,7 @@ cron:
 
     # Pair-and-triple generation is resumable; analytics runs only after publication.
     process_joint_bidders:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 1
       retry_delay: "30s"
@@ -110,7 +115,7 @@ cron:
       processing_window: "2h45m"
 
     process_problematic_contracts:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
@@ -118,7 +123,7 @@ cron:
       timeout: "6h"
 
     process_dumping_contracts:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
@@ -136,7 +141,7 @@ cron:
       timeout: "2h"
 
     process_minimal_dumping_contracts:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "30s"
@@ -153,7 +158,7 @@ cron:
       timeout: "3h"
 
     process_anomalous_prices:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -161,7 +166,7 @@ cron:
       timeout: "6h"
 
     process_suspicious_contracts:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "5m"
@@ -170,7 +175,7 @@ cron:
 
     # Each materialized indicator is independently retryable and observable.
     process_seasonal_year_end_spike:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -178,7 +183,7 @@ cron:
       timeout: "6h"
 
     process_duplicate_plan_costs:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -186,7 +191,7 @@ cron:
       timeout: "6h"
 
     process_unit_quantity_anomalies:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -194,7 +199,7 @@ cron:
       timeout: "6h"
 
     process_direct_award_concentration:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -202,7 +207,7 @@ cron:
       timeout: "6h"
 
     process_repeated_need:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -210,7 +215,7 @@ cron:
       timeout: "6h"
 
     process_multi_supplier_fragmentation:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -218,7 +223,7 @@ cron:
       timeout: "6h"
 
     process_payment_without_act:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -226,7 +231,7 @@ cron:
       timeout: "6h"
 
     process_shared_supplier_contacts:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"
@@ -234,7 +239,7 @@ cron:
       timeout: "6h"
 
     process_anomalous_prepayment:
-      enabled: true
+      enabled: false
       schedule: ""
       retry_attempts: 3
       retry_delay: "1m"

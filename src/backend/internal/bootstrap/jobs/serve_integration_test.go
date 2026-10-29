@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -65,6 +66,9 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 	cfg.Cron.Scheduler.GracefulShutdownTimeout = "5s"
 	// Any step that reaches for the procurement source fails fast.
 	cfg.Api.BaseUrl = "http://127.0.0.1:1"
+	// The engine is exercised over the whole catalog, including the jobs
+	// production has switched off.
+	enableEveryJob(&cfg.Cron.Jobs)
 	// The file is read without environment expansion, so the literal
 	// placeholders would otherwise read as a configured Argus.
 	cfg.Argus = config.ConfigArgus{}
@@ -277,6 +281,15 @@ func repositoryConfig(t *testing.T) *config.Config {
 		t.Fatal(err)
 	}
 	return &cfg
+}
+
+// enableEveryJob turns on every job configuration in jobs.
+func enableEveryJob(jobs *config.ConfigCronJobs) {
+	for _, job := range reflect.ValueOf(jobs).Elem().Fields() {
+		if enabled := job.FieldByName("Enabled"); enabled.IsValid() && enabled.Kind() == reflect.Bool {
+			enabled.SetBool(true)
+		}
+	}
 }
 
 func runStatus(ctx context.Context, t *testing.T, pool *pgxpool.Pool, id int64) string {

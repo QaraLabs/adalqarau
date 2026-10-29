@@ -3,6 +3,7 @@ package registry
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
 	"sort"
@@ -98,6 +99,13 @@ func TestNightlyPipelineOrdersAnalysisAfterItsInputs(t *testing.T) {
 	// The file is read without environment expansion; an unset ARGUS_URL
 	// means the pipeline has no Argus build.
 	cfg.Argus.Url = ""
+	// The order is a property of the catalog, so it is checked with every
+	// job on, including those production has switched off.
+	for _, job := range reflect.ValueOf(&cfg.Cron.Jobs).Elem().Fields() {
+		if enabled := job.FieldByName("Enabled"); enabled.IsValid() && enabled.Kind() == reflect.Bool {
+			enabled.SetBool(true)
+		}
+	}
 	if cfg.Cron.Scheduler.Timezone != "Asia/Almaty" {
 		t.Fatalf("scheduler timezone = %q, want Asia/Almaty", cfg.Cron.Scheduler.Timezone)
 	}
