@@ -38,7 +38,13 @@ SELECT
     -- float directly is off in the last digits for large amounts. Its text
     -- converts exactly.
     toFloat64(toString(i.plan_sum)) AS amount,
-    amount / i.quantity AS unit_price
+    -- Divided in decimals, as PostgreSQL does in numeric: a float division
+    -- of equal prices bought in different quantities lands a bit either side
+    -- of the price, and that spread alone made groups of one price select
+    -- every item. A quantity too small for six decimal places keeps the
+    -- float division.
+    if(round(i.quantity, 6) = 0, amount / i.quantity,
+        toFloat64(toString(i.plan_sum / toDecimal128OrZero(toString(round(i.quantity, 6)), 6)))) AS unit_price
 FROM (
     SELECT
         p.contract_id AS contract_id,

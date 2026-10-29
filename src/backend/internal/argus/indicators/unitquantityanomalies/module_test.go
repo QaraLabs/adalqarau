@@ -110,6 +110,24 @@ func TestSelectsPricesFarFromTheirGroup(t *testing.T) {
 	}
 }
 
+// Equal unit prices bought in different quantities are one price. A float
+// division of each sum by its quantity lands a bit either side of it, and
+// that spread must not make a group or an anomaly (production: 35 items at
+// 200,892.85 in 24 quantities were all selected).
+func TestEqualUnitPricesInDifferentQuantitiesHaveNoDeviation(t *testing.T) {
+	plans := make([]*argusv1.ContractPlan, 0, 35)
+	for i := range 35 {
+		quantity := float64(i%24 + 1)
+		plans = append(plans, item(int64(i+1), "code-equal", 200892.85, func(plan *argusv1.ContractPlan) {
+			plan.Count = quantity
+			plan.Amount = 200892.85 * quantity
+		}))
+	}
+	if selected := anomalies(t, compute(t, contract(1, plans...)))["code-equal"]; len(selected) != 0 {
+		t.Errorf("selected %d items of one price: %v", len(selected), selected)
+	}
+}
+
 // Each case is the group 10, 10, 10, 30 and a fifth item priced 10. With the
 // fifth item compared, 30 is an anomaly; without it the group is too small.
 func TestComparesOnlyEligibleItemsOfTheSameCodeUnitAndYear(t *testing.T) {
