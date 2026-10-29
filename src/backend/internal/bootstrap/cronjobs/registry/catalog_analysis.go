@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
 	buildargus "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/build_argus"
 	processacceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_accelerated_payments"
@@ -20,6 +21,7 @@ import (
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	analyticsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/analytics"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
@@ -184,13 +186,22 @@ func analysisJobs(cfg *config.Config) []Job {
 				if err != nil {
 					return err
 				}
-				return buildargus.Run(
+				if err = buildargus.Run(
 					ctx,
 					cfg,
 					client,
 					serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries)),
 					deps.ScheduledAt,
-				)
+				); err != nil {
+					return err
+				}
+				// The API caches indicator reads for an hour; a published
+				// build replaces what routed modules show.
+				reads := cache.New(postgreskv.NewClient(deps.Queries))
+				for _, name := range argusCachedReads {
+					reads.InvalidateIndicator(ctx, name)
+				}
+				return nil
 			},
 		})
 	}
@@ -221,6 +232,17 @@ const (
 	collectEnstruPricesJob = "collect_enstru_prices"
 	argusBuildJob          = "build_argus"
 )
+
+// argusCachedReads are the cache namespaces of the reads Argus can serve.
+// Clearing one also clears the home and visualization caches.
+var argusCachedReads = []string{
+	argusbootstrap.ModuleSuperDumping,
+	argusbootstrap.ModuleMinimalDumping,
+	argusbootstrap.ModuleAcceleratedPayments,
+	argusbootstrap.ModuleContractSumIncrease,
+	argusbootstrap.ModulePartnershipIntensity,
+	argusbootstrap.ModuleJointBidders,
+}
 
 // statefulAnalysisSteps keep their own progress between runs (cursors,
 // generations, resumable windows), so an unchanged input fingerprint does not
