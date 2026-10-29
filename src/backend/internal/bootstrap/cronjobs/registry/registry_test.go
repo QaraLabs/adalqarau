@@ -95,6 +95,9 @@ func loadRepositoryConfig(t *testing.T) *config.Config {
 
 func TestNightlyPipelineOrdersAnalysisAfterItsInputs(t *testing.T) {
 	cfg := loadRepositoryConfig(t)
+	// The file is read without environment expansion; an unset ARGUS_URL
+	// means the pipeline has no Argus build.
+	cfg.Argus.Url = ""
 	if cfg.Cron.Scheduler.Timezone != "Asia/Almaty" {
 		t.Fatalf("scheduler timezone = %q, want Asia/Almaty", cfg.Cron.Scheduler.Timezone)
 	}
@@ -168,6 +171,38 @@ func TestNightlyPipelineOrdersAnalysisAfterItsInputs(t *testing.T) {
 		if job.Nightly.SkipUnchanged {
 			t.Errorf("%s keeps progress between runs and must not be skipped on unchanged inputs", stateful)
 		}
+	}
+}
+
+func TestArgusBuildJoinsTheNightOnlyWhenArgusIsConfigured(t *testing.T) {
+	cfg := loadRepositoryConfig(t)
+	cfg.Argus.Url = ""
+	if _, err := Find(cfg, "build_argus"); err == nil {
+		t.Fatal("build_argus is registered although Argus is not configured")
+	}
+
+	cfg.Argus.Url = "http://argus:7100"
+	job, err := Find(cfg, "build_argus")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.Queue != QueueAnalysis || job.Nightly == nil {
+		t.Fatalf("build_argus must be a step of the nightly analysis pipeline, got queue %q", job.Queue)
+	}
+	if !slices.Equal(job.Nightly.After, []string{"collect_enstru_prices"}) {
+		t.Errorf("build_argus waits for %v; it reads what Argus ingested, including that night's reference prices",
+			job.Nightly.After)
+	}
+	if !job.Nightly.SkipUnchanged {
+		t.Error("build_argus recomputes from unchanged facts; it should be skippable")
+	}
+
+	scoring, err := Find(cfg, "process_suspicious_contracts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(scoring.Nightly.After, "build_argus") {
+		t.Error("scoring reads PostgreSQL indicators and must not wait for the Argus build")
 	}
 }
 

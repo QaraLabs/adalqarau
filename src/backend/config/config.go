@@ -14,6 +14,21 @@ type ConfigApi struct {
 	TokenExpiresAt string `yaml:"token_expires_at"`
 }
 
+type ConfigArgus struct {
+	AuthToken   string `yaml:"auth_token"`
+	ReadModules string `yaml:"read_modules"`
+	Url         string `yaml:"url"`
+}
+
+type ConfigCronJobsBuildArgus struct {
+	Enabled       bool   `yaml:"enabled"`
+	RetryAttempts int    `yaml:"retry_attempts"`
+	RetryDelay    string `yaml:"retry_delay"`
+	Schedule      string `yaml:"schedule"`
+	Singleton     bool   `yaml:"singleton"`
+	Timeout       string `yaml:"timeout"`
+}
+
 type ConfigCronJobsCleanupExpiredCache struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
@@ -272,6 +287,7 @@ type ConfigCronJobsSyncRnuRegistry struct {
 }
 
 type ConfigCronJobs struct {
+	BuildArgus                        ConfigCronJobsBuildArgus                        `yaml:"build_argus"`
 	CleanupExpiredCache               ConfigCronJobsCleanupExpiredCache               `yaml:"cleanup_expired_cache"`
 	CleanupExpiredExports             ConfigCronJobsCleanupExpiredExports             `yaml:"cleanup_expired_exports"`
 	CollectEnstruPrices               ConfigCronJobsCollectEnstruPrices               `yaml:"collect_enstru_prices"`
@@ -407,6 +423,7 @@ type ConfigTelegram struct {
 type Config struct {
 	AdminEmail                          string                    `yaml:"admin_email"`
 	Api                                 ConfigApi                 `yaml:"api"`
+	Argus                               ConfigArgus               `yaml:"argus"`
 	AuthSecretKey                       string                    `yaml:"auth_secret_key"`
 	Cron                                ConfigCron                `yaml:"cron"`
 	Database                            ConfigDatabase            `yaml:"database"`
@@ -425,6 +442,10 @@ type JobConfig interface {
 	GetRetryAttempts() int
 }
 
+func (c ConfigCronJobsBuildArgus) IsEnabled() bool                            { return c.Enabled }
+func (c ConfigCronJobsBuildArgus) GetSchedule() string                        { return c.Schedule }
+func (c ConfigCronJobsBuildArgus) GetTimeout() string                         { return c.Timeout }
+func (c ConfigCronJobsBuildArgus) GetRetryAttempts() int                      { return c.RetryAttempts }
 func (c ConfigCronJobsCleanupExpiredCache) IsEnabled() bool                   { return c.Enabled }
 func (c ConfigCronJobsCleanupExpiredCache) GetSchedule() string               { return c.Schedule }
 func (c ConfigCronJobsCleanupExpiredCache) GetTimeout() string                { return c.Timeout }

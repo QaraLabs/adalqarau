@@ -9,7 +9,8 @@ For local backend development, use
 
 ## Contents
 
-- `docker-compose.yml` runs the backend, PostgreSQL, PgBouncer, and RustFS;
+- `docker-compose.yml` runs the backend, PostgreSQL, PgBouncer, RustFS, and
+  the Argus data service with its ClickHouse server;
 - `postgres/init/` creates the additional Authula database on a fresh cluster;
 - `postgres/postgresql.conf` contains the PostgreSQL settings mounted by
   Compose.
@@ -38,6 +39,8 @@ For a public deployment, set `ENVIRONMENT=production` and replace all
   RustFS secrets;
 - set `RUSTFS_PUBLIC_URL` to the browser-reachable HTTPS storage origin used to
   issue short-lived presigned download URLs; do not make the bucket public.
+- generate `ARGUS_AUTH_TOKEN` (at least 32 characters) and
+  `ARGUS_CLICKHOUSE_PASSWORD`; Argus refuses to start without a token.
 
 The checked-in production image name uses the project's local-registry tag so
 existing deployments retain their current behavior. Other operators can build
@@ -53,12 +56,30 @@ migrations, and only then start the runtime:
 
 ```bash
 cd infra
+cp -R ../src/backend/clickhouse ./clickhouse
 docker compose --env-file .env config --quiet
-docker compose --env-file .env up -d db pgbouncer rustfs
+docker compose --env-file .env up -d db pgbouncer rustfs clickhouse argus
 docker compose --env-file .env --profile migrations run --rm migrator
 docker compose --env-file .env up -d adalqarau
 docker compose ps
 ```
+
+## Argus
+
+Argus computes the analytics in ClickHouse and serves them to the API. It is
+inert until `ARGUS_URL=http://argus:7100` is set for the API: from then on the
+API mirrors every saved fact to Argus and the nightly pipeline publishes an
+Argus build. `ARGUS_READ_MODULES` then chooses which reads come from Argus;
+removing a name and restarting the API moves that read back to PostgreSQL.
+Import the history PostgreSQL already holds with
+[`backfill_from_postgres.sql`](../src/backend/scripts/argus/backfill_from_postgres.sql)
+before routing any module. See the
+[Argus guide](../src/backend/internal/argus/README.md).
+
+ClickHouse defaults to a 3 GiB container (`CLICKHOUSE_MEMORY_LIMIT`) and caps
+its own server memory at 80% of it. Neither service publishes a port. The
+deployment workflow copies `src/backend/clickhouse` into `clickhouse/` beside
+the Compose file and starts both services after migrations, before the API.
 
 Terminate TLS at a reverse proxy and expose only the API, frontend, and the
 RustFS public endpoint. PostgreSQL, PgBouncer, and the RustFS console should not

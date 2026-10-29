@@ -53,6 +53,9 @@ MIGRATION_UNLOCK_TIMEOUT=10s \
   docker compose --project-directory "$project_directory" -f "$recovery_compose" --profile migrations run --rm --no-deps migrator
 
 cp "$recovery_compose" "$compose_file"
+# The deploy may have failed before it installed the ClickHouse configuration.
+"$(dirname "$writer_fence")/start-argus.sh" "$compose_file" "$project_directory" \
+  "$(dirname "$writer_fence")/../../clickhouse"
 docker compose --project-directory "$project_directory" -f "$compose_file" up -d --no-deps --no-build adalqarau
 
 API_PORT=$(awk -F= '$1 == "API_PORT" {print $2}' "$project_directory/.env" 2>/dev/null || true)

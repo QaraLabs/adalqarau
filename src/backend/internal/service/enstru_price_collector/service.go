@@ -2,6 +2,7 @@ package enstrupricecollector
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -22,12 +23,20 @@ type Service struct {
 	repo      PriceDataRepository
 	client    PriceReportClient
 	batchSize int
+	// mirror is nil when no second store is configured.
+	mirror ReferencePriceMirror
 }
 
 type PriceDataRepository interface {
 	GetDistinctEnstruCodes(ctx context.Context, limit, offset int) ([]model.EnstruWithUnit, error)
 	GetExistingYears(ctx context.Context, enstru, unit string) ([]int, error)
-	SavePriceReport(ctx context.Context, report *model.PriceReport) error
+	UpsertPriceData(ctx context.Context, data *model.EnstruPriceData) error
+}
+
+// ReferencePriceMirror receives every reference price the collector stores,
+// so a second store holds the same prices. Calls must be safe to repeat.
+type ReferencePriceMirror interface {
+	IngestReferencePrices(context.Context, []model.EnstruPriceData) error
 }
 
 type PriceReportClient interface {
@@ -44,6 +53,19 @@ func NewService(repo PriceDataRepository, client PriceReportClient) *Service {
 		client:    client,
 		batchSize: defaultBatchSize,
 	}
+}
+
+// NewMirroringService is NewService with a second store that receives every
+// saved price. A mirror failure fails the save, so the year is fetched and
+// sent again by a later run instead of the stores drifting apart.
+func NewMirroringService(
+	repo PriceDataRepository,
+	client PriceReportClient,
+	mirror ReferencePriceMirror,
+) *Service {
+	service := NewService(repo, client)
+	service.mirror = mirror
+	return service
 }
 
 // CollectPrices collects price data for a batch of ENSTRU codes.
@@ -156,8 +178,22 @@ func (s *Service) fetchAndSaveYear(
 		return nil
 	}
 
-	if saveErr := s.repo.SavePriceReport(ctx, report); saveErr != nil {
-		return fmt.Errorf("save price report: %w", saveErr)
+	data, err := priceData(report)
+	if err != nil {
+		return fmt.Errorf("summarize price report: %w", err)
+	}
+
+	// The mirror is written first. A year is collected only while PostgreSQL
+	// lacks it, so a price saved there before a failed mirror call would
+	// never be sent again. In this order a failed year stays missing in
+	// PostgreSQL, and the next run fetches and sends it again.
+	if s.mirror != nil {
+		if mirrorErr := s.mirror.IngestReferencePrices(ctx, []model.EnstruPriceData{*data}); mirrorErr != nil {
+			return fmt.Errorf("mirror price data: %w", mirrorErr)
+		}
+	}
+	if saveErr := s.repo.UpsertPriceData(ctx, data); saveErr != nil {
+		return fmt.Errorf("save price data: %w", saveErr)
 	}
 
 	logger.Info(ctx, "Saved price data",
@@ -168,6 +204,28 @@ func (s *Service) fetchAndSaveYear(
 	)
 
 	return nil
+}
+
+// priceData summarizes a report as it is stored: every record, and the median
+// of the records' average contract prices as the reference price.
+func priceData(report *model.PriceReport) (*model.EnstruPriceData, error) {
+	prices := make([]*float64, len(report.Records))
+	for i, record := range report.Records {
+		prices[i] = record.AvgPriceContract
+	}
+
+	records, err := json.Marshal(report.Records)
+	if err != nil {
+		return nil, fmt.Errorf("marshal records: %w", err)
+	}
+
+	return &model.EnstruPriceData{
+		RefEnstruCode: report.Enstru,
+		RefUnitsCode:  report.UnitCode,
+		Year:          report.Year,
+		Data:          records,
+		MedianPrice:   model.CalculateMedian(prices),
+	}, nil
 }
 
 // getUnitName returns the unit name for a given unit code.

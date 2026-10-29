@@ -37,7 +37,7 @@ func TestSaveRejectsInvalidBatchSizeBeforeSideEffects(t *testing.T) {
 			})
 			contracts := []contractmodel.Contract{{CustomerBIN: "customer-bin"}}
 			wantContracts := append([]contractmodel.Contract(nil), contracts...)
-			err := repository.Save(t.Context(), contracts, tt.batchSize)
+			_, err := repository.Save(t.Context(), contracts, tt.batchSize)
 			require.ErrorIs(t, err, errInvalidBatchSize)
 			assert.ErrorContains(t, err, "save contracts: batch size must be positive")
 			assert.Equal(t, wantContracts, contracts)

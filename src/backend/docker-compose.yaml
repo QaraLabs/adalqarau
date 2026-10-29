@@ -50,6 +50,9 @@ x-app-env: &app-env
   MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
   MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
   MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
+  ARGUS_URL: ${ARGUS_URL:-}
+  ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN:-}
+  ARGUS_READ_MODULES: ${ARGUS_READ_MODULES:-}
 
 x-app-depends: &app-depends
   db:
@@ -194,6 +197,78 @@ services:
           cpus: "1.8"
           memory: 1280M
 
+  # Argus and its ClickHouse start only with `--profile argus`. Neither
+  # publishes a port: the API reaches Argus over the compose network, and
+  # nothing but Argus reaches ClickHouse.
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-clickhouse
+    profiles: ["argus"]
+    environment:
+      CLICKHOUSE_USER: argus
+      CLICKHOUSE_PASSWORD: ${ARGUS_CLICKHOUSE_PASSWORD:-}
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/config.d/argus.xml:/etc/clickhouse-server/config.d/argus.xml:ro
+      - ./clickhouse/users.d/argus.xml:/etc/clickhouse-server/users.d/argus.xml:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8123/ping | grep -q Ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "${CLICKHOUSE_CPU_LIMIT:-2}"
+          # A budget we set for ourselves, not a host constraint. The server
+          # sizes its own limits as a share of this value.
+          memory: ${CLICKHOUSE_MEMORY_LIMIT:-4096M}
+
+  argus:
+    build:
+      context: ../..
+      dockerfile: src/backend/Dockerfile
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+    command: ./adalqarau-argus
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-argus
+    profiles: ["argus"]
+    environment:
+      ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN:-}
+      ARGUS_CLICKHOUSE_ADDR: clickhouse:9000
+      ARGUS_CLICKHOUSE_USER: argus
+      ARGUS_CLICKHOUSE_PASSWORD: ${ARGUS_CLICKHOUSE_PASSWORD:-}
+      ARGUS_BUILD_RETENTION: ${ARGUS_BUILD_RETENTION:-3}
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -qO- --header='Content-Type: application/json' --post-data='{}'
+          http://localhost:7100/grpc.health.v1.Health/Check | grep -q SERVING_STATUS_SERVING
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    stop_grace_period: 45s
+    networks:
+      - daca-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
   migrator:
     build:
       context: ../..
@@ -222,6 +297,7 @@ services:
 
 volumes:
   db_data:
+  clickhouse_data:
   rustfs_data:
   rustfs_logs:
 

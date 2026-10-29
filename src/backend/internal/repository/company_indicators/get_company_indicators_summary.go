@@ -13,29 +13,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-type companyIndicatorCountsRow struct {
-	Year                       int32
-	ContractSumIncrease        int32
-	PartnershipIntensity       int32
-	AcceleratedPayments        int32
-	SuperDumping               int32
-	MinimalDumping             int32
-	JointBidders               int32
-	JointBiddersPairs          int32
-	JointBiddersTriples        int32
-	AnomalousPrices            int32
-	ContractFragmentation      int32
-	SeasonalYearEndSpike       int32
-	DuplicatePlanCosts         int32
-	UnitQuantityAnomalies      int32
-	DirectAwardConcentration   int32
-	RepeatedNeed               int32
-	MultiSupplierFragmentation int32
-	PaymentWithoutAct          int32
-	SharedSupplierContacts     int32
-	AnomalousPrepayment        int32
-	TotalCount                 int32
-}
+// companyIndicatorCountsRow is the model's counts under the name the
+// queries of this package use.
+type companyIndicatorCountsRow = company_indicators.SignalCounts
 
 func (r *Repository) GetCompanyIndicatorsSummary(
 	ctx context.Context,
@@ -72,52 +52,7 @@ func (r *Repository) GetCompanyIndicatorsSummary(
 			return nil, fmt.Errorf("%s: regional counts: %w", op, err)
 		}
 	}
-	selected := aggregate
-	if year != 0 {
-		selected = companyIndicatorCountsRow{}
-		for _, row := range yearly {
-			if row.Year == year {
-				selected = row
-				break
-			}
-		}
-	}
-
-	counts := aggregate
-	if year != 0 {
-		counts = selected
-	}
-
-	legacyYearly := selected
-	if year == 0 {
-		legacyYearly = sumCompanyIndicatorRows(yearly)
-	}
-
-	summary := &company_indicators.IndicatorSummary{
-		TotalCount:                          counts.TotalCount,
-		SelectedYearCount:                   selected.TotalCount,
-		DumpingContractsCount:               counts.SuperDumping,
-		MinimalDumpingContractsCount:        counts.MinimalDumping,
-		ContractDiffCount:                   counts.ContractSumIncrease,
-		ContractFragmentationCount:          counts.ContractFragmentation,
-		CustomerSupplierPairCount:           counts.PartnershipIntensity,
-		ProblematicContractsCount:           counts.AcceleratedPayments,
-		FrequentCobiddersCount:              counts.JointBidders,
-		AnomalousPricesCount:                counts.AnomalousPrices,
-		SeasonalYearEndSpikeCount:           counts.SeasonalYearEndSpike,
-		DuplicatePlanCostsCount:             counts.DuplicatePlanCosts,
-		UnitQuantityAnomaliesCount:          counts.UnitQuantityAnomalies,
-		CustomerSupplierPairYearlyCount:     legacyYearly.PartnershipIntensity,
-		FrequentCobiddersPairsCount:         counts.JointBiddersPairs,
-		FrequentCobiddersTriplesCount:       counts.JointBiddersTriples,
-		FrequentCobiddersPairsYearlyCount:   legacyYearly.JointBiddersPairs,
-		FrequentCobiddersTriplesYearlyCount: legacyYearly.JointBiddersTriples,
-		IndicatorStats: buildIndicatorSummaryStats(
-			aggregate,
-			selected,
-			yearly,
-		),
-	}
+	summary := company_indicators.NewIndicatorSummary(aggregate, yearly, year)
 	r.setCompanyIndicatorsSummaryCache(cacheKey, summary)
 
 	return summary, nil
@@ -236,160 +171,7 @@ func companyIndicatorCountsRowFromYearly(
 	}
 }
 
-func sumCompanyIndicatorRows(rows []companyIndicatorCountsRow) companyIndicatorCountsRow {
-	total := companyIndicatorCountsRow{}
-	for _, row := range rows {
-		total.ContractSumIncrease += row.ContractSumIncrease
-		total.PartnershipIntensity += row.PartnershipIntensity
-		total.AcceleratedPayments += row.AcceleratedPayments
-		total.SuperDumping += row.SuperDumping
-		total.MinimalDumping += row.MinimalDumping
-		total.JointBidders += row.JointBidders
-		total.JointBiddersPairs += row.JointBiddersPairs
-		total.JointBiddersTriples += row.JointBiddersTriples
-		total.AnomalousPrices += row.AnomalousPrices
-		total.ContractFragmentation += row.ContractFragmentation
-		total.SeasonalYearEndSpike += row.SeasonalYearEndSpike
-		total.DuplicatePlanCosts += row.DuplicatePlanCosts
-		total.UnitQuantityAnomalies += row.UnitQuantityAnomalies
-		total.TotalCount += row.TotalCount
-	}
-	return total
-}
-
-func buildIndicatorSummaryStats(
-	aggregate companyIndicatorCountsRow,
-	selected companyIndicatorCountsRow,
-	yearly []companyIndicatorCountsRow,
-) []company_indicators.IndicatorSummaryStat {
-	return []company_indicators.IndicatorSummaryStat{
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorContractSumIncrease,
-			aggregate.ContractSumIncrease,
-			selected.ContractSumIncrease,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.ContractSumIncrease },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorPartnershipIntensity,
-			aggregate.PartnershipIntensity,
-			selected.PartnershipIntensity,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.PartnershipIntensity },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorAcceleratedPayments,
-			aggregate.AcceleratedPayments,
-			selected.AcceleratedPayments,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.AcceleratedPayments },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorSuperDumping,
-			aggregate.SuperDumping,
-			selected.SuperDumping,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.SuperDumping },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorMinimalDumping,
-			aggregate.MinimalDumping,
-			selected.MinimalDumping,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.MinimalDumping },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorJointBidders,
-			aggregate.JointBidders,
-			selected.JointBidders,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.JointBidders },
-			[]company_indicators.IndicatorSummaryBreakdown{
-				buildIndicatorSummaryBreakdown(
-					"pairs",
-					"Пары",
-					aggregate.JointBiddersPairs,
-					selected.JointBiddersPairs,
-					yearly,
-					func(row companyIndicatorCountsRow) int32 { return row.JointBiddersPairs },
-				),
-				buildIndicatorSummaryBreakdown(
-					"triples",
-					"Тройки",
-					aggregate.JointBiddersTriples,
-					selected.JointBiddersTriples,
-					yearly,
-					func(row companyIndicatorCountsRow) int32 { return row.JointBiddersTriples },
-				),
-			},
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorAnomalousPrices,
-			aggregate.AnomalousPrices,
-			selected.AnomalousPrices,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.AnomalousPrices },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorContractFragmentation,
-			aggregate.ContractFragmentation,
-			selected.ContractFragmentation,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.ContractFragmentation },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorSeasonalYearEndSpike,
-			aggregate.SeasonalYearEndSpike,
-			selected.SeasonalYearEndSpike,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.SeasonalYearEndSpike },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorDuplicatePlanCosts,
-			aggregate.DuplicatePlanCosts,
-			selected.DuplicatePlanCosts,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.DuplicatePlanCosts },
-			nil,
-		),
-		buildIndicatorSummaryStat(
-			company_indicators.IndicatorUnitQuantityAnomalies,
-			aggregate.UnitQuantityAnomalies,
-			selected.UnitQuantityAnomalies,
-			yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.UnitQuantityAnomalies },
-			nil,
-		),
-		buildIndicatorSummaryStat(company_indicators.IndicatorDirectAwardConcentration,
-			aggregate.DirectAwardConcentration, selected.DirectAwardConcentration, yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.DirectAwardConcentration }, nil),
-		buildIndicatorSummaryStat(company_indicators.IndicatorRepeatedNeed,
-			aggregate.RepeatedNeed, selected.RepeatedNeed, yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.RepeatedNeed }, nil),
-		buildIndicatorSummaryStat(company_indicators.IndicatorMultiSupplierFragmentation,
-			aggregate.MultiSupplierFragmentation, selected.MultiSupplierFragmentation, yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.MultiSupplierFragmentation }, nil),
-		buildIndicatorSummaryStat(company_indicators.IndicatorPaymentWithoutAct,
-			aggregate.PaymentWithoutAct, selected.PaymentWithoutAct, yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.PaymentWithoutAct }, nil),
-		buildIndicatorSummaryStat(company_indicators.IndicatorSharedSupplierContacts,
-			aggregate.SharedSupplierContacts, selected.SharedSupplierContacts, yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.SharedSupplierContacts }, nil),
-		buildIndicatorSummaryStat(company_indicators.IndicatorAnomalousPrepayment,
-			aggregate.AnomalousPrepayment, selected.AnomalousPrepayment, yearly,
-			func(row companyIndicatorCountsRow) int32 { return row.AnomalousPrepayment }, nil),
-	}
-}
-
-func (r *companyIndicatorCountsRow) addActiveStandalone(
+func addActiveStandalone(r *companyIndicatorCountsRow,
 	active companyIndicatorCountsRow,
 ) {
 	r.SeasonalYearEndSpike += active.SeasonalYearEndSpike
@@ -414,69 +196,17 @@ func mergeActiveStandaloneYearlyCounts(
 			if yearly[idx].Year != year {
 				continue
 			}
-			yearly[idx].addActiveStandalone(active)
+			addActiveStandalone(&yearly[idx], active)
 			found = true
 			break
 		}
 		if !found {
 			yearly = append(yearly, companyIndicatorCountsRow{Year: year})
-			yearly[len(yearly)-1].addActiveStandalone(active)
+			addActiveStandalone(&yearly[len(yearly)-1], active)
 		}
 	}
 	sort.Slice(yearly, func(i, j int) bool {
 		return yearly[i].Year > yearly[j].Year
 	})
 	return yearly
-}
-
-func buildIndicatorSummaryStat(
-	indicator company_indicators.IndicatorType,
-	totalCount int32,
-	selectedYearCount int32,
-	yearly []companyIndicatorCountsRow,
-	count func(companyIndicatorCountsRow) int32,
-	breakdown []company_indicators.IndicatorSummaryBreakdown,
-) company_indicators.IndicatorSummaryStat {
-	return company_indicators.IndicatorSummaryStat{
-		IndicatorType:     indicator,
-		TotalCount:        totalCount,
-		SelectedYearCount: selectedYearCount,
-		YearlyCounts:      buildIndicatorYearCounts(yearly, count),
-		Breakdown:         breakdown,
-	}
-}
-
-func buildIndicatorSummaryBreakdown(
-	key string,
-	label string,
-	totalCount int32,
-	selectedYearCount int32,
-	yearly []companyIndicatorCountsRow,
-	count func(companyIndicatorCountsRow) int32,
-) company_indicators.IndicatorSummaryBreakdown {
-	return company_indicators.IndicatorSummaryBreakdown{
-		Key:               key,
-		Label:             label,
-		TotalCount:        totalCount,
-		SelectedYearCount: selectedYearCount,
-		YearlyCounts:      buildIndicatorYearCounts(yearly, count),
-	}
-}
-
-func buildIndicatorYearCounts(
-	yearly []companyIndicatorCountsRow,
-	count func(companyIndicatorCountsRow) int32,
-) []company_indicators.IndicatorYearCount {
-	counts := make([]company_indicators.IndicatorYearCount, 0, len(yearly))
-	for _, row := range yearly {
-		value := count(row)
-		if value == 0 {
-			continue
-		}
-		counts = append(counts, company_indicators.IndicatorYearCount{
-			Year:  row.Year,
-			Count: value,
-		})
-	}
-	return counts
 }

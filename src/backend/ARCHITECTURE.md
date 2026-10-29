@@ -1,6 +1,6 @@
 # Backend architecture
 
-The backend is one Go module with two executable adapters and a shared internal implementation. It intentionally does not expose a public Go library.
+The backend is one Go module with three executable adapters and a shared internal implementation. It intentionally does not expose a public Go library.
 
 ## Processes
 
@@ -8,6 +8,7 @@ The backend is one Go module with two executable adapters and a shared internal 
 |---|---|
 | `cmd/runtime` | Applies migrations, then runs the API, the job engine, and the Telegram webhook in one process |
 | `cmd/migrator` | Applies forward Goose migrations under a PostgreSQL advisory lock, then River's own migrations |
+| `cmd/argus` | Runs Argus, the data service that owns ClickHouse (`internal/argus`, composed in `internal/bootstrap/argusservice`). A separate process with its own lifecycle and resources; the API talks to it over Connect |
 
 Every `cmd` package owns OS signal handling, writes the terminal process error, and is the only layer allowed to call `os.Exit`. Each `internal/bootstrap/<component>` module accepts a parent `context.Context`, owns composition and cleanup, waits for the work it starts, and returns an error. The runtime cancels every component if a required component exits. The API mounts and registers the Telegram webhook when `TELEGRAM_WEBHOOK_URL` and `TELEGRAM_WEBHOOK_SECRET` are set.
 
@@ -24,6 +25,28 @@ Every `cmd` package owns OS signal handling, writes the terminal process error, 
 - **`monitor_operations` alerts** through Telegram when the last completed contract sync is older than its limit or a nightly pipeline is still running past its deadline. Final job failures alert as well, at most once per six hours per condition.
 
 The engine refuses to start when `CRON_DB_MAX_CONNS` or `SYNC_DB_MAX_CONNS` is smaller than the configured lanes need, so raising `analysis_workers` or `ingest_workers` means raising the matching pool.
+
+## Argus
+
+Argus is a separate service that owns ClickHouse (see
+[its README](../argus/README.md)). It is optional: with `ARGUS_URL` empty the
+backend behaves exactly as without it.
+
+- **Ingestion mirrors to Argus.** With Argus configured, the contract service
+  sends every page it stores in PostgreSQL to Argus as well, using the stored
+  values (resolved region and BINs). A mirror failure fails the page, so the
+  sync chunk is retried and the two stores do not drift; both sides accept a
+  repeated page.
+- **`build_argus` is a nightly step.** It asks Argus to freeze its facts,
+  compute its indicators with the current business thresholds, and publish.
+  The build is named after the occurrence, so a retry continues the same
+  build. Nothing in PostgreSQL waits for it.
+- **Reads move per module.** `ARGUS_READ_MODULES` lists the modules whose
+  reads go through `internal/adapter/argus`; PostgreSQL keeps computing a
+  routed module, so removing it from the list moves reads back. Excel exports
+  still read PostgreSQL.
+
+`internal/bootstrap/argus` owns the connection and the routing decision.
 
 Adding a job means adding it to a catalog in `internal/bootstrap/cronjobs/registry` with its queue; analysis jobs also declare what they follow in the pipeline.
 

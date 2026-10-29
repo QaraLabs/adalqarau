@@ -1,0 +1,259 @@
+package argus
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	argusv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/argus/v1"
+)
+
+// calendarZone is the zone calendar dates are shown in: the portal publishes
+// Kazakhstan local time.
+var calendarZone = loadCalendarZone()
+
+func loadCalendarZone() *time.Location {
+	zone, err := time.LoadLocation("Asia/Almaty")
+	if err != nil {
+		// Without a timezone database only the current offset is known;
+		// dates before the 2024 change to UTC+5 near midnight may be off by
+		// a day. The runtime image ships tzdata, so this is a last resort.
+		return time.FixedZone("Asia/Almaty", 5*60*60)
+	}
+	return zone
+}
+
+// record is one row of a result, read by column name.
+type record struct {
+	index map[string]int
+	cells []*argusv1.Cell
+}
+
+func (r record) cell(column string) *argusv1.Cell {
+	position, ok := r.index[column]
+	if !ok || position >= len(r.cells) {
+		return nil
+	}
+	return r.cells[position]
+}
+
+func (r record) integer(column string) int64  { return r.cell(column).GetInteger() }
+func (r record) number(column string) float64 { return r.cell(column).GetNumber() }
+func (r record) text(column string) string    { return r.cell(column).GetText() }
+
+// time returns the instant of a time column, or nil when the row has none.
+func (r record) time(column string) *time.Time {
+	value := r.cell(column).GetTime()
+	if value == nil {
+		return nil
+	}
+	at := value.AsTime()
+	return &at
+}
+
+// calendarDate returns a time column as a date in Kazakhstan, or nil.
+func (r record) calendarDate(column string) *string {
+	at := r.time(column)
+	if at == nil {
+		return nil
+	}
+	date := at.In(calendarZone).Format(time.DateOnly)
+	return &date
+}
+
+func (r record) integers(column string) []int64 { return r.cell(column).GetIntegers().GetValues() }
+func (r record) texts(column string) []string   { return r.cell(column).GetTexts().GetValues() }
+
+// has reports whether the row carries a value for the column.
+func (r record) has(column string) bool {
+	cell := r.cell(column)
+	return cell != nil && cell.GetKind() != nil
+}
+
+func columnIndex(columns []string) map[string]int {
+	index := make(map[string]int, len(columns))
+	for position, column := range columns {
+		index[column] = position
+	}
+	return index
+}
+
+// result is one page of a query.
+type result struct {
+	records     []record
+	total       uint64
+	publishedAt *time.Time
+}
+
+// query reads one page of a table of the published build.
+func (c *Client) query(ctx context.Context, request *argusv1.QueryRequest) (result, error) {
+	response, err := c.read.Query(ctx, connect.NewRequest(request))
+	if err != nil {
+		return result{}, fmt.Errorf("argus: query %s: %w", request.GetTable(), err)
+	}
+	index := columnIndex(response.Msg.GetColumns())
+	page := result{total: response.Msg.GetTotal(), records: make([]record, 0, len(response.Msg.GetRows()))}
+	for _, row := range response.Msg.GetRows() {
+		page.records = append(page.records, record{index: index, cells: row.GetCells()})
+	}
+	if publishedAt := response.Msg.GetPublishedAt(); publishedAt != nil {
+		at := publishedAt.AsTime()
+		page.publishedAt = &at
+	}
+	return page, nil
+}
+
+// maxPageSize is the largest page Argus returns in one query.
+const maxPageSize = 1000
+
+// queryRows reads the page a request asks for. Argus refuses a
+// page above its limit while exports ask for larger batches, so a large page
+// is read as consecutive smaller ones. A page of no rows is not asked for.
+func (c *Client) queryRows(ctx context.Context, request *argusv1.QueryRequest) ([]record, error) {
+	limit, offset := int(request.GetPage().GetLimit()), request.GetPage().GetOffset()
+	var rows []record
+	for len(rows) < limit {
+		size := min(limit-len(rows), maxPageSize)
+		request.Page = &argusv1.Page{Limit: uint32(size), Offset: offset + uint64(len(rows))}
+		page, err := c.query(ctx, request)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, page.records...)
+		if len(page.records) < size {
+			break
+		}
+	}
+	return rows[:min(len(rows), limit)], nil
+}
+
+// export reads every matching row of a table of the published build.
+func (c *Client) export(ctx context.Context, request *argusv1.ExportRequest, each func(record) error) error {
+	stream, err := c.read.Export(ctx, connect.NewRequest(request))
+	if err != nil {
+		return fmt.Errorf("argus: export %s: %w", request.GetTable(), err)
+	}
+	defer stream.Close()
+
+	var index map[string]int
+	for stream.Receive() {
+		if columns := stream.Msg().GetColumns(); len(columns) > 0 {
+			index = columnIndex(columns)
+		}
+		for _, row := range stream.Msg().GetRows() {
+			if err = each(record{index: index, cells: row.GetCells()}); err != nil {
+				return err
+			}
+		}
+	}
+	if err = stream.Err(); err != nil {
+		return fmt.Errorf("argus: export %s: %w", request.GetTable(), err)
+	}
+	return nil
+}
+
+// publishedAt returns when the build queries read was published, or nil when
+// nothing has been published yet.
+func (c *Client) publishedAt(ctx context.Context) (*time.Time, error) {
+	response, err := c.build.GetPublishedBuild(ctx, connect.NewRequest(&argusv1.GetPublishedBuildRequest{}))
+	if err != nil {
+		return nil, fmt.Errorf("argus: published build: %w", err)
+	}
+	publishedAt := response.Msg.GetBuild().GetPublishedAt()
+	if publishedAt == nil {
+		return nil, nil
+	}
+	at := publishedAt.AsTime()
+	return &at, nil
+}
+
+// distinct returns the distinct values of one column across all regions:
+// they describe which values exist, not which rows a user may see.
+func (c *Client) distinct(ctx context.Context, table, column string, descending bool) ([]record, error) {
+	direction := argusv1.SortDirection_SORT_DIRECTION_ASC
+	if descending {
+		direction = argusv1.SortDirection_SORT_DIRECTION_DESC
+	}
+	page, err := c.query(ctx, &argusv1.QueryRequest{
+		Table:    table,
+		Scope:    allRegions(),
+		Columns:  []string{column},
+		Distinct: true,
+		OrderBy:  []*argusv1.Order{{Column: column, Direction: direction}},
+		Page:     &argusv1.Page{Limit: 1000},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return page.records, nil
+}
+
+func allRegions() *argusv1.Scope {
+	return &argusv1.Scope{Regions: &argusv1.Scope_AllRegions{AllRegions: true}}
+}
+
+// scopeOf converts the regions of a filter to a scope. The API has already
+// reduced them to what the authenticated user may read; an empty set means
+// the user may read every region.
+func scopeOf(regions region.Regions) *argusv1.Scope {
+	regionIDs, all := regions.AccessFilterInt32s()
+	if all {
+		return allRegions()
+	}
+	return &argusv1.Scope{Regions: &argusv1.Scope_Allowed{Allowed: &argusv1.RegionList{RegionIds: regionIDs}}}
+}
+
+// Condition builders. Each returns a clause that must hold.
+
+func anyOf(conditions ...*argusv1.Condition) *argusv1.Clause {
+	return &argusv1.Clause{AnyOf: conditions}
+}
+
+func condition(column string, op argusv1.Operator, values ...*argusv1.Value) *argusv1.Condition {
+	return &argusv1.Condition{Column: column, Op: op, Values: values}
+}
+
+func integerValues[T ~int32 | ~int64 | ~int](values []T) []*argusv1.Value {
+	converted := make([]*argusv1.Value, 0, len(values))
+	for _, value := range values {
+		converted = append(converted, &argusv1.Value{Kind: &argusv1.Value_Integer{Integer: int64(value)}})
+	}
+	return converted
+}
+
+func textValues(values ...string) []*argusv1.Value {
+	converted := make([]*argusv1.Value, 0, len(values))
+	for _, value := range values {
+		converted = append(converted, &argusv1.Value{Kind: &argusv1.Value_Text{Text: value}})
+	}
+	return converted
+}
+
+func numberValues(values ...float64) []*argusv1.Value {
+	converted := make([]*argusv1.Value, 0, len(values))
+	for _, value := range values {
+		converted = append(converted, &argusv1.Value{Kind: &argusv1.Value_Number{Number: value}})
+	}
+	return converted
+}
+
+// order sorts by one column.
+func order(column string, descending bool) *argusv1.Order {
+	direction := argusv1.SortDirection_SORT_DIRECTION_ASC
+	if descending {
+		direction = argusv1.SortDirection_SORT_DIRECTION_DESC
+	}
+	return &argusv1.Order{Column: column, Direction: direction}
+}
+
+func flagValue(value bool) *argusv1.Value {
+	return &argusv1.Value{Kind: &argusv1.Value_Flag{Flag: value}}
+}
+
+func timeValue(at time.Time) *argusv1.Value {
+	return &argusv1.Value{Kind: &argusv1.Value_Time{Time: timestamppb.New(at)}}
+}

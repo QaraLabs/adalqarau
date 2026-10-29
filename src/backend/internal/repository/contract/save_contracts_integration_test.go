@@ -16,13 +16,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// saveErr keeps only the error of Save for tests that assert on stored rows.
+func saveErr(_ []contractmodel.Contract, err error) error {
+	return err
+}
+
 func TestSaveSnapshotFreshnessPostgres(t *testing.T) {
 	pool := newContractSnapshotDatabase(t)
 	repository := NewRepository(db.New(pool), pool, func(tx pgx.Tx) Queries { return db.New(tx) })
 	newer := snapshotFixture(1, "2026-09-05T10:00:00+05:00", 200)
 	save := func(c contractmodel.Contract) {
 		t.Helper()
-		require.NoError(t, repository.Save(t.Context(), []contractmodel.Contract{c}, 1))
+		require.NoError(t, saveErr(repository.Save(t.Context(), []contractmodel.Contract{c}, 1)))
 	}
 	save(newer)
 	before := snapshotState(t, pool, 1)
@@ -62,13 +67,13 @@ func TestSaveSnapshotFreshnessPostgres(t *testing.T) {
 	oldest := snapshotFixture(3, "", 100)
 	latest := snapshotFixture(3, newer.LastUpdateDate, 200)
 	equalLatest := snapshotFixture(3, "2026-09-05T05:00:00Z", 300)
-	require.NoError(t, repository.Save(t.Context(), []contractmodel.Contract{latest, oldest, equalLatest, oldest}, 1))
+	require.NoError(t, saveErr(repository.Save(t.Context(), []contractmodel.Contract{latest, oldest, equalLatest, oldest}, 1)))
 	assertSnapshotEvidence(t, pool, 3, 300, 300)
 
 	beforeMixed := snapshotState(t, pool, 1)
-	require.NoError(t, repository.Save(t.Context(), []contractmodel.Contract{
+	require.NoError(t, saveErr(repository.Save(t.Context(), []contractmodel.Contract{
 		snapshotFixture(1, "2026-09-01", 100), snapshotFixture(4, newer.LastUpdateDate, 400),
-	}, 10))
+	}, 10)))
 	assert.JSONEq(t, beforeMixed, snapshotState(t, pool, 1))
 	assertSnapshotEvidence(t, pool, 4, 400, 400)
 
@@ -98,7 +103,7 @@ func TestSaveConcurrentSnapshotFreshnessPostgres(t *testing.T) {
 				initial := snapshotFixture(id, first.LastUpdateDate, 50)
 				initial.ContractSum = first.ContractSum
 				repository := NewRepository(db.New(pool), pool, func(tx pgx.Tx) Queries { return db.New(tx) })
-				require.NoError(t, repository.Save(t.Context(), []contractmodel.Contract{initial}, 1))
+				require.NoError(t, saveErr(repository.Save(t.Context(), []contractmodel.Contract{initial}, 1)))
 			}
 			locked, release := make(chan struct{}), make(chan struct{})
 			firstRepo := NewRepository(db.New(pool), pool, func(tx pgx.Tx) Queries {
@@ -108,13 +113,13 @@ func TestSaveConcurrentSnapshotFreshnessPostgres(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			errs := make(chan error, 2)
-			go func() { errs <- firstRepo.Save(ctx, []contractmodel.Contract{first}, 1) }()
+			go func() { errs <- saveErr(firstRepo.Save(ctx, []contractmodel.Contract{first}, 1)) }()
 			select {
 			case <-locked:
 			case <-ctx.Done():
 				t.Fatal(ctx.Err())
 			}
-			go func() { errs <- secondRepo.Save(ctx, []contractmodel.Contract{second}, 1) }()
+			go func() { errs <- saveErr(secondRepo.Save(ctx, []contractmodel.Contract{second}, 1)) }()
 			blocked := assert.Eventually(t, func() bool {
 				var waiting bool
 				err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname=current_database() AND cardinality(pg_blocking_pids(pid)) > 0)`).Scan(&waiting)

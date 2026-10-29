@@ -116,8 +116,15 @@ func (r *Repository) GetVisualizationIndicatorsSummary(
 	return result, nil
 }
 
+// activityRegionIDs returns the regions to sum, or an empty list for every
+// region. The list must not be nil: pgx sends nil as NULL, and the query's
+// test cardinality(...) = 0 is not true for NULL, so callers who may read
+// every region saw no signals.
 func activityRegionIDs(regions region.Regions) []int32 {
-	regionIDs, _ := regions.AccessFilterInt32s()
+	regionIDs, all := regions.AccessFilterInt32s()
+	if all {
+		return []int32{}
+	}
 	return regionIDs
 }
 
@@ -264,6 +271,20 @@ func (r *Repository) GetIndicatorsByRegion(
 		})
 	}
 	return result, nil
+}
+
+// ListRegions returns the regions of the regions table except region 0, in
+// id order, with the names the regional map shows.
+func (r *Repository) ListRegions(ctx context.Context) ([]homemodel.RegionName, error) {
+	rows, err := r.queries.ListHomeRegions(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("home.Repository.ListRegions: %w", err)
+	}
+	regions := make([]homemodel.RegionName, 0, len(rows))
+	for _, row := range rows {
+		regions = append(regions, homemodel.RegionName{ID: row.RegionID, Name: row.RegionName})
+	}
+	return regions, nil
 }
 
 func (r *Repository) tryIndicatorsByRegionFromCache(

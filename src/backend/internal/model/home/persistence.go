@@ -88,3 +88,10 @@ type CompanyGraphFilter struct {
 	MaxEdges      int32
 	FocusBIN      string
 }
+
+// RegionName is a region of the regions table and its stored name, which is
+// empty when the table holds none.
+type RegionName struct {
+	ID   int32
+	Name string
+}

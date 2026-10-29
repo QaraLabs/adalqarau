@@ -30,6 +30,7 @@ import (
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	unloadexcelimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/unload_excel"
 	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
+	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
 	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
@@ -495,29 +496,33 @@ func setupServices(
 	// Create cache service
 	cacheSvc := cache.New(kvStore)
 
+	argusClient, err := argusbootstrap.Connect(&cfg)
+	if err != nil {
+		return nil, err
+	}
 	contractDiffSvc := contract_diff.NewContractDiffService(
-		contractdiffrepo.NewRepository(queries),
+		argusbootstrap.ContractSumIncreaseRepository(&cfg, argusClient, contractdiffrepo.NewRepository(queries)),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 
 		cacheSvc)
 
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
-		contractfragmentationrepo.NewRepository(queries),
+		argusbootstrap.ContractFragmentationRepository(&cfg, argusClient, contractfragmentationrepo.NewRepository(queries)),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 
 		cacheSvc)
 
 	pairSvc := pair.NewCustomerSupplierPairService(
-		partnershipintensityrepo.NewRepository(queries),
+		argusbootstrap.PartnershipIntensityRepository(&cfg, argusClient, partnershipintensityrepo.NewRepository(queries)),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 
 		cacheSvc)
 
 	problematicSvc := problematic.NewProblematicContractService(
-		acceleratedpaymentsrepo.NewRepository(queries),
+		argusbootstrap.AcceleratedPaymentsRepository(&cfg, argusClient, acceleratedpaymentsrepo.NewRepository(queries)),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 
@@ -539,14 +544,14 @@ func setupServices(
 		repos.ServiceConfig,
 	)
 	dumpingSvc := dumping.NewDumpingContractsService(
-		superdumpingrepo.NewRepository(queries),
+		argusbootstrap.SuperDumpingRepository(&cfg, argusClient, superdumpingrepo.NewRepository(queries)),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 
 		cacheSvc)
 
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		minimaldumpingrepo.NewRepository(queries),
+		argusbootstrap.MinimalDumpingRepository(&cfg, argusClient, minimaldumpingrepo.NewRepository(queries)),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 
@@ -554,8 +559,9 @@ func setupServices(
 
 	companyIndicatorsSvc, err := companyindicators.NewCompanyIndicatorsService(
 		companyindicators.ServiceDependencies{
-			Repository: repos.CompanyIndicators, CustomerSupplierRepository: repos.CustomerSupplier,
-			ReportStorage: s3, ReportCacheRepository: repos.CompanyIndicators,
+			Repository:                 argusbootstrap.CompanyIndicatorsRepository(&cfg, argusClient, repos.CompanyIndicators),
+			CustomerSupplierRepository: repos.CustomerSupplier,
+			ReportStorage:              s3, ReportCacheRepository: repos.CompanyIndicators,
 			ReportRenderer: docxadapter.NewCompanyReportRenderer(), ReportNotifier: telegramAppSvc,
 			RNURepository: repos.RNU,
 		},
@@ -565,28 +571,30 @@ func setupServices(
 	}
 
 	frequentCobiddersSvc := frequentcobidders.NewService(
-		jointbiddersrepo.NewRepository(queries),
+		argusbootstrap.JointBiddersRepository(&cfg, argusClient, jointbiddersrepo.NewRepository(queries)),
 		repos.CustomerSupplier,
 		repos.ServiceConfig,
 
 		cacheSvc)
 
 	anomalousPricesSvc := anomalousprices.NewService(
-		anomalouspricesrepo.NewRepository(
+		argusbootstrap.AnomalousPricesRepository(&cfg, argusClient, anomalouspricesrepo.NewRepository(
 			queries,
 			txSource,
 			func(tx pgx.Tx) anomalouspricesrepo.Queries { return queriesForTx(tx) },
-		),
+		)),
 		repos.ServiceConfig,
 		repos.CustomerSupplier,
 
 		cacheSvc)
 	suspiciousContractsSvc := suspiciouscontracts.NewService(
-		repos.SuspiciousContracts,
+		argusbootstrap.SuspiciousContractsRepository(&cfg, argusClient, repos.SuspiciousContracts),
 		cfg.SuspiciousContracts,
 	)
-	homeService := homesvc.NewService(repos.Home, cacheSvc)
-	riskIndicatorsRepository := riskindicatorsrepo.NewRepository(queries)
+	homeService := homesvc.NewService(argusbootstrap.HomeRepository(&cfg, argusClient, repos.Home), cacheSvc)
+	riskIndicatorsRepository := argusbootstrap.RiskIndicatorsRepositoryFor(
+		&cfg, argusClient, riskindicatorsrepo.NewRepository(queries),
+	)
 	riskIndicatorsSvc := riskindicators.NewService(
 		riskIndicatorsRepository,
 		seasonalyearendspike.NewService(riskIndicatorsRepository, repos.ServiceConfig),

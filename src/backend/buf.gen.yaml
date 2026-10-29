@@ -2,6 +2,8 @@ version: v2
 clean: true
 inputs:
   - directory: ../protobuf
+  # The internal contract between the API and Argus; not part of the public API.
+  - directory: proto
 managed:
   enabled: true
   disable:

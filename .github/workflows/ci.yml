@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  GO_VERSION: "1.26.9"
+  GO_VERSION: "1.26.10"
   JUST_VERSION: "1.58.0"
   NODE_VERSION: "26.8.1"
   PNPM_VERSION: "11.22.0"
@@ -62,6 +62,7 @@ jobs:
             backend:
               - "src/backend/**"
               - "src/protobuf/**"
+              - "src/backend/proto/**"
               - "infra/**"
               - "scripts/**"
               - ".github/scripts/**"
@@ -138,6 +139,21 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # One shared server for every Argus test package; each test creates its
+      # own database. Keep the image equal to internal/argus/chtest.Image.
+      clickhouse:
+        image: clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
+        env:
+          CLICKHOUSE_USER: argus
+          CLICKHOUSE_PASSWORD: argus-test
+        ports:
+          - 9000:9000
+        options: >-
+          --ulimit nofile=262144:262144
+          --health-cmd "wget -qO- http://localhost:8123/ping | grep -q Ok"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Require generation checks
         if: needs.generation_checks.result != 'success'
@@ -186,7 +202,15 @@ jobs:
       - name: SQLC validation
         run: cd src/backend && sqlc vet && sqlc compile
       - name: Test
-        run: cd src/backend && go test ./...
+        run: |
+          cd src/backend
+          go test $(go list ./... | grep -vE '/internal/argus(/|$)|/internal/bootstrap/argusservice$')
+      - name: Argus ClickHouse tests
+        env:
+          ARGUS_TEST_CLICKHOUSE_ADDR: localhost:9000
+        # Packages share one server; more than two at once can exhaust its memory.
+        run: cd src/backend && go test -p 2 ./internal/argus/... ./internal/bootstrap/argusservice
+        timeout-minutes: 15
       - name: Activate integration test PostgreSQL configuration
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}

@@ -11,11 +11,14 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// DefaultMaxParticipants is the participant count at which the competition
+// projections stop bucketing; larger tenders share the last bucket.
+const DefaultMaxParticipants = int64(10)
+
 const (
-	defaultAnalyticsMaxParticipants = int64(10)
-	analyticsStatementTimeout       = "45min"
-	analyticsWorkMem                = "256MB"
-	analyticsJIT                    = "off"
+	analyticsStatementTimeout = "45min"
+	analyticsWorkMem          = "256MB"
+	analyticsJIT              = "off"
 )
 
 // Repository updates analytics materialized aggregates from base tables.
@@ -259,14 +262,14 @@ func (r *Repository) makeTenderCompetitionRefresher(
 }
 
 func (r *Repository) makeParticipantDistributionRefresher(ctx context.Context) error {
-	if defaultAnalyticsMaxParticipants <= 0 {
+	if DefaultMaxParticipants <= 0 {
 		return fmt.Errorf("refresh participant distribution: invalid max participants")
 	}
 
 	if err := r.queries.RefreshAnalyticsParticipantDistribution(
 		ctx,
 		db.RefreshAnalyticsParticipantDistributionParams{
-			MaxParticipants:          defaultAnalyticsMaxParticipants,
+			MaxParticipants:          DefaultMaxParticipants,
 			DirectProcurementMethods: directProcurementMethods(),
 		},
 	); err != nil {

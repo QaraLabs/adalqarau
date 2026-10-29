@@ -57,7 +57,7 @@ func (r *Repository) getCachedCompanyRiskSummary(
 	}
 
 	if summary.SuspiciousContracts > 0 {
-		summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
+		summary.RiskLevel = company_indicators.CompanyRiskLevel(summary.RiskScore)
 	}
 
 	trendRows, err := r.queries.ListCachedCompanyRiskTrend(ctx, bin)
@@ -70,7 +70,7 @@ func (r *Repository) getCachedCompanyRiskSummary(
 			RiskScore:      row.RiskScore,
 			ContractsCount: row.ContractsCount,
 		}
-		point.RiskLevel = riskLevelForCompanyScore(point.RiskScore)
+		point.RiskLevel = company_indicators.CompanyRiskLevel(point.RiskScore)
 		summary.Trend = append(summary.Trend, point)
 	}
 
@@ -100,7 +100,7 @@ func (r *Repository) getLiveCompanyRiskSummary(
 	}
 
 	if summary.SuspiciousContracts > 0 {
-		summary.RiskLevel = riskLevelForCompanyScore(summary.RiskScore)
+		summary.RiskLevel = company_indicators.CompanyRiskLevel(summary.RiskScore)
 	}
 
 	rows, err := r.queries.ListProjectedCompanyRiskTrend(ctx, db.ListProjectedCompanyRiskTrendParams{
@@ -118,7 +118,7 @@ func (r *Repository) getLiveCompanyRiskSummary(
 			RiskScore:      row.RiskScore,
 			ContractsCount: row.ContractsCount,
 		}
-		point.RiskLevel = riskLevelForCompanyScore(point.RiskScore)
+		point.RiskLevel = company_indicators.CompanyRiskLevel(point.RiskScore)
 		summary.Trend = append(summary.Trend, point)
 	}
 
@@ -145,15 +145,4 @@ func applyProjectedRiskSummaryRow(
 	summary.HighRiskContracts = row.HighRiskContractsCount
 	summary.MediumRiskContracts = row.MediumRiskContractsCount
 	summary.LowRiskContracts = row.LowRiskContractsCount
-}
-
-func riskLevelForCompanyScore(score int32) string {
-	switch {
-	case score >= companyRiskHighThreshold:
-		return riskLevelHigh
-	case score >= companyRiskMediumThreshold:
-		return riskLevelMedium
-	default:
-		return riskLevelLow
-	}
 }

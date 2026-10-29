@@ -123,5 +123,13 @@ func (s *Service) reconcileTenderParticipants(
 	trdBuyID int64,
 	participants []contract.TenderParticipant,
 ) error {
-	return s.repository.SaveTenderParticipants(ctx, trdBuyID, participants)
+	if err := s.repository.SaveTenderParticipants(ctx, trdBuyID, participants); err != nil {
+		return err
+	}
+	if s.mirror != nil {
+		if err := s.mirror.IngestTenderParticipants(ctx, trdBuyID, participants); err != nil {
+			return fmt.Errorf("mirror: %w", err)
+		}
+	}
+	return nil
 }

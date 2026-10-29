@@ -65,6 +65,9 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 	cfg.Cron.Scheduler.GracefulShutdownTimeout = "5s"
 	// Any step that reaches for the procurement source fails fast.
 	cfg.Api.BaseUrl = "http://127.0.0.1:1"
+	// The file is read without environment expansion, so the literal
+	// placeholders would otherwise read as a configured Argus.
+	cfg.Argus = config.ConfigArgus{}
 
 	drained := make(map[string]*atomic.Int32)
 	countDrain := func(name string) drainFunc {

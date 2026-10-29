@@ -1,0 +1,223 @@
+syntax = "proto3";
+
+package argus.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// IngestService accepts procurement facts fetched from the source. Every call
+// is idempotent: sending the same snapshot again stores nothing new.
+service IngestService {
+  // IngestContracts stores full contract snapshots. A snapshot replaces the
+  // contract's previous plans, acts, and payments as a whole.
+  rpc IngestContracts(IngestContractsRequest) returns (IngestContractsResponse);
+
+  // IngestTenderParticipants stores the complete participant list of each
+  // tender. A snapshot replaces the tender's previous participants.
+  rpc IngestTenderParticipants(IngestTenderParticipantsRequest) returns (IngestTenderParticipantsResponse);
+
+  // IngestReferencePrices stores reference prices. A price replaces the
+  // previous one of the same catalogue code, unit, and year.
+  rpc IngestReferencePrices(IngestReferencePricesRequest) returns (IngestReferencePricesResponse);
+}
+
+message IngestContractsRequest {
+  // At most 5000 snapshots per call.
+  repeated ContractSnapshot snapshots = 1;
+}
+
+message IngestContractsResponse {
+  // Number of snapshots written, including ones already stored.
+  uint32 accepted = 1;
+}
+
+message IngestTenderParticipantsRequest {
+  // At most 5000 snapshots per call.
+  repeated TenderSnapshot snapshots = 1;
+}
+
+message IngestTenderParticipantsResponse {
+  // Number of snapshots written, including ones already stored.
+  uint32 accepted = 1;
+}
+
+message IngestReferencePricesRequest {
+  // At most 5000 prices per call.
+  repeated ReferencePrice prices = 1;
+}
+
+message IngestReferencePricesResponse {
+  // Number of prices written, including ones already stored.
+  uint32 accepted = 1;
+}
+
+// ContractSnapshot is one contract as the source returned it, together with
+// every child collection fetched in the same response.
+message ContractSnapshot {
+  Contract contract = 1;
+  repeated ContractPlan plans = 2;
+  repeated Act acts = 3;
+  repeated Payment payments = 4;
+  // Customer and supplier company cards, when the source returned them.
+  Company customer = 5;
+  Company supplier = 6;
+}
+
+// Contract mirrors the source contract record. Unset timestamps mean the
+// source had no value.
+message Contract {
+  int64 id = 1;
+  // Source modification time; orders snapshots of the same contract.
+  google.protobuf.Timestamp last_update_date = 2;
+  int64 root_id = 3;
+  int64 parent_id = 4;
+  int64 trd_buy_id = 5;
+  string trd_buy_number_anno = 6;
+  string contract_number_sys = 7;
+  int32 fin_year = 8;
+  // Region resolved by the caller from the customer address; 0 when unknown.
+  int32 region_id = 9;
+  string customer_bin = 10;
+  string supplier_bin = 11;
+  string customer_legal_address = 12;
+  string supplier_legal_address = 13;
+  double contract_sum = 14;
+  double fakt_sum = 15;
+  bool deleted = 16;
+  int64 ref_contract_status_id = 17;
+  int64 ref_contract_year_type_id = 18;
+  int64 ref_subject_type_id = 19;
+  int64 ref_contract_type_id = 20;
+  int64 ref_contract_cancel_id = 21;
+  string fakt_trade_name = 22;
+  string fakt_trade_name_kk = 23;
+  string ref_contract_status_name = 24;
+  string ref_contract_status_name_kk = 25;
+  string ref_contract_cancel_name = 26;
+  string ref_contract_cancel_name_kk = 27;
+  google.protobuf.Timestamp crdate = 28;
+  google.protobuf.Timestamp sign_date = 29;
+  google.protobuf.Timestamp ec_end_date = 30;
+  google.protobuf.Timestamp plan_exec_date = 31;
+  google.protobuf.Timestamp fakt_exec_date = 32;
+  google.protobuf.Timestamp contract_end_date = 33;
+  string ref_currency_code = 34;
+  double exchange_rate = 35;
+}
+
+// ContractPlan is one planned item of a contract.
+message ContractPlan {
+  int64 id = 1;
+  int64 rootrecord_id = 2;
+  int64 ref_trade_methods_id = 3;
+  string ref_enstru_code = 4;
+  string ref_units_code = 5;
+  string code_gu = 6;
+  double count = 7;
+  double price = 8;
+  double amount = 9;
+  double sum1 = 10;
+  double prepayment = 11;
+  int64 ref_months_id = 12;
+  int64 ref_pln_point_status_id = 13;
+  int64 ref_subject_type_id = 14;
+  int64 ref_enstru_id = 15;
+  int64 ref_point_type_id = 16;
+  int64 ref_justification_id = 17;
+  int64 ref_amendment_agreem_type_id = 18;
+  int64 ref_amendm_agreem_justif_id = 19;
+  int64 createdin_act_id = 20;
+  int64 active_act_id = 21;
+  bool is_active = 22;
+  bool is_deleted = 23;
+  int32 pln_point_year = 24;
+  string desc_ru = 25;
+  string extra_desc_ru = 26;
+  string desc_kk = 27;
+  string extra_desc_kk = 28;
+  string supply_date_ru = 29;
+  google.protobuf.Timestamp date_create = 30;
+  google.protobuf.Timestamp timestamp = 31;
+}
+
+// Act is one acceptance act of a contract.
+message Act {
+  int64 id = 1;
+  int64 type_act = 2;
+  string number_act = 3;
+  int64 status_id = 4;
+  string status_name_ru = 5;
+  string status_name_kk = 6;
+  bool is_deleted = 7;
+  int32 day_overdue = 8;
+  double sum_avans = 9;
+  double sum_beginning = 10;
+  double sum_fine = 11;
+  double sum_previously = 12;
+  google.protobuf.Timestamp akt_date = 13;
+  google.protobuf.Timestamp approve_date = 14;
+  google.protobuf.Timestamp revoke_date = 15;
+  google.protobuf.Timestamp create_date_act = 16;
+}
+
+// Payment is one payment made under a contract.
+message Payment {
+  int64 id = 1;
+  int64 act_id = 2;
+  double pay_sum = 3;
+  string currency = 4;
+  double rate = 5;
+  google.protobuf.Timestamp pay_date = 6;
+  google.protobuf.Timestamp create_date = 7;
+}
+
+// Company is a customer or supplier card.
+message Company {
+  int64 pid = 1;
+  string bin = 2;
+  string name_ru = 3;
+  string full_name_ru = 4;
+  string name_kk = 5;
+  string full_name_kk = 6;
+  string email = 7;
+  string phone = 8;
+  string website = 9;
+  string country_code = 10;
+  bool qvazi = 11;
+  bool customer = 12;
+  bool organizer = 13;
+  bool mark_national_company = 14;
+  bool supplier = 15;
+  int32 year = 16;
+  int32 type_supplier = 17;
+}
+
+// TenderSnapshot is the complete participant list of one tender.
+message TenderSnapshot {
+  int64 trd_buy_id = 1;
+  repeated TenderParticipant participants = 2;
+}
+
+// TenderParticipant is one supplier application to a tender.
+message TenderParticipant {
+  int64 id = 1;
+  int64 supplier_id = 2;
+  string supplier_bin = 3;
+  string supplier_name = 4;
+  string supplier_full_name = 5;
+  google.protobuf.Timestamp date_apply = 6;
+}
+
+// ReferencePrice summarizes the portal's price report for one catalogue code
+// and unit in one year. The report's records stay with the caller: the code,
+// unit, and year identify the price, and the two values below are all that
+// indicators read.
+message ReferencePrice {
+  string ref_enstru_code = 1;
+  string ref_units_code = 2;
+  int32 year = 3;
+  // Number of records in the report, with or without a price.
+  int32 record_count = 4;
+  // Median of the records' positive average contract prices; 0 when no
+  // record has one.
+  double median_price = 5;
+}

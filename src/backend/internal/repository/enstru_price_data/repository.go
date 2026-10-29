@@ -2,7 +2,6 @@ package enstrupricedata
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strconv"
 
@@ -170,31 +169,4 @@ func (r *Service) UpsertPriceData(
 	)
 
 	return nil
-}
-
-// SavePriceReport saves a price report to the database.
-func (r *Service) SavePriceReport(ctx context.Context, report *model.PriceReport) error {
-	const op = "enstru_price_data.Service.SavePriceReport"
-
-	prices := make([]*float64, len(report.Records))
-	for i, record := range report.Records {
-		prices[i] = record.AvgPriceContract
-	}
-
-	median := model.CalculateMedian(prices)
-
-	recordsJSON, err := json.Marshal(report.Records)
-	if err != nil {
-		return fmt.Errorf("%s: marshal records: %w", op, err)
-	}
-
-	data := &model.EnstruPriceData{
-		RefEnstruCode: report.Enstru,
-		RefUnitsCode:  report.UnitCode,
-		Year:          report.Year,
-		Data:          recordsJSON,
-		MedianPrice:   median,
-	}
-
-	return r.UpsertPriceData(ctx, data)
 }

@@ -19,27 +19,31 @@ import (
 
 var errInvalidBatchSize = errors.New("batch size must be positive")
 
+// Save stores contracts with their children and returns them as stored: one
+// snapshot per contract (the newest of the input), with the region and
+// company BINs resolved. Callers that forward contracts elsewhere use the
+// returned slice so every store holds the same values.
 func (r *Repository) Save(
 	ctx context.Context,
 	contracts []contract.Contract,
 	batchSize int,
-) error {
+) ([]contract.Contract, error) {
 	if batchSize <= 0 {
-		return fmt.Errorf("save contracts: %w (got %d)", errInvalidBatchSize, batchSize)
+		return nil, fmt.Errorf("save contracts: %w (got %d)", errInvalidBatchSize, batchSize)
 	}
 
 	if err := r.markIngestion(ctx); err != nil {
-		return fmt.Errorf("save contracts: %w", err)
+		return nil, fmt.Errorf("save contracts: %w", err)
 	}
 	enrichedContracts := r.enrichRegionData(ctx, contracts)
-	updatedContracts := r.updateBins(enrichedContracts)
-	if err := r.saveContractsBatches(ctx, updatedContracts, batchSize); err != nil {
-		return fmt.Errorf("save contracts: %w", err)
+	stored := newestContractSnapshots(r.updateBins(enrichedContracts))
+	if err := r.saveContractsBatches(ctx, stored, batchSize); err != nil {
+		return nil, fmt.Errorf("save contracts: %w", err)
 	}
 	if err := r.markIngestion(ctx); err != nil {
-		return fmt.Errorf("save contracts: %w", err)
+		return nil, fmt.Errorf("save contracts: %w", err)
 	}
-	return nil
+	return stored, nil
 }
 
 func (r *Repository) saveContractsBatches(
@@ -47,7 +51,6 @@ func (r *Repository) saveContractsBatches(
 	contracts []contract.Contract,
 	batchSize int,
 ) error {
-	contracts = newestContractSnapshots(contracts)
 	totalContracts := len(contracts)
 
 	for start := 0; start < totalContracts; start += batchSize {

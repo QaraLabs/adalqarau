@@ -1,7 +1,7 @@
 // Provenance record Π = (d, v, θ, q) for the M6 concept page and the export
-// manifest derived from it. Field ideas follow plans/018-export-provenance.md:
-// unknown history stays "not_recorded", the contract sync checkpoint is not a
-// universal watermark, and configuration is labeled as observed at query time.
+// manifest derived from it. Unknown history stays "not_recorded", the contract
+// sync checkpoint is not a universal watermark, and configuration is labeled
+// as observed at query time.
 
 export const NOT_RECORDED = "not_recorded";
 export type NotRecorded = typeof NOT_RECORDED;

@@ -35,7 +35,8 @@ public.
 
 ```text
 .
-├── src/backend/       Go services, jobs, migrations, and local infrastructure
+├── src/backend/       Go API, jobs, the Argus data service, migrations, and
+│                      local infrastructure
 ├── src/frontend/      React application
 ├── src/protobuf/      Shared API contracts
 ├── infra/             Self-hosting Compose and PostgreSQL configuration
@@ -48,6 +49,7 @@ focused documentation lives beside each part of the codebase:
 
 - [`docs/README.md`](docs/README.md)
 - [`src/backend/README.md`](src/backend/README.md)
+- [`src/backend/internal/argus/README.md`](src/backend/internal/argus/README.md)
 - [`src/frontend/AGENTS.md`](src/frontend/AGENTS.md)
 - [`src/protobuf/AGENTS.md`](src/protobuf/AGENTS.md)
 - [`infra/README.md`](infra/README.md)
@@ -98,11 +100,11 @@ Run commands from the repository root:
 
 | Command         | Purpose                                                  |
 | --------------- | -------------------------------------------------------- |
-| `just generate` | Generate backend and frontend code and format the result |
-| `just format`   | Format handwritten backend and frontend code             |
-| `just lint`     | Run backend, SQL, protobuf, and frontend linters         |
-| `just test`     | Run backend and frontend unit tests                       |
-| `just build`    | Build backend binaries and the frontend                  |
+| `just generate` | Generate backend, Argus, and frontend code and format it |
+| `just format`   | Format handwritten backend, Argus, and frontend code     |
+| `just lint`     | Run backend, Argus, SQL, protobuf, and frontend linters  |
+| `just test`     | Run backend, Argus, and frontend tests                   |
+| `just build`    | Build backend and Argus binaries and the frontend        |
 | `just release`  | Run the complete local release preflight                 |
 | `just --list`   | Show available commands                                  |
 
@@ -111,7 +113,7 @@ Useful scoped checks include `just backend-test`, `just backend-lint`,
 `just frontend-build`.
 
 Generated Go protobuf, Connect, and sqlc output under
-`src/backend/internal/{pb,db}` and generated frontend output under
+`src/backend/internal/{pb,db}`, and generated frontend output under
 `src/frontend/{proto,src/paraglide}` must be regenerated with `just`, not
 edited by hand.
 

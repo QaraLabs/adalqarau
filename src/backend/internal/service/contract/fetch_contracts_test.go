@@ -180,12 +180,16 @@ func (r *checkpointRepositoryStub) GetLastSyncTime(context.Context, string) (tim
 	return r.lastSyncTime, nil
 }
 
-func (r *checkpointRepositoryStub) Save(context.Context, []contractmodel.Contract, int) error {
+func (r *checkpointRepositoryStub) Save(
+	_ context.Context,
+	contracts []contractmodel.Contract,
+	_ int,
+) ([]contractmodel.Contract, error) {
 	r.saveCalls++
 	if r.onSave != nil {
 		r.onSave()
 	}
-	return nil
+	return contracts, nil
 }
 
 func (r *checkpointRepositoryStub) UpdateLastSyncTime(context.Context, string, time.Time) error {

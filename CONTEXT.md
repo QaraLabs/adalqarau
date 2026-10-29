@@ -18,12 +18,28 @@ AdalQarau analyzes Kazakhstan public procurement data and produces evidence-back
 - **Company report** — an asynchronously generated report containing company-level indicator evidence.
 - **Unload** — an asynchronously generated Excel export with a tracked lifecycle.
 - **Regional access** — authorization restricting a user to approved Kazakhstan regions.
+- **Build** — one frozen, self-contained set of facts and indicator results in the data service; queries read the published build.
 
 ## System invariants
 
 - Authentication is Google OAuth only; the product does not provide username/password login.
 - Region and role access come from authenticated context, never from trusted request fields.
 - Risk indicators are decision-support signals, not legal findings.
+- Time ranges are half-open in code: `[from; before)`. A range a person gives
+  in dates, "10 to 21 October", includes its last day and means
+  `[10 Oct 00:00; 22 Oct 00:00)` in Asia/Almaty. The zone is named, never an
+  offset: Kazakhstan moved from UTC+6 to UTC+5 on 1 March 2024. The end is
+  advanced by a calendar day, not by 24 hours. A range given in smaller units
+  is taken exactly as given and its end is never widened.
+- The inclusive form exists only where people read or type dates: the
+  interface, shareable URLs, exports, reports, and notifications. It is
+  converted once, on the way in or out. API fields are half-open calendar
+  dates, the backend turns them into instants in one place, and everything
+  below it (services, SQL, Argus) carries instants. A field name says which
+  bound it is: `_from` and `_before` for half-open, `_through` only for an
+  inclusive end.
+- A calendar day, month, or year derived from an instant is derived in
+  Asia/Almaty.
 - Database migrations are forward-only for deployed environments and are not rewritten after release.
 - Frontend code is verified by unit tests, static checks, and production builds;
   backend behavior is covered by unit and integration tests.

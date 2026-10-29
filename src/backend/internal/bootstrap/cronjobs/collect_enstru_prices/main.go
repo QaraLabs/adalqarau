@@ -7,6 +7,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
+	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
 	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
 	enstru_price_collector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -42,6 +43,14 @@ func RunCollectEnstruPricesCron(
 	enstruPriceRepo := enstru_price_data.NewService(queries)
 	client := enstru_price_collector.PriceReportClient(goszakup.NewClient())
 	svc := enstru_price_collector.NewService(enstruPriceRepo, client)
+	// With Argus configured every collected price is sent there as well.
+	argusClient, connectErr := argusbootstrap.Connect(cfg)
+	if connectErr != nil {
+		return fmt.Errorf("%s: %w", op, connectErr)
+	}
+	if argusClient != nil {
+		svc = enstru_price_collector.NewMirroringService(enstruPriceRepo, client, argusClient)
+	}
 
 	// Process batch
 	proc := &syncProcessor{

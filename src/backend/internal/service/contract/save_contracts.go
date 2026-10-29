@@ -25,8 +25,14 @@ func (s *Service) SaveContracts(ctx context.Context, contracts []contractmodel.C
 		}
 	}
 
-	if err := s.repository.Save(ctx, filteredContracts, businessCfg.SaveContractsBatchSize); err != nil {
+	stored, err := s.repository.Save(ctx, filteredContracts, businessCfg.SaveContractsBatchSize)
+	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
+	}
+	if s.mirror != nil {
+		if err = s.mirror.IngestContracts(ctx, stored); err != nil {
+			return fmt.Errorf("%s: mirror: %w", op, err)
+		}
 	}
 	return nil
 }

@@ -1,0 +1,369 @@
+package argus
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	argusv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/argus/v1"
+	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
+)
+
+const (
+	anomalousPricesTable = "anomalous_prices"
+
+	// The API's deviation types: priced at or above the basis, and below it.
+	anomalousPricesOverpriced  = 1
+	anomalousPricesUnderpriced = 2
+)
+
+// AnomalousPricesReads serves the anomalous prices indicator's reads from the
+// published Argus build.
+type AnomalousPricesReads struct {
+	client *Client
+}
+
+// AnomalousPricesReads returns the indicator's read adapter.
+func (c *Client) AnomalousPricesReads() *AnomalousPricesReads {
+	return &AnomalousPricesReads{client: c}
+}
+
+// anomalousPricesSortable maps the API's sort fields to table columns. The
+// deviation is the one from the basis that made the item an anomaly.
+var anomalousPricesSortable = map[string]string{
+	"DEVIATION_PERCENTAGE":          "deviation_pct",
+	"ENSTRU_DEVIATION_PERCENTAGE":   "enstru_deviation_pct",
+	"GOSZAKUP_DEVIATION_PERCENTAGE": "goszakup_deviation_pct",
+	"ACTUAL_PRICE":                  "actual_price",
+	"ENSTRU_MEDIAN_PRICE":           "enstru_median_price",
+	"GOSZAKUP_MEDIAN_PRICE":         "goszakup_median_price",
+	"ID":                            "id",
+}
+
+// List returns one page of anomalies, the largest deviation first unless the
+// filter sorts otherwise, with the number of anomalies matching the filter.
+func (r *AnomalousPricesReads) List(
+	ctx context.Context,
+	params export.AnomalousPriceCriteria,
+) ([]export.AnomalousPrice, int, error) {
+	where, matches := anomalousPricesClauses(params)
+	if !matches {
+		return []export.AnomalousPrice{}, 0, nil
+	}
+	page := max(params.Page, 1)
+	// The largest page of the API is also the largest page of Argus.
+	limit := min(max(params.Limit, 1), filters.MaxLimit, maxPageSize)
+
+	found, err := r.client.query(ctx, &argusv1.QueryRequest{
+		Table:     anomalousPricesTable,
+		Scope:     anomalousPricesScope(params.Regions),
+		Where:     where,
+		OrderBy:   []*argusv1.Order{anomalousPricesOrder(params)},
+		Page:      &argusv1.Page{Limit: uint32(limit), Offset: uint64(page-1) * uint64(limit)},
+		WithTotal: true,
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return anomalousPricesOf(found.records), int(found.total), nil
+}
+
+// ListExportBatch returns up to limit anomalies with an identifier greater
+// than afterID, in identifier order. The filter's page and sort do not apply.
+func (r *AnomalousPricesReads) ListExportBatch(
+	ctx context.Context,
+	params export.AnomalousPriceCriteria,
+	afterID int64,
+	limit int32,
+) ([]export.AnomalousPrice, error) {
+	where, matches := anomalousPricesClauses(params)
+	if !matches {
+		return []export.AnomalousPrice{}, nil
+	}
+	where = append(where,
+		anyOf(condition("id", argusv1.Operator_OPERATOR_GREATER, integerValues([]int64{afterID})...)))
+	rows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table: anomalousPricesTable,
+		Scope: anomalousPricesScope(params.Regions),
+		Where: where,
+		// The table is stored by contract and planned item, so the cursor's
+		// order has to be asked for.
+		OrderBy: []*argusv1.Order{order("id", false)},
+		Page:    &argusv1.Page{Limit: uint32(max(limit, 0))},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return anomalousPricesOf(rows), nil
+}
+
+// Comparison returns an anomaly with the basis that made it one and, when
+// that basis is the market median, the purchase that stands for the median.
+func (r *AnomalousPricesReads) Comparison(ctx context.Context, id int64) (anomalousprices.PriceComparison, error) {
+	found, err := r.client.query(ctx, &argusv1.QueryRequest{
+		Table: anomalousPricesTable,
+		// The port carries no regions and the PostgreSQL query applies no
+		// region filter: an anomaly is looked up by identifier alone.
+		Scope: allRegions(),
+		Where: []*argusv1.Clause{
+			anyOf(condition("id", argusv1.Operator_OPERATOR_IN, integerValues([]int64{id})...)),
+		},
+		Page: &argusv1.Page{Limit: 1},
+	})
+	if err != nil {
+		return anomalousprices.PriceComparison{}, err
+	}
+	if len(found.records) == 0 {
+		return anomalousprices.PriceComparison{}, fmt.Errorf("argus: anomalous price %d: not found", id)
+	}
+	return anomalousPricesComparison(found.records[0]), nil
+}
+
+// AvailableYears returns the financial years that have an anomaly, newest
+// first.
+func (r *AnomalousPricesReads) AvailableYears(ctx context.Context) ([]int32, error) {
+	rows, err := r.client.distinct(ctx, anomalousPricesTable, "year", true)
+	if err != nil {
+		return nil, err
+	}
+	years := make([]int32, 0, len(rows))
+	for _, row := range rows {
+		years = append(years, int32(row.integer("year")))
+	}
+	return years, nil
+}
+
+// ListAnomalousPricesYears returns the financial years that have an anomaly,
+// newest first. The declared tables hold anomalies, not every contract, so
+// years in which contracts exist but no anomaly was found are not returned.
+func (r *AnomalousPricesReads) ListAnomalousPricesYears(ctx context.Context) ([]int, error) {
+	available, err := r.AvailableYears(ctx)
+	if err != nil {
+		return nil, err
+	}
+	years := make([]int, 0, len(available))
+	for _, year := range available {
+		years = append(years, int(year))
+	}
+	return years, nil
+}
+
+// LastUpdatedAt returns when the build serving the indicator was published,
+// or nil when nothing has been published yet.
+func (r *AnomalousPricesReads) LastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return r.client.publishedAt(ctx)
+}
+
+// anomalousPricesScope converts the regions of a filter to a scope. The API
+// has already reduced them to what the authenticated user may read; an empty
+// list means the user may read every region.
+func anomalousPricesScope(regionIDs []int) *argusv1.Scope {
+	regions := make(region.Regions, 0, len(regionIDs))
+	for _, regionID := range regionIDs {
+		regions = append(regions, region.FromInt32(int32(regionID)))
+	}
+	return scopeOf(regions)
+}
+
+// anomalousPricesOrder returns the sort of a list: the filter's field when
+// the table can sort by it, otherwise the deviation; descending unless the
+// filter asks for ascending. Argus appends the table key, so pages are stable.
+func anomalousPricesOrder(params export.AnomalousPriceCriteria) *argusv1.Order {
+	column := anomalousPricesSortable["DEVIATION_PERCENTAGE"]
+	if params.SortField != nil {
+		if sortable, ok := anomalousPricesSortable[*params.SortField]; ok {
+			column = sortable
+		}
+	}
+	ascending := params.SortOrder != nil && *params.SortOrder == "ASC"
+	return order(column, !ascending)
+}
+
+// anomalousPricesClauses converts the filter. Regions are not conditions:
+// they travel in the scope. The second result is false when the filter can
+// match no anomaly, so nothing has to be asked.
+func anomalousPricesClauses(params export.AnomalousPriceCriteria) ([]*argusv1.Clause, bool) {
+	in, contains, startsWith := argusv1.Operator_OPERATOR_IN, argusv1.Operator_OPERATOR_CONTAINS, argusv1.Operator_OPERATOR_STARTS_WITH
+	var clauses []*argusv1.Clause
+
+	years := params.Years
+	if len(years) == 0 && params.Year != nil {
+		years = []int32{int32(*params.Year)}
+	}
+	if len(years) > 0 {
+		clauses = append(clauses, anyOf(condition("year", in, integerValues(years)...)))
+	}
+	if len(params.Months) > 0 {
+		clauses = append(clauses,
+			anyOf(condition("contract_date", argusv1.Operator_OPERATOR_MONTH_IN, integerValues(params.Months)...)))
+	}
+	if len(params.TradeMethods) > 0 {
+		clauses = append(clauses, anyOf(condition("fakt_trade_name", in, textValues(params.TradeMethods...)...)))
+	}
+
+	if params.DeviationType != nil {
+		switch *params.DeviationType {
+		case anomalousPricesOverpriced:
+			clauses = append(clauses, anyOf(condition("above_median", in, flagValue(true))))
+		case anomalousPricesUnderpriced:
+			clauses = append(clauses, anyOf(condition("above_median", in, flagValue(false))))
+		}
+	}
+
+	if search := strings.TrimSpace(params.CustomerSearch); search != "" {
+		clauses = append(clauses, anyOf(
+			condition("customer_bin", contains, textValues(search)...),
+			condition("customer_name", contains, textValues(search)...),
+		))
+	}
+	if search := strings.TrimSpace(params.CustomerBIN); search != "" {
+		clauses = append(clauses, anyOf(condition("customer_bin", contains, textValues(search)...)))
+	}
+	if search := strings.TrimSpace(params.SupplierSearch); search != "" {
+		clauses = append(clauses, anyOf(
+			condition("supplier_bin", contains, textValues(search)...),
+			condition("supplier_name", contains, textValues(search)...),
+		))
+	}
+	if search := strings.TrimSpace(params.SupplierBIN); search != "" {
+		clauses = append(clauses, anyOf(condition("supplier_bin", contains, textValues(search)...)))
+	}
+
+	if search := strings.TrimSpace(params.IDSearch); search != "" {
+		// An anomaly is found by its whole identifier; text that is not a
+		// number is no identifier.
+		id, err := strconv.ParseInt(search, 10, 64)
+		if err != nil {
+			return nil, false
+		}
+		clauses = append(clauses, anyOf(condition("id", in, integerValues([]int64{id})...)))
+	}
+	if search := strings.TrimSpace(params.ContractID); search != "" {
+		// Argus matches a number by the start of its decimal text only.
+		clauses = append(clauses, anyOf(condition("contract_id", startsWith, textValues(search)...)))
+	}
+	if params.TruCode != nil && *params.TruCode != "" {
+		clauses = append(clauses, anyOf(condition("ref_enstru_code", startsWith, textValues(*params.TruCode)...)))
+	}
+
+	if params.MinDeviation != nil {
+		clauses = append(clauses, anyOf(condition("deviation_pct",
+			argusv1.Operator_OPERATOR_GREATER_OR_EQUAL, numberValues(*params.MinDeviation)...)))
+	}
+	if params.MaxDeviation != nil {
+		clauses = append(clauses, anyOf(condition("deviation_pct",
+			argusv1.Operator_OPERATOR_LESS_OR_EQUAL, numberValues(*params.MaxDeviation)...)))
+	}
+	return clauses, true
+}
+
+func anomalousPricesOf(rows []record) []export.AnomalousPrice {
+	prices := make([]export.AnomalousPrice, 0, len(rows))
+	for _, row := range rows {
+		prices = append(prices, anomalousPrice(row))
+	}
+	return prices
+}
+
+// anomalousPrice maps one row. Customer and Supplier stay nil: the service
+// fills them from the company registry.
+func anomalousPrice(row record) export.AnomalousPrice {
+	return export.AnomalousPrice{
+		ID:                   row.integer("id"),
+		ContractID:           row.integer("contract_id"),
+		ContractPlanID:       row.integer("contract_plan_id"),
+		RefEnstruCode:        row.text("ref_enstru_code"),
+		RefEnstruName:        anomalousPricesText(row, "ref_enstru_name"),
+		RefUnitsCode:         row.text("ref_units_code"),
+		ActualPrice:          row.number("actual_price"),
+		ComparedPrice:        anomalousPricesNumber(row, "compared_price"),
+		ComparedUnitCode:     row.text("compared_unit_code"),
+		ComparedToSource:     anomalousPricesText(row, "compared_to_source"),
+		ComparedTo:           anomalousPricesText(row, "compared_to"),
+		EnstruMedianPrice:    anomalousPricesNumber(row, "enstru_median_price"),
+		EnstruDeviationPct:   anomalousPricesNumber(row, "enstru_deviation_pct"),
+		GoszakupMedianPrice:  anomalousPricesNumber(row, "goszakup_median_price"),
+		GoszakupDeviationPct: anomalousPricesNumber(row, "goszakup_deviation_pct"),
+		CustomerBin:          row.text("customer_bin"),
+		SupplierBin:          row.text("supplier_bin"),
+		RegionID:             int(row.integer("region_id")),
+		Year:                 int(row.integer("year")),
+	}
+}
+
+// anomalousPricesComparison maps one row to the comparison of its anomaly.
+// The comparable purchase is present only when the market median is the
+// basis; it shares the anomaly's catalogue code, compared unit, and year,
+// which is how it was chosen.
+func anomalousPricesComparison(row record) anomalousprices.PriceComparison {
+	comparedTo := anomalousPricesText(row, "compared_to")
+	comparedUnitCode := anomalousPricesText(row, "compared_unit_code")
+	year := int(row.integer("year"))
+
+	comparison := anomalousprices.PriceComparison{
+		Actual: anomalousprices.PriceContract{
+			ContractID:       row.integer("contract_id"),
+			ContractPlanID:   row.integer("contract_plan_id"),
+			CustomerBin:      row.text("customer_bin"),
+			SupplierBin:      row.text("supplier_bin"),
+			RefEnstruCode:    row.text("ref_enstru_code"),
+			RefUnitsCode:     row.text("ref_units_code"),
+			RefEnstruName:    anomalousPricesText(row, "ref_enstru_name"),
+			Price:            row.number("actual_price"),
+			ComparedPrice:    new(row.number("compared_price")),
+			ComparedTo:       comparedTo,
+			ComparedUnitCode: comparedUnitCode,
+			Year:             year,
+		},
+		ComparedToSource:    row.text("compared_to_source"),
+		MedianPrice:         row.number("median_price"),
+		DeviationPercentage: row.number("deviation_pct"),
+		ComparedTo:          comparedTo,
+	}
+
+	if row.integer("median_contract_id") > 0 && row.integer("median_contract_plan_id") > 0 {
+		unitsCode := row.text("compared_unit_code")
+		if unitsCode == "" {
+			unitsCode = row.text("ref_units_code")
+		}
+		price := row.number("median_contract_price")
+		comparison.Median = &anomalousprices.PriceContract{
+			ContractID:       row.integer("median_contract_id"),
+			ContractPlanID:   row.integer("median_contract_plan_id"),
+			CustomerBin:      row.text("median_customer_bin"),
+			SupplierBin:      row.text("median_supplier_bin"),
+			RefEnstruCode:    row.text("ref_enstru_code"),
+			RefUnitsCode:     unitsCode,
+			RefEnstruName:    anomalousPricesText(row, "median_ref_enstru_name"),
+			Price:            price,
+			ComparedPrice:    &price,
+			ComparedUnitCode: &unitsCode,
+			Year:             year,
+		}
+	}
+	return comparison
+}
+
+// anomalousPricesText returns a text column, or nil when it is missing or
+// empty.
+func anomalousPricesText(row record, column string) *string {
+	value := row.text(column)
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+// anomalousPricesNumber returns a number column, or nil when the row has no
+// value for it.
+func anomalousPricesNumber(row record, column string) *float64 {
+	if !row.has(column) {
+		return nil
+	}
+	return new(row.number(column))
+}

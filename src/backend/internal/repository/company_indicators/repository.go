@@ -18,11 +18,11 @@ func (r *Repository) ListFilterYears(ctx context.Context) ([]int32, error) {
 }
 
 const (
-	riskLevelHigh              = "high"
-	riskLevelMedium            = "medium"
-	riskLevelLow               = "low"
-	companyRiskHighThreshold   = int32(66)
-	companyRiskMediumThreshold = int32(31)
+	riskLevelHigh              = company_indicators.RiskLevelHigh
+	riskLevelMedium            = company_indicators.RiskLevelMedium
+	riskLevelLow               = company_indicators.RiskLevelLow
+	companyRiskHighThreshold   = company_indicators.CompanyRiskHighThreshold
+	companyRiskMediumThreshold = company_indicators.CompanyRiskMediumThreshold
 	companyRiskTrendWindow     = "5 months"
 )
 

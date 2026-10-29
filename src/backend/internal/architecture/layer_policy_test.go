@@ -30,8 +30,32 @@ func TestLayerDependencyDirection(t *testing.T) {
 	internal := backendImportPath + "internal/"
 	policies := []layerImportPolicy{
 		{
+			// The API reaches Argus over Connect through internal/adapter/argus,
+			// never by importing the service's packages.
+			root:      "internal/adapter",
+			forbidden: []string{internal + "argus/"},
+		},
+		{
+			// Argus is a separate process. It shares the module, not the
+			// API's layers: it reaches nothing of the API, and the API
+			// reaches it only over Connect (see the policies below).
+			root: "internal/argus",
+			forbidden: []string{
+				backendImportPath + "cmd/",
+				internal + "adapter/",
+				internal + "app/",
+				internal + "bootstrap/",
+				internal + "db",
+				internal + "model/",
+				internal + "repository/",
+				internal + "service/",
+				"github.com/jackc/pgx/",
+			},
+		},
+		{
 			root: "internal/model",
 			forbidden: []string{
+				internal + "argus/",
 				backendImportPath + "cmd/",
 				internal + "adapter/",
 				internal + "bootstrap/",
@@ -51,6 +75,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 				internal + "service/cache",
 			},
 			forbidden: []string{
+				internal + "argus/",
 				backendImportPath + "cmd/",
 				internal + "adapter/",
 				internal + "bootstrap/",
@@ -68,6 +93,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 		{
 			root: "internal/app",
 			forbidden: []string{
+				internal + "argus/",
 				backendImportPath + "cmd/",
 				internal + "adapter/",
 				internal + "bootstrap/",
@@ -78,6 +104,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 		{
 			root: "internal/repository",
 			forbidden: []string{
+				internal + "argus/",
 				internal + "pb/",
 				"google.golang.org/protobuf/",
 			},

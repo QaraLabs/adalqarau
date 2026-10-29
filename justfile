@@ -143,6 +143,7 @@ backend-build:
     mkdir -p bin
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-migrator ./cmd/migrator
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-runtime ./cmd/runtime
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-argus ./cmd/argus
     echo "✓ Backend build complete (version: {{GIT_VERSION}}, commit: {{GIT_COMMIT}})"
 
 # Generate code and run all backend tests with coverage
@@ -176,6 +177,7 @@ backend-lint: backend-generate
     cd "{{ROOT_DIR}}"
     src/backend/scripts/lint-migrations.sh squawk "{{BACKEND_DIR}}"
     buf lint "{{PROTO_DIR}}"
+    buf lint "{{BACKEND_DIR}}/proto"
     protolint lint "{{PROTO_DIR}}/api"
 
 # Format handwritten backend code

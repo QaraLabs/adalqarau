@@ -18,6 +18,15 @@ api:
   token: "${GZ_TOKEN}"
   token_expires_at: "${GZ_TOKEN_EXPIRES_AT}"
 
+# Argus is the data service that owns ClickHouse. Leave ARGUS_URL empty to
+# run without it: nothing is mirrored and every read stays in PostgreSQL.
+argus:
+  url: "${ARGUS_URL}"
+  auth_token: "${ARGUS_AUTH_TOKEN}"
+  # Comma-separated modules whose reads are served by Argus (for example
+  # "super_dumping"). A module not listed here is read from PostgreSQL.
+  read_modules: "${ARGUS_READ_MODULES}"
+
 exports:
   all_indicators_snapshot_deadline: "${EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE}"
   spool:
@@ -115,6 +124,16 @@ cron:
       retry_delay: "30s"
       singleton: true
       timeout: "6h"
+
+    # Computes and publishes the Argus build. Registered only when ARGUS_URL
+    # is set.
+    build_argus:
+      enabled: true
+      schedule: ""
+      retry_attempts: 3
+      retry_delay: "30s"
+      singleton: true
+      timeout: "2h"
 
     process_minimal_dumping_contracts:
       enabled: true

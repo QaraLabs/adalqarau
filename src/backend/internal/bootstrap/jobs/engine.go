@@ -15,6 +15,7 @@ import (
 	goszakupadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	tgadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
+	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
@@ -384,19 +385,27 @@ func buildDrains(
 ) (map[string]drainFunc, error) {
 	queries := db.New(pool)
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
-	ingestion := contractservice.NewIngestionService(
-		contractrepo.NewRepository(
-			queries,
-			pool,
-			func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) },
-		),
-		configService,
-		goszakupadapter.NewProcurementClient(
-			cfg.Api.BaseUrl,
-			cfg.Api.Token,
-			&http.Client{Timeout: goszakupRequestTimeout},
-		),
+	contractRepository := contractrepo.NewRepository(
+		queries,
+		pool,
+		func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) },
 	)
+	procurementClient := goszakupadapter.NewProcurementClient(
+		cfg.Api.BaseUrl,
+		cfg.Api.Token,
+		&http.Client{Timeout: goszakupRequestTimeout},
+	)
+	argusClient, err := argusbootstrap.Connect(cfg)
+	if err != nil {
+		return nil, err
+	}
+	ingestion := contractservice.NewIngestionService(contractRepository, configService, procurementClient)
+	if argusClient != nil {
+		// Every fact saved to PostgreSQL is also sent to Argus.
+		ingestion = contractservice.NewMirroringIngestionService(
+			contractRepository, configService, procurementClient, argusClient,
+		)
+	}
 	syncPipeline := syncpipelineservice.NewService(
 		configService,
 		ingestion,

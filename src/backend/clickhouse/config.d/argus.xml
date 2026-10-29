@@ -1,0 +1,26 @@
+<clickhouse>
+    <!--
+        The container's memory is a budget set in the compose file
+        (CLICKHOUSE_MEMORY_LIMIT, 4 GiB by default). The server keeps headroom
+        below whatever that budget is, so a heavy build step is refused by
+        ClickHouse instead of the container being killed.
+    -->
+    <max_server_memory_usage_to_ram_ratio>0.8</max_server_memory_usage_to_ram_ratio>
+    <mark_cache_size>268435456</mark_cache_size>
+
+    <!-- Only the internal network reaches the server; see the compose file. -->
+    <listen_host>0.0.0.0</listen_host>
+
+    <!-- System logs that grow without bound and are not used for operations. -->
+    <trace_log remove="1"/>
+    <asynchronous_metric_log remove="1"/>
+    <metric_log remove="1"/>
+    <processors_profile_log remove="1"/>
+    <text_log remove="1"/>
+    <query_log>
+        <ttl>event_date + INTERVAL 14 DAY DELETE</ttl>
+    </query_log>
+    <part_log>
+        <ttl>event_date + INTERVAL 14 DAY DELETE</ttl>
+    </part_log>
+</clickhouse>

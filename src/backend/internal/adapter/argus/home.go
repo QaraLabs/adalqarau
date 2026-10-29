@@ -1,0 +1,665 @@
+package argus
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
+	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	argusv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/argus/v1"
+)
+
+// Projections of the home page and the visualizations. Each holds a handful
+// of rows per year, so every read takes one page.
+const (
+	marketStatsTable              = "market_stats"
+	tenderCompetitionTable        = "tender_competition"
+	participantDistributionTable  = "participant_distribution"
+	partnershipByTradeMethodTable = "partnership_by_trade_method"
+	regionalTrendsTable           = "regional_trends"
+	indicatorCountsByYearTable    = "indicator_counts_by_year"
+	indicatorCountsByRegionTable  = "indicator_counts_by_region"
+
+	// homeRowsLimit bounds a projection read: a few dozen trade methods over
+	// at most a few dozen years.
+	homeRowsLimit = maxPageSize
+)
+
+// HomeReads serves the projections of the home page and the visualizations
+// from Argus. They are figures PostgreSQL shows to every caller, the counts of
+// any region included, so they are read across all regions; a
+// region-restricted summary narrows by region_id instead.
+type HomeReads struct {
+	client *Client
+}
+
+func (c *Client) HomeReads() *HomeReads {
+	return &HomeReads{client: c}
+}
+
+func (r *HomeReads) GetMarketStatsByYear(ctx context.Context, fromYear, toYear int32) (*homemodel.MarketStatsResult, error) {
+	rows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table:   marketStatsTable,
+		Scope:   allRegions(),
+		Where:   yearsBetween(fromYear, toYear),
+		OrderBy: []*argusv1.Order{order("fin_year", false)},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	result := &homemodel.MarketStatsResult{Years: make([]homemodel.MarketYearStats, 0, len(rows))}
+	for _, row := range rows {
+		year := homemodel.MarketYearStats{
+			Year:                 int32(row.integer("fin_year")),
+			ContractCount:        row.integer("contract_count"),
+			UniqueSuppliers:      row.integer("unique_suppliers"),
+			UniqueCustomers:      row.integer("unique_customers"),
+			Contracts10MCount:    row.integer("contracts_10m_count"),
+			DirectContractsCount: row.integer("direct_contracts_count"),
+			Items100KCount:       row.integer("items_100k_count"),
+			UniquePairsCount:     row.integer("unique_pairs_count"),
+		}
+		result.Years = append(result.Years, year)
+		// Totals add yearly distinct counts, as PostgreSQL does: a supplier
+		// active in two years counts twice.
+		result.TotalContracts += year.ContractCount
+		result.TotalSuppliers += year.UniqueSuppliers
+		result.TotalCustomers += year.UniqueCustomers
+	}
+	return result, nil
+}
+
+func (r *HomeReads) GetTenderCompetitionByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+	excludeDirectProcurement bool,
+) ([]homemodel.TenderCompetitionYearStats, error) {
+	rows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table: tenderCompetitionTable,
+		Scope: allRegions(),
+		Where: append(yearsBetween(fromYear, toYear),
+			anyOf(condition("exclude_direct_procurement", argusv1.Operator_OPERATOR_IN, flagValue(excludeDirectProcurement)))),
+		OrderBy: []*argusv1.Order{order("fin_year", false)},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	result := make([]homemodel.TenderCompetitionYearStats, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, homemodel.TenderCompetitionYearStats{
+			Year:            int32(row.integer("fin_year")),
+			AvgParticipants: row.number("avg_participants"),
+			TotalTenders:    row.integer("total_tenders"),
+		})
+	}
+	return result, nil
+}
+
+// GetTenderParticipantDistribution ignores the year and the participant cap
+// of the request, as PostgreSQL does: the distribution covers every year and
+// its cap is a build parameter.
+func (r *HomeReads) GetTenderParticipantDistribution(
+	ctx context.Context,
+	_ *int32,
+	_ int32,
+	excludeDirectProcurement bool,
+) (*homemodel.TenderParticipantDistributionResult, error) {
+	rows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table: participantDistributionTable,
+		Scope: allRegions(),
+		Where: []*argusv1.Clause{
+			anyOf(condition("exclude_direct_procurement", argusv1.Operator_OPERATOR_IN, flagValue(excludeDirectProcurement))),
+		},
+		OrderBy: []*argusv1.Order{order("participant_count", false)},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	result := &homemodel.TenderParticipantDistributionResult{
+		Buckets: make([]homemodel.ParticipantCountBucket, 0, len(rows)),
+	}
+	for _, row := range rows {
+		result.Buckets = append(result.Buckets, homemodel.ParticipantCountBucket{
+			ParticipantCount: int32(row.integer("participant_count")),
+			TenderCount:      row.integer("tender_count"),
+			Label:            row.text("label"),
+		})
+		result.TotalTenders = row.integer("total_tenders")
+	}
+	return result, nil
+}
+
+func (r *HomeReads) GetPartnershipByTradeMethod(
+	ctx context.Context,
+	fromYear, toYear int32,
+) (*homemodel.PartnershipByTradeMethodResult, error) {
+	rows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table:   partnershipByTradeMethodTable,
+		Scope:   allRegions(),
+		Where:   yearsBetween(fromYear, toYear),
+		OrderBy: []*argusv1.Order{order("trade_method", false), order("fin_year", false)},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	positions := make(map[string]int)
+	result := &homemodel.PartnershipByTradeMethodResult{}
+	for _, row := range rows {
+		method := row.text("trade_method")
+		position, seen := positions[method]
+		if !seen {
+			position = len(result.TradeMethods)
+			positions[method] = position
+			result.TradeMethods = append(result.TradeMethods, homemodel.TradeMethodPartnershipData{TradeMethod: method})
+			result.AvailableTradeMethods = append(result.AvailableTradeMethods, method)
+		}
+		data := &result.TradeMethods[position]
+		if kk := row.text("trade_method_kk"); kk != "" {
+			data.TradeMethodKk = kk
+		}
+		data.Years = append(data.Years, homemodel.PartnershipYearData{
+			Year:  int32(row.integer("fin_year")),
+			Count: row.integer("pair_count"),
+		})
+	}
+	return result, nil
+}
+
+// yearsBetween keeps the financial years from fromYear through toYear.
+// Financial years are whole numbers, so the inclusive bounds of the request
+// carry over unchanged.
+func yearsBetween(fromYear, toYear int32) []*argusv1.Clause {
+	return columnBetween("fin_year", fromYear, toYear)
+}
+
+// unknownRegionName is the name PostgreSQL stores for a region the regions
+// table does not name (analyticsRegionNameFallback in the analytics
+// repository).
+const unknownRegionName = "Unknown"
+
+// ErrQuadruplesNotServed means groups of four were asked for: Argus computes
+// pairs and triples only.
+var ErrQuadruplesNotServed = errors.New("argus: joint bidders: groups of four are not computed")
+
+// indicatorLabel returns the label the catalog gives an indicator.
+func indicatorLabel(indicator string) string {
+	definition, _ := indicatormodel.Lookup(indicator)
+	return definition.Label
+}
+
+func yearIs(column string, year int32) *argusv1.Clause {
+	return anyOf(condition(column, argusv1.Operator_OPERATOR_IN, integerValues([]int32{year})...))
+}
+
+// columnBetween keeps rows whose column is from fromYear through toYear.
+func columnBetween(column string, fromYear, toYear int32) []*argusv1.Clause {
+	return []*argusv1.Clause{
+		anyOf(condition(column, argusv1.Operator_OPERATOR_GREATER_OR_EQUAL, integerValues([]int32{fromYear})...)),
+		anyOf(condition(column, argusv1.Operator_OPERATOR_LESS_OR_EQUAL, integerValues([]int32{toYear})...)),
+	}
+}
+
+// signalCounts returns the signals of each indicator in a year: the country's
+// when regionIDs is empty, otherwise the sum over those regions. Either read
+// holds at most one row per indicator and region.
+func (r *HomeReads) signalCounts(ctx context.Context, year int32, regionIDs []int32) (map[string]int64, error) {
+	request := &argusv1.QueryRequest{
+		Table:   indicatorCountsByYearTable,
+		Scope:   allRegions(),
+		Where:   []*argusv1.Clause{yearIs("year", year)},
+		Columns: []string{"indicator", "signal_count"},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	}
+	if len(regionIDs) > 0 {
+		request.Table = indicatorCountsByRegionTable
+		request.Where = append(request.Where,
+			anyOf(condition("region_id", argusv1.Operator_OPERATOR_IN, integerValues(regionIDs)...)))
+	}
+	rows, err := r.client.queryRows(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int64, len(rows))
+	for _, row := range rows {
+		counts[row.text("indicator")] += row.integer("signal_count")
+	}
+	return counts, nil
+}
+
+// GetIndicatorsSummary returns the signals of each overview indicator in a
+// year within the regions the caller may read. An indicator's last update is
+// the publication of the build when the build has any signal of it, as
+// PostgreSQL has a time only for indicators with a counted year.
+func (r *HomeReads) GetIndicatorsSummary(
+	ctx context.Context,
+	regions region.Regions,
+	year int32,
+) ([]homemodel.IndicatorSummary, error) {
+	regionIDs, _ := regions.AccessFilterInt32s()
+	counts, err := r.signalCounts(ctx, year, regionIDs)
+	if err != nil {
+		return nil, err
+	}
+	counted, err := r.client.query(ctx, &argusv1.QueryRequest{
+		Table:    indicatorCountsByYearTable,
+		Scope:    allRegions(),
+		Columns:  []string{"indicator"},
+		Distinct: true,
+		Page:     &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	hasSignals := make(map[string]bool, len(counted.records))
+	for _, row := range counted.records {
+		hasSignals[row.text("indicator")] = true
+	}
+
+	definitions := homemodel.DashboardIndicators()
+	result := make([]homemodel.IndicatorSummary, 0, len(definitions))
+	for _, definition := range definitions {
+		summary := homemodel.IndicatorSummary{
+			Indicator: definition.Indicator, Label: definition.Label,
+			Route: definition.Route, Total: counts[definition.Indicator],
+		}
+		if hasSignals[definition.Indicator] {
+			summary.LastUpdated = counted.publishedAt
+		}
+		result = append(result, summary)
+	}
+	return result, nil
+}
+
+// GetVisualizationIndicatorsSummary returns the country's signals of every
+// catalog indicator in a year, in catalog order.
+func (r *HomeReads) GetVisualizationIndicatorsSummary(
+	ctx context.Context,
+	year int32,
+) ([]homemodel.IndicatorSummary, error) {
+	counts, err := r.signalCounts(ctx, year, nil)
+	if err != nil {
+		return nil, err
+	}
+	definitions := homemodel.IndicatorCatalog()
+	result := make([]homemodel.IndicatorSummary, 0, len(definitions))
+	for _, definition := range definitions {
+		result = append(result, homemodel.IndicatorSummary{
+			Indicator: definition.Indicator, Label: definition.Label, Total: counts[definition.Indicator],
+		})
+	}
+	return result, nil
+}
+
+// GetAvailableYears returns the years with contract-sum-increase signals,
+// newest first. A year without signals has no row.
+func (r *HomeReads) GetAvailableYears(ctx context.Context) ([]int32, error) {
+	rows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table: indicatorCountsByYearTable,
+		Scope: allRegions(),
+		Where: []*argusv1.Clause{
+			anyOf(condition("indicator", argusv1.Operator_OPERATOR_IN, textValues(homemodel.IndicatorContractSumIncrease)...)),
+			anyOf(condition("year", argusv1.Operator_OPERATOR_GREATER, integerValues([]int32{0})...)),
+		},
+		Columns: []string{"year"},
+		OrderBy: []*argusv1.Order{order("year", true)},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	years := make([]int32, 0, len(rows))
+	for _, row := range rows {
+		years = append(years, int32(row.integer("year")))
+	}
+	return years, nil
+}
+
+// yearlyIndicators reads the country's signals per indicator and year and
+// groups them by indicator. Indicators come in identifier order, as
+// PostgreSQL sorts them, and only years with signals appear.
+func (r *HomeReads) yearlyIndicators(ctx context.Context, where []*argusv1.Clause) ([]homemodel.IndicatorYearData, error) {
+	rows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table:   indicatorCountsByYearTable,
+		Scope:   allRegions(),
+		Where:   where,
+		OrderBy: []*argusv1.Order{order("indicator", false), order("year", false)},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	var result []homemodel.IndicatorYearData
+	for _, row := range rows {
+		indicator := row.text("indicator")
+		if len(result) == 0 || result[len(result)-1].Indicator != indicator {
+			result = append(result, homemodel.IndicatorYearData{Indicator: indicator, Label: indicatorLabel(indicator)})
+		}
+		last := &result[len(result)-1]
+		last.Years = append(last.Years, homemodel.YearCount{Year: int32(row.integer("year")), Count: row.integer("signal_count")})
+	}
+	return result, nil
+}
+
+// GetIndicatorsByYear returns the country's signals of every indicator per
+// year from fromYear through toYear, or nil when there are none.
+func (r *HomeReads) GetIndicatorsByYear(ctx context.Context, fromYear, toYear int32) ([]homemodel.IndicatorYearData, error) {
+	return r.yearlyIndicators(ctx, columnBetween("year", fromYear, toYear))
+}
+
+// GetProtectedIndicatorsByYear returns the yearly signals of the indicators
+// behind an admin feature that the caller may read, in catalog order.
+func (r *HomeReads) GetProtectedIndicatorsByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+	allowedIndicatorIDs []string,
+) ([]homemodel.IndicatorYearData, error) {
+	var protected []string
+	for _, definition := range indicatormodel.Catalog() {
+		if definition.Access == indicatormodel.AccessAdminFeature && slices.Contains(allowedIndicatorIDs, definition.Indicator) {
+			protected = append(protected, definition.Indicator)
+		}
+	}
+	result := make([]homemodel.IndicatorYearData, 0, len(protected))
+	if len(protected) == 0 {
+		return result, nil
+	}
+	where := append(columnBetween("year", fromYear, toYear),
+		anyOf(condition("indicator", argusv1.Operator_OPERATOR_IN, textValues(protected...)...)))
+	byIndicator, err := r.yearlyIndicators(ctx, where)
+	if err != nil {
+		return nil, err
+	}
+	for _, indicator := range protected {
+		position := slices.IndexFunc(byIndicator, func(data homemodel.IndicatorYearData) bool { return data.Indicator == indicator })
+		if position >= 0 {
+			result = append(result, byIndicator[position])
+		}
+	}
+	return result, nil
+}
+
+// regionalTrend is one region's market statistics in one year.
+type regionalTrend struct {
+	contracts, contracts10M, directContracts, items100K, uniquePairs int64
+}
+
+func regionalTrendOf(row record) regionalTrend {
+	return regionalTrend{
+		contracts:       row.integer("contracts_count"),
+		contracts10M:    row.integer("contracts_10m_count"),
+		directContracts: row.integer("direct_contracts_count"),
+		items100K:       row.integer("items_100k_count"),
+		uniquePairs:     row.integer("unique_pairs_count"),
+	}
+}
+
+// GetIndicatorsByRegion returns, for the regional map, the signals of each
+// indicator and the market statistics of every region in a year. regions
+// are the regions of the regions table with their names, which PostgreSQL
+// keeps.
+//
+// The shape is PostgreSQL's, which has two paths:
+//   - For a year its projection covers, from the first financial year
+//     through the current one, every named region is listed with the
+//     indicators of the nightly computation, zeros included, and the roadmap
+//     signals where there are any. A region only roadmap signals name, such
+//     as 0 for contracts without a region, is listed with those alone, under
+//     the fallback name and without statistics. Indicators are in identifier
+//     order.
+//   - For any other year every region is listed with every indicator in
+//     catalog order and only its contract count, all of them zero.
+//
+// Both reads hold at most one row per indicator and region of the year.
+func (r *HomeReads) GetIndicatorsByRegion(
+	ctx context.Context,
+	year int32,
+	regions []homemodel.RegionName,
+) ([]homemodel.RegionIndicatorData, error) {
+	countRows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table:   indicatorCountsByRegionTable,
+		Scope:   allRegions(),
+		Where:   []*argusv1.Clause{yearIs("year", year)},
+		Columns: []string{"indicator", "region_id", "signal_count"},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[int32]map[string]int64)
+	for _, row := range countRows {
+		regionID := int32(row.integer("region_id"))
+		if counts[regionID] == nil {
+			counts[regionID] = make(map[string]int64)
+		}
+		counts[regionID][row.text("indicator")] = row.integer("signal_count")
+	}
+	trendRows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table: regionalTrendsTable,
+		Scope: allRegions(),
+		Where: []*argusv1.Clause{yearIs("fin_year", year)},
+		Page:  &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	trends := make(map[int32]regionalTrend, len(trendRows))
+	for _, row := range trendRows {
+		trends[int32(row.integer("region_id"))] = regionalTrendOf(row)
+	}
+
+	currentYear := int32(time.Now().In(calendarZone).Year())
+	if year < contractmodel.MinFinYear || year > currentYear {
+		return regionsOutsideProjection(regions, counts, trends), nil
+	}
+	return regionsInProjection(regions, counts, trends), nil
+}
+
+func regionsInProjection(
+	regions []homemodel.RegionName,
+	counts map[int32]map[string]int64,
+	trends map[int32]regionalTrend,
+) []homemodel.RegionIndicatorData {
+	names := make(map[int32]string, len(regions))
+	for _, named := range regions {
+		if named.Name != "" {
+			names[named.ID] = named.Name
+		}
+	}
+	regionIDs := make([]int32, 0, len(names)+1)
+	for regionID := range names {
+		regionIDs = append(regionIDs, regionID)
+	}
+	for regionID := range counts {
+		if _, named := names[regionID]; !named {
+			regionIDs = append(regionIDs, regionID)
+		}
+	}
+	slices.Sort(regionIDs)
+
+	definitions := homemodel.IndicatorCatalog()
+	slices.SortFunc(definitions, func(a, b indicatormodel.Definition) int {
+		switch {
+		case a.Indicator < b.Indicator:
+			return -1
+		case a.Indicator > b.Indicator:
+			return 1
+		}
+		return 0
+	})
+	result := make([]homemodel.RegionIndicatorData, 0, len(regionIDs))
+	for _, regionID := range regionIDs {
+		name, named := names[regionID]
+		data := homemodel.RegionIndicatorData{RegionID: regionID, RegionName: name}
+		if named {
+			trend := trends[regionID]
+			data.TotalContracts, data.Contracts10MCount = trend.contracts, trend.contracts10M
+			data.DirectContractsCount, data.Items100KCount = trend.directContracts, trend.items100K
+			data.UniquePairsCount = trend.uniquePairs
+		} else {
+			data.RegionName = unknownRegionName
+		}
+		for _, definition := range definitions {
+			count := counts[regionID][definition.Indicator]
+			// The nightly computation (the task indicators) stores every
+			// named region, zeros included; the roadmap signals are stored
+			// where they occur, in any region.
+			if definition.Task && named || !definition.Task && count > 0 {
+				data.Indicators = append(data.Indicators, homemodel.IndicatorCount{
+					Indicator: definition.Indicator, Label: definition.Label, Count: count,
+				})
+			}
+		}
+		if len(data.Indicators) > 0 {
+			result = append(result, data)
+		}
+	}
+	return result
+}
+
+func regionsOutsideProjection(
+	regions []homemodel.RegionName,
+	counts map[int32]map[string]int64,
+	trends map[int32]regionalTrend,
+) []homemodel.RegionIndicatorData {
+	definitions := homemodel.IndicatorCatalog()
+	result := make([]homemodel.RegionIndicatorData, 0, len(regions))
+	for _, named := range regions {
+		data := homemodel.RegionIndicatorData{
+			RegionID: named.ID, RegionName: named.Name,
+			Indicators:     make([]homemodel.IndicatorCount, 0, len(definitions)),
+			TotalContracts: trends[named.ID].contracts,
+		}
+		for _, definition := range definitions {
+			data.Indicators = append(data.Indicators, homemodel.IndicatorCount{
+				Indicator: definition.Indicator, Label: definition.Label, Count: counts[named.ID][definition.Indicator],
+			})
+		}
+		result = append(result, data)
+	}
+	return result
+}
+
+// GetHighRiskCobiddersByYear counts, per year from fromYear through toYear,
+// the pairs, or the triples when participantCount asks for them, whose
+// largest share of joint tenders reaches threshold percent (70 when not
+// set). Years without such a group are left out. Every region counts, as in
+// PostgreSQL.
+//
+// A group's count is the total of a query, so no group is read: one query
+// finds the years and one per year counts.
+func (r *HomeReads) GetHighRiskCobiddersByYear(
+	ctx context.Context,
+	fromYear, toYear int32,
+	threshold float64,
+	participantCount int32,
+) ([]homemodel.HighRiskCobiddersYearStats, error) {
+	if participantCount == analysis.ParticipantCountQuadruples {
+		return nil, ErrQuadruplesNotServed
+	}
+	if threshold <= 0 {
+		threshold = 70
+	}
+	table := jointBiddersPairsTable
+	if participantCount == analysis.ParticipantCountTriples {
+		table = jointBiddersTriplesTable
+	}
+	where := append(columnBetween("year", fromYear, toYear),
+		anyOf(condition("max_percentage", argusv1.Operator_OPERATOR_GREATER_OR_EQUAL, numberValues(threshold)...)))
+	years, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table:    table,
+		Scope:    allRegions(),
+		Where:    where,
+		Columns:  []string{"year"},
+		Distinct: true,
+		OrderBy:  []*argusv1.Order{order("year", false)},
+		Page:     &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	result := make([]homemodel.HighRiskCobiddersYearStats, 0, len(years))
+	for _, row := range years {
+		year := int32(row.integer("year"))
+		counted, countErr := r.client.query(ctx, &argusv1.QueryRequest{
+			Table:     table,
+			Scope:     allRegions(),
+			Where:     append(slices.Clone(where), yearIs("year", year)),
+			WithTotal: true,
+		})
+		if countErr != nil {
+			return nil, countErr
+		}
+		result = append(result, homemodel.HighRiskCobiddersYearStats{Year: year, PairCount: int64(counted.total)})
+	}
+	return result, nil
+}
+
+// GetIndicatorsByYearAndRegion returns one region's signals per indicator
+// and year, the indicators in catalog order and only years with signals, and
+// its market statistics per year. Every caller may read every region, as in
+// PostgreSQL.
+func (r *HomeReads) GetIndicatorsByYearAndRegion(
+	ctx context.Context,
+	regionID int32,
+	fromYear, toYear int32,
+) (*homemodel.RegionalTrendsResult, error) {
+	inRegion := anyOf(condition("region_id", argusv1.Operator_OPERATOR_IN, integerValues([]int32{regionID})...))
+	countRows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table:   indicatorCountsByRegionTable,
+		Scope:   allRegions(),
+		Where:   append(columnBetween("year", fromYear, toYear), inRegion),
+		OrderBy: []*argusv1.Order{order("indicator", false), order("year", false)},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	years := make(map[string][]homemodel.YearCount)
+	for _, row := range countRows {
+		indicator := row.text("indicator")
+		years[indicator] = append(years[indicator],
+			homemodel.YearCount{Year: int32(row.integer("year")), Count: row.integer("signal_count")})
+	}
+	result := &homemodel.RegionalTrendsResult{
+		RegionID: regionID, RegionName: region.NameByID(regionID),
+		Indicators:      []homemodel.IndicatorYearData{},
+		ContractsByYear: []homemodel.YearCount{}, Contracts10MByYears: []homemodel.YearCount{},
+		DirectContractsByYears: []homemodel.YearCount{}, Items100KByYears: []homemodel.YearCount{},
+		UniquePairsByYears: []homemodel.YearCount{},
+	}
+	for _, definition := range homemodel.IndicatorCatalog() {
+		if counted, ok := years[definition.Indicator]; ok {
+			result.Indicators = append(result.Indicators,
+				homemodel.IndicatorYearData{Indicator: definition.Indicator, Label: definition.Label, Years: counted})
+		}
+	}
+
+	trendRows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
+		Table:   regionalTrendsTable,
+		Scope:   allRegions(),
+		Where:   append(columnBetween("fin_year", fromYear, toYear), inRegion),
+		OrderBy: []*argusv1.Order{order("fin_year", false)},
+		Page:    &argusv1.Page{Limit: homeRowsLimit},
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range trendRows {
+		year, trend := int32(row.integer("fin_year")), regionalTrendOf(row)
+		result.ContractsByYear = append(result.ContractsByYear, homemodel.YearCount{Year: year, Count: trend.contracts})
+		result.Contracts10MByYears = append(result.Contracts10MByYears, homemodel.YearCount{Year: year, Count: trend.contracts10M})
+		result.DirectContractsByYears = append(result.DirectContractsByYears, homemodel.YearCount{Year: year, Count: trend.directContracts})
+		result.Items100KByYears = append(result.Items100KByYears, homemodel.YearCount{Year: year, Count: trend.items100K})
+		result.UniquePairsByYears = append(result.UniquePairsByYears, homemodel.YearCount{Year: year, Count: trend.uniquePairs})
+	}
+	return result, nil
+}

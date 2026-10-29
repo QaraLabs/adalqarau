@@ -74,17 +74,28 @@ type Repository interface {
 	ListContractsExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]contract.Contract, error)
 	ListContractPaymentsExportBatch(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]contract.Payment, error)
 	GetContractPayments(context.Context) ([]contract.Payment, int, error)
-	Save(context.Context, []contract.Contract, int) error
+	// Save returns the contracts as stored: deduplicated and enriched.
+	Save(context.Context, []contract.Contract, int) ([]contract.Contract, error)
 	SaveTenderParticipants(context.Context, int64, []contract.TenderParticipant) error
 	GetLastSyncTime(context.Context, string) (time.Time, error)
 	UpdateLastSyncTime(context.Context, string, time.Time) error
 	BackfillRegionIDs(context.Context, int) (contract.RegionBackfillResult, error)
 }
 
+// FactMirror receives every fact the ingestion pipeline stores, so a second
+// store holds the same data. Calls must be safe to repeat: a page is sent
+// again whenever its sync chunk is retried.
+type FactMirror interface {
+	IngestContracts(context.Context, []contract.Contract) error
+	IngestTenderParticipants(context.Context, int64, []contract.TenderParticipant) error
+}
+
 type Service struct {
 	repository        Repository
 	configRepo        ConfigRepository
 	procurementClient ProcurementClient
+	// mirror is nil when no second store is configured.
+	mirror FactMirror
 }
 
 func NewContractService(repository Repository, configRepo ConfigRepository) *Service {
@@ -103,6 +114,20 @@ func NewIngestionService(
 ) *Service {
 	service := NewContractService(repository, configRepo)
 	service.procurementClient = procurementClient
+	return service
+}
+
+// NewMirroringIngestionService is NewIngestionService with a second store that
+// receives every saved fact. A mirror failure fails the save: the sync chunk
+// is retried, which keeps both stores complete instead of letting them drift.
+func NewMirroringIngestionService(
+	repository Repository,
+	configRepo ConfigRepository,
+	procurementClient ProcurementClient,
+	mirror FactMirror,
+) *Service {
+	service := NewIngestionService(repository, configRepo, procurementClient)
+	service.mirror = mirror
 	return service
 }
 

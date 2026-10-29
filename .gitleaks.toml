@@ -18,3 +18,10 @@ condition = "AND"
 regexTarget = "line"
 paths = ['''^src/backend/internal/service/unload_excel/process_unload_requests_test\.go$''']
 regexes = ['''LeaseToken:\s+"notification-lease-42"''']
+
+[[allowlists]]
+description = "Placeholder HTTP credentials in the vendored ClickHouse skill examples"
+targetRules = ["curl-auth-header"]
+condition = "AND"
+paths = ['''^\.agents/skills/clickhouse-best-practices/(AGENTS\.md|rules/agent-connect-mcp\.md)$''']
+regexes = ['''^your-password$''']

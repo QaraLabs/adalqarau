@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
+	buildargus "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/build_argus"
 	processacceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_accelerated_payments"
 	processanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_anomalous_prices"
 	processcontractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_contract_fragmentation"
@@ -173,6 +175,25 @@ func analysisJobs(cfg *config.Config) []Job {
 			},
 		})
 	}
+	if argusbootstrap.Enabled(cfg) {
+		jobs = append(jobs, Job{
+			Name:   argusBuildJob,
+			Config: cfg.Cron.Jobs.BuildArgus,
+			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
+				client, err := argusbootstrap.Connect(cfg)
+				if err != nil {
+					return err
+				}
+				return buildargus.Run(
+					ctx,
+					cfg,
+					client,
+					serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries)),
+					deps.ScheduledAt,
+				)
+			},
+		})
+	}
 	return nightlyAnalysisSteps(append(jobs, Job{
 		Name:   suspiciousContractsJob,
 		Config: cfg.Cron.Jobs.ProcessSuspiciousContracts,
@@ -198,6 +219,7 @@ const (
 	suspiciousContractsJob = "process_suspicious_contracts"
 	anomalousPricesJob     = "process_anomalous_prices"
 	collectEnstruPricesJob = "collect_enstru_prices"
+	argusBuildJob          = "build_argus"
 )
 
 // statefulAnalysisSteps keep their own progress between runs (cursors,
@@ -211,11 +233,12 @@ var statefulAnalysisSteps = map[string]bool{
 
 // nightlyAnalysisSteps places every analysis job in the nightly pipeline.
 // Indicators are independent; scoring reads all of them and therefore waits
-// for all of them.
+// for all of them. The Argus build computes in Argus from its own facts and
+// writes nothing scoring reads, so scoring does not wait for it.
 func nightlyAnalysisSteps(jobs []Job) []Job {
 	indicators := make([]string, 0, len(jobs))
 	for _, job := range jobs {
-		if job.Name != suspiciousContractsJob {
+		if job.Name != suspiciousContractsJob && job.Name != argusBuildJob {
 			indicators = append(indicators, job.Name)
 		}
 	}
@@ -224,7 +247,8 @@ func nightlyAnalysisSteps(jobs []Job) []Job {
 		switch jobs[index].Name {
 		case suspiciousContractsJob:
 			step.After = indicators
-		case anomalousPricesJob:
+		case anomalousPricesJob, argusBuildJob:
+			// Both compare against the reference prices collected that night.
 			step.After = []string{collectEnstruPricesJob}
 		}
 		jobs[index].Queue = QueueAnalysis
