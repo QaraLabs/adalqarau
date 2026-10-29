@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.17.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.0...backend-v2.17.1) (2026-10-29)
+
+
+### Bug Fixes
+
+* **backend:** clear cached indicator reads when an Argus build publishes ([#528](https://github.com/QaraLabs/adalqarau/issues/528)) ([cf41e22](https://github.com/QaraLabs/adalqarau/commit/cf41e225108fb2aa2427028912598bb3037a5878))
+
 ## [2.17.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.5...backend-v2.17.0) (2026-10-29)
 
 
