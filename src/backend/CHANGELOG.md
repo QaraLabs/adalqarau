@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.17.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.5...backend-v2.17.0) (2026-10-29)
+
+
+### Features
+
+* **backend:** add Argus, a ClickHouse service to take analytics load off Postgres ([#527](https://github.com/QaraLabs/adalqarau/issues/527)) ([38136ac](https://github.com/QaraLabs/adalqarau/commit/38136ac0f421f9f736dd1fddff8da64744fe5dec))
+* **backend:** run background jobs on River with a nightly analysis pipeline ([#519](https://github.com/QaraLabs/adalqarau/issues/519)) ([37409df](https://github.com/QaraLabs/adalqarau/commit/37409df4b854d06017a15644cd5ed4abbf6e1c16))
+
 ## [2.16.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.4...backend-v2.16.5) (2026-10-05)
 
 
