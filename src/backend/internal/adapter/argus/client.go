@@ -19,6 +19,8 @@ type Client struct {
 	ingest argusv1connect.IngestServiceClient
 	build  argusv1connect.BuildServiceClient
 	read   argusv1connect.ReadServiceClient
+	// pinned is the build every read names; see Pinned.
+	pinned pin
 }
 
 // NewClient returns a client for the Argus instance at baseURL that

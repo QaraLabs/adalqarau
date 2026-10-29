@@ -89,8 +89,9 @@ type result struct {
 	publishedAt *time.Time
 }
 
-// query reads one page of a table of the published build.
+// query reads one page of a table of the build the client reads.
 func (c *Client) query(ctx context.Context, request *argusv1.QueryRequest) (result, error) {
+	request.BuildId = c.pinned.buildID
 	response, err := c.read.Query(ctx, connect.NewRequest(request))
 	if err != nil {
 		return result{}, fmt.Errorf("argus: query %s: %w", request.GetTable(), err)
@@ -131,8 +132,9 @@ func (c *Client) queryRows(ctx context.Context, request *argusv1.QueryRequest) (
 	return rows[:min(len(rows), limit)], nil
 }
 
-// export reads every matching row of a table of the published build.
+// export reads every matching row of a table of the build the client reads.
 func (c *Client) export(ctx context.Context, request *argusv1.ExportRequest, each func(record) error) error {
+	request.BuildId = c.pinned.buildID
 	stream, err := c.read.Export(ctx, connect.NewRequest(request))
 	if err != nil {
 		return fmt.Errorf("argus: export %s: %w", request.GetTable(), err)
@@ -159,16 +161,52 @@ func (c *Client) export(ctx context.Context, request *argusv1.ExportRequest, eac
 // publishedAt returns when the build queries read was published, or nil when
 // nothing has been published yet.
 func (c *Client) publishedAt(ctx context.Context) (*time.Time, error) {
+	if c.pinned.buildID != "" {
+		return c.pinned.publishedAt, nil
+	}
+	build, err := c.publishedBuild(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return build.publishedAt, nil
+}
+
+// pin names the build a client reads.
+type pin struct {
+	// buildID is empty for the build published at the time of each read.
+	buildID     string
+	publishedAt *time.Time
+}
+
+func (c *Client) publishedBuild(ctx context.Context) (pin, error) {
 	response, err := c.build.GetPublishedBuild(ctx, connect.NewRequest(&argusv1.GetPublishedBuildRequest{}))
 	if err != nil {
-		return nil, fmt.Errorf("argus: published build: %w", err)
+		return pin{}, fmt.Errorf("argus: published build: %w", err)
 	}
-	publishedAt := response.Msg.GetBuild().GetPublishedAt()
-	if publishedAt == nil {
-		return nil, nil
+	build := response.Msg.GetBuild()
+	if build.GetPublishedAt() == nil {
+		return pin{}, nil
 	}
-	at := publishedAt.AsTime()
-	return &at, nil
+	at := build.GetPublishedAt().AsTime()
+	return pin{buildID: build.GetBuildId(), publishedAt: &at}, nil
+}
+
+// Pinned returns a client whose every read names the build published now,
+// so a reader that pages through results, or reads several tables, sees one
+// build even when another is published meanwhile. Retention keeps a
+// superseded build for a few publishes; a read of one already dropped fails,
+// and the reader starts again on the new build.
+//
+// With nothing published yet the returned client reads the published build,
+// whose reads fail until there is one.
+func (c *Client) Pinned(ctx context.Context) (*Client, error) {
+	published, err := c.publishedBuild(ctx)
+	if err != nil {
+		return nil, err
+	}
+	pinned := *c
+	pinned.pinned = published
+	return &pinned, nil
 }
 
 // distinct returns the distinct values of one column across all regions:

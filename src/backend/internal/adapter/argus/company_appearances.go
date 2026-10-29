@@ -29,10 +29,7 @@ const companyAppearancePercent = 100
 
 // CompanyAppearanceReads serves the company page's appearances from the
 // published Argus build: for one company, the rows of each indicator it
-// appears in as a customer or a supplier.
-//
-// Joint bidders is the one indicator of the page it does not serve; see
-// CompanyAppearancesServed.
+// appears in as a customer, a supplier, or a joint bidder.
 type CompanyAppearanceReads struct {
 	client *Client
 }
@@ -40,13 +37,6 @@ type CompanyAppearanceReads struct {
 // CompanyAppearanceReads returns the company page's appearance adapter.
 func (c *Client) CompanyAppearanceReads() *CompanyAppearanceReads {
 	return &CompanyAppearanceReads{client: c}
-}
-
-// CompanyAppearancesServed reports whether the appearances of an indicator
-// are read from Argus.
-func CompanyAppearancesServed(indicator companyindicators.IndicatorType) bool {
-	_, served := companyAppearanceSourceOf(indicator)
-	return served
 }
 
 // companyAppearanceSource describes how one indicator's table answers "the
@@ -70,6 +60,9 @@ type companyAppearanceSource struct {
 	// suppliers is a list of supplier BINs, for a row built from the
 	// contracts of several suppliers.
 	suppliers string
+	// participants are the BIN columns of a group of joint bidders, in
+	// order; such a row has no customer or supplier.
+	participants []string
 	// createdAt is a time column that dates the row.
 	createdAt string
 	// calculated dates the row by the publish time of the build instead:
@@ -173,6 +166,21 @@ var companyAppearanceSources = []companyAppearanceSource{
 		},
 	},
 	{
+		// Pairs and triples are two sources of the one indicator, pairs
+		// first, as PostgreSQL lists them. Rows are dated by the build, as
+		// PostgreSQL dated them by their computation.
+		indicator: companyindicators.IndicatorJointBidders,
+		table:     jointBiddersPairsTable, id: "id", year: "year", calculated: true,
+		participants: []string{"participant_bin_1", "participant_bin_2"},
+		columns:      companyAppearanceCobidderColumns(2),
+	},
+	{
+		indicator: companyindicators.IndicatorJointBidders,
+		table:     jointBiddersTriplesTable, id: "id", year: "year", calculated: true,
+		participants: []string{"participant_bin_1", "participant_bin_2", "participant_bin_3"},
+		columns:      companyAppearanceCobidderColumns(3),
+	},
+	{
 		indicator: companyindicators.IndicatorAnomalousPrices,
 		table:     "anomalous_prices", id: "id", year: "year",
 		customer: "customer_bin", supplier: "supplier_bin",
@@ -242,13 +250,16 @@ var companyAppearanceSources = []companyAppearanceSource{
 	},
 }
 
-func companyAppearanceSourceOf(indicator companyindicators.IndicatorType) (companyAppearanceSource, bool) {
+// companyAppearanceSourcesOf returns the sources of one indicator in the
+// order the page lists them, or none when Argus does not serve it.
+func companyAppearanceSourcesOf(indicator companyindicators.IndicatorType) []companyAppearanceSource {
+	var sources []companyAppearanceSource
 	for _, source := range companyAppearanceSources {
 		if source.indicator == indicator {
-			return source, true
+			sources = append(sources, source)
 		}
 	}
-	return companyAppearanceSource{}, false
+	return sources
 }
 
 // companyAppearanceRead is what one call asks of every source.
@@ -292,11 +303,10 @@ func (r *CompanyAppearanceReads) GetCompanyIndicators(
 		*indicatorType != companyindicators.IndicatorUnspecified &&
 		*indicatorType != companyindicators.IndicatorAll
 	if one {
-		source, served := companyAppearanceSourceOf(*indicatorType)
-		if !served {
+		sources = companyAppearanceSourcesOf(*indicatorType)
+		if len(sources) == 0 {
 			return nil, fmt.Errorf("argus: company appearances of %s: %w", *indicatorType, ErrCompanyAppearancesNotServed)
 		}
-		sources = []companyAppearanceSource{source}
 	}
 
 	// The publish time is the same for every row, so it is read once.
@@ -308,8 +318,10 @@ func (r *CompanyAppearanceReads) GetCompanyIndicators(
 		read.calculatedAt = companyAppearanceInstant(publishedAt)
 	}
 
+	// An indicator of several sources is paged like every indicator
+	// together, as PostgreSQL pages the pairs and triples of joint bidders.
 	switch {
-	case one:
+	case len(sources) == 1:
 		return r.list(ctx, sources[0], read, limit, offset)
 	case year == 0:
 		return r.merged(ctx, sources, read, limit, offset)
@@ -459,7 +471,7 @@ func (s companyAppearanceSource) request(read companyAppearanceRead) *argusv1.Qu
 	}
 
 	var parties []*argusv1.Condition
-	for _, column := range []string{s.customer, s.supplier} {
+	for _, column := range append([]string{s.customer, s.supplier}, s.participants...) {
 		if column != "" {
 			parties = append(parties, condition(column, in, textValues(read.bin)...))
 		}
@@ -477,7 +489,7 @@ func (s companyAppearanceSource) request(read companyAppearanceRead) *argusv1.Qu
 	}
 	request.OrderBy = append(request.OrderBy, order(s.id, false))
 
-	for _, column := range []string{s.id, s.year, s.customer, s.supplier, s.suppliers, s.createdAt} {
+	for _, column := range append([]string{s.id, s.year, s.customer, s.supplier, s.suppliers, s.createdAt}, s.participants...) {
 		if column != "" {
 			request.Columns = append(request.Columns, column)
 		}
@@ -505,6 +517,12 @@ func (s companyAppearanceSource) appearance(
 		if s.createdAt != "" {
 			appearance.CreatedAt = companyAppearanceInstant(row.time(s.createdAt))
 		}
+	}
+
+	if len(s.participants) > 0 {
+		appearance.Role = companyindicators.CompanyRoleTenderParticipant
+		appearance.CounterpartyBIN, appearance.Details = companyAppearanceCobidder(row, read.bin, len(s.participants))
+		return appearance
 	}
 
 	var customer, supplier string
@@ -580,5 +598,53 @@ func companyAppearanceDumping(row record) companyindicators.IndicatorDetails {
 		TotalPlannedSum:   row.number("total_planned_sum"),
 		TotalContractSum:  row.number("total_contract_sum"),
 		FaktTradeMethod:   row.text("fakt_trade_name"),
+	}
+}
+
+// companyAppearanceCobidderColumns are the evidence columns of a group of
+// size joint bidders.
+func companyAppearanceCobidderColumns(size int) []string {
+	columns := []string{"joint_tender_count", "max_percentage"}
+	for position := 1; position <= size; position++ {
+		suffix := strconv.Itoa(position)
+		columns = append(columns, "participant_"+suffix+"_total", "participant_"+suffix+"_percentage")
+	}
+	return columns
+}
+
+// companyAppearanceCobidder returns the counterparty of the company in a
+// group of joint bidders and the evidence, with percentages between 0 and
+// 100, as PostgreSQL derives them: the company is taken to be the first
+// participant unless it is a later one. In a pair the other participant is
+// the counterparty. In a triple it is the second participant, or the first
+// two together when the company is the third, whose counterparty share is
+// then the group's largest.
+func companyAppearanceCobidder(row record, bin string, size int) (string, companyindicators.FrequentCobiddersAppearance) {
+	participant := func(position int) (string, int32, float64) {
+		suffix := strconv.Itoa(position)
+		return row.text("participant_bin_" + suffix),
+			int32(row.integer("participant_" + suffix + "_total")),
+			row.number("participant_" + suffix + "_percentage")
+	}
+	first, firstTotal, firstPercentage := participant(1)
+	second, secondTotal, secondPercentage := participant(2)
+	details := companyindicators.FrequentCobiddersAppearance{
+		JointTenderCount:       int32(row.integer("joint_tender_count")),
+		ParticipantTotal:       firstTotal,
+		ParticipantPercentage:  firstPercentage,
+		CounterpartyPercentage: secondPercentage,
+		MaxPercentage:          row.number("max_percentage"),
+	}
+	switch third, thirdTotal, thirdPercentage := participant(3); {
+	case bin == second:
+		details.ParticipantTotal, details.ParticipantPercentage = secondTotal, secondPercentage
+		details.CounterpartyPercentage = firstPercentage
+		return first, details
+	case size == 3 && bin == third:
+		details.ParticipantTotal, details.ParticipantPercentage = thirdTotal, thirdPercentage
+		details.CounterpartyPercentage = details.MaxPercentage
+		return first + "," + second, details
+	default:
+		return second, details
 	}
 }

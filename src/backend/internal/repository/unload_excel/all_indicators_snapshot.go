@@ -133,3 +133,7 @@ func (s *AllIndicatorsSnapshot) ListContractPayments(_ context.Context, filter e
 // Transaction lets composition bind the individual export services (including
 // enrichment) to the same bounded snapshot. The caller must close the snapshot.
 func (s *AllIndicatorsSnapshot) Transaction() pgx.Tx { return s.tx }
+
+// Context is bounded by the snapshot's deadline and cancelled when it closes,
+// so reads composed alongside the snapshot end with it.
+func (s *AllIndicatorsSnapshot) Context() context.Context { return s.ctx }

@@ -101,6 +101,11 @@ message QueryRequest {
   bool distinct = 7;
   // Also count the rows matching across all pages.
   bool with_total = 8;
+  // Build to read, as named by a BuildRef; empty reads the published build.
+  // It must have been published and not yet dropped, so reads that page
+  // through one result see one build even when another is published
+  // meanwhile.
+  string build_id = 9;
 }
 
 message QueryResponse {
@@ -120,6 +125,8 @@ message ExportRequest {
   repeated Clause where = 3;
   repeated Order order_by = 4;
   repeated string columns = 5;
+  // Build to read, as in QueryRequest.build_id.
+  string build_id = 6;
 }
 
 message ExportResponse {
@@ -225,6 +232,8 @@ message AggregateRequest {
   Page page = 9;
   // Also count the groups matching across all pages.
   bool with_total = 10;
+  // Build to read, as in QueryRequest.build_id.
+  string build_id = 11;
 }
 
 message AggregateResponse {

@@ -538,8 +538,10 @@ func companySearchConditions(query string) []*argusv1.Clause {
 	return clauses
 }
 
-// aggregate reads one page of the groups of a table of the published build.
+// aggregate reads one page of the groups of a table of the build the client
+// reads.
 func (c *Client) aggregate(ctx context.Context, request *argusv1.AggregateRequest) (result, error) {
+	request.BuildId = c.pinned.buildID
 	response, err := c.read.Aggregate(ctx, connect.NewRequest(request))
 	if err != nil {
 		return result{}, fmt.Errorf("argus: aggregate %s: %w", request.GetTable(), err)

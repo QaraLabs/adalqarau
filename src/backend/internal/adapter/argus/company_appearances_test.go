@@ -309,7 +309,14 @@ func TestCompanyAppearancesOfOneIndicatorMapRequestAndFields(t *testing.T) {
 			wantColumns: pairColumns, want: customerOf200(22, companyAppearancesPublishedText, nil),
 		},
 	}
-	require.Len(t, tests, len(companyAppearanceSources), "every served indicator has a case")
+	// Joint bidders, the indicator of two sources, has a test of its own.
+	singleSources := 0
+	for _, source := range companyAppearanceSources {
+		if len(companyAppearanceSourcesOf(source.indicator)) == 1 {
+			singleSources++
+		}
+	}
+	require.Len(t, tests, singleSources, "every served indicator of one source has a case")
 
 	for _, test := range tests {
 		t.Run(string(test.indicator), func(t *testing.T) {
@@ -442,16 +449,119 @@ func TestCompanyAppearancesOfAnIndicatorNotServedAreRefused(t *testing.T) {
 	fake := companyAppearancesFake(nil)
 	reads := newTablesClient(t, fake).CompanyAppearanceReads()
 
-	indicator := companyindicators.IndicatorJointBidders
+	indicator := companyindicators.IndicatorType("unknown")
 	_, err := reads.GetCompanyIndicators(companyAppearancesContext(t), companyAppearancesBIN, 0, &indicator, 10, 0)
 	require.ErrorIs(t, err, ErrCompanyAppearancesNotServed)
 	assert.Empty(t, fake.queries)
 
-	assert.False(t, CompanyAppearancesServed(companyindicators.IndicatorJointBidders))
-	assert.False(t, CompanyAppearancesServed(companyindicators.IndicatorAll))
-	for _, source := range companyAppearanceSources {
-		assert.True(t, CompanyAppearancesServed(source.indicator), source.indicator)
+	assert.Empty(t, companyAppearanceSourcesOf(indicator))
+	assert.Empty(t, companyAppearanceSourcesOf(companyindicators.IndicatorAll))
+	// Every indicator of the company page is served, so the page never
+	// needs PostgreSQL's indicator tables.
+	for _, served := range []companyindicators.IndicatorType{
+		companyindicators.IndicatorSuperDumping, companyindicators.IndicatorMinimalDumping,
+		companyindicators.IndicatorContractSumIncrease, companyindicators.IndicatorContractFragmentation,
+		companyindicators.IndicatorPartnershipIntensity, companyindicators.IndicatorAcceleratedPayments,
+		companyindicators.IndicatorJointBidders, companyindicators.IndicatorAnomalousPrices,
+		companyindicators.IndicatorSeasonalYearEndSpike, companyindicators.IndicatorDuplicatePlanCosts,
+		companyindicators.IndicatorUnitQuantityAnomalies, companyindicators.IndicatorDirectAwardConcentration,
+		companyindicators.IndicatorRepeatedNeed, companyindicators.IndicatorMultiSupplierFragmentation,
+		companyindicators.IndicatorPaymentWithoutAct, companyindicators.IndicatorSharedSupplierContacts,
+		companyindicators.IndicatorAnomalousPrepayment,
+	} {
+		assert.NotEmpty(t, companyAppearanceSourcesOf(served), served)
 	}
+}
+
+// companyAppearancesGroup is a row of joint bidders in 2025 whose
+// participants are the given BINs, the first with the smallest share.
+func companyAppearancesGroup(id int64, bins ...string) map[string]*argusv1.Cell {
+	row := map[string]*argusv1.Cell{
+		"id": integerCell(id), "year": integerCell(2025),
+		"joint_tender_count": integerCell(8), "max_percentage": numberCell(80),
+	}
+	for position, bin := range bins {
+		suffix := fmt.Sprint(position + 1)
+		row["participant_bin_"+suffix] = textCell(bin)
+		row["participant_"+suffix+"_total"] = integerCell(int64(10 * (position + 1)))
+		row["participant_"+suffix+"_percentage"] = numberCell(float64(60 + 10*position))
+	}
+	return row
+}
+
+func TestCompanyAppearancesOfJointBidders(t *testing.T) {
+	t.Parallel()
+	fake := companyAppearancesFake(map[string]tableRows{
+		jointBiddersPairsTable: {
+			companyAppearancesGroup(1, companyAppearancesBIN, "200"),
+			companyAppearancesGroup(2, "300", companyAppearancesBIN),
+		},
+		jointBiddersTriplesTable: {
+			companyAppearancesGroup(3, companyAppearancesBIN, "200", "300"),
+			companyAppearancesGroup(4, "200", companyAppearancesBIN, "300"),
+			companyAppearancesGroup(5, "200", "300", companyAppearancesBIN),
+		},
+	})
+	reads := newTablesClient(t, fake).CompanyAppearanceReads()
+	indicator := companyindicators.IndicatorJointBidders
+	ctx := companyAppearancesContext(t, 4)
+
+	// Pairs, then triples: a page of one year continues from one table into
+	// the next.
+	appearances, err := reads.GetCompanyIndicators(ctx, companyAppearancesBIN, 2025, &indicator, 3, 1)
+	require.NoError(t, err)
+	require.Len(t, fake.queries, 2)
+	for position, table := range []string{jointBiddersPairsTable, jointBiddersTriplesTable} {
+		request := fake.queries[position]
+		assert.Equal(t, table, request.GetTable())
+		assert.Equal(t, []int32{4}, request.GetScope().GetAllowed().GetRegionIds())
+		assert.Equal(t, []string{"year DESC", "id ASC"}, companyAppearancesOrder(request.GetOrderBy()))
+	}
+	assert.Equal(t, []string{
+		"participant_bin_1 IN 100 | participant_bin_2 IN 100", "year IN 2025",
+	}, companyAppearancesWhere(fake.queries[0].GetWhere()))
+	assert.Equal(t, []string{
+		"participant_bin_1 IN 100 | participant_bin_2 IN 100 | participant_bin_3 IN 100", "year IN 2025",
+	}, companyAppearancesWhere(fake.queries[1].GetWhere()))
+	assert.Equal(t, []string{
+		"id", "year", "participant_bin_1", "participant_bin_2", "participant_bin_3",
+		"joint_tender_count", "max_percentage",
+		"participant_1_total", "participant_1_percentage",
+		"participant_2_total", "participant_2_percentage",
+		"participant_3_total", "participant_3_percentage",
+	}, fake.queries[1].GetColumns())
+
+	appearance := func(id int64, counterparty string, total int32, share, counterpartyShare float64) companyindicators.IndicatorAppearance {
+		return companyindicators.IndicatorAppearance{
+			ID: id, IndicatorType: indicator, Role: companyindicators.CompanyRoleTenderParticipant,
+			CounterpartyBIN: counterparty, Year: 2025, CreatedAt: companyAppearancesPublishedText,
+			Details: companyindicators.FrequentCobiddersAppearance{
+				JointTenderCount: 8, ParticipantTotal: total, ParticipantPercentage: share,
+				CounterpartyPercentage: counterpartyShare, MaxPercentage: 80,
+			},
+		}
+	}
+	assert.Equal(t, []companyindicators.IndicatorAppearance{
+		// The company is the second of a pair.
+		appearance(2, "300", 20, 70, 60),
+		// The first of a triple: its counterparty is the second.
+		appearance(3, "200", 10, 60, 70),
+		// The second of a triple.
+		appearance(4, "200", 20, 70, 60),
+	}, appearances)
+
+	// The third of a triple has the other two as counterparties and the
+	// group's largest share as theirs.
+	everything, err := reads.GetCompanyIndicators(ctx, companyAppearancesBIN, 2025, &indicator, 0, 0)
+	require.NoError(t, err)
+	require.Len(t, everything, 5)
+	assert.Equal(t, appearance(1, "200", 10, 60, 70), everything[0])
+	assert.Equal(t, appearance(5, "200,300", 30, 80, 80), everything[4])
+
+	// Every indicator together includes them.
+	all, err := reads.GetCompanyIndicators(ctx, companyAppearancesBIN, 2025, nil, 0, 0)
+	require.NoError(t, err)
+	assert.Equal(t, everything, all)
 }
 
 func TestCompanyAppearancesWithoutALimitReadEveryRowFromTheOffset(t *testing.T) {
@@ -728,8 +838,8 @@ func TestCompanyAppearancesAgainstLiveArgus(t *testing.T) {
 
 	var busiest string
 	for _, source := range companyAppearanceSources {
-		t.Run(string(source.indicator), func(t *testing.T) {
-			// A company of the indicator's own first rows, in either role.
+		t.Run(source.table, func(t *testing.T) {
+			// A company of the indicator's own first rows, in any role.
 			page, queryErr := client.query(t.Context(), &argusv1.QueryRequest{
 				Table: source.table, Scope: allRegions(), Page: &argusv1.Page{Limit: 1},
 			})
@@ -741,6 +851,9 @@ func TestCompanyAppearancesAgainstLiveArgus(t *testing.T) {
 			bins := []string{row.text(source.customer), row.text(source.supplier)}
 			if source.suppliers != "" {
 				bins = append(bins, row.texts(source.suppliers)...)
+			}
+			for _, column := range source.participants {
+				bins = append(bins, row.text(column))
 			}
 
 			found := 0
@@ -808,11 +921,5 @@ func TestCompanyAppearancesAgainstLiveArgus(t *testing.T) {
 		everything, readErr := reads.GetCompanyIndicators(everyRegion, busiest, 0, nil, 0, 0)
 		require.NoError(t, readErr)
 		assert.NotEmpty(t, everything)
-	})
-
-	t.Run("joint bidders is not served", func(t *testing.T) {
-		indicator := companyindicators.IndicatorJointBidders
-		_, readErr := reads.GetCompanyIndicators(everyRegion, "000000000000", 0, &indicator, 5, 0)
-		require.ErrorIs(t, readErr, ErrCompanyAppearancesNotServed)
 	})
 }

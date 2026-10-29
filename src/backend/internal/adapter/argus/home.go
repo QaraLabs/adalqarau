@@ -42,6 +42,12 @@ func (c *Client) HomeReads() *HomeReads {
 	return &HomeReads{client: c}
 }
 
+// GetAnalyticsLastUpdatedAt returns when the build serving the projections
+// was published, or nil when nothing has been published yet.
+func (r *HomeReads) GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return r.client.publishedAt(ctx)
+}
+
 func (r *HomeReads) GetMarketStatsByYear(ctx context.Context, fromYear, toYear int32) (*homemodel.MarketStatsResult, error) {
 	rows, err := r.client.queryRows(ctx, &argusv1.QueryRequest{
 		Table:   marketStatsTable,

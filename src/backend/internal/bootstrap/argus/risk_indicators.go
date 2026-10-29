@@ -2,6 +2,7 @@ package argus
 
 import (
 	"context"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	argusadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/argus"
@@ -39,10 +40,10 @@ type RiskIndicatorsRepository interface {
 	ListRoadmapExport(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapExportRow, error)
 }
 
-// riskIndicatorsRouted sends the reads of routed indicators to Argus and
-// everything else to PostgreSQL: the reads of indicators that are not routed,
-// access checks, every computation, and the last-updated time, which the
-// services read right after a PostgreSQL computation.
+// riskIndicatorsRouted sends the reads of routed indicators, their
+// last-updated time included, to Argus and everything else to PostgreSQL:
+// the reads of indicators that are not routed, access checks, and every
+// computation.
 type riskIndicatorsRouted struct {
 	RiskIndicatorsRepository
 	routed    map[string]bool
@@ -158,18 +159,41 @@ func (r riskIndicatorsRouted) ListYears(ctx context.Context, indicator string) (
 	}
 }
 
-// ListTradeMethods is served by Argus only for the three indicators whose
-// rows carry a trade method; the roadmap signals take theirs from PostgreSQL.
+// ListTradeMethods is served by Argus for the three indicators whose rows
+// carry a trade method. A roadmap signal has none to offer, in PostgreSQL as
+// here, so a routed one lists none without asking PostgreSQL.
 func (r riskIndicatorsRouted) ListTradeMethods(ctx context.Context, indicator string) ([]string, error) {
-	if r.routed[indicator] {
-		switch indicator {
-		case indicatormodel.KeySeasonalYearEndSpike:
-			return r.seasonal.ListTradeMethods(ctx, indicator)
-		case indicatormodel.KeyDuplicatePlanCosts:
-			return r.duplicate.ListTradeMethods(ctx, indicator)
-		case indicatormodel.KeyUnitQuantityAnomalies:
-			return r.unit.ListTradeMethods(ctx, indicator)
-		}
+	if !r.routed[indicator] {
+		return r.RiskIndicatorsRepository.ListTradeMethods(ctx, indicator)
 	}
-	return r.RiskIndicatorsRepository.ListTradeMethods(ctx, indicator)
+	switch indicator {
+	case indicatormodel.KeySeasonalYearEndSpike:
+		return r.seasonal.ListTradeMethods(ctx, indicator)
+	case indicatormodel.KeyDuplicatePlanCosts:
+		return r.duplicate.ListTradeMethods(ctx, indicator)
+	case indicatormodel.KeyUnitQuantityAnomalies:
+		return r.unit.ListTradeMethods(ctx, indicator)
+	default:
+		return []string{}, nil
+	}
+}
+
+// LastUpdated is the publish time of the build serving a routed indicator,
+// which is what its list shows. A PostgreSQL computation of a routed
+// indicator therefore reports the build's time too: its own rows are not
+// what readers see.
+func (r riskIndicatorsRouted) LastUpdated(ctx context.Context, indicator string) (*time.Time, error) {
+	if !r.routed[indicator] {
+		return r.RiskIndicatorsRepository.LastUpdated(ctx, indicator)
+	}
+	switch indicator {
+	case indicatormodel.KeySeasonalYearEndSpike:
+		return r.seasonal.LastUpdated(ctx, indicator)
+	case indicatormodel.KeyDuplicatePlanCosts:
+		return r.duplicate.LastUpdated(ctx, indicator)
+	case indicatormodel.KeyUnitQuantityAnomalies:
+		return r.unit.LastUpdated(ctx, indicator)
+	default:
+		return r.roadmap.LastUpdated(ctx, indicator)
+	}
 }

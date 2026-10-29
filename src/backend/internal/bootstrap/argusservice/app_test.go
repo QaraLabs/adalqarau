@@ -534,6 +534,49 @@ func TestQueriesReadThePublishedBuildOnly(t *testing.T) {
 	}
 }
 
+func TestReadsPinnedToABuildIgnoreLaterPublishes(t *testing.T) {
+	t.Parallel()
+	c := startArgus(t, 3)
+	ctx := context.Background()
+
+	c.ingestContracts(t, rootContract(1, 200_000))
+	c.publish(t, "b1")
+	c.ingestContracts(t, rootContract(2, 200_000))
+	c.publish(t, "b2")
+
+	pinned := c.query(t, &argusv1.QueryRequest{Scope: everywhere, BuildId: "b1"})
+	if got := ids(t, pinned); !slices.Equal(got, []int64{1}) || pinned.GetBuild().GetBuildId() != "b1" {
+		t.Fatalf("pinned to b1: got %v from %s", got, pinned.GetBuild().GetBuildId())
+	}
+	stream, err := c.read.Export(ctx, connect.NewRequest(&argusv1.ExportRequest{
+		Table: "super_dumping", Scope: everywhere, BuildId: "b1",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	exported := 0
+	for stream.Receive() {
+		exported += len(stream.Msg().GetRows())
+	}
+	if err = stream.Err(); err != nil || exported != 1 {
+		t.Fatalf("export pinned to b1: %d rows, %v", exported, err)
+	}
+	if latest := c.query(t, &argusv1.QueryRequest{Scope: everywhere}); !slices.Equal(ids(t, latest), []int64{1, 2}) {
+		t.Fatalf("unpinned: got %v", ids(t, latest))
+	}
+
+	// Only a published build that still exists can be named.
+	if _, err = c.build.StartBuild(ctx, connect.NewRequest(&argusv1.StartBuildRequest{BuildId: "b3"})); err != nil {
+		t.Fatal(err)
+	}
+	for _, buildID := range []string{"b3", "missing"} {
+		_, err = c.read.Query(ctx, connect.NewRequest(&argusv1.QueryRequest{
+			Table: "super_dumping", Scope: everywhere, BuildId: buildID, Page: &argusv1.Page{Limit: 10},
+		}))
+		wantCode(t, err, connect.CodeNotFound)
+	}
+}
+
 func TestBuildLifecycleRules(t *testing.T) {
 	t.Parallel()
 	c := startArgus(t, 3)

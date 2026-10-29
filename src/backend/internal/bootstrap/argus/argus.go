@@ -5,6 +5,14 @@
 // step and read model are in place, and moves back by removing it from
 // ARGUS_READ_MODULES. PostgreSQL keeps computing a routed module until its
 // tables are retired, so moving back needs no backfill.
+//
+// No reader of a routed module falls back to PostgreSQL's copy: the API, the
+// Excel exports, and the company report read it from Argus, its freshness
+// included. Its PostgreSQL refresh can therefore stop without any page going
+// stale. What stays in PostgreSQL is facts, configuration, access, the
+// computations themselves, and the frozen groups of four joint bidders (see
+// homeRouted). The regional home reads need both indicator_counts and
+// market_stats routed.
 package argus
 
 import (

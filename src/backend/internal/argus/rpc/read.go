@@ -37,6 +37,23 @@ func NewReadHandler(reader *query.Reader, manager *build.Manager, modules []modu
 	return &ReadHandler{reader: reader, manager: manager, tables: tables, logger: logger}
 }
 
+// build returns the build a read names, or the published build when it names
+// none. A named build must have been published: an open build is still being
+// computed, and a dropped one no longer exists, so both are not found.
+func (h *ReadHandler) build(ctx context.Context, buildID string) (build.Build, error) {
+	if buildID == "" {
+		return h.manager.Published(ctx)
+	}
+	named, err := h.manager.Get(ctx, buildID)
+	if err != nil {
+		return build.Build{}, err
+	}
+	if named.Status != build.StatusPublished {
+		return build.Build{}, fmt.Errorf("read build %s: %w", buildID, build.ErrNotFound)
+	}
+	return named, nil
+}
+
 func (h *ReadHandler) table(name string) (module.Table, error) {
 	table, ok := h.tables[name]
 	if !ok {
@@ -63,7 +80,7 @@ func (h *ReadHandler) Query(
 	if err != nil {
 		return fail(err)
 	}
-	published, err := h.manager.Published(ctx)
+	published, err := h.build(ctx, message.GetBuildId())
 	if err != nil {
 		return fail(err)
 	}
@@ -109,7 +126,7 @@ func (h *ReadHandler) Export(
 	if err != nil {
 		return fail(err)
 	}
-	published, err := h.manager.Published(ctx)
+	published, err := h.build(ctx, message.GetBuildId())
 	if err != nil {
 		return fail(err)
 	}
@@ -267,7 +284,7 @@ func (h *ReadHandler) Aggregate(
 		}
 		formulas = append(formulas, query.Formula{Name: formula.GetName(), Expression: expression})
 	}
-	published, err := h.manager.Published(ctx)
+	published, err := h.build(ctx, message.GetBuildId())
 	if err != nil {
 		return fail(err)
 	}
