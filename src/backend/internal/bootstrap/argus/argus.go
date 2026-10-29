@@ -51,6 +51,8 @@ var knownModules = slices.Concat([]string{
 	ModuleJointBidders,
 	ModuleSuspiciousContracts,
 	ModuleCompanyAppearances,
+	ModuleCompanyIndicatorCounts,
+	ModuleCompanyRisk,
 }, riskIndicatorModules, homeProjectionModules)
 
 // Enabled reports whether an Argus instance is configured.

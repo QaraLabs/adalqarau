@@ -41,6 +41,7 @@ func TestConnect(t *testing.T) {
 		{name: "not configured", cfg: configWith("", "")},
 		{name: "configured", cfg: configWith("http://argus:7100", ""), wantClient: true},
 		{name: "configured with reads", cfg: configWith("http://argus:7100", " super_dumping ,"), wantClient: true},
+		{name: "company modules", cfg: configWith("http://argus:7100", "company_appearances,company_indicator_counts,company_risk"), wantClient: true},
 		{name: "reads without argus", cfg: configWith("", "super_dumping"), wantErr: "ARGUS_URL is empty"},
 		{name: "unknown module", cfg: configWith("http://argus:7100", "super_dumpling"), wantErr: `unknown module "super_dumpling"`},
 		{name: "invalid url", cfg: configWith("argus:7100", ""), wantErr: "invalid URL"},
