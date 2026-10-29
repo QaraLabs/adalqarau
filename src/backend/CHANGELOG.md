@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.17.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.1...backend-v2.17.2) (2026-10-29)
+
+
+### Bug Fixes
+
+* **backend:** accept company_indicator_counts and company_risk in ARGUS_READ_MODULES ([#530](https://github.com/QaraLabs/adalqarau/issues/530)) ([05e6088](https://github.com/QaraLabs/adalqarau/commit/05e608823ff22af0bc2122009bc8554b1ac95273))
+
 ## [2.17.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.0...backend-v2.17.1) (2026-10-29)
 
 
