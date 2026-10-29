@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.18.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.3...backend-v2.18.0) (2026-10-29)
+
+
+### Features
+
+* **backend:** stop the PostgreSQL jobs whose tables Argus now serves ([#535](https://github.com/QaraLabs/adalqarau/issues/535)) ([642c517](https://github.com/QaraLabs/adalqarau/commit/642c51766a0edba00bfcc9b4017be71090e58afd))
+
+
+### Bug Fixes
+
+* **argus:** divide unit prices in decimals for unit quantity anomalies ([#540](https://github.com/QaraLabs/adalqarau/issues/540)) ([8412020](https://github.com/QaraLabs/adalqarau/commit/8412020e6af6effd0997df07245586076e1ff8f7))
+* **infra:** stop the deploy from skipping Argus on a SIGPIPE race ([#537](https://github.com/QaraLabs/adalqarau/issues/537)) ([8d1924d](https://github.com/QaraLabs/adalqarau/commit/8d1924d27cac312d21d54c8d2eb592a7dfafc1c3))
+
 ## [2.17.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.2...backend-v2.17.3) (2026-10-29)
 
 

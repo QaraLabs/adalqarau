@@ -179,7 +179,7 @@ services:
           memory: 256M
 
   adalqarau:
-    image: localhost:5000/adalqarau-backend:2.17.3 # x-release-please-version
+    image: localhost:5000/adalqarau-backend:2.18.0 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-adalqarau
     command: ./adalqarau-runtime
     ports:
@@ -241,7 +241,7 @@ services:
           memory: ${CLICKHOUSE_MEMORY_LIMIT:-3072M}
 
   argus:
-    image: localhost:5000/adalqarau-backend:2.17.3 # x-release-please-version
+    image: localhost:5000/adalqarau-backend:2.18.0 # x-release-please-version
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-argus
     command: ./adalqarau-argus
     environment:
@@ -273,7 +273,7 @@ services:
           memory: 256M
 
   migrator:
-    image: localhost:5000/adalqarau-backend:2.17.3 # x-release-please-version
+    image: localhost:5000/adalqarau-backend:2.18.0 # x-release-please-version
     command: ./adalqarau-migrator
     profiles: ["migrations"]
     environment:
