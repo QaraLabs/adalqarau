@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.17.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.2...backend-v2.17.3) (2026-10-29)
+
+
+### Bug Fixes
+
+* **backend:** read routed modules only from Argus, exports and company report included ([#533](https://github.com/QaraLabs/adalqarau/issues/533)) ([8bb5e66](https://github.com/QaraLabs/adalqarau/commit/8bb5e66c70ff53d1724522f6b0a3a0090460de4d))
+
 ## [2.17.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.1...backend-v2.17.2) (2026-10-29)
 
 
