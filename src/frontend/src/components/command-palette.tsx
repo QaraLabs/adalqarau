@@ -7,11 +7,11 @@ import {
   LayoutDashboard,
   Settings,
   ShieldAlert,
-  SquareTerminal,
   User,
   Frame,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { IndicatorCode } from "@/components/indicators/indicator-code";
 import {
   CommandDialog,
   CommandEmpty,
@@ -175,7 +175,7 @@ export function CommandPalette() {
                 value={item.label}
                 onSelect={() => go(item.to, item.search)}
               >
-                <SquareTerminal />
+                <IndicatorCode code={item.code} />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
               </CommandItem>
             ))}

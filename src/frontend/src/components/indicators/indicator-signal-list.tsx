@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+import { IndicatorCode } from "@/components/indicators/indicator-code";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatters";
 import { getIndicatorDrilldown } from "@/lib/indicator-drilldown";
@@ -176,7 +177,8 @@ function IndicatorSignalRow({
 
   if (detailed) {
     return (
-      <li className="relative flex items-start gap-4 px-4 py-4 transition-colors hover:bg-muted/40 sm:gap-6">
+      <li className="relative flex items-start gap-3 px-4 py-4 transition-colors hover:bg-muted/40 sm:gap-6">
+        <IndicatorCode code={indicator.code} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {/* The title link stretches over the row; the methodology link
               sits above it so both stay reachable. */}
@@ -213,6 +215,7 @@ function IndicatorSignalRow({
         drilldown={drilldown}
         className="flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
+        <IndicatorCode code={indicator.code} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm">{label}</span>
           {note ? (

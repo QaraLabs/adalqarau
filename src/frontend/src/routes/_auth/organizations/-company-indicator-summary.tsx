@@ -5,6 +5,7 @@ import type {
 import { RnuStatus } from "@proto/company_indicators/v1/company_indicators_pb";
 import { Check, Copy, FileText, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { IndicatorCode } from "@/components/indicators/indicator-code";
 import { RiskScore } from "@/components/risk-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ export function useCompanySummaryCards(
         typeof fallbackValue === "number" ? fallbackValue : 0;
       return {
         key: config.key,
+        code: config.code,
         label: indicatorLabels[config.labelKey],
         count: getCompanySummaryCount(stat, fallbackCount, selectedYear),
         breakdown: stat?.breakdown ?? [],
@@ -330,9 +332,7 @@ export function CompanySummaryCards({
               isSelected && "border-foreground/40 bg-muted",
             )}
           >
-            <span className="w-10 shrink-0 text-lg font-semibold tabular-nums">
-              {card.count}
-            </span>
+            <IndicatorCode code={card.code} />
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 text-sm leading-5">
                 {card.label}
@@ -347,6 +347,9 @@ export function CompanySummaryCards({
                     .join(" · ")}
                 </span>
               ) : null}
+            </span>
+            <span className="shrink-0 text-base font-semibold tabular-nums">
+              {formatNumber(card.count)}
             </span>
           </button>
         );

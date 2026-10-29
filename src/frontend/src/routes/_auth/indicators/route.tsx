@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Fragment, useState } from "react";
+import { IndicatorCode } from "@/components/indicators/indicator-code";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -84,11 +85,12 @@ function IndicatorsSection() {
                     search={item.search ?? {}}
                     aria-current={active?.key === item.key ? "page" : undefined}
                     className={cn(
-                      "block rounded-md px-2 py-1.5 text-sm leading-snug text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                      "flex items-start gap-2 rounded-md px-2 py-1.5 text-sm leading-snug text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                       active?.key === item.key &&
                         "bg-muted font-medium text-foreground",
                     )}
                   >
+                    <IndicatorCode code={item.code} />
                     {item.label}
                   </Link>
                 </li>
@@ -138,6 +140,7 @@ function IndicatorsSection() {
                   <SelectLabel>{group}</SelectLabel>
                   {items.map((item) => (
                     <SelectItem key={item.key} value={item.key}>
+                      <IndicatorCode code={item.code} />
                       {item.label}
                     </SelectItem>
                   ))}

@@ -160,6 +160,7 @@ export function getIndicatorNav(
     isIndicatorAccessible(item, flags),
   ).map((item) => ({
     key: item.key,
+    code: item.code,
     accessKey: item.accessKey,
     label: item.message(),
     group: item.group(),

@@ -12,7 +12,7 @@ export const INDICATOR_CONFIG = PRODUCT_INDICATORS.map((indicator) => ({
   key: indicator.companyCountKey,
   sortIndicator: indicator.sortIndicator,
   labelKey: indicator.labelKey,
-  icon: indicator.icon,
+  code: indicator.code,
 }));
 
 export type IndicatorKey = (typeof INDICATOR_CONFIG)[number]["key"];
@@ -64,6 +64,7 @@ export const CARD_KEY_TO_SORT_INDICATOR: Record<string, SortIndicator> =
 
 export type SummaryCard = {
   key: string;
+  code: number;
   label: string;
   count: number;
   breakdown: IndicatorSummaryStat["breakdown"];
@@ -71,6 +72,7 @@ export type SummaryCard = {
 
 type CompanySummaryCardConfig = {
   key: string;
+  code: number;
   indicator: SortIndicator;
   labelKey: keyof ReturnType<typeof useIndicatorLabels>;
   fallbackKey?: keyof IndicatorSummary;
@@ -92,6 +94,7 @@ const SUMMARY_FALLBACK_KEYS: Partial<
 export const COMPANY_SUMMARY_CARD_CONFIG: readonly CompanySummaryCardConfig[] =
   PRODUCT_INDICATORS.map((indicator) => ({
     key: indicator.labelKey,
+    code: indicator.code,
     indicator: indicator.sortIndicator,
     labelKey: indicator.labelKey,
     fallbackKey: SUMMARY_FALLBACK_KEYS[indicator.sortIndicator],

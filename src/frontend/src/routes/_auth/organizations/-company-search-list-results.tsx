@@ -1,9 +1,10 @@
 import type { CompanyWithIndicators } from "@proto/company_indicators/v1/company_indicators_pb";
-import { Badge } from "@/components/ui/badge";
+import { IndicatorCode } from "@/components/indicators/indicator-code";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIndicatorLabels } from "@/lib/bindings";
+import { formatNumber } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type {
   CompanySearchIndicatorConfig,
@@ -109,34 +110,32 @@ export function CompanySearchResults({
           renderSubRow={(row) => {
             if (!expandedRows.has(row.index)) return null;
             return (
-              <div className="grid grid-cols-2 gap-2 bg-muted/20 p-4 sm:grid-cols-4">
+              <div className="grid gap-2 bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-3">
                 {indicatorConfig
                   .filter((config) => enabled.has(config.key))
                   .map((config) => {
-                    const label = indicatorLabels[config.labelKey];
-                    const count =
+                    const count = Number(
                       row.original.indicatorCounts?.[
                         config.key as keyof typeof row.original.indicatorCounts
-                      ] ?? 0;
-                    const numericCount = Number(count);
+                      ] ?? 0,
+                    );
                     return (
                       <div
                         key={config.key}
-                        className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
+                        className="flex min-w-0 items-center gap-3 rounded-md border bg-background px-3 py-2"
                       >
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                          <config.icon />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">
-                            {label}
-                          </p>
-                        </div>
-                        <Badge
-                          variant={numericCount > 0 ? "default" : "secondary"}
+                        <IndicatorCode code={config.code} />
+                        <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-5">
+                          {indicatorLabels[config.labelKey]}
+                        </span>
+                        <span
+                          className={cn(
+                            "shrink-0 text-base font-semibold tabular-nums",
+                            count === 0 && "font-normal text-muted-foreground",
+                          )}
                         >
-                          {numericCount}
-                        </Badge>
+                          {formatNumber(count)}
+                        </span>
                       </div>
                     );
                   })}

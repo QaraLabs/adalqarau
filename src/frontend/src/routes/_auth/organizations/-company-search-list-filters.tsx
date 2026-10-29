@@ -1,5 +1,6 @@
 import { AlertTriangle, ChevronDown, ListFilter } from "lucide-react";
 import { ActiveFilters } from "@/components/filter-layout";
+import { IndicatorCode } from "@/components/indicators/indicator-code";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -131,7 +132,7 @@ export function CompanySearchFilters({
                         checked={enabled.has(config.key)}
                         onCheckedChange={() => toggleIndicator(config.key)}
                       />
-                      <config.icon className="size-4 shrink-0 text-muted-foreground" />
+                      <IndicatorCode code={config.code} />
                       <span className="min-w-0 truncate">
                         {indicatorLabels[config.labelKey]}
                       </span>

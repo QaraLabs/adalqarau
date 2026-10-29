@@ -23,6 +23,14 @@ describe("product indicator catalog", () => {
     }
   });
 
+  it("numbers indicators 1 to N without gaps", () => {
+    expect(
+      PRODUCT_INDICATORS.map((indicator) => indicator.code).sort(
+        (a, b) => a - b,
+      ),
+    ).toEqual(PRODUCT_INDICATORS.map((_, index) => index + 1));
+  });
+
   it("derives the display taxonomy without losing indicators", () => {
     const grouped = Object.values(PRODUCT_INDICATORS_BY_FAMILY).flat();
 

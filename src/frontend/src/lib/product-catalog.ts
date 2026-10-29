@@ -1,19 +1,5 @@
 import type { IndicatorCounts } from "@proto/company_indicators/v1/company_indicators_pb";
 import { Indicator } from "@proto/unload_excel/v1/unload_excel_pb";
-import {
-  AlertTriangle,
-  ArrowDownUp,
-  CalendarClock,
-  CircleDollarSign,
-  Copy,
-  FileWarning,
-  Ruler,
-  Scissors,
-  ShieldAlert,
-  TrendingDown,
-  UserCheck,
-  Users,
-} from "lucide-react";
 import { SortIndicator } from "@/lib/api/proto";
 import { m } from "@/paraglide/messages.js";
 
@@ -82,7 +68,12 @@ type CatalogItem = {
   sortIndicator: SortIndicator;
   unloadIndicator: Indicator;
   companyCountKey: keyof IndicatorCounts;
-  icon: typeof ShieldAlert;
+  /**
+   * Stable number shown beside the indicator's name wherever it appears, so
+   * analysts can tell 17 indicators apart at a glance. Never renumber a
+   * released indicator; a new one takes the next free number.
+   */
+  code: number;
 };
 
 export const PRODUCT_INDICATORS = [
@@ -99,7 +90,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.CONTRACT_SUM_INCREASE,
     unloadIndicator: Indicator.CONTRACT_SUM_INCREASE,
     companyCountKey: "contractSumIncrease",
-    icon: ArrowDownUp,
+    code: 1,
   },
   {
     key: "super-dumping",
@@ -114,7 +105,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.SUPER_DUMPING,
     unloadIndicator: Indicator.SUPER_DUMPING,
     companyCountKey: "superDumping",
-    icon: TrendingDown,
+    code: 2,
   },
   {
     key: "minimal-dumping",
@@ -129,7 +120,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.MINIMAL_DUMPING,
     unloadIndicator: Indicator.MINIMAL_DUMPING,
     companyCountKey: "minimalDumping",
-    icon: FileWarning,
+    code: 3,
   },
   {
     key: "anomalous-prices",
@@ -144,7 +135,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.ANOMALOUS_PRICES,
     unloadIndicator: Indicator.ANOMALOUS_PRICES,
     companyCountKey: "anomalousPrices",
-    icon: CircleDollarSign,
+    code: 4,
   },
   {
     key: "unit-quantity-anomalies",
@@ -159,7 +150,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.UNIT_QUANTITY_ANOMALIES,
     unloadIndicator: Indicator.UNIT_QUANTITY_ANOMALIES,
     companyCountKey: "unitQuantityAnomalies",
-    icon: Ruler,
+    code: 5,
   },
   {
     key: "contract-fragmentation",
@@ -174,7 +165,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.CONTRACT_FRAGMENTATION,
     unloadIndicator: Indicator.CONTRACT_FRAGMENTATION,
     companyCountKey: "contractFragmentation",
-    icon: Scissors,
+    code: 6,
   },
   {
     key: "duplicate-plan-costs",
@@ -189,7 +180,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.DUPLICATE_PLAN_COSTS,
     unloadIndicator: Indicator.DUPLICATE_PLAN_COSTS,
     companyCountKey: "duplicatePlanCosts",
-    icon: Copy,
+    code: 7,
   },
   {
     key: "repeated-need",
@@ -205,7 +196,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.REPEATED_NEED,
     unloadIndicator: Indicator.REPEATED_NEED,
     companyCountKey: "repeatedNeed",
-    icon: ShieldAlert,
+    code: 8,
   },
   {
     key: "multi-supplier-fragmentation",
@@ -222,7 +213,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.MULTI_SUPPLIER_FRAGMENTATION,
     unloadIndicator: Indicator.MULTI_SUPPLIER_FRAGMENTATION,
     companyCountKey: "multiSupplierFragmentation",
-    icon: ShieldAlert,
+    code: 9,
   },
   {
     key: "partnership-intensity",
@@ -237,7 +228,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.PARTNERSHIP_INTENSITY,
     unloadIndicator: Indicator.PARTNERSHIP_INTENSITY,
     companyCountKey: "partnershipIntensity",
-    icon: Users,
+    code: 10,
   },
   {
     key: "joint-bidders",
@@ -252,7 +243,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.JOINT_BIDDERS,
     unloadIndicator: Indicator.JOINT_BIDDERS,
     companyCountKey: "jointBidders",
-    icon: UserCheck,
+    code: 11,
   },
   {
     key: "direct-award-concentration",
@@ -269,7 +260,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.DIRECT_AWARD_CONCENTRATION,
     unloadIndicator: Indicator.DIRECT_AWARD_CONCENTRATION,
     companyCountKey: "directAwardConcentration",
-    icon: ShieldAlert,
+    code: 12,
   },
   {
     key: "shared-supplier-contacts",
@@ -285,7 +276,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.SHARED_SUPPLIER_CONTACTS,
     unloadIndicator: Indicator.SHARED_SUPPLIER_CONTACTS,
     companyCountKey: "sharedSupplierContacts",
-    icon: ShieldAlert,
+    code: 13,
   },
   {
     key: "accelerated-payments",
@@ -300,7 +291,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.ACCELERATED_PAYMENTS,
     unloadIndicator: Indicator.ACCELERATED_PAYMENTS,
     companyCountKey: "acceleratedPayments",
-    icon: AlertTriangle,
+    code: 14,
   },
   {
     key: "seasonal-year-end-spike",
@@ -315,7 +306,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.SEASONAL_YEAR_END_SPIKE,
     unloadIndicator: Indicator.SEASONAL_YEAR_END_SPIKE,
     companyCountKey: "seasonalYearEndSpike",
-    icon: CalendarClock,
+    code: 15,
   },
   {
     key: "payment-without-act",
@@ -331,7 +322,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.PAYMENT_WITHOUT_ACT,
     unloadIndicator: Indicator.PAYMENT_WITHOUT_ACT,
     companyCountKey: "paymentWithoutAct",
-    icon: ShieldAlert,
+    code: 16,
   },
   {
     key: "anomalous-prepayment",
@@ -347,7 +338,7 @@ export const PRODUCT_INDICATORS = [
     sortIndicator: SortIndicator.ANOMALOUS_PREPAYMENT,
     unloadIndicator: Indicator.ANOMALOUS_PREPAYMENT,
     companyCountKey: "anomalousPrepayment",
-    icon: ShieldAlert,
+    code: 17,
   },
 ] as const satisfies readonly CatalogItem[];
 
