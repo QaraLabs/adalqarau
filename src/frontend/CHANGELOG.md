@@ -1,5 +1,19 @@
 # Changelog
 
+## [6.22.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.21.2...frontend-v6.22.0) (2026-10-30)
+
+
+### Features
+
+* **backend:** add Argus, a ClickHouse service to take analytics load off Postgres ([#527](https://github.com/QaraLabs/adalqarau/issues/527)) ([38136ac](https://github.com/QaraLabs/adalqarau/commit/38136ac0f421f9f736dd1fddff8da64744fe5dec))
+* **backend:** run background jobs on River with a nightly analysis pipeline ([#519](https://github.com/QaraLabs/adalqarau/issues/519)) ([37409df](https://github.com/QaraLabs/adalqarau/commit/37409df4b854d06017a15644cd5ed4abbf6e1c16))
+* **frontend:** tell indicators apart by number, with counts on the right ([#538](https://github.com/QaraLabs/adalqarau/issues/538)) ([7a1bf49](https://github.com/QaraLabs/adalqarau/commit/7a1bf49855a8c3e3b846d84e1f3b03cf0974e15b))
+
+
+### Miscellaneous Chores
+
+* **deps:** patch high-severity vite, zod, and undici advisories ([#532](https://github.com/QaraLabs/adalqarau/issues/532)) ([31b5289](https://github.com/QaraLabs/adalqarau/commit/31b5289a806b6558068e608c58b72499da6eb47a))
+
 ## [6.21.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.21.1...frontend-v6.21.2) (2026-10-12)
 
 
