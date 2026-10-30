@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.22.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.1...frontend-v6.22.2) (2026-10-30)
+
+
+### Bug Fixes
+
+* **frontend:** calmer indicator pages and a steady overview ([8b0101f](https://github.com/QaraLabs/adalqarau/commit/8b0101fb3100426711cb731849a16c52add819a7))
+
 ## [6.22.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.0...frontend-v6.22.1) (2026-10-30)
 
 
