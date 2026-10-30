@@ -11,6 +11,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	argusv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/argus/v1"
+	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // calendarZone is the zone calendar dates are shown in: the portal publishes
@@ -275,6 +276,16 @@ func scopeOf(regions region.Regions) *argusv1.Scope {
 		return allRegions()
 	}
 	return &argusv1.Scope{Regions: &argusv1.Scope_Allowed{Allowed: &argusv1.RegionList{RegionIds: regionIDs}}}
+}
+
+// callerScope is the scope of the authenticated caller. A context without
+// regions was not built by authentication, so it reads nothing.
+func callerScope(ctx context.Context) (*argusv1.Scope, error) {
+	regions, ok := contextinfo.GetRegions(ctx)
+	if !ok {
+		return nil, errors.New("argus: caller regions not found in context")
+	}
+	return scopeOf(regions), nil
 }
 
 // Condition builders. Each returns a clause that must hold.

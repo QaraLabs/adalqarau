@@ -122,11 +122,13 @@ func (r *ContractSumIncreaseReads) Count(ctx context.Context, filter export.GetI
 // contract has none. An original contract amended along several branches has
 // one row per final contract; the one with the lowest last_id is returned.
 func (r *ContractSumIncreaseReads) GetByRootID(ctx context.Context, rootContractID int64) (*analysis.ContractDiff, error) {
+	scope, err := callerScope(ctx)
+	if err != nil {
+		return nil, err
+	}
 	page, err := r.client.query(ctx, &argusv1.QueryRequest{
-		Table: contractSumIncreaseTable,
-		// The PostgreSQL query applies no region filter, and the port carries
-		// no regions to scope by.
-		Scope:   allRegions(),
+		Table:   contractSumIncreaseTable,
+		Scope:   scope,
 		Where:   []*argusv1.Clause{contractSumIncreaseEquals("first_id", rootContractID)},
 		Columns: contractSumIncreaseByRootColumns,
 		Page:    &argusv1.Page{Limit: 1},
@@ -144,12 +146,14 @@ func (r *ContractSumIncreaseReads) GetByRootID(ctx context.Context, rootContract
 // ContractsByRootID returns every contract of the chain of one original
 // contract, in contract identifier order.
 func (r *ContractSumIncreaseReads) ContractsByRootID(ctx context.Context, rootContractID int64) ([]contract.Contract, error) {
+	scope, err := callerScope(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var contracts []contract.Contract
-	err := r.client.export(ctx, &argusv1.ExportRequest{
+	err = r.client.export(ctx, &argusv1.ExportRequest{
 		Table: contractSumIncreaseContractsTable,
-		// The PostgreSQL query applies no region filter, and the port carries
-		// no regions to scope by.
-		Scope: allRegions(),
+		Scope: scope,
 		Where: []*argusv1.Clause{contractSumIncreaseEquals("root_id", rootContractID)},
 	}, func(row record) error {
 		contracts = append(contracts, contract.Contract{

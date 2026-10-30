@@ -287,7 +287,7 @@ func TestContractSumIncreaseGetByRootIDReadsOneChainOfTheOriginalContract(t *tes
 	}
 	reads := newTestClient(t, fake).ContractSumIncreaseReads()
 
-	diff, err := reads.GetByRootID(t.Context(), 9)
+	diff, err := reads.GetByRootID(withRegions(region.Astana), 9)
 	require.NoError(t, err)
 
 	percent := 25.5
@@ -298,8 +298,8 @@ func TestContractSumIncreaseGetByRootIDReadsOneChainOfTheOriginalContract(t *tes
 
 	require.Len(t, fake.queries, 1)
 	request := fake.queries[0]
+	assert.Equal(t, []int32{int32(region.Astana)}, request.GetScope().GetAllowed().GetRegionIds())
 	assert.Equal(t, "contract_sum_increase", request.GetTable())
-	assert.True(t, request.GetScope().GetAllRegions(), "the read by original contract is not limited to a region")
 	assert.Equal(t, []string{
 		"last_id", "first_id", "contract_sum_diff_percent", "fakt_trade_name",
 		"customer_bin", "supplier_bin", "contract_count", "region_id", "year",
@@ -320,7 +320,7 @@ func TestContractSumIncreaseGetByRootIDReturnsNilWithoutAChain(t *testing.T) {
 	fake := &fakeArgus{columns: contractSumIncreaseByRootColumns}
 	reads := newTestClient(t, fake).ContractSumIncreaseReads()
 
-	diff, err := reads.GetByRootID(t.Context(), 9)
+	diff, err := reads.GetByRootID(withRegions(region.Astana), 9)
 	require.NoError(t, err)
 	assert.Nil(t, diff)
 }
@@ -347,7 +347,7 @@ func TestContractSumIncreaseContractsByRootIDReadsTheWholeChain(t *testing.T) {
 	}
 	reads := newTestClient(t, fake).ContractSumIncreaseReads()
 
-	contracts, err := reads.ContractsByRootID(t.Context(), 9)
+	contracts, err := reads.ContractsByRootID(withRegions(region.Astana), 9)
 	require.NoError(t, err)
 
 	assert.Equal(t, []contract.Contract{
@@ -362,7 +362,7 @@ func TestContractSumIncreaseContractsByRootIDReadsTheWholeChain(t *testing.T) {
 	assert.Empty(t, fake.queries, "a chain is read whole, not as a page")
 	request := fake.exportRequest
 	assert.Equal(t, "contract_sum_increase_contracts", request.GetTable())
-	assert.True(t, request.GetScope().GetAllRegions(), "the read by original contract is not limited to a region")
+	assert.Equal(t, []int32{int32(region.Astana)}, request.GetScope().GetAllowed().GetRegionIds())
 	assert.Empty(t, request.GetColumns())
 	assert.Empty(t, request.GetOrderBy(), "contracts come in key order: by contract identifier within the chain")
 	require.Len(t, request.GetWhere(), 1)
@@ -379,7 +379,7 @@ func TestContractSumIncreaseContractsByRootIDOfAnUnknownContractIsEmpty(t *testi
 	fake := &fakeArgus{}
 	reads := newTestClient(t, fake).ContractSumIncreaseReads()
 
-	contracts, err := reads.ContractsByRootID(t.Context(), 9)
+	contracts, err := reads.ContractsByRootID(withRegions(region.Astana), 9)
 	require.NoError(t, err)
 	assert.Empty(t, contracts)
 }
@@ -424,4 +424,14 @@ func TestContractSumIncreaseFilterValuesAndLastUpdate(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, lastUpdatedAt)
 	assert.True(t, publishedAt.Equal(*lastUpdatedAt))
+}
+
+func TestContractSumIncreaseRootReadsNeedAuthenticatedRegions(t *testing.T) {
+	t.Parallel()
+
+	reads := (&Client{}).ContractSumIncreaseReads()
+	_, err := reads.GetByRootID(t.Context(), 9)
+	require.Error(t, err)
+	_, err = reads.ContractsByRootID(t.Context(), 9)
+	require.Error(t, err)
 }

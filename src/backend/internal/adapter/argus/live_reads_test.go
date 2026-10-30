@@ -131,10 +131,11 @@ func TestReadsAgainstLiveArgus(t *testing.T) {
 		_, err = reads.AvailableTradeMethods(ctx)
 		require.NoError(t, err)
 
-		byRoot, err := reads.GetByRootID(ctx, rows[0].FirstID)
+		rootCtx := withRegions(region.FromInt32(int32(rows[0].RegionID)))
+		byRoot, err := reads.GetByRootID(rootCtx, rows[0].FirstID)
 		require.NoError(t, err)
 		require.NotNil(t, byRoot, "the chain of a listed row is found by its original contract")
-		chain, err := reads.ContractsByRootID(ctx, rows[0].FirstID)
+		chain, err := reads.ContractsByRootID(rootCtx, rows[0].FirstID)
 		require.NoError(t, err)
 		assert.NotEmpty(t, chain)
 	})
