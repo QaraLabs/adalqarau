@@ -31,7 +31,11 @@ export const indicatorSlugs = [
 export type IndicatorSlug = (typeof indicatorSlugs)[number];
 type IndicatorCopy = {
   title: string;
+  /** What the rule compares, without its threshold. */
   rule: string;
+  /** The threshold that turns a comparison into a signal, when the rule has
+   * one separate from its description. */
+  signal?: string;
   rationale: string;
   limitations: string;
 };
@@ -197,9 +201,32 @@ function getEvidenceCatalog(locale: string) {
   return catalog;
 }
 
-/** Returns the localized one-paragraph rule summary for an indicator. */
+/** Returns the localized rule summary and signal threshold for an indicator. */
 export function getIndicatorRule(slug: IndicatorSlug, locale: string) {
-  return getEvidenceCatalog(locale).copies[slug].rule;
+  const { rule, signal } = getEvidenceCatalog(locale).copies[slug];
+  return { rule, signal };
+}
+
+function evidenceItem(catalog: FaqEvidenceCatalog, slug: IndicatorSlug) {
+  return {
+    slug,
+    ...catalog.copies[slug],
+    formula: definitions[slug].formula,
+    sources: definitions[slug].sourceIds.map((id) => ({
+      id,
+      ...sources[id],
+      note: catalog.sourceNotes[id],
+      accessed: "2026-08-14",
+    })),
+  };
+}
+
+export type IndicatorEvidenceItem = ReturnType<typeof evidenceItem>;
+
+/** Returns the methodology of one indicator, as the FAQ shows it. */
+export function getIndicatorEvidence(slug: IndicatorSlug, locale: string) {
+  const catalog = getEvidenceCatalog(locale);
+  return { labels: catalog.labels, item: evidenceItem(catalog, slug) };
 }
 
 export function getFaqEvidence(locale: string) {
@@ -207,16 +234,10 @@ export function getFaqEvidence(locale: string) {
 
   return {
     labels: catalog.labels,
-    items: indicatorSlugs.map((slug) => ({
-      slug,
-      ...catalog.copies[slug],
-      formula: definitions[slug].formula,
-      sources: definitions[slug].sourceIds.map((id) => ({
-        id,
-        ...sources[id],
-        note: catalog.sourceNotes[id],
-        accessed: "2026-08-14",
-      })),
-    })),
+    items: indicatorSlugs.map((slug) => evidenceItem(catalog, slug)),
   };
+}
+
+export function isIndicatorSlug(value: string): value is IndicatorSlug {
+  return (indicatorSlugs as readonly string[]).includes(value);
 }

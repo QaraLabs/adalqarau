@@ -46,7 +46,7 @@ function IndicatorsSection() {
   const [open, setOpen] = useState(true);
 
   return (
-    <div className="flex min-w-0 gap-6">
+    <div className="flex min-w-0 gap-8">
       {open ? (
         <nav
           aria-label={m.common_risk_indicators()}
@@ -56,7 +56,7 @@ function IndicatorsSection() {
             <Link
               to="/indicators"
               activeOptions={{ exact: true }}
-              className="rounded-md px-2 py-1.5 text-sm font-medium hover:bg-muted data-[status=active]:bg-muted"
+              className="rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground data-[status=active]:bg-muted data-[status=active]:font-medium data-[status=active]:text-foreground"
             >
               {m.nav_all_indicators()}
             </Link>
@@ -75,7 +75,7 @@ function IndicatorsSection() {
             {navigation.map((item, index) => (
               <Fragment key={item.key}>
                 {navigation[index - 1]?.group !== item.group ? (
-                  <li className="mt-3 border-t px-2 pt-4 pb-1 text-xs font-semibold text-foreground first:mt-0 first:border-t-0 first:pt-0">
+                  <li className="mt-5 px-2 pb-1.5 text-xs font-medium text-muted-foreground first:mt-2">
                     {item.group}
                   </li>
                 ) : null}
@@ -90,7 +90,10 @@ function IndicatorsSection() {
                         "bg-muted font-medium text-foreground",
                     )}
                   >
-                    <IndicatorCode code={item.code} />
+                    <IndicatorCode
+                      code={item.code}
+                      className="border-transparent bg-transparent"
+                    />
                     {item.label}
                   </Link>
                 </li>
@@ -100,7 +103,10 @@ function IndicatorsSection() {
         </nav>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <div className="flex items-center gap-2">
+        {/* Only narrow screens and the collapsed column need this row; on
+            wide screens with the column open it would push the page below
+            the top of the column. */}
+        <div className={cn("flex items-center gap-2", open && "lg:hidden")}>
           {open ? null : (
             <Button
               type="button"

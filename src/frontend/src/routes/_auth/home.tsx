@@ -263,7 +263,7 @@ function QueueSummary() {
                   <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                 </span>
                 {query.isLoading ? (
-                  <Skeleton className="h-8 w-24" />
+                  <Skeleton className="h-9 w-24" />
                 ) : (
                   <span className="text-3xl font-semibold tabular-nums">
                     {total == null
@@ -457,12 +457,23 @@ function TopCompanies() {
   );
 }
 
+// Placeholder rows follow the loaded row layout (badge, two-line name, two
+// meta lines, value) so the cards keep their height when data arrives.
 function RowSkeletons() {
   return (
-    <div className="flex flex-col gap-3">
+    <ul className="flex flex-col divide-y" aria-hidden="true">
       {Array.from({ length: TOP_ROWS }, (_, index) => (
-        <Skeleton key={index} className="h-12 w-full" />
+        <li key={index} className="flex items-start gap-3 px-2 py-3">
+          <Skeleton className="mt-0.5 h-5 w-9 shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <Skeleton className="my-0.5 h-4 w-full" />
+            <Skeleton className="my-0.5 h-4 w-2/3" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-1/3" />
+          </span>
+          <Skeleton className="h-5 w-24 shrink-0" />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

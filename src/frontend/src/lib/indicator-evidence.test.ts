@@ -13,7 +13,11 @@ describe("indicator evidence", () => {
   it("has a localized rule summary for every indicator", () => {
     for (const locale of LOCALES) {
       for (const slug of indicatorSlugs) {
-        expect(getIndicatorRule(slug, locale).trim()).not.toBe("");
+        const { rule, signal } = getIndicatorRule(slug, locale);
+        expect(rule.trim()).not.toBe("");
+        // The signal is shown on its own line with its own label.
+        expect(rule).not.toMatch(/(Сигнал|Signal): /);
+        expect(signal?.trim()).not.toBe("");
       }
     }
   });

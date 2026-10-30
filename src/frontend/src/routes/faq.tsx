@@ -5,11 +5,9 @@ import {
   useCanGoBack,
   useRouter,
 } from "@tanstack/react-router";
-import katex from "katex";
 import { ArrowLeft, ChevronDown, LifeBuoy, Send } from "lucide-react";
-import "katex/dist/katex.min.css";
 import { Accordion as AccordionPrimitive } from "radix-ui";
-import { useMemo } from "react";
+import { IndicatorMethod } from "@/components/indicators/indicator-method";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -42,25 +40,6 @@ function getFaqCopy() {
     methodologySubtitle: m.faq_methodology_subtitle(),
     items: parseMessageJson<FaqItem[]>(m.faq_items_json()),
   };
-}
-
-function MathFormula({ value }: { value: string }) {
-  const html = useMemo(
-    () =>
-      katex.renderToString(value, {
-        displayMode: true,
-        throwOnError: false,
-        strict: false,
-      }),
-    [value],
-  );
-
-  return (
-    <div
-      className="flex min-w-0 justify-center [&_.katex]:text-[1rem] [&_.katex-display]:my-0 [&_.katex-display]:max-w-full"
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
 }
 
 function SupportLink({
@@ -185,37 +164,11 @@ function FaqPage() {
                             {item.title}
                           </a>
                         </h3>
-                        <dl className="mt-4 space-y-4 text-sm leading-6">
-                          <div>
-                            <dt className="font-medium">
-                              {evidence.labels.rule}
-                            </dt>
-                            <dd className="mt-1 text-muted-foreground">
-                              {item.rule}
-                            </dd>
-                            {item.formula ? (
-                              <dd className="mt-3 rounded-md bg-muted px-4 py-3 text-foreground">
-                                <MathFormula value={item.formula} />
-                              </dd>
-                            ) : null}
-                          </div>
-                          <div>
-                            <dt className="font-medium">
-                              {evidence.labels.rationale}
-                            </dt>
-                            <dd className="mt-1 text-muted-foreground">
-                              {item.rationale}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="font-medium">
-                              {evidence.labels.limitations}
-                            </dt>
-                            <dd className="mt-1 text-muted-foreground">
-                              {item.limitations}
-                            </dd>
-                          </div>
-                        </dl>
+                        <IndicatorMethod
+                          item={item}
+                          labels={evidence.labels}
+                          className="mt-4"
+                        />
                       </article>
                     ))}
                   </div>

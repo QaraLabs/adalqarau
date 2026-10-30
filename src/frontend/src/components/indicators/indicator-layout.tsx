@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { LoadingRows, RetryableErrorState } from "@/components/data-state";
-import { ActiveFilters, FilterField } from "@/components/filter-layout";
+import { ActiveFilters } from "@/components/filter-layout";
 import { Page } from "@/components/page-shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,6 +27,7 @@ import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { CreateUnloadButton } from "./create-unload-button";
 import { IndicatorFiltersPanel } from "./indicator-filters-panel";
+import { IndicatorMethodLink } from "./indicator-method";
 
 type SearchVariant = "id" | "customer" | "supplier";
 type IndicatorYear = number | "all";
@@ -135,22 +136,18 @@ function IndicatorLayoutRoot({
 }
 
 function IndicatorRuleSummary({ indicator }: { indicator: IndicatorSlug }) {
+  const { rule, signal } = getIndicatorRule(indicator, getLocale());
   return (
-    <span className="flex max-w-4xl flex-col gap-1">
-      <span className="text-sm leading-6">
-        {getIndicatorRule(indicator, getLocale())}
-      </span>
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        <span>{m.indicator_layout_signal_note()}</span>
-        <Link
-          to="/faq"
-          hash={indicator}
-          className="inline-flex items-center gap-1 rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <BookOpen aria-hidden="true" className="size-3.5 shrink-0" />
-          {m.indicator_layout_rule_link()}
-        </Link>
-      </span>
+    <span className="flex max-w-4xl flex-col gap-1.5 text-sm leading-6">
+      <span>{rule}</span>
+      {signal ? (
+        <span className="flex items-baseline gap-2 text-foreground">
+          <Badge variant="outline" className="shrink-0">
+            {m.indicator_layout_signal()}
+          </Badge>
+          <span>{signal}</span>
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -174,7 +171,17 @@ function IndicatorHeader({
           </span>
         </Page.Description>
       </Page.Intro>
-      {action}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {indicator ? (
+          <Button asChild variant="ghost" size="sm">
+            <IndicatorMethodLink indicator={indicator}>
+              <BookOpen data-icon="inline-start" />
+              {m.indicator_layout_rule_link()}
+            </IndicatorMethodLink>
+          </Button>
+        ) : null}
+        {action}
+      </div>
     </Page.Header>
   );
 }
@@ -210,42 +217,34 @@ function IndicatorSearchControls({
 
   return (
     <>
-      <FilterField
-        label={m.indicator_layout_search_by()}
-        className="min-w-36 flex-1 md:max-w-40"
+      <Select
+        value={searchVariant}
+        onValueChange={(value: SearchVariant) => {
+          onSearchVariantChange(value);
+          onPageReset?.();
+        }}
       >
-        <Select
-          value={searchVariant}
-          onValueChange={(value: SearchVariant) => {
-            onSearchVariantChange(value);
-            onPageReset?.();
-          }}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="customer">
-              {m.indicator_layout_customer_field()}
-            </SelectItem>
-            <SelectItem value="supplier">
-              {m.indicator_layout_supplier_field()}
-            </SelectItem>
-            <SelectItem value="id">{m.indicator_layout_id_field()}</SelectItem>
-          </SelectContent>
-        </Select>
-      </FilterField>
-
-      <FilterField
-        label={m.indicator_layout_search_value()}
-        className="relative min-w-48 flex-[1.4] lg:max-w-[34rem]"
-      >
-        <Input
-          placeholder={searchPlaceholderByVariant[searchVariant]()}
-          value={draftSearchText}
-          onChange={(event) => setDraftSearchText(event.target.value)}
-        />
-      </FilterField>
+        <SelectTrigger className="w-auto shrink-0">
+          <span className="sr-only">{m.indicator_layout_search_by()}</span>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="customer">
+            {m.indicator_layout_customer_field()}
+          </SelectItem>
+          <SelectItem value="supplier">
+            {m.indicator_layout_supplier_field()}
+          </SelectItem>
+          <SelectItem value="id">{m.indicator_layout_id_field()}</SelectItem>
+        </SelectContent>
+      </Select>
+      <Input
+        className="min-w-48 flex-1 lg:max-w-[34rem]"
+        aria-label={m.indicator_layout_search_value()}
+        placeholder={searchPlaceholderByVariant[searchVariant]()}
+        value={draftSearchText}
+        onChange={(event) => setDraftSearchText(event.target.value)}
+      />
     </>
   );
 }
@@ -263,35 +262,31 @@ function IndicatorYearFilter({
   }
 
   return (
-    <FilterField
-      label={m.indicator_layout_year()}
-      className="min-w-32 flex-1 md:max-w-36"
+    <Select
+      value={year?.toString() ?? ""}
+      disabled={isLoading}
+      onValueChange={(value) => {
+        onYearChange(value === "all" ? "all" : Number(value));
+        onPageReset?.();
+      }}
     >
-      <Select
-        value={year?.toString() ?? ""}
-        disabled={isLoading}
-        onValueChange={(value) => {
-          onYearChange(value === "all" ? "all" : Number(value));
-          onPageReset?.();
-        }}
-      >
-        <SelectTrigger className="w-full">
-          <SelectValue placeholder={m.indicator_layout_year()} />
-        </SelectTrigger>
-        <SelectContent>
-          {allowAllYears ? (
-            <SelectItem value="all">
-              {m.indicator_layout_all_years()}
-            </SelectItem>
-          ) : null}
-          {(years ?? []).map((currentYear) => (
-            <SelectItem key={currentYear} value={currentYear.toString()}>
-              {currentYear}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </FilterField>
+      <SelectTrigger className="w-auto shrink-0">
+        <span className="text-muted-foreground">
+          {m.indicator_layout_year()}
+        </span>
+        <SelectValue placeholder="—" />
+      </SelectTrigger>
+      <SelectContent>
+        {allowAllYears ? (
+          <SelectItem value="all">{m.indicator_layout_all_years()}</SelectItem>
+        ) : null}
+        {(years ?? []).map((currentYear) => (
+          <SelectItem key={currentYear} value={currentYear.toString()}>
+            {currentYear}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -527,7 +522,7 @@ export function IndicatorLayout({
       />
 
       <IndicatorFilters>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <IndicatorSearchControls
             searchVariant={searchVariant}
             searchText={searchText}
@@ -544,79 +539,73 @@ export function IndicatorLayout({
             onPageReset={resetPage}
           />
           {months?.length && onMonthChange ? (
-            <FilterField
-              label={m.risk_indicator_month()}
-              className="min-w-32 flex-1 md:max-w-40"
+            <Select
+              value={month?.toString() ?? "all"}
+              onValueChange={(value) =>
+                onMonthChange(value === "all" ? undefined : Number(value))
+              }
             >
-              <Select
-                value={month?.toString() ?? "all"}
-                onValueChange={(value) =>
-                  onMonthChange(value === "all" ? undefined : Number(value))
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">—</SelectItem>
-                  {months.map((value) => (
-                    <SelectItem key={value} value={String(value)}>
-                      {formatMonthName(value)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FilterField>
+              <SelectTrigger className="w-auto shrink-0">
+                <span className="text-muted-foreground">
+                  {m.risk_indicator_month()}
+                </span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">—</SelectItem>
+                {months.map((value) => (
+                  <SelectItem key={value} value={String(value)}>
+                    {formatMonthName(value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : null}
           {effectiveRegions.length > 1 && onRegionChange ? (
-            <FilterField
-              label={m.suspicious_contracts_region()}
-              className="min-w-40 flex-1 md:max-w-56"
+            <Select
+              value={region?.toString() ?? "all"}
+              onValueChange={(value) =>
+                onRegionChange(value === "all" ? undefined : Number(value))
+              }
             >
-              <Select
-                value={region?.toString() ?? "all"}
-                onValueChange={(value) =>
-                  onRegionChange(value === "all" ? undefined : Number(value))
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">—</SelectItem>
-                  {effectiveRegions.map((value) => (
-                    <SelectItem key={value} value={String(value)}>
-                      {regionLabels[value] ?? String(value)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FilterField>
+              <SelectTrigger className="w-auto shrink-0">
+                <span className="text-muted-foreground">
+                  {m.suspicious_contracts_region()}
+                </span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">—</SelectItem>
+                {effectiveRegions.map((value) => (
+                  <SelectItem key={value} value={String(value)}>
+                    {regionLabels[value] ?? String(value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : null}
           {tradeMethods?.length && onTradeMethodChange ? (
-            <FilterField
-              label={m.public_indicators_procurement_method()}
-              className="min-w-48 flex-1 md:max-w-72"
+            <Select
+              value={tradeMethod ?? "all"}
+              onValueChange={(value) =>
+                onTradeMethodChange(value === "all" ? undefined : value)
+              }
             >
-              <Select
-                value={tradeMethod ?? "all"}
-                onValueChange={(value) =>
-                  onTradeMethodChange(value === "all" ? undefined : value)
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">—</SelectItem>
-                  {tradeMethods.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {localizedTradeMethodName(value, undefined, locale)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FilterField>
+              <SelectTrigger className="w-auto shrink-0">
+                <span className="text-muted-foreground">
+                  {m.public_indicators_procurement_method()}
+                </span>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">—</SelectItem>
+                {tradeMethods.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {localizedTradeMethodName(value, undefined, locale)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : null}
           {filters}
         </div>

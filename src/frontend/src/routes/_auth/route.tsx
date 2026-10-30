@@ -6,12 +6,14 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { z } from "zod";
+import { IndicatorMethodDialog } from "@/components/indicators/indicator-method";
 import { AppNav } from "@/components/layout/app-nav";
 import { RouteError } from "@/components/route-error";
 import {
   currentSessionQueryOptions,
   isParticipantOnlyUser,
 } from "@/lib/api/auth";
+import { indicatorSlugs } from "@/lib/indicator-evidence";
 import { cn } from "@/lib/utils";
 import { OrganizationDialog } from "./organizations/-organization-dialog";
 
@@ -37,6 +39,11 @@ export const Route = createFileRoute("/_auth")({
       .regex(/^\d{12}$/)
       .optional()
       .catch(undefined),
+    /**
+     * Indicator whose methodology is shown in a dialog over the current page.
+     * Links mask this location as the indicator's FAQ entry.
+     */
+    method: z.enum(indicatorSlugs).optional().catch(undefined),
   }),
   beforeLoad: async ({ context, location }) => {
     const session = await context.queryClient.ensureQueryData({
@@ -60,7 +67,7 @@ export const Route = createFileRoute("/_auth")({
 });
 
 function AuthLayout() {
-  const { org } = Route.useSearch();
+  const { org, method } = Route.useSearch();
   const navigate = useNavigate();
   const wide = useMatches({
     select: (matches) => matches.some((match) => match.staticData.wide),
@@ -87,6 +94,22 @@ function AuthLayout() {
               search: (previous: Record<string, unknown>) => ({
                 ...previous,
                 org: undefined,
+              }),
+              resetScroll: false,
+            })
+          }
+        />
+      ) : null}
+      {method ? (
+        <IndicatorMethodDialog
+          key={method}
+          indicator={method}
+          onClose={() =>
+            void navigate({
+              to: ".",
+              search: (previous: Record<string, unknown>) => ({
+                ...previous,
+                method: undefined,
               }),
               resetScroll: false,
             })

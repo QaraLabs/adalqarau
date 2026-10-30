@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { IndicatorCode } from "@/components/indicators/indicator-code";
+import { IndicatorMethodLink } from "@/components/indicators/indicator-method";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatters";
 import { getIndicatorDrilldown } from "@/lib/indicator-drilldown";
@@ -176,6 +177,7 @@ function IndicatorSignalRow({
   );
 
   if (detailed) {
+    const rule = getIndicatorRule(indicator.key, getLocale());
     return (
       <li className="relative flex items-start gap-3 px-4 py-4 transition-colors hover:bg-muted/40 sm:gap-6">
         <IndicatorCode code={indicator.code} />
@@ -189,18 +191,26 @@ function IndicatorSignalRow({
             {label}
           </DrilldownLink>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            {getIndicatorRule(indicator.key, getLocale())}
+            {rule.rule}
+            {rule.signal ? (
+              <>
+                {" "}
+                <span className="text-foreground">
+                  {m.indicator_layout_signal()}:
+                </span>{" "}
+                {rule.signal}
+              </>
+            ) : null}
           </p>
           {note ? (
             <p className="text-xs text-muted-foreground">{note}</p>
           ) : null}
-          <Link
-            to="/faq"
-            hash={indicator.key}
+          <IndicatorMethodLink
+            indicator={indicator.key}
             className="relative z-10 mt-1 w-fit text-xs text-link"
           >
             {m.indicator_layout_rule_link()}
-          </Link>
+          </IndicatorMethodLink>
         </div>
         {trend}
         {counts}

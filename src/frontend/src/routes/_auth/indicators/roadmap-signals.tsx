@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { FilterField } from "@/components/filter-layout";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RoadmapSignalsTable } from "@/components/indicators/roadmap-signals-table";
 import { Input } from "@/components/ui/input";
@@ -165,16 +164,15 @@ function RoadmapSignalsPage() {
       sort={sort}
       filters={
         indicatorConfig.hasTru ? (
-          <FilterField label={m.roadmap_signals_tru_filter()}>
-            <Input
-              className="w-44"
-              value={truCode}
-              placeholder={m.risk_indicator_tru_code_placeholder()}
-              onChange={(event) =>
-                update({ truCode: event.target.value || undefined })
-              }
-            />
-          </FilterField>
+          <Input
+            className="w-44"
+            aria-label={m.roadmap_signals_tru_filter()}
+            value={truCode}
+            placeholder={m.risk_indicator_tru_code_placeholder()}
+            onChange={(event) =>
+              update({ truCode: event.target.value || undefined })
+            }
+          />
         ) : null
       }
     >
