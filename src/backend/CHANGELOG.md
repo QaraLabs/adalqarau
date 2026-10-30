@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.20.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.19.0...backend-v2.20.0) (2026-10-30)
+
+
+### Features
+
+* **backend:** drop the PostgreSQL indicator and analytics tables ([#549](https://github.com/QaraLabs/adalqarau/issues/549)) ([817d8fe](https://github.com/QaraLabs/adalqarau/commit/817d8fea9244e4fc43773a3b37b9fa1d219d2f76))
+
+
+### Bug Fixes
+
+* **backend:** let large exports finish and record their failures ([#551](https://github.com/QaraLabs/adalqarau/issues/551)) ([c30b03a](https://github.com/QaraLabs/adalqarau/commit/c30b03aba3175f7b8ea932b5194829076bed21c8))
+
 ## [2.19.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.18.0...backend-v2.19.0) (2026-10-30)
 
 
