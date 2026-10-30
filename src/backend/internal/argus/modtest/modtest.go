@@ -18,6 +18,9 @@ import (
 type Fixtures struct {
 	Contracts []*argusv1.ContractSnapshot
 	Tenders   []*argusv1.TenderSnapshot
+	// Prepare stores what the fields above cannot express, such as a sequence
+	// of generations, before the snapshot.
+	Prepare func(context.Context, *ingest.Store) error
 }
 
 // Step is one module to compute with its parameters.
@@ -46,6 +49,11 @@ func Run(t *testing.T, fixtures Fixtures, steps ...Step) *Built {
 	}
 	if err := store.TenderParticipants(ctx, fixtures.Tenders); err != nil {
 		t.Fatalf("ingest tenders: %v", err)
+	}
+	if fixtures.Prepare != nil {
+		if err := fixtures.Prepare(ctx, store); err != nil {
+			t.Fatalf("prepare fixtures: %v", err)
+		}
 	}
 	if err := db.Exec(ctx, db.Render("CREATE DATABASE ${build}", built.BuildID)); err != nil {
 		t.Fatalf("create build database: %v", err)

@@ -1,25 +1,11 @@
 package contract
 
-import (
-	"context"
-
-	"github.com/jackc/pgx/v5"
-)
-
+// Repository reads what the API keeps about contract ingestion: the regions,
+// the sync times, and the ingestion generation. Facts themselves live in Argus.
 type Repository struct {
-	queries  Queries
-	txSource interface {
-		Begin(context.Context) (pgx.Tx, error)
-	}
-	queriesForTx func(pgx.Tx) Queries
+	queries Queries
 }
 
-func NewRepository(
-	queries Queries,
-	txSource interface {
-		Begin(context.Context) (pgx.Tx, error)
-	},
-	queriesForTx func(pgx.Tx) Queries,
-) *Repository {
-	return &Repository{queries: queries, txSource: txSource, queriesForTx: queriesForTx}
+func NewRepository(queries Queries) *Repository {
+	return &Repository{queries: queries}
 }

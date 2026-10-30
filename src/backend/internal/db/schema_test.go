@@ -20,24 +20,6 @@ func readSchemaFile(t *testing.T, path string) string {
 	return string(b)
 }
 
-func TestContractIngestionQueriesReconcileSnapshotsWithoutUnchangedUpserts(t *testing.T) {
-	t.Parallel()
-
-	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "contract.sql"))
-	for _, required := range []string{
-		"DeleteActsByContractIDs", "DeleteContractPaymentsByContractIDs",
-		"DeleteStaleContractPlansFromJSON", "ReconcileTenderParticipantsFromJSON",
-		"company.type_supplier\n) IS DISTINCT FROM (",
-		"contract_plans.ref_amendm_agreem_justif_id\n) IS DISTINCT FROM (",
-		"NULLIF(d.id, 0), d.contract_id",
-		"NULLIF(d.crdate, '')::timestamptz",
-		"NULLIF(d.last_update_date, '')::timestamptz",
-	} {
-		assert.Contains(t, query, required)
-	}
-
-}
-
 func TestContractExecutionMigrationBuildsIdentityIndexesBeforeDroppingLegacyKeys(t *testing.T) {
 	t.Parallel()
 
@@ -174,65 +156,6 @@ func TestSyncPipelineQueriesKeepBoundedClaimsAndLeaseFencing(t *testing.T) {
 	}
 	if strings.Contains(query, "SELECT MAX(id)") {
 		t.Fatal("archival task cursors must not infer completeness from observed contract IDs")
-	}
-}
-
-func TestAllIndicatorsExportFactQueriesAreScopedAndKeysetBounded(t *testing.T) {
-	t.Parallel()
-
-	queries := readSchemaFile(t, filepath.Join("..", "..", "queries", "contract.sql"))
-	for _, test := range []struct {
-		name      string
-		queryName string
-		required  []string
-		forbidden []string
-	}{
-		{
-			name:      "contracts",
-			queryName: "ListContractsExportBatch",
-			required: []string{
-				"c.id > sqlc.arg('after_id')",
-				"c.region_id = ANY(sqlc.narg('region_ids'))",
-				"c.fin_year = sqlc.narg('year')",
-				"ORDER BY c.id ASC",
-				"LIMIT sqlc.arg('limit_count')",
-			},
-		},
-		{
-			name:      "payments",
-			queryName: "ListContractPaymentsExportBatch",
-			required: []string{
-				"INNER JOIN contracts c ON c.id = p.contract_id",
-				"WHERE (p.contract_id, p.pay_date) > (",
-				"sqlc.arg('after_pay_date')::text::timestamptz",
-				"c.region_id = ANY(sqlc.narg('region_ids'))",
-				"c.fin_year = sqlc.narg('year')",
-				"ORDER BY p.contract_id ASC, p.pay_date ASC",
-				"LIMIT sqlc.arg('limit_count')",
-			},
-			forbidden: []string{"contract_ids", " IN ("},
-		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			start := strings.Index(queries, "-- name: "+test.queryName+" :many")
-			if start < 0 {
-				t.Fatalf("query %s not found", test.queryName)
-			}
-			query := queries[start:]
-			if end := strings.Index(query[1:], "-- name:"); end >= 0 {
-				query = query[:end+1]
-			}
-			for _, required := range test.required {
-				if !strings.Contains(query, required) {
-					t.Errorf("query %s is missing %q", test.queryName, required)
-				}
-			}
-			for _, forbidden := range test.forbidden {
-				if strings.Contains(query, forbidden) {
-					t.Errorf("query %s contains forbidden %q", test.queryName, forbidden)
-				}
-			}
-		})
 	}
 }
 

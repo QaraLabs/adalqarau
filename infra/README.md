@@ -66,10 +66,11 @@ docker compose ps
 
 ## Argus
 
-Argus computes every indicator in ClickHouse and serves it to the API, which
+Argus holds the procurement facts in ClickHouse, computes every indicator, and
+serves both to the API, which
 does not start without it (`ARGUS_URL`, `http://argus:7100` by default). The
-API mirrors every saved fact to Argus and the nightly pipeline publishes an
-Argus build. See the [Argus guide](../src/backend/internal/argus/README.md).
+API sends every fact it fetches to Argus and the nightly pipeline publishes an
+Argus build, which pages and exports read. See the [Argus guide](../src/backend/internal/argus/README.md).
 
 ClickHouse defaults to a 3 GiB container (`CLICKHOUSE_MEMORY_LIMIT`) and caps
 its own server memory at 80% of it. Neither service publishes a port. The

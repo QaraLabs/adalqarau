@@ -1,3 +1,4 @@
+-- The current acts of contracts that are not deleted; see 02_contract_plans.sql.
 CREATE OR REPLACE TABLE ${build}.contract_acts
 ENGINE = MergeTree
 ORDER BY (contract_id, ordinal)
@@ -13,4 +14,5 @@ WHERE contract_id BETWEEN @contract_from AND @contract_to
       SELECT id, snapshot_hash
       FROM ${build}.contracts
       WHERE id BETWEEN @contract_from AND @contract_to
+        AND NOT deleted
   );

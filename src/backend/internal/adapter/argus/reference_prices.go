@@ -2,7 +2,6 @@ package argus
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"connectrpc.com/connect"
@@ -16,17 +15,13 @@ import (
 // once however often it is sent, so a failed call is safe to retry.
 //
 // Argus receives what its indicators read: the median and the number of
-// records of the price report. The records themselves stay in PostgreSQL.
+// records of the price report.
 func (c *Client) IngestReferencePrices(ctx context.Context, prices []enstrupricedata.EnstruPriceData) error {
 	for start := 0; start < len(prices); start += ingestBatchSize {
 		end := min(start+ingestBatchSize, len(prices))
 		batch := make([]*argusv1.ReferencePrice, 0, end-start)
 		for i := start; i < end; i++ {
-			price, err := referencePrice(&prices[i])
-			if err != nil {
-				return fmt.Errorf("argus: ingest reference prices: %w", err)
-			}
-			batch = append(batch, price)
+			batch = append(batch, referencePrice(&prices[i]))
 		}
 		request := connect.NewRequest(&argusv1.IngestReferencePricesRequest{Prices: batch})
 		if _, err := c.ingest.IngestReferencePrices(ctx, request); err != nil {
@@ -36,19 +31,51 @@ func (c *Client) IngestReferencePrices(ctx context.Context, prices []enstruprice
 	return nil
 }
 
-// referencePrice maps a stored price report. The record count is the length
-// of the stored records array, which is what PostgreSQL computations count.
-func referencePrice(p *enstrupricedata.EnstruPriceData) (*argusv1.ReferencePrice, error) {
-	var records []json.RawMessage
-	if err := json.Unmarshal(p.Data, &records); err != nil {
-		return nil, fmt.Errorf("records of %s, unit %s, year %d: %w", p.RefEnstruCode, p.RefUnitsCode, p.Year, err)
-	}
+func referencePrice(p *enstrupricedata.EnstruPriceData) *argusv1.ReferencePrice {
 	return &argusv1.ReferencePrice{
 		RefEnstruCode: p.RefEnstruCode,
 		RefUnitsCode:  p.RefUnitsCode,
 		Year:          int32(p.Year),
-		RecordCount:   int32(len(records)),
+		RecordCount:   int32(p.RecordCount),
 		// A report without a usable price has no median; Argus reads 0 as none.
 		MedianPrice: lo.FromPtr(p.MedianPrice),
-	}, nil
+	}
+}
+
+// ExistingYears returns the years of a code and unit with a reference price
+// in the published build.
+func (c *Client) ExistingYears(ctx context.Context, enstru, unit string) ([]int, error) {
+	page, err := c.query(ctx, &argusv1.QueryRequest{
+		Table: "reference_prices", Scope: allRegions(),
+		Where: []*argusv1.Clause{
+			anyOf(condition("ref_enstru_code", argusv1.Operator_OPERATOR_IN, textValues(enstru)...)),
+			anyOf(condition("ref_units_code", argusv1.Operator_OPERATOR_IN, textValues(unit)...)),
+		},
+		Columns: []string{"year"},
+		Page:    &argusv1.Page{Limit: maxPageSize},
+	})
+	if err != nil {
+		return nil, err
+	}
+	years := make([]int, 0, len(page.records))
+	for _, row := range page.records {
+		years = append(years, int(row.integer("year")))
+	}
+	return years, nil
+}
+
+// EnstruCodes returns every catalogue code with the unit its reference prices
+// are collected in.
+func (c *Client) EnstruCodes(ctx context.Context) ([]enstrupricedata.EnstruWithUnit, error) {
+	codes := []enstrupricedata.EnstruWithUnit{}
+	err := c.export(ctx, &argusv1.ExportRequest{Table: "enstru_codes", Scope: allRegions()}, func(row record) error {
+		codes = append(codes, enstrupricedata.EnstruWithUnit{
+			RefEnstruCode: row.text("ref_enstru_code"), RefUnitsCode: row.text("ref_units_code"),
+		})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return codes, nil
 }

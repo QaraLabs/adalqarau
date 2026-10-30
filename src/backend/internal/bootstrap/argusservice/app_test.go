@@ -448,7 +448,7 @@ func TestQueryFiltersSortsAndPages(t *testing.T) {
 		name    string
 		request *argusv1.QueryRequest
 	}{
-		{"unknown table", &argusv1.QueryRequest{Table: "contracts", Scope: everywhere}},
+		{"unknown table", &argusv1.QueryRequest{Table: "no_such_table", Scope: everywhere}},
 		{"unknown column", &argusv1.QueryRequest{Scope: everywhere, Columns: []string{"id; DROP"}}},
 		{"unknown condition column", &argusv1.QueryRequest{Scope: everywhere, Where: where(cond("secret", in, integers(1)))}},
 		{"unknown sort column", &argusv1.QueryRequest{Scope: everywhere, OrderBy: []*argusv1.Order{{Column: "1"}}}},

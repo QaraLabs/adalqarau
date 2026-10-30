@@ -38,7 +38,9 @@ func (s *Service) FetchAndSaveTenderParticipantsByTrdBuyID(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	enrichedParticipants := s.enrichTenderParticipants(participants)
-	if err = s.reconcileTenderParticipants(ctx, trdBuyID, enrichedParticipants); err != nil {
+	if err = s.markedIngestion(ctx, func() error {
+		return s.facts.IngestTenderParticipants(ctx, trdBuyID, enrichedParticipants)
+	}); err != nil {
 		return fmt.Errorf("%s: save tender participants: %w", op, err)
 	}
 
@@ -116,20 +118,4 @@ func (s *Service) resolveTenderParticipantBIN(p contract.TenderParticipant) stri
 	}
 
 	return strings.TrimSpace(p.Supplier.IIN)
-}
-
-func (s *Service) reconcileTenderParticipants(
-	ctx context.Context,
-	trdBuyID int64,
-	participants []contract.TenderParticipant,
-) error {
-	if err := s.repository.SaveTenderParticipants(ctx, trdBuyID, participants); err != nil {
-		return err
-	}
-	if s.mirror != nil {
-		if err := s.mirror.IngestTenderParticipants(ctx, trdBuyID, participants); err != nil {
-			return fmt.Errorf("mirror: %w", err)
-		}
-	}
-	return nil
 }

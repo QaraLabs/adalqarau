@@ -29,20 +29,26 @@ The engine refuses to start when `CRON_DB_MAX_CONNS` or `SYNC_DB_MAX_CONNS` is s
 ## Argus
 
 Argus is a separate service that owns ClickHouse (see
-[its README](../argus/README.md)). It computes and serves every indicator; the
-API reads no indicator from PostgreSQL and does not start without `ARGUS_URL`.
+[its README](../argus/README.md)). It holds the procurement facts and computes
+and serves every indicator. The API keeps PostgreSQL for application state
+only (users, access, configuration, jobs, sync bookkeeping, exports, cache, and
+the `regions` reference data) and does not start without `ARGUS_URL`.
 
-- **Ingestion mirrors to Argus.** The contract service sends every page it
-  stores in PostgreSQL to Argus as well, using the stored values (resolved
-  region and BINs). A mirror failure fails the page, so the sync chunk is
-  retried and the two stores do not drift; both sides accept a repeated page.
+- **Ingestion writes to Argus.** The contract service resolves each page
+  (regions and BINs, against PostgreSQL's `regions`) and sends it to Argus, as
+  do the participant, register, tender, and reference-price syncs. A failed
+  write fails the page, so it is retried; Argus accepts a repeated page. Every
+  write is bracketed by ingestion marks, which is how a nightly build knows
+  there is something new.
 - **`build_argus` is the nightly computation.** It asks Argus to freeze its
   facts, compute its indicators with the current business thresholds, and
   publish. The build is named after the occurrence, so a retry continues the
   same build.
-- **Exports pin a build.** An export reads every indicator sheet from the
-  build published when it opens, and its contract and payment sheets from one
-  PostgreSQL snapshot.
+- **Reads are as of the build.** Facts on a page come from the published build,
+  like the indicators next to them, so they are as fresh as the last build.
+  With nothing published, reads fail rather than return nothing.
+- **Exports pin a build.** Every sheet of an export reads the build published
+  when it opens.
 
 `internal/bootstrap/argus` owns the connection.
 

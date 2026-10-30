@@ -49,19 +49,32 @@ type Summary struct {
 }
 
 type Repository interface {
-	Compare(context.Context, []int64, []time.Time, []bool) (Comparison, error)
 	Save(context.Context, Summary) error
 	DeleteExpired(context.Context, int) (int64, error)
 }
 
+// ContractState is what the fact store holds about a contract.
+type ContractState struct {
+	LastUpdateDate time.Time
+	Deleted        bool
+}
+
+// Contracts reads the stored state of contracts. A contract it does not hold
+// is absent from the result. States are as of the published build, so an
+// event newer than the build counts as stale until the next one.
+type Contracts interface {
+	ContractStates(context.Context, []int64) (map[int64]ContractState, error)
+}
+
 type Service struct {
 	client     Client
+	contracts  Contracts
 	repository Repository
 	location   *time.Location
 }
 
-func New(client Client, repository Repository, location *time.Location) *Service {
-	return &Service{client: client, repository: repository, location: location}
+func New(client Client, contracts Contracts, repository Repository, location *time.Location) *Service {
+	return &Service{client: client, contracts: contracts, repository: repository, location: location}
 }
 
 func (s *Service) CompareDay(ctx context.Context, day time.Time, maxPages, retentionDays int) (Summary, error) {
@@ -74,10 +87,6 @@ func (s *Service) CompareDay(ctx context.Context, day time.Time, maxPages, reten
 		return Summary{ObservedDate: day, FetchStats: stats}, fmt.Errorf("fetch OWS journal: %w", err)
 	}
 
-	type latestEvent struct {
-		at      time.Time
-		deleted bool
-	}
 	latest := make(map[int64]latestEvent)
 	var contractEvents, invalidIDs int64
 	for _, event := range events {
@@ -99,14 +108,10 @@ func (s *Service) CompareDay(ctx context.Context, day time.Time, maxPages, reten
 	}
 
 	ids := make([]int64, 0, len(latest))
-	actionTimes := make([]time.Time, 0, len(latest))
-	deleted := make([]bool, 0, len(latest))
-	for id, event := range latest {
+	for id := range latest {
 		ids = append(ids, id)
-		actionTimes = append(actionTimes, event.at)
-		deleted = append(deleted, event.deleted)
 	}
-	comparison, err := s.repository.Compare(ctx, ids, actionTimes, deleted)
+	states, err := s.contracts.ContractStates(ctx, ids)
 	if err != nil {
 		return Summary{}, fmt.Errorf("compare journal contracts: %w", err)
 	}
@@ -114,7 +119,7 @@ func (s *Service) CompareDay(ctx context.Context, day time.Time, maxPages, reten
 		ObservedDate:          day,
 		ContractEvents:        contractEvents,
 		InvalidContractEvents: invalidIDs,
-		Comparison:            comparison,
+		Comparison:            compare(latest, states),
 		FetchStats:            stats,
 	}
 	if err = s.repository.Save(ctx, summary); err != nil {
@@ -124,6 +129,36 @@ func (s *Service) CompareDay(ctx context.Context, day time.Time, maxPages, reten
 		return Summary{}, fmt.Errorf("delete expired journal shadow summaries: %w", err)
 	}
 	return summary, nil
+}
+
+type latestEvent struct {
+	at      time.Time
+	deleted bool
+}
+
+// compare classifies each contract's latest event against its stored state.
+func compare(latest map[int64]latestEvent, states map[int64]ContractState) Comparison {
+	var result Comparison
+	for id, event := range latest {
+		state, stored := states[id]
+		switch {
+		case event.deleted:
+			result.DeletedContracts++
+			if stored && !state.Deleted {
+				result.UnreconciledDeletions++
+			}
+		case !stored:
+			result.UpdatedContracts++
+			result.MissingContracts++
+		case !state.Deleted && !state.LastUpdateDate.Before(event.at):
+			result.UpdatedContracts++
+			result.CurrentContracts++
+		default:
+			result.UpdatedContracts++
+			result.StaleContracts++
+		}
+	}
+	return result
 }
 
 func parseActionTime(value string, location *time.Location) (time.Time, error) {

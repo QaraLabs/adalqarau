@@ -26,6 +26,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/argus/projections/companyindicatorcounts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/argus/projections/companyrisk"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/argus/projections/companysearch"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/argus/projections/facts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/argus/projections/indicatorcounts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/argus/projections/marketstats"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/argus/projections/partnershipbytrademethod"
@@ -36,6 +37,7 @@ import (
 // module appears after the modules it requires.
 func All() []module.Module {
 	return []module.Module{
+		facts.Module,
 		superdumping.Module,
 		minimaldumping.Module,
 		acceleratedpayments.Module,

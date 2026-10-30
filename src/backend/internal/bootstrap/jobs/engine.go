@@ -385,11 +385,7 @@ func buildDrains(
 ) (map[string]drainFunc, error) {
 	queries := db.New(pool)
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
-	contractRepository := contractrepo.NewRepository(
-		queries,
-		pool,
-		func(tx pgx.Tx) contractrepo.Queries { return db.New(tx) },
-	)
+	contractRepository := contractrepo.NewRepository(queries)
 	procurementClient := goszakupadapter.NewProcurementClient(
 		cfg.Api.BaseUrl,
 		cfg.Api.Token,
@@ -399,8 +395,7 @@ func buildDrains(
 	if err != nil {
 		return nil, err
 	}
-	// Every fact saved to PostgreSQL is also sent to Argus.
-	ingestion := contractservice.NewMirroringIngestionService(
+	ingestion := contractservice.NewIngestionService(
 		contractRepository, configService, procurementClient, argusClient,
 	)
 	syncPipeline := syncpipelineservice.NewService(

@@ -1,6 +1,3 @@
--- name: SetAllIndicatorsSnapshotStatementTimeout :exec
-SELECT set_config('statement_timeout', sqlc.arg('value')::text, true);
-
 -- name: CreateUnloadRequest :one
 INSERT INTO unload_requests (
 	request, status, url, author, created_at, updated_at, indicator,

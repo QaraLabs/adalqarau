@@ -1,5 +1,4 @@
-// Package home names the regions and companies the home page and the
-// visualizations show, from the procurement facts.
+// Package home names the regions the home page and the visualizations show.
 package home
 
 import (
@@ -27,23 +26,4 @@ func (r *Repository) ListRegions(ctx context.Context) ([]homemodel.RegionName, e
 		regions = append(regions, homemodel.RegionName{ID: row.RegionID, Name: row.RegionName})
 	}
 	return regions, nil
-}
-
-func (r *Repository) GetCompanyNames(
-	ctx context.Context,
-	bins []string,
-) (map[string]string, error) {
-	const op = "home.Repository.GetCompanyNames"
-	if len(bins) == 0 {
-		return map[string]string{}, nil
-	}
-	rows, err := r.queries.ListHomeCompanyNames(ctx, bins)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	names := make(map[string]string, len(rows))
-	for _, row := range rows {
-		names[row.Bin] = row.Name
-	}
-	return names, nil
 }

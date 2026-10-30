@@ -39,6 +39,10 @@ func (r *testRepository) ReplaceWindow(_ context.Context, _ time.Time, rows []mo
 	return nil
 }
 
+type testMarker struct{}
+
+func (testMarker) BumpIngestionGeneration(context.Context) error { return nil }
+
 type testSource struct{ calls []int64 }
 
 func (s *testSource) FetchActiveTendersPage(_ context.Context, _, _ time.Time, after int64) (model.Page, error) {
@@ -55,7 +59,7 @@ func (s *testSource) FetchActiveTendersPage(_ context.Context, _, _ time.Time, a
 
 func TestListUsesKeysetPagination(t *testing.T) {
 	repo := &testRepository{list: []model.Tender{{ID: 10}, {ID: 20}, {ID: 30}}}
-	service := NewService(repo, testConfig{"active_tenders_history_days": "365"})
+	service := NewService(repo, testConfig{"active_tenders_history_days": "365"}, testMarker{})
 	rows, next, err := service.List(t.Context(), region.Regions{region.Astana}, 0, 2)
 	if err != nil || len(rows) != 2 || next == nil || *next != 20 {
 		t.Fatalf("List() = (%v, %v, %v)", rows, next, err)
@@ -71,7 +75,7 @@ func TestSyncAdvancesOWSCursorAndReconcilesOnce(t *testing.T) {
 	service := NewService(repo, testConfig{
 		"active_tenders_sync_lookback_days": "365",
 		"active_tenders_sync_max_pages":     "3",
-	})
+	}, testMarker{})
 	count, err := service.Sync(t.Context(), source, time.Now())
 	if err != nil || count != 201 || len(repo.saved) != 201 {
 		t.Fatalf("Sync() = (%d, %v), saved=%d", count, err, len(repo.saved))
@@ -99,7 +103,7 @@ func TestSyncIncompleteScanPreservesSnapshot(t *testing.T) {
 			service := NewService(repo, testConfig{
 				"active_tenders_sync_lookback_days": "365",
 				"active_tenders_sync_max_pages":     "50",
-			})
+			}, testMarker{})
 			count, err := service.Sync(t.Context(), source, time.Date(2026, 9, 6, 12, 0, 0, 0, time.UTC))
 			if err == nil || !strings.Contains(err.Error(), tc.wantError) || count != 0 {
 				t.Fatalf("Sync() = (%d, %v)", count, err)
@@ -144,7 +148,7 @@ func TestSyncFindsActiveTenderAfterClosedPages(t *testing.T) {
 		"active_tenders_sync_lookback_days": "365",
 		// A nonpositive value uses the default budget, which must cover >50 pages.
 		"active_tenders_sync_max_pages": "0",
-	})
+	}, testMarker{})
 	count, err := service.Sync(t.Context(), source, time.Date(2026, 9, 6, 12, 0, 0, 0, time.UTC))
 	if err != nil || count != 1 || len(repo.saved) != 1 || repo.saved[0].ID != 10001 || source.calls != 51 {
 		t.Fatalf("Sync() = (%d, %v), saved=%v, calls=%d", count, err, repo.saved, source.calls)
@@ -191,7 +195,7 @@ func TestSyncCursorOrderingAndLoops(t *testing.T) {
 			service := NewService(repo, testConfig{
 				"active_tenders_sync_lookback_days": "365",
 				"active_tenders_sync_max_pages":     "0",
-			})
+			}, testMarker{})
 			count, err := service.Sync(t.Context(), &cursorSource{cursors: tc.cursors}, time.Now())
 			if tc.wantErr {
 				if err == nil || !strings.Contains(err.Error(), "cursor did not advance") || count != 0 || repo.saved[0].ID != 42 {

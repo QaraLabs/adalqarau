@@ -3,12 +3,15 @@ package argus
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/model/active_tenders"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 	argusv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/argus/v1"
 )
 
@@ -62,6 +65,91 @@ func (c *Client) IngestTenderParticipants(
 		return fmt.Errorf("argus: ingest participants of tender %d: %w", trdBuyID, err)
 	}
 	return nil
+}
+
+// ReplaceRNU replaces the register of unreliable suppliers. Entries the
+// source no longer returns are gone once the last page is stored; a failure
+// before that leaves the register as it was.
+func (c *Client) ReplaceRNU(ctx context.Context, entries []rnu.Entry) error {
+	id := time.Now().UnixMilli()
+	for start := 0; ; start += ingestBatchSize {
+		end := min(start+ingestBatchSize, len(entries))
+		batch := make([]*argusv1.RNUEntry, 0, end-start)
+		for i := start; i < end; i++ {
+			batch = append(batch, rnuEntry(&entries[i]))
+		}
+		request := connect.NewRequest(&argusv1.IngestRNUEntriesRequest{
+			Generation: &argusv1.Generation{Id: id, Complete: end == len(entries)},
+			Entries:    batch,
+		})
+		if _, err := c.ingest.IngestRNUEntries(ctx, request); err != nil {
+			return fmt.Errorf("argus: ingest RNU entries: %w", err)
+		}
+		if end == len(entries) {
+			return nil
+		}
+	}
+}
+
+func rnuEntry(e *rnu.Entry) *argusv1.RNUEntry {
+	return &argusv1.RNUEntry{
+		SourceEntryId: e.SourceEntryID, RnuId: e.RNUID, SupplierBin: e.SupplierBIN,
+		SupplierNameRu: e.SupplierNameRu, SupplierNameKk: e.SupplierNameKk,
+		ReasonId: e.ReasonID, SourceSystemId: e.SourceSystemID,
+		StartDate: optionalTimestamp(e.StartDate), EndDate: optionalTimestamp(e.EndDate),
+		IndexDate: optionalTimestamp(e.IndexDate),
+	}
+}
+
+func optionalTimestamp(at *time.Time) *timestamppb.Timestamp {
+	if at == nil {
+		return nil
+	}
+	return timestamppb.New(*at)
+}
+
+// ReplaceActiveTenders replaces the tenders published from windowStart on.
+// Tenders of that window the source no longer returns are gone once the last
+// page is stored; a failure before that leaves them as they were.
+func (c *Client) ReplaceActiveTenders(ctx context.Context, windowStart time.Time, tenders []activetenders.Tender) error {
+	id := time.Now().UnixMilli()
+	for start := 0; ; start += ingestBatchSize {
+		end := min(start+ingestBatchSize, len(tenders))
+		batch := make([]*argusv1.ActiveTender, 0, end-start)
+		for i := start; i < end; i++ {
+			batch = append(batch, activeTender(&tenders[i]))
+		}
+		request := connect.NewRequest(&argusv1.IngestActiveTendersRequest{
+			Generation:  &argusv1.Generation{Id: id, Complete: end == len(tenders)},
+			Tenders:     batch,
+			WindowStart: timestamppb.New(windowStart),
+		})
+		if _, err := c.ingest.IngestActiveTenders(ctx, request); err != nil {
+			return fmt.Errorf("argus: ingest active tenders: %w", err)
+		}
+		if end == len(tenders) {
+			return nil
+		}
+	}
+}
+
+func activeTender(t *activetenders.Tender) *argusv1.ActiveTender {
+	tender := &argusv1.ActiveTender{
+		Id: t.ID, Number: t.Number, NameRu: t.NameRu, NameKk: t.NameKk,
+		CustomerBin: t.CustomerBin, CustomerNameRu: t.CustomerNameRu, CustomerNameKk: t.CustomerNameKk,
+		CustomerRegionId: t.CustomerRegion, PublishedAt: timestamppb.New(t.PublishedAt),
+		ApplicationDeadline: timestamppb.New(t.Deadline), StatusId: t.StatusID,
+		StatusRu: t.StatusRu, StatusKk: t.StatusKk, TotalSum: t.TotalSum,
+		Items: make([]*argusv1.ActiveTenderItem, 0, len(t.Items)),
+	}
+	for i := range t.Items {
+		item := &t.Items[i]
+		tender.Items = append(tender.Items, &argusv1.ActiveTenderItem{
+			Id: item.ID, LotId: item.LotID, NameRu: item.NameRu, NameKk: item.NameKk,
+			EnstruCode: item.EnstruCode, UnitCode: item.UnitCode, Quantity: item.Quantity, Amount: item.Amount,
+		})
+	}
+	return tender
 }
 
 // contractSnapshot maps a contract and its children as the source returned

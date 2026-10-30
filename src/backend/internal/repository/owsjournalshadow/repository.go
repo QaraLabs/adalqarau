@@ -3,7 +3,6 @@ package owsjournalshadow
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	shadowservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/owsjournalshadow"
@@ -11,7 +10,6 @@ import (
 )
 
 type Queries interface {
-	CompareOWSJournalContracts(context.Context, db.CompareOWSJournalContractsParams) (db.CompareOWSJournalContractsRow, error)
 	UpsertOWSJournalShadowDaily(context.Context, db.UpsertOWSJournalShadowDailyParams) error
 	DeleteExpiredOWSJournalShadowDaily(context.Context, int32) (int64, error)
 }
@@ -21,34 +19,6 @@ type Repository struct {
 }
 
 func New(queries Queries) *Repository { return &Repository{queries: queries} }
-
-func (repository *Repository) Compare(
-	ctx context.Context,
-	ids []int64,
-	actionTimes []time.Time,
-	deleted []bool,
-) (shadowservice.Comparison, error) {
-	timestamps := make([]pgtype.Timestamptz, len(actionTimes))
-	for index, actionTime := range actionTimes {
-		timestamps[index] = pgtype.Timestamptz{Time: actionTime, Valid: true}
-	}
-	row, err := repository.queries.CompareOWSJournalContracts(ctx, db.CompareOWSJournalContractsParams{
-		ContractIds: ids,
-		ActionTimes: timestamps,
-		Deleted:     deleted,
-	})
-	if err != nil {
-		return shadowservice.Comparison{}, fmt.Errorf("compare OWS journal contracts: %w", err)
-	}
-	return shadowservice.Comparison{
-		UpdatedContracts:      row.UpdatedContracts,
-		DeletedContracts:      row.DeletedContracts,
-		CurrentContracts:      row.CurrentContracts,
-		StaleContracts:        row.StaleContracts,
-		MissingContracts:      row.MissingContracts,
-		UnreconciledDeletions: row.UnreconciledDeletions,
-	}, nil
-}
 
 func (repository *Repository) Save(ctx context.Context, summary shadowservice.Summary) error {
 	err := repository.queries.UpsertOWSJournalShadowDaily(ctx, db.UpsertOWSJournalShadowDailyParams{

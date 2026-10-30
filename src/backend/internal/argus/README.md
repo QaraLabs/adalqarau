@@ -17,9 +17,11 @@ query.
 | What an indicator computes and how it is stored | — | owns |
 | When a build runs and with which thresholds | owns | — |
 
-Argus ingests contracts, tender participants, and reference prices, and
-computes and serves every indicator, listed in `internal/argus/modules`. The
-API reads no indicator from anywhere else.
+Argus ingests contracts, tender participants, reference prices, the register
+of unreliable suppliers, and the open tenders, and computes and serves every
+indicator, listed in `internal/argus/modules`. The `facts` module declares the
+facts readers ask for directly, so a page's contracts, company cards, and
+registers are read like an indicator and are as of the published build.
 
 ## How data moves
 
@@ -28,11 +30,15 @@ API reads no indicator from anywhere else.
    append-only. A contract's current state is its snapshot with the greatest
    source modification time, and its children are the rows of that snapshot,
    so nothing is ever updated or deleted. Sending the same snapshot again
-   stores nothing.
+   stores nothing. The source offers the register and the open tenders only
+   as a whole, so each synchronization is a generation: its pages are stored,
+   and it counts once its last page has marked it complete. An entry missing
+   from the latest complete generation has been removed.
 2. **Build.** A build is a ClickHouse database of its own. Its first step
    freezes the current state of every fact table; every later step computes
    one indicator from the frozen copy. Steps replace their output, so a step
-   can be retried.
+   can be retried. A deleted contract keeps its row, but its plans, acts, and
+   payments are not frozen, whatever its last snapshot still carried.
 3. **Publish.** Publishing changes which build queries resolve. A build
    readers are using is never modified, so a reader sees one consistent night
    of data, and ingestion can continue while a build is computed. Old builds
@@ -125,8 +131,8 @@ docker compose up -d clickhouse argus
 
 The API requires it and reaches it at `ARGUS_URL`, `http://argus:7100` by
 default, with the same token.
-Every contract and tender the API saves is sent to Argus, and the nightly
-pipeline's `build_argus` step computes and publishes a build.
+Every fact the API fetches is sent to Argus, and the nightly pipeline's
+`build_argus` step computes and publishes a build.
 
 ## Development
 

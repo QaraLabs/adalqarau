@@ -10,11 +10,6 @@ import (
 func (s *Service) SaveContracts(ctx context.Context, contracts []contractmodel.Contract) error {
 	const op = "contract.Service.SaveContracts"
 
-	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
 	filteredContracts := make([]contractmodel.Contract, 0, len(contracts))
 	for _, item := range contracts {
 		if item.Supplier.MarkNationalCompany == 0 && item.Supplier.Qvazi == 0 && item.Supplier.Organizer == 0 {
@@ -22,14 +17,23 @@ func (s *Service) SaveContracts(ctx context.Context, contracts []contractmodel.C
 		}
 	}
 
-	stored, err := s.repository.Save(ctx, filteredContracts, businessCfg.SaveContractsBatchSize)
+	resolved, err := s.repository.Resolve(ctx, filteredContracts)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	if s.mirror != nil {
-		if err = s.mirror.IngestContracts(ctx, stored); err != nil {
-			return fmt.Errorf("%s: mirror: %w", op, err)
-		}
+	if err = s.markedIngestion(ctx, func() error { return s.facts.IngestContracts(ctx, resolved) }); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
+}
+
+// markedIngestion runs a write to the fact store between two ingestion marks.
+func (s *Service) markedIngestion(ctx context.Context, write func() error) error {
+	if err := s.repository.MarkIngestion(ctx); err != nil {
+		return err
+	}
+	if err := write(); err != nil {
+		return err
+	}
+	return s.repository.MarkIngestion(ctx)
 }

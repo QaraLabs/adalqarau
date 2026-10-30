@@ -2,7 +2,6 @@ package argus
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -55,18 +54,10 @@ func TestIngestReferencePricesSendsMedianAndRecordCount(t *testing.T) {
 	fake := &referencePriceArgus{}
 	client := newReferencePriceClient(t, fake)
 
-	price := 120.5
-	records, err := json.Marshal([]enstrupricedata.PriceRecord{
-		{KtruCode: "code", AvgPriceContract: &price},
-		{KtruCode: "code"}, // a record without a price still counts
-		{KtruCode: "code", AvgPriceContract: &price},
-	})
-	require.NoError(t, err)
-
 	median := 1234.565
 	require.NoError(t, client.IngestReferencePrices(t.Context(), []enstrupricedata.EnstruPriceData{
-		{ID: 5, RefEnstruCode: "code", RefUnitsCode: "796", Year: 2025, Data: records, MedianPrice: &median},
-		{RefEnstruCode: "other", RefUnitsCode: "166", Year: 2024, Data: json.RawMessage(`[{}]`)},
+		{RefEnstruCode: "code", RefUnitsCode: "796", Year: 2025, RecordCount: 3, MedianPrice: &median},
+		{RefEnstruCode: "other", RefUnitsCode: "166", Year: 2024, RecordCount: 1},
 	}))
 
 	assert.Equal(t, []string{"Bearer " + testToken}, fake.authorization)
@@ -96,7 +87,7 @@ func TestIngestReferencePricesSplitsLargeBatches(t *testing.T) {
 	prices := make([]enstrupricedata.EnstruPriceData, ingestBatchSize+1)
 	for i := range prices {
 		prices[i] = enstrupricedata.EnstruPriceData{
-			RefEnstruCode: "code", RefUnitsCode: "796", Year: 2000 + i%20, Data: json.RawMessage(`[]`),
+			RefEnstruCode: "code", RefUnitsCode: "796", Year: 2000 + i%20,
 		}
 	}
 	require.NoError(t, client.IngestReferencePrices(t.Context(), prices))
@@ -115,21 +106,9 @@ func TestIngestReferencePricesReportsFailures(t *testing.T) {
 		client := newReferencePriceClient(t, fake)
 
 		err := client.IngestReferencePrices(t.Context(), []enstrupricedata.EnstruPriceData{
-			{RefEnstruCode: "code", RefUnitsCode: "796", Year: 2025, Data: json.RawMessage(`[]`)},
+			{RefEnstruCode: "code", RefUnitsCode: "796", Year: 2025},
 		})
 		require.Error(t, err)
 		assert.Equal(t, connect.CodeUnavailable, connect.CodeOf(err))
-	})
-
-	t.Run("records are not a list", func(t *testing.T) {
-		t.Parallel()
-		fake := &referencePriceArgus{}
-		client := newReferencePriceClient(t, fake)
-
-		err := client.IngestReferencePrices(t.Context(), []enstrupricedata.EnstruPriceData{
-			{RefEnstruCode: "code", RefUnitsCode: "796", Year: 2025, Data: json.RawMessage(`{"records": 3}`)},
-		})
-		require.ErrorContains(t, err, "records of code, unit 796, year 2025")
-		assert.Empty(t, fake.batches, "nothing is sent when a price cannot be mapped")
 	})
 }

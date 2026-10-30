@@ -71,7 +71,7 @@ func TestFetchContractsCancellationDoesNotAdvanceCheckpoint(t *testing.T) {
 		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
 			return []contractmodel.Contract{{ID: 1}}, nil
 		},
-	})
+	}, &factStoreStub{})
 
 	err := service.FetchContracts(ctx)
 
@@ -89,7 +89,7 @@ func TestFetchAndSaveContractsPageReturnsContextErrorAfterSaveCancellation(t *te
 		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
 			return []contractmodel.Contract{{ID: 1}}, nil
 		},
-	})
+	}, &factStoreStub{})
 
 	_, err := service.FetchAndSaveContractsPage(
 		ctx,
@@ -110,7 +110,7 @@ func TestFetchContractsPageDoesNotRetryPermanentProcurementError(t *testing.T) {
 			attempts++
 			return nil, NewProcurementError(errors.New("bad request"), false, 0, false)
 		},
-	})
+	}, &factStoreStub{})
 
 	_, err := service.FetchAndSaveContractsPage(t.Context(), time.Now(), time.Now(), 0)
 
@@ -180,10 +180,9 @@ func (r *checkpointRepositoryStub) GetLastSyncTime(context.Context, string) (tim
 	return r.lastSyncTime, nil
 }
 
-func (r *checkpointRepositoryStub) Save(
+func (r *checkpointRepositoryStub) Resolve(
 	_ context.Context,
 	contracts []contractmodel.Contract,
-	_ int,
 ) ([]contractmodel.Contract, error) {
 	r.saveCalls++
 	if r.onSave != nil {
@@ -191,6 +190,8 @@ func (r *checkpointRepositoryStub) Save(
 	}
 	return contracts, nil
 }
+
+func (*checkpointRepositoryStub) MarkIngestion(context.Context) error { return nil }
 
 func (r *checkpointRepositoryStub) UpdateLastSyncTime(context.Context, string, time.Time) error {
 	r.updateCalls++

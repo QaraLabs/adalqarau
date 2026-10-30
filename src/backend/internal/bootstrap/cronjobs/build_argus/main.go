@@ -150,6 +150,7 @@ func StepParams(in StepInputs) (argusadapter.StepParams, error) {
 	minYear, maxYear := float64(contractmodel.MinFinYear), float64(year)
 	weights := in.Score.Weights
 	return argusadapter.StepParams{
+		"facts": {},
 		"market_stats": {
 			"indicator_sum_threshold":   cfg.IndicatorSumThreshold,
 			"anomalous_price_min_price": cfg.AnomalousPriceMinPrice,

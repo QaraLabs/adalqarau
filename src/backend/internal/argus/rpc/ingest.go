@@ -59,3 +59,27 @@ func (h *IngestHandler) IngestReferencePrices(
 	}
 	return connect.NewResponse(&argusv1.IngestReferencePricesResponse{Accepted: uint32(len(prices))}), nil
 }
+
+// IngestRNUEntries stores a page of the register of unreliable suppliers.
+func (h *IngestHandler) IngestRNUEntries(
+	ctx context.Context,
+	request *connect.Request[argusv1.IngestRNUEntriesRequest],
+) (*connect.Response[argusv1.IngestRNUEntriesResponse], error) {
+	entries := request.Msg.GetEntries()
+	if err := h.store.RNUEntries(ctx, request.Msg.GetGeneration(), entries); err != nil {
+		return nil, toConnectError(ctx, h.logger, request.Spec().Procedure, err)
+	}
+	return connect.NewResponse(&argusv1.IngestRNUEntriesResponse{Accepted: uint32(len(entries))}), nil
+}
+
+// IngestActiveTenders stores a page of the open tenders.
+func (h *IngestHandler) IngestActiveTenders(
+	ctx context.Context,
+	request *connect.Request[argusv1.IngestActiveTendersRequest],
+) (*connect.Response[argusv1.IngestActiveTendersResponse], error) {
+	tenders := request.Msg.GetTenders()
+	if err := h.store.ActiveTenders(ctx, request.Msg.GetGeneration(), request.Msg.GetWindowStart(), tenders); err != nil {
+		return nil, toConnectError(ctx, h.logger, request.Spec().Procedure, err)
+	}
+	return connect.NewResponse(&argusv1.IngestActiveTendersResponse{Accepted: uint32(len(tenders))}), nil
+}

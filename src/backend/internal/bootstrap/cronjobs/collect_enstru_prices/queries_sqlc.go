@@ -4,11 +4,10 @@ import (
 	"context"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	enstrudata "github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
 )
 
 type Queries interface {
-	enstrudata.Queries
+	BumpIngestionGeneration(ctx context.Context) error
 	CreateRefEnstruRegistry(ctx context.Context, refEnstruCode string) (db.RefEnstruRegistry, error)
-	RefEnstruRegistryExists(ctx context.Context, refEnstruCode string) (bool, error)
+	ListRefEnstruCodes(ctx context.Context) ([]string, error)
 }

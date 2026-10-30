@@ -229,6 +229,130 @@ func (s *Store) ReferencePrices(ctx context.Context, prices []*argusv1.Reference
 	return nil
 }
 
+// RNUEntries stores a page of a generation of the register. The generation
+// row is written last, so a page that failed leaves it incomplete.
+func (s *Store) RNUEntries(ctx context.Context, generation *argusv1.Generation, entries []*argusv1.RNUEntry) error {
+	if err := checkGeneration(generation, len(entries)); err != nil {
+		return err
+	}
+	for i, entry := range entries {
+		if entry.GetSourceEntryId() == "" {
+			return fmt.Errorf("%w: entry %d has no identifier", ErrInvalid, i)
+		}
+	}
+
+	ingestedAt := s.now().UTC()
+	err := s.insert(ctx, s.db.Base()+".rnu_entry_snapshots", func(batch driver.Batch) error {
+		for _, entry := range entries {
+			if appendErr := appendRNUEntry(batch, generation.GetId(), ingestedAt, entry); appendErr != nil {
+				return appendErr
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("ingest RNU entries: %w", err)
+	}
+	if !generation.GetComplete() {
+		return nil
+	}
+	if err = s.insert(ctx, s.db.Base()+".rnu_generations", func(batch driver.Batch) error {
+		return batch.Append(generation.GetId(), ingestedAt)
+	}); err != nil {
+		return fmt.Errorf("ingest RNU entries: complete generation: %w", err)
+	}
+	return nil
+}
+
+// ActiveTenders stores a page of a generation of the open tenders. Items are
+// written before their tenders and the generation row last, so a page that
+// failed leaves the generation incomplete.
+func (s *Store) ActiveTenders(
+	ctx context.Context,
+	generation *argusv1.Generation,
+	windowStart *timestamppb.Timestamp,
+	tenders []*argusv1.ActiveTender,
+) error {
+	if err := checkGeneration(generation, len(tenders)); err != nil {
+		return err
+	}
+	if windowStart == nil {
+		return fmt.Errorf("%w: a generation of tenders needs a window start", ErrInvalid)
+	}
+	for _, tender := range tenders {
+		if err := checkActiveTender(tender); err != nil {
+			return err
+		}
+	}
+
+	ingestedAt := s.now().UTC()
+	err := s.insert(ctx, s.db.Base()+".active_tender_item_snapshots", func(batch driver.Batch) error {
+		for _, tender := range tenders {
+			for ordinal, item := range tender.GetItems() {
+				if appendErr := appendActiveTenderItem(batch, generation.GetId(), tender.GetId(), uint32(ordinal), ingestedAt, item); appendErr != nil {
+					return appendErr
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("ingest active tenders: items: %w", err)
+	}
+	err = s.insert(ctx, s.db.Base()+".active_tender_snapshots", func(batch driver.Batch) error {
+		for _, tender := range tenders {
+			if appendErr := appendActiveTender(batch, generation.GetId(), ingestedAt, tender); appendErr != nil {
+				return appendErr
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("ingest active tenders: %w", err)
+	}
+	if !generation.GetComplete() {
+		return nil
+	}
+	if err = s.insert(ctx, s.db.Base()+".active_tender_generations", func(batch driver.Batch) error {
+		return batch.Append(generation.GetId(), windowStart.AsTime(), ingestedAt)
+	}); err != nil {
+		return fmt.Errorf("ingest active tenders: complete generation: %w", err)
+	}
+	return nil
+}
+
+func checkGeneration(generation *argusv1.Generation, rows int) error {
+	if generation.GetId() <= 0 {
+		return fmt.Errorf("%w: generation %d is not positive", ErrInvalid, generation.GetId())
+	}
+	if rows > MaxSnapshotsPerCall {
+		return fmt.Errorf("%w: %d rows exceed the limit of %d", ErrInvalid, rows, MaxSnapshotsPerCall)
+	}
+	return nil
+}
+
+// checkActiveTender rejects a tender that cannot be identified, placed in
+// time, or stored.
+func checkActiveTender(tender *argusv1.ActiveTender) error {
+	if tender.GetId() == 0 {
+		return fmt.Errorf("%w: a tender has no identifier", ErrInvalid)
+	}
+	if tender.GetPublishedAt() == nil || tender.GetApplicationDeadline() == nil {
+		return fmt.Errorf("%w: tender %d has no publication date or deadline", ErrInvalid, tender.GetId())
+	}
+	amounts := []float64{tender.GetTotalSum()}
+	for _, item := range tender.GetItems() {
+		amounts = append(amounts, item.GetAmount())
+	}
+	for _, amount := range amounts {
+		// The comparison is false for NaN, which is rejected as well.
+		if !(math.Abs(amount) <= maxAmount) {
+			return fmt.Errorf("%w: tender %d has an amount out of range: %v", ErrInvalid, tender.GetId(), amount)
+		}
+	}
+	return nil
+}
+
 // checkReferencePrice rejects a price that cannot be identified or stored.
 // The year must fit the schema: a price for an unknown year matches nothing.
 func checkReferencePrice(price *argusv1.ReferencePrice) error {

@@ -76,6 +76,35 @@ func appendCompany(batch driver.Batch, ingestedAt time.Time, c *argusv1.Company)
 	)
 }
 
+func appendRNUEntry(batch driver.Batch, generation int64, ingestedAt time.Time, e *argusv1.RNUEntry) error {
+	return batch.Append(
+		generation, e.GetSourceEntryId(), ingestedAt,
+		e.GetRnuId(), e.GetSupplierBin(), e.GetSupplierNameRu(), e.GetSupplierNameKk(),
+		e.GetReasonId(), e.GetSourceSystemId(),
+		optionalTime(e.GetStartDate()), optionalTime(e.GetEndDate()), optionalTime(e.GetIndexDate()),
+	)
+}
+
+func appendActiveTender(batch driver.Batch, generation int64, ingestedAt time.Time, t *argusv1.ActiveTender) error {
+	return batch.Append(
+		generation, t.GetId(), ingestedAt,
+		t.GetNumber(), t.GetNameRu(), t.GetNameKk(),
+		t.GetCustomerBin(), t.GetCustomerNameRu(), t.GetCustomerNameKk(), t.GetCustomerRegionId(),
+		t.GetPublishedAt().AsTime(), t.GetApplicationDeadline().AsTime(),
+		t.GetStatusId(), t.GetStatusRu(), t.GetStatusKk(), money(t.GetTotalSum()),
+	)
+}
+
+func appendActiveTenderItem(
+	batch driver.Batch, generation, tenderID int64, ordinal uint32, ingestedAt time.Time, i *argusv1.ActiveTenderItem,
+) error {
+	return batch.Append(
+		generation, tenderID, ordinal, ingestedAt,
+		i.GetId(), i.GetLotId(), i.GetNameRu(), i.GetNameKk(),
+		i.GetEnstruCode(), i.GetUnitCode(), i.GetQuantity(), money(i.GetAmount()),
+	)
+}
+
 // referencePriceScale is the scale of reference_price_snapshots.median_price.
 const referencePriceScale = 19
 

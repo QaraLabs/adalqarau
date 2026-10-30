@@ -2,10 +2,8 @@ package enstrupricecollector
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
@@ -13,30 +11,26 @@ import (
 )
 
 const (
-	defaultBatchSize = 100
-	minYear          = 2016
-	defaultUnitName  = "Штука" // Fallback unit name
-	defaultUnitCode  = "796"   // Fallback unit code (Штука)
+	minYear         = 2016
+	defaultUnitName = "Штука" // Fallback unit name
 )
 
 type Service struct {
-	repo      PriceDataRepository
-	client    PriceReportClient
-	batchSize int
-	// mirror is nil when no second store is configured.
-	mirror ReferencePriceMirror
+	prices ReferencePrices
+	client PriceReportClient
+	marker IngestionMarker
 }
 
-type PriceDataRepository interface {
-	GetDistinctEnstruCodes(ctx context.Context, limit, offset int) ([]model.EnstruWithUnit, error)
-	GetExistingYears(ctx context.Context, enstru, unit string) ([]int, error)
-	UpsertPriceData(ctx context.Context, data *model.EnstruPriceData) error
-}
-
-// ReferencePriceMirror receives every reference price the collector stores,
-// so a second store holds the same prices. Calls must be safe to repeat.
-type ReferencePriceMirror interface {
+// ReferencePrices is the store of reference prices. Ingesting must be safe to
+// repeat: a year that failed is collected again.
+type ReferencePrices interface {
+	ExistingYears(ctx context.Context, enstru, unit string) ([]int, error)
 	IngestReferencePrices(context.Context, []model.EnstruPriceData) error
+}
+
+// IngestionMarker records that facts are changing, so the nightly build runs.
+type IngestionMarker interface {
+	BumpIngestionGeneration(context.Context) error
 }
 
 type PriceReportClient interface {
@@ -47,105 +41,8 @@ type PriceReportClient interface {
 	) (*model.PriceReport, error)
 }
 
-func NewService(repo PriceDataRepository, client PriceReportClient) *Service {
-	return &Service{
-		repo:      repo,
-		client:    client,
-		batchSize: defaultBatchSize,
-	}
-}
-
-// NewMirroringService is NewService with a second store that receives every
-// saved price. A mirror failure fails the save, so the year is fetched and
-// sent again by a later run instead of the stores drifting apart.
-func NewMirroringService(
-	repo PriceDataRepository,
-	client PriceReportClient,
-	mirror ReferencePriceMirror,
-) *Service {
-	service := NewService(repo, client)
-	service.mirror = mirror
-	return service
-}
-
-// CollectPrices collects price data for a batch of ENSTRU codes.
-// Returns the number of ENSTRU codes processed in this batch.
-func (s *Service) CollectPrices(ctx context.Context, offset int) (int, error) {
-	const op = "enstru_price_collector.Service.CollectPrices"
-
-	start := time.Now()
-
-	// Get batch of ENSTRU codes
-	enstruCodes, err := s.repo.GetDistinctEnstruCodes(ctx, s.batchSize, offset)
-	if err != nil {
-		return 0, fmt.Errorf("get distinct enstru codes: %w", err)
-	}
-
-	if len(enstruCodes) == 0 {
-		logger.Info(ctx, "No more ENSTRU codes to process")
-		return 0, nil
-	}
-
-	logger.Info(ctx, "Processing ENSTRU batch",
-		slog.String("operation", op),
-		"batch_size", len(enstruCodes),
-		"offset", offset,
-	)
-
-	currentYear := time.Now().Year()
-	successCount := 0
-	errorCount := 0
-
-	for _, enstru := range enstruCodes {
-		if collectErr := s.collectForEnstru(ctx, enstru, currentYear); collectErr != nil {
-			logger.Error(ctx, "Failed to collect for ENSTRU",
-				slog.String("operation", op),
-				"enstru", enstru.RefEnstruCode,
-				"unit", enstru.RefUnitsCode,
-				logger.WithError(collectErr),
-			)
-			errorCount++
-			// Continue with next ENSTRU instead of failing the whole batch
-			continue
-		}
-		successCount++
-	}
-
-	logger.Info(ctx, "Completed ENSTRU batch",
-		slog.String("operation", op),
-		"total", len(enstruCodes),
-		"success", successCount,
-		"errors", errorCount,
-		"duration_ms", time.Since(start).Milliseconds(),
-	)
-
-	return len(enstruCodes), nil
-}
-
-func (s *Service) collectForEnstru(
-	ctx context.Context,
-	enstru model.EnstruWithUnit,
-	currentYear int,
-) error {
-	// Get existing years
-	existingYears, err := s.repo.GetExistingYears(ctx, enstru.RefEnstruCode, enstru.RefUnitsCode)
-	if err != nil {
-		return fmt.Errorf("get existing years: %w", err)
-	}
-
-	// Create a map of existing years for fast lookup
-	existingYearsMap := make(map[int]bool)
-	for _, year := range existingYears {
-		existingYearsMap[year] = true
-	}
-
-	return s.collectMissingYears(
-		ctx,
-		enstru.RefEnstruCode,
-		enstru.RefUnitsCode,
-		existingYearsMap,
-		currentYear,
-	)
+func NewService(prices ReferencePrices, client PriceReportClient, marker IngestionMarker) *Service {
+	return &Service{prices: prices, client: client, marker: marker}
 }
 
 func (s *Service) fetchAndSaveYear(
@@ -178,22 +75,8 @@ func (s *Service) fetchAndSaveYear(
 		return nil
 	}
 
-	data, err := priceData(report)
-	if err != nil {
-		return fmt.Errorf("summarize price report: %w", err)
-	}
-
-	// The mirror is written first. A year is collected only while PostgreSQL
-	// lacks it, so a price saved there before a failed mirror call would
-	// never be sent again. In this order a failed year stays missing in
-	// PostgreSQL, and the next run fetches and sends it again.
-	if s.mirror != nil {
-		if mirrorErr := s.mirror.IngestReferencePrices(ctx, []model.EnstruPriceData{*data}); mirrorErr != nil {
-			return fmt.Errorf("mirror price data: %w", mirrorErr)
-		}
-	}
-	if saveErr := s.repo.UpsertPriceData(ctx, data); saveErr != nil {
-		return fmt.Errorf("save price data: %w", saveErr)
+	if err = s.save(ctx, priceData(report)); err != nil {
+		return fmt.Errorf("save price data: %w", err)
 	}
 
 	logger.Info(ctx, "Saved price data",
@@ -206,26 +89,33 @@ func (s *Service) fetchAndSaveYear(
 	return nil
 }
 
-// priceData summarizes a report as it is stored: every record, and the median
-// of the records' average contract prices as the reference price.
-func priceData(report *model.PriceReport) (*model.EnstruPriceData, error) {
+func (s *Service) save(ctx context.Context, data model.EnstruPriceData) error {
+	if err := s.marker.BumpIngestionGeneration(ctx); err != nil {
+		return fmt.Errorf("mark ingestion: %w", err)
+	}
+	if err := s.prices.IngestReferencePrices(ctx, []model.EnstruPriceData{data}); err != nil {
+		return err
+	}
+	if err := s.marker.BumpIngestionGeneration(ctx); err != nil {
+		return fmt.Errorf("mark ingestion: %w", err)
+	}
+	return nil
+}
+
+// priceData summarizes a report: the number of its records, and the median of
+// their average contract prices as the reference price.
+func priceData(report *model.PriceReport) model.EnstruPriceData {
 	prices := make([]*float64, len(report.Records))
 	for i, record := range report.Records {
 		prices[i] = record.AvgPriceContract
 	}
-
-	records, err := json.Marshal(report.Records)
-	if err != nil {
-		return nil, fmt.Errorf("marshal records: %w", err)
-	}
-
-	return &model.EnstruPriceData{
+	return model.EnstruPriceData{
 		RefEnstruCode: report.Enstru,
 		RefUnitsCode:  report.UnitCode,
 		Year:          report.Year,
-		Data:          records,
+		RecordCount:   len(report.Records),
 		MedianPrice:   model.CalculateMedian(prices),
-	}, nil
+	}
 }
 
 // getUnitName returns the unit name for a given unit code.
@@ -260,7 +150,7 @@ func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCo
 	currentYear := time.Now().Year()
 
 	// Get existing years
-	existingYears, err := s.repo.GetExistingYears(ctx, enstruCode, unitCode)
+	existingYears, err := s.prices.ExistingYears(ctx, enstruCode, unitCode)
 	if err != nil {
 		return fmt.Errorf("get existing years: %w", err)
 	}

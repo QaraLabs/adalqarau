@@ -19,8 +19,8 @@ const (
 )
 
 // JointBiddersReads serves the joint-bidders indicator's reads from the
-// published Argus build. The contracts of a group's joint tenders are not
-// served: Argus stores the tenders' identifiers, not their contracts.
+// published Argus build. The contracts of a group's joint tenders are facts:
+// see FactReads.GetJointBidderContracts.
 type JointBiddersReads struct {
 	client *Client
 }

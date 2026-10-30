@@ -33,13 +33,19 @@ type Config interface {
 	GetByKey(context.Context, string) (*serviceconfigmodel.ServiceConfig, error)
 }
 
+// IngestionMarker records that facts are changing, so the nightly build runs.
+type IngestionMarker interface {
+	BumpIngestionGeneration(context.Context) error
+}
+
 type Service struct {
 	repository Repository
 	config     Config
+	marker     IngestionMarker
 }
 
-func NewService(repository Repository, config Config) *Service {
-	return &Service{repository: repository, config: config}
+func NewService(repository Repository, config Config, marker IngestionMarker) *Service {
+	return &Service{repository: repository, config: config, marker: marker}
 }
 
 func (s *Service) List(ctx context.Context, regions region.Regions, after int64, pageSize int32) ([]model.Tender, *int64, error) {
@@ -108,8 +114,14 @@ func (s *Service) Sync(ctx context.Context, source Source, now time.Time) (int, 
 	if !completed {
 		return 0, fmt.Errorf("active tender sync reached configured page limit")
 	}
+	if err = s.marker.BumpIngestionGeneration(ctx); err != nil {
+		return 0, fmt.Errorf("mark ingestion: %w", err)
+	}
 	if err = s.repository.ReplaceWindow(ctx, windowStart, all); err != nil {
 		return 0, err
+	}
+	if err = s.marker.BumpIngestionGeneration(ctx); err != nil {
+		return 0, fmt.Errorf("mark ingestion: %w", err)
 	}
 	return len(all), nil
 }

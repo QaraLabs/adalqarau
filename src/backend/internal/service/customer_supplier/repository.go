@@ -11,10 +11,8 @@ import (
 const companyByBINCacheTTL = 5 * time.Minute
 
 type Repository interface {
-	Count(ctx context.Context) (int64, error)
 	GetByBIN(ctx context.Context, bin string) (*company.Company, error)
 	ListByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
-	ListByType(ctx context.Context, isCustomer, isSupplier bool) ([]company.Company, error)
 }
 
 type Service struct {

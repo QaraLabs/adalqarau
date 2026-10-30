@@ -16,8 +16,8 @@ The production image contains these commands:
 | `adalqarau-runtime` | Runs the API, the River job engine, and the Telegram bot |
 | `adalqarau-migrator` | Applies advisory-locked Goose migrations, then River's migrations |
 
-PostgreSQL owns transactional, operational, and analytics state. RustFS stores
-generated files through its S3-compatible API. See
+PostgreSQL owns application state; procurement facts and analytics live in
+ClickHouse behind Argus. RustFS stores generated files through its S3-compatible API. See
 [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and dependency rules.
 
 Generated Excel exports and company reports are private, retained for at most

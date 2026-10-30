@@ -1,4 +1,5 @@
--- Payments that count: a payment needs a date and a non-zero sum. The source
+-- Payments that count: a payment needs a date and a non-zero sum, and a
+-- contract that is not deleted (see 02_contract_plans.sql). The source
 -- repeats a payment when it resends a contract; the last copy of an
 -- identified payment wins, and payments without an identifier are told apart
 -- by their date.
@@ -17,6 +18,7 @@ WHERE contract_id BETWEEN @contract_from AND @contract_to
       SELECT id, snapshot_hash
       FROM ${build}.contracts
       WHERE id BETWEEN @contract_from AND @contract_to
+        AND NOT deleted
   )
   AND pay_date IS NOT NULL
   AND pay_sum != 0

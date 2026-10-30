@@ -3,6 +3,7 @@ package snapshot
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -117,5 +118,72 @@ func TestBatchesDoNotChangeWhatIsFrozen(t *testing.T) {
 	// and two participants for the 20 tenders whose latest list is not empty.
 	if sum != 2000*465 || plans != 60 || participants != 40 {
 		t.Errorf("froze contract sum %d, %d planned items, %d participants; want %d, 60, 40", sum, plans, participants, 2000*465)
+	}
+}
+
+func TestDeletedContractsHaveNoChildren(t *testing.T) {
+	db := chtest.Open(t)
+	ctx := context.Background()
+	store := ingest.NewStore(db)
+
+	day := time.Date(2025, 3, 1, 6, 0, 0, 0, time.UTC)
+	snapshot := func(id int64, updated time.Time, deleted bool) *argusv1.ContractSnapshot {
+		return &argusv1.ContractSnapshot{
+			Contract: &argusv1.Contract{Id: id, RootId: id, LastUpdateDate: timestamppb.New(updated), FinYear: 2025, Deleted: deleted},
+			Plans:    []*argusv1.ContractPlan{{Id: 10 * id, Amount: 1}},
+			Acts:     []*argusv1.Act{{Id: 10 * id, TypeAct: 1}},
+			Payments: []*argusv1.Payment{{Id: 10 * id, PaySum: 1, PayDate: timestamppb.New(updated)}},
+		}
+	}
+	if err := store.Contracts(ctx, []*argusv1.ContractSnapshot{
+		snapshot(1, day, false),
+		// Deleted later: the source still sends its children.
+		snapshot(2, day, false),
+		snapshot(2, day.Add(time.Hour), true),
+		// Restored later: its children count again.
+		snapshot(3, day, true),
+		snapshot(3, day.Add(time.Hour), false),
+	}); err != nil {
+		t.Fatalf("ingest contracts: %v", err)
+	}
+
+	if err := db.Exec(ctx, db.Render("CREATE DATABASE ${build}", "b")); err != nil {
+		t.Fatalf("create build database: %v", err)
+	}
+	if _, err := Run(ctx, db, "b"); err != nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+
+	for _, table := range []string{"contract_plans", "contract_acts", "contract_payments"} {
+		var contracts []int64
+		rows, err := db.Query(ctx, db.Render("SELECT contract_id FROM ${build}."+table+" ORDER BY contract_id", "b"))
+		if err != nil {
+			t.Fatalf("read %s: %v", table, err)
+		}
+		for rows.Next() {
+			var id int64
+			if err = rows.Scan(&id); err != nil {
+				t.Fatalf("scan %s: %v", table, err)
+			}
+			contracts = append(contracts, id)
+		}
+		rows.Close()
+		if !slices.Equal(contracts, []int64{1, 3}) {
+			t.Errorf("%s holds contracts %v, want [1 3]", table, contracts)
+		}
+	}
+	var frozen uint64
+	if err := db.QueryRow(ctx, db.Render("SELECT count() FROM ${build}.contracts", "b")).Scan(&frozen); err != nil {
+		t.Fatal(err)
+	}
+	if frozen != 3 {
+		t.Errorf("froze %d contracts, want 3: a deleted contract keeps its row", frozen)
+	}
+	var landed uint64
+	if err := db.QueryRow(ctx, "SELECT count() FROM "+db.Base()+".contract_plan_snapshots").Scan(&landed); err != nil {
+		t.Fatal(err)
+	}
+	if landed != 5 {
+		t.Errorf("landing table holds %d planned items, want 5: it is append-only", landed)
 	}
 }

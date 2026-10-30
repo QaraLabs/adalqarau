@@ -1,7 +1,6 @@
 package contract
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -102,39 +101,6 @@ func TestCollectTenderObservationsKeepsFallbackAndNewestSourceTime(t *testing.T)
 	assert.True(t, observations[1].ObservedAt.IsZero())
 	assert.Equal(t, int64(30), observations[2].TrdBuyID)
 	assert.Equal(t, "2026-09-04T12:30:00+05:00", observations[2].ObservedAt.Format(time.RFC3339))
-}
-
-type tenderRepositoryStub struct {
-	Repository
-	trdBuyID     int64
-	participants []contractModel.TenderParticipant
-	calls        int
-}
-
-func (r *tenderRepositoryStub) SaveTenderParticipants(
-	_ context.Context,
-	trdBuyID int64,
-	participants []contractModel.TenderParticipant,
-) error {
-	r.calls++
-	r.trdBuyID = trdBuyID
-	r.participants = participants
-	return nil
-}
-
-func TestFetchTenderParticipantsReconcilesEmptySnapshot(t *testing.T) {
-	t.Parallel()
-
-	repository := &tenderRepositoryStub{}
-	client := procurementClientStub{fetchTenderParticipants: func(context.Context, int64, int) ([]contractModel.TenderParticipant, error) {
-		return nil, nil
-	}}
-	service := NewIngestionService(repository, businessConfigRepositoryStub{}, client)
-
-	require.NoError(t, service.FetchAndSaveTenderParticipantsByTrdBuyID(t.Context(), 42))
-	assert.Equal(t, 1, repository.calls)
-	assert.Equal(t, int64(42), repository.trdBuyID)
-	assert.Empty(t, repository.participants)
 }
 
 func TestResolveTenderParticipantBIN(t *testing.T) {

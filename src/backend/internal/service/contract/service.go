@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
 
@@ -69,23 +68,21 @@ type ProcurementClient interface {
 	FetchTenderParticipants(context.Context, int64, int) ([]contract.TenderParticipant, error)
 }
 
+// Repository holds what ingestion keeps next to the facts: the reference data
+// contracts are resolved against, and the ingestion bookkeeping.
 type Repository interface {
-	GetContracts(context.Context, export.GetIndicatorFilter) ([]contract.Contract, int, error)
-	ListContractsExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]contract.Contract, error)
-	ListContractPaymentsExportBatch(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]contract.Payment, error)
-	GetContractPayments(context.Context) ([]contract.Payment, int, error)
-	// Save returns the contracts as stored: deduplicated and enriched.
-	Save(context.Context, []contract.Contract, int) ([]contract.Contract, error)
-	SaveTenderParticipants(context.Context, int64, []contract.TenderParticipant) error
+	// Resolve returns the contracts to store: deduplicated and enriched.
+	Resolve(context.Context, []contract.Contract) ([]contract.Contract, error)
+	// MarkIngestion records that facts are changing. Every write is bracketed
+	// by two marks.
+	MarkIngestion(context.Context) error
 	GetLastSyncTime(context.Context, string) (time.Time, error)
 	UpdateLastSyncTime(context.Context, string, time.Time) error
-	BackfillRegionIDs(context.Context, int) (contract.RegionBackfillResult, error)
 }
 
-// FactMirror receives every fact the ingestion pipeline stores, so a second
-// store holds the same data. Calls must be safe to repeat: a page is sent
-// again whenever its sync chunk is retried.
-type FactMirror interface {
+// FactStore receives the facts the ingestion pipeline fetches. Calls must be
+// safe to repeat: a page is sent again whenever its sync chunk is retried.
+type FactStore interface {
 	IngestContracts(context.Context, []contract.Contract) error
 	IngestTenderParticipants(context.Context, int64, []contract.TenderParticipant) error
 }
@@ -94,10 +91,11 @@ type Service struct {
 	repository        Repository
 	configRepo        ConfigRepository
 	procurementClient ProcurementClient
-	// mirror is nil when no second store is configured.
-	mirror FactMirror
+	facts             FactStore
 }
 
+// NewContractService creates the part of the service that only reads the sync
+// bookkeeping. Use NewIngestionService to fetch and store contracts.
 func NewContractService(repository Repository, configRepo ConfigRepository) *Service {
 	return &Service{
 		repository: repository,
@@ -105,29 +103,18 @@ func NewContractService(repository Repository, configRepo ConfigRepository) *Ser
 	}
 }
 
-// NewIngestionService creates the contract service with its procurement source.
-// Use NewContractService for read-only API and export composition.
+// NewIngestionService creates the contract service with its procurement source
+// and the store of the facts it fetches. A failed store fails the page, so the
+// sync chunk is retried.
 func NewIngestionService(
 	repository Repository,
 	configRepo ConfigRepository,
 	procurementClient ProcurementClient,
+	facts FactStore,
 ) *Service {
 	service := NewContractService(repository, configRepo)
 	service.procurementClient = procurementClient
-	return service
-}
-
-// NewMirroringIngestionService is NewIngestionService with a second store that
-// receives every saved fact. A mirror failure fails the save: the sync chunk
-// is retried, which keeps both stores complete instead of letting them drift.
-func NewMirroringIngestionService(
-	repository Repository,
-	configRepo ConfigRepository,
-	procurementClient ProcurementClient,
-	mirror FactMirror,
-) *Service {
-	service := NewIngestionService(repository, configRepo, procurementClient)
-	service.mirror = mirror
+	service.facts = facts
 	return service
 }
 

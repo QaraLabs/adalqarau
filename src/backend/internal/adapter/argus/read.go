@@ -2,6 +2,7 @@ package argus
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -44,6 +45,16 @@ func (r record) cell(column string) *argusv1.Cell {
 func (r record) integer(column string) int64  { return r.cell(column).GetInteger() }
 func (r record) number(column string) float64 { return r.cell(column).GetNumber() }
 func (r record) text(column string) string    { return r.cell(column).GetText() }
+func (r record) flag(column string) bool      { return r.cell(column).GetFlag() }
+
+// flagInt returns a flag column as the 0 or 1 the source and the company
+// model use.
+func (r record) flagInt(column string) int {
+	if r.flag(column) {
+		return 1
+	}
+	return 0
+}
 
 // time returns the instant of a time column, or nil when the row has none.
 func (r record) time(column string) *time.Time {
@@ -207,6 +218,27 @@ func (c *Client) Pinned(ctx context.Context) (*Client, error) {
 	pinned := *c
 	pinned.pinned = published
 	return &pinned, nil
+}
+
+// consistent returns a client whose reads all name one build: this client when
+// it is already pinned, otherwise one pinned to the build published now. A
+// reader that finds rows under the caller's scope and then reads their
+// children across all regions needs it: on a later build those rows may
+// belong to another region, and the children would be read for a caller who
+// no longer sees the parent. With nothing published it fails, so such a reader
+// cannot start on one build and finish on another.
+func (c *Client) consistent(ctx context.Context) (*Client, error) {
+	if c.pinned.buildID != "" {
+		return c, nil
+	}
+	pinned, err := c.Pinned(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if pinned.pinned.buildID == "" {
+		return nil, errors.New("argus: no build is published")
+	}
+	return pinned, nil
 }
 
 // distinct returns the distinct values of one column across all regions:

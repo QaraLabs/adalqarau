@@ -17,11 +17,8 @@ import (
 	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
-	jointbiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
-	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
@@ -42,16 +39,10 @@ import (
 
 type TxSource interface {
 	Begin(context.Context) (pgx.Tx, error)
-	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
 }
 
 type Queries interface {
-	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
 	postgreskv.Queries
-	customersupplierrepo.Queries
-	contractrepo.Queries
-	jointbiddersrepo.Queries
-	suspiciouscontractsrepo.Queries
 	unloadexcelrepo.Queries
 	telegramrepo.Queries
 }
@@ -82,7 +73,7 @@ func BuildWorker(
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	services := buildAnalysisServices(cfg, argusClient, deps)
+	services := buildAnalysisServices(cfg, argusClient)
 	spoolSettings, err := cfg.ExportSpoolSettings()
 	if err != nil {
 		return nil, fmt.Errorf("%s: export spool settings: %w", op, err)
@@ -114,10 +105,6 @@ func BuildWorker(
 		deps.Queries,
 		func(tx pgx.Tx) unloadexcelrepo.Queries { return deps.QueriesForTx(tx) },
 	)
-	snapshotRepository := unloadexcelrepo.NewAllIndicatorsSnapshotRepository(
-		deps.TxSource,
-		func(tx pgx.Tx) unloadexcelrepo.AllIndicatorsQueries { return deps.QueriesForTx(tx) },
-	)
 	worker, err := unload_excel.NewWorker(unload_excel.WorkerDependencies{
 		Service: unload_excel.ServiceDependencies{
 			Repository: unloadExcelRepo,
@@ -128,17 +115,13 @@ func BuildWorker(
 		Renderer:       unloadrenderer.New(spoolBudget),
 		SpoolBudget:    spoolBudget,
 		OpenSnapshot: func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
-			snapshot, openErr := snapshotRepository.Open(ctx, deadline)
+			snapshotCtx, cancel, pinned, openErr := openPinned(ctx, argusClient, deadline)
 			if openErr != nil {
 				return nil, openErr
 			}
-			pinned, pinErr := pinForExport(snapshot.Context(), argusClient)
-			if pinErr != nil {
-				return nil, errors.Join(pinErr, snapshot.Close())
-			}
-			return allIndicatorsSnapshot{AllIndicatorsSnapshot: snapshot, indicators: pinned}, nil
+			return allIndicatorsSnapshot{ctx: snapshotCtx, cancel: cancel, indicators: pinned}, nil
 		},
-		OpenIndicatorSnapshot: newIndicatorSnapshotOpener(cfg, argusClient, deps, snapshotRepository),
+		OpenIndicatorSnapshot: newIndicatorSnapshotOpener(cfg, argusClient),
 		AllIndicatorsDeadline: snapshotDeadline,
 		Telegram:              telegramSvc,
 		WorkerID:              deps.WorkerID,
@@ -162,26 +145,25 @@ type analysisServices struct {
 	suspiciousContracts   *suspiciouscontractsservice.Service
 }
 
-// buildAnalysisServices builds the export sources: indicators from client,
-// company names from the PostgreSQL facts.
+// buildAnalysisServices builds the export sources from client, indicators and
+// company names alike.
 func buildAnalysisServices(
 	cfg *config.Config,
 	client *argusadapter.Client,
-	deps Dependencies,
 ) analysisServices {
-	customerSupplierRepo := customersuppliersvc.NewService(customersupplierrepo.NewRepository(deps.Queries))
+	customerSupplierRepo := customersuppliersvc.NewService(client.FactReads())
 	return analysisServices{
 		contractDiff:          contract_diff.NewContractDiffService(client.ContractSumIncreaseReads(), customerSupplierRepo, nil),
 		pair:                  pairservice.NewCustomerSupplierPairService(client.PartnershipIntensityReads(), customerSupplierRepo, nil),
 		problematicContracts:  problematicservice.NewProblematicContractService(client.AcceleratedPaymentsReads(), customerSupplierRepo, nil),
 		dumping:               dumpingservice.NewDumpingContractsService(client.SuperDumpingReads(), customerSupplierRepo, nil),
 		minimalDumping:        minimaldumpingservice.NewMinimalDumpingContractsService(client.MinimalDumpingReads(), customerSupplierRepo, nil),
-		frequentCobidders:     frequentcobiddersservice.NewService(client.JointBiddersReads(), jointbiddersrepo.NewRepository(deps.Queries), customerSupplierRepo, nil),
+		frequentCobidders:     frequentcobiddersservice.NewService(client.JointBiddersReads(), client.FactReads(), customerSupplierRepo, nil),
 		anomalousPrices:       anomalouspricesservice.NewService(client.AnomalousPricesReads(), customerSupplierRepo, nil),
 		contractFragmentation: contractfragmentationservice.NewContractFragmentationService(client.ContractFragmentationReads(), customerSupplierRepo, nil),
 		suspiciousContracts: suspiciouscontractsservice.NewService(
 			client.SuspiciousContractReads(),
-			suspiciouscontractsrepo.NewRepository(deps.Queries),
+			client.FactReads(),
 			cfg.SuspiciousContracts,
 		),
 	}
@@ -221,30 +203,38 @@ func (s analysisServices) exportSources() unload_excel.IndicatorExportSources {
 	}
 }
 
-// newIndicatorSnapshotOpener binds an export's PostgreSQL reads to one
-// bounded snapshot, and its Argus reads to the build published when the
-// export opens, so pages read one after another never mix two builds.
-func newIndicatorSnapshotOpener(
-	cfg *config.Config,
-	client *argusadapter.Client,
-	deps Dependencies,
-	repository *unloadexcelrepo.AllIndicatorsSnapshotRepository,
-) unload_excel.IndicatorSnapshotOpener {
+// newIndicatorSnapshotOpener binds an export to the build published when it
+// opens, so pages read one after another never mix two builds, and bounds it
+// by the deadline.
+func newIndicatorSnapshotOpener(cfg *config.Config, client *argusadapter.Client) unload_excel.IndicatorSnapshotOpener {
 	return func(ctx context.Context, deadline time.Duration) (unload_excel.IndicatorExportSources, func() error, error) {
-		snapshot, err := repository.Open(ctx, deadline)
+		_, cancel, pinned, err := openPinned(ctx, client, deadline)
 		if err != nil {
 			return unload_excel.IndicatorExportSources{}, nil, err
 		}
-		pinned, err := pinForExport(snapshot.Context(), client)
-		if err != nil {
-			return unload_excel.IndicatorExportSources{}, nil, errors.Join(err, snapshot.Close())
-		}
-		scoped := deps
-		scoped.Queries = deps.QueriesForTx(snapshot.Transaction())
-		sources := buildAnalysisServices(cfg, pinned, scoped).exportSources()
+		sources := buildAnalysisServices(cfg, pinned).exportSources()
 		sources.RiskIndicators = pinned.RiskIndicatorReads()
-		return sources, snapshot.Close, nil
+		return sources, func() error { cancel(); return nil }, nil
 	}
+}
+
+// openPinned returns a context bounded by the deadline and a client pinned to
+// the build published now. The caller must call the cancel function.
+func openPinned(
+	ctx context.Context,
+	client *argusadapter.Client,
+	deadline time.Duration,
+) (context.Context, context.CancelFunc, *argusadapter.Client, error) {
+	if deadline <= 0 {
+		return nil, nil, nil, errors.New("export snapshot deadline is not configured")
+	}
+	snapshotCtx, cancel := context.WithTimeout(ctx, deadline)
+	pinned, err := pinForExport(snapshotCtx, client)
+	if err != nil {
+		cancel()
+		return nil, nil, nil, err
+	}
+	return snapshotCtx, cancel, pinned, nil
 }
 
 // pinForExport returns a client pinned to the build published when the
@@ -258,42 +248,58 @@ func pinForExport(ctx context.Context, client *argusadapter.Client) (*argusadapt
 	return pinned, nil
 }
 
-// allIndicatorsSnapshot is the all-indicators export: its indicator sheets
-// from one pinned build, its contract and payment sheets from the PostgreSQL
-// snapshot, which also owns closing it. The two are separate snapshots: the
-// indicator sheets match what the pages show. Indicator reads run under the
-// snapshot's context, so its deadline bounds the whole export.
+// allIndicatorsSnapshot is the all-indicators export: every sheet from one
+// pinned build, under the snapshot's context, so its deadline bounds the whole
+// export.
 type allIndicatorsSnapshot struct {
-	*unloadexcelrepo.AllIndicatorsSnapshot
+	ctx        context.Context
+	cancel     context.CancelFunc
 	indicators *argusadapter.Client
+}
+
+func (s allIndicatorsSnapshot) Close() error {
+	s.cancel()
+	return nil
+}
+
+func (s allIndicatorsSnapshot) ListContracts(
+	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
+) ([]modelcontract.Contract, error) {
+	return s.indicators.FactReads().ListContracts(s.ctx, filter, afterID, limit)
+}
+
+func (s allIndicatorsSnapshot) ListContractPayments(
+	_ context.Context, filter export.GetIndicatorFilter, afterContractID int64, afterPayDate string, limit int32,
+) ([]modelcontract.Payment, error) {
+	return s.indicators.FactReads().ListContractPayments(s.ctx, filter, afterContractID, afterPayDate, limit)
 }
 
 func (s allIndicatorsSnapshot) ListContractDiffs(
 	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
 ) ([]analysis.ContractDiff, error) {
-	return s.indicators.ContractSumIncreaseReads().ListExportBatch(s.Context(), filter, afterID, limit)
+	return s.indicators.ContractSumIncreaseReads().ListExportBatch(s.ctx, filter, afterID, limit)
 }
 
 func (s allIndicatorsSnapshot) ListCustomerSupplierPairs(
 	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
 ) ([]analysis.CustomerSupplierPair, error) {
-	return s.indicators.PartnershipIntensityReads().ListExportBatch(s.Context(), filter, afterID, limit)
+	return s.indicators.PartnershipIntensityReads().ListExportBatch(s.ctx, filter, afterID, limit)
 }
 
 func (s allIndicatorsSnapshot) ListProblematicContracts(
 	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
 ) ([]analysis.ProblematicContract, error) {
-	return s.indicators.AcceleratedPaymentsReads().ListExportBatch(s.Context(), filter, afterID, limit)
+	return s.indicators.AcceleratedPaymentsReads().ListExportBatch(s.ctx, filter, afterID, limit)
 }
 
 func (s allIndicatorsSnapshot) ListDumpingContracts(
 	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
 ) ([]analysis.DumpingContract, error) {
-	return s.indicators.SuperDumpingReads().ListExportBatch(s.Context(), filter, afterID, limit)
+	return s.indicators.SuperDumpingReads().ListExportBatch(s.ctx, filter, afterID, limit)
 }
 
 func (s allIndicatorsSnapshot) ListMinimalDumpingContracts(
 	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
 ) ([]analysis.MinimalDumpingContract, error) {
-	return s.indicators.MinimalDumpingReads().ListExportBatch(s.Context(), filter, afterID, limit)
+	return s.indicators.MinimalDumpingReads().ListExportBatch(s.ctx, filter, afterID, limit)
 }

@@ -18,6 +18,14 @@ service IngestService {
   // IngestReferencePrices stores reference prices. A price replaces the
   // previous one of the same catalogue code, unit, and year.
   rpc IngestReferencePrices(IngestReferencePricesRequest) returns (IngestReferencePricesResponse);
+
+  // IngestRNUEntries stores a page of the register of unreliable suppliers.
+  // The register is replaced as a whole: see Generation.
+  rpc IngestRNUEntries(IngestRNUEntriesRequest) returns (IngestRNUEntriesResponse);
+
+  // IngestActiveTenders stores a page of the open tenders. A synchronization
+  // covers a window of publication dates: see Generation.
+  rpc IngestActiveTenders(IngestActiveTendersRequest) returns (IngestActiveTendersResponse);
 }
 
 message IngestContractsRequest {
@@ -48,6 +56,89 @@ message IngestReferencePricesRequest {
 message IngestReferencePricesResponse {
   // Number of prices written, including ones already stored.
   uint32 accepted = 1;
+}
+
+// Generation identifies one synchronization of a dataset the source only
+// offers as a whole, so that a row missing from it counts as removed. Pages
+// carry the same id; the last one sets complete. A generation becomes current
+// only when complete, so an interrupted synchronization changes nothing and
+// the next one starts a new generation.
+message Generation {
+  // Positive and greater than every earlier generation of the dataset; the
+  // caller uses the start of the synchronization in Unix milliseconds.
+  int64 id = 1;
+  bool complete = 2;
+}
+
+message IngestRNUEntriesRequest {
+  Generation generation = 1;
+  // At most 5000 entries per call.
+  repeated RNUEntry entries = 2;
+}
+
+message IngestRNUEntriesResponse {
+  // Number of entries written, including ones already stored.
+  uint32 accepted = 1;
+}
+
+message IngestActiveTendersRequest {
+  Generation generation = 1;
+  // At most 5000 tenders per call.
+  repeated ActiveTender tenders = 2;
+  // The publication date the synchronization covers from. A tender published
+  // earlier stays current when it is missing from the generation.
+  google.protobuf.Timestamp window_start = 3;
+}
+
+message IngestActiveTendersResponse {
+  // Number of tenders written, including ones already stored.
+  uint32 accepted = 1;
+}
+
+// RNUEntry is one entry of the register of unreliable suppliers.
+message RNUEntry {
+  string source_entry_id = 1;
+  int64 rnu_id = 2;
+  string supplier_bin = 3;
+  string supplier_name_ru = 4;
+  string supplier_name_kk = 5;
+  int64 reason_id = 6;
+  int64 source_system_id = 7;
+  google.protobuf.Timestamp start_date = 8;
+  google.protobuf.Timestamp end_date = 9;
+  google.protobuf.Timestamp index_date = 10;
+}
+
+// ActiveTender is one tender open for applications, with its items.
+message ActiveTender {
+  int64 id = 1;
+  string number = 2;
+  string name_ru = 3;
+  string name_kk = 4;
+  string customer_bin = 5;
+  string customer_name_ru = 6;
+  string customer_name_kk = 7;
+  int32 customer_region_id = 8;
+  google.protobuf.Timestamp published_at = 9;
+  google.protobuf.Timestamp application_deadline = 10;
+  int32 status_id = 11;
+  string status_ru = 12;
+  string status_kk = 13;
+  double total_sum = 14;
+  repeated ActiveTenderItem items = 15;
+}
+
+// ActiveTenderItem is one item or lot of a tender.
+message ActiveTenderItem {
+  int64 id = 1;
+  // Identifies a lot-only item; zero keeps the identity of the plan.
+  int64 lot_id = 2;
+  string name_ru = 3;
+  string name_kk = 4;
+  string enstru_code = 5;
+  string unit_code = 6;
+  double quantity = 7;
+  double amount = 8;
 }
 
 // ContractSnapshot is one contract as the source returned it, together with

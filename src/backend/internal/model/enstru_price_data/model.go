@@ -1,20 +1,12 @@
 package enstrupricedata
 
-import (
-	"encoding/json"
-	"time"
-)
-
 // EnstruPriceData represents price data for an ENSTRU code.
 type EnstruPriceData struct {
-	ID            int64
 	RefEnstruCode string
 	RefUnitsCode  string
 	Year          int
-	Data          json.RawMessage // JSONB array of PriceRecords
+	RecordCount   int
 	MedianPrice   *float64
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
 }
 
 // PriceRecord represents a single row from the price report.

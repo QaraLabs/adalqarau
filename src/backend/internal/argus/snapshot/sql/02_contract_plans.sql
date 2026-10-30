@@ -1,5 +1,7 @@
 -- The current planned items of every contract, one range of contract
--- identifiers at a time, like the contracts.
+-- identifiers at a time, like the contracts. A deleted contract keeps its row
+-- in contracts but has no children: what the source still attaches to it is
+-- no longer in force. The landing tables keep it.
 CREATE OR REPLACE TABLE ${build}.contract_plans
 ENGINE = MergeTree
 ORDER BY (contract_id, ordinal)
@@ -15,6 +17,7 @@ WHERE contract_id BETWEEN @contract_from AND @contract_to
       SELECT id, snapshot_hash
       FROM ${build}.contracts
       WHERE id BETWEEN @contract_from AND @contract_to
+        AND NOT deleted
   )
 -- A planned item is identified by (contract, id); if the source repeats one
 -- inside a snapshot, its last copy wins. LIMIT BY remembers every key it has

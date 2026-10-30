@@ -22,7 +22,7 @@ func TestListActiveTendersAllowsAuthenticatedRolesWithinRegions(t *testing.T) {
 			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 				UserID: 1, Username: "test", Regions: region.Regions{region.Astana}, Roles: modelauth.UserRoles{role},
 			})
-			response, err := New(service.NewService(repo, listConfig{})).ListActiveTenders(ctx, connect.NewRequest(&pb.ListActiveTendersRequest{}))
+			response, err := New(service.NewService(repo, listConfig{}, nil)).ListActiveTenders(ctx, connect.NewRequest(&pb.ListActiveTendersRequest{}))
 			if err != nil || len(response.Msg.Tenders) != 1 {
 				t.Fatalf("list active tenders: response=%v, err=%v", response, err)
 			}

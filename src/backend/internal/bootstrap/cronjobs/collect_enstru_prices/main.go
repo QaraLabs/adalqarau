@@ -8,24 +8,15 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
-	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/repository/enstru_price_data"
+	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 	enstru_price_collector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
-const (
-	defaultBatchSize      = 10
-	minRemainingTime      = 10 * time.Minute
-	progressUpdateTimeout = 30 * time.Second
-)
+const minRemainingTime = 10 * time.Minute
 
-type syncProcessor struct {
-	ctx             context.Context
-	queries         Queries
-	enstruPriceRepo *enstru_price_data.Service
-	svc             *enstru_price_collector.Service
-}
-
+// RunCollectEnstruPricesCron registers the catalogue codes of the published
+// build that are new and collects their reference prices.
 func RunCollectEnstruPricesCron(
 	ctx context.Context,
 	cfg *config.Config,
@@ -37,228 +28,61 @@ func RunCollectEnstruPricesCron(
 		return fmt.Errorf("%s: cron job disabled: collecting ENSTRU prices", op)
 	}
 
-	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from contract_plans", "op", op)
+	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from the published build", "op", op)
 
-	// Initialize components
-	enstruPriceRepo := enstru_price_data.NewService(queries)
-	client := enstru_price_collector.PriceReportClient(goszakup.NewClient())
-	// Every collected price is sent to Argus as well.
-	argusClient, connectErr := argusbootstrap.Connect(cfg)
-	if connectErr != nil {
-		return fmt.Errorf("%s: %w", op, connectErr)
+	argusClient, err := argusbootstrap.Connect(cfg)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
 	}
-	svc := enstru_price_collector.NewMirroringService(enstruPriceRepo, client, argusClient)
+	collector := enstru_price_collector.NewService(argusClient, goszakup.NewClient(), queries)
 
-	// Process batch
-	proc := &syncProcessor{
-		ctx:             ctx,
-		queries:         queries,
-		enstruPriceRepo: enstruPriceRepo,
-		svc:             svc,
+	codes, err := argusClient.EnstruCodes(ctx)
+	if err != nil {
+		return fmt.Errorf("%s: list codes: %w", op, err)
+	}
+	registered, err := queries.ListRefEnstruCodes(ctx)
+	if err != nil {
+		return fmt.Errorf("%s: list registry: %w", op, err)
 	}
 
-	totalProcessed := 0
-	totalNewEnstru := 0
-	for {
+	collected := 0
+	for _, code := range newEnstruCodes(codes, registered) {
 		if !hasEnoughTime(ctx) {
-			logger.Info(ctx, "Stopping ENSTRU collection before job timeout",
-				"op", op,
-				"processed", totalProcessed,
-				"new_enstru_codes", totalNewEnstru)
+			logger.Info(ctx, "Stopping ENSTRU collection before job timeout", "op", op, "new_enstru_codes", collected)
 			return nil
 		}
-
-		processedCount, newEnstruCount, done, err := proc.processNextBatch(ctx, enstruPriceRepo)
-		if err != nil {
-			return fmt.Errorf("%s: %w", op, err)
+		// A code stays registered whatever its prices did: a year that cannot
+		// be fetched is not retried on later runs.
+		if _, err = queries.CreateRefEnstruRegistry(ctx, code.RefEnstruCode); err != nil {
+			logger.Error(ctx, "Error inserting ENSTRU into registry", "enstru", code.RefEnstruCode, logger.WithError(err))
+			continue
 		}
-		if done {
-			logger.Info(ctx, "No more contract plans to process", "op", op)
-			break
+		if err = collector.CollectForSingleEnstru(ctx, code.RefEnstruCode, code.RefUnitsCode); err != nil {
+			logger.Error(ctx, "Error collecting prices for new ENSTRU",
+				"enstru", code.RefEnstruCode, "unit", code.RefUnitsCode, logger.WithError(err))
+			continue
 		}
-
-		totalProcessed += processedCount
-		totalNewEnstru += newEnstruCount
+		collected++
 	}
 
-	logger.Info(ctx, "Cron job completed: syncing ENSTRU registry from contract_plans",
-		"op", op,
-		"processed", totalProcessed,
-		"new_enstru_codes", totalNewEnstru,
-	)
-
+	logger.Info(ctx, "Cron job completed: syncing ENSTRU registry from the published build",
+		"op", op, "new_enstru_codes", collected)
 	return nil
 }
 
-func (p *syncProcessor) processNextBatch(
-	ctx context.Context,
-	repo *enstru_price_data.Service,
-) (int, int, bool, error) {
-	const op = "collect_enstru_prices.processNextBatch"
-
-	lastProcessedPlanID, err := repo.GetLastProcessedPlanID(ctx)
-	if err != nil {
-		return 0, 0, false, fmt.Errorf("%s: get last processed plan ID: %w", op, err)
+// newEnstruCodes returns the codes the registry does not hold yet.
+func newEnstruCodes(codes []enstru_price_data.EnstruWithUnit, registered []string) []enstru_price_data.EnstruWithUnit {
+	known := make(map[string]struct{}, len(registered))
+	for _, code := range registered {
+		known[code] = struct{}{}
 	}
-
-	logger.Info(
-		ctx,
-		"Starting ENSTRU batch",
-		"op",
-		op,
-		"last_processed_plan_id",
-		lastProcessedPlanID,
-	)
-
-	plans, err := repo.GetContractPlansBatch(
-		ctx,
-		lastProcessedPlanID,
-		defaultBatchSize,
-	)
-	if err != nil {
-		return 0, 0, false, fmt.Errorf("%s: get contract plans batch: %w", op, err)
-	}
-
-	if len(plans) == 0 {
-		return 0, 0, true, nil
-	}
-
-	logger.Info(ctx, "Processing contract plans batch", "op", op, "batch_size", len(plans))
-
-	processedCount, newEnstruCount, maxPlanID, err := p.processBatch(
-		ctx,
-		repo,
-		plans,
-		lastProcessedPlanID,
-	)
-	if err != nil {
-		return 0, 0, false, fmt.Errorf("%s: %w", op, err)
-	}
-	if processedCount == 0 && maxPlanID == lastProcessedPlanID {
-		return 0, 0, false, nil
-	}
-
-	return processedCount, newEnstruCount, maxPlanID == lastProcessedPlanID, nil
-}
-
-func (p *syncProcessor) processBatch(
-	ctx context.Context,
-	repo *enstru_price_data.Service,
-	plans []struct {
-		ID            int64
-		RefEnstruCode string
-		RefUnitsCode  string
-	},
-	lastProcessedPlanID int64,
-) (int, int, int64, error) {
-	processedCount := 0
-	newEnstruCount := 0
-	maxPlanID := lastProcessedPlanID
-
-	for _, plan := range plans {
-		if !hasEnoughTime(ctx) {
-			logger.Info(ctx, "Stopping ENSTRU batch before job timeout",
-				"last_processed_plan_id", maxPlanID,
-				"processed", processedCount,
-				"new_enstru_codes", newEnstruCount)
-			return processedCount, newEnstruCount, maxPlanID, nil
+	result := make([]enstru_price_data.EnstruWithUnit, 0)
+	for _, code := range codes {
+		if _, ok := known[code.RefEnstruCode]; !ok {
+			result = append(result, code)
 		}
-
-		if plan.ID > maxPlanID {
-			maxPlanID = plan.ID
-		}
-
-		isNew := p.processPlan(ctx, plan)
-		if isNew {
-			newEnstruCount++
-		}
-		processedCount++
-
-		if updateErr := updateSyncProgress(
-			ctx,
-			repo,
-			maxPlanID,
-			lastProcessedPlanID,
-		); updateErr != nil {
-			return 0, 0, 0, fmt.Errorf("update sync progress: %w", updateErr)
-		}
-		lastProcessedPlanID = maxPlanID
 	}
-
-	return processedCount, newEnstruCount, maxPlanID, nil
-}
-
-func (p *syncProcessor) processPlan(ctx context.Context, plan struct {
-	ID            int64
-	RefEnstruCode string
-	RefUnitsCode  string
-},
-) bool {
-	// Check if ENSTRU code already exists in registry
-	exists, err := p.queries.RefEnstruRegistryExists(p.ctx, plan.RefEnstruCode)
-	if err != nil {
-		logger.Error(ctx, "Error checking ENSTRU existence",
-			"enstru", plan.RefEnstruCode,
-			logger.WithError(err),
-		)
-		return false
-	}
-
-	if exists {
-		logger.Debug(ctx, "ENSTRU already in registry, skipping", "enstru", plan.RefEnstruCode)
-		return false
-	}
-
-	// Insert new ENSTRU code into registry
-	_, insertErr := p.queries.CreateRefEnstruRegistry(p.ctx, plan.RefEnstruCode)
-	if insertErr != nil {
-		logger.Error(ctx, "Error inserting ENSTRU into registry",
-			"enstru", plan.RefEnstruCode,
-			logger.WithError(insertErr),
-		)
-		return false
-	}
-
-	logger.Info(ctx, "Inserted new ENSTRU into registry", "enstru", plan.RefEnstruCode)
-
-	// Collect prices for this new ENSTRU
-	p.collectPricesForEnstru(ctx, plan.RefEnstruCode, plan.RefUnitsCode)
-
-	return true
-}
-
-func (p *syncProcessor) collectPricesForEnstru(ctx context.Context, enstruCode, unitCode string) {
-	if err := p.svc.CollectForSingleEnstru(p.ctx, enstruCode, unitCode); err != nil {
-		logger.Error(ctx, "Error collecting prices for new ENSTRU",
-			"enstru", enstruCode,
-			"unit", unitCode,
-			logger.WithError(err),
-		)
-		return
-	}
-
-	logger.Info(ctx, "Successfully collected prices for new ENSTRU",
-		"enstru", enstruCode,
-		"unit", unitCode,
-	)
-}
-
-func updateSyncProgress(
-	ctx context.Context,
-	repo *enstru_price_data.Service,
-	maxID, lastID int64,
-) error {
-	if maxID > lastID {
-		updateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), progressUpdateTimeout)
-		defer cancel()
-
-		if err := repo.UpdateLastProcessedPlanID(updateCtx, maxID); err != nil {
-			return err
-		}
-		logger.Info(ctx, "Updated last processed plan ID", "old_id", lastID, "new_id", maxID)
-	}
-
-	return nil
+	return result
 }
 
 func hasEnoughTime(ctx context.Context) bool {

@@ -23,19 +23,38 @@ type repositoryStub struct {
 }
 
 func (r *repositoryStub) Count(context.Context) (int64, error) { return r.count, nil }
-func (r *repositoryStub) ReplaceAll(context.Context, []rnumodel.Entry) (int64, error) {
+func (r *repositoryStub) ReplaceAll(context.Context, []rnumodel.Entry) error {
 	r.replaced = true
-	return 0, nil
+	return nil
 }
 func (*repositoryStub) ListCompany(context.Context, string, []int32, bool) ([]rnumodel.Entry, error) {
 	return nil, nil
+}
+
+type markerStub struct{ marks int }
+
+func (m *markerStub) BumpIngestionGeneration(context.Context) error {
+	m.marks++
+	return nil
+}
+
+func TestSyncMarksIngestionAroundTheReplacement(t *testing.T) {
+	repo := &repositoryStub{}
+	marker := &markerStub{}
+
+	count, err := NewService(repo, marker).Sync(context.Background(), sourceStub{entries: []rnumodel.Entry{{SourceEntryID: "1"}}})
+
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+	require.True(t, repo.replaced)
+	require.Equal(t, 2, marker.marks)
 }
 
 func TestSyncRejectsSuspiciouslyIncompleteSnapshot(t *testing.T) {
 	repo := &repositoryStub{count: 10}
 	entries := []rnumodel.Entry{{SourceEntryID: "1"}, {SourceEntryID: "2"}, {SourceEntryID: "3"}, {SourceEntryID: "4"}}
 
-	_, _, err := NewService(repo).Sync(context.Background(), sourceStub{entries: entries})
+	_, err := NewService(repo, &markerStub{}).Sync(context.Background(), sourceStub{entries: entries})
 
 	require.ErrorContains(t, err, "refusing destructive reconciliation")
 	require.False(t, repo.replaced)
@@ -44,7 +63,7 @@ func TestSyncRejectsSuspiciouslyIncompleteSnapshot(t *testing.T) {
 func TestSyncRejectsEmptySnapshot(t *testing.T) {
 	repo := &repositoryStub{count: 10}
 
-	_, _, err := NewService(repo).Sync(context.Background(), sourceStub{})
+	_, err := NewService(repo, &markerStub{}).Sync(context.Background(), sourceStub{})
 
 	require.ErrorContains(t, err, "contained no public")
 	require.False(t, repo.replaced)
@@ -79,7 +98,7 @@ func TestSyncPagination(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := &repositoryStub{}
 			source := &paginatedSourceStub{nexts: tc.nexts}
-			count, _, err := NewService(repo).Sync(t.Context(), source)
+			count, err := NewService(repo, &markerStub{}).Sync(t.Context(), source)
 			if tc.wantError {
 				require.ErrorContains(t, err, "cursor did not advance")
 				require.False(t, repo.replaced)

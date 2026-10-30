@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	argusadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/argus"
 	docxadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/docx"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
@@ -32,18 +33,12 @@ import (
 	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
-	activetendersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/active_tenders"
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
 	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
-	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
-	jointbiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
 	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
-	rnurepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/rnu"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	problematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
@@ -53,7 +48,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
@@ -92,22 +86,15 @@ type TxSource interface {
 }
 
 type Queries interface {
-	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
-
 	health.BackgroundWorkerQueries
 	postgreskv.Queries
 	homerepo.Queries
-	suspiciouscontractsrepo.Queries
+	BumpIngestionGeneration(context.Context) error
 	unloadexcelrepo.Queries
-	activetendersrepo.Queries
 	adminrepo.Queries
 	authrepo.Queries
 	companyindicatorsrepo.Queries
-	contractrepo.Queries
-	customersupplierrepo.Queries
-	jointbiddersrepo.Queries
 	riskindicatorsrepo.Queries
-	rnurepo.Queries
 	serviceconfigrepo.Queries
 	telegramrepo.Queries
 	IsUnloadCreationNotificationQueueIndexReady(context.Context) (bool, error)
@@ -138,7 +125,6 @@ type Services struct {
 	Pair                  *pair.Service
 	Problematic           *problematic.Service
 	Auth                  *auth.Service
-	Contract              *contract.Service
 	UnloadExcel           *unload_excel.Service
 	Dumping               *dumping.Service
 	MinimalDumping        *minimaldumping.Service
@@ -305,13 +291,16 @@ func ensureUnloadCreationNotificationQueueReady(ctx context.Context, queries Que
 }
 
 type repositories struct {
-	CustomerSupplier    *customersuppliersvc.Service
-	UnloadExcel         *unloadexcelrepo.Repository
-	Home                *homerepo.Repository
-	CompanyIndicators   *companyindicatorsrepo.Repository
-	RNU                 *rnurepo.Repository
-	ServiceConfig       *serviceconfigsvc.Service
-	SuspiciousContracts *suspiciouscontractsrepo.Repository
+	UnloadExcel       *unloadexcelrepo.Repository
+	Home              *homerepo.Repository
+	CompanyIndicators *companyindicatorsrepo.Repository
+	ServiceConfig     *serviceconfigsvc.Service
+}
+
+// homeNames names regions from reference data and companies from the facts.
+type homeNames struct {
+	*homerepo.Repository
+	*argusadapter.FactReads
 }
 
 func setupRepositories(
@@ -320,17 +309,14 @@ func setupRepositories(
 	queriesForTx func(pgx.Tx) Queries,
 ) repositories {
 	return repositories{
-		CustomerSupplier: customersuppliersvc.NewService(customersupplierrepo.NewRepository(queries)),
 		UnloadExcel: unloadexcelrepo.NewUnloadExcelRepository(
 			txSource,
 			queries,
 			func(tx pgx.Tx) unloadexcelrepo.Queries { return queriesForTx(tx) },
 		),
-		Home:                homerepo.NewRepository(queries),
-		CompanyIndicators:   companyindicatorsrepo.NewCompanyIndicatorsRepository(queries),
-		RNU:                 rnurepo.NewRepository(txSource, queries, func(tx pgx.Tx) rnurepo.Queries { return queriesForTx(tx) }),
-		ServiceConfig:       serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries)),
-		SuspiciousContracts: suspiciouscontractsrepo.NewRepository(queries),
+		Home:              homerepo.NewRepository(queries),
+		CompanyIndicators: companyindicatorsrepo.NewCompanyIndicatorsRepository(queries),
+		ServiceConfig:     serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries)),
 	}
 }
 
@@ -362,12 +348,13 @@ func setupServices(
 	if err != nil {
 		return nil, err
 	}
-	contractDiffSvc := contract_diff.NewContractDiffService(argusClient.ContractSumIncreaseReads(), repos.CustomerSupplier, cacheSvc)
+	customerSupplier := customersuppliersvc.NewService(argusClient.FactReads())
+	contractDiffSvc := contract_diff.NewContractDiffService(argusClient.ContractSumIncreaseReads(), customerSupplier, cacheSvc)
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
-		argusClient.ContractFragmentationReads(), repos.CustomerSupplier, cacheSvc,
+		argusClient.ContractFragmentationReads(), customerSupplier, cacheSvc,
 	)
-	pairSvc := pair.NewCustomerSupplierPairService(argusClient.PartnershipIntensityReads(), repos.CustomerSupplier, cacheSvc)
-	problematicSvc := problematic.NewProblematicContractService(argusClient.AcceleratedPaymentsReads(), repos.CustomerSupplier, cacheSvc)
+	pairSvc := pair.NewCustomerSupplierPairService(argusClient.PartnershipIntensityReads(), customerSupplier, cacheSvc)
+	problematicSvc := problematic.NewProblematicContractService(argusClient.AcceleratedPaymentsReads(), customerSupplier, cacheSvc)
 
 	authRepository := authrepo.NewRepository(queries)
 	authSvc, err := auth.NewAuthService(auth.Dependencies{
@@ -376,26 +363,18 @@ func setupServices(
 	if err != nil {
 		return nil, fmt.Errorf("setup auth service: %w", err)
 	}
-	contractSvc := contract.NewContractService(
-		contractrepo.NewRepository(
-			queries,
-			txSource,
-			func(tx pgx.Tx) contractrepo.Queries { return queriesForTx(tx) },
-		),
-		repos.ServiceConfig,
-	)
-	dumpingSvc := dumping.NewDumpingContractsService(argusClient.SuperDumpingReads(), repos.CustomerSupplier, cacheSvc)
+	dumpingSvc := dumping.NewDumpingContractsService(argusClient.SuperDumpingReads(), customerSupplier, cacheSvc)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		argusClient.MinimalDumpingReads(), repos.CustomerSupplier, cacheSvc,
+		argusClient.MinimalDumpingReads(), customerSupplier, cacheSvc,
 	)
 
 	companyIndicatorsSvc, err := companyindicators.NewCompanyIndicatorsService(
 		companyindicators.ServiceDependencies{
 			Repository:                 argusClient.CompanyReads(),
-			CustomerSupplierRepository: repos.CustomerSupplier,
+			CustomerSupplierRepository: customerSupplier,
 			ReportStorage:              s3, ReportCacheRepository: repos.CompanyIndicators,
 			ReportRenderer: docxadapter.NewCompanyReportRenderer(), ReportNotifier: telegramAppSvc,
-			RNURepository: repos.RNU,
+			RNURepository: argusClient.RegisterReads(),
 		},
 	)
 	if err != nil {
@@ -404,25 +383,22 @@ func setupServices(
 
 	frequentCobiddersSvc := frequentcobidders.NewService(
 		argusClient.JointBiddersReads(),
-		jointbiddersrepo.NewRepository(queries),
-		repos.CustomerSupplier,
+		argusClient.FactReads(),
+		customerSupplier,
 		cacheSvc,
 	)
-	anomalousPricesSvc := anomalousprices.NewService(argusClient.AnomalousPricesReads(), repos.CustomerSupplier, cacheSvc)
+	anomalousPricesSvc := anomalousprices.NewService(argusClient.AnomalousPricesReads(), customerSupplier, cacheSvc)
 	suspiciousContractsSvc := suspiciouscontracts.NewService(
 		argusClient.SuspiciousContractReads(),
-		repos.SuspiciousContracts,
+		argusClient.FactReads(),
 		cfg.SuspiciousContracts,
 	)
-	homeService := homesvc.NewService(argusClient.HomeReads(), repos.Home, cacheSvc)
+	homeService := homesvc.NewService(argusClient.HomeReads(), homeNames{repos.Home, argusClient.FactReads()}, cacheSvc)
 	riskIndicatorsSvc := riskindicators.NewService(riskindicatorsrepo.NewRepository(queries), argusClient.RiskIndicatorReads())
 	activeTendersSvc := activetenders.NewService(
-		activetendersrepo.NewRepository(
-			pool,
-			queries,
-			func(tx pgx.Tx) activetendersrepo.Queries { return queriesForTx(tx) },
-		),
+		argusClient.RegisterReads(),
 		repos.ServiceConfig,
+		queries,
 	)
 
 	adminSvc, err := adminsvc.NewService(adminsvc.Dependencies{
@@ -454,7 +430,6 @@ func setupServices(
 		Pair:                  pairSvc,
 		Problematic:           problematicSvc,
 		Auth:                  authSvc,
-		Contract:              contractSvc,
 		UnloadExcel:           unloadExcelSvc,
 		Dumping:               dumpingSvc,
 		MinimalDumping:        minimalDumpingSvc,

@@ -1,0 +1,147 @@
+package contract
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+)
+
+// Resolve prepares fetched contracts for the fact store: one snapshot per
+// contract (the newest of the input), with the region and company BINs
+// resolved. Regions are reference data, so a contract cannot be stored
+// without them: failing to read them fails the page, which is retried.
+func (r *Repository) Resolve(ctx context.Context, contracts []contract.Contract) ([]contract.Contract, error) {
+	regionMap, err := r.buildRegionMap(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("resolve contracts: %w", err)
+	}
+	for i, c := range contracts {
+		contracts[i].RegionID = r.determineRegionID(c.CustomerLegalAddress, regionMap)
+	}
+	return newestContractSnapshots(r.updateBins(contracts)), nil
+}
+
+func (r *Repository) buildRegionMap(ctx context.Context) (map[string]int32, error) {
+	rows, err := r.queries.ListRegions(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list regions: %w", err)
+	}
+
+	regions := make([]regionAliasSet, 0, len(rows))
+	for _, row := range rows {
+		regions = append(regions, regionAliasSet{
+			regionID: row.RegionID,
+			aliases:  row.Values,
+		})
+	}
+
+	return r.buildSaveContractRegionMap(regions), nil
+}
+
+func (r *Repository) determineRegionID(address string, regionMap map[string]int32) int32 {
+	normalizedAddress := normalizeRegionAlias(address)
+	if normalizedAddress == "" {
+		return 0
+	}
+
+	for _, part := range splitAddressParts(address) {
+		if regionID, exists := regionMap[part]; exists {
+			return regionID
+		}
+	}
+
+	if isNumeric(normalizedAddress) {
+		if regionID, exists := regionMap[normalizedAddress]; exists {
+			return regionID
+		}
+		return 0
+	}
+
+	return findRegionIDInAddress(normalizedAddress, regionMap)
+}
+
+func isNumeric(s string) bool {
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *Repository) updateBins(contracts []contract.Contract) []contract.Contract {
+	for i := range contracts {
+		contracts[i].Customer.BIN = resolveBIN(
+			strings.TrimSpace(contracts[i].Customer.BIN),
+			strings.TrimSpace(contracts[i].CustomerBIN),
+			strings.TrimSpace(contracts[i].Customer.IIN),
+			strings.TrimSpace(contracts[i].Customer.INN),
+			strings.TrimSpace(contracts[i].Customer.UNP),
+		)
+
+		contracts[i].Supplier.BIN = resolveBIN(
+			strings.TrimSpace(contracts[i].Supplier.BIN),
+			strings.TrimSpace(contracts[i].SupplierBIN),
+			strings.TrimSpace(contracts[i].Supplier.IIN),
+			strings.TrimSpace(contracts[i].Supplier.INN),
+			strings.TrimSpace(contracts[i].Supplier.UNP),
+		)
+	}
+	return contracts
+}
+
+func resolveBIN(bin, binFallback, iin, inn, unp string) string {
+	if bin != "" {
+		return bin
+	}
+	if binFallback != "" {
+		return binFallback
+	}
+	if iin == "" {
+		if inn == "" {
+			inn = unp
+		}
+		iin = inn
+	}
+	return iin
+}
+
+// newestContractSnapshots keeps the newest whole snapshot per ID before batching.
+// Valid source dates outrank missing/invalid dates; equal versions use the last
+// response so nested evidence can refresh without a parent timestamp change.
+func newestContractSnapshots(contracts []contract.Contract) []contract.Contract {
+	unique := make(map[int64]contract.Contract, len(contracts))
+	for _, c := range contracts {
+		previous, exists := unique[c.ID]
+		previousTime, previousValid := contract.ParseOWSTime(previous.LastUpdateDate)
+		incomingTime, incomingValid := contract.ParseOWSTime(c.LastUpdateDate)
+		if !exists || !previousValid || (incomingValid && !incomingTime.Before(previousTime)) {
+			unique[c.ID] = c
+		}
+	}
+	ids := make([]int64, 0, len(unique))
+	for id := range unique {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	result := make([]contract.Contract, 0, len(unique))
+	for _, id := range ids {
+		result = append(result, unique[id])
+	}
+	return result
+}
+
+// MarkIngestion records that analysis inputs changed. Every write is bracketed
+// by two marks, each committed on its own. The mark after the write is the one
+// a nightly step relies on: a step that fingerprinted its inputs while the
+// write was still open sees a different generation the next night. The mark
+// before the write covers a process that dies between the write and that mark.
+func (r *Repository) MarkIngestion(ctx context.Context) error {
+	if err := r.queries.BumpIngestionGeneration(ctx); err != nil {
+		return fmt.Errorf("mark ingestion: %w", err)
+	}
+	return nil
+}

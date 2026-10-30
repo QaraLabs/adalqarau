@@ -2,7 +2,6 @@ package enstrupricecollector
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -12,46 +11,31 @@ import (
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 )
 
-type fakePriceDataRepository struct {
+// fakeReferencePrices records the prices it is sent and how many marks had
+// been made at that moment.
+type fakeReferencePrices struct {
 	existingYears []int
-	saved         []*model.EnstruPriceData
+	saved         []model.EnstruPriceData
+	marksBefore   []int
+	marks         int
+	err           error
 }
 
-func (r *fakePriceDataRepository) GetDistinctEnstruCodes(
-	context.Context,
-	int,
-	int,
-) ([]model.EnstruWithUnit, error) {
-	return nil, nil
-}
-
-func (r *fakePriceDataRepository) GetExistingYears(context.Context, string, string) ([]int, error) {
+func (r *fakeReferencePrices) ExistingYears(context.Context, string, string) ([]int, error) {
 	return r.existingYears, nil
 }
 
-func (r *fakePriceDataRepository) UpsertPriceData(
-	_ context.Context,
-	data *model.EnstruPriceData,
-) error {
-	r.saved = append(r.saved, data)
+func (r *fakeReferencePrices) IngestReferencePrices(_ context.Context, prices []model.EnstruPriceData) error {
+	r.marksBefore = append(r.marksBefore, r.marks)
+	if r.err != nil {
+		return r.err
+	}
+	r.saved = append(r.saved, prices...)
 	return nil
 }
 
-// fakeMirror records the prices it is sent and what was already saved to the
-// repository at that moment.
-type fakeMirror struct {
-	repo        *fakePriceDataRepository
-	received    []model.EnstruPriceData
-	savedBefore []int
-	err         error
-}
-
-func (m *fakeMirror) IngestReferencePrices(_ context.Context, prices []model.EnstruPriceData) error {
-	m.savedBefore = append(m.savedBefore, len(m.repo.saved))
-	if m.err != nil {
-		return m.err
-	}
-	m.received = append(m.received, prices...)
+func (r *fakeReferencePrices) BumpIngestionGeneration(context.Context) error {
+	r.marks++
 	return nil
 }
 
@@ -103,7 +87,7 @@ func TestCollectForSingleEnstruReturnsFailuresAfterContinuingOtherYears(t *testi
 		existingYears = append(existingYears, year)
 	}
 
-	repo := &fakePriceDataRepository{existingYears: existingYears}
+	repo := &fakeReferencePrices{existingYears: existingYears}
 	var fetchedYears []int
 	client := &fakePriceReportClient{fetch: func(
 		_ context.Context,
@@ -122,7 +106,7 @@ func TestCollectForSingleEnstruReturnsFailuresAfterContinuingOtherYears(t *testi
 		}, nil
 	}}
 
-	svc := NewService(repo, client)
+	svc := NewService(repo, client, repo)
 	err := svc.CollectForSingleEnstru(context.Background(), "123", "796")
 
 	if err == nil {
@@ -143,13 +127,13 @@ func TestCollectForSingleEnstruReturnsFailuresAfterContinuingOtherYears(t *testi
 	}
 }
 
-func TestCollectSavesEveryRecordAndTheMedianContractPrice(t *testing.T) {
+func TestCollectSavesTheRecordCountAndTheMedianContractPrice(t *testing.T) {
 	t.Parallel()
 
-	repo := &fakePriceDataRepository{existingYears: allYearsExcept(2020)}
+	repo := &fakeReferencePrices{existingYears: allYearsExcept(2020)}
 	low, high, zero := 100.0, 200.0, 0.0
-	// Records without a positive price are stored but do not move the median.
-	svc := NewService(repo, reportClient(&high, nil, &low, &zero))
+	// Records without a positive price are counted but do not move the median.
+	svc := NewService(repo, reportClient(&high, nil, &low, &zero), repo)
 
 	if err := svc.CollectForSingleEnstru(context.Background(), "123", "796"); err != nil {
 		t.Fatalf("CollectForSingleEnstru() error = %v", err)
@@ -164,56 +148,36 @@ func TestCollectSavesEveryRecordAndTheMedianContractPrice(t *testing.T) {
 	if saved.MedianPrice == nil || *saved.MedianPrice != 150 {
 		t.Fatalf("saved median = %v, want 150", saved.MedianPrice)
 	}
-	var records []model.PriceRecord
-	if err := json.Unmarshal(saved.Data, &records); err != nil {
-		t.Fatalf("saved records: %v", err)
-	}
-	if len(records) != 4 || records[0].AvgPriceContract == nil || *records[0].AvgPriceContract != 200 {
-		t.Fatalf("saved records = %+v, want the four fetched ones in order", records)
+	if saved.RecordCount != 4 {
+		t.Fatalf("saved record count = %d, want 4", saved.RecordCount)
 	}
 }
 
-func TestCollectMirrorsEachPriceBeforeSavingIt(t *testing.T) {
+func TestCollectMarksIngestionAroundEachPrice(t *testing.T) {
 	t.Parallel()
 
-	repo := &fakePriceDataRepository{existingYears: allYearsExcept(2020)}
-	mirror := &fakeMirror{repo: repo}
+	repo := &fakeReferencePrices{existingYears: allYearsExcept(2020)}
 	price := 100.0
-	svc := NewMirroringService(repo, reportClient(&price), mirror)
+	svc := NewService(repo, reportClient(&price), repo)
 
 	if err := svc.CollectForSingleEnstru(context.Background(), "123", "796"); err != nil {
 		t.Fatalf("CollectForSingleEnstru() error = %v", err)
 	}
-	if len(mirror.received) != 1 || len(repo.saved) != 1 {
-		t.Fatalf("mirrored %d and saved %d prices, want 1 and 1", len(mirror.received), len(repo.saved))
-	}
-	if fmt.Sprint(mirror.savedBefore) != "[0]" {
-		t.Fatalf("prices saved before each mirror call = %v, want [0]", mirror.savedBefore)
-	}
-	mirrored, saved := mirror.received[0], repo.saved[0]
-	if mirrored.RefEnstruCode != saved.RefEnstruCode || mirrored.RefUnitsCode != saved.RefUnitsCode ||
-		mirrored.Year != saved.Year || string(mirrored.Data) != string(saved.Data) ||
-		mirrored.MedianPrice == nil || *mirrored.MedianPrice != *saved.MedianPrice {
-		t.Fatalf("mirrored %+v, saved %+v: want the same price", mirrored, *saved)
+	if fmt.Sprint(repo.marksBefore) != "[1]" || repo.marks != 2 {
+		t.Fatalf("marks before ingesting = %v, total %d: want one before and one after", repo.marksBefore, repo.marks)
 	}
 }
 
-func TestCollectDoesNotSaveAPriceTheMirrorRejected(t *testing.T) {
+func TestCollectReportsARejectedPrice(t *testing.T) {
 	t.Parallel()
 
-	// A saved year is never fetched again, so saving it without the mirror
-	// would leave the mirror without that price for good.
-	repo := &fakePriceDataRepository{existingYears: allYearsExcept(2020)}
-	mirror := &fakeMirror{repo: repo, err: errors.New("mirror unavailable")}
+	repo := &fakeReferencePrices{existingYears: allYearsExcept(2020), err: errors.New("argus unavailable")}
 	price := 100.0
-	svc := NewMirroringService(repo, reportClient(&price), mirror)
+	svc := NewService(repo, reportClient(&price), repo)
 
 	err := svc.CollectForSingleEnstru(context.Background(), "123", "796")
-	if err == nil || !strings.Contains(err.Error(), "mirror unavailable") {
-		t.Fatalf("CollectForSingleEnstru() error = %v, want the mirror failure", err)
-	}
-	if len(repo.saved) != 0 {
-		t.Fatalf("saved prices = %d, want 0", len(repo.saved))
+	if err == nil || !strings.Contains(err.Error(), "argus unavailable") {
+		t.Fatalf("CollectForSingleEnstru() error = %v, want the store failure", err)
 	}
 }
 
@@ -232,7 +196,8 @@ func TestCollectForSingleEnstruStopsAfterContextCancellation(t *testing.T) {
 		return nil, context.Canceled
 	}}
 
-	svc := NewService(&fakePriceDataRepository{}, client)
+	repo := &fakeReferencePrices{}
+	svc := NewService(repo, client, repo)
 	err := svc.CollectForSingleEnstru(ctx, "123", "796")
 
 	if !errors.Is(err, context.Canceled) {

@@ -23,10 +23,35 @@ import (
 // the requests.
 type tableFake struct {
 	argusv1connect.UnimplementedReadServiceHandler
+	argusv1connect.UnimplementedBuildServiceHandler
 
 	responses  []*argusv1.QueryResponse
 	queries    []*argusv1.QueryRequest
 	aggregates []*argusv1.AggregateRequest
+	// publishes are the builds successive callers find published; the last
+	// one stays. Empty means a build named "published".
+	publishes []string
+	pins      int
+}
+
+func (f *tableFake) GetPublishedBuild(
+	context.Context,
+	*connect.Request[argusv1.GetPublishedBuildRequest],
+) (*connect.Response[argusv1.GetPublishedBuildResponse], error) {
+	f.pins++
+	id := "published"
+	if len(f.publishes) > 0 {
+		id = f.publishes[0]
+		if len(f.publishes) > 1 {
+			f.publishes = f.publishes[1:]
+		}
+	}
+	if id == "" {
+		return connect.NewResponse(&argusv1.GetPublishedBuildResponse{}), nil
+	}
+	return connect.NewResponse(&argusv1.GetPublishedBuildResponse{Build: &argusv1.Build{
+		BuildId: id, PublishedAt: timestamppb.Now(),
+	}}), nil
 }
 
 func (f *tableFake) next() *argusv1.QueryResponse {
@@ -53,6 +78,7 @@ func newTableClient(t *testing.T, fake *tableFake) *Client {
 	t.Helper()
 	mux := http.NewServeMux()
 	mux.Handle(argusv1connect.NewReadServiceHandler(fake))
+	mux.Handle(argusv1connect.NewBuildServiceHandler(fake))
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	client, err := NewClient(server.URL, testToken)

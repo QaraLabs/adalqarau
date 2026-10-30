@@ -11,9 +11,7 @@ import (
 	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/collect_enstru_prices"
 	compareowsjournalshadow "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/compare_ows_journal_shadow"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
-	activetendersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/active_tenders"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	rnurepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/rnu"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
@@ -44,12 +42,10 @@ type TxSource interface {
 }
 
 type Queries interface {
-	activetendersrepo.Queries
 	collectenstruprices.Queries
 	compareowsjournalshadow.Queries
 	contractrepo.Queries
 	serviceconfigrepo.Queries
-	rnurepo.Queries
 	syncpipelinerepo.Queries
 	unloadexcelbootstrap.Queries
 	cleanupexportobjects.Queries
@@ -154,11 +150,7 @@ func enqueueIncrementalContractSync(
 ) error {
 	configRepository := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
 	contractService := contractservice.NewContractService(
-		contractrepo.NewRepository(
-			deps.Queries,
-			deps.TxSource,
-			func(tx pgx.Tx) contractrepo.Queries { return deps.QueriesForTx(tx) },
-		),
+		contractrepo.NewRepository(deps.Queries),
 		configRepository,
 	)
 	svc := syncpipelineservice.NewService(
