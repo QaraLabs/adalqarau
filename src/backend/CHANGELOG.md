@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.19.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.18.0...backend-v2.19.0) (2026-10-30)
+
+
+### Features
+
+* **backend:** serve every indicator from Argus and stop computing them in PostgreSQL ([#547](https://github.com/QaraLabs/adalqarau/issues/547)) ([a9c539b](https://github.com/QaraLabs/adalqarau/commit/a9c539b5a22b56061b24ff1fd0f80ee91df47cbb))
+
+
+### Bug Fixes
+
+* **backend:** fail instead of falling back on missing config and roles ([#546](https://github.com/QaraLabs/adalqarau/issues/546)) ([2c7f9bc](https://github.com/QaraLabs/adalqarau/commit/2c7f9bc5f938520fcd2ede09b109c6f18fae2e68))
+
 ## [2.18.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.3...backend-v2.18.0) (2026-10-29)
 
 
