@@ -5,17 +5,14 @@ import (
 	"fmt"
 
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
 
 func (s *Service) SaveContracts(ctx context.Context, contracts []contractmodel.Contract) error {
 	const op = "contract.Service.SaveContracts"
 
-	businessCfg := serviceconfig.DefaultBusinessConfig()
-	if s.configRepo != nil {
-		if resolved, err := s.configRepo.GetBusinessConfig(ctx); err == nil {
-			businessCfg = resolved
-		}
+	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
 	}
 
 	filteredContracts := make([]contractmodel.Contract, 0, len(contracts))

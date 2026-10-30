@@ -20,7 +20,7 @@ func (s *Service) GetFrequentCobidders(ctx context.Context, filter export.GetInd
 		Cobidders []analysis.FrequentCobidder
 		Count     int
 	}
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+	if s.cache.Get(ctx, cacheKey, &cached) {
 		return cached.Cobidders, cached.Count, nil
 	}
 	cobidders, total, err := s.repository.List(ctx, filter)
@@ -31,7 +31,7 @@ func (s *Service) GetFrequentCobidders(ctx context.Context, filter export.GetInd
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
-	_ = s.cache.Set(ctx, cacheKey, struct {
+	s.cache.Set(ctx, cacheKey, struct {
 		Cobidders []analysis.FrequentCobidder
 		Count     int
 	}{cobidders, int(total)})

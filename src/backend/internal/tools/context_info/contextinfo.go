@@ -45,9 +45,11 @@ func GetContextInfo(ctx context.Context) (*ContextInfo, error) {
 		return nil, fmt.Errorf("%s: regions not found in context", op)
 	}
 
+	// A context without roles was not built by authentication, so it grants
+	// nothing rather than the default role.
 	roles, ok := ctx.Value(rolesKey{}).(auth.UserRoles)
 	if !ok {
-		roles = auth.UserRoles{auth.UserRoleUser}
+		return nil, fmt.Errorf("%s: roles not found in context", op)
 	}
 
 	return &ContextInfo{

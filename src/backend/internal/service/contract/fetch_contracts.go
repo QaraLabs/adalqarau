@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
@@ -157,7 +156,7 @@ func (s *Service) fetchBatchByDate(
 ) ([]contract.Contract, error) {
 	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
-		businessCfg = serviceconfig.DefaultBusinessConfig()
+		return nil, fmt.Errorf("read business config: %w", err)
 	}
 
 	filter := ProcurementFilter{
@@ -203,7 +202,7 @@ func (s *Service) fetchBatchByFinYear(
 ) ([]contract.Contract, error) {
 	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
-		businessCfg = serviceconfig.DefaultBusinessConfig()
+		return nil, fmt.Errorf("read business config: %w", err)
 	}
 
 	filter := ProcurementFilter{
@@ -395,7 +394,7 @@ func (s *Service) fetchArchivalBatchByFinYear(
 ) ([]contract.Contract, error) {
 	businessCfg, err := s.configRepo.GetBusinessConfig(ctx)
 	if err != nil {
-		businessCfg = serviceconfig.DefaultBusinessConfig()
+		return nil, fmt.Errorf("read business config: %w", err)
 	}
 
 	filter := ProcurementFilter{

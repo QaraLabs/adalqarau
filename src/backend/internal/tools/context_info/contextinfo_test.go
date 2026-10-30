@@ -96,7 +96,7 @@ func TestGetContextInfo(t *testing.T) {
 			wantErr: assert.Error,
 		},
 		{
-			name: "missing roles defaults to user role",
+			name: "missing roles is rejected",
 			ctx: func() context.Context {
 				ctx := t.Context()
 				ctx = context.WithValue(ctx, userIDKey{}, int32(1))
@@ -108,14 +108,8 @@ func TestGetContextInfo(t *testing.T) {
 				)
 				return ctx
 			}(),
-			want: &ContextInfo{
-				UserID:   1,
-				Username: "testuser",
-				Name:     "",
-				Regions:  region.Regions{region.Astana, region.Almaty},
-				Roles:    auth.UserRoles{auth.UserRoleUser},
-			},
-			wantErr: assert.NoError,
+			want:    nil,
+			wantErr: assert.Error,
 		},
 		{
 			name: "missing name defaults to empty string",

@@ -23,7 +23,7 @@ func (s *Service) GetCustomerSupplierPairs(ctx context.Context, filter export.Ge
 		Pairs []analysis.CustomerSupplierPair
 		Count int
 	}
-	if found, _ := s.cache.Get(ctx, key, &cached); found {
+	if s.cache.Get(ctx, key, &cached) {
 		return cached.Pairs, cached.Count, nil
 	}
 	pairs, total, err := s.repository.List(ctx, filter)
@@ -34,7 +34,7 @@ func (s *Service) GetCustomerSupplierPairs(ctx context.Context, filter export.Ge
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
-	_ = s.cache.Set(ctx, key, struct {
+	s.cache.Set(ctx, key, struct {
 		Pairs []analysis.CustomerSupplierPair
 		Count int
 	}{pairs, int(total)})

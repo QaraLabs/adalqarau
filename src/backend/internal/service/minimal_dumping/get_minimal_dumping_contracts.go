@@ -22,7 +22,7 @@ func (s *Service) GetMinimalDumpingContracts(
 		Contracts []analysis.MinimalDumpingContract
 		Count     int
 	}
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+	if s.cache.Get(ctx, cacheKey, &cached) {
 		return cached.Contracts, cached.Count, nil
 	}
 
@@ -41,7 +41,7 @@ func (s *Service) GetMinimalDumpingContracts(
 		return nil, 0, fmt.Errorf("%s: get total count: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, struct {
+	s.cache.Set(ctx, cacheKey, struct {
 		Contracts []analysis.MinimalDumpingContract
 		Count     int
 	}{
@@ -57,7 +57,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 
 	cacheKey := cache.GenerateKey("minimal_dumping:available_years", nil)
 	var cached []int32
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+	if s.cache.Get(ctx, cacheKey, &cached) {
 		return cached, nil
 	}
 
@@ -66,7 +66,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return nil, fmt.Errorf("%s: get available years: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, years)
+	s.cache.Set(ctx, cacheKey, years)
 	return years, nil
 }
 
@@ -75,7 +75,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 
 	cacheKey := cache.GenerateKey("minimal_dumping:available_trade_methods", nil)
 	var cached []string
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+	if s.cache.Get(ctx, cacheKey, &cached) {
 		return cached, nil
 	}
 
@@ -84,7 +84,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 		return nil, fmt.Errorf("%s: get available fakt trade methods: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, methods)
+	s.cache.Set(ctx, cacheKey, methods)
 	return methods, nil
 }
 

@@ -24,7 +24,7 @@ func (s *Service) GetContractDiffs(
 		Diffs []analysis.ContractDiff
 		Count int
 	}
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+	if s.cache.Get(ctx, cacheKey, &cached) {
 		return cached.Diffs, cached.Count, nil
 	}
 
@@ -44,7 +44,7 @@ func (s *Service) GetContractDiffs(
 	}
 
 	// Cache result
-	_ = s.cache.Set(ctx, cacheKey, struct {
+	s.cache.Set(ctx, cacheKey, struct {
 		Diffs []analysis.ContractDiff
 		Count int
 	}{
@@ -61,7 +61,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 	// Try cache first
 	cacheKey := cache.GenerateKey("contract_sum_increase:available_years", nil)
 	var cached []int32
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+	if s.cache.Get(ctx, cacheKey, &cached) {
 		return cached, nil
 	}
 
@@ -70,7 +70,7 @@ func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, years)
+	s.cache.Set(ctx, cacheKey, years)
 	return years, nil
 }
 
@@ -80,7 +80,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 	// Try cache first
 	cacheKey := cache.GenerateKey("contract_sum_increase:available_trade_methods", nil)
 	var cached []string
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+	if s.cache.Get(ctx, cacheKey, &cached) {
 		return cached, nil
 	}
 
@@ -89,7 +89,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	_ = s.cache.Set(ctx, cacheKey, methods)
+	s.cache.Set(ctx, cacheKey, methods)
 	return methods, nil
 }
 

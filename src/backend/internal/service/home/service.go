@@ -205,7 +205,7 @@ func (s *Service) GetIndicatorsSummary(
 		AvailableYears: years,
 	}
 	s.setCachedIndicatorsSummary(cacheKey, result)
-	_ = s.cache.Set(ctx, cacheKey, result)
+	s.cache.Set(ctx, cacheKey, result)
 
 	return result, nil
 }
@@ -311,7 +311,7 @@ func (s *Service) getPersistentIndicatorsSummary(
 	key string,
 ) *GetIndicatorsSummaryResult {
 	var result GetIndicatorsSummaryResult
-	if found, _ := s.cache.Get(ctx, key, &result); found {
+	if s.cache.Get(ctx, key, &result) {
 		return &result
 	}
 	return nil
@@ -452,7 +452,7 @@ func (s *Service) GetIndicatorsByRegion(
 
 	cacheKey := cache.GenerateKey("visualization:indicators_by_region", year)
 	var cached []RegionIndicatorData
-	if found, _ := s.cache.Get(ctx, cacheKey, &cached); found {
+	if s.cache.Get(ctx, cacheKey, &cached) {
 		return cached, nil
 	}
 
@@ -483,7 +483,7 @@ func (s *Service) GetIndicatorsByRegion(
 		}
 	})
 
-	_ = s.cache.Set(ctx, cacheKey, result)
+	s.cache.Set(ctx, cacheKey, result)
 	return result, nil
 }
 
