@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.22.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.0...frontend-v6.22.1) (2026-10-30)
+
+
+### Bug Fixes
+
+* **frontend:** show the indicator record count under the table, not in the header ([8a889d5](https://github.com/QaraLabs/adalqarau/commit/8a889d5f6e37688dbffd1a5526c157572790649d))
+
 ## [6.22.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.21.2...frontend-v6.22.0) (2026-10-30)
 
 
