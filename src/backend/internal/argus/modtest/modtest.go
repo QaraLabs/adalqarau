@@ -1,10 +1,8 @@
-// Package modtest runs modules for tests: on fixtures in a fresh database, or
-// on the real-data slice when a parity server is configured.
+// Package modtest runs modules for tests on fixtures in a fresh database.
 package modtest
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/argus/chdb"
@@ -55,37 +53,6 @@ func Run(t *testing.T, fixtures Fixtures, steps ...Step) *Built {
 	if _, err := snapshot.Run(ctx, db, built.BuildID); err != nil {
 		t.Fatalf("snapshot: %v", err)
 	}
-	built.compute(t, steps)
-	return built
-}
-
-// OnSlice computes the steps in the shared build of the real-data slice and
-// returns it. The test is skipped unless ARGUS_PARITY_CLICKHOUSE_ADDR names
-// the parity server (user "argus", password from
-// ARGUS_PARITY_CLICKHOUSE_PASSWORD). The build is ARGUS_PARITY_BUILD, by
-// default "slice"; its snapshot must already exist.
-func OnSlice(t *testing.T, steps ...Step) *Built {
-	t.Helper()
-	addr := os.Getenv("ARGUS_PARITY_CLICKHOUSE_ADDR")
-	if addr == "" {
-		t.Skip("set ARGUS_PARITY_CLICKHOUSE_ADDR to compute on the real-data slice")
-	}
-	buildID := os.Getenv("ARGUS_PARITY_BUILD")
-	if buildID == "" {
-		buildID = "slice"
-	}
-	db, err := chdb.Open(context.Background(), chdb.Options{
-		Addr:     addr,
-		Username: "argus",
-		Password: os.Getenv("ARGUS_PARITY_CLICKHOUSE_PASSWORD"),
-		Database: "argus",
-	})
-	if err != nil {
-		t.Fatalf("open parity server: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-
-	built := &Built{DB: db, BuildID: buildID}
 	built.compute(t, steps)
 	return built
 }

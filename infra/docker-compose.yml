@@ -59,11 +59,9 @@ x-app-env: &app-env
   MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
   MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
   MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
-  # Argus stays inert while ARGUS_URL is empty. Set it to http://argus:7100
-  # to mirror facts and build nightly; route reads with ARGUS_READ_MODULES.
-  ARGUS_URL: ${ARGUS_URL:-}
+  # Argus serves every indicator; the API does not start without it.
+  ARGUS_URL: ${ARGUS_URL:-http://argus:7100}
   ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN}
-  ARGUS_READ_MODULES: ${ARGUS_READ_MODULES:-}
 
 x-app-depends: &app-depends
   db:

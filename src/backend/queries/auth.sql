@@ -73,21 +73,6 @@ UPDATE users
 SET name = sqlc.arg('name')
 WHERE id = sqlc.arg('id');
 
--- name: AddUserRole :exec
-UPDATE users
-SET role_ids = array_append(role_ids, sqlc.arg('role_id')::int)
-WHERE id = sqlc.arg('id') AND NOT (sqlc.arg('role_id')::int = ANY(role_ids));
-
--- name: RemoveUserRole :exec
-UPDATE users
-SET role_ids = array_remove(role_ids, sqlc.arg('role_id')::int)
-WHERE id = sqlc.arg('id');
-
--- name: GetUserRoles :one
-SELECT role_ids
-FROM users
-WHERE id = sqlc.arg('id');
-
 -- name: SetUserRoles :exec
 UPDATE users
 SET role_ids = sqlc.arg('role_ids')

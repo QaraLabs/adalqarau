@@ -136,10 +136,6 @@ VALUES (sqlc.arg('entity_type'), sqlc.arg('last_sync_time'))
 ON CONFLICT (entity_type) DO UPDATE
 SET last_sync_time = sqlc.arg('last_sync_time');
 
--- name: ListContractIDs :many
-SELECT id
-FROM contracts;
-
 -- name: ListContractsWithoutRegion :many
 SELECT id, customer_legal_address
 FROM contracts

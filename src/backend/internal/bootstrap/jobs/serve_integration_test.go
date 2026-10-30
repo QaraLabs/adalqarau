@@ -69,9 +69,11 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 	// The engine is exercised over the whole catalog, including the jobs
 	// production has switched off.
 	enableEveryJob(&cfg.Cron.Jobs)
-	// The file is read without environment expansion, so the literal
-	// placeholders would otherwise read as a configured Argus.
-	cfg.Argus = config.ConfigArgus{}
+	// The file is read without environment expansion. An unreachable Argus
+	// makes the build fail fast, like the procurement source.
+	cfg.Argus = config.ConfigArgus{Url: "http://127.0.0.1:1", AuthToken: "test"}
+	// One attempt, so the failed build does not hold the night for its retries.
+	cfg.Cron.Jobs.BuildArgus.RetryAttempts = 1
 
 	drained := make(map[string]*atomic.Int32)
 	countDrain := func(name string) drainFunc {
@@ -126,7 +128,7 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 			WHERE step.job_name = ANY($2::text[])
 				AND (step.schedule, step.next_run_at) IS DISTINCT FROM (pipeline.schedule, pipeline.next_run_at)`,
 			cronjobs.NightlyAnalysisJob,
-			[]string{"process_suspicious_contracts", "process_repeated_need", "collect_enstru_prices", "maintain_analysis_tables"},
+			[]string{"build_argus", "collect_enstru_prices"},
 		).Scan(&stepsOffSchedule); err != nil {
 			t.Fatal(err)
 		}
@@ -184,8 +186,9 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 				t.Fatal(err)
 			}
 			steps++
-			// The source is unreachable here, so only its step may fail.
-			if status != "completed" && name != "collect_enstru_prices" {
+			// The source and Argus are unreachable here, so only their steps
+			// may fail.
+			if status != "completed" && name != "collect_enstru_prices" && name != "build_argus" {
 				t.Errorf("step %s ended %s: %s", name, status, lastError)
 			}
 		}
@@ -200,58 +203,18 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 			t.Fatalf("pipeline ran %d steps, want %d", steps, want)
 		}
 
-		var scoringStartedEarly, maintenanceStartedEarly bool
+		var buildStartedEarly bool
 		if err = pool.QueryRow(ctx, `
-			SELECT
-				(SELECT started_at FROM scheduled_runs WHERE job_name = 'process_suspicious_contracts' AND analysis_run_id IS NOT NULL)
-					< (SELECT MAX(finished_at) FROM scheduled_runs
-						WHERE analysis_run_id IS NOT NULL
-							AND job_name NOT IN ('process_suspicious_contracts', 'maintain_analysis_tables', 'collect_enstru_prices')),
-				(SELECT started_at FROM scheduled_runs WHERE job_name = 'maintain_analysis_tables' AND analysis_run_id IS NOT NULL)
-					< (SELECT finished_at FROM scheduled_runs WHERE job_name = 'process_suspicious_contracts' AND analysis_run_id IS NOT NULL)`,
-		).Scan(&scoringStartedEarly, &maintenanceStartedEarly); err != nil {
+			SELECT COALESCE(
+				(SELECT started_at FROM scheduled_runs WHERE job_name = 'build_argus' AND analysis_run_id IS NOT NULL)
+					< (SELECT finished_at FROM scheduled_runs WHERE job_name = 'collect_enstru_prices' AND analysis_run_id IS NOT NULL),
+				false)`,
+		).Scan(&buildStartedEarly); err != nil {
 			t.Fatal(err)
 		}
-		if scoringStartedEarly {
-			t.Error("scoring started before every indicator finished")
+		if buildStartedEarly {
+			t.Error("the Argus build started before the reference prices were collected")
 		}
-		if maintenanceStartedEarly {
-			t.Error("table maintenance started before scoring finished")
-		}
-	})
-
-	t.Run("a second night with nothing ingested skips the stateless steps", func(t *testing.T) {
-		// Occurrences are keyed by minute; a second manual start needs its own.
-		if _, err = pool.Exec(ctx, `
-			UPDATE analysis_runs SET scheduled_at = scheduled_at - INTERVAL '1 day';
-			UPDATE scheduled_runs SET scheduled_at = scheduled_at - INTERVAL '1 day'
-			WHERE analysis_run_id IS NOT NULL OR job_name = $1`, cronjobs.NightlyAnalysisJob); err != nil {
-			t.Fatal(err)
-		}
-		trigger, triggerErr := queries.RunAdminCronJob(ctx, cronjobs.NightlyAnalysisJob)
-		if triggerErr != nil {
-			t.Fatal(triggerErr)
-		}
-		eventually(ctx, t, 3*time.Minute, "second nightly analysis", func() bool {
-			var open int
-			_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM analysis_runs WHERE status = 'running'`).Scan(&open)
-			return runStatus(ctx, t, pool, trigger.ID) == "completed" && open == 0
-		})
-		var skipped, statefulSkipped int
-		if err = pool.QueryRow(ctx, `
-			SELECT COUNT(*) FILTER (WHERE status = 'skipped'),
-				COUNT(*) FILTER (WHERE status = 'skipped' AND job_name IN
-					('process_suspicious_contracts', 'process_joint_bidders', 'process_contract_fragmentation', 'maintain_analysis_tables'))
-			FROM scheduled_runs
-			WHERE analysis_run_id = (SELECT MAX(id) FROM analysis_runs)`).Scan(&skipped, &statefulSkipped); err != nil {
-			t.Fatal(err)
-		}
-		// Same ISO week is not guaranteed across midnight on a Sunday, so the
-		// exact count is not asserted, only the rule.
-		if statefulSkipped != 0 {
-			t.Errorf("%d steps that keep their own progress were skipped", statefulSkipped)
-		}
-		t.Logf("stateless steps skipped on the second night: %d", skipped)
 	})
 
 	stopServing()

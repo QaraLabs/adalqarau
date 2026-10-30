@@ -61,27 +61,3 @@ func TestJointBidderContractsPeriod(t *testing.T) {
 		})
 	}
 }
-
-func TestJointBidderYearsUsePublishedCounts(t *testing.T) {
-	dsn := os.Getenv("ANALYTICS_TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("ANALYTICS_TEST_DATABASE_URL is not set")
-	}
-	ctx := t.Context()
-	conn, err := pgx.Connect(ctx, dsn)
-	require.NoError(t, err)
-	defer conn.Close(ctx)
-	tx, err := conn.Begin(ctx)
-	require.NoError(t, err)
-	defer func() { _ = tx.Rollback(ctx) }()
-	_, err = tx.Exec(ctx, `
- CREATE TEMP TABLE analytics_indicators_by_year (indicator text, fin_year integer, pending_count bigint) ON COMMIT DROP;
- INSERT INTO analytics_indicators_by_year VALUES
- ('JOINT_BIDDERS',2024,3),('JOINT_BIDDERS',2023,2),
- ('JOINT_BIDDERS',2025,0),('ANOMALOUS_PRICES',2026,4);
- `)
-	require.NoError(t, err)
-	years, err := db.New(tx).ListJointBiddersYears(ctx)
-	require.NoError(t, err)
-	require.Equal(t, []int32{2024, 2023}, years)
-}

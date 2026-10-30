@@ -255,19 +255,6 @@ func TestDescribesTheAnomalyAndItsComparisonGroup(t *testing.T) {
 	}
 }
 
-// TestParityOnSlice computes the indicator on the real-data slice with
-// production thresholds. Compare the tables with PostgreSQL afterwards; see
-// src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{
-		Module: unitquantityanomalies.Module,
-		Params: map[string]float64{"min_group_size": 30, "zscore_threshold": 3},
-	})
-	if rows := built.Rows(t, unitquantityanomalies.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-}
-
 // rowIDs returns the identifier of every row in the order given. An
 // identifier is a non-negative integer of at most 53 bits, so that a
 // JavaScript number and a spreadsheet hold it exactly, and no two rows share

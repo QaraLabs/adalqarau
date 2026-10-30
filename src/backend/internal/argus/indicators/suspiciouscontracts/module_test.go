@@ -35,16 +35,6 @@ var productionParams = map[string]float64{
 	suspiciouscontracts.ParamThresholdMedium:               60,
 }
 
-// TestParityOnSlice computes the score on the real-data slice with production
-// weights and bands, from the indicator tables already in the slice build.
-// Compare the table with PostgreSQL afterwards; see src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{Module: suspiciouscontracts.Module, Params: productionParams})
-	if rows := built.Rows(t, suspiciouscontracts.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-}
-
 // requirements are the modules the score reads, with thresholds under which
 // the fixtures below produce a super-dumping contract and a sum increase and
 // nothing else.

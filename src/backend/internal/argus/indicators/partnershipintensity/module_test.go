@@ -13,16 +13,6 @@ import (
 	argusv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/argus/v1"
 )
 
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{
-		Module: partnershipintensity.Module,
-		Params: map[string]float64{"threshold": 0.7, "min_count": 5},
-	})
-	if rows := built.Rows(t, partnershipintensity.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-}
-
 var params = map[string]float64{"threshold": 0.7, "min_count": 5}
 
 // facts collects fixture contracts and gives each a new id.

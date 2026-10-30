@@ -138,24 +138,15 @@ jobs:
           DB_HOST: localhost
           DB_PORT: "5432"
           ADALQARAU_SCORE_TEST_DATABASE_URL: ${{ env.PG_DSN }}
-          PAYMENT_DETECTORS_TEST_DATABASE_URL: ${{ env.PG_DSN }}
-          ANALYTICS_TEST_DATABASE_URL: ${{ env.PG_DSN }}
           ADALQARAU_SYNC_PIPELINE_INTEGRATION_DSN: ${{ env.PG_DSN }}
-          ALL_INDICATORS_TEST_DATABASE_URL: ${{ env.PG_DSN }}
           ADALQARAU_JOB_ENGINE_INTEGRATION_DSN: ${{ env.PG_DSN }}
         run: |
           go run ./cmd/migrator
           go test -p 1 -count=1 -timeout=12m \
             ./internal/repository/suspicious_contracts \
-            ./internal/repository/minimal_dumping \
-            ./internal/repository/roadmap_signals \
-            ./internal/repository/accelerated_payments \
-            ./internal/repository/analytics \
-            ./internal/repository/company_indicators \
             ./internal/service/syncpipeline \
-            ./internal/service/unload_excel \
             ./internal/bootstrap/jobs \
-            -run '^(TestRecalculationQueryCountsDistinctBiddersAndRootContracts|TestDiscountDetectorsUseCurrentPlansAndCompetitiveMethods|TestPaymentRoadmapDetectorsPostgres|TestProcessProblematicContractsPaymentEligibilityPostgres|TestAnalyticsDifferentialRefresh_PostgreSQL|TestCompanyRegionalScopePostgres|TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestIndividualIndicatorSnapshot(SurvivesPublication|ReleasesOnFailureAndRetries)|TestAllIndicatorsSnapshot(SurvivesConcurrentMutationWithoutMissingOrDuplicateRows|DeadlineRollsBackAndAllowsRetry)|TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase)$'
+            -run '^(TestExecutionDetailsDatesAreRFC3339|TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase)$'
         timeout-minutes: 15
 
   frontend:

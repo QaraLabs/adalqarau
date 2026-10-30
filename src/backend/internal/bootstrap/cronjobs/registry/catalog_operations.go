@@ -28,8 +28,6 @@ const (
 type operationsQueries interface {
 	postgreskv.Queries
 	GetLastCompletedIncrementalContractSyncTime(context.Context) (pgtype.Timestamptz, error)
-	VacuumSuspiciousContractScores(context.Context) error
-	VacuumSuspiciousContractScoreHistory(context.Context) error
 }
 
 func operationsJobs(cfg *config.Config) []Job {
@@ -41,13 +39,6 @@ func operationsJobs(cfg *config.Config) []Job {
 			Queue:   QueueMaintenance,
 			// A start missed by a restart still fits before the morning.
 			CatchUp: 5 * time.Hour,
-		},
-		{
-			Name:    "maintain_analysis_tables",
-			Config:  cfg.Cron.Jobs.MaintainAnalysisTables,
-			Handler: maintainAnalysisTables,
-			Queue:   QueueMaintenance,
-			Nightly: &NightlyStep{After: []string{suspiciousContractsJob}},
 		},
 		{
 			Name:    "monitor_operations",
@@ -116,18 +107,6 @@ func startNightlyAnalysis(ctx context.Context, cfg *config.Config, deps Dependen
 	logger.Info(ctx, "Nightly analysis started",
 		slog.Bool("created", created),
 		slog.Int("steps", len(steps)))
-	return nil
-}
-
-func maintainAnalysisTables(ctx context.Context, _ *config.Config, deps Dependencies) error {
-	// Scoring rewrites these tables every night; autovacuum falls behind and
-	// daytime reads then pay for the dead rows.
-	if err := deps.Queries.VacuumSuspiciousContractScores(ctx); err != nil {
-		return fmt.Errorf("vacuum suspicious contract scores: %w", err)
-	}
-	if err := deps.Queries.VacuumSuspiciousContractScoreHistory(ctx); err != nil {
-		return fmt.Errorf("vacuum suspicious contract score history: %w", err)
-	}
 	return nil
 }
 

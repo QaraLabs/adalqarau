@@ -40,7 +40,7 @@ just bootstrap
 # Edit src/backend/.env and replace every placeholder.
 just backend-config-check
 cd src/backend
-docker compose --env-file .env up -d db pgbouncer rustfs
+docker compose --env-file .env up -d db pgbouncer rustfs clickhouse argus
 docker compose --env-file .env --profile migrations run --rm migrator
 docker compose --env-file .env up -d --build adalqarau
 ```

@@ -40,6 +40,10 @@ func (impl *Implementation) GetHighRiskCobidders(
 	if participantCount == 0 {
 		participantCount = 2
 	}
+	// Groups of four are no longer computed; only pairs and triples exist.
+	if participantCount != 2 && participantCount != 3 {
+		return nil, human_error.BadRequest(nil, "Поддерживаются группы из двух или трёх участников")
+	}
 
 	result, err := impl.svc.GetHighRiskCobiddersByYear(
 		ctx,

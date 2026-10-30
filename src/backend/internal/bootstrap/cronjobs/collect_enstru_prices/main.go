@@ -42,15 +42,12 @@ func RunCollectEnstruPricesCron(
 	// Initialize components
 	enstruPriceRepo := enstru_price_data.NewService(queries)
 	client := enstru_price_collector.PriceReportClient(goszakup.NewClient())
-	svc := enstru_price_collector.NewService(enstruPriceRepo, client)
-	// With Argus configured every collected price is sent there as well.
+	// Every collected price is sent to Argus as well.
 	argusClient, connectErr := argusbootstrap.Connect(cfg)
 	if connectErr != nil {
 		return fmt.Errorf("%s: %w", op, connectErr)
 	}
-	if argusClient != nil {
-		svc = enstru_price_collector.NewMirroringService(enstruPriceRepo, client, argusClient)
-	}
+	svc := enstru_price_collector.NewMirroringService(enstruPriceRepo, client, argusClient)
 
 	// Process batch
 	proc := &syncProcessor{

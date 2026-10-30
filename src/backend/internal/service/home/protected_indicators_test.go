@@ -35,7 +35,7 @@ func TestGetProtectedIndicatorsByYearUsesRequiredRepositoryPort(t *testing.T) {
 	}}
 	repo := protectedRepositoryStub{result: repositoryResult}
 
-	got, err := NewService(repo, nil).GetProtectedIndicatorsByYear(t.Context(), 2024, 2025, []string{"indicator"})
+	got, err := NewService(repo, nil, nil).GetProtectedIndicatorsByYear(t.Context(), 2024, 2025, []string{"indicator"})
 	require.NoError(t, err)
 	require.Equal(t, want, got)
 }

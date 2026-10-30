@@ -381,22 +381,3 @@ func TestSubjectIsNamedOnlyWhenPlannedItemsAgree(t *testing.T) {
 		}
 	}
 }
-
-// TestParityOnSlice computes the indicator on the real-data slice with the
-// thresholds PostgreSQL uses in production. Compare the table with PostgreSQL
-// afterwards; see src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{
-		Module: paymentwithoutact.Module,
-		Params: map[string]float64{
-			"min_cell_contracts":     30,
-			"act_coverage_threshold": 0.80,
-			"minimum_contract_sum":   10_000_000,
-			"early_payment_days":     30,
-			"paid_share_threshold":   0.80,
-		},
-	})
-	if rows := built.Rows(t, paymentwithoutact.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-}

@@ -15,25 +15,6 @@ import (
 	argusv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/argus/v1"
 )
 
-// TestParityOnSlice computes the indicator on the real-data slice with the
-// production threshold. Compare the tables with PostgreSQL afterwards; see
-// src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{
-		Module: jointbidders.Module,
-		Params: map[string]float64{
-			jointbidders.ParamThreshold:    70,
-			jointbidders.ParamThroughYear:  2026,
-			jointbidders.ParamThroughMonth: 9,
-		},
-	})
-	for _, table := range jointbidders.Module.Tables {
-		if rows := built.Rows(t, table); len(rows) == 0 {
-			t.Fatalf("no rows in %s on the slice", table.Name)
-		}
-	}
-}
-
 // scene collects the facts of a test. Tenders are created with one root
 // contract in March 2025, region 1, awarded to the first participant.
 type scene struct {

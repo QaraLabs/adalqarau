@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
 
@@ -15,15 +14,10 @@ type CustomerSupplierRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
-type BusinessConfigProvider interface {
-	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
-}
-
 type Repository interface {
 	List(context.Context, GetParams) ([]AnomalousPrice, int, error)
 	ListExportBatch(context.Context, GetParams, int64, int32) ([]AnomalousPrice, error)
 	Comparison(context.Context, int64) (PriceComparison, error)
-	Process(context.Context, float64, float64, *int) error
 	AvailableYears(context.Context) ([]int32, error)
 	ListAnomalousPricesYears(context.Context) ([]int, error)
 	LastUpdatedAt(context.Context) (*time.Time, error)
@@ -31,53 +25,21 @@ type Repository interface {
 
 type Service struct {
 	repository                 Repository
-	configProvider             BusinessConfigProvider
 	customerSupplierRepository CustomerSupplierRepository
 	cache                      *cache.Cache
 }
 
 func NewService(
 	repository Repository,
-	configProvider BusinessConfigProvider,
+
 	customerSupplierRepo CustomerSupplierRepository,
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repository:                 repository,
-		configProvider:             configProvider,
 		customerSupplierRepository: customerSupplierRepo,
 		cache:                      cache,
 	}
-}
-
-func (s *Service) ProcessAnomalousPrices(ctx context.Context) error {
-	const op = "anomalous_prices.Service.ProcessAnomalousPrices"
-
-	if err := s.ProcessAnomalousPricesForYear(ctx, nil); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
-}
-
-func (s *Service) ProcessAnomalousPricesForYear(ctx context.Context, year *int) error {
-	cfg := serviceconfig.DefaultBusinessConfig()
-	if s.configProvider != nil {
-		resolvedCfg, err := s.configProvider.GetBusinessConfig(ctx)
-		if err == nil {
-			cfg = resolvedCfg
-		}
-	}
-
-	if err := s.repository.Process(
-		ctx,
-		cfg.AnomalousPricePercentageThreshold,
-		cfg.AnomalousPriceMinPrice,
-		year,
-	); err != nil {
-		return err
-	}
-
-	return nil
 }
 
 func (s *Service) GetAnomalousPrices(

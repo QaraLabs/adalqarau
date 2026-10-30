@@ -309,35 +309,6 @@ func TestMarksFirstPositivePaymentWithinTheWindowAfterSigning(t *testing.T) {
 	}
 }
 
-// sliceParams are the thresholds PostgreSQL uses in production.
-var sliceParams = map[string]float64{
-	"min_group_size":           30,
-	"minimum_prepayment":       50,
-	"early_payment_days":       15,
-	"minimum_robust_deviation": 3,
-}
-
-// TestParityOnSlice computes the indicator on the real-data slice. Compare
-// the table with PostgreSQL afterwards; see src/backend/internal/argus/PORTING.md.
-//
-// The 2025 slice yields no rows on either side: in every group of 30 or more
-// items most prepayments are equal, so the deviation is zero and nothing has
-// a score. The test therefore checks the reader, not a row count.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{Module: anomalousprepayment.Module, Params: sliceParams})
-	rows := built.Rows(t, anomalousprepayment.Module.Tables[0])
-	t.Logf("%d rows", len(rows))
-	keys := make([][2]int64, 0, len(rows))
-	for _, row := range rows {
-		contract, _ := row["contract_id"].(int64)
-		plan, _ := row["contract_plan_id"].(int64)
-		keys = append(keys, [2]int64{contract, plan})
-	}
-	if len(slices.Compact(keys)) != len(rows) {
-		t.Fatal("rows are not unique by contract and planned item")
-	}
-}
-
 // rowIDs returns the identifier of every row in the order given. An
 // identifier is a non-negative integer of at most 53 bits, so that a
 // JavaScript number and a spreadsheet hold it exactly, and no two rows share

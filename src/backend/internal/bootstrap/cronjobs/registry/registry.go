@@ -10,19 +10,8 @@ import (
 	cleanupexportobjects "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/cleanup_export_objects"
 	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/collect_enstru_prices"
 	compareowsjournalshadow "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/compare_ows_journal_shadow"
-	processacceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_accelerated_payments"
-	processanomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_anomalous_prices"
-	processcontractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_contract_fragmentation"
-	processcontractsumincrease "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_contract_sum_increase"
-	processjointbidders "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_joint_bidders"
-	processminimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_minimal_dumping"
-	processpartnershipintensity "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_partnership_intensity"
-	processriskindicator "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_risk_indicator"
-	processsuperdumping "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_super_dumping"
-	processsuspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/process_suspicious_contracts"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	activetendersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/active_tenders"
-	analyticsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/analytics"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	rnurepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/rnu"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
@@ -41,7 +30,7 @@ const expiredCacheCleanupBatchSize = 5000
 
 // Queues are the concurrency lanes. A job never waits behind another lane.
 const (
-	// QueueAnalysis runs heavy SQL inside PostgreSQL and is sized to the database.
+	// QueueAnalysis runs the nightly Argus build.
 	QueueAnalysis = "analysis"
 	// QueueIngest waits on the procurement source and must not hold an analysis slot.
 	QueueIngest = "ingest"
@@ -58,17 +47,6 @@ type Queries interface {
 	activetendersrepo.Queries
 	collectenstruprices.Queries
 	compareowsjournalshadow.Queries
-	processacceleratedpayments.Queries
-	analyticsrepo.Queries
-	processanomalousprices.Queries
-	processcontractfragmentation.Queries
-	processcontractsumincrease.Queries
-	processjointbidders.Queries
-	processminimaldumping.Queries
-	processpartnershipintensity.Queries
-	processriskindicator.Queries
-	processsuperdumping.Queries
-	processsuspiciouscontracts.Queries
 	contractrepo.Queries
 	serviceconfigrepo.Queries
 	rnurepo.Queries

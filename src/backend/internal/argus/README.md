@@ -17,10 +17,9 @@ query.
 | What an indicator computes and how it is stored | — | owns |
 | When a build runs and with which thresholds | owns | — |
 
-Argus is being adopted module by module. It ingests contracts, tender
-participants, and reference prices, and computes the indicators listed in
-`internal/argus/modules`. Each indicator's reads move to Argus separately, through
-`ARGUS_READ_MODULES`; until then they stay in PostgreSQL.
+Argus ingests contracts, tender participants, and reference prices, and
+computes and serves every indicator, listed in `internal/argus/modules`. The
+API reads no indicator from anywhere else.
 
 ## How data moves
 
@@ -64,18 +63,17 @@ internal/argus/indicators/<name>/ One package per indicator: SQL and its Module.
 internal/argus/projections/<name>/ Projections computed from facts or indicators.
 internal/argus/modules/           The list of every module, in dependency order.
 internal/argus/query/             Reads declared tables: scope, conditions, order, paging.
-internal/argus/modtest/           Runs modules on fixtures or on the real-data slice.
+internal/argus/modtest/           Runs modules on fixtures.
 internal/argus/rpc/               Connect handlers and protobuf mapping.
 clickhouse/                       Server configuration for the ClickHouse container.
-scripts/argus/                    One-time import and real-data slice scripts.
+scripts/argus/                    Scripts that fill a base database at a multiple of real volume.
 ```
 
 An indicator is a module: a package with a `step.sql` and a `Module` value
 that names its parameters and declares the tables readers get. Adding one
 means adding that package and one line in `internal/argus/modules`. The build
 service runs its step and the read service serves its tables without further
-wiring; the contract does not change. [`PORTING.md`](PORTING.md) is the
-procedure for moving an indicator here from PostgreSQL.
+wiring; the contract does not change.
 
 The read contract is deliberately generic. There are about forty read models
 with the same shape (filter, sort, page, export), and one typed service per
@@ -122,24 +120,13 @@ From `src/backend`, with `ARGUS_AUTH_TOKEN` and `ARGUS_CLICKHOUSE_PASSWORD`
 set in `.env`:
 
 ```bash
-docker compose --profile argus up -d clickhouse argus
+docker compose up -d clickhouse argus
 ```
 
-To have the API use it, set `ARGUS_URL=http://argus:7100` and the same token.
-From then on every contract and tender saved to PostgreSQL is also sent to
-Argus, and the nightly pipeline gains a `build_argus` step that computes and
-publishes a build. Reads move to Argus per module through
-`ARGUS_READ_MODULES`; route a module only after Argus holds the full history.
-
-### Importing existing history
-
-The mirror covers only what is saved after `ARGUS_URL` is set.
-[`scripts/argus/backfill_from_postgres.sql`](../../scripts/argus/backfill_from_postgres.sql)
-copies the contracts, plans, acts, payments, companies, and tender
-participants PostgreSQL already holds, streaming each table through
-ClickHouse's `postgresql()` function. Turn the mirror on first, then run the
-script once; its header has the command. It is safe to run while the mirror
-is active and safe to repeat.
+The API requires it and reaches it at `ARGUS_URL`, `http://argus:7100` by
+default, with the same token.
+Every contract and tender the API saves is sent to Argus, and the nightly
+pipeline's `build_argus` step computes and publishes a build.
 
 ## Development
 
@@ -251,19 +238,3 @@ Reads of a published K = 10 build: the backend's read test takes 4 ms at the
 median and 86 ms at the 95th percentile per query; a filtered, sorted list
 page over 6.1M anomalous prices takes 0.2 to 1 s, because list tables are
 stored by contract, not by region or by the sort column.
-
-## Checking against real data
-
-`scripts/argus/slice_fetch.sh <year>` exports one financial year from the production
-PostgreSQL over `ssh aq` in a single read-only snapshot, into
-`.local-data/slice-<year>/` (ignored by Git). `scripts/argus/slice_load.sh <year>`
-loads it into a local PostgreSQL that has the backend schema. From there the
-PostgreSQL computation, the import script, and an Argus build run on the same
-rows and can be compared row by row; the slice also carries the indicator rows
-production computed.
-
-A one-year slice is complete for contract-level indicators. It is not enough
-for indicators that compare across years.
-
-For super dumping on the 2025 slice, PostgreSQL and Argus agree on all 6,548
-contracts and on every value.

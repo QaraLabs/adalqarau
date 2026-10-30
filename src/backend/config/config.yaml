@@ -18,14 +18,11 @@ api:
   token: "${GZ_TOKEN}"
   token_expires_at: "${GZ_TOKEN_EXPIRES_AT}"
 
-# Argus is the data service that owns ClickHouse. Leave ARGUS_URL empty to
-# run without it: nothing is mirrored and every read stays in PostgreSQL.
+# Argus is the data service that owns ClickHouse and serves every indicator.
+# The API does not start without ARGUS_URL.
 argus:
   url: "${ARGUS_URL}"
   auth_token: "${ARGUS_AUTH_TOKEN}"
-  # Comma-separated modules whose reads are served by Argus (for example
-  # "super_dumping"). A module not listed here is read from PostgreSQL.
-  read_modules: "${ARGUS_READ_MODULES}"
 
 exports:
   all_indicators_snapshot_deadline: "${EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE}"
@@ -36,15 +33,8 @@ exports:
     min_free_bytes: ${EXPORT_SPOOL_MIN_FREE_BYTES}
     max_concurrent: ${EXPORT_SPOOL_MAX_CONCURRENT}
 
-joint_bidders_analytics_refresh_enabled: true
-
 cron:
   jobs:
-    # Argus computes every indicator, the scores, and the analytics the pages
-    # read (build_argus), and every reader of them reads Argus. The PostgreSQL
-    # jobs that computed the same tables are off; their tables are no longer
-    # refreshed. Turning a job back on is only needed to route its module back
-    # to PostgreSQL (ARGUS_READ_MODULES).
     # Starts the nightly analysis pipeline. Its steps are the jobs below with an
     # empty schedule: each starts when its dependencies finish, not at a clock time.
     nightly_analysis:
@@ -54,15 +44,6 @@ cron:
       retry_delay: "1m"
       singleton: true
       timeout: "5m"
-
-    # Final pipeline step: reclaims the rows rewritten by the night's recalculation.
-    maintain_analysis_tables:
-      enabled: false
-      schedule: ""
-      retry_attempts: 2
-      retry_delay: "1m"
-      singleton: true
-      timeout: "1h"
 
     # Alerts when contract ingestion goes stale or the nightly pipeline overruns.
     monitor_operations:
@@ -76,62 +57,7 @@ cron:
       contract_sync_max_age: "12h"
       analysis_deadline: "8h"
 
-    # Nightly analyses use prepared PostgreSQL data; daytime requests only read results.
-    # Timeouts are a backstop, not a budget: two steps sharing the disk can each
-    # run more than twice as long as one alone, and a step killed at its limit
-    # starts over from scratch.
-    process_contract_diff:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
-      timeout: "6h"
-
-    process_contract_fragmentation:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
-      timeout: "6h"
-
-    process_pairs:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
-      timeout: "6h"
-
-    # Pair-and-triple generation is resumable; analytics runs only after publication.
-    process_joint_bidders:
-      enabled: false
-      schedule: ""
-      retry_attempts: 1
-      retry_delay: "30s"
-      singleton: true
-      timeout: "6h"
-      processing_window: "2h45m"
-
-    process_problematic_contracts:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
-      timeout: "6h"
-
-    process_dumping_contracts:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
-      timeout: "6h"
-
-    # Computes and publishes the Argus build. Registered only when ARGUS_URL
-    # is set.
+    # Computes and publishes the Argus build: the computation of the night.
     build_argus:
       enabled: true
       schedule: ""
@@ -140,15 +66,7 @@ cron:
       singleton: true
       timeout: "2h"
 
-    process_minimal_dumping_contracts:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
-      timeout: "6h"
-
-    # Weekly (Sunday night) source snapshot; that night's anomalous-price step waits for it.
+    # Weekly (Sunday night) source snapshot; that night's Argus build waits for it.
     collect_enstru_prices:
       enabled: true
       schedule: ""
@@ -156,95 +74,6 @@ cron:
       retry_delay: "30s"
       singleton: true
       timeout: "3h"
-
-    process_anomalous_prices:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_suspicious_contracts:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "5m"
-      singleton: true
-      timeout: "6h"
-
-    # Each materialized indicator is independently retryable and observable.
-    process_seasonal_year_end_spike:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_duplicate_plan_costs:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_unit_quantity_anomalies:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_direct_award_concentration:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_repeated_need:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_multi_supplier_fragmentation:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_payment_without_act:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_shared_supplier_contacts:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
-
-    process_anomalous_prepayment:
-      enabled: false
-      schedule: ""
-      retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
-      timeout: "6h"
 
     cleanup_expired_cache:
       enabled: true
@@ -302,7 +131,7 @@ cron:
 
   scheduler:
     timezone: "Asia/Almaty"
-    # Concurrency lanes. Analysis runs SQL inside PostgreSQL; ingest waits on OWS.
+    # Concurrency lanes. Analysis waits on the Argus build; ingest waits on OWS.
     analysis_workers: 2
     ingest_workers: 4
     graceful_shutdown_timeout: "30s"
@@ -332,8 +161,6 @@ suspicious_contracts:
     thresholds:
       high: 80
       medium: 60
-  history:
-    retention_days: 90
 
 telegram:
   token: "${TELEGRAM_BOT_TOKEN}"

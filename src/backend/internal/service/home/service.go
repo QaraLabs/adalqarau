@@ -2,6 +2,7 @@ package home
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -43,7 +44,8 @@ type Repository interface {
 	) ([]homemodel.IndicatorYearData, error)
 	GetIndicatorsByRegion(
 		ctx context.Context,
-		year *int32,
+		year int32,
+		regions []homemodel.RegionName,
 	) ([]homemodel.RegionIndicatorData, error)
 	GetMarketStatsByYear(
 		ctx context.Context,
@@ -84,6 +86,13 @@ type Repository interface {
 		ctx context.Context,
 		filter homemodel.CompanyGraphFilter,
 	) ([]homemodel.CompanyGraphEdge, error)
+}
+
+// NameRepository names regions and companies from the procurement facts.
+//
+//go:generate minimock -i NameRepository -o ./mocks -s "_mock.go"
+type NameRepository interface {
+	ListRegions(ctx context.Context) ([]homemodel.RegionName, error)
 	GetCompanyNames(
 		ctx context.Context,
 		bins []string,
@@ -93,6 +102,7 @@ type Repository interface {
 // Service provides business logic for home/dashboard functionality.
 type Service struct {
 	repo                      Repository
+	names                     NameRepository
 	cache                     *cache.Cache
 	indicatorsSummaryCache    map[string]cachedIndicatorsSummary
 	indicatorsSummaryMu       sync.RWMutex
@@ -111,9 +121,10 @@ type cachedVisualizationSummary struct {
 }
 
 // NewService creates a new home service instance.
-func NewService(repo Repository, cache *cache.Cache) *Service {
+func NewService(repo Repository, names NameRepository, cache *cache.Cache) *Service {
 	return &Service{
 		repo:                      repo,
+		names:                     names,
 		cache:                     cache,
 		indicatorsSummaryCache:    make(map[string]cachedIndicatorsSummary),
 		visualizationSummaryCache: make(map[int32]cachedVisualizationSummary),
@@ -443,6 +454,9 @@ func (s *Service) GetProtectedIndicatorsByYear(
 	}), nil
 }
 
+// errRegionalYearRequired reports regional counts asked for without a year.
+var errRegionalYearRequired = errors.New("indicators by region: a positive year is required")
+
 // GetIndicatorsByRegion returns aggregated indicator counts grouped by region.
 func (s *Service) GetIndicatorsByRegion(
 	ctx context.Context,
@@ -456,7 +470,15 @@ func (s *Service) GetIndicatorsByRegion(
 		return cached, nil
 	}
 
-	data, err := s.repo.GetIndicatorsByRegion(ctx, year)
+	// Counts are stored per financial year; there is no total across years.
+	if year == nil || *year <= 0 {
+		return nil, fmt.Errorf("%s: %w", op, errRegionalYearRequired)
+	}
+	regions, err := s.names.ListRegions(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	data, err := s.repo.GetIndicatorsByRegion(ctx, *year, regions)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -638,7 +660,7 @@ type HighRiskCobiddersResult struct {
 }
 
 // GetHighRiskCobiddersByYear returns count of high-risk cobidder groups by year.
-// participantCount determines which table to query: 2, 3, or 4.
+// participantCount is the group size: 2 or 3.
 func (s *Service) GetHighRiskCobiddersByYear(
 	ctx context.Context,
 	fromYear, toYear int32,

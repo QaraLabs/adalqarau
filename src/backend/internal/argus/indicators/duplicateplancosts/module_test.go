@@ -234,22 +234,6 @@ func TestDescribesEachGroupAndItsItems(t *testing.T) {
 	}
 }
 
-// TestParityOnSlice computes the indicator on the real-data slice with the
-// production threshold. Compare the tables with PostgreSQL afterwards; see
-// src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{
-		Module: duplicateplancosts.Module,
-		Params: map[string]float64{"min_duplicate_count": 2},
-	})
-	if rows := built.Rows(t, duplicateplancosts.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-	if rows := built.Rows(t, duplicateplancosts.Module.Tables[1]); len(rows) == 0 {
-		t.Fatal("no evidence rows on the slice")
-	}
-}
-
 // rowIDs returns the identifier of every row in the order given. An
 // identifier is a non-negative integer of at most 53 bits, so that a
 // JavaScript number and a spreadsheet hold it exactly, and no two rows share

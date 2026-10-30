@@ -2,419 +2,77 @@ package riskindicators
 
 import (
 	"context"
-	"errors"
-	"os"
-	"reflect"
-	"strings"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	riskrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
-	duplicateplancosts "github.com/QaraLabs/adalqarau/src/backend/internal/service/duplicate_plan_costs"
-	roadmapsignals "github.com/QaraLabs/adalqarau/src/backend/internal/service/roadmap_signals"
-	seasonalyearendspike "github.com/QaraLabs/adalqarau/src/backend/internal/service/seasonal_year_end_spike"
-	unitquantityanomalies "github.com/QaraLabs/adalqarau/src/backend/internal/service/unit_quantity_anomalies"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
-func newTestService(database db.DBTX) *Service {
-	repository := riskrepo.NewRepository(db.New(database))
-	return NewService(
-		repository,
-		seasonalyearendspike.NewService(repository, nil),
-		duplicateplancosts.NewService(repository, nil),
-		unitquantityanomalies.NewService(repository, nil),
-		roadmapsignals.NewService(repository, nil),
-	)
-}
-
-type unexpectedRiskIndicatorDB struct {
-	calls int
-}
-
-func (d *unexpectedRiskIndicatorDB) Exec(
-	context.Context,
-	string,
-	...any,
-) (pgconn.CommandTag, error) {
-	d.calls++
-	return pgconn.CommandTag{}, errors.New("unexpected Exec")
-}
-
-func (d *unexpectedRiskIndicatorDB) Query(
-	context.Context,
-	string,
-	...any,
-) (pgx.Rows, error) {
-	d.calls++
-	return nil, errors.New("unexpected Query")
-}
-
-func (d *unexpectedRiskIndicatorDB) QueryRow(
-	context.Context,
-	string,
-	...any,
-) pgx.Row {
-	d.calls++
-	return unexpectedRiskIndicatorRow{}
-}
-
-type unexpectedRiskIndicatorRow struct{}
-
-func (unexpectedRiskIndicatorRow) Scan(...any) error {
-	return errors.New("unexpected Scan")
-}
-
-type roadmapRiskIndicatorDB struct {
-	allowed   bool
-	listCalls int
-}
-
-func (*roadmapRiskIndicatorDB) Exec(
-	context.Context,
-	string,
-	...any,
-) (pgconn.CommandTag, error) {
-	return pgconn.CommandTag{}, errors.New("unexpected Exec")
-}
-
-func (*roadmapRiskIndicatorDB) Query(
-	context.Context,
-	string,
-	...any,
-) (pgx.Rows, error) {
-	return nil, errors.New("unexpected Query")
-}
-
-func (d *roadmapRiskIndicatorDB) QueryRow(
-	_ context.Context,
-	query string,
-	_ ...any,
-) pgx.Row {
-	if isRoadmapListQuery(query) {
-		d.listCalls++
-	}
-	return roadmapRiskIndicatorRow{query: query, allowed: d.allowed}
-}
-
-type roadmapRiskIndicatorRow struct {
-	query   string
+// fakeAccess grants or denies every admin-only indicator.
+type fakeAccess struct {
 	allowed bool
+	calls   int
 }
 
-func (r roadmapRiskIndicatorRow) Scan(dest ...any) error {
-	if strings.Contains(r.query, "-- name: CanAccessIndicator") {
-		value, ok := dest[0].(*bool)
-		if !ok {
-			return errors.New("unexpected access destination type")
-		}
-		*value = r.allowed
-		return nil
-	}
-	if isRoadmapListQuery(r.query) {
-		signals, signalsOK := dest[0].(*string)
-		total, totalOK := dest[1].(*int64)
-		if !signalsOK || !totalOK {
-			return errors.New("unexpected roadmap destination type")
-		}
-		*signals = "[]"
-		*total = 0
-		return nil
-	}
-	return errors.New("unexpected QueryRow")
+func (a *fakeAccess) CanAccess(context.Context, []int32, string) (bool, error) {
+	a.calls++
+	return a.allowed, nil
 }
 
-func isRoadmapListQuery(query string) bool {
-	for _, name := range []string{
-		"ListDirectAwardConcentrationSignals",
-		"ListRepeatedNeedSignals",
-		"ListMultiSupplierFragmentationSignals",
-		"ListPaymentWithoutActSignals",
-		"ListSharedSupplierContactSignals",
-		"ListAnomalousPrepaymentSignals",
-	} {
-		if strings.Contains(query, "-- name: "+name) {
-			return true
-		}
-	}
-	return false
+func (a *fakeAccess) CheckAccessFlags(context.Context, []int32) ([]indicatormodel.AccessFlag, error) {
+	a.calls++
+	return nil, nil
 }
 
-type comparisonRiskIndicatorDB struct {
-	listArgs   []any
-	countArgs  []any
-	targetArgs []any
-	listOffset int64
-	countCalls int
-	groupSize  int32
-	anomalyErr error
+// fakeReads records which reads were made.
+type fakeReads struct {
+	Repository
+	roadmapCalls  int
+	comparisonErr error
 }
 
-func (*comparisonRiskIndicatorDB) Exec(
-	context.Context,
-	string,
-	...any,
-) (pgconn.CommandTag, error) {
-	return pgconn.CommandTag{}, errors.New("unexpected Exec")
+func (r *fakeReads) ListRoadmapSignals(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapSignal, int64, error) {
+	r.roadmapCalls++
+	return nil, 0, nil
 }
 
-func (d *comparisonRiskIndicatorDB) Query(
-	_ context.Context,
-	query string,
-	args ...any,
-) (pgx.Rows, error) {
-	if !strings.Contains(query, "-- name: ListUnitQuantityAnomalyComparison") {
-		return nil, errors.New("unexpected Query")
-	}
-	listOffset, ok := args[6].(int64)
-	if !ok {
-		return nil, errors.New("unexpected list offset type")
-	}
-	d.listOffset = listOffset
-	d.listArgs = append([]any(nil), args...)
-	return emptyRiskIndicatorRows{}, nil
+func (r *fakeReads) GetUnitQuantityComparison(
+	context.Context, int64, int32, int32, []int32,
+) (indicatormodel.UnitQuantityAnomaly, []indicatormodel.UnitQuantityComparisonPosition, int64, error) {
+	return indicatormodel.UnitQuantityAnomaly{}, nil, 0, r.comparisonErr
 }
 
-func (d *comparisonRiskIndicatorDB) QueryRow(
-	_ context.Context,
-	query string,
-	args ...any,
-) pgx.Row {
-	if strings.Contains(query, "-- name: CountUnitQuantityAnomalyComparison") {
-		d.countCalls++
-		d.countArgs = append([]any(nil), args...)
-	}
-	if strings.Contains(query, "-- name: GetUnitQuantityAnomalyForComparison") {
-		d.targetArgs = append([]any(nil), args...)
-	}
-	return comparisonRiskIndicatorRow{
-		query:      query,
-		groupSize:  d.groupSize,
-		anomalyErr: d.anomalyErr,
-	}
+func (*fakeReads) LastUpdated(context.Context, string) (*time.Time, error) { return nil, nil }
+
+func contextWithRoles(t *testing.T, roles auth.UserRoles) context.Context {
+	t.Helper()
+	return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+		UserID: 1, Username: "viewer", Roles: roles,
+		Regions: region.Regions{region.Unspecified},
+	})
 }
-
-type comparisonRiskIndicatorRow struct {
-	query      string
-	groupSize  int32
-	anomalyErr error
-}
-
-func (r comparisonRiskIndicatorRow) Scan(dest ...any) error {
-	switch {
-	case strings.Contains(r.query, "-- name: CanAccessIndicator"):
-		value, ok := dest[0].(*bool)
-		if !ok {
-			return errors.New("unexpected access destination type")
-		}
-		*value = true
-	case strings.Contains(r.query, "-- name: GetUnitQuantityAnomalyForComparison") && r.anomalyErr != nil:
-		return r.anomalyErr
-	case strings.Contains(r.query, "-- name: CountUnitQuantityAnomalyComparison"):
-		value, ok := dest[0].(*int64)
-		if !ok {
-			return errors.New("unexpected count destination type")
-		}
-		*value = 50
-	default:
-		for _, value := range dest {
-			reflect.ValueOf(value).Elem().SetZero()
-		}
-		if strings.Contains(r.query, "-- name: GetUnitQuantityAnomalyForComparison") {
-			contractID, contractOK := dest[3].(*int64)
-			contractPlanID, planOK := dest[4].(*int64)
-			year, yearOK := dest[15].(*int32)
-			refEnstruCode, codeOK := dest[18].(*string)
-			refUnitsCode, unitOK := dest[20].(*string)
-			if !contractOK || !planOK || !yearOK || !codeOK || !unitOK {
-				return errors.New("unexpected comparison target destination type")
-			}
-			*contractID = 101
-			*contractPlanID = 202
-			*year = 2023
-			*refEnstruCode = "test-code"
-			*refUnitsCode = "test-unit"
-			groupSize, ok := dest[27].(*int32)
-			if !ok {
-				return errors.New("unexpected group size destination type")
-			}
-			*groupSize = r.groupSize
-		}
-	}
-	return nil
-}
-
-type emptyRiskIndicatorRows struct{}
-
-func (emptyRiskIndicatorRows) Close()     {}
-func (emptyRiskIndicatorRows) Err() error { return nil }
-
-func (emptyRiskIndicatorRows) CommandTag() pgconn.CommandTag { return pgconn.CommandTag{} }
-func (emptyRiskIndicatorRows) TypeMap() *pgtype.Map          { return nil }
-
-func (emptyRiskIndicatorRows) FieldDescriptions() []pgconn.FieldDescription { return nil }
-func (emptyRiskIndicatorRows) Next() bool                                   { return false }
-func (emptyRiskIndicatorRows) Scan(...any) error                            { return nil }
-func (emptyRiskIndicatorRows) Values() ([]any, error)                       { return nil, nil }
-func (emptyRiskIndicatorRows) RawValues() [][]byte                          { return nil }
-func (emptyRiskIndicatorRows) Conn() *pgx.Conn                              { return nil }
 
 func TestUnitQuantityComparisonMapsMissingAnomalyToNotFound(t *testing.T) {
-	database := &comparisonRiskIndicatorDB{anomalyErr: pgx.ErrNoRows}
-	service := newTestService(database)
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-		UserID:   1,
-		Username: "admin",
-		Roles:    auth.UserRoles{auth.UserRoleAdmin},
-		Regions:  region.Regions{1},
-	})
+	t.Parallel()
 
-	_, _, _, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 50, []int32{1})
+	service := NewService(&fakeAccess{allowed: true}, &fakeReads{comparisonErr: indicatormodel.ErrRiskIndicatorNotFound})
+
+	_, _, _, err := service.GetUnitQuantityAnomalyComparison(
+		contextWithRoles(t, auth.UserRoles{auth.UserRoleAdmin}), 1, 1, 50, []int32{1},
+	)
 
 	require.Error(t, err)
 	var applicationError *apperror.Error
 	require.ErrorAs(t, err, &applicationError)
 	assert.Equal(t, apperror.CategoryNotFound, applicationError.Category())
 	assert.Equal(t, apperror.ReasonAnomalyNotFound, applicationError.Reason())
-	assert.Equal(t, []any{int64(1), []int32{1}}, database.targetArgs)
-	assert.Zero(t, database.countCalls)
-	assert.Empty(t, database.listArgs)
-}
-
-func TestUnitQuantityComparisonUsesStoredGroupSizeWithoutCountWhenUnrestricted(t *testing.T) {
-	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := newTestService(database)
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-		UserID:   1,
-		Username: "admin",
-		Roles:    auth.UserRoles{auth.UserRoleAdmin},
-		Regions:  region.Regions{region.Unspecified},
-	})
-
-	_, positions, total, err := service.GetUnitQuantityAnomalyComparison(ctx, 1, 1, 100, nil)
-
-	require.NoError(t, err)
-	assert.Empty(t, positions)
-	assert.Equal(t, 95887, total)
-	assert.Zero(t, database.countCalls)
-}
-
-func TestUnitQuantityComparisonKeepsScopedTotalForOutOfRangePage(t *testing.T) {
-	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := newTestService(database)
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-		UserID:   1,
-		Username: "admin",
-		Roles:    auth.UserRoles{auth.UserRoleAdmin},
-		Regions:  region.Regions{1},
-	})
-
-	_, positions, total, err := service.GetUnitQuantityAnomalyComparison(
-		ctx,
-		1,
-		2,
-		100,
-		[]int32{1},
-	)
-
-	require.NoError(t, err)
-	assert.Empty(t, positions)
-	assert.Equal(t, 50, total)
-	assert.Equal(t, 1, database.countCalls)
-	assert.Equal(t, int64(100), database.listOffset)
-	require.Equal(t, []any{int64(1), []int32{1}}, database.targetArgs)
-	require.Equal(
-		t,
-		[]any{"test-code", "test-unit", int32(2023), []int32{1}},
-		database.countArgs,
-	)
-	require.Equal(
-		t,
-		[]any{
-			int64(202),
-			int64(101),
-			"test-code",
-			"test-unit",
-			int32(2023),
-			[]int32{1},
-			int64(100),
-			int64(100),
-		},
-		database.listArgs,
-	)
-}
-
-func TestUnitQuantityComparisonWidensPageBeforeOffsetMultiplication(t *testing.T) {
-	database := &comparisonRiskIndicatorDB{groupSize: 95887}
-	service := newTestService(database)
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-		UserID:   1,
-		Username: "admin",
-		Roles:    auth.UserRoles{auth.UserRoleAdmin},
-		Regions:  region.Regions{region.Unspecified},
-	})
-
-	_, positions, total, err := service.GetUnitQuantityAnomalyComparison(
-		ctx,
-		1,
-		2147483647,
-		100,
-		nil,
-	)
-
-	require.NoError(t, err)
-	assert.Empty(t, positions)
-	assert.Equal(t, 95887, total)
-	assert.Equal(t, int64(214748364600), database.listOffset)
-}
-
-func TestSeasonalPaymentWindowUsesNextBusinessMidnight(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name             string
-		now              time.Time
-		wantExclusiveUTC time.Time
-		wantBusinessDate string
-	}{
-		{
-			name:             "before business midnight",
-			now:              time.Date(2025, time.December, 31, 18, 59, 59, 0, time.UTC),
-			wantExclusiveUTC: time.Date(2025, time.December, 31, 19, 0, 0, 0, time.UTC),
-			wantBusinessDate: "2026-01-01",
-		},
-		{
-			name:             "at business midnight",
-			now:              time.Date(2025, time.December, 31, 19, 0, 0, 0, time.UTC),
-			wantExclusiveUTC: time.Date(2026, time.January, 1, 19, 0, 0, 0, time.UTC),
-			wantBusinessDate: "2026-01-02",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			minPaymentDate, asOfExclusive, err := seasonalyearendspike.PaymentWindow(tt.now)
-
-			require.NoError(t, err)
-			assert.Equal(t, "2000-01-01", minPaymentDate.Format(time.DateOnly))
-			assert.True(t, asOfExclusive.Equal(tt.wantExclusiveUTC))
-			assert.Equal(t, "Asia/Almaty", asOfExclusive.Location().String())
-			assert.Equal(t, tt.wantBusinessDate, asOfExclusive.Format(time.DateOnly))
-		})
-	}
 }
 
 func TestSelectListSortRejectsUnsupportedFields(t *testing.T) {
@@ -464,158 +122,34 @@ func TestRoadmapIndicatorWhitelist(t *testing.T) {
 func TestListRoadmapSignalsIsAvailableWithoutFeatureFlag(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name  string
-		roles auth.UserRoles
-	}{
-		{name: "user", roles: auth.UserRoles{auth.UserRoleUser}},
-		{name: "admin with disabled legacy flag", roles: auth.UserRoles{auth.UserRoleAdmin}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			database := &roadmapRiskIndicatorDB{}
-			service := newTestService(database)
-			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
-				UserID: 1, Username: "viewer", Roles: tt.roles,
-				Regions: region.Regions{region.Unspecified},
-			})
+	for _, roles := range []auth.UserRoles{
+		{auth.UserRoleUser},
+		{auth.UserRoleAdmin},
+	} {
+		reads := &fakeReads{}
+		service := NewService(&fakeAccess{}, reads)
 
-			_, _, err := service.ListRoadmapSignals(
-				ctx,
-				indicatormodel.KeyDirectAwardConcentration,
-				ListFilter{Page: 1, Limit: 20},
-			)
+		_, _, err := service.ListRoadmapSignals(
+			contextWithRoles(t, roles),
+			indicatormodel.KeyDirectAwardConcentration,
+			ListFilter{Page: 1, Limit: 20},
+		)
 
-			require.NoError(t, err)
-			assert.Equal(t, 1, database.listCalls)
-		})
+		require.NoError(t, err)
+		assert.Equal(t, 1, reads.roadmapCalls)
 	}
 }
 
 func TestPublicRiskIndicatorsDoNotRequireFeatureFlags(t *testing.T) {
 	t.Parallel()
 
-	database := &unexpectedRiskIndicatorDB{}
-	service := newTestService(database)
+	access := &fakeAccess{}
+	service := NewService(access, &fakeReads{})
 	for _, definition := range indicatormodel.Catalog() {
 		if definition.Access != indicatormodel.AccessPublic || definition.JobName == "" {
 			continue
 		}
-
-		indicator := definition.JobName
-
-		require.NoError(t, service.ensureIndicatorAccess(t.Context(), indicator))
+		require.NoError(t, service.ensureIndicatorAccess(t.Context(), definition.JobName))
 	}
-	assert.Zero(t, database.calls)
-}
-
-func TestUnitQuantityComparisonSQLContract(t *testing.T) {
-	t.Parallel()
-
-	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
-	require.NoError(t, err)
-	sql := string(query)
-	start := strings.Index(sql, "-- name: ListUnitQuantityAnomalyComparison")
-	require.NotEqual(t, -1, start)
-	end := strings.Index(sql[start:], "-- name: ProcessUnitQuantityAnomalies")
-	require.NotEqual(t, -1, end)
-	comparisonSQL := sql[start : start+end]
-
-	assert.NotContains(t, comparisonSQL, "FROM indicators.unit_quantity_anomalies")
-	assert.Contains(t, comparisonSQL, "suspicious AS MATERIALIZED")
-	assert.Contains(t, comparisonSQL, "suspicious_page AS MATERIALIZED")
-	assert.Contains(t, comparisonSQL, "page_ids AS MATERIALIZED")
-	assert.Contains(
-		t,
-		comparisonSQL,
-		"ORDER BY unit_price DESC, cp.id, cp.contract_id",
-	)
-	assert.Contains(t, comparisonSQL, "LIMIT GREATEST(")
-	assert.Contains(t, comparisonSQL, "OFFSET GREATEST(")
-	assert.Contains(
-		t,
-		comparisonSQL,
-		"ORDER BY suspicious DESC, unit_price DESC, p.contract_plan_id, p.contract_id",
-	)
-	pageIndex := strings.Index(comparisonSQL, "page AS MATERIALIZED")
-	companyIndex := strings.Index(comparisonSQL, "LEFT JOIN LATERAL")
-	assert.Greater(t, pageIndex, -1)
-	assert.Greater(t, companyIndex, pageIndex)
-	assert.Contains(t, comparisonSQL, "AND c.fin_year = sqlc.arg('year')::int")
-	assert.Contains(t, comparisonSQL, "AND c.id = c.root_id")
-	assert.Contains(t, comparisonSQL, "AND c.parent_id = 0")
-	assert.Contains(t, comparisonSQL, "AND c.ref_contract_year_type_id = 1")
-	assert.Contains(t, comparisonSQL, "AND c.ref_contract_type_id = 1")
-	assert.Contains(t, comparisonSQL, "AND COALESCE(cp.is_deleted, 0) = 0")
-	assert.Contains(t, comparisonSQL, "AND COALESCE(cp.is_active, 1) <> 0")
-	assert.Contains(t, comparisonSQL, "AND cp.count IS NOT NULL AND cp.count > 0")
-	assert.Contains(
-		t,
-		comparisonSQL,
-		"AND COALESCE(NULLIF(cp.amount, 0), NULLIF(cp.sum1, 0), cp.price * cp.count::numeric, 0) > 0",
-	)
-	assert.Contains(
-		t,
-		comparisonSQL,
-		"AND (sqlc.narg('region_ids')::int[] IS NULL OR c.region_id = ANY(sqlc.narg('region_ids')))",
-	)
-	assert.NotContains(t, comparisonSQL, "pln_point_year")
-	assert.NotContains(t, comparisonSQL, "cp.price > 0")
-}
-
-func TestUnitQuantityListPagesBeforeHydration(t *testing.T) {
-	t.Parallel()
-
-	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
-	require.NoError(t, err)
-	sql := string(query)
-	start := strings.Index(sql, "-- name: ListUnitQuantityAnomalies")
-	require.NotEqual(t, -1, start)
-	end := strings.Index(sql[start:], "-- name: CountUnitQuantityAnomalies")
-	require.NotEqual(t, -1, end)
-	listSQL := sql[start : start+end]
-
-	pageIndex := strings.Index(listSQL, "selected_ids AS MATERIALIZED")
-	hydrationIndex := strings.Index(listSQL, "q.evidence_key")
-	require.Greater(t, pageIndex, -1)
-	require.Greater(t, hydrationIndex, pageIndex)
-	assert.Less(t, strings.Index(listSQL, "LIMIT sqlc.arg('limit_count')"), hydrationIndex)
-	assert.Contains(
-		t,
-		listSQL,
-		"INNER JOIN indicators.unit_quantity_anomalies q ON q.id = selected_ids.id",
-	)
-}
-
-func TestRiskIndicatorProcessingSQLContracts(t *testing.T) {
-	t.Parallel()
-
-	query, err := os.ReadFile("../../../queries/risk_indicators.sql")
-	require.NoError(t, err)
-	sql := string(query)
-
-	assert.Equal(t, 3, strings.Count(sql, "AT TIME ZONE sqlc.arg('business_timezone')::text"))
-	assert.Contains(t, sql, "p.pay_date >= sqlc.arg('min_payment_date')::date")
-	assert.Contains(t, sql, "p.pay_date < sqlc.arg('as_of_exclusive')::timestamptz")
-	assert.NotContains(t, sql, "Asia/Almaty")
-	assert.NotContains(t, sql, "DATE '2000-01-01'")
-	assert.NotContains(t, sql, "INTERVAL '1 day'")
-	assert.Contains(t, sql, "COALESCE(cp.is_deleted, 0) = 0")
-	assert.Contains(t, sql, "COALESCE(cp.is_active, 1) <> 0")
-	assert.Contains(t, sql, "SUM(plan_sum) AS duplicate_sum")
-	assert.Contains(
-		t,
-		sql,
-		"pi.normalized_quantity IS NOT DISTINCT FROM v.normalized_quantity",
-	)
-	assert.NotContains(
-		t,
-		sql,
-		"WHERE c.ref_contract_year_type_id = 1\n        AND c.ref_contract_type_id = 1\n        AND c.contract_sum > 0\n        AND c.crdate IS NOT NULL\n    ORDER BY c.root_id",
-	)
-	assert.Equal(
-		t,
-		3,
-		strings.Count(sql, "(SELECT COUNT(*) FROM valid)::bigint AS processed_count"),
-	)
+	assert.Zero(t, access.calls)
 }

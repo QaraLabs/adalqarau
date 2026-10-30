@@ -3,8 +3,6 @@ package api
 import (
 	"context"
 	"fmt"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -34,25 +32,17 @@ import (
 	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
 	activetendersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/active_tenders"
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
-	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
 	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
 	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
-	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
 	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	jointbiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
-	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
-	partnershipintensityrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
 	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
 	rnurepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/rnu"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
@@ -67,19 +57,15 @@ import (
 	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
-	duplicateplancosts "github.com/QaraLabs/adalqarau/src/backend/internal/service/duplicate_plan_costs"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	pair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
 	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
-	roadmapsignals "github.com/QaraLabs/adalqarau/src/backend/internal/service/roadmap_signals"
-	seasonalyearendspike "github.com/QaraLabs/adalqarau/src/backend/internal/service/seasonal_year_end_spike"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	unitquantityanomalies "github.com/QaraLabs/adalqarau/src/backend/internal/service/unit_quantity_anomalies"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
@@ -113,23 +99,16 @@ type Queries interface {
 	homerepo.Queries
 	suspiciouscontractsrepo.Queries
 	unloadexcelrepo.Queries
-	acceleratedpaymentsrepo.Queries
 	activetendersrepo.Queries
 	adminrepo.Queries
-	anomalouspricesrepo.Queries
 	authrepo.Queries
 	companyindicatorsrepo.Queries
 	contractrepo.Queries
-	contractfragmentationrepo.Queries
-	contractdiffrepo.Queries
 	customersupplierrepo.Queries
 	jointbiddersrepo.Queries
-	minimaldumpingrepo.Queries
-	partnershipintensityrepo.Queries
 	riskindicatorsrepo.Queries
 	rnurepo.Queries
 	serviceconfigrepo.Queries
-	superdumpingrepo.Queries
 	telegramrepo.Queries
 	IsUnloadCreationNotificationQueueIndexReady(context.Context) (bool, error)
 }
@@ -242,12 +221,7 @@ func SetupDependencies(
 		return nil, fmt.Errorf("%s: telegram configuration: %w", op, err)
 	}
 
-	err = ensureDatabaseReadiness(
-		ctx,
-		queries,
-		cfg.SuspiciousContracts,
-		DatabaseReadinessTimeout,
-	)
+	err = ensureDatabaseReadiness(ctx, queries, DatabaseReadinessTimeout)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -309,19 +283,12 @@ func SetupDependencies(
 func ensureDatabaseReadiness(
 	ctx context.Context,
 	queries Queries,
-	suspiciousConfig config.ConfigSuspiciousContracts,
 	timeout time.Duration,
 ) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	if err := ensureUnloadCreationNotificationQueueReady(ctx, queries); err != nil {
-		return err
-	}
-	if err := ensureCompanyRiskViewsReady(ctx, queries); err != nil {
-		return err
-	}
-	return ensureSuspiciousIndicatorWeightsReady(ctx, queries, suspiciousConfig)
+	return ensureUnloadCreationNotificationQueueReady(ctx, queries)
 }
 
 func ensureUnloadCreationNotificationQueueReady(ctx context.Context, queries Queries) error {
@@ -335,107 +302,6 @@ func ensureUnloadCreationNotificationQueueReady(ctx context.Context, queries Que
 		)
 	}
 	return nil
-}
-
-func ensureCompanyRiskViewsReady(ctx context.Context, queries Queries) error {
-	const (
-		schemaName     = "public"
-		riskView       = "mv_company_risk"
-		trendView      = "mv_company_risk_trend"
-		riskViewIndex  = "idx_mv_company_risk_bin"
-		trendViewIndex = "idx_mv_company_risk_trend_company_period"
-	)
-
-	want := []string{riskView, trendView}
-	indexes := []string{riskViewIndex, trendViewIndex}
-	rows, err := queries.ListCompanyRiskMaterializedViewStatus(
-		ctx,
-		db.ListCompanyRiskMaterializedViewStatusParams{
-			SchemaName: schemaName,
-			ViewNames:  want,
-			IndexNames: indexes,
-		},
-	)
-	if err != nil {
-		return fmt.Errorf("check company risk materialized views: %w", err)
-	}
-	ready := make(map[string]db.ListCompanyRiskMaterializedViewStatusRow, len(rows))
-	for _, row := range rows {
-		ready[row.Matviewname] = row
-	}
-	for idx, viewName := range want {
-		row, ok := ready[viewName]
-		if !ok || !row.IsMaterializedView {
-			return fmt.Errorf(
-				"company risk object %q is missing or is not a materialized view; run the bounded migrator before starting the API",
-				viewName,
-			)
-		}
-		if !row.Ispopulated {
-			return fmt.Errorf(
-				"company risk materialized view %q is missing or unpopulated; run the bounded migrator before starting the API",
-				viewName,
-			)
-		}
-		if !row.HasExactReadyUniqueIndex || row.Indexname != indexes[idx] {
-			return fmt.Errorf(
-				"company risk materialized view %q requires exact public btree ready, valid, non-partial unique index %q with no expressions or included columns; run the bounded migrator before starting the API",
-				viewName,
-				indexes[idx],
-			)
-		}
-	}
-	return nil
-}
-
-func ensureSuspiciousIndicatorWeightsReady(
-	ctx context.Context,
-	queries Queries,
-	cfg config.ConfigSuspiciousContracts,
-) error {
-	rows, err := queries.ListSuspiciousIndicatorWeights(ctx)
-	if err != nil {
-		return fmt.Errorf("check suspicious indicator weights: %w", err)
-	}
-
-	defaults := suspiciousIndicatorWeightDefaults(cfg)
-	required := make(map[string]struct{}, len(defaults))
-	for indicatorID := range defaults {
-		required[indicatorID] = struct{}{}
-	}
-
-	for _, row := range rows {
-		if _, ok := required[row.IndicatorID]; !ok {
-			continue
-		}
-		if !row.UpdatedAt.Valid || row.UpdatedAt.Time.IsZero() {
-			return fmt.Errorf("suspicious indicator weight %q has no valid update timestamp", row.IndicatorID)
-		}
-		delete(required, row.IndicatorID)
-	}
-	if len(required) > 0 {
-		missing := make([]string, 0, len(required))
-		for indicatorID := range required {
-			missing = append(missing, indicatorID)
-		}
-		slices.Sort(missing)
-		return fmt.Errorf(
-			"required suspicious indicator weights are missing: %s; run the bounded migrator before starting the API",
-			strings.Join(missing, ", "),
-		)
-	}
-
-	return nil
-}
-
-func suspiciousIndicatorWeightDefaults(cfg config.ConfigSuspiciousContracts) map[string]int {
-	return map[string]int{
-		"fragmentation_risk":         cfg.Score.Weights.FragmentationRisk,
-		"dumping_early_sum_increase": cfg.Score.Weights.DumpingEarlySumIncrease,
-		"link_concentration":         cfg.Score.Weights.LinkConcentration,
-		"low_competition":            cfg.Score.Weights.LowCompetition,
-		"price_deviation":            cfg.Score.Weights.PriceDeviation,
-	}
 }
 
 type repositories struct {
@@ -460,15 +326,11 @@ func setupRepositories(
 			queries,
 			func(tx pgx.Tx) unloadexcelrepo.Queries { return queriesForTx(tx) },
 		),
-		Home:              homerepo.NewRepository(queries),
-		CompanyIndicators: companyindicatorsrepo.NewCompanyIndicatorsRepository(queries),
-		RNU:               rnurepo.NewRepository(txSource, queries, func(tx pgx.Tx) rnurepo.Queries { return queriesForTx(tx) }),
-		ServiceConfig:     serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries)),
-		SuspiciousContracts: suspiciouscontractsrepo.NewRepository(
-			txSource,
-			queries,
-			func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return queriesForTx(tx) },
-		),
+		Home:                homerepo.NewRepository(queries),
+		CompanyIndicators:   companyindicatorsrepo.NewCompanyIndicatorsRepository(queries),
+		RNU:                 rnurepo.NewRepository(txSource, queries, func(tx pgx.Tx) rnurepo.Queries { return queriesForTx(tx) }),
+		ServiceConfig:       serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries)),
+		SuspiciousContracts: suspiciouscontractsrepo.NewRepository(queries),
 	}
 }
 
@@ -500,33 +362,12 @@ func setupServices(
 	if err != nil {
 		return nil, err
 	}
-	contractDiffSvc := contract_diff.NewContractDiffService(
-		argusbootstrap.ContractSumIncreaseRepository(&cfg, argusClient, contractdiffrepo.NewRepository(queries)),
-		repos.CustomerSupplier,
-		repos.ServiceConfig,
-
-		cacheSvc)
-
+	contractDiffSvc := contract_diff.NewContractDiffService(argusClient.ContractSumIncreaseReads(), repos.CustomerSupplier, cacheSvc)
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
-		argusbootstrap.ContractFragmentationRepository(&cfg, argusClient, contractfragmentationrepo.NewRepository(queries)),
-		repos.CustomerSupplier,
-		repos.ServiceConfig,
-
-		cacheSvc)
-
-	pairSvc := pair.NewCustomerSupplierPairService(
-		argusbootstrap.PartnershipIntensityRepository(&cfg, argusClient, partnershipintensityrepo.NewRepository(queries)),
-		repos.CustomerSupplier,
-		repos.ServiceConfig,
-
-		cacheSvc)
-
-	problematicSvc := problematic.NewProblematicContractService(
-		argusbootstrap.AcceleratedPaymentsRepository(&cfg, argusClient, acceleratedpaymentsrepo.NewRepository(queries)),
-		repos.CustomerSupplier,
-		repos.ServiceConfig,
-
-		cacheSvc)
+		argusClient.ContractFragmentationReads(), repos.CustomerSupplier, cacheSvc,
+	)
+	pairSvc := pair.NewCustomerSupplierPairService(argusClient.PartnershipIntensityReads(), repos.CustomerSupplier, cacheSvc)
+	problematicSvc := problematic.NewProblematicContractService(argusClient.AcceleratedPaymentsReads(), repos.CustomerSupplier, cacheSvc)
 
 	authRepository := authrepo.NewRepository(queries)
 	authSvc, err := auth.NewAuthService(auth.Dependencies{
@@ -543,23 +384,14 @@ func setupServices(
 		),
 		repos.ServiceConfig,
 	)
-	dumpingSvc := dumping.NewDumpingContractsService(
-		argusbootstrap.SuperDumpingRepository(&cfg, argusClient, superdumpingrepo.NewRepository(queries)),
-		repos.CustomerSupplier,
-		repos.ServiceConfig,
-
-		cacheSvc)
-
+	dumpingSvc := dumping.NewDumpingContractsService(argusClient.SuperDumpingReads(), repos.CustomerSupplier, cacheSvc)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		argusbootstrap.MinimalDumpingRepository(&cfg, argusClient, minimaldumpingrepo.NewRepository(queries)),
-		repos.CustomerSupplier,
-		repos.ServiceConfig,
-
-		cacheSvc)
+		argusClient.MinimalDumpingReads(), repos.CustomerSupplier, cacheSvc,
+	)
 
 	companyIndicatorsSvc, err := companyindicators.NewCompanyIndicatorsService(
 		companyindicators.ServiceDependencies{
-			Repository:                 argusbootstrap.CompanyIndicatorsRepository(&cfg, argusClient, repos.CompanyIndicators),
+			Repository:                 argusClient.CompanyReads(),
 			CustomerSupplierRepository: repos.CustomerSupplier,
 			ReportStorage:              s3, ReportCacheRepository: repos.CompanyIndicators,
 			ReportRenderer: docxadapter.NewCompanyReportRenderer(), ReportNotifier: telegramAppSvc,
@@ -571,39 +403,19 @@ func setupServices(
 	}
 
 	frequentCobiddersSvc := frequentcobidders.NewService(
-		argusbootstrap.JointBiddersRepository(&cfg, argusClient, jointbiddersrepo.NewRepository(queries)),
+		argusClient.JointBiddersReads(),
+		jointbiddersrepo.NewRepository(queries),
 		repos.CustomerSupplier,
-		repos.ServiceConfig,
-
-		cacheSvc)
-
-	anomalousPricesSvc := anomalousprices.NewService(
-		argusbootstrap.AnomalousPricesRepository(&cfg, argusClient, anomalouspricesrepo.NewRepository(
-			queries,
-			txSource,
-			func(tx pgx.Tx) anomalouspricesrepo.Queries { return queriesForTx(tx) },
-		)),
-		repos.ServiceConfig,
-		repos.CustomerSupplier,
-
-		cacheSvc)
+		cacheSvc,
+	)
+	anomalousPricesSvc := anomalousprices.NewService(argusClient.AnomalousPricesReads(), repos.CustomerSupplier, cacheSvc)
 	suspiciousContractsSvc := suspiciouscontracts.NewService(
-		argusbootstrap.SuspiciousContractsRepository(&cfg, argusClient, repos.SuspiciousContracts),
+		argusClient.SuspiciousContractReads(),
+		repos.SuspiciousContracts,
 		cfg.SuspiciousContracts,
 	)
-	homeService := homesvc.NewService(argusbootstrap.HomeRepository(&cfg, argusClient, repos.Home), cacheSvc)
-	riskIndicatorsRepository := argusbootstrap.RiskIndicatorsRepositoryFor(
-		&cfg, argusClient, riskindicatorsrepo.NewRepository(queries),
-	)
-	riskIndicatorsSvc := riskindicators.NewService(
-		riskIndicatorsRepository,
-		seasonalyearendspike.NewService(riskIndicatorsRepository, repos.ServiceConfig),
-		duplicateplancosts.NewService(riskIndicatorsRepository, repos.ServiceConfig),
-		unitquantityanomalies.NewService(riskIndicatorsRepository, repos.ServiceConfig),
-		roadmapsignals.NewService(riskIndicatorsRepository, repos.ServiceConfig),
-		riskindicators.WithIndicatorCacheInvalidator(cacheSvc),
-		riskindicators.WithHomeSummaryInvalidator(homeService),
-	)
+	homeService := homesvc.NewService(argusClient.HomeReads(), repos.Home, cacheSvc)
+	riskIndicatorsSvc := riskindicators.NewService(riskindicatorsrepo.NewRepository(queries), argusClient.RiskIndicatorReads())
 	activeTendersSvc := activetenders.NewService(
 		activetendersrepo.NewRepository(
 			pool,

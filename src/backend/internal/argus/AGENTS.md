@@ -21,7 +21,7 @@ first: it describes how data moves and the rules below in context.
 - An indicator is a module in `indicators/<name>`: an embedded
   `step.sql` and a `module.Module` declaring its parameters and tables. Step
   SQL must replace its output (`CREATE OR REPLACE TABLE`), because steps are
-  retried. Follow `PORTING.md` when moving one from PostgreSQL.
+  retried.
 - A table declaration is its read surface. Declare `Region` whenever rows
   belong to a region; mark a table `National` only when every analyst may see
   all of it.

@@ -16,18 +16,11 @@ import (
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
-	acceleratedpaymentsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
-	anomalouspricesrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
-	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
 	customersupplierrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/customer_supplier"
 	jointbiddersrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/joint_bidders"
-	minimaldumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
-	partnershiprepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
-	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	superdumpingrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	suspiciouscontractsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/suspicious_contracts"
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
@@ -39,7 +32,6 @@ import (
 	frequentcobiddersservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
 	minimaldumpingservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
 	pairservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
-	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	dumpingservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
@@ -57,18 +49,9 @@ type Queries interface {
 	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
 	postgreskv.Queries
 	customersupplierrepo.Queries
-	serviceconfigrepo.Queries
-	acceleratedpaymentsrepo.Queries
-	contractdiffrepo.Queries
-	partnershiprepo.Queries
 	contractrepo.Queries
-	superdumpingrepo.Queries
-	minimaldumpingrepo.Queries
 	jointbiddersrepo.Queries
-	anomalouspricesrepo.Queries
-	contractfragmentationrepo.Queries
 	suspiciouscontractsrepo.Queries
-	riskindicatorsrepo.Queries
 	unloadexcelrepo.Queries
 	telegramrepo.Queries
 }
@@ -94,8 +77,7 @@ func BuildWorker(
 	if err != nil {
 		return nil, fmt.Errorf("%s: telegram configuration: %w", op, err)
 	}
-	// Exports read each indicator where the API reads it, so a file never
-	// shows what the pages no longer show.
+	// Exports read every indicator from Argus, as the pages do.
 	argusClient, err := argusbootstrap.Connect(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -142,7 +124,7 @@ func BuildWorker(
 			Storage:    s3,
 		},
 		Indicators:     services.exportSources(),
-		RiskIndicators: argusbootstrap.RiskIndicatorsRepositoryFor(cfg, argusClient, riskindicatorsrepo.NewRepository(deps.Queries)),
+		RiskIndicators: argusClient.RiskIndicatorReads(),
 		Renderer:       unloadrenderer.New(spoolBudget),
 		SpoolBudget:    spoolBudget,
 		OpenSnapshot: func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
@@ -150,11 +132,11 @@ func BuildWorker(
 			if openErr != nil {
 				return nil, openErr
 			}
-			pinned, pinErr := argusbootstrap.PinForExport(snapshot.Context(), argusClient)
+			pinned, pinErr := pinForExport(snapshot.Context(), argusClient)
 			if pinErr != nil {
 				return nil, errors.Join(pinErr, snapshot.Close())
 			}
-			return argusbootstrap.AllIndicatorsSnapshot(snapshot.Context(), cfg, pinned, snapshot), nil
+			return allIndicatorsSnapshot{AllIndicatorsSnapshot: snapshot, indicators: pinned}, nil
 		},
 		OpenIndicatorSnapshot: newIndicatorSnapshotOpener(cfg, argusClient, deps, snapshotRepository),
 		AllIndicatorsDeadline: snapshotDeadline,
@@ -180,103 +162,29 @@ type analysisServices struct {
 	suspiciousContracts   *suspiciouscontractsservice.Service
 }
 
-// buildAnalysisServices builds the export sources over the same Argus routing
-// as the API. client is nil when Argus is not configured.
+// buildAnalysisServices builds the export sources: indicators from client,
+// company names from the PostgreSQL facts.
 func buildAnalysisServices(
 	cfg *config.Config,
 	client *argusadapter.Client,
 	deps Dependencies,
 ) analysisServices {
 	customerSupplierRepo := customersuppliersvc.NewService(customersupplierrepo.NewRepository(deps.Queries))
-	configRepo := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
-
-	problematicContractService := problematicservice.NewProblematicContractService(
-		argusbootstrap.AcceleratedPaymentsRepository(cfg, client, acceleratedpaymentsrepo.NewRepository(deps.Queries)),
-		customerSupplierRepo,
-		configRepo,
-
-		nil)
-
-	contractDiffService := contract_diff.NewContractDiffService(
-		argusbootstrap.ContractSumIncreaseRepository(cfg, client, contractdiffrepo.NewRepository(deps.Queries)),
-		customerSupplierRepo,
-		configRepo,
-
-		nil)
-
-	pairService := pairservice.NewCustomerSupplierPairService(
-		argusbootstrap.PartnershipIntensityRepository(cfg, client, partnershiprepo.NewRepository(deps.Queries)),
-		customerSupplierRepo,
-		configRepo,
-
-		nil)
-
-	dumpingService := dumpingservice.NewDumpingContractsService(
-		argusbootstrap.SuperDumpingRepository(cfg, client, superdumpingrepo.NewRepository(deps.Queries)),
-		customerSupplierRepo,
-		configRepo,
-
-		nil)
-
-	minimalDumpingService := minimaldumpingservice.NewMinimalDumpingContractsService(
-		argusbootstrap.MinimalDumpingRepository(cfg, client, minimaldumpingrepo.NewRepository(deps.Queries)),
-		customerSupplierRepo,
-		configRepo,
-
-		nil)
-
-	frequentCobiddersService := frequentcobiddersservice.NewService(
-		argusbootstrap.JointBiddersRepository(cfg, client, jointbiddersrepo.NewRepository(deps.Queries)),
-		customerSupplierRepo,
-		configRepo,
-		nil,
-	)
-	anomalousPricesService := anomalouspricesservice.NewService(
-		argusbootstrap.AnomalousPricesRepository(cfg, client, anomalouspricesrepo.NewRepository(
-			deps.Queries,
-			deps.TxSource,
-			func(tx pgx.Tx) anomalouspricesrepo.Queries { return deps.QueriesForTx(tx) },
-		)),
-		configRepo,
-		customerSupplierRepo,
-		nil,
-	)
-	contractFragmentationService := contractfragmentationservice.NewContractFragmentationService(
-		argusbootstrap.ContractFragmentationRepository(cfg, client, contractfragmentationrepo.NewRepository(deps.Queries)),
-		customerSupplierRepo,
-		configRepo,
-
-		nil)
-
 	return analysisServices{
-		contractDiff:          contractDiffService,
-		pair:                  pairService,
-		problematicContracts:  problematicContractService,
-		dumping:               dumpingService,
-		minimalDumping:        minimalDumpingService,
-		frequentCobidders:     frequentCobiddersService,
-		anomalousPrices:       anomalousPricesService,
-		contractFragmentation: contractFragmentationService,
-		suspiciousContracts: buildSuspiciousContractsService(
-			cfg,
-			client,
-			deps,
+		contractDiff:          contract_diff.NewContractDiffService(client.ContractSumIncreaseReads(), customerSupplierRepo, nil),
+		pair:                  pairservice.NewCustomerSupplierPairService(client.PartnershipIntensityReads(), customerSupplierRepo, nil),
+		problematicContracts:  problematicservice.NewProblematicContractService(client.AcceleratedPaymentsReads(), customerSupplierRepo, nil),
+		dumping:               dumpingservice.NewDumpingContractsService(client.SuperDumpingReads(), customerSupplierRepo, nil),
+		minimalDumping:        minimaldumpingservice.NewMinimalDumpingContractsService(client.MinimalDumpingReads(), customerSupplierRepo, nil),
+		frequentCobidders:     frequentcobiddersservice.NewService(client.JointBiddersReads(), jointbiddersrepo.NewRepository(deps.Queries), customerSupplierRepo, nil),
+		anomalousPrices:       anomalouspricesservice.NewService(client.AnomalousPricesReads(), customerSupplierRepo, nil),
+		contractFragmentation: contractfragmentationservice.NewContractFragmentationService(client.ContractFragmentationReads(), customerSupplierRepo, nil),
+		suspiciousContracts: suspiciouscontractsservice.NewService(
+			client.SuspiciousContractReads(),
+			suspiciouscontractsrepo.NewRepository(deps.Queries),
+			cfg.SuspiciousContracts,
 		),
 	}
-}
-
-func buildSuspiciousContractsService(
-	cfg *config.Config,
-	client *argusadapter.Client,
-	deps Dependencies,
-) *suspiciouscontractsservice.Service {
-	repo := suspiciouscontractsrepo.NewRepository(
-		deps.TxSource,
-		deps.Queries,
-		func(tx pgx.Tx) suspiciouscontractsrepo.Queries { return deps.QueriesForTx(tx) },
-	)
-	return suspiciouscontractsservice.NewService(
-		argusbootstrap.SuspiciousContractsRepository(cfg, client, repo), cfg.SuspiciousContracts)
 }
 
 func buildS3(ctx context.Context, cfg config.ObjectStorage) (unload_excel.S3, error) {
@@ -315,8 +223,7 @@ func (s analysisServices) exportSources() unload_excel.IndicatorExportSources {
 
 // newIndicatorSnapshotOpener binds an export's PostgreSQL reads to one
 // bounded snapshot, and its Argus reads to the build published when the
-// export opens, so pages read one after another never mix two builds. The
-// two are separate snapshots; a routed indicator reads only the build.
+// export opens, so pages read one after another never mix two builds.
 func newIndicatorSnapshotOpener(
 	cfg *config.Config,
 	client *argusadapter.Client,
@@ -328,14 +235,65 @@ func newIndicatorSnapshotOpener(
 		if err != nil {
 			return unload_excel.IndicatorExportSources{}, nil, err
 		}
-		pinned, err := argusbootstrap.PinForExport(snapshot.Context(), client)
+		pinned, err := pinForExport(snapshot.Context(), client)
 		if err != nil {
 			return unload_excel.IndicatorExportSources{}, nil, errors.Join(err, snapshot.Close())
 		}
 		scoped := deps
 		scoped.Queries = deps.QueriesForTx(snapshot.Transaction())
 		sources := buildAnalysisServices(cfg, pinned, scoped).exportSources()
-		sources.RiskIndicators = argusbootstrap.RiskIndicatorsRepositoryFor(cfg, pinned, riskindicatorsrepo.NewRepository(scoped.Queries))
+		sources.RiskIndicators = pinned.RiskIndicatorReads()
 		return sources, snapshot.Close, nil
 	}
+}
+
+// pinForExport returns a client pinned to the build published when the
+// export opens, so every page and every sheet of the export comes from that
+// build even if another is published meanwhile.
+func pinForExport(ctx context.Context, client *argusadapter.Client) (*argusadapter.Client, error) {
+	pinned, err := client.Pinned(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("pin argus build for export: %w", err)
+	}
+	return pinned, nil
+}
+
+// allIndicatorsSnapshot is the all-indicators export: its indicator sheets
+// from one pinned build, its contract and payment sheets from the PostgreSQL
+// snapshot, which also owns closing it. The two are separate snapshots: the
+// indicator sheets match what the pages show. Indicator reads run under the
+// snapshot's context, so its deadline bounds the whole export.
+type allIndicatorsSnapshot struct {
+	*unloadexcelrepo.AllIndicatorsSnapshot
+	indicators *argusadapter.Client
+}
+
+func (s allIndicatorsSnapshot) ListContractDiffs(
+	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
+) ([]analysis.ContractDiff, error) {
+	return s.indicators.ContractSumIncreaseReads().ListExportBatch(s.Context(), filter, afterID, limit)
+}
+
+func (s allIndicatorsSnapshot) ListCustomerSupplierPairs(
+	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
+) ([]analysis.CustomerSupplierPair, error) {
+	return s.indicators.PartnershipIntensityReads().ListExportBatch(s.Context(), filter, afterID, limit)
+}
+
+func (s allIndicatorsSnapshot) ListProblematicContracts(
+	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
+) ([]analysis.ProblematicContract, error) {
+	return s.indicators.AcceleratedPaymentsReads().ListExportBatch(s.Context(), filter, afterID, limit)
+}
+
+func (s allIndicatorsSnapshot) ListDumpingContracts(
+	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
+) ([]analysis.DumpingContract, error) {
+	return s.indicators.SuperDumpingReads().ListExportBatch(s.Context(), filter, afterID, limit)
+}
+
+func (s allIndicatorsSnapshot) ListMinimalDumpingContracts(
+	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
+) ([]analysis.MinimalDumpingContract, error) {
+	return s.indicators.MinimalDumpingReads().ListExportBatch(s.Context(), filter, afterID, limit)
 }

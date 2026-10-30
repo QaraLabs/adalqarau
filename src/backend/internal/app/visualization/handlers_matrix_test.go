@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	homemocks "github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -72,13 +72,13 @@ func (r *visualizationRepository) GetProtectedIndicatorsByYear(
 	_ context.Context,
 	fromYear, toYear int32,
 	allowedIndicatorIDs []string,
-) ([]homerepo.IndicatorYearData, error) {
+) ([]homemodel.IndicatorYearData, error) {
 	r.protectedYearChecks.Add(1)
 	allowed := make(map[string]bool, len(allowedIndicatorIDs))
 	for _, indicatorID := range allowedIndicatorIDs {
 		allowed[indicatorID] = true
 	}
-	result := make([]homerepo.IndicatorYearData, 0, len(allowed))
+	result := make([]homemodel.IndicatorYearData, 0, len(allowed))
 	for _, item := range fixtureIndicatorYears() {
 		if allowed[item.Indicator] && item.Years[0].Year >= fromYear && item.Years[0].Year <= toYear {
 			result = append(result, item)
@@ -185,7 +185,7 @@ func TestVisualizationHandlersFailClosedBeforeRepositoryWhenAccessLookupFails(t 
 
 	repo := homemocks.NewRepositoryMock(t)
 	access := &visualizationAccessStub{err: errors.New("access unavailable")}
-	implementation := NewVisualizationServiceServer(homesvc.NewService(repo, nil), access)
+	implementation := NewVisualizationServiceServer(homesvc.NewService(repo, nil, nil), access)
 	ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
 		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
 		Regions: region.Regions{region.Unspecified},
@@ -247,8 +247,8 @@ func runVisualizationSlices(
 	repoMock := homemocks.NewRepositoryMock(t)
 	repo := &visualizationRepository{RepositoryMock: repoMock}
 	repo.GetIndicatorsByYearMock.Set(
-		func(context.Context, int32, int32) ([]homerepo.IndicatorYearData, error) {
-			result := make([]homerepo.IndicatorYearData, 0, len(_visualizationIndicatorIDs)+1)
+		func(context.Context, int32, int32) ([]homemodel.IndicatorYearData, error) {
+			result := make([]homemodel.IndicatorYearData, 0, len(_visualizationIndicatorIDs)+1)
 			for _, item := range fixtureIndicatorYears() {
 				if item.Indicator == "FUTURE_UNCLASSIFIED_INDICATOR" {
 					result = append(result, item)
@@ -262,13 +262,15 @@ func runVisualizationSlices(
 		},
 	)
 	repo.GetIndicatorsByRegionMock.Set(
-		func(context.Context, *int32) ([]homerepo.RegionIndicatorData, error) {
+		func(context.Context, int32, []homemodel.RegionName) ([]homemodel.RegionIndicatorData, error) {
 			return fixtureRegionIndicators(), nil
 		},
 	)
+	names := homemocks.NewNameRepositoryMock(t)
+	names.ListRegionsMock.Optional().Return(nil, nil)
 	repo.GetIndicatorsByYearAndRegionMock.Set(
-		func(_ context.Context, regionID, _, _ int32) (*homerepo.RegionalTrendsResult, error) {
-			return &homerepo.RegionalTrendsResult{
+		func(_ context.Context, regionID, _, _ int32) (*homemodel.RegionalTrendsResult, error) {
+			return &homemodel.RegionalTrendsResult{
 				RegionID: regionID, RegionName: region.NameByID(regionID),
 				Indicators: fixtureIndicatorYears(),
 			}, nil
@@ -279,7 +281,7 @@ func runVisualizationSlices(
 	)
 
 	access := &visualizationAccessStub{}
-	implementation := NewVisualizationServiceServer(homesvc.NewService(repo, nil), access)
+	implementation := NewVisualizationServiceServer(homesvc.NewService(repo, names, nil), access)
 	year := int32(2025)
 
 	byYear, err := implementation.GetIndicatorsByYear(
@@ -314,16 +316,16 @@ func runVisualizationSlices(
 	}
 }
 
-func fixtureIndicatorSummaries() []homerepo.IndicatorSummary {
+func fixtureIndicatorSummaries() []homemodel.IndicatorSummary {
 	ids := append([]string(nil), _visualizationIndicatorIDs...)
 	ids = append(ids, "FUTURE_UNCLASSIFIED_INDICATOR")
-	result := make([]homerepo.IndicatorSummary, 0, len(ids))
+	result := make([]homemodel.IndicatorSummary, 0, len(ids))
 	for index, id := range ids {
 		value := int64(index + 1)
 		if id == "FUTURE_UNCLASSIFIED_INDICATOR" {
 			value = 10_000
 		}
-		result = append(result, homerepo.IndicatorSummary{
+		result = append(result, homemodel.IndicatorSummary{
 			Indicator: id,
 			Label:     "label:" + id,
 			Total:     value,
@@ -332,13 +334,13 @@ func fixtureIndicatorSummaries() []homerepo.IndicatorSummary {
 	return result
 }
 
-func fixtureIndicatorYears() []homerepo.IndicatorYearData {
-	result := make([]homerepo.IndicatorYearData, 0, len(fixtureIndicatorSummaries()))
+func fixtureIndicatorYears() []homemodel.IndicatorYearData {
+	result := make([]homemodel.IndicatorYearData, 0, len(fixtureIndicatorSummaries()))
 	for index, summary := range fixtureIndicatorSummaries() {
-		result = append(result, homerepo.IndicatorYearData{
+		result = append(result, homemodel.IndicatorYearData{
 			Indicator: summary.Indicator,
 			Label:     summary.Label,
-			Years: []homerepo.YearCount{
+			Years: []homemodel.YearCount{
 				{Year: 2025, Count: int64(index + 1)},
 			},
 		})
@@ -346,17 +348,17 @@ func fixtureIndicatorYears() []homerepo.IndicatorYearData {
 	return result
 }
 
-func fixtureRegionIndicators() []homerepo.RegionIndicatorData {
+func fixtureRegionIndicators() []homemodel.RegionIndicatorData {
 	regionIDs := []region.Region{region.Astana, region.Almaty}
-	result := make([]homerepo.RegionIndicatorData, 0, len(regionIDs))
+	result := make([]homemodel.RegionIndicatorData, 0, len(regionIDs))
 	for _, regionID := range regionIDs {
-		indicators := make([]homerepo.IndicatorCount, 0, len(fixtureIndicatorSummaries()))
+		indicators := make([]homemodel.IndicatorCount, 0, len(fixtureIndicatorSummaries()))
 		for index, summary := range fixtureIndicatorSummaries() {
-			indicators = append(indicators, homerepo.IndicatorCount{
+			indicators = append(indicators, homemodel.IndicatorCount{
 				Indicator: summary.Indicator, Label: summary.Label, Count: int64(index + 1),
 			})
 		}
-		result = append(result, homerepo.RegionIndicatorData{
+		result = append(result, homemodel.RegionIndicatorData{
 			RegionID: int32(regionID), RegionName: regionID.String(), Indicators: indicators,
 		})
 	}

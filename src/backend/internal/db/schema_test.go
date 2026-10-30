@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func readSchemaFile(t *testing.T, path string) string {
@@ -19,13 +18,6 @@ func readSchemaFile(t *testing.T, path string) string {
 	}
 
 	return string(b)
-}
-
-func TestJointBidderPairPacketsReportCursorProgress(t *testing.T) {
-	t.Parallel()
-
-	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "joint_bidders.sql"))
-	assert.Contains(t, query, "COALESCE((SELECT COUNT(*) FROM packets_inserted),0)")
 }
 
 func TestContractIngestionQueriesReconcileSnapshotsWithoutUnchangedUpserts(t *testing.T) {
@@ -185,7 +177,7 @@ func TestSyncPipelineQueriesKeepBoundedClaimsAndLeaseFencing(t *testing.T) {
 	}
 }
 
-func TestAllIndicatorsExportQueriesAreScopedAndKeysetBounded(t *testing.T) {
+func TestAllIndicatorsExportFactQueriesAreScopedAndKeysetBounded(t *testing.T) {
 	t.Parallel()
 
 	queries := readSchemaFile(t, filepath.Join("..", "..", "queries", "contract.sql"))
@@ -242,51 +234,6 @@ func TestAllIndicatorsExportQueriesAreScopedAndKeysetBounded(t *testing.T) {
 			}
 		})
 	}
-
-	for _, test := range []struct {
-		file, queryName, alias string
-	}{
-		{"contract_sum_increase.sql", "ListContractDiffsExportBatch", "cd"},
-		{"partnership_intensity.sql", "ListPartnershipIntensitiesExportBatch", "csp"},
-		{"accelerated_payments.sql", "ListProblematicContractsExportBatch", "pc"},
-		{"super_dumping.sql", "ListDumpingContractsExportBatch", "dc"},
-		{"minimal_dumping.sql", "ListMinimalDumpingContractsExportBatch", "mdc"},
-	} {
-		t.Run(test.queryName, func(t *testing.T) {
-			contents := readSchemaFile(t, filepath.Join("..", "..", "queries", test.file))
-			start := strings.Index(contents, "-- name: "+test.queryName+" :many")
-			require.GreaterOrEqual(t, start, 0)
-			query := contents[start:]
-			if end := strings.Index(query[1:], "-- name:"); end >= 0 {
-				query = query[:end+1]
-			}
-			assert.Contains(t, query, test.alias+".id > sqlc.arg('after_id')")
-			assert.Contains(t, query, "ORDER BY "+test.alias+".id ASC")
-			assert.Contains(t, query, "LIMIT sqlc.arg('limit_count')")
-			assert.NotContains(t, query, "OFFSET")
-		})
-	}
-
-	for _, test := range []struct{ file, queryName string }{
-		{"joint_bidders.sql", "ListJointBiddersPairsExportBatch"},
-		{"joint_bidders.sql", "ListJointBiddersTriplesExportBatch"},
-		{"anomalous_prices.sql", "ListAnomalousPricesExportBatch"},
-		{"contract_fragmentation.sql", "ListContractFragmentationsExportBatch"},
-		{"suspicious_contracts.sql", "ListSuspiciousContractsExportBatch"},
-	} {
-		t.Run(test.queryName, func(t *testing.T) {
-			contents := readSchemaFile(t, filepath.Join("..", "..", "queries", test.file))
-			start := strings.Index(contents, "-- name: "+test.queryName+" :many")
-			require.GreaterOrEqual(t, start, 0)
-			query := contents[start:]
-			if end := strings.Index(query[1:], "-- name:"); end >= 0 {
-				query = query[:end+1]
-			}
-			assert.Contains(t, query, "sqlc.arg('after_id')")
-			assert.Contains(t, query, "LIMIT sqlc.arg('limit_count')")
-			assert.NotContains(t, query, "OFFSET")
-		})
-	}
 }
 
 func TestUnloadPublicationQueriesFenceRetriesAndReconcileByCommittedState(t *testing.T) {
@@ -305,33 +252,6 @@ func TestUnloadPublicationQueriesFenceRetriesAndReconcileByCommittedState(t *tes
 	} {
 		if !strings.Contains(queries, required) {
 			t.Fatalf("unload publication queries are missing %q", required)
-		}
-	}
-}
-
-func TestCompanyRiskReadinessQueryRequiresExactPublicBtreeIndexes(t *testing.T) {
-	t.Parallel()
-
-	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "company_indicators.sql"))
-	for _, required := range []string{
-		"idx_namespace.nspname = sqlc.arg('schema_name')",
-		"idx.relkind = 'i'",
-		"access_method.amname = 'btree'",
-		"i.indisunique",
-		"i.indisvalid",
-		"i.indisready",
-		"i.indpred IS NULL",
-		"i.indexprs IS NULL",
-		"WHEN 'mv_company_risk' THEN 1",
-		"WHEN 'mv_company_risk_trend' THEN 2",
-		"i.indnatts = i.indnkeyatts",
-		"key_attribute.attnum = i.indkey[expected_key.position::integer - 1]",
-		"key_attribute.attname IS DISTINCT FROM expected_key.column_name",
-		"ARRAY['company_bin']::text[]",
-		"ARRAY['company_bin', 'period']::text[]",
-	} {
-		if !strings.Contains(query, required) {
-			t.Fatalf("company risk readiness query is missing exact index guard %q", required)
 		}
 	}
 }

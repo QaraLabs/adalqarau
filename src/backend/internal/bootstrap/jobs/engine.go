@@ -399,13 +399,10 @@ func buildDrains(
 	if err != nil {
 		return nil, err
 	}
-	ingestion := contractservice.NewIngestionService(contractRepository, configService, procurementClient)
-	if argusClient != nil {
-		// Every fact saved to PostgreSQL is also sent to Argus.
-		ingestion = contractservice.NewMirroringIngestionService(
-			contractRepository, configService, procurementClient, argusClient,
-		)
-	}
+	// Every fact saved to PostgreSQL is also sent to Argus.
+	ingestion := contractservice.NewMirroringIngestionService(
+		contractRepository, configService, procurementClient, argusClient,
+	)
 	syncPipeline := syncpipelineservice.NewService(
 		configService,
 		ingestion,

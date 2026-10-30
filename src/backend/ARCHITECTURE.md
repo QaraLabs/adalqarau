@@ -17,9 +17,9 @@ Every `cmd` package owns OS signal handling, writes the terminal process error, 
 `internal/bootstrap/jobs` runs all background work on [River](https://riverqueue.com), a job queue that lives in the application database (schema `river`). Only its open-source tier is used.
 
 - **`scheduled_runs` is the record of every job occurrence**; River only executes. The cron scheduler (timezone `Asia/Almaty`) adds a pending row when an expression fires, the admin API adds one for a manual run or a retry, and the nightly pipeline adds one per step. A single dispatcher turns ready rows into River jobs, and the worker mirrors each outcome back onto the row.
-- **Queues are concurrency lanes.** `analysis` runs heavy SQL and is sized to the database (two workers); `ingest` waits on the procurement source; `maintenance` holds short housekeeping; `sync` and `export` drain the contract-sync and unload tables, around the clock. A job never waits behind another lane.
-- **Nightly analysis is one pipeline, not clock times.** `nightly_analysis` starts at 23:00 and creates an `analysis_runs` row with one step per analysis job. A step starts when the steps it depends on are terminal: indicators are independent, scoring waits for all of them, table maintenance waits for scoring, and on Sunday nights the anomalous-price step waits for the weekly reference-price collection. A failed step leaves the run `partial`; later steps still run and an alert is sent.
-- **Unchanged inputs are skipped.** A stateless step is recorded as `skipped` when the code revision, the ingestion generation, the business configuration, and its upstream results match its last result. Every ingestion write bumps the generation before and after it commits. The ISO week is part of the fingerprint, so every step recomputes at least weekly. Steps that keep their own progress (joint bidders, contract fragmentation, scoring) always run.
+- **Queues are concurrency lanes.** `analysis` runs the Argus build; `ingest` waits on the procurement source; `maintenance` holds short housekeeping; `sync` and `export` drain the contract-sync and unload tables, around the clock. A job never waits behind another lane.
+- **Nightly analysis is one pipeline, not clock times.** `nightly_analysis` starts at 23:00 and creates an `analysis_runs` row with one step per pipeline job: `collect_enstru_prices` on Sunday nights, then `build_argus`. A step starts when the steps it depends on are terminal. A failed step leaves the run `partial`; later steps still run and an alert is sent.
+- **Unchanged inputs are skipped.** The build is recorded as `skipped` when the code revision, the ingestion generation, the business configuration, and its upstream results match its last result. Every ingestion write bumps the generation before and after it commits. The ISO week is part of the fingerprint, so the build recomputes at least weekly.
 - **Contract synchronization runs from 07:00 to 23:00** so ingestion does not change data while the pipeline reads it.
 - **A job runs one occurrence at a time**, enforced by a unique index on running rows. A run whose worker stops heartbeating for two minutes is handed to a fresh River job; a run interrupted by shutdown resumes without spending an attempt.
 - **`monitor_operations` alerts** through Telegram when the last completed contract sync is older than its limit or a nightly pipeline is still running past its deadline. Final job failures alert as well, at most once per six hours per condition.
@@ -29,24 +29,22 @@ The engine refuses to start when `CRON_DB_MAX_CONNS` or `SYNC_DB_MAX_CONNS` is s
 ## Argus
 
 Argus is a separate service that owns ClickHouse (see
-[its README](../argus/README.md)). It is optional: with `ARGUS_URL` empty the
-backend behaves exactly as without it.
+[its README](../argus/README.md)). It computes and serves every indicator; the
+API reads no indicator from PostgreSQL and does not start without `ARGUS_URL`.
 
-- **Ingestion mirrors to Argus.** With Argus configured, the contract service
-  sends every page it stores in PostgreSQL to Argus as well, using the stored
-  values (resolved region and BINs). A mirror failure fails the page, so the
-  sync chunk is retried and the two stores do not drift; both sides accept a
-  repeated page.
-- **`build_argus` is a nightly step.** It asks Argus to freeze its facts,
-  compute its indicators with the current business thresholds, and publish.
-  The build is named after the occurrence, so a retry continues the same
-  build. Nothing in PostgreSQL waits for it.
-- **Reads move per module.** `ARGUS_READ_MODULES` lists the modules whose
-  reads go through `internal/adapter/argus`; PostgreSQL keeps computing a
-  routed module, so removing it from the list moves reads back. Excel exports
-  still read PostgreSQL.
+- **Ingestion mirrors to Argus.** The contract service sends every page it
+  stores in PostgreSQL to Argus as well, using the stored values (resolved
+  region and BINs). A mirror failure fails the page, so the sync chunk is
+  retried and the two stores do not drift; both sides accept a repeated page.
+- **`build_argus` is the nightly computation.** It asks Argus to freeze its
+  facts, compute its indicators with the current business thresholds, and
+  publish. The build is named after the occurrence, so a retry continues the
+  same build.
+- **Exports pin a build.** An export reads every indicator sheet from the
+  build published when it opens, and its contract and payment sheets from one
+  PostgreSQL snapshot.
 
-`internal/bootstrap/argus` owns the connection and the routing decision.
+`internal/bootstrap/argus` owns the connection.
 
 Adding a job means adding it to a catalog in `internal/bootstrap/cronjobs/registry` with its queue; analysis jobs also declare what they follow in the pipeline.
 

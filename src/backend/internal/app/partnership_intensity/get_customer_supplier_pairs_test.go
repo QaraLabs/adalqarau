@@ -26,7 +26,7 @@ func (r filterOptionsRepository) GetAvailableYears(context.Context) ([]int32, er
 func TestGetFilterOptionsReturnsAvailableYears(t *testing.T) {
 	repository := filterOptionsRepository{years: []int32{2026, 2025}}
 	implementation := NewCustomerSupplierPairServiceServer(
-		service.NewCustomerSupplierPairService(repository, nil, nil, nil),
+		service.NewCustomerSupplierPairService(repository, nil, nil),
 	)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID: 1, Username: "test", Regions: region.Regions{region.Astana},

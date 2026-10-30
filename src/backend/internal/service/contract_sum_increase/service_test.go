@@ -3,25 +3,16 @@ package contractsumincrease_test
 import (
 	"context"
 	"errors"
-	"math/big"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	contractdiffrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	contractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 )
-
-func bigInt(value int64) *big.Int {
-	return big.NewInt(value)
-}
 
 type MockCustomerSupplierRepository struct {
 	getCompanyByBIN    func(ctx context.Context, bin string) (*company.Company, error)
@@ -48,58 +39,26 @@ func (m *MockCustomerSupplierRepository) GetCompaniesByBINs(
 	return nil, errors.New("not implemented")
 }
 
-type MockConfigRepository struct {
-	getBusinessConfig func(ctx context.Context) (serviceconfig.BusinessConfig, error)
+// rootRepository serves one contract-sum increase and its contracts.
+type rootRepository struct {
+	contractdiff.Repository
+	diff      *analysis.ContractDiff
+	contracts []contract.Contract
+	err       error
 }
 
-func (m *MockConfigRepository) GetBusinessConfig(
-	ctx context.Context,
-) (serviceconfig.BusinessConfig, error) {
-	if m.getBusinessConfig != nil {
-		return m.getBusinessConfig(ctx)
-	}
-	return serviceconfig.DefaultBusinessConfig(), nil
+func (r rootRepository) GetByRootID(context.Context, int64) (*analysis.ContractDiff, error) {
+	return r.diff, r.err
+}
+
+func (r rootRepository) ContractsByRootID(context.Context, int64) ([]contract.Contract, error) {
+	return r.contracts, nil
 }
 
 func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
 	rootContractID := int64(123)
-
-	queries := db.New(contractDiffDBStub{
-		queryRowFunc: func(context.Context, string, ...any) pgx.Row {
-			return contractDiffRowStub{values: []any{
-				int64(1),
-				int64(2),
-				rootContractID,
-				pgtype.Numeric{Int: bigInt(25), Exp: 0, Valid: true},
-				"method",
-				"987654321098",
-				"123456789012",
-				int32(2),
-				int32(1),
-				int32(2024),
-			}}
-		},
-		queryFunc: func(context.Context, string, ...any) (pgx.Rows, error) {
-			return &contractDiffRowsStub{rows: [][]any{
-				{
-					int64(1),
-					float64(100),
-					float64(90),
-					rootContractID,
-					int64(0),
-					"987654321098",
-					"123456789012",
-					"2024-01-01",
-					"2024-01-02",
-					int32(2024),
-				},
-			}}, nil
-		},
-	})
-
 	customerSupplierRepo := &MockCustomerSupplierRepository{
 		getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
 			switch bin {
@@ -112,18 +71,15 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 			}
 		},
 	}
+	service := contractdiff.NewContractDiffService(rootRepository{
+		diff: &analysis.ContractDiff{
+			ID: 1, CustomerBIN: "987654321098",
+			SupplierBIN: "123456789012", RegionID: 1, Year: 2024,
+		},
+		contracts: []contract.Contract{{ID: 1, RootID: rootContractID}},
+	}, customerSupplierRepo, nil)
 
-	service := contractdiff.NewContractDiffService(
-		contractdiffrepo.NewRepository(queries),
-		customerSupplierRepo,
-		&MockConfigRepository{},
-
-		nil)
-
-	resultDiff, resultContracts, err := service.GetContractDiffsByRootContractID(
-		ctx,
-		rootContractID,
-	)
+	resultDiff, resultContracts, err := service.GetContractDiffsByRootContractID(t.Context(), rootContractID)
 
 	require.NoError(t, err)
 	require.NotNil(t, resultDiff)
@@ -139,17 +95,11 @@ func TestService_GetContractDiffsByRootContractID_Success(t *testing.T) {
 func TestService_GetContractDiffsByRootContractID_NotFound(t *testing.T) {
 	t.Parallel()
 
-	queries := db.New(contractDiffDBStub{
-		queryRowFunc: func(context.Context, string, ...any) pgx.Row {
-			return contractDiffRowStub{err: errors.New("contract diff not found")}
-		},
-	})
 	service := contractdiff.NewContractDiffService(
-		contractdiffrepo.NewRepository(queries),
+		rootRepository{err: errors.New("contract diff not found")},
 		&MockCustomerSupplierRepository{},
-		&MockConfigRepository{},
-
-		nil)
+		nil,
+	)
 
 	resultDiff, resultContracts, err := service.GetContractDiffsByRootContractID(t.Context(), 123)
 
@@ -194,10 +144,8 @@ func TestService_EnrichContractDiffs(t *testing.T) {
 	}
 
 	service := contractdiff.NewContractDiffService(
-		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
+		nil,
 		customerSupplierRepo,
-		&MockConfigRepository{},
-
 		nil)
 
 	result, err := service.EnrichContractDiffs(t.Context(), contractDiffs)
@@ -233,10 +181,8 @@ func TestService_EnrichSingleContractDiff(t *testing.T) {
 	}
 
 	service := contractdiff.NewContractDiffService(
-		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
+		nil,
 		customerSupplierRepo,
-		&MockConfigRepository{},
-
 		nil)
 
 	result, err := service.EnrichSingleContractDiff(t.Context(), contractDiff)
@@ -253,7 +199,7 @@ func TestService_EnrichSingleContractDiff_CustomerError(t *testing.T) {
 	input := analysis.ContractDiff{SupplierBIN: "123456789012", CustomerBIN: "987654321098"}
 	wantErr := errors.New("company lookup failed")
 	service := contractdiff.NewContractDiffService(
-		contractdiffrepo.NewRepository(db.New(contractDiffDBStub{})),
+		nil,
 		&MockCustomerSupplierRepository{
 			getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
 				if bin == input.CustomerBIN {
@@ -262,7 +208,6 @@ func TestService_EnrichSingleContractDiff_CustomerError(t *testing.T) {
 				return &company.Company{BIN: bin, NameRu: "Supplier"}, nil
 			},
 		},
-		&MockConfigRepository{},
 		nil,
 	)
 

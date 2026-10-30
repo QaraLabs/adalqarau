@@ -30,7 +30,7 @@ func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *
 			}, nil
 		},
 	)
-	service := NewService(repo, nil)
+	service := NewService(repo, nil, nil)
 
 	first, err := service.GetVisualizationIndicatorsSummary(context.Background(), 2025)
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *
 func TestInvalidateIndicatorSummariesClearsScopedV2AndRawVisualizationCaches(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(nil, nil)
+	service := NewService(nil, nil, nil)
 	service.indicatorsSummaryCache["daca:home:indicators_summary:v2:scoped"] = cachedIndicatorsSummary{
 		result:    &GetIndicatorsSummaryResult{},
 		expiresAt: time.Now().Add(time.Minute),

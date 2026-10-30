@@ -58,16 +58,6 @@ func TestSQLDomainValuesAreParameterized(t *testing.T) {
 
 	root := backendRoot(t)
 	checks := map[string][]string{
-		"queries/accelerated_payments.sql": {
-			`(?i)INTERVAL\s*'1 day'`,
-		},
-		"queries/analytics.sql": {
-			`\bstatus\s*=\s*1\b`,
-		},
-		"queries/anomalous_prices.sql": {
-			`(?i)SET\s+LOCAL\s+statement_timeout`,
-			`(?i)statement_timeout\s*=\s*'0'`,
-		},
 		"queries/company_indicators.sql": {
 			`\bscore\s*>=\s*(66|31)\b`,
 		},

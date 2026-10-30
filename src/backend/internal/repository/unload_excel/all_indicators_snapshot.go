@@ -8,25 +8,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	acceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/repository/accelerated_payments"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	contractdiff "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_sum_increase"
-	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/repository/minimal_dumping"
-	partnership "github.com/QaraLabs/adalqarau/src/backend/internal/repository/partnership_intensity"
-	superdumping "github.com/QaraLabs/adalqarau/src/backend/internal/repository/super_dumping"
 	"github.com/jackc/pgx/v5"
 )
 
 type AllIndicatorsQueries interface {
 	SetAllIndicatorsSnapshotStatementTimeout(context.Context, string) error
-	contractdiff.Queries
-	partnership.Queries
-	acceleratedpayments.Queries
-	superdumping.Queries
-	minimaldumping.Queries
 	contractrepo.Queries
 }
 
@@ -43,18 +32,16 @@ func NewAllIndicatorsSnapshotRepository(txSource snapshotTxSource, queriesForTx 
 	return &AllIndicatorsSnapshotRepository{txSource: txSource, queriesForTx: queriesForTx}
 }
 
+// AllIndicatorsSnapshot is one read-only, repeatable-read view of the
+// contract facts an export reads: the contract and payment sheets, and the
+// company names the indicator sheets are enriched with.
 type AllIndicatorsSnapshot struct {
-	ctx          context.Context
-	cancel       context.CancelFunc
-	tx           pgx.Tx
-	contractDiff *contractdiff.Repository
-	partnership  *partnership.Repository
-	accelerated  *acceleratedpayments.Repository
-	dumping      *superdumping.Repository
-	minimal      *minimaldumping.Repository
-	contract     *contractrepo.Repository
-	closeOnce    sync.Once
-	closeErr     error
+	ctx       context.Context
+	cancel    context.CancelFunc
+	tx        pgx.Tx
+	contract  *contractrepo.Repository
+	closeOnce sync.Once
+	closeErr  error
 }
 
 func (r *AllIndicatorsSnapshotRepository) Open(ctx context.Context, deadline time.Duration) (*AllIndicatorsSnapshot, error) {
@@ -80,12 +67,7 @@ func (r *AllIndicatorsSnapshotRepository) Open(ctx context.Context, deadline tim
 	}
 	return &AllIndicatorsSnapshot{
 		ctx: snapshotCtx, cancel: cancel, tx: tx,
-		contractDiff: contractdiff.NewRepository(queries),
-		partnership:  partnership.NewRepository(queries),
-		accelerated:  acceleratedpayments.NewRepository(queries),
-		dumping:      superdumping.NewRepository(queries),
-		minimal:      minimaldumping.NewRepository(queries),
-		contract:     contractrepo.NewRepository(queries, nil, nil),
+		contract: contractrepo.NewRepository(queries, nil, nil),
 	}, nil
 }
 
@@ -100,26 +82,6 @@ func (s *AllIndicatorsSnapshot) Close() error {
 		}
 	})
 	return s.closeErr
-}
-
-func (s *AllIndicatorsSnapshot) ListContractDiffs(_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32) ([]analysis.ContractDiff, error) {
-	return s.contractDiff.ListExportBatch(s.ctx, filter, afterID, limit)
-}
-
-func (s *AllIndicatorsSnapshot) ListCustomerSupplierPairs(_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32) ([]analysis.CustomerSupplierPair, error) {
-	return s.partnership.ListExportBatch(s.ctx, filter, afterID, limit)
-}
-
-func (s *AllIndicatorsSnapshot) ListProblematicContracts(_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32) ([]analysis.ProblematicContract, error) {
-	return s.accelerated.ListExportBatch(s.ctx, filter, afterID, limit)
-}
-
-func (s *AllIndicatorsSnapshot) ListDumpingContracts(_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32) ([]analysis.DumpingContract, error) {
-	return s.dumping.ListExportBatch(s.ctx, filter, afterID, limit)
-}
-
-func (s *AllIndicatorsSnapshot) ListMinimalDumpingContracts(_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32) ([]analysis.MinimalDumpingContract, error) {
-	return s.minimal.ListExportBatch(s.ctx, filter, afterID, limit)
 }
 
 func (s *AllIndicatorsSnapshot) ListContracts(_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32) ([]modelcontract.Contract, error) {

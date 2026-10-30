@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1"
-	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	homemocks "github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
@@ -95,7 +95,7 @@ func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *
 			repo := homemocks.NewRepositoryMock(t)
 			repo.GetIndicatorsSummaryMock.Set(
 				func(_ context.Context, gotRegions region.Regions, year int32) (
-					[]homerepo.IndicatorSummary,
+					[]homemodel.IndicatorSummary,
 					error,
 				) {
 					assert.Equal(t, tt.regions, gotRegions)
@@ -107,7 +107,7 @@ func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *
 				func(context.Context) ([]int32, error) { return []int32{2025}, nil },
 			)
 			access := &indicatorAccessStub{features: tt.features}
-			implementation := NewHomeServiceServer(homesvc.NewService(repo, nil), access)
+			implementation := NewHomeServiceServer(homesvc.NewService(repo, nil, nil), access)
 			ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
 				UserID: 1, Username: "home-test", Roles: tt.roles, Regions: tt.regions,
 			})
@@ -136,7 +136,7 @@ func TestGetIndicatorsSummaryFailsClosedBeforeRepository(t *testing.T) {
 	year := int32(2025)
 	t.Run("missing authenticated context", func(t *testing.T) {
 		repo := homemocks.NewRepositoryMock(t)
-		implementation := NewHomeServiceServer(homesvc.NewService(repo, nil), nil)
+		implementation := NewHomeServiceServer(homesvc.NewService(repo, nil, nil), nil)
 
 		_, err := implementation.GetIndicatorsSummary(
 			context.Background(),
@@ -148,7 +148,7 @@ func TestGetIndicatorsSummaryFailsClosedBeforeRepository(t *testing.T) {
 
 }
 
-func homeSummaryFixture() []homerepo.IndicatorSummary {
+func homeSummaryFixture() []homemodel.IndicatorSummary {
 	ids := []string{
 		indicatormodel.ContractSumIncrease,
 		indicatormodel.SuperDumping,
@@ -169,9 +169,9 @@ func homeSummaryFixture() []homerepo.IndicatorSummary {
 		indicatormodel.AnomalousPrepayment,
 		"FUTURE_UNCLASSIFIED_INDICATOR",
 	}
-	result := make([]homerepo.IndicatorSummary, 0, len(ids))
+	result := make([]homemodel.IndicatorSummary, 0, len(ids))
 	for _, id := range ids {
-		result = append(result, homerepo.IndicatorSummary{
+		result = append(result, homemodel.IndicatorSummary{
 			Indicator: id,
 			Label:     id,
 			Total:     10,

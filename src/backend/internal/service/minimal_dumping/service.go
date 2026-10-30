@@ -7,7 +7,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
 
@@ -17,38 +16,30 @@ type CustomerSupplierRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
-//go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
-type ConfigRepository interface {
-	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
-}
-
 type Repository interface {
 	List(context.Context, export.GetIndicatorFilter) ([]analysis.MinimalDumpingContract, error)
 	ListExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.MinimalDumpingContract, error)
 	Count(context.Context, export.GetIndicatorFilter) (int64, error)
 	AvailableYears(context.Context) ([]int32, error)
 	AvailableTradeMethods(context.Context) ([]string, error)
-	Process(context.Context, float64, float64) (int64, int64, error)
 	LastUpdatedAt(context.Context) (*time.Time, error)
 }
 
 type Service struct {
 	repository           Repository
 	customerSupplierRepo CustomerSupplierRepository
-	configRepo           ConfigRepository
 	cache                *cache.Cache
 }
 
 func NewMinimalDumpingContractsService(
 	repository Repository,
 	customerSupplierRepo CustomerSupplierRepository,
-	configRepo ConfigRepository,
+
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repository:           repository,
 		customerSupplierRepo: customerSupplierRepo,
-		configRepo:           configRepo,
 		cache:                cache,
 	}
 }

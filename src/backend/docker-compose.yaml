@@ -50,9 +50,8 @@ x-app-env: &app-env
   MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
   MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
   MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
-  ARGUS_URL: ${ARGUS_URL:-}
+  ARGUS_URL: ${ARGUS_URL:-http://argus:7100}
   ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN:-}
-  ARGUS_READ_MODULES: ${ARGUS_READ_MODULES:-}
 
 x-app-depends: &app-depends
   db:
@@ -197,13 +196,12 @@ services:
           cpus: "1.8"
           memory: 1280M
 
-  # Argus and its ClickHouse start only with `--profile argus`. Neither
-  # publishes a port: the API reaches Argus over the compose network, and
-  # nothing but Argus reaches ClickHouse.
+  # Argus serves every indicator; the API does not start without it. Neither
+  # it nor its ClickHouse publishes a port: the API reaches Argus over the
+  # compose network, and nothing but Argus reaches ClickHouse.
   clickhouse:
     image: clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-clickhouse
-    profiles: ["argus"]
     environment:
       CLICKHOUSE_USER: argus
       CLICKHOUSE_PASSWORD: ${ARGUS_CLICKHOUSE_PASSWORD:-}
@@ -240,7 +238,6 @@ services:
         BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
     command: ./adalqarau-argus
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-argus
-    profiles: ["argus"]
     environment:
       ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN:-}
       ARGUS_CLICKHOUSE_ADDR: clickhouse:9000

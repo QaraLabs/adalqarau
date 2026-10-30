@@ -66,15 +66,10 @@ docker compose ps
 
 ## Argus
 
-Argus computes the analytics in ClickHouse and serves them to the API. It is
-inert until `ARGUS_URL=http://argus:7100` is set for the API: from then on the
+Argus computes every indicator in ClickHouse and serves it to the API, which
+does not start without it (`ARGUS_URL`, `http://argus:7100` by default). The
 API mirrors every saved fact to Argus and the nightly pipeline publishes an
-Argus build. `ARGUS_READ_MODULES` then chooses which reads come from Argus;
-removing a name and restarting the API moves that read back to PostgreSQL.
-Import the history PostgreSQL already holds with
-[`backfill_from_postgres.sql`](../src/backend/scripts/argus/backfill_from_postgres.sql)
-before routing any module. See the
-[Argus guide](../src/backend/internal/argus/README.md).
+Argus build. See the [Argus guide](../src/backend/internal/argus/README.md).
 
 ClickHouse defaults to a 3 GiB container (`CLICKHOUSE_MEMORY_LIMIT`) and caps
 its own server memory at 80% of it. Neither service publishes a port. The

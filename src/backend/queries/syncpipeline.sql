@@ -231,20 +231,6 @@ FROM contract_sync_chunks
 WHERE (sqlc.narg('run_id')::bigint IS NULL OR run_id = sqlc.narg('run_id')::bigint)
     AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status')::text);
 
--- name: HasActiveContractBackfill :one
-SELECT EXISTS (
-    SELECT 1
-    FROM contract_sync_runs r
-    WHERE r.mode = sqlc.arg('backfill_mode')
-        AND r.status IN (sqlc.arg('pending_status'), sqlc.arg('running_status'))
-        AND EXISTS (
-            SELECT 1
-            FROM contract_sync_chunks c
-            WHERE c.run_id = r.id
-                AND c.status <> sqlc.arg('completed_status')
-        )
-)::bool;
-
 -- name: RetryAdminDeadLetterContractSyncTasks :one
 WITH selected_runs AS (
     SELECT DISTINCT c.run_id

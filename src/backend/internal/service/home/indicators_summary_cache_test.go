@@ -35,7 +35,7 @@ func TestIndicatorsSummaryMemoryCacheDoesNotShareMutableResults(t *testing.T) {
 		}},
 		AvailableYears: []int32{2024, 2025},
 	}
-	service := NewService(nil, nil)
+	service := NewService(nil, nil, nil)
 	service.setCachedIndicatorsSummary("summary", original)
 
 	original.Indicators[0].Total = 99

@@ -496,18 +496,6 @@ func equal[T comparable](t *testing.T, label string, row map[string]any, column 
 	}
 }
 
-// TestParityOnSlice computes the indicator on the real-data slice. It takes
-// no thresholds. Compare the tables with PostgreSQL afterwards; see
-// src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{Module: sharedsuppliercontacts.Module})
-	for _, table := range sharedsuppliercontacts.Module.Tables {
-		if rows := built.Rows(t, table); len(rows) == 0 {
-			t.Fatalf("no rows in %s on the slice", table.Name)
-		}
-	}
-}
-
 // rowIDs returns the identifier of every row in the order given. An
 // identifier is a non-negative integer of at most 53 bits, so that a
 // JavaScript number and a spreadsheet hold it exactly, and no two rows share

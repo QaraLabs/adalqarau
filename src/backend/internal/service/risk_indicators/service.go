@@ -29,99 +29,37 @@ const (
 
 var errMissingQueries = errors.New("risk_indicators.Service: database queries are not configured")
 
-type SeasonalIndicator interface {
-	List(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error)
-	Process(context.Context) (int32, *time.Time, error)
-	LastUpdated(context.Context) (*time.Time, error)
-}
-
-type DuplicatePlanCostsIndicator interface {
-	List(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error)
-	Process(context.Context) (int32, *time.Time, error)
-	LastUpdated(context.Context) (*time.Time, error)
-}
-
-type UnitQuantityIndicator interface {
-	List(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error)
-	GetComparison(context.Context, int64, int32, int32, []int32) (indicatormodel.UnitQuantityAnomaly, []indicatormodel.UnitQuantityComparisonPosition, int64, error)
-	Process(context.Context) (int32, *time.Time, error)
-	LastUpdated(context.Context) (*time.Time, error)
-}
-
-type RoadmapIndicator interface {
-	List(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapSignal, int64, error)
-	Process(context.Context, string) (int32, *time.Time, error)
-}
-
-type Repository interface {
+// AccessRepository holds which roles may read the admin-only indicators.
+type AccessRepository interface {
 	CanAccess(context.Context, []int32, string) (bool, error)
 	CheckAccessFlags(context.Context, []int32) ([]indicatormodel.AccessFlag, error)
+}
+
+// Repository reads the nine risk indicators. The indicator key selects the
+// indicator where a method serves several.
+type Repository interface {
+	ListSeasonal(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error)
+	ListDuplicate(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error)
+	ListUnitQuantity(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error)
+	GetUnitQuantityComparison(context.Context, int64, int32, int32, []int32) (indicatormodel.UnitQuantityAnomaly, []indicatormodel.UnitQuantityComparisonPosition, int64, error)
+	ListRoadmapSignals(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapSignal, int64, error)
 	ListYears(context.Context, string) ([]int32, error)
 	ListTradeMethods(context.Context, string) ([]string, error)
-}
-
-type indicatorCacheInvalidator interface {
-	InvalidateIndicator(ctx context.Context, indicator string)
-}
-
-type homeSummaryInvalidator interface {
-	InvalidateIndicatorSummaries()
-}
-
-type Option func(*Service)
-
-func WithIndicatorCacheInvalidator(invalidator indicatorCacheInvalidator) Option {
-	return func(service *Service) {
-		service.indicatorCache = invalidator
-	}
-}
-
-func WithHomeSummaryInvalidator(invalidator homeSummaryInvalidator) Option {
-	return func(service *Service) {
-		service.homeSummary = invalidator
-	}
+	LastUpdated(context.Context, string) (*time.Time, error)
 }
 
 type Service struct {
-	repository     Repository
-	seasonal       SeasonalIndicator
-	duplicate      DuplicatePlanCostsIndicator
-	unitQuantity   UnitQuantityIndicator
-	roadmap        RoadmapIndicator
-	indicatorCache indicatorCacheInvalidator
-	homeSummary    homeSummaryInvalidator
+	access     AccessRepository
+	repository Repository
 }
 
-type ProcessResult struct {
-	Indicator      string
-	ProcessedCount int32
-	LastUpdated    *time.Time
-}
-
-func NewService(
-	repository Repository,
-	seasonal SeasonalIndicator,
-	duplicate DuplicatePlanCostsIndicator,
-	unitQuantity UnitQuantityIndicator,
-	roadmap RoadmapIndicator,
-	options ...Option,
-) *Service {
-	service := &Service{
-		repository:   repository,
-		seasonal:     seasonal,
-		duplicate:    duplicate,
-		unitQuantity: unitQuantity,
-		roadmap:      roadmap,
-	}
-	for _, option := range options {
-		option(service)
-	}
-	return service
+func NewService(access AccessRepository, repository Repository) *Service {
+	return &Service{access: access, repository: repository}
 }
 
 func (s *Service) AccessibleIndicators(ctx context.Context) (map[string]bool, error) {
 	const op = "risk_indicators.Service.AccessibleIndicators"
-	if s.repository == nil {
+	if s.access == nil {
 		return nil, errMissingQueries
 	}
 	roles, err := rolesFromContext(ctx)
@@ -131,7 +69,7 @@ func (s *Service) AccessibleIndicators(ctx context.Context) (map[string]bool, er
 	if !roles.IsAdmin() {
 		return map[string]bool{}, nil
 	}
-	rows, err := s.repository.CheckAccessFlags(ctx, roleIDs(roles))
+	rows, err := s.access.CheckAccessFlags(ctx, roleIDs(roles))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -190,7 +128,7 @@ func (s *Service) ListRoadmapSignals(
 	if err := s.ensureIndicatorAccess(ctx, indicator); err != nil {
 		return nil, 0, err
 	}
-	rows, count, err := s.roadmap.List(
+	rows, count, err := s.repository.ListRoadmapSignals(
 		ctx,
 		indicator,
 		repositoryFilter(filter, map[string]string{
@@ -223,11 +161,11 @@ func (s *Service) ListSeasonalYearEndSpikes(ctx context.Context, filter ListFilt
 	if err := s.ensureIndicatorAccess(ctx, IndicatorSeasonalYearEndSpike); err != nil {
 		return nil, 0, nil, err
 	}
-	rows, count, err := s.seasonal.List(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "SPIKE_MONTH": "SPIKE_MONTH", "SPIKE_MONTH_SUM": "SPIKE_MONTH_SUM", "AVERAGE_MONTH_SUM": "AVERAGE_MONTH_SUM", "SPIKE_RATIO": "SPIKE_RATIO", "CONTRACT_COUNT": "CONTRACT_COUNT", "YEAR": "YEAR", "REGION": "REGION"}))
+	rows, count, err := s.repository.ListSeasonal(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "SPIKE_MONTH": "SPIKE_MONTH", "SPIKE_MONTH_SUM": "SPIKE_MONTH_SUM", "AVERAGE_MONTH_SUM": "AVERAGE_MONTH_SUM", "SPIKE_RATIO": "SPIKE_RATIO", "CONTRACT_COUNT": "CONTRACT_COUNT", "YEAR": "YEAR", "REGION": "REGION"}))
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
-	lastUpdated, err := s.GetSeasonalYearEndSpikeLastUpdated(ctx)
+	lastUpdated, err := s.repository.LastUpdated(ctx, IndicatorSeasonalYearEndSpike)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
@@ -239,11 +177,11 @@ func (s *Service) ListDuplicatePlanCosts(ctx context.Context, filter ListFilter)
 	if err := s.ensureIndicatorAccess(ctx, IndicatorDuplicatePlanCosts); err != nil {
 		return nil, 0, nil, err
 	}
-	rows, count, err := s.duplicate.List(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "DUPLICATE_PRICE": "DUPLICATE_PRICE", "DUPLICATE_COUNT": "DUPLICATE_COUNT", "DUPLICATE_SUM": "DUPLICATE_SUM", "YEAR": "YEAR", "REGION": "REGION"}))
+	rows, count, err := s.repository.ListDuplicate(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "DUPLICATE_PRICE": "DUPLICATE_PRICE", "DUPLICATE_COUNT": "DUPLICATE_COUNT", "DUPLICATE_SUM": "DUPLICATE_SUM", "YEAR": "YEAR", "REGION": "REGION"}))
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
-	lastUpdated, err := s.GetDuplicatePlanCostsLastUpdated(ctx)
+	lastUpdated, err := s.repository.LastUpdated(ctx, IndicatorDuplicatePlanCosts)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
@@ -255,11 +193,11 @@ func (s *Service) ListUnitQuantityAnomalies(ctx context.Context, filter ListFilt
 	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
 		return nil, 0, nil, err
 	}
-	rows, count, err := s.unitQuantity.List(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "QUANTITY": "QUANTITY", "UNIT_PRICE": "UNIT_PRICE", "GROUP_AVG_UNIT_PRICE": "GROUP_AVG_UNIT_PRICE", "ZSCORE": "ZSCORE", "GROUP_SIZE": "GROUP_SIZE", "YEAR": "YEAR", "REGION": "REGION"}))
+	rows, count, err := s.repository.ListUnitQuantity(ctx, repositoryFilter(filter, map[string]string{"ID": "ID", "REF_ENSTRU_CODE": "REF_ENSTRU_CODE", "QUANTITY": "QUANTITY", "UNIT_PRICE": "UNIT_PRICE", "GROUP_AVG_UNIT_PRICE": "GROUP_AVG_UNIT_PRICE", "ZSCORE": "ZSCORE", "GROUP_SIZE": "GROUP_SIZE", "YEAR": "YEAR", "REGION": "REGION"}))
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: %w", op, err)
 	}
-	lastUpdated, err := s.GetUnitQuantityAnomaliesLastUpdated(ctx)
+	lastUpdated, err := s.repository.LastUpdated(ctx, IndicatorUnitQuantityAnomalies)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("%s: last updated: %w", op, err)
 	}
@@ -271,7 +209,7 @@ func (s *Service) GetUnitQuantityAnomalyComparison(ctx context.Context, anomalyI
 	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
 		return indicatormodel.UnitQuantityAnomaly{}, nil, 0, err
 	}
-	anomaly, rows, total, err := s.unitQuantity.GetComparison(ctx, anomalyID, page, limit, regionIDs)
+	anomaly, rows, total, err := s.repository.GetUnitQuantityComparison(ctx, anomalyID, page, limit, regionIDs)
 	if err != nil {
 		if errors.Is(err, indicatormodel.ErrRiskIndicatorNotFound) {
 			return indicatormodel.UnitQuantityAnomaly{}, nil, 0, apperror.NotFound(err, apperror.ReasonAnomalyNotFound)
@@ -279,130 +217,6 @@ func (s *Service) GetUnitQuantityAnomalyComparison(ctx context.Context, anomalyI
 		return indicatormodel.UnitQuantityAnomaly{}, nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 	return anomaly, rows, int(total), nil
-}
-
-func (s *Service) ProcessSeasonalYearEndSpikes(
-	ctx context.Context,
-) (int32, *time.Time, error) {
-	const op = "risk_indicators.Service.ProcessSeasonalYearEndSpikes"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorSeasonalYearEndSpike); err != nil {
-		return 0, nil, err
-	}
-
-	count, lastUpdated, err := s.processSeasonalYearEndSpikes(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("%s: %w", op, err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) ProcessDuplicatePlanCosts(
-	ctx context.Context,
-) (int32, *time.Time, error) {
-	const op = "risk_indicators.Service.ProcessDuplicatePlanCosts"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorDuplicatePlanCosts); err != nil {
-		return 0, nil, err
-	}
-
-	count, lastUpdated, err := s.processDuplicatePlanCosts(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("%s: %w", op, err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) ProcessUnitQuantityAnomalies(
-	ctx context.Context,
-) (int32, *time.Time, error) {
-	const op = "risk_indicators.Service.ProcessUnitQuantityAnomalies"
-
-	if err := s.ensureIndicatorAccess(ctx, IndicatorUnitQuantityAnomalies); err != nil {
-		return 0, nil, err
-	}
-
-	count, lastUpdated, err := s.processUnitQuantityAnomalies(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("%s: %w", op, err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) ProcessIndicator(ctx context.Context, indicator string) (ProcessResult, error) {
-	const op = "risk_indicators.Service.ProcessIndicator"
-
-	if s.repository == nil {
-		return ProcessResult{}, errMissingQueries
-	}
-
-	var process func(context.Context) (int32, *time.Time, error)
-	switch indicator {
-	case IndicatorSeasonalYearEndSpike:
-		process = s.processSeasonalYearEndSpikes
-	case IndicatorDuplicatePlanCosts:
-		process = s.processDuplicatePlanCosts
-	case IndicatorUnitQuantityAnomalies:
-		process = s.processUnitQuantityAnomalies
-	case IndicatorDirectAwardConcentration,
-		IndicatorRepeatedNeed,
-		IndicatorMultiSupplierFragmentation,
-		IndicatorPaymentWithoutAct,
-		IndicatorSharedSupplierContacts,
-		IndicatorAnomalousPrepayment:
-		process = func(ctx context.Context) (int32, *time.Time, error) {
-			return s.roadmap.Process(ctx, indicator)
-		}
-	default:
-		return ProcessResult{}, fmt.Errorf("%s: unsupported indicator %q", op, indicator)
-	}
-
-	count, lastUpdated, err := process(ctx)
-	if err != nil {
-		return ProcessResult{}, fmt.Errorf("%s: process %s: %w", op, indicator, err)
-	}
-	return ProcessResult{
-		Indicator:      indicator,
-		ProcessedCount: count,
-		LastUpdated:    lastUpdated,
-	}, nil
-}
-
-func (s *Service) processSeasonalYearEndSpikes(ctx context.Context) (int32, *time.Time, error) {
-	const op = "risk_indicators.Service.processSeasonalYearEndSpikes"
-	count, lastUpdated, err := s.seasonal.Process(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("%s: %w", op, err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) processDuplicatePlanCosts(ctx context.Context) (int32, *time.Time, error) {
-	count, lastUpdated, err := s.duplicate.Process(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("risk_indicators.Service.processDuplicatePlanCosts: %w", err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) processUnitQuantityAnomalies(ctx context.Context) (int32, *time.Time, error) {
-	count, lastUpdated, err := s.unitQuantity.Process(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("risk_indicators.Service.processUnitQuantityAnomalies: %w", err)
-	}
-	return count, lastUpdated, nil
-}
-
-func (s *Service) GetSeasonalYearEndSpikeLastUpdated(ctx context.Context) (*time.Time, error) {
-	return s.seasonal.LastUpdated(ctx)
-}
-
-func (s *Service) GetDuplicatePlanCostsLastUpdated(ctx context.Context) (*time.Time, error) {
-	return s.duplicate.LastUpdated(ctx)
-}
-
-func (s *Service) GetUnitQuantityAnomaliesLastUpdated(ctx context.Context) (*time.Time, error) {
-	return s.unitQuantity.LastUpdated(ctx)
 }
 
 func (s *Service) ensureIndicatorAccess(ctx context.Context, indicator string) error {
@@ -428,7 +242,7 @@ func (s *Service) ensureIndicatorAccess(ctx context.Context, indicator string) e
 		return errMissingQueries
 	}
 
-	allowed, err := s.repository.CanAccess(ctx, roleIDs(roles), indicator)
+	allowed, err := s.access.CanAccess(ctx, roleIDs(roles), indicator)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

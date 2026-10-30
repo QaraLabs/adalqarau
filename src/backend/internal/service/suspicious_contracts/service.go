@@ -2,7 +2,6 @@ package suspiciouscontracts
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -12,12 +11,8 @@ import (
 
 const defaultStaleAfter = 2 * time.Hour
 
+// Repository reads the scored contracts.
 type Repository interface {
-	CaptureRecalculationGeneration(ctx context.Context) (int64, error)
-	CompleteRecalculationGeneration(ctx context.Context, generation int64) error
-	RecalculateScores(ctx context.Context, cfg config.ConfigSuspiciousContracts) error
-	CleanupHistory(ctx context.Context, keepDays int) error
-	RefreshCompanyRiskView(ctx context.Context) error
 	ScoringBackfillInProgress(ctx context.Context) (bool, error)
 	ListContracts(
 		ctx context.Context,
@@ -34,21 +29,26 @@ type Repository interface {
 		limit int,
 		allowedRegionIDs []int64,
 	) ([]suspicious_contracts.ScoreHistoryPoint, error)
-	GetExecutionDetails(context.Context, int64, []int64) (suspicious_contracts.ExecutionDetails, error)
-	GetIndicatorWeights(
-		ctx context.Context,
-		cfg config.ConfigSuspiciousContracts,
-	) ([]suspicious_contracts.IndicatorWeightInfo, error)
 	ListFilterOptions(ctx context.Context) ([]int32, []string, error)
+	// LastUpdatedAt is when the scores served were computed, or nil before
+	// the first computation.
+	LastUpdatedAt(ctx context.Context) (*time.Time, error)
+}
+
+// ExecutionRepository reads how a contract was executed: its amendments,
+// acts, and payments.
+type ExecutionRepository interface {
+	GetExecutionDetails(context.Context, int64, []int64) (suspicious_contracts.ExecutionDetails, error)
 }
 
 type Service struct {
-	repo Repository
-	cfg  config.ConfigSuspiciousContracts
+	repo      Repository
+	execution ExecutionRepository
+	cfg       config.ConfigSuspiciousContracts
 }
 
-func NewService(repo Repository, cfg config.ConfigSuspiciousContracts) *Service {
-	return &Service{repo: repo, cfg: cfg}
+func NewService(repo Repository, execution ExecutionRepository, cfg config.ConfigSuspiciousContracts) *Service {
+	return &Service{repo: repo, execution: execution, cfg: cfg}
 }
 
 func (s *Service) ListFilterOptions(ctx context.Context) ([]int32, []string, error) {
@@ -57,32 +57,6 @@ func (s *Service) ListFilterOptions(ctx context.Context) ([]int32, []string, err
 
 func (s *Service) ScoringBackfillInProgress(ctx context.Context) (bool, error) {
 	return s.repo.ScoringBackfillInProgress(ctx)
-}
-
-func (s *Service) RecalculateScores(ctx context.Context) error {
-	const op = "suspicious_contracts.Service.RecalculateScores"
-	generation, err := s.repo.CaptureRecalculationGeneration(ctx)
-	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	err = s.repo.RecalculateScores(ctx, s.cfg)
-	pending := errors.Is(err, suspicious_contracts.ErrRecalculationPending)
-	if err != nil && !pending {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	if err = s.repo.CleanupHistory(ctx, s.cfg.History.RetentionDays); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	if err = s.repo.RefreshCompanyRiskView(ctx); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	if pending {
-		return nil
-	}
-	if err = s.repo.CompleteRecalculationGeneration(ctx, generation); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
 }
 
 func (s *Service) ListExportBatch(
@@ -189,24 +163,42 @@ func (s *Service) GetExecutionDetails(
 	contractID int64,
 	allowedRegionIDs []int64,
 ) (suspicious_contracts.ExecutionDetails, error) {
-	details, err := s.repo.GetExecutionDetails(ctx, contractID, allowedRegionIDs)
+	details, err := s.execution.GetExecutionDetails(ctx, contractID, allowedRegionIDs)
 	if err != nil {
 		return suspicious_contracts.ExecutionDetails{}, fmt.Errorf("suspicious_contracts.Service.GetExecutionDetails: %w", err)
 	}
 	return details, nil
 }
 
+// GetIndicatorWeights returns the weights the priority score is computed
+// with. They are the percentages of config.yaml as shares, the same values
+// every build receives; the score has no price-deviation component.
 func (s *Service) GetIndicatorWeights(
 	ctx context.Context,
 ) ([]suspicious_contracts.IndicatorWeightInfo, error) {
 	const op = "suspicious_contracts.Service.GetIndicatorWeights"
 
-	weights, err := s.repo.GetIndicatorWeights(ctx, s.cfg)
+	computedAt, err := s.repo.LastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-
-	return weights, nil
+	var updatedAt time.Time
+	if computedAt != nil {
+		updatedAt = *computedAt
+	}
+	weights := s.cfg.Score.Weights
+	items := []suspicious_contracts.IndicatorWeightInfo{
+		{IndicatorID: "dumping_early_sum_increase", Label: "Демпинг и раннее увеличение суммы", BaseWeight: float64(weights.DumpingEarlySumIncrease) / 100},
+		{IndicatorID: "fragmentation_risk", Label: "Повторные договоры пары", BaseWeight: float64(weights.FragmentationRisk) / 100},
+		{IndicatorID: "link_concentration", Label: "Концентрация связей", BaseWeight: float64(weights.LinkConcentration) / 100},
+		{IndicatorID: "low_competition", Label: "Низкая конкуренция", BaseWeight: float64(weights.LowCompetition) / 100},
+		{IndicatorID: "price_deviation", Label: "Отклонение цены (не рассчитывается)"},
+	}
+	for index := range items {
+		items[index].LearnedWeight = items[index].BaseWeight
+		items[index].UpdatedAt = updatedAt
+	}
+	return items, nil
 }
 
 func parseDurationOrDefault(raw string, fallback time.Duration) time.Duration {

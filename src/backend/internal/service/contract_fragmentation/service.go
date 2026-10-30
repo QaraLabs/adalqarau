@@ -7,7 +7,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
 
@@ -19,10 +18,6 @@ type Repository interface {
 	AvailableYears(context.Context) ([]int32, error)
 	AvailableTradeMethods(context.Context) ([]string, error)
 	LastUpdatedAt(context.Context) (*time.Time, error)
-	LastProcessedID(context.Context, string) (int64, error)
-	UpdateLastProcessedID(context.Context, string, int64) error
-	MaxContractID(context.Context) (int64, error)
-	Process(context.Context, int, float64, float64) error
 }
 
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
@@ -31,28 +26,21 @@ type CustomerSupplierRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }
 
-//go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
-type ConfigRepository interface {
-	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
-}
-
 type Service struct {
 	repository                 Repository
 	customerSupplierRepository CustomerSupplierRepository
-	configRepo                 ConfigRepository
 	cache                      *cache.Cache
 }
 
 func NewContractFragmentationService(
 	repository Repository,
 	customerSupplierRepo CustomerSupplierRepository,
-	configRepo ConfigRepository,
+
 	cache *cache.Cache,
 ) *Service {
 	return &Service{
 		repository:                 repository,
 		customerSupplierRepository: customerSupplierRepo,
-		configRepo:                 configRepo,
 		cache:                      cache,
 	}
 }

@@ -1,9 +1,6 @@
 package unloadexcel
 
 import (
-	"context"
-	"time"
-
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 )
 
@@ -44,19 +41,5 @@ func newTestService(
 
 func (s *Service) withWorkerID(workerID string) *Service {
 	s.workerID = workerID
-	return s
-}
-
-func (s *Service) withAllIndicatorsSnapshot(
-	openSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error),
-	spool SpoolBudget,
-	deadline ...time.Duration,
-) *Service {
-	s.openAllIndicatorsSnapshot = openSnapshot
-	s.allIndicatorsSpool = spool
-	s.allIndicatorsDeadline = 2 * time.Minute
-	if len(deadline) > 0 {
-		s.allIndicatorsDeadline = deadline[0]
-	}
 	return s
 }

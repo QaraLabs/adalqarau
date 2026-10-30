@@ -3,18 +3,13 @@ package contractfragmentation_test
 import (
 	"context"
 	"errors"
-	"strconv"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	contractfragmentationrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract_fragmentation"
 	contractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
 )
 
@@ -39,94 +34,11 @@ func (m *customerSupplierMock) GetCompaniesByBINs(
 	return map[string]*company.Company{}, nil
 }
 
-type configMock struct {
-	config serviceconfig.BusinessConfig
-	err    error
-}
-
-func (m *configMock) GetBusinessConfig(context.Context) (serviceconfig.BusinessConfig, error) {
-	return m.config, m.err
-}
-
-type fragmentationQueriesMock struct {
-	contractfragmentationrepo.Queries
-	maxID         int64
-	lastIDs       map[string]int64
-	processCalls  int
-	processParams db.ProcessContractFragmentationsParams
-	upserts       []db.UpsertLastProcessedIDParams
-}
-
-func (m *fragmentationQueriesMock) GetMaxContractID(context.Context) (int64, error) {
-	return m.maxID, nil
-}
-
-func (m *fragmentationQueriesMock) GetLastProcessedID(_ context.Context, entityType string) (*int64, error) {
-	value := m.lastIDs[entityType]
-	return &value, nil
-}
-
-func (m *fragmentationQueriesMock) ProcessContractFragmentations(
-	_ context.Context,
-	params db.ProcessContractFragmentationsParams,
-) (db.ProcessContractFragmentationsRow, error) {
-	m.processCalls++
-	m.processParams = params
-	return db.ProcessContractFragmentationsRow{}, nil
-}
-
-func (m *fragmentationQueriesMock) UpsertLastProcessedID(
-	_ context.Context,
-	params db.UpsertLastProcessedIDParams,
-) error {
-	m.upserts = append(m.upserts, params)
-	return nil
-}
-
-func TestService_ProcessContractFragmentationsSkipsCompletedDailyRun(t *testing.T) {
-	t.Parallel()
-
-	today, err := strconv.ParseInt(time.Now().UTC().Format("20060102"), 10, 64)
-	require.NoError(t, err)
-	queries := &fragmentationQueriesMock{maxID: 10, lastIDs: map[string]int64{
-		"contract_fragmentation": 10, "contract_fragmentation_full": today,
-	}}
-	service := contractfragmentation.NewContractFragmentationService(contractfragmentationrepo.NewRepository(queries), nil, nil, nil)
-
-	require.NoError(t, service.ProcessContractFragmentations(t.Context()))
-	assert.Zero(t, queries.processCalls)
-	assert.Empty(t, queries.upserts)
-}
-
-func TestService_ProcessContractFragmentationsFullRunCommitsBothCheckpoints(t *testing.T) {
-	t.Parallel()
-
-	queries := &fragmentationQueriesMock{maxID: 12, lastIDs: map[string]int64{
-		"contract_fragmentation": 10, "contract_fragmentation_full": 0,
-	}}
-	configRepo := &configMock{config: serviceconfig.BusinessConfig{
-		ContractFragmentationMonthRange: 0,
-		ContractFragmentationMinSum:     25,
-		ContractFragmentationMaxSum:     100,
-	}}
-	service := contractfragmentation.NewContractFragmentationService(contractfragmentationrepo.NewRepository(queries), nil, configRepo, nil)
-
-	require.NoError(t, service.ProcessContractFragmentations(t.Context()))
-	assert.Equal(t, 1, queries.processCalls)
-	assert.Equal(t, int32(serviceconfig.DefaultContractFragmentationMonthRange), queries.processParams.MonthRange)
-	assert.Equal(t, 25.0, queries.processParams.MinSum)
-	assert.Equal(t, 100.0, queries.processParams.MaxSum)
-	require.Len(t, queries.upserts, 2)
-	assert.Equal(t, "contract_fragmentation", queries.upserts[0].EntityType)
-	assert.Equal(t, int64(12), *queries.upserts[0].LastProcessedID)
-	assert.Equal(t, "contract_fragmentation_full", queries.upserts[1].EntityType)
-}
-
 func TestService_EnrichContractFragmentations_Empty(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
 
-	service := contractfragmentation.NewContractFragmentationService(nil, nil, nil, nil)
+	service := contractfragmentation.NewContractFragmentationService(nil, nil, nil)
 
 	result, err := service.EnrichContractFragmentations(ctx, []analysis.ContractFragmentation{})
 
@@ -159,8 +71,6 @@ func TestService_EnrichContractFragmentations_Success(t *testing.T) {
 	service := contractfragmentation.NewContractFragmentationService(
 		nil,
 		customerSupplierRepo,
-		nil,
-
 		nil)
 
 	result, err := service.EnrichContractFragmentations(ctx, items)
@@ -188,8 +98,6 @@ func TestService_EnrichContractFragmentations_SupplierError(t *testing.T) {
 	service := contractfragmentation.NewContractFragmentationService(
 		nil,
 		customerSupplierRepo,
-		nil,
-
 		nil)
 
 	_, err := service.EnrichContractFragmentations(ctx, items)

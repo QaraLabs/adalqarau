@@ -123,6 +123,17 @@ func (c *Cache) Invalidate(ctx context.Context, pattern string) {
 		slog.String("operation", op), slog.String("pattern", pattern))
 }
 
+// IndicatorNamespaces are the cache namespaces of indicator reads. A new
+// published build makes all of them stale.
+var IndicatorNamespaces = []string{
+	"super_dumping",
+	"minimal_dumping",
+	"accelerated_payments",
+	"contract_sum_increase",
+	"partnership_intensity",
+	"joint_bidders",
+}
+
 // InvalidateIndicator invalidates caches for a specific indicator and shared views.
 // Every indicator update must clear its own namespace plus visualization and home.
 func (c *Cache) InvalidateIndicator(ctx context.Context, indicator string) {

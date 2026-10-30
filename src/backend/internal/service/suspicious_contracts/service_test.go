@@ -2,109 +2,49 @@ package suspiciouscontracts
 
 import (
 	"context"
-	"errors"
 	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
-func TestRecalculateScoresRunsActivePipelineInOrder(t *testing.T) {
-	repo := &recalculationRepositoryStub{}
-	cfg := config.ConfigSuspiciousContracts{
-		History: config.ConfigSuspiciousContractsHistory{RetentionDays: 45},
-	}
-	service := NewService(repo, cfg)
-
-	if err := service.RecalculateScores(context.Background()); err != nil {
-		t.Fatalf("recalculate scores: %v", err)
-	}
-	want := []string{"capture", "scores", "cleanup", "refresh", "complete"}
-	if len(repo.calls) != len(want) {
-		t.Fatalf("unexpected pipeline calls: got %v want %v", repo.calls, want)
-	}
-	for idx := range want {
-		if repo.calls[idx] != want[idx] {
-			t.Fatalf("unexpected pipeline order: got %v want %v", repo.calls, want)
-		}
-	}
-	if repo.cleanupDays != cfg.History.RetentionDays {
-		t.Fatalf("cleanup retention mismatch: got %d want %d", repo.cleanupDays, cfg.History.RetentionDays)
-	}
-}
-
-func TestRecalculateScoresLeavesCapturedGenerationPendingAfterFailure(t *testing.T) {
-	expected := errors.New("score recalculation failed")
-	repo := &recalculationRepositoryStub{scoreErr: expected}
-	service := NewService(repo, config.ConfigSuspiciousContracts{})
-
-	err := service.RecalculateScores(t.Context())
-	if !errors.Is(err, expected) {
-		t.Fatalf("recalculate scores error = %v, want %v", err, expected)
-	}
-	want := []string{"capture", "scores"}
-	if len(repo.calls) != len(want) {
-		t.Fatalf("calls = %v, want %v", repo.calls, want)
-	}
-	for idx := range want {
-		if repo.calls[idx] != want[idx] {
-			t.Fatalf("calls = %v, want %v", repo.calls, want)
-		}
-	}
-}
-
-func TestRecalculateScoresRefreshesPartialPassWithoutCompletingGeneration(t *testing.T) {
-	repo := &recalculationRepositoryStub{scoreErr: model.ErrRecalculationPending}
-	service := NewService(repo, config.ConfigSuspiciousContracts{})
-	if err := service.RecalculateScores(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	want := []string{"capture", "scores", "cleanup", "refresh"}
-	if len(repo.calls) != len(want) {
-		t.Fatalf("calls = %v, want %v", repo.calls, want)
-	}
-	for idx := range want {
-		if repo.calls[idx] != want[idx] {
-			t.Fatalf("calls = %v, want %v", repo.calls, want)
-		}
-	}
-}
-
-type recalculationRepositoryStub struct {
+type publishedRepository struct {
 	Repository
-	calls       []string
-	cleanupDays int
-	scoreErr    error
+	at *time.Time
 }
 
-func (s *recalculationRepositoryStub) CaptureRecalculationGeneration(context.Context) (int64, error) {
-	s.calls = append(s.calls, "capture")
-	return 17, nil
-}
+func (r publishedRepository) LastUpdatedAt(context.Context) (*time.Time, error) { return r.at, nil }
 
-func (s *recalculationRepositoryStub) CompleteRecalculationGeneration(
-	_ context.Context,
-	generation int64,
-) error {
-	if generation != 17 {
-		panic("unexpected generation")
+func TestIndicatorWeightsAreTheConfiguredSharesOfTheServedBuild(t *testing.T) {
+	t.Parallel()
+
+	published := time.Date(2026, time.October, 30, 3, 0, 0, 0, time.UTC)
+	var cfg config.ConfigSuspiciousContracts
+	cfg.Score.Weights.LowCompetition = 40
+	cfg.Score.Weights.FragmentationRisk = 30
+	cfg.Score.Weights.LinkConcentration = 20
+	cfg.Score.Weights.DumpingEarlySumIncrease = 10
+	cfg.Score.Weights.PriceDeviation = 25
+	service := NewService(publishedRepository{at: &published}, nil, cfg)
+
+	weights, err := service.GetIndicatorWeights(t.Context())
+
+	require.NoError(t, err)
+	byID := make(map[string]float64, len(weights))
+	for _, weight := range weights {
+		assert.Equal(t, weight.BaseWeight, weight.LearnedWeight)
+		assert.True(t, weight.UpdatedAt.Equal(published))
+		byID[weight.IndicatorID] = weight.BaseWeight
 	}
-	s.calls = append(s.calls, "complete")
-	return nil
-}
-
-func (s *recalculationRepositoryStub) RecalculateScores(context.Context, config.ConfigSuspiciousContracts) error {
-	s.calls = append(s.calls, "scores")
-	return s.scoreErr
-}
-
-func (s *recalculationRepositoryStub) CleanupHistory(_ context.Context, keepDays int) error {
-	s.calls = append(s.calls, "cleanup")
-	s.cleanupDays = keepDays
-	return nil
-}
-
-func (s *recalculationRepositoryStub) RefreshCompanyRiskView(context.Context) error {
-	s.calls = append(s.calls, "refresh")
-	return nil
+	assert.Equal(t, map[string]float64{
+		"low_competition":            0.4,
+		"fragmentation_risk":         0.3,
+		"link_concentration":         0.2,
+		"dumping_early_sum_increase": 0.1,
+		// Not part of the score, whatever config.yaml says.
+		"price_deviation": 0,
+	}, byID)
 }

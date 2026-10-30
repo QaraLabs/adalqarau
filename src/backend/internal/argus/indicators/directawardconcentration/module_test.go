@@ -225,16 +225,6 @@ func TestStepListsEvidenceForFilters(t *testing.T) {
 	})
 }
 
-// TestParityOnSlice computes the indicator on the real-data slice. The
-// thresholds are constants of the definition. Compare the table with
-// PostgreSQL afterwards; see src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{Module: directawardconcentration.Module})
-	if rows := built.Rows(t, directawardconcentration.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-}
-
 // rowIDs returns the identifier of every row in the order given. An
 // identifier is a non-negative integer of at most 53 bits, so that a
 // JavaScript number and a spreadsheet hold it exactly, and no two rows share

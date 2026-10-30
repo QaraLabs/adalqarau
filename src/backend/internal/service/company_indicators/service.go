@@ -14,8 +14,8 @@ import (
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 //go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 
+// Repository reads the indicators of a company and the company search.
 type Repository interface {
-	AccessibleAdminGatedIndicators(context.Context) (map[company_indicators.IndicatorType]bool, error)
 	GetCompanyIndicators(
 		ctx context.Context,
 		bin string,

@@ -75,7 +75,7 @@ Edit `src/backend/.env`, replacing every `replace-with-...` placeholder, then:
 ```bash
 just backend-config-check
 cd src/backend
-docker compose --env-file .env up -d db pgbouncer rustfs
+docker compose --env-file .env up -d db pgbouncer rustfs clickhouse argus
 docker compose --env-file .env --profile migrations run --rm migrator
 docker compose --env-file .env up -d --build adalqarau
 ```

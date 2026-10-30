@@ -15,9 +15,8 @@ type ConfigApi struct {
 }
 
 type ConfigArgus struct {
-	AuthToken   string `yaml:"auth_token"`
-	ReadModules string `yaml:"read_modules"`
-	Url         string `yaml:"url"`
+	AuthToken string `yaml:"auth_token"`
+	Url       string `yaml:"url"`
 }
 
 type ConfigCronJobsBuildArgus struct {
@@ -67,15 +66,6 @@ type ConfigCronJobsCompareOwsJournalShadow struct {
 	Timeout       string `yaml:"timeout"`
 }
 
-type ConfigCronJobsMaintainAnalysisTables struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
 type ConfigCronJobsMonitorOperations struct {
 	AnalysisDeadline   string `yaml:"analysis_deadline"`
 	ContractSyncMaxAge string `yaml:"contract_sync_max_age"`
@@ -88,169 +78,6 @@ type ConfigCronJobsMonitorOperations struct {
 }
 
 type ConfigCronJobsNightlyAnalysis struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessAnomalousPrepayment struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessAnomalousPrices struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessContractDiff struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessContractFragmentation struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessDirectAwardConcentration struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessDumpingContracts struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessDuplicatePlanCosts struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessJointBidders struct {
-	Enabled          bool   `yaml:"enabled"`
-	ProcessingWindow string `yaml:"processing_window"`
-	RetryAttempts    int    `yaml:"retry_attempts"`
-	RetryDelay       string `yaml:"retry_delay"`
-	Schedule         string `yaml:"schedule"`
-	Singleton        bool   `yaml:"singleton"`
-	Timeout          string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessMinimalDumpingContracts struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessMultiSupplierFragmentation struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessPairs struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessPaymentWithoutAct struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessProblematicContracts struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessRepeatedNeed struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessSeasonalYearEndSpike struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessSharedSupplierContacts struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessSuspiciousContracts struct {
-	Enabled       bool   `yaml:"enabled"`
-	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
-	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
-	Timeout       string `yaml:"timeout"`
-}
-
-type ConfigCronJobsProcessUnitQuantityAnomalies struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
 	RetryDelay    string `yaml:"retry_delay"`
@@ -287,35 +114,16 @@ type ConfigCronJobsSyncRnuRegistry struct {
 }
 
 type ConfigCronJobs struct {
-	BuildArgus                        ConfigCronJobsBuildArgus                        `yaml:"build_argus"`
-	CleanupExpiredCache               ConfigCronJobsCleanupExpiredCache               `yaml:"cleanup_expired_cache"`
-	CleanupExpiredExports             ConfigCronJobsCleanupExpiredExports             `yaml:"cleanup_expired_exports"`
-	CollectEnstruPrices               ConfigCronJobsCollectEnstruPrices               `yaml:"collect_enstru_prices"`
-	CompareOwsJournalShadow           ConfigCronJobsCompareOwsJournalShadow           `yaml:"compare_ows_journal_shadow"`
-	MaintainAnalysisTables            ConfigCronJobsMaintainAnalysisTables            `yaml:"maintain_analysis_tables"`
-	MonitorOperations                 ConfigCronJobsMonitorOperations                 `yaml:"monitor_operations"`
-	NightlyAnalysis                   ConfigCronJobsNightlyAnalysis                   `yaml:"nightly_analysis"`
-	ProcessAnomalousPrepayment        ConfigCronJobsProcessAnomalousPrepayment        `yaml:"process_anomalous_prepayment"`
-	ProcessAnomalousPrices            ConfigCronJobsProcessAnomalousPrices            `yaml:"process_anomalous_prices"`
-	ProcessContractDiff               ConfigCronJobsProcessContractDiff               `yaml:"process_contract_diff"`
-	ProcessContractFragmentation      ConfigCronJobsProcessContractFragmentation      `yaml:"process_contract_fragmentation"`
-	ProcessDirectAwardConcentration   ConfigCronJobsProcessDirectAwardConcentration   `yaml:"process_direct_award_concentration"`
-	ProcessDumpingContracts           ConfigCronJobsProcessDumpingContracts           `yaml:"process_dumping_contracts"`
-	ProcessDuplicatePlanCosts         ConfigCronJobsProcessDuplicatePlanCosts         `yaml:"process_duplicate_plan_costs"`
-	ProcessJointBidders               ConfigCronJobsProcessJointBidders               `yaml:"process_joint_bidders"`
-	ProcessMinimalDumpingContracts    ConfigCronJobsProcessMinimalDumpingContracts    `yaml:"process_minimal_dumping_contracts"`
-	ProcessMultiSupplierFragmentation ConfigCronJobsProcessMultiSupplierFragmentation `yaml:"process_multi_supplier_fragmentation"`
-	ProcessPairs                      ConfigCronJobsProcessPairs                      `yaml:"process_pairs"`
-	ProcessPaymentWithoutAct          ConfigCronJobsProcessPaymentWithoutAct          `yaml:"process_payment_without_act"`
-	ProcessProblematicContracts       ConfigCronJobsProcessProblematicContracts       `yaml:"process_problematic_contracts"`
-	ProcessRepeatedNeed               ConfigCronJobsProcessRepeatedNeed               `yaml:"process_repeated_need"`
-	ProcessSeasonalYearEndSpike       ConfigCronJobsProcessSeasonalYearEndSpike       `yaml:"process_seasonal_year_end_spike"`
-	ProcessSharedSupplierContacts     ConfigCronJobsProcessSharedSupplierContacts     `yaml:"process_shared_supplier_contacts"`
-	ProcessSuspiciousContracts        ConfigCronJobsProcessSuspiciousContracts        `yaml:"process_suspicious_contracts"`
-	ProcessUnitQuantityAnomalies      ConfigCronJobsProcessUnitQuantityAnomalies      `yaml:"process_unit_quantity_anomalies"`
-	SyncActiveTenders                 ConfigCronJobsSyncActiveTenders                 `yaml:"sync_active_tenders"`
-	SyncContracts                     ConfigCronJobsSyncContracts                     `yaml:"sync_contracts"`
-	SyncRnuRegistry                   ConfigCronJobsSyncRnuRegistry                   `yaml:"sync_rnu_registry"`
+	BuildArgus              ConfigCronJobsBuildArgus              `yaml:"build_argus"`
+	CleanupExpiredCache     ConfigCronJobsCleanupExpiredCache     `yaml:"cleanup_expired_cache"`
+	CleanupExpiredExports   ConfigCronJobsCleanupExpiredExports   `yaml:"cleanup_expired_exports"`
+	CollectEnstruPrices     ConfigCronJobsCollectEnstruPrices     `yaml:"collect_enstru_prices"`
+	CompareOwsJournalShadow ConfigCronJobsCompareOwsJournalShadow `yaml:"compare_ows_journal_shadow"`
+	MonitorOperations       ConfigCronJobsMonitorOperations       `yaml:"monitor_operations"`
+	NightlyAnalysis         ConfigCronJobsNightlyAnalysis         `yaml:"nightly_analysis"`
+	SyncActiveTenders       ConfigCronJobsSyncActiveTenders       `yaml:"sync_active_tenders"`
+	SyncContracts           ConfigCronJobsSyncContracts           `yaml:"sync_contracts"`
+	SyncRnuRegistry         ConfigCronJobsSyncRnuRegistry         `yaml:"sync_rnu_registry"`
 }
 
 type ConfigCronScheduler struct {
@@ -367,10 +175,6 @@ type ObjectStorage struct {
 	StagingLifecycleDays string `yaml:"staging_lifecycle_days"`
 }
 
-type ConfigSuspiciousContractsHistory struct {
-	RetentionDays int `yaml:"retention_days"`
-}
-
 type ConfigSuspiciousContractsScoreThresholds struct {
 	High   int `yaml:"high"`
 	Medium int `yaml:"medium"`
@@ -390,11 +194,10 @@ type ConfigSuspiciousContractsScore struct {
 }
 
 type ConfigSuspiciousContracts struct {
-	FinalStatusIds      []int                            `yaml:"final_status_ids"`
-	History             ConfigSuspiciousContractsHistory `yaml:"history"`
-	PreventiveStatusIds []int                            `yaml:"preventive_status_ids"`
-	Score               ConfigSuspiciousContractsScore   `yaml:"score"`
-	StaleAfter          string                           `yaml:"stale_after"`
+	FinalStatusIds      []int                          `yaml:"final_status_ids"`
+	PreventiveStatusIds []int                          `yaml:"preventive_status_ids"`
+	Score               ConfigSuspiciousContractsScore `yaml:"score"`
+	StaleAfter          string                         `yaml:"stale_after"`
 }
 
 type ConfigTelegramErrorNotifications struct {
@@ -421,17 +224,16 @@ type ConfigTelegram struct {
 }
 
 type Config struct {
-	AdminEmail                          string                    `yaml:"admin_email"`
-	Api                                 ConfigApi                 `yaml:"api"`
-	Argus                               ConfigArgus               `yaml:"argus"`
-	AuthSecretKey                       string                    `yaml:"auth_secret_key"`
-	Cron                                ConfigCron                `yaml:"cron"`
-	Database                            ConfigDatabase            `yaml:"database"`
-	Exports                             ConfigExports             `yaml:"exports"`
-	JointBiddersAnalyticsRefreshEnabled bool                      `yaml:"joint_bidders_analytics_refresh_enabled"`
-	ObjectStorage                       ObjectStorage             `yaml:"object_storage"`
-	SuspiciousContracts                 ConfigSuspiciousContracts `yaml:"suspicious_contracts"`
-	Telegram                            ConfigTelegram            `yaml:"telegram"`
+	AdminEmail          string                    `yaml:"admin_email"`
+	Api                 ConfigApi                 `yaml:"api"`
+	Argus               ConfigArgus               `yaml:"argus"`
+	AuthSecretKey       string                    `yaml:"auth_secret_key"`
+	Cron                ConfigCron                `yaml:"cron"`
+	Database            ConfigDatabase            `yaml:"database"`
+	Exports             ConfigExports             `yaml:"exports"`
+	ObjectStorage       ObjectStorage             `yaml:"object_storage"`
+	SuspiciousContracts ConfigSuspiciousContracts `yaml:"suspicious_contracts"`
+	Telegram            ConfigTelegram            `yaml:"telegram"`
 }
 
 // JobConfig interface defines common methods for all job configurations
@@ -442,124 +244,46 @@ type JobConfig interface {
 	GetRetryAttempts() int
 }
 
-func (c ConfigCronJobsBuildArgus) IsEnabled() bool                            { return c.Enabled }
-func (c ConfigCronJobsBuildArgus) GetSchedule() string                        { return c.Schedule }
-func (c ConfigCronJobsBuildArgus) GetTimeout() string                         { return c.Timeout }
-func (c ConfigCronJobsBuildArgus) GetRetryAttempts() int                      { return c.RetryAttempts }
-func (c ConfigCronJobsCleanupExpiredCache) IsEnabled() bool                   { return c.Enabled }
-func (c ConfigCronJobsCleanupExpiredCache) GetSchedule() string               { return c.Schedule }
-func (c ConfigCronJobsCleanupExpiredCache) GetTimeout() string                { return c.Timeout }
-func (c ConfigCronJobsCleanupExpiredCache) GetRetryAttempts() int             { return c.RetryAttempts }
-func (c ConfigCronJobsCleanupExpiredExports) IsEnabled() bool                 { return c.Enabled }
-func (c ConfigCronJobsCleanupExpiredExports) GetSchedule() string             { return c.Schedule }
-func (c ConfigCronJobsCleanupExpiredExports) GetTimeout() string              { return c.Timeout }
-func (c ConfigCronJobsCleanupExpiredExports) GetRetryAttempts() int           { return c.RetryAttempts }
-func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool                   { return c.Enabled }
-func (c ConfigCronJobsCollectEnstruPrices) GetSchedule() string               { return c.Schedule }
-func (c ConfigCronJobsCollectEnstruPrices) GetTimeout() string                { return c.Timeout }
-func (c ConfigCronJobsCollectEnstruPrices) GetRetryAttempts() int             { return c.RetryAttempts }
-func (c ConfigCronJobsCompareOwsJournalShadow) IsEnabled() bool               { return c.Enabled }
-func (c ConfigCronJobsCompareOwsJournalShadow) GetSchedule() string           { return c.Schedule }
-func (c ConfigCronJobsCompareOwsJournalShadow) GetTimeout() string            { return c.Timeout }
-func (c ConfigCronJobsCompareOwsJournalShadow) GetRetryAttempts() int         { return c.RetryAttempts }
-func (c ConfigCronJobsMaintainAnalysisTables) IsEnabled() bool                { return c.Enabled }
-func (c ConfigCronJobsMaintainAnalysisTables) GetSchedule() string            { return c.Schedule }
-func (c ConfigCronJobsMaintainAnalysisTables) GetTimeout() string             { return c.Timeout }
-func (c ConfigCronJobsMaintainAnalysisTables) GetRetryAttempts() int          { return c.RetryAttempts }
-func (c ConfigCronJobsMonitorOperations) IsEnabled() bool                     { return c.Enabled }
-func (c ConfigCronJobsMonitorOperations) GetSchedule() string                 { return c.Schedule }
-func (c ConfigCronJobsMonitorOperations) GetTimeout() string                  { return c.Timeout }
-func (c ConfigCronJobsMonitorOperations) GetRetryAttempts() int               { return c.RetryAttempts }
-func (c ConfigCronJobsNightlyAnalysis) IsEnabled() bool                       { return c.Enabled }
-func (c ConfigCronJobsNightlyAnalysis) GetSchedule() string                   { return c.Schedule }
-func (c ConfigCronJobsNightlyAnalysis) GetTimeout() string                    { return c.Timeout }
-func (c ConfigCronJobsNightlyAnalysis) GetRetryAttempts() int                 { return c.RetryAttempts }
-func (c ConfigCronJobsProcessAnomalousPrepayment) IsEnabled() bool            { return c.Enabled }
-func (c ConfigCronJobsProcessAnomalousPrepayment) GetSchedule() string        { return c.Schedule }
-func (c ConfigCronJobsProcessAnomalousPrepayment) GetTimeout() string         { return c.Timeout }
-func (c ConfigCronJobsProcessAnomalousPrepayment) GetRetryAttempts() int      { return c.RetryAttempts }
-func (c ConfigCronJobsProcessAnomalousPrices) IsEnabled() bool                { return c.Enabled }
-func (c ConfigCronJobsProcessAnomalousPrices) GetSchedule() string            { return c.Schedule }
-func (c ConfigCronJobsProcessAnomalousPrices) GetTimeout() string             { return c.Timeout }
-func (c ConfigCronJobsProcessAnomalousPrices) GetRetryAttempts() int          { return c.RetryAttempts }
-func (c ConfigCronJobsProcessContractDiff) IsEnabled() bool                   { return c.Enabled }
-func (c ConfigCronJobsProcessContractDiff) GetSchedule() string               { return c.Schedule }
-func (c ConfigCronJobsProcessContractDiff) GetTimeout() string                { return c.Timeout }
-func (c ConfigCronJobsProcessContractDiff) GetRetryAttempts() int             { return c.RetryAttempts }
-func (c ConfigCronJobsProcessContractFragmentation) IsEnabled() bool          { return c.Enabled }
-func (c ConfigCronJobsProcessContractFragmentation) GetSchedule() string      { return c.Schedule }
-func (c ConfigCronJobsProcessContractFragmentation) GetTimeout() string       { return c.Timeout }
-func (c ConfigCronJobsProcessContractFragmentation) GetRetryAttempts() int    { return c.RetryAttempts }
-func (c ConfigCronJobsProcessDirectAwardConcentration) IsEnabled() bool       { return c.Enabled }
-func (c ConfigCronJobsProcessDirectAwardConcentration) GetSchedule() string   { return c.Schedule }
-func (c ConfigCronJobsProcessDirectAwardConcentration) GetTimeout() string    { return c.Timeout }
-func (c ConfigCronJobsProcessDirectAwardConcentration) GetRetryAttempts() int { return c.RetryAttempts }
-func (c ConfigCronJobsProcessDumpingContracts) IsEnabled() bool               { return c.Enabled }
-func (c ConfigCronJobsProcessDumpingContracts) GetSchedule() string           { return c.Schedule }
-func (c ConfigCronJobsProcessDumpingContracts) GetTimeout() string            { return c.Timeout }
-func (c ConfigCronJobsProcessDumpingContracts) GetRetryAttempts() int         { return c.RetryAttempts }
-func (c ConfigCronJobsProcessDuplicatePlanCosts) IsEnabled() bool             { return c.Enabled }
-func (c ConfigCronJobsProcessDuplicatePlanCosts) GetSchedule() string         { return c.Schedule }
-func (c ConfigCronJobsProcessDuplicatePlanCosts) GetTimeout() string          { return c.Timeout }
-func (c ConfigCronJobsProcessDuplicatePlanCosts) GetRetryAttempts() int       { return c.RetryAttempts }
-func (c ConfigCronJobsProcessJointBidders) IsEnabled() bool                   { return c.Enabled }
-func (c ConfigCronJobsProcessJointBidders) GetSchedule() string               { return c.Schedule }
-func (c ConfigCronJobsProcessJointBidders) GetTimeout() string                { return c.Timeout }
-func (c ConfigCronJobsProcessJointBidders) GetRetryAttempts() int             { return c.RetryAttempts }
-func (c ConfigCronJobsProcessMinimalDumpingContracts) IsEnabled() bool        { return c.Enabled }
-func (c ConfigCronJobsProcessMinimalDumpingContracts) GetSchedule() string    { return c.Schedule }
-func (c ConfigCronJobsProcessMinimalDumpingContracts) GetTimeout() string     { return c.Timeout }
-func (c ConfigCronJobsProcessMinimalDumpingContracts) GetRetryAttempts() int  { return c.RetryAttempts }
-func (c ConfigCronJobsProcessMultiSupplierFragmentation) IsEnabled() bool     { return c.Enabled }
-func (c ConfigCronJobsProcessMultiSupplierFragmentation) GetSchedule() string { return c.Schedule }
-func (c ConfigCronJobsProcessMultiSupplierFragmentation) GetTimeout() string  { return c.Timeout }
-func (c ConfigCronJobsProcessMultiSupplierFragmentation) GetRetryAttempts() int {
-	return c.RetryAttempts
-}
-func (c ConfigCronJobsProcessPairs) IsEnabled() bool                        { return c.Enabled }
-func (c ConfigCronJobsProcessPairs) GetSchedule() string                    { return c.Schedule }
-func (c ConfigCronJobsProcessPairs) GetTimeout() string                     { return c.Timeout }
-func (c ConfigCronJobsProcessPairs) GetRetryAttempts() int                  { return c.RetryAttempts }
-func (c ConfigCronJobsProcessPaymentWithoutAct) IsEnabled() bool            { return c.Enabled }
-func (c ConfigCronJobsProcessPaymentWithoutAct) GetSchedule() string        { return c.Schedule }
-func (c ConfigCronJobsProcessPaymentWithoutAct) GetTimeout() string         { return c.Timeout }
-func (c ConfigCronJobsProcessPaymentWithoutAct) GetRetryAttempts() int      { return c.RetryAttempts }
-func (c ConfigCronJobsProcessProblematicContracts) IsEnabled() bool         { return c.Enabled }
-func (c ConfigCronJobsProcessProblematicContracts) GetSchedule() string     { return c.Schedule }
-func (c ConfigCronJobsProcessProblematicContracts) GetTimeout() string      { return c.Timeout }
-func (c ConfigCronJobsProcessProblematicContracts) GetRetryAttempts() int   { return c.RetryAttempts }
-func (c ConfigCronJobsProcessRepeatedNeed) IsEnabled() bool                 { return c.Enabled }
-func (c ConfigCronJobsProcessRepeatedNeed) GetSchedule() string             { return c.Schedule }
-func (c ConfigCronJobsProcessRepeatedNeed) GetTimeout() string              { return c.Timeout }
-func (c ConfigCronJobsProcessRepeatedNeed) GetRetryAttempts() int           { return c.RetryAttempts }
-func (c ConfigCronJobsProcessSeasonalYearEndSpike) IsEnabled() bool         { return c.Enabled }
-func (c ConfigCronJobsProcessSeasonalYearEndSpike) GetSchedule() string     { return c.Schedule }
-func (c ConfigCronJobsProcessSeasonalYearEndSpike) GetTimeout() string      { return c.Timeout }
-func (c ConfigCronJobsProcessSeasonalYearEndSpike) GetRetryAttempts() int   { return c.RetryAttempts }
-func (c ConfigCronJobsProcessSharedSupplierContacts) IsEnabled() bool       { return c.Enabled }
-func (c ConfigCronJobsProcessSharedSupplierContacts) GetSchedule() string   { return c.Schedule }
-func (c ConfigCronJobsProcessSharedSupplierContacts) GetTimeout() string    { return c.Timeout }
-func (c ConfigCronJobsProcessSharedSupplierContacts) GetRetryAttempts() int { return c.RetryAttempts }
-func (c ConfigCronJobsProcessSuspiciousContracts) IsEnabled() bool          { return c.Enabled }
-func (c ConfigCronJobsProcessSuspiciousContracts) GetSchedule() string      { return c.Schedule }
-func (c ConfigCronJobsProcessSuspiciousContracts) GetTimeout() string       { return c.Timeout }
-func (c ConfigCronJobsProcessSuspiciousContracts) GetRetryAttempts() int    { return c.RetryAttempts }
-func (c ConfigCronJobsProcessUnitQuantityAnomalies) IsEnabled() bool        { return c.Enabled }
-func (c ConfigCronJobsProcessUnitQuantityAnomalies) GetSchedule() string    { return c.Schedule }
-func (c ConfigCronJobsProcessUnitQuantityAnomalies) GetTimeout() string     { return c.Timeout }
-func (c ConfigCronJobsProcessUnitQuantityAnomalies) GetRetryAttempts() int  { return c.RetryAttempts }
-func (c ConfigCronJobsSyncActiveTenders) IsEnabled() bool                   { return c.Enabled }
-func (c ConfigCronJobsSyncActiveTenders) GetSchedule() string               { return c.Schedule }
-func (c ConfigCronJobsSyncActiveTenders) GetTimeout() string                { return c.Timeout }
-func (c ConfigCronJobsSyncActiveTenders) GetRetryAttempts() int             { return c.RetryAttempts }
-func (c ConfigCronJobsSyncContracts) IsEnabled() bool                       { return c.Enabled }
-func (c ConfigCronJobsSyncContracts) GetSchedule() string                   { return c.Schedule }
-func (c ConfigCronJobsSyncContracts) GetTimeout() string                    { return c.Timeout }
-func (c ConfigCronJobsSyncContracts) GetRetryAttempts() int                 { return c.RetryAttempts }
-func (c ConfigCronJobsSyncRnuRegistry) IsEnabled() bool                     { return c.Enabled }
-func (c ConfigCronJobsSyncRnuRegistry) GetSchedule() string                 { return c.Schedule }
-func (c ConfigCronJobsSyncRnuRegistry) GetTimeout() string                  { return c.Timeout }
-func (c ConfigCronJobsSyncRnuRegistry) GetRetryAttempts() int               { return c.RetryAttempts }
+func (c ConfigCronJobsBuildArgus) IsEnabled() bool                    { return c.Enabled }
+func (c ConfigCronJobsBuildArgus) GetSchedule() string                { return c.Schedule }
+func (c ConfigCronJobsBuildArgus) GetTimeout() string                 { return c.Timeout }
+func (c ConfigCronJobsBuildArgus) GetRetryAttempts() int              { return c.RetryAttempts }
+func (c ConfigCronJobsCleanupExpiredCache) IsEnabled() bool           { return c.Enabled }
+func (c ConfigCronJobsCleanupExpiredCache) GetSchedule() string       { return c.Schedule }
+func (c ConfigCronJobsCleanupExpiredCache) GetTimeout() string        { return c.Timeout }
+func (c ConfigCronJobsCleanupExpiredCache) GetRetryAttempts() int     { return c.RetryAttempts }
+func (c ConfigCronJobsCleanupExpiredExports) IsEnabled() bool         { return c.Enabled }
+func (c ConfigCronJobsCleanupExpiredExports) GetSchedule() string     { return c.Schedule }
+func (c ConfigCronJobsCleanupExpiredExports) GetTimeout() string      { return c.Timeout }
+func (c ConfigCronJobsCleanupExpiredExports) GetRetryAttempts() int   { return c.RetryAttempts }
+func (c ConfigCronJobsCollectEnstruPrices) IsEnabled() bool           { return c.Enabled }
+func (c ConfigCronJobsCollectEnstruPrices) GetSchedule() string       { return c.Schedule }
+func (c ConfigCronJobsCollectEnstruPrices) GetTimeout() string        { return c.Timeout }
+func (c ConfigCronJobsCollectEnstruPrices) GetRetryAttempts() int     { return c.RetryAttempts }
+func (c ConfigCronJobsCompareOwsJournalShadow) IsEnabled() bool       { return c.Enabled }
+func (c ConfigCronJobsCompareOwsJournalShadow) GetSchedule() string   { return c.Schedule }
+func (c ConfigCronJobsCompareOwsJournalShadow) GetTimeout() string    { return c.Timeout }
+func (c ConfigCronJobsCompareOwsJournalShadow) GetRetryAttempts() int { return c.RetryAttempts }
+func (c ConfigCronJobsMonitorOperations) IsEnabled() bool             { return c.Enabled }
+func (c ConfigCronJobsMonitorOperations) GetSchedule() string         { return c.Schedule }
+func (c ConfigCronJobsMonitorOperations) GetTimeout() string          { return c.Timeout }
+func (c ConfigCronJobsMonitorOperations) GetRetryAttempts() int       { return c.RetryAttempts }
+func (c ConfigCronJobsNightlyAnalysis) IsEnabled() bool               { return c.Enabled }
+func (c ConfigCronJobsNightlyAnalysis) GetSchedule() string           { return c.Schedule }
+func (c ConfigCronJobsNightlyAnalysis) GetTimeout() string            { return c.Timeout }
+func (c ConfigCronJobsNightlyAnalysis) GetRetryAttempts() int         { return c.RetryAttempts }
+func (c ConfigCronJobsSyncActiveTenders) IsEnabled() bool             { return c.Enabled }
+func (c ConfigCronJobsSyncActiveTenders) GetSchedule() string         { return c.Schedule }
+func (c ConfigCronJobsSyncActiveTenders) GetTimeout() string          { return c.Timeout }
+func (c ConfigCronJobsSyncActiveTenders) GetRetryAttempts() int       { return c.RetryAttempts }
+func (c ConfigCronJobsSyncContracts) IsEnabled() bool                 { return c.Enabled }
+func (c ConfigCronJobsSyncContracts) GetSchedule() string             { return c.Schedule }
+func (c ConfigCronJobsSyncContracts) GetTimeout() string              { return c.Timeout }
+func (c ConfigCronJobsSyncContracts) GetRetryAttempts() int           { return c.RetryAttempts }
+func (c ConfigCronJobsSyncRnuRegistry) IsEnabled() bool               { return c.Enabled }
+func (c ConfigCronJobsSyncRnuRegistry) GetSchedule() string           { return c.Schedule }
+func (c ConfigCronJobsSyncRnuRegistry) GetTimeout() string            { return c.Timeout }
+func (c ConfigCronJobsSyncRnuRegistry) GetRetryAttempts() int         { return c.RetryAttempts }
 
 // IsLocal determines if the application is running in local development mode
 func (c *Config) IsLocal() bool {

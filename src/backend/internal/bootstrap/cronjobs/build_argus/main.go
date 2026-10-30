@@ -15,8 +15,6 @@ import (
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/analytics"
-	seasonalyearendspike "github.com/QaraLabs/adalqarau/src/backend/internal/service/seasonal_year_end_spike"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 )
 
@@ -28,9 +26,13 @@ type ConfigRepository interface {
 	GetByKey(context.Context, string) (*serviceconfig.ServiceConfig, error)
 }
 
+// maxParticipants is the participant count at which the competition
+// projections stop bucketing; larger tenders share the last bucket.
+const maxParticipants = 10
+
 // keyedDefaults are the settings read by key rather than through
 // BusinessConfig, with the value each has until someone sets it. They are the
-// same keys and defaults the PostgreSQL jobs of these indicators use.
+// same keys and defaults the PostgreSQL jobs of these indicators used.
 var keyedDefaults = map[string]float64{
 	serviceconfig.KeySeasonalYearEndMinTotalSum:            serviceconfig.DefaultSeasonalYearEndMinTotalSum,
 	serviceconfig.KeySeasonalYearEndMinPaymentCount:        serviceconfig.DefaultSeasonalYearEndMinPaymentCount,
@@ -85,9 +87,9 @@ func Run(
 	}
 	businessCfg, err := configRepo.GetBusinessConfig(ctx)
 	if err != nil {
-		// Unlike the PostgreSQL jobs, do not fall back to defaults: a build is
-		// published as a whole, and publishing one computed with thresholds
-		// nobody configured would replace a correct build with a wrong one.
+		// Never fall back to defaults: a build is published as a whole, and
+		// publishing one computed with thresholds nobody configured would
+		// replace a correct build with a wrong one.
 		return fmt.Errorf("%s: load business config: %w", op, err)
 	}
 
@@ -155,7 +157,7 @@ func StepParams(in StepInputs) (argusadapter.StepParams, error) {
 			"max_year":                  maxYear,
 		},
 		"tender_competition": {
-			"max_participants": float64(analytics.DefaultMaxParticipants),
+			"max_participants": maxParticipants,
 			"min_year":         minYear,
 			"max_year":         maxYear,
 		},
@@ -174,16 +176,14 @@ func StepParams(in StepInputs) (argusadapter.StepParams, error) {
 		// at the occurrence so that every attempt computes the same months.
 		"company_risk": {"as_of": float64(in.Occurrence.Unix())},
 		"joint_bidders": {
-			// PostgreSQL uses the default, not the configured value; kept so
-			// both compute the same pairs while they run side by side.
+			// The default, not the configured value: the published pairs
+			// have always been computed with it.
 			"frequent_cobidders_threshold": serviceconfig.DefaultFrequentCobiddersThreshold,
 			"through_year":                 float64(throughYear),
 			"through_month":                float64(throughMonth),
 		},
 		"suspicious_contracts": {
 			// Weights are percentages in config.yaml and shares in the score.
-			// PostgreSQL copies them into indicator_weights once and never
-			// again, so a later change in config.yaml had no effect there.
 			"weight_low_competition":            float64(weights.LowCompetition) / 100,
 			"weight_fragmentation_risk":         float64(weights.FragmentationRisk) / 100,
 			"weight_link_concentration":         float64(weights.LinkConcentration) / 100,
@@ -256,8 +256,7 @@ func StepParams(in StepInputs) (argusadapter.StepParams, error) {
 	}, nil
 }
 
-// contractFragmentationMonthRange keeps the fallback the PostgreSQL service
-// applies: a missing or non-positive range means the default of three months.
+// contractFragmentationMonthRange applies the documented fallback: a missing or non-positive range means the default of three months.
 func contractFragmentationMonthRange(cfg serviceconfig.BusinessConfig) int {
 	if cfg.ContractFragmentationMonthRange <= 0 {
 		return serviceconfig.DefaultContractFragmentationMonthRange
@@ -279,8 +278,6 @@ func lastCompleteMonth(occurrence time.Time) (year, month int, err error) {
 }
 
 // almatyYear returns the calendar year of the occurrence in Kazakhstan.
-// PostgreSQL takes the UTC year, which differs only in the first hours of
-// January 1.
 func almatyYear(occurrence time.Time) (int, error) {
 	zone, err := time.LoadLocation("Asia/Almaty")
 	if err != nil {
@@ -289,15 +286,16 @@ func almatyYear(occurrence time.Time) (int, error) {
 	return occurrence.In(zone).Year(), nil
 }
 
-// paymentsAsOf returns the end of the occurrence's calendar day in Kazakhstan,
-// the same boundary the PostgreSQL job takes from the current time. Deriving
-// it from the occurrence makes every attempt of a build use one boundary.
+// paymentsAsOf returns the end of the occurrence's calendar day in Kazakhstan.
+// Deriving it from the occurrence makes every attempt of a build use one
+// boundary.
 func paymentsAsOf(scheduledAt time.Time) (time.Time, error) {
-	_, asOfExclusive, err := seasonalyearendspike.PaymentWindow(scheduledAt)
+	zone, err := time.LoadLocation("Asia/Almaty")
 	if err != nil {
-		return time.Time{}, fmt.Errorf("payment window: %w", err)
+		return time.Time{}, fmt.Errorf("load Asia/Almaty: %w", err)
 	}
-	return asOfExclusive, nil
+	local := scheduledAt.In(zone)
+	return time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, zone), nil
 }
 
 // BuildID names the build of an occurrence, for example "n20261013t180000".

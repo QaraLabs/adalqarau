@@ -11,16 +11,6 @@ import (
 	argusv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/argus/v1"
 )
 
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{
-		Module: contractsumincrease.Module,
-		Params: map[string]float64{"sum_threshold": 10_000_000, "percentage_threshold": 15},
-	})
-	if rows := built.Rows(t, contractsumincrease.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-}
-
 var params = map[string]float64{"sum_threshold": 50_000, "percentage_threshold": 15}
 
 func at(day int) *timestamppb.Timestamp {

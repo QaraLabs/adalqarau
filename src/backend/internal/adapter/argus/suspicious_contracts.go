@@ -240,6 +240,12 @@ func (r *SuspiciousContractReads) ScoringBackfillInProgress(ctx context.Context)
 	return publishedAt == nil, nil
 }
 
+// LastUpdatedAt returns when the build whose scores are served was
+// published, or nil before the first one.
+func (r *SuspiciousContractReads) LastUpdatedAt(ctx context.Context) (*time.Time, error) {
+	return r.client.publishedAt(ctx)
+}
+
 // suspiciousContractsScope intersects the region sets that apply. An empty
 // set does not restrict. It reports false when the sets have no region in
 // common, so that nothing needs to be read.

@@ -164,3 +164,25 @@ func TestRunRefusesWhenDisabled(t *testing.T) {
 	require.ErrorContains(t, err, "disabled")
 	assert.Empty(t, builder.buildIDs)
 }
+
+func TestPaymentsAsOfIsTheNextAlmatyMidnight(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		now  time.Time
+		want time.Time
+	}{
+		// 23:59:59 in Almaty on 31 December: the boundary is 1 January.
+		{time.Date(2025, time.December, 31, 18, 59, 59, 0, time.UTC), time.Date(2025, time.December, 31, 19, 0, 0, 0, time.UTC)},
+		// Midnight in Almaty already belongs to 1 January.
+		{time.Date(2025, time.December, 31, 19, 0, 0, 0, time.UTC), time.Date(2026, time.January, 1, 19, 0, 0, 0, time.UTC)},
+	} {
+		got, err := paymentsAsOf(tt.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !got.Equal(tt.want) || got.Location().String() != "Asia/Almaty" {
+			t.Errorf("paymentsAsOf(%s) = %s, want %s in Asia/Almaty", tt.now, got, tt.want)
+		}
+	}
+}

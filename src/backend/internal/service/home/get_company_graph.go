@@ -98,7 +98,7 @@ func (s *Service) GetCompanyGraph(
 		bins = append(bins, node.ID)
 	}
 
-	names, nameErr := s.repo.GetCompanyNames(ctx, bins)
+	names, nameErr := s.names.GetCompanyNames(ctx, bins)
 	if nameErr == nil {
 		for i := range result.Nodes {
 			if name, ok := names[result.Nodes[i].ID]; ok && name != "" {

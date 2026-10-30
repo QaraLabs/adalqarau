@@ -303,22 +303,6 @@ func TestStepAppliesTheMinimumSum(t *testing.T) {
 	expectNone(t, rows, "window-below", "contract-below")
 }
 
-// TestParityOnSlice computes the indicator on the real-data slice with
-// production thresholds. Compare the table with PostgreSQL afterwards; see
-// src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{
-		Module: multisupplierfragmentation.Module,
-		Params: map[string]float64{
-			"contract_fragmentation_min_sum": 0,
-			"contract_fragmentation_max_sum": 3_000_000,
-		},
-	})
-	if rows := built.Rows(t, multisupplierfragmentation.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-}
-
 // rowIDs returns the identifier of every row in the order given. An
 // identifier is a non-negative integer of at most 53 bits, so that a
 // JavaScript number and a spreadsheet hold it exactly, and no two rows share

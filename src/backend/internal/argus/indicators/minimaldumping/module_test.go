@@ -214,16 +214,3 @@ func TestRowCarriesEvidenceAndReadDimensions(t *testing.T) {
 		}
 	}
 }
-
-// TestParityOnSlice computes the indicator on the real-data slice with
-// production thresholds. Compare the table with PostgreSQL afterwards; see
-// src/backend/internal/argus/PORTING.md.
-func TestParityOnSlice(t *testing.T) {
-	built := modtest.OnSlice(t, modtest.Step{
-		Module: minimaldumping.Module,
-		Params: map[string]float64{"sum_threshold": 10_000_000, "percentage_threshold": 5},
-	})
-	if rows := built.Rows(t, minimaldumping.Module.Tables[0]); len(rows) == 0 {
-		t.Fatal("no rows on the slice")
-	}
-}
