@@ -128,7 +128,7 @@ jobs:
           ADALQARAU_MIGRATION_INTEGRATION_DSN: ${{ env.PG_DSN }}
         run: |
           go test -count=1 -timeout=6m ./internal/infrastructure/migrations \
-            -run '^(TestBaseline(MigrationOnPostgres18|RejectsStaleAndNonemptyDatabases|FailureRollsBackAtomically)|TestFutureMigrationAfterBaseline|TestCompanyReportRequesterHistory|TestAnomalousPricesExcludeInactiveItemsAndNameTriggeringSource)$'
+            -run '^(TestBaseline(MigrationOnPostgres18|RejectsStaleAndNonemptyDatabases|FailureRollsBackAtomically)|TestFutureMigrationAfterBaseline|TestCompanyReportRequesterHistory)$'
         timeout-minutes: 7
       - name: PostgreSQL integration tests
         env:

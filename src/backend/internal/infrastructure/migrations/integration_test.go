@@ -45,7 +45,7 @@ func TestBaselineMigrationOnPostgres18(t *testing.T) {
 			t.Fatalf("applied migration %d, want %d", result.Source.Version, sources[index+1].Version)
 		}
 	}
-	assertAnalystWorkflowRemoved(t, ctx, database)
+	assertHeadSchema(t, ctx, database)
 	results, err = provider.Up(ctx)
 	if err != nil {
 		t.Fatalf("rerun migrator at head: %v", err)
@@ -55,94 +55,35 @@ func TestBaselineMigrationOnPostgres18(t *testing.T) {
 	}
 }
 
-func assertAnalystWorkflowRemoved(t *testing.T, ctx context.Context, database *sql.DB) {
+func assertHeadSchema(t *testing.T, ctx context.Context, database *sql.DB) {
 	t.Helper()
 
-	var removedTables, removedColumns, hiddenColumns, staticWeightColumns int
-	var scoresPreserved, operationalStatePreserved, activeViewsReadOnly, recoveryReadOnly bool
+	var removedSchemas, removedRelations, removedFunctions int
+	var appStatePreserved, factsPreserved bool
 	if err := database.QueryRowContext(ctx, `
 		SELECT
-			(SELECT count(*) FROM unnest(ARRAY[
-				'public.indicator_events',
-				'public.indicator_feedback',
-				'public.indicator_weight_history',
-				'public.job_failures',
-				'public.suspicious_contract_verdict_history',
-				'public.suspicious_contract_verdicts',
-				'public.e2e_indicator_rollback_journal',
-				'public.e2e_suspicious_rollback_journal',
-				'partnerships.joint_bidders_2_workflow',
-				'partnerships.joint_bidders_3_workflow',
-				'partnerships.joint_bidders_event_arity_backfill_report'
-			]::text[]) relation_name WHERE to_regclass(relation_name) IS NULL),
-			(SELECT count(*)
-			 FROM information_schema.columns
-			 WHERE table_schema IN ('indicators', 'partnerships')
-			   AND column_name IN ('status', 'reason', 'assigned_to', 'assigned_at')
-			   AND table_name IN (
-				'accelerated_payments', 'anomalous_prices', 'contract_fragmentation',
-				'contract_sum_increase', 'duplicate_plan_costs', 'minimal_dumping',
-				'seasonal_year_end_spike', 'super_dumping', 'unit_quantity_anomalies',
-				'joint_bidders_4_years', 'partnership_intensity_years'
-			   )),
-			(SELECT count(*)
-			 FROM information_schema.columns
-			 WHERE table_schema IN ('indicators', 'partnerships')
-			   AND column_name = 'hidden'
-			   AND table_name IN (
-				'accelerated_payments', 'anomalous_prices', 'contract_fragmentation',
-				'contract_sum_increase', 'duplicate_plan_costs', 'minimal_dumping',
-				'seasonal_year_end_spike', 'super_dumping', 'unit_quantity_anomalies',
-				'joint_bidders_4_years', 'partnership_intensity_years'
-			   )),
-			(SELECT count(*) FROM information_schema.columns
-			 WHERE table_schema = 'public' AND table_name = 'indicator_weights'
-			   AND column_name IN ('indicator_id', 'base_weight', 'learned_weight', 'precision', 'updated_at')),
-			to_regclass('public.suspicious_contract_scores') IS NOT NULL
-				AND to_regclass('public.suspicious_contract_score_history') IS NOT NULL,
+			(SELECT count(*) FROM pg_namespace WHERE nspname IN ('indicators', 'partnerships')),
+			(SELECT count(*) FROM pg_class
+			 WHERE relnamespace = 'public'::regnamespace
+			   AND relkind IN ('r', 'm', 'v')
+			   AND relname ~ '^(analytics_|e2e_|mv_company_risk|suspicious_|clickhouse_|indicator_weights$)'),
+			(SELECT count(*) FROM pg_proc
+			 WHERE pronamespace = 'public'::regnamespace
+			   AND proname ~ '(e2e|sync_indicator_trade_method_id)'),
 			to_regclass('public.scheduled_runs') IS NOT NULL
 				AND to_regclass('public.unload_requests') IS NOT NULL
-				AND to_regclass('partnerships.joint_bidders_recalculation_runs') IS NOT NULL,
-			position('workflow' in pg_get_viewdef('partnerships.joint_bidders_2_active'::regclass)) = 0
-				AND position('status' in pg_get_viewdef('partnerships.joint_bidders_2_active'::regclass)) = 0
-				AND position('workflow' in pg_get_viewdef('partnerships.joint_bidders_3_active'::regclass)) = 0
-				AND position('status' in pg_get_viewdef('partnerships.joint_bidders_3_active'::regclass)) = 0,
-			position('indicator_events' in pg_get_functiondef('public.complete_e2e_run_recovery(uuid,integer)'::regprocedure)) = 0
-				AND position('verdict' in pg_get_functiondef('public.complete_e2e_run_recovery(uuid,integer)'::regprocedure)) = 0
-	`).Scan(
-		&removedTables,
-		&removedColumns,
-		&hiddenColumns,
-		&staticWeightColumns,
-		&scoresPreserved,
-		&operationalStatePreserved,
-		&activeViewsReadOnly,
-		&recoveryReadOnly,
-	); err != nil {
-		t.Fatalf("inspect read-only schema: %v", err)
+				AND to_regclass('public.indicator_access_flags') IS NOT NULL,
+			to_regclass('public.contracts') IS NOT NULL
+				AND to_regclass('public.tender_participants') IS NOT NULL
+				AND to_regclass('public.company') IS NOT NULL
+	`).Scan(&removedSchemas, &removedRelations, &removedFunctions, &appStatePreserved, &factsPreserved); err != nil {
+		t.Fatalf("inspect head schema: %v", err)
 	}
-	if removedTables != 11 || removedColumns != 0 || hiddenColumns != 11 || staticWeightColumns != 5 ||
-		!scoresPreserved || !operationalStatePreserved || !activeViewsReadOnly || !recoveryReadOnly {
+	if removedSchemas != 0 || removedRelations != 0 || removedFunctions != 0 || !appStatePreserved || !factsPreserved {
 		t.Fatalf(
-			"read-only schema tables=%d columns=%d hidden=%d weights=%d scores=%t operational=%t views=%t recovery=%t",
-			removedTables, removedColumns, hiddenColumns, staticWeightColumns,
-			scoresPreserved, operationalStatePreserved, activeViewsReadOnly, recoveryReadOnly,
+			"head schema schemas=%d relations=%d functions=%d app_state=%t facts=%t",
+			removedSchemas, removedRelations, removedFunctions, appStatePreserved, factsPreserved,
 		)
-	}
-	var passwordHashColumns, learningColumns int
-	if err := database.QueryRowContext(ctx, `
-		SELECT
-			(SELECT count(*) FROM information_schema.columns
-			 WHERE table_schema = 'public' AND table_name = 'e2e_test_credentials'
-			   AND column_name = 'password_hash'),
-			(SELECT count(*) FROM information_schema.columns
-			 WHERE table_schema = 'public' AND table_name = 'indicator_weights'
-			   AND column_name IN ('previous_learned_weight', 'feedback_count', 'phase'))
-	`).Scan(&passwordHashColumns, &learningColumns); err != nil {
-		t.Fatalf("inspect retired credential and learning columns: %v", err)
-	}
-	if passwordHashColumns != 0 || learningColumns != 0 {
-		t.Fatalf("retired password/learning columns=%d/%d, want 0/0", passwordHashColumns, learningColumns)
 	}
 	var pgCronExtensions int
 	if err := database.QueryRowContext(ctx,

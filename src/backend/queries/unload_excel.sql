@@ -21,7 +21,6 @@ SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, i
   output_bucket, output_key, output_expires_at
 FROM unload_requests
 WHERE sqlc.arg('admin_override')::boolean
-  AND e2e_run_id IS NULL
   AND (
     sqlc.arg('all_regions')::boolean
     OR (
@@ -40,8 +39,7 @@ ORDER BY updated_at DESC;
 SELECT id::bigint AS id, request, status, url, author, created_at, updated_at, indicator,
   output_bucket, output_key, output_expires_at
 FROM unload_requests
-WHERE e2e_run_id IS NULL
-  AND (
+WHERE (
     (
       (NOT sqlc.arg('admin_override')::boolean OR sqlc.arg('target_login') = sqlc.arg('context_login'))
       AND (
@@ -73,7 +71,6 @@ WITH expired_exhausted AS (
     SELECT ur0.id
     FROM unload_requests ur0
     WHERE ur0.status = sqlc.arg('status_in_progress')
-      AND ur0.e2e_run_id IS NULL
       AND (ur0.locked_at IS NULL OR ur0.locked_at <= NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int))
       AND ur0.attempts >= sqlc.arg('max_attempts')
     ORDER BY ur0.created_at
@@ -93,8 +90,7 @@ WITH expired_exhausted AS (
 ), next_request AS (
     SELECT ur0.id
     FROM unload_requests ur0
-    WHERE ur0.e2e_run_id IS NULL
-      AND (
+    WHERE (
         (
             ur0.status = sqlc.arg('status_created')
             AND (ur0.retry_not_before IS NULL OR ur0.retry_not_before <= NOW())
@@ -133,7 +129,6 @@ WHERE id = sqlc.arg('id')
   AND output_bucket IS NOT NULL
   AND output_key IS NOT NULL
   AND output_expires_at > NOW()
-  AND e2e_run_id IS NULL
   AND (
     owner_user_id = sqlc.arg('user_id')
     OR (owner_user_id IS NULL AND author = sqlc.arg('context_login'))
@@ -164,7 +159,6 @@ SET status = sqlc.arg('status'),
     updated_at = NOW()
 WHERE id = sqlc.arg('id')
   AND status IN (sqlc.arg('status_created'), sqlc.arg('status_in_progress'))
-  AND e2e_run_id IS NULL
   AND (
     owner_user_id = sqlc.arg('user_id')
     OR (owner_user_id IS NULL AND author = sqlc.arg('context_login'))
@@ -479,7 +473,6 @@ WITH expired_exhausted AS (
     SELECT id
     FROM unload_requests
     WHERE id = sqlc.arg('id')
-      AND e2e_run_id IS NULL
       AND status = sqlc.arg('status_in_progress')
       AND (locked_at IS NULL OR locked_at <= NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int))
       AND attempts >= sqlc.arg('max_attempts')
@@ -507,7 +500,6 @@ SET status = sqlc.arg('status_in_progress'),
     lease_token = sqlc.arg('lease_token')::text,
     updated_at = NOW()
 WHERE ur.id = sqlc.arg('id')
-  AND ur.e2e_run_id IS NULL
   AND ur.attempts < sqlc.arg('max_attempts')
   AND ur.staging_key IS NULL
   AND ur.publication_key IS NULL
@@ -530,7 +522,6 @@ WITH next_notification AS (
 	SELECT ur0.id
 	FROM unload_requests ur0
 	WHERE ur0.created_notification_sent_at IS NULL
-		AND ur0.e2e_run_id IS NULL
 		AND (
 			ur0.created_notification_retry_not_before IS NULL
 			OR ur0.created_notification_retry_not_before <= NOW()

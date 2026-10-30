@@ -1,11 +1,3 @@
--- name: ListSuspiciousIndicatorWeights :many
-SELECT
-    indicator_id,
-    base_weight,
-    learned_weight,
-    updated_at
-FROM indicator_weights;
-
 -- name: GetContractExecutionDetails :one
 SELECT
     c.id,

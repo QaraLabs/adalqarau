@@ -4,6 +4,11 @@
 excluded_rules = [
     "ban-drop-table",
     "ban-drop-column",
+    "ban-drop-schema",
+    "ban-drop-view",
+    "ban-drop-function",
+    "ban-drop-constraint",
+    "ban-drop-extension",
     "require-concurrent-index-creation",
     "prefer-text-field",
     "prefer-bigint-over-int",
