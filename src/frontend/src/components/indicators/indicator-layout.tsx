@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { LoadingRows, RetryableErrorState } from "@/components/data-state";
 import { ActiveFilters, FilterField } from "@/components/filter-layout";
 import { Page } from "@/components/page-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
@@ -83,7 +81,6 @@ interface IndicatorHeaderProps {
   indicator?: IndicatorSlug;
   title?: ReactNode;
   description?: ReactNode;
-  totalCount?: number | bigint;
   action?: ReactNode;
 }
 
@@ -162,7 +159,6 @@ function IndicatorHeader({
   indicator,
   title,
   description,
-  totalCount,
   action,
 }: IndicatorHeaderProps) {
   return (
@@ -175,15 +171,6 @@ function IndicatorHeader({
             {description ? (
               <span className="max-w-4xl text-sm leading-6">{description}</span>
             ) : null}
-            <span className="flex flex-wrap items-center gap-2">
-              {totalCount != null ? (
-                <Badge variant="secondary">
-                  {totalCount.toString()} {m.indicator_layout_records()}
-                </Badge>
-              ) : (
-                <Skeleton className="h-5 w-28 shrink-0" />
-              )}
-            </span>
           </span>
         </Page.Description>
       </Page.Intro>
@@ -358,38 +345,47 @@ function IndicatorPagination({
   totalCount,
   onPageChange,
 }: IndicatorPaginationProps) {
-  if (totalPages <= 1) {
+  const paged = totalPages > 1;
+  if (!paged && totalCount == null) {
     return null;
   }
 
+  // The record count sits under the table like a data-table footer; page
+  // controls join it only when there is more than one page.
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-muted-foreground">
-        {m.indicator_layout_page({ page, totalPages })}
-        {totalCount != null
-          ? ` · ${totalCount.toString()} ${m.indicator_layout_records()}`
-          : ""}
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-muted-foreground">
+        {[
+          totalCount != null
+            ? `${totalCount.toString()} ${m.indicator_layout_records()}`
+            : null,
+          paged ? m.indicator_layout_page({ page, totalPages }) : null,
+        ]
+          .filter((part) => part != null)
+          .join(" · ")}
       </p>
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={m.related_contracts_previous()}
-          onClick={() => onPageChange(Math.max(1, page - 1))}
-          disabled={page <= 1}
-        >
-          <ChevronLeft data-icon="inline-start" />
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={m.related_contracts_next()}
-          onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-          disabled={page >= totalPages}
-        >
-          <ChevronRight data-icon="inline-start" />
-        </Button>
-      </div>
+      {paged ? (
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={m.related_contracts_previous()}
+            onClick={() => onPageChange(Math.max(1, page - 1))}
+            disabled={page <= 1}
+          >
+            <ChevronLeft data-icon="inline-start" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={m.related_contracts_next()}
+            onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+            disabled={page >= totalPages}
+          >
+            <ChevronRight data-icon="inline-start" />
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -491,7 +487,6 @@ export function IndicatorLayout({
         indicator={indicator}
         title={title}
         description={description}
-        totalCount={totalCount}
         action={
           unloadIndicator != null ? (
             <CreateUnloadButton

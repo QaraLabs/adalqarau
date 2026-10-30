@@ -219,6 +219,16 @@ describe("admin export pagination", () => {
         }),
       ),
     ).toBe("");
+    const singlePage = renderToString(
+      createElement(IndicatorLayout.Pagination, {
+        page: 1,
+        totalPages: 1,
+        totalCount: 1,
+        onPageChange: vi.fn(),
+      }),
+    );
+    expect(singlePage).toContain(`1 ${m.indicator_layout_records()}`);
+    expect(singlePage).not.toContain("aria-label");
     client.clear();
   });
 
