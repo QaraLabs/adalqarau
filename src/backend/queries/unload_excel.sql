@@ -450,12 +450,12 @@ SELECT EXISTS (
 -- name: FailUnload :one
 UPDATE unload_requests
 SET status = CASE
-        WHEN attempts >= sqlc.arg('max_attempts') THEN sqlc.arg('status_failed')
-        ELSE sqlc.arg('status_created')
+        WHEN attempts >= sqlc.arg('max_attempts')::int THEN sqlc.arg('status_failed')::int
+        ELSE sqlc.arg('status_created')::int
     END,
     last_error = sqlc.arg('last_error')::text,
     retry_not_before = CASE
-        WHEN attempts >= sqlc.arg('max_attempts') THEN NULL
+        WHEN attempts >= sqlc.arg('max_attempts')::int THEN NULL
         ELSE NOW() + make_interval(secs => sqlc.arg('retry_delay_seconds')::int)
     END,
     locked_at = NULL,
