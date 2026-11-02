@@ -69,7 +69,7 @@ func TestJointBiddersListReadsPairsPageAndCount(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).JointBiddersReads()
 
-	cobidders, total, err := reads.List(t.Context(), export.GetIndicatorFilter{
+	cobidders, total, err := listWithCount(t.Context(), reads, export.GetIndicatorFilter{
 		Limit: 2, Offset: 0,
 		Regions: region.Regions{region.FromInt32(4), region.FromInt32(7)},
 	})
@@ -113,7 +113,7 @@ func TestJointBiddersListConvertsEveryFilterOnTriples(t *testing.T) {
 	fake := &tablesFake{tables: map[string]tableRows{"joint_bidders_triples": {jointBiddersTripleRow(20), jointBiddersTripleRow(21)}}}
 	reads := newTablesClient(t, fake).JointBiddersReads()
 
-	cobidders, _, err := reads.List(t.Context(), export.GetIndicatorFilter{
+	cobidders, err := reads.List(t.Context(), export.GetIndicatorFilter{
 		Limit: 5, Offset: 1,
 		ParticipantCount:        3,
 		Years:                   []int32{2025, 2024},
@@ -232,7 +232,7 @@ func TestJointBiddersOtherParticipantCountsMatchNothing(t *testing.T) {
 	fake := &tablesFake{}
 	reads := newTablesClient(t, fake).JointBiddersReads()
 
-	cobidders, total, err := reads.List(t.Context(), export.GetIndicatorFilter{Limit: 5, ParticipantCount: 4})
+	cobidders, total, err := listWithCount(t.Context(), reads, export.GetIndicatorFilter{Limit: 5, ParticipantCount: 4})
 	require.NoError(t, err)
 	assert.Empty(t, cobidders)
 	assert.NotNil(t, cobidders)
@@ -251,10 +251,11 @@ func TestJointBiddersListAllExportsInShareOrder(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).JointBiddersReads()
 
-	cobidders, total, err := reads.List(t.Context(), export.GetIndicatorFilter{
+	filter := export.GetIndicatorFilter{
 		IsFetchAll: true, SortCriteria: []string{"year ASC"}, Years: []int32{2025},
 		Regions: region.Regions{region.FromInt32(4)},
-	})
+	}
+	cobidders, err := reads.List(t.Context(), filter)
 	require.NoError(t, err)
 
 	require.Len(t, fake.exports, 1)
@@ -265,9 +266,13 @@ func TestJointBiddersListAllExportsInShareOrder(t *testing.T) {
 	assert.Len(t, request.GetWhere(), 1)
 	// A complete list ignores the sort, as in PostgreSQL.
 	assert.Equal(t, []string{"max_percentage DESC", "id ASC"}, jointBiddersSorted(request.GetOrderBy()))
-	assert.Equal(t, int64(2), total)
 	require.Len(t, cobidders, 2)
 	assert.Equal(t, int64(32), cobidders[1].ID)
+
+	total, err := reads.Count(t.Context(), filter)
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), total)
+	assert.Equal(t, "joint_bidders_pairs", fake.queries[0].GetTable())
 }
 
 func TestJointBiddersExportBatchFollowsCursor(t *testing.T) {
@@ -341,7 +346,7 @@ func TestJointBiddersAvailableYearsAndLastUpdated(t *testing.T) {
 	}
 	reads := newTablesClient(t, fake).JointBiddersReads()
 
-	years, err := reads.GetAvailableYears(t.Context())
+	years, err := reads.AvailableYears(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, []int32{2025, 2024, 2023}, years)
 	require.Len(t, fake.queries, 2)
@@ -353,7 +358,7 @@ func TestJointBiddersAvailableYearsAndLastUpdated(t *testing.T) {
 	assert.Equal(t, "joint_bidders_pairs", fake.queries[0].GetTable())
 	assert.Equal(t, "joint_bidders_triples", fake.queries[1].GetTable())
 
-	at, err := reads.GetLastUpdatedAt(t.Context())
+	at, err := reads.LastUpdatedAt(t.Context())
 	require.NoError(t, err)
 	require.NotNil(t, at)
 	assert.True(t, published.Equal(*at))

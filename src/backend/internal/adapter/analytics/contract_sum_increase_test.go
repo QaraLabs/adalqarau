@@ -384,48 +384,6 @@ func TestContractSumIncreaseContractsByRootIDOfAnUnknownContractIsEmpty(t *testi
 	assert.Empty(t, contracts)
 }
 
-func TestContractSumIncreaseFilterValuesAndLastUpdate(t *testing.T) {
-	t.Parallel()
-	fake := &fakeAnalytics{
-		columns: []string{"year"},
-		rows:    []*analyticsv1.Row{{Cells: []*analyticsv1.Cell{integerCell(2025)}}, {Cells: []*analyticsv1.Cell{integerCell(2024)}}},
-	}
-	reads := newTestClient(t, fake).ContractSumIncreaseReads()
-
-	years, err := reads.AvailableYears(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, []int32{2025, 2024}, years)
-	yearsQuery := fake.queries[0]
-	assert.Equal(t, "contract_sum_increase", yearsQuery.GetTable())
-	assert.True(t, yearsQuery.GetDistinct())
-	assert.Equal(t, []string{"year"}, yearsQuery.GetColumns())
-	assert.True(t, yearsQuery.GetScope().GetAllRegions(), "filter values are not rows of a region")
-	assert.Equal(t, "year", yearsQuery.GetOrderBy()[0].GetColumn())
-	assert.Equal(t, analyticsv1.SortDirection_SORT_DIRECTION_DESC, yearsQuery.GetOrderBy()[0].GetDirection())
-
-	fake.columns = []string{"fakt_trade_name"}
-	fake.rows = []*analyticsv1.Row{{Cells: []*analyticsv1.Cell{textCell("")}}, {Cells: []*analyticsv1.Cell{textCell("Аукцион")}}}
-	methods, err := reads.AvailableTradeMethods(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, []string{"Аукцион"}, methods, "an empty name is not a filter value")
-	methodsQuery := fake.queries[1]
-	assert.Equal(t, "contract_sum_increase", methodsQuery.GetTable())
-	assert.True(t, methodsQuery.GetDistinct())
-	assert.Equal(t, []string{"fakt_trade_name"}, methodsQuery.GetColumns())
-	assert.Equal(t, analyticsv1.SortDirection_SORT_DIRECTION_ASC, methodsQuery.GetOrderBy()[0].GetDirection())
-
-	lastUpdatedAt, err := reads.LastUpdatedAt(t.Context())
-	require.NoError(t, err)
-	assert.Nil(t, lastUpdatedAt, "nothing published yet")
-
-	publishedAt := time.Date(2026, 10, 13, 18, 30, 0, 0, time.UTC)
-	fake.publishedAt = timestamppb.New(publishedAt)
-	lastUpdatedAt, err = reads.LastUpdatedAt(t.Context())
-	require.NoError(t, err)
-	require.NotNil(t, lastUpdatedAt)
-	assert.True(t, publishedAt.Equal(*lastUpdatedAt))
-}
-
 func TestContractSumIncreaseRootReadsNeedAuthenticatedRegions(t *testing.T) {
 	t.Parallel()
 

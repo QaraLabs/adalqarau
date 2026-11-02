@@ -127,15 +127,7 @@ func (r *AnomalousPricesReads) Comparison(ctx context.Context, id int64) (anomal
 // AvailableYears returns the financial years that have an anomaly, newest
 // first.
 func (r *AnomalousPricesReads) AvailableYears(ctx context.Context) ([]int32, error) {
-	rows, err := r.client.distinct(ctx, anomalousPricesTable, "year", true)
-	if err != nil {
-		return nil, err
-	}
-	years := make([]int32, 0, len(rows))
-	for _, row := range rows {
-		years = append(years, int32(row.integer("year")))
-	}
-	return years, nil
+	return r.client.availableYears(ctx, anomalousPricesTable)
 }
 
 // ListAnomalousPricesYears returns the financial years that have an anomaly,

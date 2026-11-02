@@ -96,7 +96,7 @@ func (r *SeasonalYearEndSpikeReads) ListSeasonal(
 // ListYears returns the calendar years that have groups, newest first. The
 // indicator name of the port is not used: the adapter serves one indicator.
 func (r *SeasonalYearEndSpikeReads) ListYears(ctx context.Context, _ string) ([]int32, error) {
-	return r.client.seasonalRiskYears(ctx, seasonalYearEndSpikeTable)
+	return r.client.availableYears(ctx, seasonalYearEndSpikeTable)
 }
 
 // ListTradeMethods returns the trade method names present in the indicator,
@@ -359,7 +359,7 @@ func (c *Client) seasonalRiskPage(
 	orderBy []*analyticsv1.Order,
 ) ([]record, int64, error) {
 	scope := seasonalRiskScope(filter.RegionIDs)
-	total, err := c.seasonalRiskCount(ctx, table, scope, where)
+	total, err := c.count(ctx, table, scope, where)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -374,36 +374,6 @@ func (c *Client) seasonalRiskPage(
 		return nil, 0, err
 	}
 	return rows, total, nil
-}
-
-// seasonalRiskCount returns the number of rows of a table matching the
-// conditions.
-func (c *Client) seasonalRiskCount(
-	ctx context.Context,
-	table string,
-	scope *analyticsv1.Scope,
-	where []*analyticsv1.Clause,
-) (int64, error) {
-	page, err := c.query(ctx, &analyticsv1.QueryRequest{
-		Table: table, Scope: scope, Where: where, Page: &analyticsv1.Page{}, WithTotal: true,
-	})
-	if err != nil {
-		return 0, err
-	}
-	return int64(page.total), nil
-}
-
-// seasonalRiskYears returns the years present in a table, newest first.
-func (c *Client) seasonalRiskYears(ctx context.Context, table string) ([]int32, error) {
-	rows, err := c.distinct(ctx, table, "year", true)
-	if err != nil {
-		return nil, err
-	}
-	years := make([]int32, 0, len(rows))
-	for _, row := range rows {
-		years = append(years, int32(row.integer("year")))
-	}
-	return years, nil
 }
 
 // seasonalRiskTradeMethods returns the trade method names present in a

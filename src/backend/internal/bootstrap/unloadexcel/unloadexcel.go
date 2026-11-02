@@ -21,15 +21,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
-	problematicservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	anomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	contractfragmentationservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
-	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
-	frequentcobiddersservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
-	minimaldumpingservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
-	pairservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
-	dumpingservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/indicator"
 	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
@@ -134,14 +128,14 @@ func BuildWorker(
 }
 
 type analysisServices struct {
-	contractDiff          *contract_diff.Service
-	pair                  *pairservice.Service
-	problematicContracts  *problematicservice.Service
-	dumping               *dumpingservice.Service
-	minimalDumping        *minimaldumpingservice.Service
-	frequentCobidders     *frequentcobiddersservice.Service
+	contractDiff          *indicator.ContractSumIncrease
+	pair                  *indicator.PartnershipIntensity
+	problematicContracts  *indicator.Service[analysis.ProblematicContract]
+	dumping               *indicator.Service[analysis.DumpingContract]
+	minimalDumping        *indicator.Service[analysis.MinimalDumpingContract]
+	frequentCobidders     *indicator.JointBidders
 	anomalousPrices       *anomalouspricesservice.Service
-	contractFragmentation *contractfragmentationservice.Service
+	contractFragmentation *indicator.Service[analysis.ContractFragmentation]
 	suspiciousContracts   *suspiciouscontractsservice.Service
 }
 
@@ -153,14 +147,14 @@ func buildAnalysisServices(
 ) analysisServices {
 	customerSupplierRepo := customersuppliersvc.NewService(client.FactReads())
 	return analysisServices{
-		contractDiff:          contract_diff.NewContractDiffService(client.ContractSumIncreaseReads(), customerSupplierRepo, nil),
-		pair:                  pairservice.NewCustomerSupplierPairService(client.PartnershipIntensityReads(), customerSupplierRepo, nil),
-		problematicContracts:  problematicservice.NewProblematicContractService(client.AcceleratedPaymentsReads(), customerSupplierRepo, nil),
-		dumping:               dumpingservice.NewDumpingContractsService(client.SuperDumpingReads(), customerSupplierRepo, nil),
-		minimalDumping:        minimaldumpingservice.NewMinimalDumpingContractsService(client.MinimalDumpingReads(), customerSupplierRepo, nil),
-		frequentCobidders:     frequentcobiddersservice.NewService(client.JointBiddersReads(), client.FactReads(), customerSupplierRepo, nil),
+		contractDiff:          indicator.NewContractSumIncrease(client.ContractSumIncreaseReads(), customerSupplierRepo, nil),
+		pair:                  indicator.NewPartnershipIntensity(client.PartnershipIntensityReads(), customerSupplierRepo, nil),
+		problematicContracts:  indicator.NewAcceleratedPayments(client.AcceleratedPaymentsReads(), customerSupplierRepo, nil),
+		dumping:               indicator.NewSuperDumping(client.SuperDumpingReads(), customerSupplierRepo, nil),
+		minimalDumping:        indicator.NewMinimalDumping(client.MinimalDumpingReads(), customerSupplierRepo, nil),
+		frequentCobidders:     indicator.NewJointBidders(client.JointBiddersReads(), client.FactReads(), customerSupplierRepo, nil),
 		anomalousPrices:       anomalouspricesservice.NewService(client.AnomalousPricesReads(), customerSupplierRepo, nil),
-		contractFragmentation: contractfragmentationservice.NewContractFragmentationService(client.ContractFragmentationReads(), customerSupplierRepo, nil),
+		contractFragmentation: indicator.NewContractFragmentation(client.ContractFragmentationReads(), customerSupplierRepo),
 		suspiciousContracts: suspiciouscontractsservice.NewService(
 			client.SuspiciousContractReads(),
 			client.FactReads(),

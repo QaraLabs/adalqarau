@@ -21,7 +21,7 @@ func (impl *Implementation) GetPartnershipIntensities(
 		return nil, human_error.BadRequest(err, "Эти фильтры недоступны для годового показателя партнёрства")
 	}
 
-	filter, err := handlers.IndicatorFilter(ctx, handlers.FilterRequest{
+	list, err := handlers.ListIndicator(ctx, impl.svc, handlers.FilterRequest{
 		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),
@@ -31,15 +31,11 @@ func (impl *Implementation) GetPartnershipIntensities(
 	if err != nil {
 		return nil, err
 	}
-	pairs, total, err := impl.svc.GetCustomerSupplierPairs(ctx, filter)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить контракты", human_error.Internal)
-	}
 
 	return connect.NewResponse(&pb.GetPartnershipIntensitiesResponse{
-		Pairs:       toProtoCustomerSupplierPairs(pairs),
-		Page:        handlers.BuildPageDescriptor(total, &filter),
-		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
+		Pairs:       toProtoCustomerSupplierPairs(list.Items),
+		Page:        list.Page,
+		LastUpdated: list.LastUpdated,
 	}), nil
 }
 

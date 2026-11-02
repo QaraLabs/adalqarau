@@ -97,7 +97,7 @@ func (r *DuplicatePlanCostsReads) ListDuplicate(
 // ListYears returns the financial years that have groups, newest first. The
 // indicator name of the port is not used: the adapter serves one indicator.
 func (r *DuplicatePlanCostsReads) ListYears(ctx context.Context, _ string) ([]int32, error) {
-	return r.client.seasonalRiskYears(ctx, duplicatePlanCostsTable)
+	return r.client.availableYears(ctx, duplicatePlanCostsTable)
 }
 
 // ListTradeMethods returns the trade method names present in the indicator,

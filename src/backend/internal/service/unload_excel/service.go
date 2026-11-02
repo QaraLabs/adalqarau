@@ -84,37 +84,29 @@ type SpoolBudget interface {
 	Begin(context.Context) (context.Context, func() error, error)
 }
 
-type ContractDiffExportSource interface {
-	GetContractDiffs(context.Context, export.GetIndicatorFilter) ([]analysis.ContractDiff, int, error)
+// IndicatorExportSource pages through one indicator's list. Enriched rows and
+// the list's sort are what an export of that indicator shows.
+type IndicatorExportSource[T any] interface {
+	List(context.Context, export.GetIndicatorFilter) ([]T, int, error)
 }
 
-type CustomerSupplierPairExportSource interface {
-	GetCustomerSupplierPairs(context.Context, export.GetIndicatorFilter) ([]analysis.CustomerSupplierPair, int, error)
-}
+type ContractDiffExportSource = IndicatorExportSource[analysis.ContractDiff]
 
-type ProblematicContractExportSource interface {
-	GetProblematicContracts(context.Context, export.GetIndicatorFilter) ([]analysis.ProblematicContract, int, error)
-}
+type CustomerSupplierPairExportSource = IndicatorExportSource[analysis.CustomerSupplierPair]
 
-type DumpingContractExportSource interface {
-	GetDumpingContracts(context.Context, export.GetIndicatorFilter) ([]analysis.DumpingContract, int, error)
-}
+type ProblematicContractExportSource = IndicatorExportSource[analysis.ProblematicContract]
 
-type MinimalDumpingContractExportSource interface {
-	GetMinimalDumpingContracts(context.Context, export.GetIndicatorFilter) ([]analysis.MinimalDumpingContract, int, error)
-}
+type DumpingContractExportSource = IndicatorExportSource[analysis.DumpingContract]
 
-type FrequentCobidderExportSource interface {
-	GetFrequentCobidders(context.Context, export.GetIndicatorFilter) ([]analysis.FrequentCobidder, int, error)
-}
+type MinimalDumpingContractExportSource = IndicatorExportSource[analysis.MinimalDumpingContract]
+
+type FrequentCobidderExportSource = IndicatorExportSource[analysis.FrequentCobidder]
 
 type AnomalousPriceExportSource interface {
 	GetAnomalousPricesForExport(context.Context, export.AnomalousPriceCriteria) ([]export.AnomalousPrice, int, error)
 }
 
-type ContractFragmentationExportSource interface {
-	GetContractFragmentations(context.Context, export.GetIndicatorFilter) ([]analysis.ContractFragmentation, int, error)
-}
+type ContractFragmentationExportSource = IndicatorExportSource[analysis.ContractFragmentation]
 
 type SuspiciousContractExportSource interface {
 	ListContracts(context.Context, suspiciouscontracts.ListFilter) ([]suspiciouscontracts.Contract, int64, *time.Time, bool, error)

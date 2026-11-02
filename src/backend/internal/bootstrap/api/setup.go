@@ -33,6 +33,7 @@ import (
 	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
 	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
@@ -41,23 +42,17 @@ import (
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
 	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
-	problematic "github.com/QaraLabs/adalqarau/src/backend/internal/service/accelerated_payments"
 	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
 	adminsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	contract_fragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_fragmentation"
-	contract_diff "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract_sum_increase"
 	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	frequentcobidders "github.com/QaraLabs/adalqarau/src/backend/internal/service/joint_bidders"
-	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/minimal_dumping"
-	pair "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/indicator"
 	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
-	dumping "github.com/QaraLabs/adalqarau/src/backend/internal/service/super_dumping"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
@@ -120,15 +115,15 @@ type Services struct {
 	ActiveTenders         *activetenders.Service
 	Admin                 *adminsvc.Service
 	AnomalousPrices       *anomalousprices.Service
-	ContractFragmentation *contract_fragmentation.Service
-	ContractDiff          *contract_diff.Service
-	Pair                  *pair.Service
-	Problematic           *problematic.Service
+	ContractFragmentation *indicator.Service[analysis.ContractFragmentation]
+	ContractDiff          *indicator.ContractSumIncrease
+	Pair                  *indicator.PartnershipIntensity
+	Problematic           *indicator.Service[analysis.ProblematicContract]
 	Auth                  *auth.Service
 	UnloadExcel           *unload_excel.Service
-	Dumping               *dumping.Service
-	MinimalDumping        *minimaldumping.Service
-	FrequentCobidders     *frequentcobidders.Service
+	Dumping               *indicator.Service[analysis.DumpingContract]
+	MinimalDumping        *indicator.Service[analysis.MinimalDumpingContract]
+	FrequentCobidders     *indicator.JointBidders
 	Home                  *homesvc.Service
 	Telegram              *telegramimpl.Service
 	TelegramSvc           *telegram.Service
@@ -349,12 +344,10 @@ func setupServices(
 		return nil, err
 	}
 	customerSupplier := customersuppliersvc.NewService(analyticsClient.FactReads())
-	contractDiffSvc := contract_diff.NewContractDiffService(analyticsClient.ContractSumIncreaseReads(), customerSupplier, cacheSvc)
-	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
-		analyticsClient.ContractFragmentationReads(), customerSupplier, cacheSvc,
-	)
-	pairSvc := pair.NewCustomerSupplierPairService(analyticsClient.PartnershipIntensityReads(), customerSupplier, cacheSvc)
-	problematicSvc := problematic.NewProblematicContractService(analyticsClient.AcceleratedPaymentsReads(), customerSupplier, cacheSvc)
+	contractDiffSvc := indicator.NewContractSumIncrease(analyticsClient.ContractSumIncreaseReads(), customerSupplier, cacheSvc)
+	contractFragmentationSvc := indicator.NewContractFragmentation(analyticsClient.ContractFragmentationReads(), customerSupplier)
+	pairSvc := indicator.NewPartnershipIntensity(analyticsClient.PartnershipIntensityReads(), customerSupplier, cacheSvc)
+	problematicSvc := indicator.NewAcceleratedPayments(analyticsClient.AcceleratedPaymentsReads(), customerSupplier, cacheSvc)
 
 	authRepository := authrepo.NewRepository(queries)
 	authSvc, err := auth.NewAuthService(auth.Dependencies{
@@ -363,10 +356,8 @@ func setupServices(
 	if err != nil {
 		return nil, fmt.Errorf("setup auth service: %w", err)
 	}
-	dumpingSvc := dumping.NewDumpingContractsService(analyticsClient.SuperDumpingReads(), customerSupplier, cacheSvc)
-	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		analyticsClient.MinimalDumpingReads(), customerSupplier, cacheSvc,
-	)
+	dumpingSvc := indicator.NewSuperDumping(analyticsClient.SuperDumpingReads(), customerSupplier, cacheSvc)
+	minimalDumpingSvc := indicator.NewMinimalDumping(analyticsClient.MinimalDumpingReads(), customerSupplier, cacheSvc)
 
 	companyIndicatorsSvc, err := companyindicators.NewCompanyIndicatorsService(
 		companyindicators.ServiceDependencies{
@@ -381,7 +372,7 @@ func setupServices(
 		return nil, fmt.Errorf("company indicators service: %w", err)
 	}
 
-	frequentCobiddersSvc := frequentcobidders.NewService(
+	frequentCobiddersSvc := indicator.NewJointBidders(
 		analyticsClient.JointBiddersReads(),
 		analyticsClient.FactReads(),
 		customerSupplier,

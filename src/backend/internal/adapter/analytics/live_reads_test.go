@@ -142,15 +142,15 @@ func TestReadsAgainstLiveAnalytics(t *testing.T) {
 
 	t.Run("partnership_intensity", func(t *testing.T) {
 		reads := client.PartnershipIntensityReads()
-		rows, total, err := reads.List(ctx, plain)
+		rows, total, err := listWithCount(ctx, reads, plain)
 		require.NoError(t, err)
 		require.NotEmpty(t, rows)
 		assert.Positive(t, total)
-		_, _, err = reads.List(ctx, full)
+		_, err = reads.List(ctx, full)
 		require.NoError(t, err)
 		_, err = reads.ListExportBatch(ctx, full, 0, 1500)
 		require.NoError(t, err)
-		_, err = reads.GetAvailableYears(ctx)
+		_, err = reads.AvailableYears(ctx)
 		require.NoError(t, err)
 
 		pair := rows[0]
@@ -267,18 +267,18 @@ func TestReadsAgainstLiveAnalytics(t *testing.T) {
 		for _, participants := range []int32{2, 3} {
 			filter := plain
 			filter.ParticipantCount = participants
-			rows, total, err := reads.List(ctx, filter)
+			rows, total, err := listWithCount(ctx, reads, filter)
 			require.NoError(t, err)
 			assert.NotEmpty(t, rows, "groups of %d", participants)
 			assert.Positive(t, total)
 			rich := full
 			rich.ParticipantCount = participants
-			_, _, err = reads.List(ctx, rich)
+			_, err = reads.List(ctx, rich)
 			require.NoError(t, err)
 			_, err = reads.ListExportBatch(ctx, rich, rows[0].ID, 1500)
 			require.NoError(t, err)
 		}
-		_, err := reads.GetAvailableYears(ctx)
+		_, err := reads.AvailableYears(ctx)
 		require.NoError(t, err)
 	})
 

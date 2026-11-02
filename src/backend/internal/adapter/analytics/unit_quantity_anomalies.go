@@ -121,7 +121,7 @@ func (r *UnitQuantityAnomaliesReads) GetUnitQuantityComparison(
 	// of every region sees.
 	total := int64(anomaly.GroupSize)
 	if regionIDs != nil {
-		total, err = r.client.seasonalRiskCount(ctx, unitQuantityAnomaliesItemsTable, scope, group)
+		total, err = r.client.count(ctx, unitQuantityAnomaliesItemsTable, scope, group)
 		if err != nil {
 			return fail(err)
 		}
@@ -209,7 +209,7 @@ func unitQuantityAnomaliesPrecedes(a, b indicatormodel.UnitQuantityComparisonPos
 // The indicator name of the port is not used: the adapter serves one
 // indicator.
 func (r *UnitQuantityAnomaliesReads) ListYears(ctx context.Context, _ string) ([]int32, error) {
-	return r.client.seasonalRiskYears(ctx, unitQuantityAnomaliesTable)
+	return r.client.availableYears(ctx, unitQuantityAnomaliesTable)
 }
 
 // ListTradeMethods returns the trade method names present in the indicator,

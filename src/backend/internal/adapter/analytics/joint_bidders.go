@@ -54,52 +54,38 @@ func jointBiddersGroupOf(participantCount int32) (jointBiddersGroup, bool) {
 	}
 }
 
+// table returns the shared reads of the group's table. Complete lists come in
+// the export order, whatever the filter sorts by.
+func (r *JointBiddersReads) table(group jointBiddersGroup) *Table[analysis.FrequentCobidder] {
+	return newTable(r.client, tableSpec[analysis.FrequentCobidder]{
+		name:       group.table,
+		row:        group.cobidder,
+		clauses:    group.clauses,
+		sort:       group.order,
+		exportSort: func([]string) []*analyticsv1.Order { return jointBiddersExportOrder() },
+	})
+}
+
 // List returns one page of groups, or every matching group when the filter
-// asks for all of them, with the number of groups matching the filter.
-// Percentages are between 0 and 100.
+// asks for all of them. Percentages are between 0 and 100.
 func (r *JointBiddersReads) List(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
-) ([]analysis.FrequentCobidder, int64, error) {
+) ([]analysis.FrequentCobidder, error) {
 	group, ok := jointBiddersGroupOf(filter.ParticipantCount)
 	if !ok {
-		return []analysis.FrequentCobidder{}, 0, nil
+		return []analysis.FrequentCobidder{}, nil
 	}
-	scope := scopeOf(filter.Regions)
-	where := group.clauses(filter)
+	return r.table(group).List(ctx, filter)
+}
 
-	if filter.IsFetchAll {
-		// Every row is read, so their number is the count.
-		cobidders := []analysis.FrequentCobidder{}
-		err := r.client.export(ctx, &analyticsv1.ExportRequest{
-			Table: group.table, Scope: scope, Where: where, OrderBy: jointBiddersExportOrder(),
-		}, func(row record) error {
-			cobidders = append(cobidders, group.cobidder(row))
-			return nil
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		return cobidders, int64(len(cobidders)), nil
+// Count returns the number of groups matching the filter.
+func (r *JointBiddersReads) Count(ctx context.Context, filter export.GetIndicatorFilter) (int64, error) {
+	group, ok := jointBiddersGroupOf(filter.ParticipantCount)
+	if !ok {
+		return 0, nil
 	}
-
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table:   group.table,
-		Scope:   scope,
-		Where:   where,
-		OrderBy: group.order(filter.SortCriteria),
-		Page:    &analyticsv1.Page{Limit: uint32(max(filter.Limit, 0)), Offset: uint64(max(filter.Offset, 0))},
-	})
-	if err != nil {
-		return nil, 0, err
-	}
-	page, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table: group.table, Scope: scope, Where: where, Page: &analyticsv1.Page{}, WithTotal: true,
-	})
-	if err != nil {
-		return nil, 0, err
-	}
-	return group.cobidders(rows), int64(page.total), nil
+	return r.table(group).Count(ctx, filter)
 }
 
 // ListExportBatch returns up to limit groups that follow the group afterID in
@@ -146,30 +132,33 @@ func (r *JointBiddersReads) ListExportBatch(
 	if err != nil {
 		return nil, err
 	}
-	return group.cobidders(rows), nil
+	return r.table(group).items(rows), nil
 }
 
-// GetAvailableYears returns the years that have pairs or triples, newest
-// first.
-func (r *JointBiddersReads) GetAvailableYears(ctx context.Context) ([]int32, error) {
+// AvailableYears returns the years that have pairs or triples, newest first.
+func (r *JointBiddersReads) AvailableYears(ctx context.Context) ([]int32, error) {
 	var years []int32
 	for _, table := range []string{jointBiddersPairsTable, jointBiddersTriplesTable} {
-		rows, err := r.client.distinct(ctx, table, "year", true)
+		tableYears, err := r.client.availableYears(ctx, table)
 		if err != nil {
 			return nil, err
 		}
-		for _, row := range rows {
-			years = append(years, int32(row.integer("year")))
-		}
+		years = append(years, tableYears...)
 	}
 	slices.Sort(years)
 	slices.Reverse(years)
 	return slices.Compact(years), nil
 }
 
-// GetLastUpdatedAt returns when the build serving the indicator was
-// published, or nil when nothing has been published yet.
-func (r *JointBiddersReads) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
+// AvailableTradeMethods returns no methods: the indicator offers none to
+// filter by, and its tables record lists of them per group.
+func (r *JointBiddersReads) AvailableTradeMethods(context.Context) ([]string, error) {
+	return []string{}, nil
+}
+
+// LastUpdatedAt returns when the build serving the indicator was published,
+// or nil when nothing has been published yet.
+func (r *JointBiddersReads) LastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	return r.client.publishedAt(ctx)
 }
 
@@ -315,14 +304,6 @@ func (g jointBiddersGroup) order(criteria []string) []*analyticsv1.Order {
 // jointBiddersExportOrder is the order of complete lists and export batches.
 func jointBiddersExportOrder() []*analyticsv1.Order {
 	return []*analyticsv1.Order{order("max_percentage", true), order("id", false)}
-}
-
-func (g jointBiddersGroup) cobidders(rows []record) []analysis.FrequentCobidder {
-	cobidders := make([]analysis.FrequentCobidder, 0, len(rows))
-	for _, row := range rows {
-		cobidders = append(cobidders, g.cobidder(row))
-	}
-	return cobidders
 }
 
 // cobidder maps one row. Participant companies are left for the service to

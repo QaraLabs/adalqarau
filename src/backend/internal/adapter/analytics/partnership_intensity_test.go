@@ -183,7 +183,7 @@ func TestPartnershipIntensityListMapsFilterScopeAndSort(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).PartnershipIntensityReads()
 
-	pairs, total, err := reads.List(t.Context(), export.GetIndicatorFilter{
+	pairs, total, err := listWithCount(t.Context(), reads, export.GetIndicatorFilter{
 		Limit: 2, Offset: 2,
 		// The API's default sort for this indicator.
 		SortCriteria: []string{
@@ -196,8 +196,8 @@ func TestPartnershipIntensityListMapsFilterScopeAndSort(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Len(t, fake.queries, 2, "the count, then the page")
-	count, page := fake.queries[0], fake.queries[1]
+	require.Len(t, fake.queries, 2, "the page, then the count")
+	page, count := fake.queries[0], fake.queries[1]
 	assert.True(t, count.GetWithTotal())
 	assert.Zero(t, count.GetPage().GetLimit(), "a count asks for no rows")
 	assert.False(t, page.GetWithTotal())
@@ -264,7 +264,7 @@ func TestPartnershipIntensityListDefaults(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).PartnershipIntensityReads()
 
-	pairs, total, err := reads.List(t.Context(), export.GetIndicatorFilter{
+	pairs, total, err := listWithCount(t.Context(), reads, export.GetIndicatorFilter{
 		Years: []int32{2025}, SortCriteria: []string{"csp.count ASC NULLS LAST"},
 	})
 	require.NoError(t, err)
@@ -272,7 +272,7 @@ func TestPartnershipIntensityListDefaults(t *testing.T) {
 	assert.Len(t, pairs, 1)
 	assert.Equal(t, int64(1), total)
 	require.Len(t, fake.queries, 2)
-	request := fake.queries[1]
+	request := fake.queries[0]
 	assert.True(t, request.GetScope().GetAllRegions())
 	assert.Equal(t, uint32(20), request.GetPage().GetLimit(), "the default page")
 	require.Len(t, request.GetWhere(), 1)
@@ -324,10 +324,11 @@ func TestPartnershipIntensityFetchAllReadsTheWholeExportStream(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).PartnershipIntensityReads()
 
-	pairs, total, err := reads.List(t.Context(), export.GetIndicatorFilter{
+	filter := export.GetIndicatorFilter{
 		IsFetchAll: true, Years: []int32{2024}, Regions: region.Regions{region.FromInt32(5)},
 		SortCriteria: []string{"CASE WHEN customer_bin IS NULL THEN 1 ELSE 0 END ASC"},
-	})
+	}
+	pairs, err := reads.List(t.Context(), filter)
 	require.NoError(t, err)
 
 	assert.Empty(t, fake.queries)
@@ -340,9 +341,12 @@ func TestPartnershipIntensityFetchAllReadsTheWholeExportStream(t *testing.T) {
 	assert.Equal(t, []partnershipIntensitySorted{{"missing_bins", false}, {"customer_percentage", true}, {"id", false}},
 		partnershipIntensitySortedBy(request.GetOrderBy()))
 	require.Len(t, pairs, 2)
-	assert.Equal(t, int64(2), total, "every matching pair was read")
 	assert.Equal(t, int64(902), pairs[1].ID)
 	assert.Equal(t, "101", pairs[1].CustomerBIN)
+
+	total, err := reads.Count(t.Context(), filter)
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), total, "every matching pair was read")
 }
 
 func TestPartnershipIntensityExportBatchContinuesAfterAnIdentifier(t *testing.T) {
@@ -407,7 +411,7 @@ func TestPartnershipIntensityYearsAndLastUpdate(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).PartnershipIntensityReads()
 
-	years, err := reads.GetAvailableYears(t.Context())
+	years, err := reads.AvailableYears(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, []int32{2025, 2024}, years)
 	require.Len(t, fake.queries, 1)
@@ -418,12 +422,12 @@ func TestPartnershipIntensityYearsAndLastUpdate(t *testing.T) {
 	assert.True(t, request.GetScope().GetAllRegions(), "which years exist does not depend on the user")
 	assert.Equal(t, analyticsv1.SortDirection_SORT_DIRECTION_DESC, request.GetOrderBy()[0].GetDirection())
 
-	lastUpdatedAt, err := reads.GetLastUpdatedAt(t.Context())
+	lastUpdatedAt, err := reads.LastUpdatedAt(t.Context())
 	require.NoError(t, err)
 	assert.Nil(t, lastUpdatedAt, "nothing published yet")
 
 	fake.publishedAt = timestamppb.New(publishedAt)
-	lastUpdatedAt, err = reads.GetLastUpdatedAt(t.Context())
+	lastUpdatedAt, err = reads.LastUpdatedAt(t.Context())
 	require.NoError(t, err)
 	require.NotNil(t, lastUpdatedAt)
 	assert.True(t, publishedAt.Equal(*lastUpdatedAt))

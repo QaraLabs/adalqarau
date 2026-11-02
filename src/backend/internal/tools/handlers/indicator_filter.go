@@ -2,6 +2,9 @@ package handlers
 
 import (
 	"context"
+	"time"
+
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -24,6 +27,7 @@ type FilterRequest struct {
 	ParticipantCount        int32
 	MinimumJointTenderCount int32
 	TruCode                 string
+	ExactID                 *int64
 }
 
 // IndicatorFilter turns a list request into the filter the indicator services
@@ -85,6 +89,7 @@ func IndicatorFilter(ctx context.Context, req FilterRequest) (export.GetIndicato
 		Months:       append([]int32(nil), commonFilters.GetMonths()...),
 		TradeMethods: append([]string(nil), commonFilters.GetTradeMethods()...),
 		TruCode:      req.TruCode,
+		ExactID:      req.ExactID,
 	}
 	if len(req.FilterBINs) > 0 {
 		filter.FilterBINs = req.FilterBINs
@@ -96,6 +101,43 @@ func IndicatorFilter(ctx context.Context, req FilterRequest) (export.GetIndicato
 		filter.MinimumJointTenderCount = req.MinimumJointTenderCount
 	}
 	return filter, nil
+}
+
+// IndicatorLister is what a list handler reads of an indicator.
+type IndicatorLister[T any] interface {
+	List(context.Context, export.GetIndicatorFilter) ([]T, int, error)
+	GetLastUpdatedAt(context.Context) (*time.Time, error)
+}
+
+// IndicatorPage is one answered list request.
+type IndicatorPage[T any] struct {
+	Items       []T
+	Page        *pbshared.PageDescriptor
+	LastUpdated *timestamppb.Timestamp
+}
+
+// ListIndicator answers a list request: the filter, the rows, the page
+// descriptor, and the freshness.
+func ListIndicator[T any](
+	ctx context.Context,
+	indicator IndicatorLister[T],
+	req FilterRequest,
+) (IndicatorPage[T], error) {
+	filter, err := IndicatorFilter(ctx, req)
+	if err != nil {
+		return IndicatorPage[T]{}, err
+	}
+	items, total, err := indicator.List(ctx, filter)
+	if err != nil {
+		return IndicatorPage[T]{}, human_error.GetHumanErrorOrWrap(
+			req.Operation, err, "Не удалось получить контракты", human_error.Internal,
+		)
+	}
+	return IndicatorPage[T]{
+		Items:       items,
+		Page:        BuildPageDescriptor(total, &filter),
+		LastUpdated: ResolveLastUpdated(ctx, indicator.GetLastUpdatedAt, req.Operation),
+	}, nil
 }
 
 func resolveRequestedRegions(

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strconv"
-	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -21,12 +20,19 @@ const (
 // ContractFragmentationReads serves the contract-fragmentation indicator's
 // reads from the published analytics build.
 type ContractFragmentationReads struct {
-	client *Client
+	*Table[analysis.ContractFragmentation]
 }
 
-// ContractFragmentationReads returns the indicator's read adapter.
+// ContractFragmentationReads returns the indicator's read adapter. A page is
+// the largest total first unless the filter sorts otherwise; groups come
+// without their contracts.
 func (c *Client) ContractFragmentationReads() *ContractFragmentationReads {
-	return &ContractFragmentationReads{client: c}
+	return &ContractFragmentationReads{newTable(c, tableSpec[analysis.ContractFragmentation]{
+		name:    contractFragmentationTable,
+		row:     contractFragmentationGroup,
+		clauses: contractFragmentationClauses,
+		sort:    sortedBy(contractFragmentationSortable, order("total_sum", true)),
+	})}
 }
 
 // contractFragmentationSortable maps the API's sort fields to table columns.
@@ -39,74 +45,6 @@ var contractFragmentationSortable = map[string]string{
 	"contract_count": "contract_count",
 	"year":           "year",
 	"region_id":      "region_id",
-}
-
-// List returns one page of groups, largest total first unless the filter
-// sorts otherwise, or every matching group in identifier order when the
-// filter asks for all of them. Groups come without their contracts.
-func (r *ContractFragmentationReads) List(
-	ctx context.Context,
-	filter export.GetIndicatorFilter,
-) ([]analysis.ContractFragmentation, error) {
-	where := contractFragmentationClauses(filter)
-	if filter.IsFetchAll {
-		var groups []analysis.ContractFragmentation
-		err := r.client.export(ctx, &analyticsv1.ExportRequest{
-			Table: contractFragmentationTable, Scope: scopeOf(filter.Regions), Where: where,
-		}, func(row record) error {
-			groups = append(groups, contractFragmentationGroup(row))
-			return nil
-		})
-		return groups, err
-	}
-
-	orderBy := orderOf(filter.SortCriteria, contractFragmentationSortable)
-	if orderBy == nil {
-		orderBy = []*analyticsv1.Order{order("total_sum", true)}
-	}
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table: contractFragmentationTable, Scope: scopeOf(filter.Regions), Where: where, OrderBy: orderBy,
-		Page: &analyticsv1.Page{Limit: uint32(max(filter.Limit, 0)), Offset: uint64(max(filter.Offset, 0))},
-	})
-	if err != nil {
-		return nil, err
-	}
-	return contractFragmentationGroups(rows), nil
-}
-
-// ListExportBatch returns up to limit groups with an identifier greater than
-// afterID, in identifier order.
-func (r *ContractFragmentationReads) ListExportBatch(
-	ctx context.Context,
-	filter export.GetIndicatorFilter,
-	afterID int64,
-	limit int32,
-) ([]analysis.ContractFragmentation, error) {
-	where := append(contractFragmentationClauses(filter),
-		anyOf(condition("id", analyticsv1.Operator_OPERATOR_GREATER, integerValues([]int64{afterID})...)))
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table: contractFragmentationTable, Scope: scopeOf(filter.Regions), Where: where,
-		Page: &analyticsv1.Page{Limit: uint32(max(limit, 0))},
-	})
-	if err != nil {
-		return nil, err
-	}
-	return contractFragmentationGroups(rows), nil
-}
-
-// Count returns the number of groups matching the filter.
-func (r *ContractFragmentationReads) Count(ctx context.Context, filter export.GetIndicatorFilter) (int64, error) {
-	page, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table:     contractFragmentationTable,
-		Scope:     scopeOf(filter.Regions),
-		Where:     contractFragmentationClauses(filter),
-		Page:      &analyticsv1.Page{},
-		WithTotal: true,
-	})
-	if err != nil {
-		return 0, err
-	}
-	return int64(page.total), nil
 }
 
 // Contracts returns the contracts of the given groups by group identifier,
@@ -167,29 +105,10 @@ func (r *ContractFragmentationReads) Contracts(
 	return contractsByGroup, nil
 }
 
-// AvailableYears returns the years that have groups, newest first.
-func (r *ContractFragmentationReads) AvailableYears(ctx context.Context) ([]int32, error) {
-	rows, err := r.client.distinct(ctx, contractFragmentationTable, "year", true)
-	if err != nil {
-		return nil, err
-	}
-	years := make([]int32, 0, len(rows))
-	for _, row := range rows {
-		years = append(years, int32(row.integer("year")))
-	}
-	return years, nil
-}
-
 // AvailableTradeMethods returns the direct-award trade methods the indicator
 // is defined over. It is the indicator's definition, not a read.
 func (r *ContractFragmentationReads) AvailableTradeMethods(context.Context) ([]string, error) {
 	return indicatormodel.DirectAwardTradeMethods(), nil
-}
-
-// LastUpdatedAt returns when the build serving the indicator was published,
-// or nil when nothing has been published yet.
-func (r *ContractFragmentationReads) LastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return r.client.publishedAt(ctx)
 }
 
 // contractFragmentationClauses converts the filter. Regions are not
@@ -262,14 +181,6 @@ func contractFragmentationFirst(values ...string) string {
 		}
 	}
 	return ""
-}
-
-func contractFragmentationGroups(rows []record) []analysis.ContractFragmentation {
-	groups := make([]analysis.ContractFragmentation, 0, len(rows))
-	for _, row := range rows {
-		groups = append(groups, contractFragmentationGroup(row))
-	}
-	return groups
 }
 
 func contractFragmentationGroup(row record) analysis.ContractFragmentation {

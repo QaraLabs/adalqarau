@@ -3,7 +3,6 @@ package analytics
 import (
 	"context"
 	"strings"
-	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -24,59 +23,23 @@ const (
 // PartnershipIntensityReads serves the partnership-intensity indicator's
 // reads from the published analytics build.
 type PartnershipIntensityReads struct {
-	client *Client
+	*Table[analysis.CustomerSupplierPair]
 }
 
-// PartnershipIntensityReads returns the indicator's read adapter.
+// PartnershipIntensityReads returns the indicator's read adapter. Lists carry
+// percentages as shares between 0 and 1, as the service expects. The table's
+// key is not the identifier, so complete lists keep the list's order and
+// batches ask for identifier order. The table does not record trade methods.
 func (c *Client) PartnershipIntensityReads() *PartnershipIntensityReads {
-	return &PartnershipIntensityReads{client: c}
-}
-
-// List returns one page of pairs, or every matching pair when the filter
-// asks for all of them, with the number of pairs matching the filter.
-// Percentages are shares between 0 and 1, as the service expects.
-func (r *PartnershipIntensityReads) List(
-	ctx context.Context,
-	filter export.GetIndicatorFilter,
-) ([]analysis.CustomerSupplierPair, int64, error) {
-	where := partnershipIntensityClauses(filter)
-	orderBy := partnershipIntensityOrder(filter.SortCriteria)
-	scope := scopeOf(filter.Regions)
-
-	if filter.IsFetchAll {
-		pairs := []analysis.CustomerSupplierPair{}
-		err := r.client.export(ctx, &analyticsv1.ExportRequest{
-			Table: partnershipIntensityTable, Scope: scope, Where: where, OrderBy: orderBy,
-		}, func(row record) error {
-			pairs = append(pairs, partnershipIntensityPair(row))
-			return nil
-		})
-		if err != nil {
-			return nil, 0, err
-		}
-		return pairs, int64(len(pairs)), nil
-	}
-
-	total, err := r.client.partnershipIntensityCount(ctx, partnershipIntensityTable, scope, where)
-	if err != nil {
-		return nil, 0, err
-	}
-	limit := filter.Limit
-	if limit < 1 {
-		limit = partnershipIntensityDefaultLimit
-	}
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table: partnershipIntensityTable, Scope: scope, Where: where, OrderBy: orderBy,
-		Page: &analyticsv1.Page{Limit: uint32(limit), Offset: uint64(max(filter.Offset, 0))},
-	})
-	if err != nil {
-		return nil, 0, err
-	}
-	pairs := make([]analysis.CustomerSupplierPair, 0, len(rows))
-	for _, row := range rows {
-		pairs = append(pairs, partnershipIntensityPair(row))
-	}
-	return pairs, total, nil
+	return &PartnershipIntensityReads{newTable(c, tableSpec[analysis.CustomerSupplierPair]{
+		name:           partnershipIntensityTable,
+		row:            partnershipIntensityPair,
+		clauses:        partnershipIntensityClauses,
+		sort:           partnershipIntensityOrder,
+		exportSort:     partnershipIntensityOrder,
+		cursorIsNotKey: true,
+		defaultLimit:   partnershipIntensityDefaultLimit,
+	})}
 }
 
 // ListExportBatch returns up to limit pairs with an identifier greater than
@@ -87,40 +50,15 @@ func (r *PartnershipIntensityReads) ListExportBatch(
 	afterID int64,
 	limit int32,
 ) ([]analysis.CustomerSupplierPair, error) {
-	where := append(partnershipIntensityClauses(filter),
-		anyOf(condition("id", analyticsv1.Operator_OPERATOR_GREATER, integerValues([]int64{afterID})...)))
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table: partnershipIntensityTable,
-		Scope: scopeOf(filter.Regions),
-		Where: where,
-		// The table's key is not the identifier, so the order is explicit.
-		OrderBy: []*analyticsv1.Order{order("id", false)},
-		Page:    &analyticsv1.Page{Limit: uint32(max(limit, 0))},
-	})
+	pairs, err := r.Table.ListExportBatch(ctx, filter, afterID, limit)
 	if err != nil {
 		return nil, err
 	}
-	pairs := make([]analysis.CustomerSupplierPair, 0, len(rows))
-	for _, row := range rows {
-		pair := partnershipIntensityPair(row)
-		pair.CustomerPercentage *= 100
-		pair.SupplierPercentage *= 100
-		pairs = append(pairs, pair)
+	for position := range pairs {
+		pairs[position].CustomerPercentage *= 100
+		pairs[position].SupplierPercentage *= 100
 	}
 	return pairs, nil
-}
-
-// GetAvailableYears returns the years that have pairs, newest first.
-func (r *PartnershipIntensityReads) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	rows, err := r.client.distinct(ctx, partnershipIntensityTable, "year", true)
-	if err != nil {
-		return nil, err
-	}
-	years := make([]int32, 0, len(rows))
-	for _, row := range rows {
-		years = append(years, int32(row.integer("year")))
-	}
-	return years, nil
 }
 
 // GetPartnershipContracts returns one page of the original contracts between
@@ -153,7 +91,7 @@ func (r *PartnershipIntensityReads) GetPartnershipContracts(
 	if err != nil {
 		return nil, 0, err
 	}
-	total, err := r.client.partnershipIntensityCount(ctx, partnershipIntensityContractsTable, scope, where)
+	total, err := r.client.count(ctx, partnershipIntensityContractsTable, scope, where)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -174,29 +112,6 @@ func (r *PartnershipIntensityReads) GetPartnershipContracts(
 		})
 	}
 	return contracts, total, nil
-}
-
-// GetLastUpdatedAt returns when the build serving the indicator was
-// published, or nil when nothing has been published yet.
-func (r *PartnershipIntensityReads) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return r.client.publishedAt(ctx)
-}
-
-// partnershipIntensityCount returns the number of rows of a table matching
-// the conditions.
-func (c *Client) partnershipIntensityCount(
-	ctx context.Context,
-	table string,
-	scope *analyticsv1.Scope,
-	where []*analyticsv1.Clause,
-) (int64, error) {
-	page, err := c.query(ctx, &analyticsv1.QueryRequest{
-		Table: table, Scope: scope, Where: where, Page: &analyticsv1.Page{}, WithTotal: true,
-	})
-	if err != nil {
-		return 0, err
-	}
-	return int64(page.total), nil
 }
 
 // partnershipIntensityClauses converts the filter. Regions are not

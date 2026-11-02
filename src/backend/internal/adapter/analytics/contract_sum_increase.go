@@ -2,7 +2,6 @@ package analytics
 
 import (
 	"context"
-	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -22,12 +21,19 @@ const (
 // number, so the identifier the API shows, searches, sorts, and pages exports
 // by is last_id.
 type ContractSumIncreaseReads struct {
-	client *Client
+	*Table[analysis.ContractDiff]
 }
 
 // ContractSumIncreaseReads returns the indicator's read adapter.
 func (c *Client) ContractSumIncreaseReads() *ContractSumIncreaseReads {
-	return &ContractSumIncreaseReads{client: c}
+	return &ContractSumIncreaseReads{newTable(c, tableSpec[analysis.ContractDiff]{
+		name:         contractSumIncreaseTable,
+		row:          contractSumIncrease,
+		clauses:      contractSumIncreaseClauses,
+		sort:         sortedBy(contractSumIncreaseSortable),
+		cursor:       "last_id",
+		tradeMethods: tradeMethodColumn,
+	})}
 }
 
 // contractSumIncreaseSortable maps the API's sort fields to table columns.
@@ -47,75 +53,6 @@ var contractSumIncreaseSortable = map[string]string{
 var contractSumIncreaseByRootColumns = []string{
 	"last_id", "first_id", "contract_sum_diff_percent", "fakt_trade_name",
 	"customer_bin", "supplier_bin", "contract_count", "region_id", "year",
-}
-
-// List returns one page of amendment chains, or every matching chain in
-// identifier order when the filter asks for all of them.
-func (r *ContractSumIncreaseReads) List(
-	ctx context.Context,
-	filter export.GetIndicatorFilter,
-) ([]analysis.ContractDiff, error) {
-	where := contractSumIncreaseClauses(filter)
-	if filter.IsFetchAll {
-		var diffs []analysis.ContractDiff
-		err := r.client.export(ctx, &analyticsv1.ExportRequest{
-			Table: contractSumIncreaseTable, Scope: scopeOf(filter.Regions), Where: where,
-		}, func(row record) error {
-			diffs = append(diffs, contractSumIncrease(row))
-			return nil
-		})
-		return diffs, err
-	}
-
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table:   contractSumIncreaseTable,
-		Scope:   scopeOf(filter.Regions),
-		Where:   where,
-		OrderBy: orderOf(filter.SortCriteria, contractSumIncreaseSortable),
-		Page:    &analyticsv1.Page{Limit: uint32(max(filter.Limit, 0)), Offset: uint64(max(filter.Offset, 0))},
-	})
-	if err != nil {
-		return nil, err
-	}
-	return contractSumIncreases(rows), nil
-}
-
-// ListExportBatch returns up to limit chains with an identifier greater than
-// afterID, in identifier order. The identifier is last_id, the table's key,
-// so the cursor a caller takes from the last row continues the same order.
-func (r *ContractSumIncreaseReads) ListExportBatch(
-	ctx context.Context,
-	filter export.GetIndicatorFilter,
-	afterID int64,
-	limit int32,
-) ([]analysis.ContractDiff, error) {
-	where := append(contractSumIncreaseClauses(filter),
-		anyOf(condition("last_id", analyticsv1.Operator_OPERATOR_GREATER, integerValues([]int64{afterID})...)))
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table: contractSumIncreaseTable,
-		Scope: scopeOf(filter.Regions),
-		Where: where,
-		Page:  &analyticsv1.Page{Limit: uint32(max(limit, 0))},
-	})
-	if err != nil {
-		return nil, err
-	}
-	return contractSumIncreases(rows), nil
-}
-
-// Count returns the number of chains matching the filter.
-func (r *ContractSumIncreaseReads) Count(ctx context.Context, filter export.GetIndicatorFilter) (int64, error) {
-	page, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table:     contractSumIncreaseTable,
-		Scope:     scopeOf(filter.Regions),
-		Where:     contractSumIncreaseClauses(filter),
-		Page:      &analyticsv1.Page{},
-		WithTotal: true,
-	})
-	if err != nil {
-		return 0, err
-	}
-	return int64(page.total), nil
 }
 
 // GetByRootID returns the chain of one original contract, or nil when the
@@ -173,42 +110,6 @@ func (r *ContractSumIncreaseReads) ContractsByRootID(ctx context.Context, rootCo
 	return contracts, err
 }
 
-// AvailableYears returns the financial years present in the indicator,
-// newest first.
-func (r *ContractSumIncreaseReads) AvailableYears(ctx context.Context) ([]int32, error) {
-	rows, err := r.client.distinct(ctx, contractSumIncreaseTable, "year", true)
-	if err != nil {
-		return nil, err
-	}
-	years := make([]int32, 0, len(rows))
-	for _, row := range rows {
-		years = append(years, int32(row.integer("year")))
-	}
-	return years, nil
-}
-
-// AvailableTradeMethods returns the trade method names present in the
-// indicator, in alphabetical order.
-func (r *ContractSumIncreaseReads) AvailableTradeMethods(ctx context.Context) ([]string, error) {
-	rows, err := r.client.distinct(ctx, contractSumIncreaseTable, "fakt_trade_name", false)
-	if err != nil {
-		return nil, err
-	}
-	names := make([]string, 0, len(rows))
-	for _, row := range rows {
-		if name := row.text("fakt_trade_name"); name != "" {
-			names = append(names, name)
-		}
-	}
-	return names, nil
-}
-
-// LastUpdatedAt returns when the build serving the indicator was published,
-// or nil when nothing has been published yet.
-func (r *ContractSumIncreaseReads) LastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	return r.client.publishedAt(ctx)
-}
-
 // contractSumIncreaseClauses converts the filter. The table lacks two columns
 // the shared contract filter expects, so those parts are built here: the
 // month is that of the final contract (last_contract_date), and identifiers
@@ -239,14 +140,6 @@ func contractSumIncreaseClauses(filter export.GetIndicatorFilter) []*analyticsv1
 
 func contractSumIncreaseEquals(column string, value int64) *analyticsv1.Clause {
 	return anyOf(condition(column, analyticsv1.Operator_OPERATOR_IN, integerValues([]int64{value})...))
-}
-
-func contractSumIncreases(rows []record) []analysis.ContractDiff {
-	diffs := make([]analysis.ContractDiff, 0, len(rows))
-	for _, row := range rows {
-		diffs = append(diffs, contractSumIncrease(row))
-	}
-	return diffs
 }
 
 func contractSumIncrease(row record) analysis.ContractDiff {

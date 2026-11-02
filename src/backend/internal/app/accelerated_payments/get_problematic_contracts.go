@@ -8,7 +8,6 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetAcceleratedPayments(
@@ -17,7 +16,7 @@ func (impl *Implementation) GetAcceleratedPayments(
 ) (*connect.Response[pb.GetAcceleratedPaymentsResponse], error) {
 	const op = "accelerated_payments.Implementation.GetAcceleratedPayments"
 
-	filter, err := handlers.IndicatorFilter(ctx, handlers.FilterRequest{
+	list, err := handlers.ListIndicator(ctx, impl.svc, handlers.FilterRequest{
 		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),
@@ -27,14 +26,10 @@ func (impl *Implementation) GetAcceleratedPayments(
 	if err != nil {
 		return nil, err
 	}
-	contracts, total, err := impl.svc.GetProblematicContracts(ctx, filter)
-	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить контракты", human_error.Internal)
-	}
 
 	return connect.NewResponse(&pb.GetAcceleratedPaymentsResponse{
-		Payments:    toProtoProblematicContracts(contracts),
-		Page:        handlers.BuildPageDescriptor(total, &filter),
-		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
+		Payments:    toProtoProblematicContracts(list.Items),
+		Page:        list.Page,
+		LastUpdated: list.LastUpdated,
 	}), nil
 }

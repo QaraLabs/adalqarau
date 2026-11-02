@@ -2,15 +2,12 @@ package analytics
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
@@ -368,39 +365,4 @@ func TestContractFragmentationContractsCarryTheirPayments(t *testing.T) {
 	assert.Empty(t, contracts)
 	assert.NotNil(t, contracts)
 	assert.Empty(t, fake.exports, "no groups, nothing to read")
-}
-
-func TestContractFragmentationFilterValuesAndLastUpdate(t *testing.T) {
-	t.Parallel()
-	publishedAt := time.Date(2026, 10, 13, 18, 30, 0, 0, time.UTC)
-	fake := &tablesFake{tables: map[string]tableRows{
-		"contract_fragmentation": {{"year": integerCell(2025)}, {"year": integerCell(2024)}},
-	}}
-	reads := newTablesClient(t, fake).ContractFragmentationReads()
-
-	years, err := reads.AvailableYears(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, []int32{2025, 2024}, years)
-	require.Len(t, fake.queries, 1)
-	request := fake.queries[0]
-	assert.Equal(t, "contract_fragmentation", request.GetTable())
-	assert.True(t, request.GetDistinct())
-	assert.Equal(t, []string{"year"}, request.GetColumns())
-	assert.True(t, request.GetScope().GetAllRegions(), "which years exist does not depend on the user")
-	assert.Equal(t, analyticsv1.SortDirection_SORT_DIRECTION_DESC, request.GetOrderBy()[0].GetDirection())
-
-	methods, err := reads.AvailableTradeMethods(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, indicatormodel.DirectAwardTradeMethods(), methods)
-	assert.Len(t, fake.queries, 1, "the methods are the indicator's definition, not a read")
-
-	lastUpdatedAt, err := reads.LastUpdatedAt(t.Context())
-	require.NoError(t, err)
-	assert.Nil(t, lastUpdatedAt, "nothing published yet")
-
-	fake.publishedAt = timestamppb.New(publishedAt)
-	lastUpdatedAt, err = reads.LastUpdatedAt(t.Context())
-	require.NoError(t, err)
-	require.NotNil(t, lastUpdatedAt)
-	assert.True(t, publishedAt.Equal(*lastUpdatedAt))
 }

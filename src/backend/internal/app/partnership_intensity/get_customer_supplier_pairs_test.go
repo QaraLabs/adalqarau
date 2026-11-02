@@ -10,23 +10,23 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/partnership_intensity"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/indicator"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type filterOptionsRepository struct {
-	service.Repository
+	indicator.PartnershipIntensityRepository
 	years []int32
 }
 
-func (r filterOptionsRepository) GetAvailableYears(context.Context) ([]int32, error) {
+func (r filterOptionsRepository) AvailableYears(context.Context) ([]int32, error) {
 	return r.years, nil
 }
 
 func TestGetFilterOptionsReturnsAvailableYears(t *testing.T) {
 	repository := filterOptionsRepository{years: []int32{2026, 2025}}
 	implementation := NewCustomerSupplierPairServiceServer(
-		service.NewCustomerSupplierPairService(repository, nil, nil),
+		indicator.NewPartnershipIntensity(repository, nil, nil),
 	)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID: 1, Username: "test", Regions: region.Regions{region.Astana},

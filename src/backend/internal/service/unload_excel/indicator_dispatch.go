@@ -83,7 +83,7 @@ func (s *Service) handleContractDiff(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.ContractDiff) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ContractDiff.GetContractDiffs, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ContractDiff.List, yield)
 	})
 	reader, err := s.workbookRenderer.ContractDiffs(ctx, source)
 	if err != nil {
@@ -102,7 +102,7 @@ func (s *Service) handleCustomerSupplierPairs(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.CustomerSupplierPair) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.CustomerSupplierPair.GetCustomerSupplierPairs, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.CustomerSupplierPair.List, yield)
 	})
 	reader, err := s.workbookRenderer.CustomerSupplierPairs(ctx, source)
 	if err != nil {
@@ -121,7 +121,7 @@ func (s *Service) handleProblematicContracts(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.ProblematicContract) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ProblematicContracts.GetProblematicContracts, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ProblematicContracts.List, yield)
 	})
 	reader, err := s.workbookRenderer.ProblematicContracts(ctx, source)
 	if err != nil {
@@ -140,7 +140,7 @@ func (s *Service) handleDumpingContracts(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.DumpingContract) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.DumpingContracts.GetDumpingContracts, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.DumpingContracts.List, yield)
 	})
 	reader, err := s.workbookRenderer.DumpingContracts(ctx, source)
 	if err != nil {
@@ -159,7 +159,7 @@ func (s *Service) handleMinimalDumpingContracts(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.MinimalDumpingContract) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.MinimalDumping.GetMinimalDumpingContracts, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.MinimalDumping.List, yield)
 	})
 	reader, err := s.workbookRenderer.MinimalDumpingContracts(ctx, source)
 	if err != nil {
@@ -185,7 +185,7 @@ func (s *Service) handleFrequentCobidders(
 		participantCount = 2
 	}
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.FrequentCobidder) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.FrequentCobidders.GetFrequentCobidders, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.FrequentCobidders.List, yield)
 	})
 	reader, err := s.workbookRenderer.FrequentCobidders(ctx, participantCount, source)
 	if err != nil {
@@ -280,7 +280,7 @@ func (s *Service) handleContractFragmentation(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]analysis.ContractFragmentation) error) error {
-		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ContractFragmentation.GetContractFragmentations, yield)
+		return streamSortedOffsetExportBatches(ctx, unload.Request, sources.ContractFragmentation.List, yield)
 	})
 	reader, err := s.workbookRenderer.ContractFragmentations(ctx, source)
 	if err != nil {
