@@ -6,17 +6,19 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 // Handler provides HTTP handlers for health check endpoints.
 type Handler struct {
+	logger        *slog.Logger
 	healthChecker *Checker
 }
 
 // NewHandler creates a new health check handler.
-func NewHandler(healthChecker *Checker) *Handler {
+func NewHandler(logger *slog.Logger, healthChecker *Checker) *Handler {
 	return &Handler{
+		logger:        logging.Required(logger),
 		healthChecker: healthChecker,
 	}
 }
@@ -26,7 +28,7 @@ func (h *Handler) HealthHandler(w http.ResponseWriter, r *http.Request) {
 	const op = "health.Handler.HealthHandler"
 
 	ctx := r.Context()
-	logger.Debug(ctx, "Health check requested", slog.String("operation", op))
+	h.logger.DebugContext(ctx, "Health check requested", slog.String("operation", op))
 
 	health := h.healthChecker.CheckHealth(ctx)
 	h.writeHealthResponse(ctx, w, health)
@@ -60,7 +62,7 @@ func (h *Handler) writeHealthResponse(
 
 	// Encode and write response
 	if err := json.NewEncoder(w).Encode(health); err != nil {
-		logger.Error(ctx, "Failed to encode health response", logger.WithError(err))
+		h.logger.ErrorContext(ctx, "Failed to encode health response", logging.WithError(err))
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
@@ -70,7 +72,7 @@ func (h *Handler) writeHealthResponse(
 	if s, ok := health["status"].(string); ok {
 		status = s
 	}
-	logger.Info(ctx, "Health check completed",
+	h.logger.InfoContext(ctx, "Health check completed",
 		slog.String("status", status),
 		slog.Int("status_code", statusCode))
 }

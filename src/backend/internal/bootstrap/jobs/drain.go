@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 )
@@ -80,6 +79,7 @@ type drainFunc func(context.Context) (int, error)
 type drainWorker struct {
 	river.WorkerDefaults[DrainArgs]
 
+	logger *slog.Logger
 	drains map[string]drainFunc
 	// drained is called after a drain processed at least one item.
 	drained func(ctx context.Context, queue string)
@@ -117,7 +117,7 @@ func (w *drainWorker) report(ctx context.Context, queue string, total int) {
 	if total == 0 {
 		return
 	}
-	logger.Info(ctx, "Drain processed work", slog.String("queue", queue), slog.Int("processed", total))
+	w.logger.InfoContext(ctx, "Drain processed work", slog.String("queue", queue), slog.Int("processed", total))
 	w.drained(context.WithoutCancel(ctx), queue)
 }
 

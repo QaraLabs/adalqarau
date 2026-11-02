@@ -16,7 +16,7 @@ func (impl *Implementation) GetAcceleratedPayments(
 ) (*connect.Response[pb.GetAcceleratedPaymentsResponse], error) {
 	const op = "accelerated_payments.Implementation.GetAcceleratedPayments"
 
-	list, err := handlers.ListIndicator(ctx, impl.svc, handlers.FilterRequest{
+	list, err := handlers.ListIndicator(ctx, impl.logger, impl.svc, handlers.FilterRequest{
 		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),

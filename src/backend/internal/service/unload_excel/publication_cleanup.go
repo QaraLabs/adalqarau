@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 var errCommittedPublicationMissing = errors.New("committed unload publication object is missing")
@@ -56,7 +56,7 @@ func (s *Service) uploadAndCompleteUnload(
 	if err := s.repo.RecordUnloadStagingObject(ctx, unload.ID, bucket, stagingKey, s.workerID, unload.LeaseToken); err != nil {
 		return fmt.Errorf("persist unload staging object: %w", err)
 	}
-	defer s.deleteStagingObject(unload, bucket, stagingKey)
+	defer s.deleteStagingObject(ctx, unload, bucket, stagingKey)
 	_, err := s.s3.UploadObject(
 		ctx,
 		bucket,
@@ -105,7 +105,7 @@ func (s *Service) uploadAndCompleteUnload(
 	if !changed {
 		return errors.New("unload lease was lost before publication")
 	}
-	s.finalizeCommittedPublication(unload, finalKey, publicationToken)
+	s.finalizeCommittedPublication(ctx, unload, finalKey, publicationToken)
 
 	unload.Status = export.UnloadStatusCompleted
 	unload.OutputBucket = bucket
@@ -113,39 +113,39 @@ func (s *Service) uploadAndCompleteUnload(
 
 	// Send notification to general channel
 	if notifyErr := s.telegram.NotifyUnloadCompleted(ctx, unload); notifyErr != nil {
-		logger.Error(
+		s.logger.ErrorContext(
 			ctx,
 			"Failed to send telegram notification for unload completion",
-			logger.WithError(notifyErr),
+			logging.WithError(notifyErr),
 		)
 	}
 
 	// Send personal notification to user
 	if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
-		logger.Error(
+		s.logger.ErrorContext(
 			ctx,
 			"Failed to send personal telegram notification for unload completion",
-			logger.WithError(notifyErr),
+			logging.WithError(notifyErr),
 		)
 	}
 
 	return nil
 }
 
-func (s *Service) deleteStagingObject(unload export.Unload, bucket, stagingKey string) {
-	cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+func (s *Service) deleteStagingObject(ctx context.Context, unload export.Unload, bucket, stagingKey string) {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
 	if err := s.s3.DeleteObject(cleanupCtx, bucket, stagingKey); err != nil {
-		logger.Error(cleanupCtx, "Failed to delete unload staging object; durable cleanup will retry", logger.WithError(err))
+		s.logger.ErrorContext(cleanupCtx, "Failed to delete unload staging object; durable cleanup will retry", logging.WithError(err))
 		return
 	}
 	if err := s.repo.ClearUnloadStagingObject(cleanupCtx, unload.ID, stagingKey, s.workerID, unload.LeaseToken); err != nil {
-		logger.Error(cleanupCtx, "Failed to clear unload staging cleanup state", logger.WithError(err))
+		s.logger.ErrorContext(cleanupCtx, "Failed to clear unload staging cleanup state", logging.WithError(err))
 	}
 }
 
-func (s *Service) finalizeCommittedPublication(unload export.Unload, key, publicationToken string) {
-	cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+func (s *Service) finalizeCommittedPublication(ctx context.Context, unload export.Unload, key, publicationToken string) {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
 	if err := s.repo.ClearUnloadPublicationObject(
 		cleanupCtx,
@@ -155,7 +155,7 @@ func (s *Service) finalizeCommittedPublication(unload export.Unload, key, public
 		s.workerID,
 		unload.LeaseToken,
 	); err != nil {
-		logger.Error(cleanupCtx, "Failed to clear unload publication state; durable cleanup will retry", logger.WithError(err))
+		s.logger.ErrorContext(cleanupCtx, "Failed to clear unload publication state; durable cleanup will retry", logging.WithError(err))
 	}
 }
 
@@ -190,7 +190,7 @@ func (s *Service) ProcessUnloadPublicationCleanupOnce(ctx context.Context) (int,
 			if failErr == nil {
 				failure = persistedFailure
 			}
-			logUnloadPublicationReconciliationFailure(ctx, cleanup, failure, err)
+			logUnloadPublicationReconciliationFailure(ctx, s.logger, cleanup, failure, err)
 			if failErr != nil {
 				return processed, fmt.Errorf("persist publication reconciliation failure for unload %d: %w", cleanup.UnloadID, failErr)
 			}
@@ -238,6 +238,7 @@ func unloadPublicationCleanupRetryDelay(attempt int32) time.Duration {
 
 func logUnloadPublicationReconciliationFailure(
 	ctx context.Context,
+	logger *slog.Logger,
 	cleanup export.UnloadPublicationCleanup,
 	failure export.UnloadPublicationFailure,
 	reconciliationErr error,
@@ -252,7 +253,7 @@ func logUnloadPublicationReconciliationFailure(
 	case strings.Contains(reconciliationErr.Error(), "delete uncommitted publication object"):
 		errorKind = "object_deletion_failed"
 	}
-	logger.Error(
+	logger.ErrorContext(
 		ctx,
 		"Unload publication reconciliation failed",
 		slog.String("operation", "unload_excel.Service.ProcessUnloadPublicationCleanupOnce"),

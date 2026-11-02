@@ -3,6 +3,7 @@ package syncpipeline
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -54,7 +55,7 @@ func TestProcessChunkReleasesAfterCheckpointOnPause(t *testing.T) {
 	cfg := &pausingConfig{}
 	repository := &pausingRepository{}
 	ingestion := &onePageIngestion{}
-	s := &Service{cfgRepo: cfg, repository: repository, ingestion: ingestion}
+	s := &Service{logger: slog.New(slog.DiscardHandler), cfgRepo: cfg, repository: repository, ingestion: ingestion}
 	if err := s.processChunk(t.Context(), chunk{ID: 1}); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +85,7 @@ func TestProcessClaimedChunksFinishesBatchAndReturnsPersistenceError(t *testing.
 	t.Parallel()
 	persistErr := errors.New("persist failure failed")
 	for _, failErr := range []error{nil, persistErr} {
-		s := &Service{cfgRepo: batchConfig{}, repository: batchRepository{failErr: failErr}, ingestion: batchIngestion{}}
+		s := &Service{logger: slog.New(slog.DiscardHandler), cfgRepo: batchConfig{}, repository: batchRepository{failErr: failErr}, ingestion: batchIngestion{}}
 		processed, err := s.processClaimedChunks(t.Context(), []chunk{{ID: 1, CursorAfter: 1}, {ID: 2}})
 		if processed != 1 || !errors.Is(err, failErr) {
 			t.Fatalf("processed=%d error=%v, want 1 and %v", processed, err, failErr)

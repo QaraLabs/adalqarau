@@ -6,9 +6,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (impl *Implementation) GetUnloadList(
@@ -35,7 +35,7 @@ func (impl *Implementation) GetUnloadList(
 
 	unloads, err := impl.svc.GetUnloadListByLogin(ctx, targetLogin, scope)
 	if err != nil {
-		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
+		impl.logger.ErrorContext(ctx, "Failed to retrieve unload list", logging.WithError(err))
 		return nil, apperror.Wrap(
 			op,
 			err,

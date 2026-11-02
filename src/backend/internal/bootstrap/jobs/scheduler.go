@@ -8,9 +8,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	robfigcron "github.com/robfig/cron/v3"
 )
 
@@ -31,6 +31,7 @@ var cronParser = robfigcron.NewParser(
 // the pipeline's expression so the admin view shows when they will next run.
 func newScheduler(
 	ctx context.Context,
+	logger *slog.Logger,
 	cfg *config.Config,
 	runs *scheduledrunrepo.Repository,
 	wake func(),
@@ -88,8 +89,8 @@ func newScheduler(
 		scheduler.Schedule(schedule, robfigcron.FuncJob(func() {
 			fired := time.Now()
 			if enqueueErr := runs.Enqueue(ctx, job.Name, scheduledOccurrence(fired), maxAttempts); enqueueErr != nil {
-				logger.Error(ctx, "Cron job enqueue failed",
-					slog.String("job", job.Name), logger.WithError(enqueueErr))
+				logger.ErrorContext(ctx, "Cron job enqueue failed",
+					slog.String("job", job.Name), logging.WithError(enqueueErr))
 				return
 			}
 			wake()
@@ -99,11 +100,11 @@ func newScheduler(
 				follows = append(follows, pipelineJobs...)
 			}
 			if updateErr := runs.SetNextRun(ctx, follows, schedule.Next(fired.In(now.Location()))); updateErr != nil {
-				logger.Error(ctx, "Cron job next run update failed",
-					slog.String("job", job.Name), logger.WithError(updateErr))
+				logger.ErrorContext(ctx, "Cron job next run update failed",
+					slog.String("job", job.Name), logging.WithError(updateErr))
 			}
 		}))
-		logger.Info(ctx, "Cron job scheduled",
+		logger.InfoContext(ctx, "Cron job scheduled",
 			slog.String("job", job.Name), slog.String("schedule", expression))
 	}
 	if err = runs.DeleteMissingJobs(ctx, jobNames); err != nil {

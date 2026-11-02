@@ -6,9 +6,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	telegrammodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 //go:generate minimock -i Adapter -o ./mocks/ -s "_mock.go"
@@ -44,6 +43,7 @@ type TopicIDs struct {
 }
 
 type Service struct {
+	logger     *slog.Logger
 	telegram   Adapter
 	codeStore  *ConnectCodeStore
 	repository Repository
@@ -51,14 +51,16 @@ type Service struct {
 }
 
 func New(
+	logger *slog.Logger,
 	telegram Adapter,
 	repository Repository,
 	kvStore KeyValueStore,
 	topics TopicIDs,
 ) *Service {
 	return &Service{
+		logger:     logging.Required(logger),
 		telegram:   telegram,
-		codeStore:  NewConnectCodeStore(kvStore),
+		codeStore:  NewConnectCodeStore(logger, kvStore),
 		repository: repository,
 		topics:     topics,
 	}
@@ -135,7 +137,7 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 		return fmt.Errorf("%s: send admin notification: %w", op, err)
 	}
 
-	logger.Info(ctx, "Admin notification sent successfully", slog.String("operation", op))
+	s.logger.InfoContext(ctx, "Admin notification sent successfully", slog.String("operation", op))
 
 	return nil
 }

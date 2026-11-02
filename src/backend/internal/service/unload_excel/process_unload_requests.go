@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 var errUnloadLeaseLost = errors.New("unload lease was lost")
@@ -26,7 +26,7 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	if processed > 0 {
-		logger.Info(
+		s.logger.InfoContext(
 			ctx,
 			"Completed unload request processing cycle",
 			slog.String("operation", op),
@@ -42,12 +42,12 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 
 	processed, publicationCleanupErr := s.ProcessUnloadPublicationCleanupOnce(ctx)
 	if publicationCleanupErr != nil {
-		logger.Error(ctx, "Unload publication reconciliation failed", logger.WithError(publicationCleanupErr))
+		s.logger.ErrorContext(ctx, "Unload publication reconciliation failed", logging.WithError(publicationCleanupErr))
 	}
 	stagingProcessed, stagingCleanupErr := s.ProcessUnloadStagingCleanupOnce(ctx)
 	processed += stagingProcessed
 	if stagingCleanupErr != nil {
-		logger.Error(ctx, "Stale unload staging cleanup failed", logger.WithError(stagingCleanupErr))
+		s.logger.ErrorContext(ctx, "Stale unload staging cleanup failed", logging.WithError(stagingCleanupErr))
 	}
 	for {
 		// Check if context is cancelled
@@ -67,18 +67,18 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 		)
 		if err != nil {
 			if errors.Is(err, export.ErrNoPendingWork) {
-				logger.Info(ctx, "No more unload requests to process", slog.String("operation", op))
+				s.logger.InfoContext(ctx, "No more unload requests to process", slog.String("operation", op))
 				break
 			}
 			return processed, fmt.Errorf("%s: claim next unload request: %w", op, err)
 		}
 
 		if err = s.ProcessSingleUnloadRequest(ctx, unload); err != nil {
-			logger.Error(
+			s.logger.ErrorContext(
 				ctx,
 				"Process unload request",
 				slog.String("operation", op),
-				logger.WithError(err),
+				logging.WithError(err),
 				"unload_id",
 				unload.ID,
 			)
@@ -86,7 +86,7 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 			continue
 		}
 
-		logger.Info(
+		s.logger.InfoContext(
 			ctx,
 			"Successfully processed unload request",
 			slog.String("operation", op),
@@ -98,11 +98,11 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 	notificationCount, notificationErr := s.ProcessUnloadCreationNotificationsOnce(ctx)
 	processed += notificationCount
 	if notificationErr != nil {
-		logger.Error(
+		s.logger.ErrorContext(
 			ctx,
 			"Unload creation notification processing failed",
 			slog.String("operation", op),
-			logger.WithError(notificationErr),
+			logging.WithError(notificationErr),
 		)
 	}
 	if err := ctx.Err(); err != nil {
@@ -132,7 +132,7 @@ func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.
 		}
 		defer func() {
 			if releaseErr := releaseSpool(); releaseErr != nil {
-				logger.Error(spoolCtx, "Failed to release export spool", logger.WithError(releaseErr))
+				s.logger.ErrorContext(spoolCtx, "Failed to release export spool", logging.WithError(releaseErr))
 			}
 		}()
 
@@ -150,7 +150,7 @@ func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.
 		return fmt.Errorf("%s: process unload %d: %w", op, unload.ID, err)
 	}
 
-	logger.Info(
+	s.logger.InfoContext(
 		ctx,
 		"Successfully processed unload request",
 		slog.String("operation", op),
@@ -192,7 +192,7 @@ func (s *Service) markUnloadFailed(ctx context.Context, unload export.Unload, un
 		UnloadRetryDelay,
 	)
 	if err != nil {
-		logger.Error(ctx, "Failed to persist unload failure", logger.WithError(err))
+		s.logger.ErrorContext(ctx, "Failed to persist unload failure", logging.WithError(err))
 		return
 	}
 	if !changed || status != export.UnloadStatusFailed {
@@ -201,10 +201,10 @@ func (s *Service) markUnloadFailed(ctx context.Context, unload export.Unload, un
 
 	unload.Status = export.UnloadStatusFailed
 	if notifyErr := s.telegram.NotifyUserUnloadCompleted(ctx, unload); notifyErr != nil {
-		logger.Error(
+		s.logger.ErrorContext(
 			ctx,
 			"Failed to send personal telegram notification for unload failure",
-			logger.WithError(notifyErr),
+			logging.WithError(notifyErr),
 		)
 	}
 }

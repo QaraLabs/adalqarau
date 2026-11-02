@@ -3,6 +3,7 @@ package indicator
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -95,7 +96,7 @@ func TestPartnershipPercentagesAreScaledOncePerPage(t *testing.T) {
 		rows:  []analysis.CustomerSupplierPair{{CustomerBIN: "1", CustomerPercentage: 0.5, SupplierPercentage: 0.25}},
 		total: 1,
 	}}
-	service := NewPartnershipIntensity(repository, companies{}, cache.New(memoryStore{}))
+	service := NewPartnershipIntensity(repository, companies{}, cache.New(slog.New(slog.DiscardHandler), memoryStore{}))
 
 	for range 2 {
 		rows, _, err := service.List(t.Context(), export.GetIndicatorFilter{})
@@ -136,7 +137,7 @@ func TestJointBiddersCacheDoesNotReuseRowsWithoutMonth(t *testing.T) {
 		repository := &fakeRepository[analysis.FrequentCobidder]{
 			rows: []analysis.FrequentCobidder{{ID: 1, Year: 2024, Month: month}}, total: 1,
 		}
-		service := NewJointBidders(repository, nil, companies{}, cache.New(store))
+		service := NewJointBidders(repository, nil, companies{}, cache.New(slog.New(slog.DiscardHandler), store))
 		for range 2 {
 			rows, count, err := service.List(t.Context(), filter)
 			require.NoError(t, err)

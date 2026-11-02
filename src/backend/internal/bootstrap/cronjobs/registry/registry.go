@@ -15,7 +15,6 @@ import (
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -43,6 +42,7 @@ type Notifier interface {
 }
 
 type Dependencies struct {
+	Logger   *slog.Logger
 	TxSource TxSource
 	Queries  *db.Queries
 	WorkerID string
@@ -102,7 +102,7 @@ func cleanupExpiredCache(ctx context.Context, _ *config.Config, deps Dependencie
 		return fmt.Errorf("cleanup generic cache: %w", err)
 	}
 
-	logger.Info(ctx, "Expired cache cleanup completed",
+	deps.Logger.InfoContext(ctx, "Expired cache cleanup completed",
 		slog.Int64("generic_deleted", genericDeleted))
 	return nil
 }
@@ -132,10 +132,12 @@ func enqueueIncrementalContractSync(
 ) error {
 	configRepository := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
 	contractService := contractservice.NewContractService(
+		deps.Logger,
 		contractrepo.NewRepository(deps.Queries),
 		configRepository,
 	)
 	svc := syncpipelineservice.NewService(
+		deps.Logger,
 		configRepository,
 		contractService,
 		syncpipelinerepo.NewRepository(
@@ -151,6 +153,6 @@ func enqueueIncrementalContractSync(
 		return fmt.Errorf("enqueue incremental contract sync: %w", err)
 	}
 
-	logger.Info(ctx, "Incremental contract sync enqueued", slog.Int("chunks", chunks))
+	deps.Logger.InfoContext(ctx, "Incremental contract sync enqueued", slog.Int("chunks", chunks))
 	return nil
 }

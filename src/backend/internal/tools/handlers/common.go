@@ -13,10 +13,10 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -248,6 +248,7 @@ func ToProtoTimestamp(value *time.Time) *timestamppb.Timestamp {
 
 func ResolveLastUpdated(
 	ctx context.Context,
+	logger *slog.Logger,
 	fetch func(context.Context) (*time.Time, error),
 	operation string,
 ) *timestamppb.Timestamp {
@@ -259,9 +260,9 @@ func ResolveLastUpdated(
 
 	updatedAt, err := fetch(ctx)
 	if err != nil {
-		logger.Warn(ctx, "Failed to load last updated timestamp",
+		logger.WarnContext(ctx, "Failed to load last updated timestamp",
 			slog.String("operation", operation),
-			logger.WithError(err))
+			logging.WithError(err))
 		return nil
 	}
 	return ToProtoTimestamp(updatedAt)

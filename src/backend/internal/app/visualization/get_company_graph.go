@@ -68,7 +68,7 @@ func (impl *Implementation) GetCompanyGraph(
 	}
 
 	resp := companyGraphResultToProto(result)
-	resp.LastUpdated = handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op)
+	resp.LastUpdated = handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op)
 
 	return connect.NewResponse(resp), nil
 }

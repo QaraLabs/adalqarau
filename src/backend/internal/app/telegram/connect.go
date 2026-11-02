@@ -8,10 +8,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	telegramPb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (i *Service) Connect(
@@ -36,12 +36,12 @@ func (i *Service) Connect(
 		return nil, apperror.Unauthorized(nil, apperror.ReasonUserNotAuthenticated)
 	}
 
-	logger.Info(ctx, "Processing telegram connect request",
+	i.logger.InfoContext(ctx, "Processing telegram connect request",
 		slog.String("username", contextInfo.Username))
 
 	err = i.ConnectUser(ctx, req.Msg.GetCode(), contextInfo.Username)
 	if err != nil {
-		logger.Error(ctx, "Failed to connect user", logger.WithError(err))
+		i.logger.ErrorContext(ctx, "Failed to connect user", logging.WithError(err))
 		return nil, apperror.Wrap(
 			op,
 			err,
@@ -50,7 +50,7 @@ func (i *Service) Connect(
 		)
 	}
 
-	logger.Info(ctx, "Successfully connected user to telegram",
+	i.logger.InfoContext(ctx, "Successfully connected user to telegram",
 		slog.String("username", contextInfo.Username))
 
 	return connect.NewResponse(&telegramPb.ConnectResponse{

@@ -54,6 +54,6 @@ func (impl *Implementation) GetMarketStats(
 		TotalContracts: result.TotalContracts,
 		TotalCustomers: result.TotalCustomers,
 		TotalSuppliers: result.TotalSuppliers,
-		LastUpdated:    handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:    handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

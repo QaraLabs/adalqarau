@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -109,7 +110,7 @@ func TestHeartbeatStopsTheHandlerOnlyWhenTheRunIsLost(t *testing.T) {
 			t.Parallel()
 			ledger := &heartbeatLedger{errs: make(chan error, 1)}
 			ledger.errs <- tt.err
-			worker := &runWorker{runs: ledger, heartbeatEvery: 5 * time.Millisecond}
+			worker := &runWorker{logger: slog.New(slog.DiscardHandler), runs: ledger, heartbeatEvery: 5 * time.Millisecond}
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			var cancelled atomic.Bool
@@ -138,7 +139,7 @@ func (failingStartLedger) Start(context.Context, int64, int64, string) (schedule
 func TestRunThatCannotStartDoesNotSpendAnAttempt(t *testing.T) {
 	t.Parallel()
 
-	worker := &runWorker{runs: failingStartLedger{}, busyDelay: time.Second}
+	worker := &runWorker{logger: slog.New(slog.DiscardHandler), runs: failingStartLedger{}, busyDelay: time.Second}
 	err := worker.Work(t.Context(), &river.Job[RunArgs]{
 		JobRow: &rivertype.JobRow{ID: 1, Attempt: 1, MaxAttempts: 1},
 		Args:   RunArgs{RunID: 7, JobName: "job"},

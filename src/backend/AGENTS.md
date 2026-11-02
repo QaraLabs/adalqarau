@@ -64,8 +64,13 @@ go test ./internal/<package>/...
   `%w`.
 - Repository methods should accept `context.Context`, wrap query errors, and map
   database rows into domain models.
-- Use `logger.Info/Warn/Error(ctx, ...)` and `logger.WithError(err)` instead of
-  `log` or package-level `slog`.
+- Take a `*slog.Logger` in the constructor and log with
+  `logger.InfoContext(ctx, ...)` and `logging.WithError(err)`, not `log` or
+  package-level `slog`. Bootstrap builds the logger once per process with
+  `logging.New`; a constructor without an error return wraps it in
+  `logging.Required`, one that validates dependencies rejects a nil logger. A
+  helper without a struct takes the logger as a parameter or returns an error
+  for its caller to log. Tests pass `slog.New(slog.DiscardHandler)`.
 - Keep generated mocks under service package `mocks` directories, regenerate
   them instead of editing manually, and never add their ignored `*_mock.go`
   outputs to Git.

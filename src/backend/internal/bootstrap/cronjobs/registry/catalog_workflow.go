@@ -14,7 +14,6 @@ import (
 	activetenderssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
 	rnusvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/rnu"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func workflowJobs(cfg *config.Config) []Job {
@@ -31,12 +30,12 @@ func syncRNURegistry(ctx context.Context, cfg *config.Config, deps Dependencies)
 		return fmt.Errorf("sync RNU registry: %w", err)
 	}
 	service := rnusvc.NewService(client.RegisterReads(), deps.Queries)
-	source := goszakupadapter.NewProcurementClient(cfg.Api.BaseUrl, cfg.Api.Token, &http.Client{Timeout: 45 * time.Second})
+	source := goszakupadapter.NewProcurementClient(deps.Logger, cfg.Api.BaseUrl, cfg.Api.Token, &http.Client{Timeout: 45 * time.Second})
 	count, err := service.Sync(ctx, source)
 	if err != nil {
 		return fmt.Errorf("sync RNU registry: %w", err)
 	}
-	logger.Info(ctx, "RNU registry synchronized", slog.Int("entries", count))
+	deps.Logger.InfoContext(ctx, "RNU registry synchronized", slog.Int("entries", count))
 	return nil
 }
 
@@ -47,11 +46,11 @@ func syncActiveTenders(ctx context.Context, cfg *config.Config, deps Dependencie
 	}
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
 	service := activetenderssvc.NewService(client.RegisterReads(), configService, deps.Queries)
-	source := goszakupadapter.NewProcurementClient(cfg.Api.BaseUrl, cfg.Api.Token, &http.Client{Timeout: 45 * time.Second})
+	source := goszakupadapter.NewProcurementClient(deps.Logger, cfg.Api.BaseUrl, cfg.Api.Token, &http.Client{Timeout: 45 * time.Second})
 	count, err := service.Sync(ctx, source, time.Now())
 	if err != nil {
 		return fmt.Errorf("sync active tenders: %w", err)
 	}
-	logger.Info(ctx, "Active tenders synchronized", slog.Int("tenders", count))
+	deps.Logger.InfoContext(ctx, "Active tenders synchronized", slog.Int("tenders", count))
 	return nil
 }

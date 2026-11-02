@@ -1,6 +1,7 @@
 package middleware_test
 
 import (
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -97,6 +98,7 @@ func TestRealIPHTTPMiddleware(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			handler := middleware.RealIPHTTPMiddleware(
+				slog.New(slog.DiscardHandler),
 				cfg,
 			)(
 				http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -3,6 +3,7 @@ package telegrambot
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
@@ -12,7 +13,7 @@ func TestSetWebhook(t *testing.T) {
 	t.Parallel()
 
 	api := &botAPIFake{}
-	service := New(api, nil)
+	service := New(slog.New(slog.DiscardHandler), api, nil)
 	err := service.SetWebhook(t.Context(), "https://api.adalqarau.kz"+WebhookPath, "test_secret")
 	if err != nil {
 		t.Fatal(err)
@@ -25,7 +26,7 @@ func TestSetWebhook(t *testing.T) {
 func TestSetWebhookRejectsInvalidConfiguration(t *testing.T) {
 	t.Parallel()
 
-	service := New(&botAPIFake{}, nil)
+	service := New(slog.New(slog.DiscardHandler), &botAPIFake{}, nil)
 	if err := service.SetWebhook(t.Context(), "http://example.com", "test_secret"); err == nil {
 		t.Fatal("SetWebhook() error = nil, want invalid URL error")
 	}
@@ -37,7 +38,7 @@ func TestSetWebhookRejectsInvalidConfiguration(t *testing.T) {
 func TestSetWebhookPropagatesAdapterError(t *testing.T) {
 	t.Parallel()
 
-	service := New(&botAPIFake{err: errors.New("Telegram unavailable")}, nil)
+	service := New(slog.New(slog.DiscardHandler), &botAPIFake{err: errors.New("Telegram unavailable")}, nil)
 	err := service.SetWebhook(t.Context(), "https://api.adalqarau.kz"+WebhookPath, "test_secret")
 	if err == nil {
 		t.Fatal("SetWebhook() error = nil")
@@ -49,7 +50,7 @@ func TestHandleUpdateProcessesConnectCommand(t *testing.T) {
 
 	generator := &connectCodeGeneratorFake{code: "123456"}
 	api := &botAPIFake{}
-	service := New(api, generator)
+	service := New(slog.New(slog.DiscardHandler), api, generator)
 	service.HandleUpdate(t.Context(), telegram.Update{
 		Message: telegram.Message{
 			Text: "/start connect",

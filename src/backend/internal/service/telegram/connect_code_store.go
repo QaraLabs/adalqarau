@@ -9,7 +9,7 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 const (
@@ -27,12 +27,14 @@ type ConnectCode struct {
 }
 
 type ConnectCodeStore struct {
+	logger  *slog.Logger
 	kvStore KeyValueStore
 }
 
 // NewConnectCodeStore creates a new instance of ConnectCodeStore with the provided key-value store.
-func NewConnectCodeStore(kvStore KeyValueStore) *ConnectCodeStore {
+func NewConnectCodeStore(logger *slog.Logger, kvStore KeyValueStore) *ConnectCodeStore {
 	return &ConnectCodeStore{
+		logger:  logging.Required(logger),
 		kvStore: kvStore,
 	}
 }
@@ -40,7 +42,7 @@ func NewConnectCodeStore(kvStore KeyValueStore) *ConnectCodeStore {
 func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (string, error) {
 	const op = "telegram.ConnectCodeStore.GenerateCode"
 
-	logger.Info(ctx, "Generating connect code for Telegram user",
+	s.logger.InfoContext(ctx, "Generating connect code for Telegram user",
 		slog.Int64("telegram_id", telegramID))
 
 	// Remove existing code for this user
@@ -51,13 +53,13 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 		}
 		if jsonErr := json.Unmarshal([]byte(existingData), &userData); jsonErr == nil &&
 			userData.Code != "" {
-			logger.Debug(ctx, "Removing existing code for user",
+			s.logger.DebugContext(ctx, "Removing existing code for user",
 				slog.Int64("telegram_id", telegramID))
 			// A code left behind still expires; the user only gets a new one.
 			if deleteErr := s.kvStore.Delete(ctx, fmt.Sprintf("%s%s", codeKeyPrefix, userData.Code)); deleteErr != nil {
-				logger.Warn(ctx, "Failed to delete the previous connect code",
+				s.logger.WarnContext(ctx, "Failed to delete the previous connect code",
 					slog.Int64("telegram_id", telegramID),
-					logger.WithError(deleteErr))
+					logging.WithError(deleteErr))
 			}
 		}
 	}
@@ -68,7 +70,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 		return "", fmt.Errorf("%s: generate six digit code: %w", op, err)
 	}
 
-	logger.Debug(ctx, "Generated six digit code",
+	s.logger.DebugContext(ctx, "Generated six digit code",
 		slog.Int64("telegram_id", telegramID))
 
 	// Ensure code is unique
@@ -78,7 +80,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 			existingData == "" {
 			break
 		}
-		logger.Debug(ctx, "Code already exists, generating new one")
+		s.logger.DebugContext(ctx, "Code already exists, generating new one")
 		code, err = s.generateSixDigitCode()
 		if err != nil {
 			return "", fmt.Errorf("%s: regenerate six digit code: %w", op, err)
@@ -116,7 +118,7 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 		return "", fmt.Errorf("%s: store user code mapping: %w", op, err)
 	}
 
-	logger.Info(ctx, "Successfully generated and stored connect code",
+	s.logger.InfoContext(ctx, "Successfully generated and stored connect code",
 		slog.Int64("telegram_id", telegramID))
 
 	return code, nil
@@ -125,52 +127,52 @@ func (s *ConnectCodeStore) GenerateCode(ctx context.Context, telegramID int64) (
 func (s *ConnectCodeStore) ValidateAndConsume(ctx context.Context, code string) (int64, bool) {
 	const op = "telegram.ConnectCodeStore.ValidateAndConsume"
 
-	logger.Info(ctx, "Validating and consuming connect code",
+	s.logger.InfoContext(ctx, "Validating and consuming connect code",
 		slog.String("operation", op))
 
 	// Retrieve and validate code data
 	codeKey := fmt.Sprintf("%s%s", codeKeyPrefix, code)
 	codeData, err := s.kvStore.Get(ctx, codeKey)
 	if err != nil || codeData == "" {
-		logger.Warn(ctx, "Code not found",
+		s.logger.WarnContext(ctx, "Code not found",
 			slog.String("operation", op))
 		return 0, false
 	}
 
 	var connectCode ConnectCode
 	if unmarshalErr := json.Unmarshal([]byte(codeData), &connectCode); unmarshalErr != nil {
-		logger.Error(ctx, "Failed to unmarshal connect code",
+		s.logger.ErrorContext(ctx, "Failed to unmarshal connect code",
 			slog.String("operation", op),
-			logger.WithError(unmarshalErr))
+			logging.WithError(unmarshalErr))
 		return 0, false
 	}
 
 	// Check if code has expired
 	if time.Now().After(connectCode.ExpiresAt) {
-		logger.Warn(ctx, "Connect code has expired",
+		s.logger.WarnContext(ctx, "Connect code has expired",
 			slog.String("operation", op),
 			slog.Int64("telegram_id", connectCode.TelegramID))
 		if cleanupErr := s.cleanupCode(ctx, code, connectCode.TelegramID); cleanupErr != nil {
-			logger.Warn(ctx, "Failed to delete expired connect code",
+			s.logger.WarnContext(ctx, "Failed to delete expired connect code",
 				slog.String("operation", op),
-				logger.WithError(cleanupErr))
+				logging.WithError(cleanupErr))
 		}
 		return 0, false
 	}
 
-	logger.Info(ctx, "Connect code is valid, consuming it",
+	s.logger.InfoContext(ctx, "Connect code is valid, consuming it",
 		slog.String("operation", op),
 		slog.Int64("telegram_id", connectCode.TelegramID))
 
 	// A code is single-use: one that cannot be deleted is not accepted.
 	if cleanupErr := s.cleanupCode(ctx, code, connectCode.TelegramID); cleanupErr != nil {
-		logger.Error(ctx, "Failed to consume connect code",
+		s.logger.ErrorContext(ctx, "Failed to consume connect code",
 			slog.String("operation", op),
-			logger.WithError(cleanupErr))
+			logging.WithError(cleanupErr))
 		return 0, false
 	}
 
-	logger.Info(ctx, "Successfully validated and consumed connect code",
+	s.logger.InfoContext(ctx, "Successfully validated and consumed connect code",
 		slog.String("operation", op),
 		slog.Int64("telegram_id", connectCode.TelegramID))
 
@@ -187,9 +189,9 @@ func (s *ConnectCodeStore) cleanupCode(ctx context.Context, code string, telegra
 		return fmt.Errorf("delete connect code: %w", err)
 	}
 	if err := s.kvStore.Delete(ctx, userKey); err != nil {
-		logger.Warn(ctx, "Failed to delete connect code user mapping",
+		s.logger.WarnContext(ctx, "Failed to delete connect code user mapping",
 			slog.Int64("telegram_id", telegramID),
-			logger.WithError(err))
+			logging.WithError(err))
 	}
 	return nil
 }

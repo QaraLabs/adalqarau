@@ -1,6 +1,7 @@
 package companyindicators
 
 import (
+	"log/slog"
 	"testing"
 
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
@@ -47,7 +48,7 @@ func TestCalculateTotalCount_AllIndicatorTypes(t *testing.T) {
 		{name: "unknown", indicatorType: new(companyindicatorsmodel.IndicatorType("unknown")), expected: 100},
 	}
 
-	service := &Service{}
+	service := &Service{logger: slog.New(slog.DiscardHandler)}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()

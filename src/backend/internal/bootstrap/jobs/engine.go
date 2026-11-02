@@ -21,6 +21,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
@@ -28,7 +29,6 @@ import (
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -64,12 +64,11 @@ const (
 )
 
 // Run composes and serves the job engine until the context is canceled.
-func Run(ctx context.Context) error {
+func Run(ctx context.Context, logger *slog.Logger) error {
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
-	ctx = logger.InitLogger(ctx, cfg.IsLocal())
 
 	analysisWorkers := max(cfg.Cron.Scheduler.AnalysisWorkers, 1)
 	ingestWorkers := max(cfg.Cron.Scheduler.IngestWorkers, 1)
@@ -99,16 +98,16 @@ func Run(ctx context.Context) error {
 		return err
 	}
 
-	notifier, err := newNotifier(cfg)
+	notifier, err := newNotifier(logger, cfg)
 	if err != nil {
 		return err
 	}
 	instanceID := processInstanceID()
-	drains, err := buildDrains(ctx, cfg, ingestPool, instanceID)
+	drains, err := buildDrains(ctx, logger, cfg, ingestPool, instanceID)
 	if err != nil {
 		return err
 	}
-	if err = serve(ctx, cfg, pool, ingestPool, instanceID, notifier, drains); err != nil {
+	if err = serve(ctx, logger, cfg, pool, ingestPool, instanceID, notifier, drains); err != nil {
 		return fmt.Errorf("run job engine: %w", err)
 	}
 	return nil
@@ -146,6 +145,7 @@ func openPool(
 }
 
 type engine struct {
+	logger     *slog.Logger
 	cfg        *config.Config
 	queries    *db.Queries
 	runs       *scheduledrunrepo.Repository
@@ -158,6 +158,7 @@ type engine struct {
 // context is canceled, then waits for running jobs to stop.
 func serve(
 	ctx context.Context,
+	logger *slog.Logger,
 	cfg *config.Config,
 	pool, ingestPool *pgxpool.Pool,
 	instanceID string,
@@ -170,6 +171,7 @@ func serve(
 	}
 	queries := db.New(pool)
 	eng := &engine{
+		logger:   logger,
 		cfg:      cfg,
 		queries:  queries,
 		runs:     scheduledrunrepo.New(queries),
@@ -179,18 +181,19 @@ func serve(
 	workers := river.NewWorkers()
 	find := func(name string) (cronjobs.Job, error) { return cronjobs.Find(cfg, name) }
 	river.AddWorker(workers, &runWorker{
+		logger:         logger,
 		cfg:            cfg,
 		find:           find,
 		runs:           eng.runs,
 		instanceID:     instanceID,
-		dependencies:   handlerDependencies(pool, ingestPool, instanceID, notifier),
+		dependencies:   handlerDependencies(logger, pool, ingestPool, instanceID, notifier),
 		backoff:        retryBackoff,
 		busyDelay:      defaultBusyDelay,
 		heartbeatEvery: runHeartbeatInterval,
 		stopping:       func() bool { return ctx.Err() != nil },
 		settled:        eng.runSettled,
 	})
-	river.AddWorker(workers, &drainWorker{drains: drains, drained: eng.drained})
+	river.AddWorker(workers, &drainWorker{logger: logger, drains: drains, drained: eng.drained})
 
 	eng.client, err = river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Schema: RiverSchema,
@@ -215,6 +218,7 @@ func serve(
 	}
 
 	eng.dispatcher = &dispatcher{
+		logger:           logger,
 		find:             find,
 		pool:             pool,
 		runs:             eng.runs,
@@ -225,7 +229,7 @@ func serve(
 		closeAnalysisRun: eng.closeAnalysisRun,
 	}
 
-	scheduler, err := newScheduler(ctx, cfg, eng.runs, eng.dispatcher.Wake, time.Now().In(location))
+	scheduler, err := newScheduler(ctx, logger, cfg, eng.runs, eng.dispatcher.Wake, time.Now().In(location))
 	if err != nil {
 		return err
 	}
@@ -240,13 +244,13 @@ func serve(
 	background.Go(func() { eng.heartbeatLoop(ctx, instanceID) })
 	background.Go(func() { eng.dispatcher.loop(ctx) })
 
-	logger.Info(ctx, "Job engine started",
+	logger.InfoContext(ctx, "Job engine started",
 		slog.Int("registered_jobs", len(cronjobs.All(cfg))),
 		slog.Int("scheduled_jobs", len(scheduler.Entries())))
 	scheduler.Start()
 
 	<-ctx.Done()
-	stopScheduler(ctx, scheduler, gracefulShutdownTimeout(cfg))
+	stopScheduler(ctx, logger, scheduler, gracefulShutdownTimeout(cfg))
 	// Cancelling the start context began a soft stop; River cancels the
 	// remaining job contexts itself once SoftStopTimeout elapses.
 	<-eng.client.Stopped()
@@ -254,14 +258,14 @@ func serve(
 	return nil
 }
 
-func stopScheduler(ctx context.Context, scheduler *robfigcron.Cron, timeout time.Duration) {
+func stopScheduler(ctx context.Context, logger *slog.Logger, scheduler *robfigcron.Cron, timeout time.Duration) {
 	stopped := scheduler.Stop()
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 	select {
 	case <-stopped.Done():
 	case <-timer.C:
-		logger.Warn(ctx, "Cron scheduler shutdown timeout reached")
+		logger.WarnContext(ctx, "Cron scheduler shutdown timeout reached")
 	}
 }
 
@@ -274,7 +278,7 @@ func (e *engine) heartbeatLoop(ctx context.Context, instanceID string) {
 			return
 		case <-ticker.C:
 			if err := e.runs.Heartbeat(ctx, ProcessName, instanceID); err != nil {
-				logger.Error(ctx, "Job engine heartbeat failed", logger.WithError(err))
+				e.logger.ErrorContext(ctx, "Job engine heartbeat failed", logging.WithError(err))
 			}
 		}
 	}
@@ -304,15 +308,15 @@ func (e *engine) runOrphaned(ctx context.Context, orphan scheduledrunrepo.Orphan
 func (e *engine) closeAnalysisRun(ctx context.Context, analysisRunID int64) {
 	finished, done, err := e.runs.FinishAnalysisRunIfDone(ctx, analysisRunID)
 	if err != nil {
-		logger.Error(ctx, "Analysis run completion check failed",
-			slog.Int64("analysis_run_id", analysisRunID), logger.WithError(err))
+		e.logger.ErrorContext(ctx, "Analysis run completion check failed",
+			slog.Int64("analysis_run_id", analysisRunID), logging.WithError(err))
 		return
 	}
 	if !done {
 		return
 	}
 	duration := finished.FinishedAt.Sub(finished.CreatedAt).Round(time.Minute)
-	logger.Info(ctx, "Nightly analysis finished",
+	e.logger.InfoContext(ctx, "Nightly analysis finished",
 		slog.Int64("analysis_run_id", finished.ID),
 		slog.String("status", finished.Status),
 		slog.Duration("duration", duration))
@@ -321,7 +325,7 @@ func (e *engine) closeAnalysisRun(ctx context.Context, analysisRunID int64) {
 	}
 	steps, err := e.runs.AnalysisRunSteps(ctx, finished.ID)
 	if err != nil {
-		logger.Error(ctx, "Analysis run steps unavailable", logger.WithError(err))
+		e.logger.ErrorContext(ctx, "Analysis run steps unavailable", logging.WithError(err))
 	}
 	var failed []string
 	for _, step := range steps {
@@ -341,25 +345,27 @@ func (e *engine) drained(ctx context.Context, queue string) {
 	}
 	// A collapsed wake-up is fine here: the sweep catches what it misses.
 	if _, err := e.client.Insert(ctx, sweepArgs(DrainTenderParticipants), nil); err != nil {
-		logger.Warn(ctx, "Tender participant drain wake-up failed", logger.WithError(err))
+		e.logger.WarnContext(ctx, "Tender participant drain wake-up failed", logging.WithError(err))
 	}
 }
 
 func (e *engine) alert(ctx context.Context, key, text string) {
-	if err := cronjobs.RaiseAlert(ctx, e.notifier, postgreskv.NewClient(e.queries), key, text); err != nil {
-		logger.Error(ctx, "Operational alert failed", slog.String("alert", key), logger.WithError(err))
+	if err := cronjobs.RaiseAlert(ctx, e.logger, e.notifier, postgreskv.NewClient(e.queries), key, text); err != nil {
+		e.logger.ErrorContext(ctx, "Operational alert failed", slog.String("alert", key), logging.WithError(err))
 	}
 }
 
 // handlerDependencies returns handler dependencies bound to the pool of the
 // lane the job runs in.
 func handlerDependencies(
+	logger *slog.Logger,
 	pool, ingestPool *pgxpool.Pool,
 	instanceID string,
 	notifier cronjobs.Notifier,
 ) func(queue string) cronjobs.Dependencies {
 	build := func(source *pgxpool.Pool) cronjobs.Dependencies {
 		return cronjobs.Dependencies{
+			Logger:   logger,
 			TxSource: source,
 			Queries:  db.New(source),
 			WorkerID: instanceID,
@@ -378,6 +384,7 @@ func handlerDependencies(
 
 func buildDrains(
 	ctx context.Context,
+	logger *slog.Logger,
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 	instanceID string,
@@ -386,6 +393,7 @@ func buildDrains(
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	contractRepository := contractrepo.NewRepository(queries)
 	procurementClient := goszakupadapter.NewProcurementClient(
+		logger,
 		cfg.Api.BaseUrl,
 		cfg.Api.Token,
 		&http.Client{Timeout: goszakupRequestTimeout},
@@ -395,9 +403,10 @@ func buildDrains(
 		return nil, err
 	}
 	ingestion := contractservice.NewIngestionService(
-		contractRepository, configService, procurementClient, analyticsClient,
+		logger, contractRepository, configService, procurementClient, analyticsClient,
 	)
 	syncPipeline := syncpipelineservice.NewService(
+		logger,
 		configService,
 		ingestion,
 		syncpipelinerepo.NewRepository(
@@ -408,6 +417,7 @@ func buildDrains(
 		ingestion,
 	)
 	unloads, err := unloadexcelbootstrap.BuildWorker(ctx, cfg, unloadexcelbootstrap.Dependencies{
+		Logger:   logger,
 		TxSource: pool,
 		Queries:  queries,
 		WorkerID: instanceID,
@@ -438,12 +448,12 @@ func (n telegramNotifier) Notify(ctx context.Context, text string) error {
 	return n.adapter.SendMessage(ctx, text, n.topicID)
 }
 
-func newNotifier(cfg *config.Config) (cronjobs.Notifier, error) {
+func newNotifier(logger *slog.Logger, cfg *config.Config) (cronjobs.Notifier, error) {
 	values, err := telegramconfig.Parse(cfg.Telegram)
 	if err != nil {
 		return nil, fmt.Errorf("telegram configuration: %w", err)
 	}
-	notifier := telegramNotifier{adapter: tgadapter.New(cfg.Telegram.Token, values.ChatID)}
+	notifier := telegramNotifier{adapter: tgadapter.New(logger, cfg.Telegram.Token, values.ChatID)}
 	if values.TopicIDs.Errors != 0 {
 		notifier.topicID = &values.TopicIDs.Errors
 	}

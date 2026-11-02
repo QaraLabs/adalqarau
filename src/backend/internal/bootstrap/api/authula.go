@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -31,6 +32,7 @@ const (
 )
 
 func setupAuthulaHandler(
+	logger *slog.Logger,
 	cfg config.Config,
 	authSvc *authsvc.Service,
 ) (http.Handler, *authula.Auth, error) {
@@ -107,7 +109,7 @@ func setupAuthulaHandler(
 		Config:  authConfig,
 		Plugins: plugins,
 	})
-	if err := registerOAuthHandoff(auth, oauth2Plugin, authSvc, frontendURL); err != nil {
+	if err := registerOAuthHandoff(logger, auth, oauth2Plugin, authSvc, frontendURL); err != nil {
 		return nil, nil, fmt.Errorf("%s: register OAuth handoff: %w", op, err)
 	}
 	return auth.Handler(), auth, nil

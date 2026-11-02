@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -32,7 +33,7 @@ func TestProcurementClientFetchContractsBuildsAuthenticatedGraphQLRequest(t *tes
 
 	httpClient := server.Client()
 	httpClient.Timeout = time.Second
-	client := NewProcurementClient(server.URL+"/", "secret-token", httpClient)
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL+"/", "secret-token", httpClient)
 	contracts, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{
 		Limit:          25,
 		After:          10,
@@ -61,7 +62,7 @@ func TestProcurementClientFetchTenderParticipantsSetsTenderID(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewProcurementClient(server.URL, "token", server.Client())
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	participants, err := client.FetchTenderParticipants(t.Context(), 42, 200)
 
 	require.NoError(t, err)
@@ -89,7 +90,7 @@ func TestProcurementClientFetchTenderParticipantsPaginates(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewProcurementClient(server.URL, "token", server.Client())
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	participants, err := client.FetchTenderParticipants(t.Context(), 42, 200)
 
 	require.NoError(t, err)
@@ -105,7 +106,7 @@ func TestProcurementClientFetchTenderParticipantsRejectsCursorLoop(t *testing.T)
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewProcurementClient(server.URL, "token", server.Client())
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	_, err := client.FetchTenderParticipants(t.Context(), 42, 200)
 
 	require.ErrorContains(t, err, "pagination cursor did not advance")
@@ -123,7 +124,7 @@ func TestProcurementClientFetchArchivalContractsDecodesObContract(t *testing.T) 
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewProcurementClient(server.URL, "token", server.Client())
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	contracts, err := client.FetchArchivalContracts(
 		t.Context(),
 		contractservice.ProcurementFilter{Limit: 200, FinYear: 2019},
@@ -143,7 +144,7 @@ func TestProcurementClientReturnsGraphQLErrors(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewProcurementClient(server.URL, "token", server.Client())
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
 
 	require.EqualError(t, err, "fetch data: graphql errors: invalid filter")
@@ -162,7 +163,7 @@ func TestProcurementClientRejectsMissingCollections(t *testing.T) {
 				}))
 				t.Cleanup(server.Close)
 
-				client := NewProcurementClient(server.URL, "token", server.Client())
+				client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 				var err error
 				switch collection {
 				case "Contract":
@@ -194,7 +195,7 @@ func TestProcurementClientTreatsConfirmedNullCollectionAsEmptyPage(t *testing.T)
 			}))
 			t.Cleanup(server.Close)
 
-			client := NewProcurementClient(server.URL, "token", server.Client())
+			client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 			switch collection {
 			case "Contract":
 				contracts, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
@@ -223,7 +224,7 @@ func TestProcurementClientRejectsNullCollectionWhenMorePagesAreClaimed(t *testin
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewProcurementClient(server.URL, "token", server.Client())
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
 	require.ErrorContains(t, err, "missing Contract collection")
 }
@@ -256,7 +257,7 @@ func TestProcurementClientClassifiesPermanentAndRetryableFailures(t *testing.T) 
 			}))
 			t.Cleanup(server.Close)
 
-			client := NewProcurementClient(server.URL, "token", server.Client())
+			client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 			_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
 			require.Error(t, err)
 			assert.Equal(t, tt.retryable, contractservice.IsProcurementRetryable(err))
@@ -277,7 +278,7 @@ func TestProcurementClientUsesInjectedHTTPTimeout(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewProcurementClient(server.URL, "token", &http.Client{Timeout: time.Millisecond})
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", &http.Client{Timeout: time.Millisecond})
 	_, err := client.FetchContracts(context.Background(), contractservice.ProcurementFilter{Limit: 1})
 
 	require.Error(t, err)
@@ -307,7 +308,7 @@ func TestProcurementClientFetchTenderParticipantsDescendingAndCycle(t *testing.T
 				}
 			}))
 			t.Cleanup(server.Close)
-			participants, err := NewProcurementClient(server.URL, "token", server.Client()).FetchTenderParticipants(t.Context(), 42, 200)
+			participants, err := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client()).FetchTenderParticipants(t.Context(), 42, 200)
 			if cycle {
 				require.ErrorContains(t, err, "cursor loop detected")
 				require.Nil(t, participants)

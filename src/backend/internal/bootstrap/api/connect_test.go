@@ -2,17 +2,17 @@ package api
 
 import (
 	"errors"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
 )
 
 func TestConnectHTTPHandlerProtectedRequestAlwaysReachesAuth(t *testing.T) {
-	handler := connectHTTPHandler(config.Config{}, http.HandlerFunc(
+	handler := connectHTTPHandler(slog.New(slog.DiscardHandler), http.HandlerFunc(
 		func(w http.ResponseWriter, _ *http.Request) {
 			http.Error(w, "unauthenticated", http.StatusUnauthorized)
 		},

@@ -2,6 +2,7 @@ package telegram_test
 
 import (
 	"context"
+	"log/slog"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
@@ -34,5 +35,5 @@ func newNotificationService(
 		return sendErr
 	})
 
-	return telegram.New(adapter, nil, kvStore, topics), captured
+	return telegram.New(slog.New(slog.DiscardHandler), adapter, nil, kvStore, topics), captured
 }

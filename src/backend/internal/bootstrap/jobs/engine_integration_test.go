@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"os"
 	"strings"
 	"sync"
@@ -493,12 +494,13 @@ func newEngineFixture(ctx context.Context, t *testing.T, dsn string) *engineFixt
 	var analysisMu sync.Mutex
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &runWorker{
+		logger:     slog.New(slog.DiscardHandler),
 		cfg:        &config.Config{},
 		find:       fixture.catalog.find,
 		runs:       fixture.runs,
 		instanceID: "test-worker",
 		dependencies: func(string) cronjobs.Dependencies {
-			return cronjobs.Dependencies{Queries: db.New(pool), TxSource: pool, Pool: pool}
+			return cronjobs.Dependencies{Logger: slog.New(slog.DiscardHandler), Queries: db.New(pool), TxSource: pool, Pool: pool}
 		},
 		backoff:        func(string, int) time.Duration { return 50 * time.Millisecond },
 		busyDelay:      200 * time.Millisecond,
@@ -539,6 +541,7 @@ func newEngineFixture(ctx context.Context, t *testing.T, dsn string) *engineFixt
 	fixture.client = client
 	fixture.riverSchema = riverSchema
 	fixture.dispatcher = &dispatcher{
+		logger:    slog.New(slog.DiscardHandler),
 		find:      fixture.catalog.find,
 		pool:      pool,
 		runs:      fixture.runs,

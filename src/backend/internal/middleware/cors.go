@@ -1,15 +1,13 @@
 package middleware
 
 import (
-	"context"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 const _dayInSeconds = 24 * 60 * 60
@@ -63,7 +61,9 @@ func DefaultCORSConfig() *CORSConfig {
 }
 
 // CORSMiddleware creates a CORS middleware with the specified configuration.
-func CORSMiddleware(cfg *CORSConfig) func(http.Handler) http.Handler {
+func CORSMiddleware(logger *slog.Logger, cfg *CORSConfig) func(http.Handler) http.Handler {
+	logging.Required(logger)
+
 	if cfg == nil {
 		cfg = DefaultCORSConfig()
 	}
@@ -74,7 +74,7 @@ func CORSMiddleware(cfg *CORSConfig) func(http.Handler) http.Handler {
 
 			// Handle preflight requests
 			if r.Method == http.MethodOptions {
-				handlePreflightRequest(w, r)
+				handlePreflightRequest(logger, w, r)
 				return
 			}
 
@@ -153,9 +153,9 @@ func setOriginHeader(w http.ResponseWriter, origin string, allowedOrigins []stri
 }
 
 // handlePreflightRequest handles CORS preflight OPTIONS requests.
-func handlePreflightRequest(w http.ResponseWriter, r *http.Request) {
+func handlePreflightRequest(logger *slog.Logger, w http.ResponseWriter, r *http.Request) {
 	origin := r.Header.Get("Origin")
-	logger.Debug(r.Context(), "CORS preflight request handled",
+	logger.DebugContext(r.Context(), "CORS preflight request handled",
 		slog.String("origin", origin),
 		slog.String("method", r.Header.Get("Access-Control-Request-Method")),
 		slog.String("headers", r.Header.Get("Access-Control-Request-Headers")))
@@ -171,26 +171,4 @@ func ProductionCORSConfig(allowedOrigins []string) *CORSConfig {
 		cfg.AllowCredentials = true
 	}
 	return cfg
-}
-
-// ConfigFromEnv creates CORS configuration from environment variables or config.
-func ConfigFromEnv(cfg *config.Config) *CORSConfig {
-	const op = "middleware.ConfigFromEnv"
-
-	corsConfig := DefaultCORSConfig()
-
-	ctx := context.TODO()
-
-	var isProduction bool
-	if cfg != nil {
-		isProduction = !cfg.IsLocal()
-	}
-
-	logger.Info(ctx, "CORS configuration loaded",
-		slog.String("operation", op),
-		slog.String("allowed_origins", strings.Join(corsConfig.AllowedOrigins, ",")),
-		slog.Bool("allow_credentials", corsConfig.AllowCredentials),
-		slog.Bool("is_production", isProduction))
-
-	return corsConfig
 }

@@ -1,6 +1,7 @@
 package jointbidders
 
 import (
+	"log/slog"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -11,7 +12,7 @@ import (
 
 func TestJointBidderContractsRejectsInvalidMonth(t *testing.T) {
 	for _, month := range []int32{-1, 13} {
-		impl := &Implementation{}
+		impl := &Implementation{logger: slog.New(slog.DiscardHandler)}
 		_, err := impl.GetJointBidderContracts(t.Context(), connect.NewRequest(&pb.GetJointBidderContractsRequest{
 			ParticipantBins: []string{"123456789012", "234567890123"}, Month: &month,
 		}))

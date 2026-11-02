@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -37,6 +38,7 @@ type TxSource interface {
 }
 
 type Dependencies struct {
+	Logger   *slog.Logger
 	TxSource TxSource
 	Queries  *db.Queries
 	WorkerID string
@@ -81,12 +83,12 @@ func BuildWorker(
 		return nil, fmt.Errorf("%s: export spool budget: %w", op, err)
 	}
 
-	s3, err := buildS3(ctx, cfg.ObjectStorage)
+	s3, err := buildS3(ctx, deps.Logger, cfg.ObjectStorage)
 	if err != nil {
 		return nil, fmt.Errorf("%s: create object storage client: %w", op, err)
 	}
 
-	telegramSvc := buildTelegramService(cfg.Telegram, telegramValues, deps.Queries)
+	telegramSvc := buildTelegramService(deps.Logger, cfg.Telegram, telegramValues, deps.Queries)
 
 	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(
 		deps.TxSource,
@@ -95,6 +97,7 @@ func BuildWorker(
 	)
 	worker, err := unload_excel.NewWorker(unload_excel.WorkerDependencies{
 		Service: unload_excel.ServiceDependencies{
+			Logger:     deps.Logger,
 			Repository: unloadExcelRepo,
 			Storage:    s3,
 		},
@@ -157,8 +160,8 @@ func buildAnalysisServices(
 	}
 }
 
-func buildS3(ctx context.Context, cfg config.ObjectStorage) (unload_excel.S3, error) {
-	client, err := adapter.NewClient(ctx, &cfg)
+func buildS3(ctx context.Context, logger *slog.Logger, cfg config.ObjectStorage) (unload_excel.S3, error) {
+	client, err := adapter.NewClient(ctx, logger, &cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -166,19 +169,21 @@ func buildS3(ctx context.Context, cfg config.ObjectStorage) (unload_excel.S3, er
 }
 
 func buildTelegramService(
+	logger *slog.Logger,
 	cfg config.ConfigTelegram,
 	values telegramconfig.Values,
 	queries *db.Queries,
 ) unload_excel.TelegramService {
-	telegramAdapter := tgAdapter.New(cfg.Token, values.ChatID)
+	telegramAdapter := tgAdapter.New(logger, cfg.Token, values.ChatID)
 	kvStore := postgreskv.NewClient(queries)
 	telegramSvc := telegram.New(
+		logger,
 		telegramAdapter,
 		telegramrepo.NewRepository(queries),
 		kvStore,
 		values.TopicIDs,
 	)
-	return telegramimpl.New(telegramSvc)
+	return telegramimpl.New(logger, telegramSvc)
 }
 
 func (s analysisServices) exportSources() unload_excel.IndicatorExportSources {

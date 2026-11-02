@@ -3,6 +3,7 @@ package health_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -22,7 +23,7 @@ func (m mockS3HealthChecker) HealthCheck(context.Context) error {
 func TestCheckHealth(t *testing.T) {
 	t.Parallel()
 
-	checker := health.NewCheckerWithQueries(nil, nil, nil)
+	checker := health.NewCheckerWithQueries(slog.New(slog.DiscardHandler), nil, nil, nil)
 
 	result := checker.CheckHealth(t.Context())
 
@@ -35,7 +36,7 @@ func TestCheckHealth(t *testing.T) {
 func TestCheckHealthReportsDependencyFailure(t *testing.T) {
 	t.Parallel()
 
-	checker := health.NewCheckerWithQueries(nil, nil, mockS3HealthChecker{err: errors.New("storage unavailable")})
+	checker := health.NewCheckerWithQueries(slog.New(slog.DiscardHandler), nil, nil, mockS3HealthChecker{err: errors.New("storage unavailable")})
 
 	result := checker.CheckHealth(t.Context())
 

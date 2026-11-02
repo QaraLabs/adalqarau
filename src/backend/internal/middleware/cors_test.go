@@ -1,11 +1,11 @@
 package middleware_test
 
 import (
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
 	"github.com/stretchr/testify/assert"
 )
@@ -102,6 +102,7 @@ func TestCORSMiddleware(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			// Create test handler
 			handler := middleware.CORSMiddleware(
+				slog.New(slog.DiscardHandler),
 				tc.config,
 			)(
 				http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -182,15 +183,6 @@ func TestProductionCORSConfigEmptyOrigins(t *testing.T) {
 
 	assert.NotNil(t, cfg)
 	// Should use default origins when none provided
-	assert.Contains(t, cfg.AllowedOrigins, "*")
-	assert.False(t, cfg.AllowCredentials)
-}
-
-func TestConfigFromEnv(t *testing.T) {
-	c := &config.Config{} // Empty c for testing
-	cfg := middleware.ConfigFromEnv(c)
-
-	assert.NotNil(t, cfg)
 	assert.Contains(t, cfg.AllowedOrigins, "*")
 	assert.False(t, cfg.AllowCredentials)
 }

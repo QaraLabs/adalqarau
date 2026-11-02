@@ -4,6 +4,7 @@ package admin_test
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -53,7 +54,7 @@ func newAdminService(dbStub *adminDBStub, storage ...admin.ReportStorage) *admin
 		reportStorage = storage[0]
 	}
 	service, err := admin.NewService(admin.Dependencies{
-		Repository: adminrepo.NewRepository(db.New(dbStub)), ReportStorage: reportStorage,
+		Logger: slog.New(slog.DiscardHandler), Repository: adminrepo.NewRepository(db.New(dbStub)), ReportStorage: reportStorage,
 	})
 	if err != nil {
 		panic(err)

@@ -3,6 +3,7 @@ package companyindicators
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -58,6 +59,7 @@ type RNURepository interface {
 }
 
 type Service struct {
+	logger               *slog.Logger
 	repo                 Repository
 	customerSupplierRepo CustomerSupplierRepository
 	rnuRepo              RNURepository
@@ -144,6 +146,7 @@ type CompanyReportRenderer interface {
 }
 
 type ServiceDependencies struct {
+	Logger                     *slog.Logger
 	Repository                 Repository
 	CustomerSupplierRepository CustomerSupplierRepository
 	ReportStorage              ReportStorage
@@ -172,8 +175,12 @@ func NewCompanyIndicatorsService(deps ServiceDependencies) (*Service, error) {
 	if deps.ReportNotifier == nil {
 		return nil, errors.New("company report notifier is required; use NoopCompanyReportNotifier to disable notifications")
 	}
+	if deps.Logger == nil {
+		return nil, errors.New("company indicators logger is required")
+	}
 
 	return &Service{
+		logger:               deps.Logger,
 		repo:                 deps.Repository,
 		customerSupplierRepo: deps.CustomerSupplierRepository,
 		rnuRepo:              deps.RNURepository,

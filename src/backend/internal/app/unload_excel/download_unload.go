@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (impl *Implementation) DownloadUnload(
@@ -19,7 +19,7 @@ func (impl *Implementation) DownloadUnload(
 	const op = "unload_excel.Implementation.DownloadUnload"
 
 	if req.Msg.GetUnloadId() == 0 {
-		logger.Error(ctx, "Missing unload ID in DownloadUnloadRequest")
+		impl.logger.ErrorContext(ctx, "Missing unload ID in DownloadUnloadRequest")
 		return nil, apperror.BadRequest(nil, apperror.ReasonUnloadIDRequired)
 	}
 
@@ -33,7 +33,7 @@ func (impl *Implementation) DownloadUnload(
 		if errors.Is(err, export.ErrUnloadNotFound) {
 			return nil, apperror.NotFound(err, apperror.ReasonUnloadNotFound)
 		}
-		logger.Error(ctx, "Failed to generate download URL", logger.WithError(err))
+		impl.logger.ErrorContext(ctx, "Failed to generate download URL", logging.WithError(err))
 		return nil, apperror.Wrap(
 			op,
 			err,

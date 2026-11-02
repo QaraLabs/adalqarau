@@ -9,9 +9,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/riverqueue/river"
 )
 
@@ -54,6 +54,7 @@ type jobFinder func(name string) (cronjobs.Job, error)
 type runWorker struct {
 	river.WorkerDefaults[RunArgs]
 
+	logger     *slog.Logger
 	cfg        *config.Config
 	find       jobFinder
 	runs       runLedger
@@ -92,8 +93,8 @@ func (w *runWorker) Work(ctx context.Context, job *river.Job[RunArgs]) error {
 	if err != nil {
 		// The run was not started, so nothing was attempted. Returning the
 		// error would spend a River attempt the ledger never counted.
-		logger.Warn(ctx, "Scheduled run could not be started; trying again",
-			slog.Int64("run_id", job.Args.RunID), logger.WithError(err))
+		w.logger.WarnContext(ctx, "Scheduled run could not be started; trying again",
+			slog.Int64("run_id", job.Args.RunID), logging.WithError(err))
 		return river.JobSnooze(w.busyDelay)
 	}
 	if !started {
@@ -111,7 +112,7 @@ func (w *runWorker) Work(ctx context.Context, job *river.Job[RunArgs]) error {
 	if fingerprint != "" {
 		last, lastErr := w.runs.LastFingerprint(ctx, run.JobName)
 		if lastErr == nil && last == fingerprint {
-			logger.Info(ctx, "Scheduled run skipped: inputs unchanged", slog.String("job", run.JobName))
+			w.logger.InfoContext(ctx, "Scheduled run skipped: inputs unchanged", slog.String("job", run.JobName))
 			return w.finish(ctx, run, scheduledrunrepo.StatusSkipped, fingerprint)
 		}
 	}
@@ -202,15 +203,15 @@ func (w *runWorker) heartbeat(
 			case errors.Is(err, scheduledrunrepo.ErrRunNotBound):
 				// The dispatcher gave the run to another job; continuing
 				// would duplicate its work.
-				logger.Error(ctx, "Scheduled run lost its binding; stopping handler",
-					slog.Int64("run_id", run.ID), logger.WithError(err))
+				w.logger.ErrorContext(ctx, "Scheduled run lost its binding; stopping handler",
+					slog.Int64("run_id", run.ID), logging.WithError(err))
 				cancelHandler()
 				return
 			default:
 				// A missed beat is tolerated: the run is only treated as
 				// orphaned after several in a row.
-				logger.Warn(ctx, "Scheduled run heartbeat failed",
-					slog.Int64("run_id", run.ID), logger.WithError(err))
+				w.logger.WarnContext(ctx, "Scheduled run heartbeat failed",
+					slog.Int64("run_id", run.ID), logging.WithError(err))
 			}
 		}
 	}
@@ -228,14 +229,14 @@ func (w *runWorker) inputFingerprint(
 	}
 	state, err := w.runs.InputState(ctx)
 	if err != nil {
-		logger.Warn(ctx, "Input fingerprint unavailable; running step",
-			slog.String("job", run.JobName), logger.WithError(err))
+		w.logger.WarnContext(ctx, "Input fingerprint unavailable; running step",
+			slog.String("job", run.JobName), logging.WithError(err))
 		return ""
 	}
 	upstream, err := w.runs.LastCompletedRunID(ctx, definition.Nightly.After)
 	if err != nil {
-		logger.Warn(ctx, "Input fingerprint unavailable; running step",
-			slog.String("job", run.JobName), logger.WithError(err))
+		w.logger.WarnContext(ctx, "Input fingerprint unavailable; running step",
+			slog.String("job", run.JobName), logging.WithError(err))
 		return ""
 	}
 	return fingerprintOf(run.JobName, state, upstream, run.ScheduledAt)

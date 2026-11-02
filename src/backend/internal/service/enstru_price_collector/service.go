@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -16,6 +17,7 @@ const (
 )
 
 type Service struct {
+	logger *slog.Logger
 	prices ReferencePrices
 	client PriceReportClient
 	marker IngestionMarker
@@ -41,8 +43,8 @@ type PriceReportClient interface {
 	) (*model.PriceReport, error)
 }
 
-func NewService(prices ReferencePrices, client PriceReportClient, marker IngestionMarker) *Service {
-	return &Service{prices: prices, client: client, marker: marker}
+func NewService(logger *slog.Logger, prices ReferencePrices, client PriceReportClient, marker IngestionMarker) *Service {
+	return &Service{logger: logging.Required(logger), prices: prices, client: client, marker: marker}
 }
 
 func (s *Service) fetchAndSaveYear(
@@ -53,7 +55,7 @@ func (s *Service) fetchAndSaveYear(
 	// Get unit name from unit code (simplified mapping)
 	unitName := s.getUnitName(unitCode)
 
-	logger.Info(ctx, "Fetching price data",
+	s.logger.InfoContext(ctx, "Fetching price data",
 		"enstru", enstruCode,
 		"unit_code", unitCode,
 		"unit_name", unitName,
@@ -67,7 +69,7 @@ func (s *Service) fetchAndSaveYear(
 	report.UnitCode = unitCode
 
 	if len(report.Records) == 0 {
-		logger.Warn(ctx, "No records found",
+		s.logger.WarnContext(ctx, "No records found",
 			"enstru", enstruCode,
 			"unit", unitCode,
 			"year", year,
@@ -79,7 +81,7 @@ func (s *Service) fetchAndSaveYear(
 		return fmt.Errorf("save price data: %w", err)
 	}
 
-	logger.Info(ctx, "Saved price data",
+	s.logger.InfoContext(ctx, "Saved price data",
 		"enstru", enstruCode,
 		"unit", unitCode,
 		"year", year,
@@ -174,7 +176,7 @@ func (s *Service) collectMissingYears(
 
 	for year := minYear; year <= currentYear; year++ {
 		if existingYears[year] {
-			logger.Debug(ctx, "Skipping existing year",
+			s.logger.DebugContext(ctx, "Skipping existing year",
 				"enstru", enstruCode,
 				"unit", unitCode,
 				"year", year,

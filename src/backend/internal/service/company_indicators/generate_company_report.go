@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -167,7 +167,7 @@ func (s *Service) tryGetCachedCompanyReport(
 		ctx, bin, reportDate, regionsScope, indicatorsScope,
 	)
 	if cacheErr != nil {
-		logger.Warn(ctx, "Failed to read cached company report, generating a new one", logger.WithError(cacheErr), logger.WithSafeString("bin", bin))
+		s.logger.WarnContext(ctx, "Failed to read cached company report, generating a new one", logging.WithError(cacheErr), logging.WithSafeString("bin", bin))
 		return "", false, nil
 	}
 	if strings.TrimSpace(cachedObjectKey) == "" {
@@ -179,11 +179,11 @@ func (s *Service) tryGetCachedCompanyReport(
 	}
 	exists, existsErr := s.reportStorage.FileExists(ctx, bucket, cachedObjectKey)
 	if existsErr != nil {
-		logger.Warn(ctx, "Failed to check cached company report existence, generating a new one", logger.WithError(existsErr), logger.WithSafeString("bin", bin))
+		s.logger.WarnContext(ctx, "Failed to check cached company report existence, generating a new one", logging.WithError(existsErr), logging.WithSafeString("bin", bin))
 		return "", false, nil
 	}
 	if !exists {
-		logger.Warn(ctx, "Cached company report missing in storage, generating a new one", logger.WithSafeString("bin", bin))
+		s.logger.WarnContext(ctx, "Cached company report missing in storage, generating a new one", logging.WithSafeString("bin", bin))
 		return "", false, nil
 	}
 	expires := min(time.Until(cachedCreatedAt.Add(CompanyReportDownloadURLTTL)), CompanyReportDownloadURLTTL)
@@ -220,7 +220,7 @@ func (s *Service) saveCompanyReportCache(
 
 func (s *Service) notifyCompanyReportGenerated(ctx context.Context, author, bin, url string) {
 	if err := s.reportNotifier.NotifyCompanyReportGenerated(ctx, author, bin, url); err != nil {
-		logger.Error(ctx, "Failed to send telegram notification for company report generation", logger.WithError(err), logger.WithSafeString("bin", bin))
+		s.logger.ErrorContext(ctx, "Failed to send telegram notification for company report generation", logging.WithError(err), logging.WithSafeString("bin", bin))
 	}
 }
 

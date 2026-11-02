@@ -1,6 +1,7 @@
 package middleware_test
 
 import (
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -55,7 +56,7 @@ func TestRequestIDHTTPMiddleware(t *testing.T) {
 func testRequestIDHTTPMiddlewareCase(t *testing.T, tc requestIDTestCase) {
 	t.Helper()
 
-	handler := middleware.RequestIDHTTPMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	handler := middleware.RequestIDHTTPMiddleware(slog.New(slog.DiscardHandler), http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	req := createTestRequest(tc)

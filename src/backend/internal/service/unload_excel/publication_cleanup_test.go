@@ -12,7 +12,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel/mocks"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )
@@ -114,7 +113,7 @@ func TestPublicationCleanupRetriesMissingCommittedObject(t *testing.T) {
 		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
 	})
 	var telemetry bytes.Buffer
-	ctx := logger.WithLogger(t.Context(), slog.New(slog.NewJSONHandler(&telemetry, nil)))
+	ctx := t.Context()
 	storage.FileExistsMock.Expect(ctx, cleanup.Bucket, cleanup.Key).Return(false, nil)
 	nextRetryAt := time.Date(2026, time.July, 24, 12, 0, 0, 0, time.UTC)
 	repo.FailUnloadPublicationCleanupMock.Set(func(_ context.Context, _ export.UnloadPublicationCleanup, _ string, cleanupErr error, retryDelay time.Duration) (export.UnloadPublicationFailure, error) {
@@ -125,6 +124,7 @@ func TestPublicationCleanupRetriesMissingCommittedObject(t *testing.T) {
 	})
 
 	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
+	service.logger = slog.New(slog.NewJSONHandler(&telemetry, nil))
 	processed, err := service.ProcessUnloadPublicationCleanupOnce(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)

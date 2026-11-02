@@ -255,6 +255,13 @@ func TestNewServiceRequiresReportStorage(t *testing.T) {
 	require.Nil(t, service)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "report storage is required")
+
+	service, err = admin.NewService(admin.Dependencies{
+		Repository: adminrepo.NewRepository(db.New(&adminDBStub{})), ReportStorage: noopReportStorage{},
+	})
+	require.Nil(t, service)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "logger is required")
 }
 
 func assertApplicationError(t *testing.T, err error, category apperror.Category, reason apperror.Reason) {

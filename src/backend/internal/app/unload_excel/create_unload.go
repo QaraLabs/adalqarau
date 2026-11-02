@@ -3,10 +3,12 @@ package unloadexcel
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -15,7 +17,6 @@ import (
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const exportMaxLimit int32 = 4000
@@ -26,12 +27,12 @@ func (impl *Implementation) CreateUnload(
 ) (*connect.Response[pb.CreateUnloadResponse], error) {
 	const op = "unload_excel.Implementation.CreateUnload"
 
-	contextInfo, err := validateCreateUnloadRequest(ctx, req.Msg)
+	contextInfo, err := validateCreateUnloadRequest(ctx, impl.logger, req.Msg)
 	if err != nil {
 		return nil, err
 	}
 
-	filter, err := buildCreateUnloadFilter(ctx, req.Msg, contextInfo.Regions)
+	filter, err := buildCreateUnloadFilter(ctx, impl.logger, req.Msg, contextInfo.Regions)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +47,7 @@ func (impl *Implementation) CreateUnload(
 
 	unloadID, err := impl.svc.CreateUnload(ctx, unload)
 	if err != nil {
-		logger.Error(ctx, "Failed to create unload", logger.WithError(err))
+		impl.logger.ErrorContext(ctx, "Failed to create unload", logging.WithError(err))
 		return nil, apperror.Wrap(
 			op,
 			err,
@@ -60,6 +61,7 @@ func (impl *Implementation) CreateUnload(
 
 func validateCreateUnloadRequest(
 	ctx context.Context,
+	logger *slog.Logger,
 	req *pb.CreateUnloadRequest,
 ) (*context_info.ContextInfo, error) {
 	if authorLength := utf8.RuneCountInString(req.GetAuthor()); authorLength < 3 || authorLength > 50 {
@@ -77,11 +79,11 @@ func validateCreateUnloadRequest(
 	}
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		logger.Error(ctx, "Failed to get context info", logger.WithError(err))
+		logger.ErrorContext(ctx, "Failed to get context info", logging.WithError(err))
 		return nil, apperror.Internal(err, apperror.ReasonUserInformationFailed)
 	}
 	if req.GetAuthor() != contextInfo.Username {
-		logger.Error(ctx, "Author does not match the context info")
+		logger.ErrorContext(ctx, "Author does not match the context info")
 		return nil, apperror.AccessDenied(
 			nil,
 			apperror.ReasonUnloadCreateDenied,
@@ -92,12 +94,13 @@ func validateCreateUnloadRequest(
 
 func buildCreateUnloadFilter(
 	ctx context.Context,
+	logger *slog.Logger,
 	req *pb.CreateUnloadRequest,
 	regions region.Regions,
 ) (export.GetIndicatorFilter, error) {
 	sort, err := sortCriteriaFromProto(req.GetRequest().GetSort())
 	if err != nil {
-		logger.Error(ctx, "Failed to extract sort criteria", logger.WithError(err))
+		logger.ErrorContext(ctx, "Failed to extract sort criteria", logging.WithError(err))
 		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidSort)
 	}
 	var sortCriteria []export.SortCriteria
@@ -121,12 +124,12 @@ func buildCreateUnloadFilter(
 	pagination := req.GetRequest().GetPagination()
 	normalized, err := filters.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
 	if err != nil {
-		logger.Error(ctx, "Failed to normalize request pagination", logger.WithError(err))
+		logger.ErrorContext(ctx, "Failed to normalize request pagination", logging.WithError(err))
 		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidRequest)
 	}
 	sortQueries, err := filters.IndicatorSortQueries(sortCriteria, unloadSortIndicator(req.GetIndicator()))
 	if err != nil {
-		logger.Error(ctx, "Failed to render request sort", logger.WithError(err))
+		logger.ErrorContext(ctx, "Failed to render request sort", logging.WithError(err))
 		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidRequest)
 	}
 	filter := export.GetIndicatorFilter{

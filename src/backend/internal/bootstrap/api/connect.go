@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 
@@ -15,21 +16,19 @@ import (
 	telegrambotadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegrambot"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
 	telegrambotsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const ConnectPort = 7000
 
 // SetupConnectServer creates and configures the Connect server.
-func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, <-chan error, error) {
+func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependencies) (*http.Server, <-chan error, error) {
 	const op = "internal.SetupConnectServer"
 
 	mux := http.NewServeMux()
 	var bot *telegrambotsvc.Service
 	if deps.Config.Telegram.WebhookUrl != "" || deps.Config.Telegram.WebhookSecret != "" {
 		botAPI := telegrambotadapter.NewClient(deps.Config.Telegram.Token)
-		bot = telegrambotsvc.New(botAPI, deps.TelegramSvc)
+		bot = telegrambotsvc.New(logger, botAPI, deps.TelegramSvc)
 		mux.Handle(
 			telegrambotsvc.WebhookPath,
 			telegrambotadapter.NewWebhookHandler(deps.Config.Telegram.WebhookSecret, bot),
@@ -40,7 +39,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		return nil, nil, fmt.Errorf("%s: validate RPC latency inventory: %w", op, err)
 	}
 
-	authulaHandler, authulaAuth, err := setupAuthulaHandler(*deps.Config, deps.AuthSvc)
+	authulaHandler, authulaAuth, err := setupAuthulaHandler(logger, *deps.Config, deps.AuthSvc)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: setup authula: %w", op, err)
 	}
@@ -51,14 +50,16 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	// Create interceptors chain
 	interceptors := connect.WithInterceptors(
 		middleware.ServerTimingConnectInterceptor(rpcSLOClassifier(latencyPolicies)),
-		middleware.RequestIDConnectInterceptor(),
+		middleware.RequestIDConnectInterceptor(logger),
 		middleware.AuthConnectInterceptor(authulaJWTValidator.ValidateToken),
 		middleware.ParticipantAuthorizationConnectInterceptor(),
-		middleware.LoggingConnectInterceptor(),
-		middleware.AppErrorConnectInterceptor(),
+		middleware.LoggingConnectInterceptor(logger),
+		middleware.AppErrorConnectInterceptor(logger),
 		middleware.AdminAuthorizationConnectInterceptor(),
-		middleware.ViewerAccessConnectInterceptor(),
+		middleware.ViewerAccessConnectInterceptor(logger),
 		middleware.ErrorNotificationConnectInterceptor(
+			ctx,
+			logger,
 			deps.TelegramSvc,
 			deps.Config.Telegram.ErrorNotifications,
 		),
@@ -101,7 +102,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 	})
 
 	// Apply HTTP middleware chain
-	handler := connectHTTPHandler(*deps.Config, mux)
+	handler := connectHTTPHandler(logger, mux)
 
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
@@ -135,21 +136,18 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 				webhookErr,
 			)
 		}
-		logger.Info(ctx, "Telegram webhook configured", "op", op)
+		logger.InfoContext(ctx, "Telegram webhook configured", "op", op)
 	}
-	logger.Info(ctx, "Starting Connect server", "op", op, "port", listener.Addr().String())
+	logger.InfoContext(ctx, "Starting Connect server", "op", op, "port", listener.Addr().String())
 	return server, serveErrors, nil
 }
 
-func connectHTTPHandler(
-	cfg config.Config,
-	next http.Handler,
-) http.Handler {
-	corsConfig := middleware.ConfigFromEnv(&cfg)
-	return middleware.CORSMiddleware(corsConfig)(
+func connectHTTPHandler(logger *slog.Logger, next http.Handler) http.Handler {
+	return middleware.CORSMiddleware(logger, middleware.DefaultCORSConfig())(
 		middleware.SecurityHeadersMiddleware(
-			middleware.RealIPHTTPMiddleware(middleware.DefaultRealIPConfig())(
+			middleware.RealIPHTTPMiddleware(logger, middleware.DefaultRealIPConfig())(
 				middleware.RequestIDHTTPMiddleware(
+					logger,
 					middleware.ServerTimingHTTPMiddleware(
 						httpSLOClassifier(_nonUnaryLatencyInventory),
 					)(next),

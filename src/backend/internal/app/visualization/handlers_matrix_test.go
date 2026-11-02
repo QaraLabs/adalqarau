@@ -3,6 +3,7 @@ package visualization
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -185,7 +186,7 @@ func TestVisualizationHandlersFailClosedBeforeRepositoryWhenAccessLookupFails(t 
 
 	repo := homemocks.NewRepositoryMock(t)
 	access := &visualizationAccessStub{err: errors.New("access unavailable")}
-	implementation := NewVisualizationServiceServer(homesvc.NewService(repo, nil, nil), access)
+	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), homesvc.NewService(repo, nil, nil), access)
 	ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
 		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
 		Regions: region.Regions{region.Unspecified},
@@ -281,7 +282,7 @@ func runVisualizationSlices(
 	)
 
 	access := &visualizationAccessStub{}
-	implementation := NewVisualizationServiceServer(homesvc.NewService(repo, names, nil), access)
+	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), homesvc.NewService(repo, names, nil), access)
 	year := int32(2025)
 
 	byYear, err := implementation.GetIndicatorsByYear(

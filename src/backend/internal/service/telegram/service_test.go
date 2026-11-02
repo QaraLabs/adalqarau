@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -66,7 +67,7 @@ func TestService_GenerateConnectCode(t *testing.T) {
 			mc := minimock.NewController(t)
 			adapter := mocks.NewAdapterMock(mc)
 			kvStore := tt.prepare(mc)
-			service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{})
+			service := telegram.New(slog.New(slog.DiscardHandler), adapter, nil, kvStore, telegram.TopicIDs{})
 
 			code, err := service.GenerateConnectCode(tt.args.ctx, tt.args.telegramID)
 
@@ -114,7 +115,7 @@ func TestService_ConnectUser(t *testing.T) {
 		)
 		repository.UpdateUserTelegramIDMock.Expect(t.Context(), username, telegramID).Return(nil)
 
-		service := telegram.New(mocks.NewAdapterMock(mc), repository, kvStore, telegram.TopicIDs{})
+		service := telegram.New(slog.New(slog.DiscardHandler), mocks.NewAdapterMock(mc), repository, kvStore, telegram.TopicIDs{})
 
 		err := service.ConnectUser(t.Context(), code, username)
 
@@ -130,6 +131,7 @@ func TestService_ConnectUser(t *testing.T) {
 		kvStore := mocks.NewKeyValueStoreMock(mc)
 		kvStore.GetMock.Expect(t.Context(), "telegram_code_"+code).Return("", nil)
 		service := telegram.New(
+			slog.New(slog.DiscardHandler),
 			mocks.NewAdapterMock(mc),
 			mocks.NewRepositoryMock(mc),
 			kvStore,
@@ -167,6 +169,7 @@ func TestService_SendNotificationToUser(t *testing.T) {
 		nil,
 	)
 	service := telegram.New(
+		slog.New(slog.DiscardHandler),
 		adapter,
 		repository,
 		mocks.NewKeyValueStoreMock(mc),
@@ -227,7 +230,7 @@ func TestService_SendNotificationToAdminChat(t *testing.T) {
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
 			kvStore := mocks.NewKeyValueStoreMock(mc)
-			service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{Errors: 2})
+			service := telegram.New(slog.New(slog.DiscardHandler), adapter, nil, kvStore, telegram.TopicIDs{Errors: 2})
 
 			err := service.SendNotificationToAdminChat(tt.args.ctx, tt.args.message)
 

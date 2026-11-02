@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -37,6 +38,7 @@ const (
 )
 
 type Service struct {
+	logger                  *slog.Logger
 	repo                    Repository
 	contractDiff            ContractDiffExportSource
 	customerSupplierPair    CustomerSupplierPairExportSource
@@ -147,6 +149,7 @@ type WorkQueue interface {
 }
 
 type ServiceDependencies struct {
+	Logger     *slog.Logger
 	Repository Repository
 	Storage    S3
 	// Queue is optional. Without it a new request waits for the periodic sweep.
@@ -289,7 +292,10 @@ func NewService(deps ServiceDependencies) (*Service, error) {
 	if deps.Storage == nil {
 		return nil, fmt.Errorf("unload excel service: storage is required")
 	}
-	return &Service{repo: deps.Repository, s3: deps.Storage, queue: deps.Queue}, nil
+	if deps.Logger == nil {
+		return nil, fmt.Errorf("unload excel service: logger is required")
+	}
+	return &Service{logger: deps.Logger, repo: deps.Repository, s3: deps.Storage, queue: deps.Queue}, nil
 }
 
 func NewWorker(deps WorkerDependencies) (*Service, error) {

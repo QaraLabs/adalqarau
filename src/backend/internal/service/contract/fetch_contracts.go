@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 )
 
@@ -42,7 +42,7 @@ const (
 func (s *Service) FetchContracts(ctx context.Context) error {
 	const op = "contract.Service.FetchContracts"
 
-	logger.Info(ctx, "Fetching contracts by lastUpdateDate...")
+	s.logger.InfoContext(ctx, "Fetching contracts by lastUpdateDate...")
 
 	// Get last sync time
 	lastSyncTime, err := s.GetLastSyncTime(ctx, contractEntityType)
@@ -54,7 +54,7 @@ func (s *Service) FetchContracts(ctx context.Context) error {
 	syncFrom := lastSyncTime.AddDate(0, 0, -syncBufferDays)
 	syncTo := time.Now()
 
-	logger.Info(ctx, "Sync date range",
+	s.logger.InfoContext(ctx, "Sync date range",
 		slog.String("operation", op),
 		slog.String("from", syncFrom.Format("2006-01-02")),
 		slog.String("to", syncTo.Format("2006-01-02")))
@@ -80,7 +80,7 @@ func (s *Service) FetchContracts(ctx context.Context) error {
 		return fmt.Errorf("update last sync time: %w", err)
 	}
 
-	logger.Info(ctx, "Sync completed successfully",
+	s.logger.InfoContext(ctx, "Sync completed successfully",
 		slog.String("operation", op),
 		slog.Int("total_synced", progress.total()))
 
@@ -97,7 +97,7 @@ func (s *Service) fetchContractsByDateLoop(
 
 	for {
 		if err := ctx.Err(); err != nil {
-			logger.Info(ctx, "Cron job canceled")
+			s.logger.InfoContext(ctx, "Cron job canceled")
 			return err
 		}
 
@@ -113,7 +113,7 @@ func (s *Service) fetchContractsByDateLoop(
 		}
 
 		if len(contracts) == 0 {
-			logger.Info(ctx, "No more contracts to fetch",
+			s.logger.InfoContext(ctx, "No more contracts to fetch",
 				slog.Int("total_synced", progress.total()))
 			return nil
 		}
@@ -172,12 +172,12 @@ func (s *Service) fetchBatchByDate(
 		RetryIf:       IsProcurementRetryable,
 		DelayForError: ProcurementRetryAfter,
 		OnRetry: func(n uint, retryErr error) {
-			logger.Warn(
+			s.logger.WarnContext(
 				ctx,
 				"Retrying Goszakup contract batch fetch",
 				slog.Uint64("attempt", uint64(n+1)),
 				slog.Int64("after", after),
-				logger.WithError(retryErr),
+				logging.WithError(retryErr),
 			)
 		},
 	})
@@ -218,13 +218,13 @@ func (s *Service) fetchBatchByFinYear(
 		RetryIf:       IsProcurementRetryable,
 		DelayForError: ProcurementRetryAfter,
 		OnRetry: func(n uint, retryErr error) {
-			logger.Warn(
+			s.logger.WarnContext(
 				ctx,
 				"Retrying Goszakup contract fin year fetch",
 				slog.Uint64("attempt", uint64(n+1)),
 				slog.Int("fin_year", finYear),
 				slog.Int64("after", after),
-				logger.WithError(retryErr),
+				logging.WithError(retryErr),
 			)
 		},
 	})
@@ -251,7 +251,7 @@ func (s *Service) FetchContractsForDateRange(
 ) error {
 	const op = "contract.Service.FetchContractsForDateRange"
 
-	logger.Info(ctx, "Fetching contracts for date range",
+	s.logger.InfoContext(ctx, "Fetching contracts for date range",
 		slog.String("operation", op),
 		slog.String("from", syncFrom.Format("2006-01-02")),
 		slog.String("to", syncTo.Format("2006-01-02")))
@@ -268,7 +268,7 @@ func (s *Service) FetchContractsForDateRange(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Date range sync completed",
+	s.logger.InfoContext(ctx, "Date range sync completed",
 		slog.String("operation", op),
 		slog.Int("total_synced", progress.total()))
 
@@ -281,7 +281,7 @@ func (s *Service) FetchContractsForFinYear(
 ) error {
 	const op = "contract.Service.FetchContractsForFinYear"
 
-	logger.Info(ctx, "Fetching contracts for fin year",
+	s.logger.InfoContext(ctx, "Fetching contracts for fin year",
 		slog.String("operation", op),
 		slog.Int("fin_year", finYear))
 
@@ -292,7 +292,7 @@ func (s *Service) FetchContractsForFinYear(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Fin year sync completed",
+	s.logger.InfoContext(ctx, "Fin year sync completed",
 		slog.String("operation", op),
 		slog.Int("fin_year", finYear),
 		slog.Int("total_synced", progress.total()))
@@ -306,7 +306,7 @@ func (s *Service) FetchArchivalContractsForFinYear(
 ) error {
 	const op = "contract.Service.FetchArchivalContractsForFinYear"
 
-	logger.Info(ctx, "Fetching archival contracts for fin year",
+	s.logger.InfoContext(ctx, "Fetching archival contracts for fin year",
 		slog.String("operation", op),
 		slog.Int("fin_year", finYear))
 
@@ -317,7 +317,7 @@ func (s *Service) FetchArchivalContractsForFinYear(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Archival fin year sync completed",
+	s.logger.InfoContext(ctx, "Archival fin year sync completed",
 		slog.String("operation", op),
 		slog.Int("fin_year", finYear),
 		slog.Int("total_synced", progress.total()))
@@ -335,7 +335,7 @@ func (s *Service) fetchArchivalContractsByFinYearLoop(
 
 	for {
 		if err := ctx.Err(); err != nil {
-			logger.Info(ctx, "Archival fin year sync canceled", slog.Int("fin_year", finYear))
+			s.logger.InfoContext(ctx, "Archival fin year sync canceled", slog.Int("fin_year", finYear))
 			return err
 		}
 
@@ -350,7 +350,7 @@ func (s *Service) fetchArchivalContractsByFinYearLoop(
 			return err
 		}
 		if len(contracts) == 0 {
-			logger.Info(ctx, "No more archival contracts to fetch",
+			s.logger.InfoContext(ctx, "No more archival contracts to fetch",
 				slog.Int("fin_year", finYear),
 				slog.Int64("after", after),
 				slog.Int("total_synced", progress.total()))
@@ -410,13 +410,13 @@ func (s *Service) fetchArchivalBatchByFinYear(
 		RetryIf:       IsProcurementRetryable,
 		DelayForError: ProcurementRetryAfter,
 		OnRetry: func(n uint, retryErr error) {
-			logger.Warn(
+			s.logger.WarnContext(
 				ctx,
 				"Retrying Goszakup archival contract fin year fetch",
 				slog.Uint64("attempt", uint64(n+1)),
 				slog.Int("fin_year", finYear),
 				slog.Int64("after", after),
-				logger.WithError(retryErr),
+				logging.WithError(retryErr),
 			)
 		},
 	})
@@ -444,7 +444,7 @@ func (s *Service) fetchContractsByFinYearLoop(
 
 	for {
 		if err := ctx.Err(); err != nil {
-			logger.Info(ctx, "Fin year sync canceled", slog.Int("fin_year", finYear))
+			s.logger.InfoContext(ctx, "Fin year sync canceled", slog.Int("fin_year", finYear))
 			return err
 		}
 
@@ -459,7 +459,7 @@ func (s *Service) fetchContractsByFinYearLoop(
 			return err
 		}
 		if len(contracts) == 0 {
-			logger.Info(ctx, "No more contracts to fetch",
+			s.logger.InfoContext(ctx, "No more contracts to fetch",
 				slog.Int("fin_year", finYear),
 				slog.Int("total_synced", progress.total()))
 			return nil
@@ -630,7 +630,7 @@ func (s *Service) initProgressTracker(ctx context.Context) *progressTracker {
 			case <-ticker.C:
 				batchSynced, totalSynced := progress.takeBatch()
 				if batchSynced > 0 {
-					logger.Info(ctx, "Progress update",
+					s.logger.InfoContext(ctx, "Progress update",
 						slog.Int("synced_last_minute", batchSynced),
 						slog.Int("total_synced", totalSynced))
 				}

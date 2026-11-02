@@ -3,6 +3,7 @@ package health_test
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -26,7 +27,7 @@ func TestHealthHandler(t *testing.T) {
 			if test.storageErr != nil {
 				storage = mockS3HealthChecker{err: test.storageErr}
 			}
-			handler := health.NewHandler(health.NewCheckerWithQueries(nil, nil, storage))
+			handler := health.NewHandler(slog.New(slog.DiscardHandler), health.NewCheckerWithQueries(slog.New(slog.DiscardHandler), nil, nil, storage))
 			response := httptest.NewRecorder()
 			handler.HealthHandler(response, httptest.NewRequest(http.MethodGet, "/health", nil))
 

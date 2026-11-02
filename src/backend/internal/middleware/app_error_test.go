@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -31,7 +32,7 @@ var cyrillic = regexp.MustCompile(`\p{Cyrillic}`)
 
 func failWith(t *testing.T, giveErr error) *connect.Error {
 	t.Helper()
-	handler := middleware.AppErrorConnectInterceptor()(
+	handler := middleware.AppErrorConnectInterceptor(slog.New(slog.DiscardHandler))(
 		func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
 			return nil, giveErr
 		},
@@ -235,7 +236,7 @@ func TestErrorNotificationConnectInterceptorNotifiesServerFailures(t *testing.T)
 			t.Parallel()
 
 			recorder := &telegramRecorder{}
-			handler := middleware.ErrorNotificationConnectInterceptor(recorder, config.ConfigTelegramErrorNotifications{
+			handler := middleware.ErrorNotificationConnectInterceptor(t.Context(), slog.New(slog.DiscardHandler), recorder, config.ConfigTelegramErrorNotifications{
 				Enabled:             true,
 				RateLimitWindow:     "1m",
 				DeduplicationWindow: "1m",
@@ -273,7 +274,7 @@ func newTranscodedTelegramServer(t *testing.T, err error) *httptest.Server {
 	t.Helper()
 	path, handler := telegramv1connect.NewTelegramServiceHandler(
 		failingTelegramService{err: err},
-		connect.WithInterceptors(middleware.AppErrorConnectInterceptor()),
+		connect.WithInterceptors(middleware.AppErrorConnectInterceptor(slog.New(slog.DiscardHandler))),
 	)
 	transcoder, transcoderErr := vanguard.NewTranscoder([]*vanguard.Service{vanguard.NewService(path, handler)})
 	require.NoError(t, transcoderErr)

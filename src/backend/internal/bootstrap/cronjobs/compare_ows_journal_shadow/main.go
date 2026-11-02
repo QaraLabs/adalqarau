@@ -11,9 +11,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	shadowrepository "github.com/QaraLabs/adalqarau/src/backend/internal/repository/owsjournalshadow"
 	shadowservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/owsjournalshadow"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -25,7 +25,7 @@ type Queries interface {
 	shadowrepository.Queries
 }
 
-func Run(ctx context.Context, cfg *config.Config, queries Queries) error {
+func Run(ctx context.Context, logger *slog.Logger, cfg *config.Config, queries Queries) error {
 	const op = "compare_ows_journal_shadow.Run"
 	job := cfg.Cron.Jobs.CompareOwsJournalShadow
 	if !job.Enabled {
@@ -36,10 +36,11 @@ func Run(ctx context.Context, cfg *config.Config, queries Queries) error {
 		return fmt.Errorf("%s: load scheduler timezone: %w", op, err)
 	}
 	now := time.Now().In(location)
-	if err = checkTokenExpiry(ctx, cfg.Api.TokenExpiresAt, now, location); err != nil {
+	if err = checkTokenExpiry(ctx, logger, cfg.Api.TokenExpiresAt, now, location); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	client, err := goszakup.NewJournalClient(
+		logger,
 		cfg.Api.BaseUrl,
 		cfg.Api.Token,
 		&http.Client{Timeout: requestTimeout},
@@ -59,7 +60,7 @@ func Run(ctx context.Context, cfg *config.Config, queries Queries) error {
 		job.RetentionDays,
 	)
 	if err != nil {
-		logger.Error(ctx, "OWS journal shadow comparison failed",
+		logger.ErrorContext(ctx, "OWS journal shadow comparison failed",
 			slog.Int("pages", summary.Pages),
 			slog.Int64("events", summary.Events),
 			slog.Int("network_retries", summary.NetworkRetries),
@@ -67,11 +68,11 @@ func Run(ctx context.Context, cfg *config.Config, queries Queries) error {
 			slog.Int("rate_limit_retries", summary.RateLimitRetries),
 			slog.Int("server_retries", summary.ServerRetries),
 			slog.Int("decode_retries", summary.DecodeRetries),
-			logger.WithError(err),
+			logging.WithError(err),
 		)
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	logger.Info(ctx, "OWS journal shadow comparison completed",
+	logger.InfoContext(ctx, "OWS journal shadow comparison completed",
 		slog.String("observed_date", summary.ObservedDate.Format(time.DateOnly)),
 		slog.Int("pages", summary.Pages),
 		slog.Int64("events", summary.Events),
@@ -92,7 +93,7 @@ func Run(ctx context.Context, cfg *config.Config, queries Queries) error {
 	return nil
 }
 
-func checkTokenExpiry(ctx context.Context, value string, now time.Time, location *time.Location) error {
+func checkTokenExpiry(ctx context.Context, logger *slog.Logger, value string, now time.Time, location *time.Location) error {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return nil
@@ -110,7 +111,7 @@ func checkTokenExpiry(ctx context.Context, value string, now time.Time, location
 		return fmt.Errorf("OWS token expired at %s", expiresAt.Format(time.RFC3339))
 	}
 	if remaining <= expiryWarning {
-		logger.Warn(ctx, "OWS token expires soon",
+		logger.WarnContext(ctx, "OWS token expires soon",
 			slog.String("expires_at", expiresAt.Format(time.RFC3339)),
 			slog.Int("days_remaining", int(remaining.Hours()/24)),
 		)

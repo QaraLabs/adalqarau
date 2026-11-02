@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -106,7 +107,7 @@ func TestCollectForSingleEnstruReturnsFailuresAfterContinuingOtherYears(t *testi
 		}, nil
 	}}
 
-	svc := NewService(repo, client, repo)
+	svc := NewService(slog.New(slog.DiscardHandler), repo, client, repo)
 	err := svc.CollectForSingleEnstru(context.Background(), "123", "796")
 
 	if err == nil {
@@ -133,7 +134,7 @@ func TestCollectSavesTheRecordCountAndTheMedianContractPrice(t *testing.T) {
 	repo := &fakeReferencePrices{existingYears: allYearsExcept(2020)}
 	low, high, zero := 100.0, 200.0, 0.0
 	// Records without a positive price are counted but do not move the median.
-	svc := NewService(repo, reportClient(&high, nil, &low, &zero), repo)
+	svc := NewService(slog.New(slog.DiscardHandler), repo, reportClient(&high, nil, &low, &zero), repo)
 
 	if err := svc.CollectForSingleEnstru(context.Background(), "123", "796"); err != nil {
 		t.Fatalf("CollectForSingleEnstru() error = %v", err)
@@ -158,7 +159,7 @@ func TestCollectMarksIngestionAroundEachPrice(t *testing.T) {
 
 	repo := &fakeReferencePrices{existingYears: allYearsExcept(2020)}
 	price := 100.0
-	svc := NewService(repo, reportClient(&price), repo)
+	svc := NewService(slog.New(slog.DiscardHandler), repo, reportClient(&price), repo)
 
 	if err := svc.CollectForSingleEnstru(context.Background(), "123", "796"); err != nil {
 		t.Fatalf("CollectForSingleEnstru() error = %v", err)
@@ -173,7 +174,7 @@ func TestCollectReportsARejectedPrice(t *testing.T) {
 
 	repo := &fakeReferencePrices{existingYears: allYearsExcept(2020), err: errors.New("analytics unavailable")}
 	price := 100.0
-	svc := NewService(repo, reportClient(&price), repo)
+	svc := NewService(slog.New(slog.DiscardHandler), repo, reportClient(&price), repo)
 
 	err := svc.CollectForSingleEnstru(context.Background(), "123", "796")
 	if err == nil || !strings.Contains(err.Error(), "analytics unavailable") {
@@ -197,7 +198,7 @@ func TestCollectForSingleEnstruStopsAfterContextCancellation(t *testing.T) {
 	}}
 
 	repo := &fakeReferencePrices{}
-	svc := NewService(repo, client, repo)
+	svc := NewService(slog.New(slog.DiscardHandler), repo, client, repo)
 	err := svc.CollectForSingleEnstru(ctx, "123", "796")
 
 	if !errors.Is(err, context.Canceled) {

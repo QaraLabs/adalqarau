@@ -3,6 +3,7 @@ package companyindicators
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -73,12 +74,13 @@ func listReportsContext(t *testing.T) context.Context {
 func TestListMyCompanyReportsAuthAndDependencies(t *testing.T) {
 	t.Parallel()
 
-	reports, err := (&Service{}).ListMyCompanyReports(t.Context())
+	reports, err := (&Service{logger: slog.New(slog.DiscardHandler)}).ListMyCompanyReports(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, reports)
 
 	service := &Service{
-		repo: &stubRepository{}, reportCacheRepo: &listReportsCache{},
+		logger: slog.New(slog.DiscardHandler),
+		repo:   &stubRepository{}, reportCacheRepo: &listReportsCache{},
 		reportStorage:        &listReportsStorage{presign: func(context.Context, string, string, time.Duration) (string, error) { return "", nil }},
 		customerSupplierRepo: &listReportsCompanies{getMany: func(context.Context, []string) (map[string]*company.Company, error) { return nil, nil }},
 	}
@@ -161,7 +163,8 @@ func TestListMyCompanyReportsLoadsNamesInBatchAndAllCountsOncePerBIN(t *testing.
 		return map[string]*company.Company{"123": {BIN: "123", NameRu: "Компания"}}, nil
 	}}
 	service := &Service{
-		repo: repo, reportCacheRepo: &listReportsCache{rows: []companyindicatorsmodel.UserReport{
+		logger: slog.New(slog.DiscardHandler),
+		repo:   repo, reportCacheRepo: &listReportsCache{rows: []companyindicatorsmodel.UserReport{
 			{ID: 1, BIN: "123", RegionsScope: "no_regions", ExpiresAt: &expires}, {ID: 2, BIN: "123", RegionsScope: "no_regions", ExpiresAt: &expires},
 		}},
 		reportStorage:        &listReportsStorage{presign: func(context.Context, string, string, time.Duration) (string, error) { return "url", nil }},
@@ -186,6 +189,7 @@ func TestListMyCompanyReportsLoadsNamesInBatchAndAllCountsOncePerBIN(t *testing.
 
 func listReportsService(now time.Time, rows []companyindicatorsmodel.UserReport, presign func(context.Context, string, string, time.Duration) (string, error)) *Service {
 	return &Service{
+		logger: slog.New(slog.DiscardHandler),
 		repo: &stubRepository{getCompanyIndicatorsSummary: func(context.Context, string, int32) (*companyindicatorsmodel.IndicatorSummary, error) {
 			return &companyindicatorsmodel.IndicatorSummary{}, nil
 		}},

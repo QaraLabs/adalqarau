@@ -3,8 +3,10 @@ package contract
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
@@ -88,6 +90,7 @@ type FactStore interface {
 }
 
 type Service struct {
+	logger            *slog.Logger
 	repository        Repository
 	configRepo        ConfigRepository
 	procurementClient ProcurementClient
@@ -96,8 +99,9 @@ type Service struct {
 
 // NewContractService creates the part of the service that only reads the sync
 // bookkeeping. Use NewIngestionService to fetch and store contracts.
-func NewContractService(repository Repository, configRepo ConfigRepository) *Service {
+func NewContractService(logger *slog.Logger, repository Repository, configRepo ConfigRepository) *Service {
 	return &Service{
+		logger:     logging.Required(logger),
 		repository: repository,
 		configRepo: configRepo,
 	}
@@ -107,12 +111,13 @@ func NewContractService(repository Repository, configRepo ConfigRepository) *Ser
 // and the store of the facts it fetches. A failed store fails the page, so the
 // sync chunk is retried.
 func NewIngestionService(
+	logger *slog.Logger,
 	repository Repository,
 	configRepo ConfigRepository,
 	procurementClient ProcurementClient,
 	facts FactStore,
 ) *Service {
-	service := NewContractService(repository, configRepo)
+	service := NewContractService(logger, repository, configRepo)
 	service.procurementClient = procurementClient
 	service.facts = facts
 	return service

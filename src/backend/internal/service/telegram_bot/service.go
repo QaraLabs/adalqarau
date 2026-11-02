@@ -3,12 +3,13 @@ package telegrambot
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"regexp"
 	"strings"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/telegram"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -42,16 +43,19 @@ type BotAPI interface {
 
 // Service represents the Telegram bot service.
 type Service struct {
+	logger          *slog.Logger
 	botAPI          BotAPI
 	telegramService connectCodeGenerator
 }
 
 // New creates a new Service instance.
 func New(
+	logger *slog.Logger,
 	botAPI BotAPI,
 	telegramService connectCodeGenerator,
 ) *Service {
 	return &Service{
+		logger:          logging.Required(logger),
 		botAPI:          botAPI,
 		telegramService: telegramService,
 	}
@@ -96,7 +100,7 @@ func (s *Service) HandleUpdate(ctx context.Context, update telegram.Update) {
 	chatID := update.Message.Chat.ID
 	userID := update.Message.From.ID
 
-	logger.Info(ctx, "Received message",
+	s.logger.InfoContext(ctx, "Received message",
 		"userID", userID,
 		"text", text)
 
@@ -159,7 +163,7 @@ func (s *Service) handleStartCommand(
 func (s *Service) handleConnectCommand(ctx context.Context, chatID int64, userID int64) {
 	code, err := s.telegramService.GenerateConnectCode(ctx, userID)
 	if err != nil {
-		logger.Error(ctx, "Failed to generate connect code", logger.WithError(err))
+		s.logger.ErrorContext(ctx, "Failed to generate connect code", logging.WithError(err))
 		s.sendMessage(ctx, chatID, "Произошла ошибка при генерации кода. Попробуйте позже.")
 		return
 	}
@@ -198,7 +202,7 @@ func (s *Service) handleCallbackQuery(ctx context.Context, query telegram.Callba
 	chatID := query.Message.Chat.ID
 	userID := query.From.ID
 
-	logger.Info(ctx, "Received callback query",
+	s.logger.InfoContext(ctx, "Received callback query",
 		"userID", userID,
 		"data", query.Data)
 
@@ -208,7 +212,7 @@ func (s *Service) handleCallbackQuery(ctx context.Context, query telegram.Callba
 		// Edit the original message to remove the button
 		s.editMessageReplyMarkup(ctx, chatID, query.Message.MessageID, telegram.InlineKeyboardMarkup{})
 	default:
-		logger.Info(ctx, "Unknown callback query", "data", query.Data)
+		s.logger.InfoContext(ctx, "Unknown callback query", "data", query.Data)
 	}
 
 	// Answer the callback query to remove the loading state
@@ -226,21 +230,21 @@ func (s *Service) sendMessageWithKeyboard(
 	keyboard telegram.InlineKeyboardMarkup,
 ) {
 	if s.botAPI == nil {
-		logger.Error(ctx, "Telegram API is unavailable")
+		s.logger.ErrorContext(ctx, "Telegram API is unavailable")
 		return
 	}
 	if err := s.botAPI.SendMessage(ctx, chatID, text, keyboard); err != nil {
-		logger.Error(ctx, "Error sending message", logger.WithError(err))
+		s.logger.ErrorContext(ctx, "Error sending message", logging.WithError(err))
 	}
 }
 
 func (s *Service) answerCallbackQuery(ctx context.Context, queryID string) {
 	if s.botAPI == nil {
-		logger.Error(ctx, "Telegram API is unavailable")
+		s.logger.ErrorContext(ctx, "Telegram API is unavailable")
 		return
 	}
 	if err := s.botAPI.AnswerCallbackQuery(ctx, queryID); err != nil {
-		logger.Error(ctx, "Error answering callback query", logger.WithError(err))
+		s.logger.ErrorContext(ctx, "Error answering callback query", logging.WithError(err))
 	}
 }
 
@@ -251,10 +255,10 @@ func (s *Service) editMessageReplyMarkup(
 	keyboard telegram.InlineKeyboardMarkup,
 ) {
 	if s.botAPI == nil {
-		logger.Error(ctx, "Telegram API is unavailable")
+		s.logger.ErrorContext(ctx, "Telegram API is unavailable")
 		return
 	}
 	if err := s.botAPI.EditMessageReplyMarkup(ctx, chatID, messageID, keyboard); err != nil {
-		logger.Error(ctx, "Error editing message", logger.WithError(err))
+		s.logger.ErrorContext(ctx, "Error editing message", logging.WithError(err))
 	}
 }

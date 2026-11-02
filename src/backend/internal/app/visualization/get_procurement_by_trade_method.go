@@ -57,6 +57,7 @@ func (impl *Implementation) GetProcurementByTradeMethod(
 		AvailableTradeMethods: result.AvailableTradeMethods,
 		LastUpdated: handlers.ResolveLastUpdated(
 			ctx,
+			impl.logger,
 			impl.svc.GetAnalyticsLastUpdatedAt,
 			op,
 		),

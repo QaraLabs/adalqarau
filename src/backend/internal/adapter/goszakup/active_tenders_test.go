@@ -2,6 +2,7 @@ package goszakup
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -85,7 +86,7 @@ func TestActiveTendersPageCursorUsesRawRecords(t *testing.T) {
 		}
 	}))
 	t.Cleanup(server.Close)
-	page, err := NewProcurementClient(server.URL, "test-token", server.Client()).FetchActiveTendersPage(t.Context(), now.AddDate(-1, 0, 0), now, 0)
+	page, err := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "test-token", server.Client()).FetchActiveTendersPage(t.Context(), now.AddDate(-1, 0, 0), now, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +115,7 @@ func TestActiveTenderKeepsLotsWhenPlansAreUnavailable(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	now := time.Date(2026, 9, 7, 12, 0, 0, 0, time.UTC)
-	page, err := NewProcurementClient(server.URL, "test-token", server.Client()).FetchActiveTendersPage(t.Context(), now.AddDate(-1, 0, 0), now, 0)
+	page, err := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "test-token", server.Client()).FetchActiveTendersPage(t.Context(), now.AddDate(-1, 0, 0), now, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

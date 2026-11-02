@@ -10,9 +10,9 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -66,6 +66,7 @@ type Repository interface {
 }
 
 type Service struct {
+	logger       *slog.Logger
 	cfgRepo      ConfigRepository
 	contractRepo ContractRepository
 	repository   Repository
@@ -73,12 +74,19 @@ type Service struct {
 }
 
 func NewService(
+	logger *slog.Logger,
 	cfgRepo ConfigRepository,
 	contractRepo ContractRepository,
 	repository Repository,
 	ingestion ContractIngestion,
 ) *Service {
-	return &Service{cfgRepo: cfgRepo, contractRepo: contractRepo, repository: repository, ingestion: ingestion}
+	return &Service{
+		logger:       logging.Required(logger),
+		cfgRepo:      cfgRepo,
+		contractRepo: contractRepo,
+		repository:   repository,
+		ingestion:    ingestion,
+	}
 }
 
 func (s *Service) BusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error) {
@@ -270,7 +278,7 @@ func (s *Service) enqueueRange(
 		return 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Contract sync chunks enqueued",
+	s.logger.InfoContext(ctx, "Contract sync chunks enqueued",
 		slog.Int64("run_id", runID),
 		slog.String("mode", mode),
 		slog.Int("chunks", chunks),
@@ -344,9 +352,9 @@ func (s *Service) processClaimedChunks(
 	for _, claimedChunk := range chunks {
 		group.Go(func() error {
 			if err := s.processChunk(ctx, claimedChunk); err != nil {
-				logger.Error(ctx, "Contract sync chunk failed",
+				s.logger.ErrorContext(ctx, "Contract sync chunk failed",
 					slog.Int64("chunk_id", claimedChunk.ID),
-					logger.WithError(err))
+					logging.WithError(err))
 				if failErr := s.failChunk(ctx, claimedChunk.ID, claimedChunk.LeaseOwner, err); failErr != nil {
 					return fmt.Errorf("fail chunk %d: %w", claimedChunk.ID, failErr)
 				}
@@ -418,7 +426,7 @@ func (s *Service) processArchivalContractTask(
 	}
 
 	if processedPages > 0 {
-		logger.Info(ctx, "Archival contract sync task pages processed",
+		s.logger.InfoContext(ctx, "Archival contract sync task pages processed",
 			slog.Int("task_id", int(task.ID)),
 			slog.Int("pages", processedPages),
 		)
@@ -448,10 +456,10 @@ func (s *Service) processClaimedArchivalTasks(
 				maxArchivalPagesPerCall,
 			)
 			if err != nil {
-				logger.Error(ctx, "Archival contract sync task failed",
+				s.logger.ErrorContext(ctx, "Archival contract sync task failed",
 					slog.Int64("task_id", task.ID),
 					slog.Int64("fin_year", int64(task.FinYear)),
-					logger.WithError(err))
+					logging.WithError(err))
 				if failErr := s.failArchivalContractSyncTask(
 					ctx,
 					task.ID,
@@ -484,9 +492,9 @@ func (s *Service) processTenderJob(
 		ctx,
 		job.TrdBuyID,
 	); err != nil {
-		logger.Warn(ctx, "Tender participant sync job failed",
+		s.logger.WarnContext(ctx, "Tender participant sync job failed",
 			slog.Int64("trd_buy_id", job.TrdBuyID),
-			logger.WithError(err))
+			logging.WithError(err))
 		if failErr := s.failTenderJob(ctx, job.TrdBuyID, job.LeaseOwner, err); failErr != nil {
 			return false, fmt.Errorf("%s: fail tender job: %w", op, failErr)
 		}

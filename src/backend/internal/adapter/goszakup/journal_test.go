@@ -3,6 +3,7 @@ package goszakup
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -54,7 +55,7 @@ func TestJournalClientFollowsBoundedPagination(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewJournalClient(server.URL, "token", server.Client())
+	client, err := NewJournalClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +82,7 @@ func TestJournalClientClassifiesRetryAndPermanentFailure(t *testing.T) {
 			_, _ = response.Write([]byte(`{"total":0,"items":[]}`))
 		}))
 		defer server.Close()
-		client, _ := NewJournalClient(server.URL, "token", server.Client())
+		client, _ := NewJournalClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 		day := time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
 		_, stats, err := client.Fetch(context.Background(), day, day, 1)
 		if err != nil || stats.RateLimitRetries != 1 || requests.Load() != 2 {
@@ -96,7 +97,7 @@ func TestJournalClientClassifiesRetryAndPermanentFailure(t *testing.T) {
 			response.WriteHeader(http.StatusUnauthorized)
 		}))
 		defer server.Close()
-		client, _ := NewJournalClient(server.URL, "token", server.Client())
+		client, _ := NewJournalClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 		day := time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
 		if _, _, err := client.Fetch(context.Background(), day, day, 1); err == nil {
 			t.Fatal("expected unauthorized error")
@@ -113,7 +114,7 @@ func TestJournalClientRejectsUnsafeNextPage(t *testing.T) {
 		_, _ = response.Write([]byte(`{"total":2,"next_page":"https://example.com/v3/journal?page=next&search_after=1","items":[{}]}`))
 	}))
 	defer server.Close()
-	client, _ := NewJournalClient(server.URL, "token", server.Client())
+	client, _ := NewJournalClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	day := time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
 	if _, _, err := client.Fetch(context.Background(), day, day, 2); err == nil {
 		t.Fatal("expected unsafe next_page error")

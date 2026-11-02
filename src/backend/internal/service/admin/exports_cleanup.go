@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
@@ -39,7 +39,7 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 
 	_, err = s.deleteQueuedExportObjects(ctx)
 	if err != nil {
-		logger.Error(ctx, "Queued export cleanup will retry", logger.WithError(err))
+		s.logger.ErrorContext(ctx, "Queued export cleanup will retry", logging.WithError(err))
 	}
 	return nil
 }
@@ -56,7 +56,7 @@ func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
 	}
 	deleted, err := s.deleteQueuedExportObjects(ctx)
 	if err != nil {
-		logger.Error(ctx, "Queued export cleanup will retry", logger.WithError(err))
+		s.logger.ErrorContext(ctx, "Queued export cleanup will retry", logging.WithError(err))
 	}
 	return deleted, nil
 }

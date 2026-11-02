@@ -16,7 +16,7 @@ func (impl *Implementation) GetContractFragmentations(
 ) (*connect.Response[pb.GetContractFragmentationsResponse], error) {
 	const op = "contract_fragmentation.Implementation.GetContractFragmentations"
 
-	list, err := handlers.ListIndicator(ctx, impl.svc, handlers.FilterRequest{
+	list, err := handlers.ListIndicator(ctx, impl.logger, impl.svc, handlers.FilterRequest{
 		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),

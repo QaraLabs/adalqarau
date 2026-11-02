@@ -12,7 +12,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	telegramPb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func TestConnectDoesNotLogConnectionCode(t *testing.T) {
@@ -22,14 +21,11 @@ func TestConnectDoesNotLogConnectionCode(t *testing.T) {
 		sessionSentinel  = "session-must-not-appear"
 	)
 	var output bytes.Buffer
-	ctx := logger.WithLogger(
-		t.Context(),
-		slog.New(slog.NewTextHandler(&output, &slog.HandlerOptions{Level: slog.LevelDebug})),
-	)
-	ctx = context_info.SetContextInfo(ctx, context_info.ContextInfo{
+	logger := slog.New(slog.NewTextHandler(&output, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID: 1, Username: "ordinary.user",
 	})
-	service := New(notificationServiceStub{})
+	service := New(logger, notificationServiceStub{})
 
 	_, err := service.Connect(
 		ctx,

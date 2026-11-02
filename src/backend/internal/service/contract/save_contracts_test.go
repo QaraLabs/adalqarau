@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
@@ -72,7 +73,7 @@ func TestSaveContractsStoresWhatWasResolved(t *testing.T) {
 
 	repository := &resolvingRepositoryStub{}
 	facts := &factStoreStub{}
-	service := NewIngestionService(repository, businessConfigRepositoryStub{}, procurementClientStub{}, facts)
+	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, procurementClientStub{}, facts)
 
 	err := service.SaveContracts(t.Context(), []contractmodel.Contract{
 		{ID: 1},
@@ -92,7 +93,7 @@ func TestSaveContractsFailsWhenTheStoreFails(t *testing.T) {
 
 	storeErr := errors.New("analytics unavailable")
 	repository := &resolvingRepositoryStub{}
-	service := NewIngestionService(repository, businessConfigRepositoryStub{}, procurementClientStub{}, &factStoreStub{err: storeErr})
+	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, procurementClientStub{}, &factStoreStub{err: storeErr})
 
 	err := service.SaveContracts(t.Context(), []contractmodel.Contract{{ID: 1}})
 	require.ErrorIs(t, err, storeErr)
@@ -105,6 +106,7 @@ func TestSaveContractsDoesNotStoreWhatCouldNotBeResolved(t *testing.T) {
 	resolveErr := errors.New("regions unavailable")
 	facts := &factStoreStub{}
 	service := NewIngestionService(
+		slog.New(slog.DiscardHandler),
 		&resolvingRepositoryStub{resolveErr: resolveErr}, businessConfigRepositoryStub{}, procurementClientStub{}, facts,
 	)
 
@@ -126,7 +128,7 @@ func TestTenderParticipantsAreStoredIncludingEmptyLists(t *testing.T) {
 		}
 		return []contractmodel.TenderParticipant{{ID: 1, SupplierBIN: " 200 "}}, nil
 	}}
-	service := NewIngestionService(repository, businessConfigRepositoryStub{}, client, facts)
+	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, client, facts)
 
 	require.NoError(t, service.FetchAndSaveTenderParticipantsByTrdBuyID(t.Context(), 41))
 	require.NoError(t, service.FetchAndSaveTenderParticipantsByTrdBuyID(t.Context(), 42))
@@ -147,6 +149,7 @@ func TestTenderParticipantsFailWhenTheStoreFails(t *testing.T) {
 		return nil, nil
 	}}
 	service := NewIngestionService(
+		slog.New(slog.DiscardHandler),
 		&resolvingRepositoryStub{}, businessConfigRepositoryStub{}, client, &factStoreStub{err: storeErr},
 	)
 

@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"connectrpc.com/connect"
@@ -139,6 +140,7 @@ func wireRPCServices(w *wiring) ([]mountRPC, error) {
 
 // wiring holds what the feature functions are built from.
 type wiring struct {
+	logger           *slog.Logger
 	cfg              *config.Config
 	pool             *pgxpool.Pool
 	queries          *db.Queries
@@ -160,6 +162,7 @@ type homeNames struct {
 }
 
 func newWiring(
+	logger *slog.Logger,
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 	queries *db.Queries,
@@ -168,12 +171,13 @@ func newWiring(
 	telegramValues telegramconfig.Values,
 ) (*wiring, error) {
 	telegramSvc := telegram.New(
-		tgAdapter.New(cfg.Telegram.Token, telegramValues.ChatID),
+		logger,
+		tgAdapter.New(logger, cfg.Telegram.Token, telegramValues.ChatID),
 		telegramrepo.NewRepository(queries),
 		kvStore,
 		telegramValues.TopicIDs,
 	)
-	cacheSvc := cache.New(kvStore)
+	cacheSvc := cache.New(logger, kvStore)
 
 	analyticsClient, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
@@ -189,6 +193,7 @@ func newWiring(
 	}
 
 	return &wiring{
+		logger:           logger,
 		cfg:              cfg,
 		pool:             pool,
 		queries:          queries,
@@ -198,7 +203,7 @@ func newWiring(
 		customerSupplier: customersuppliersvc.NewService(analyticsClient.FactReads()),
 		auth:             authSvc,
 		telegram:         telegramSvc,
-		telegramApp:      telegramimpl.New(telegramSvc),
+		telegramApp:      telegramimpl.New(logger, telegramSvc),
 		home: homesvc.NewService(
 			analyticsClient.HomeReads(),
 			homeNames{homerepo.NewRepository(queries), analyticsClient.FactReads()},
@@ -226,7 +231,7 @@ func authRPC(w *wiring) (mountRPC, error) {
 
 func adminRPC(w *wiring) (mountRPC, error) {
 	service, err := adminsvc.NewService(adminsvc.Dependencies{
-		Repository: adminrepo.NewRepository(w.queries), ReportStorage: w.storage,
+		Logger: w.logger, Repository: adminrepo.NewRepository(w.queries), ReportStorage: w.storage,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("setup admin service: %w", err)
@@ -236,37 +241,37 @@ func adminRPC(w *wiring) (mountRPC, error) {
 
 func anomalousPricesRPC(w *wiring) (mountRPC, error) {
 	service := anomalousprices.NewService(w.analytics.AnomalousPricesReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewAnomalousPricesServiceHandler)(anomalouspricesimpl.NewAnomalousPricesServiceServer(service)), nil
+	return rpcMount(indicatorsv1connect.NewAnomalousPricesServiceHandler)(anomalouspricesimpl.NewAnomalousPricesServiceServer(w.logger, service)), nil
 }
 
 func acceleratedPaymentsRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewAcceleratedPayments(w.analytics.AcceleratedPaymentsReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewAcceleratedPaymentsServiceHandler)(problematicimpl.NewProblematicContractServiceServer(service)), nil
+	return rpcMount(indicatorsv1connect.NewAcceleratedPaymentsServiceHandler)(problematicimpl.NewProblematicContractServiceServer(w.logger, service)), nil
 }
 
 func contractFragmentationRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewContractFragmentation(w.analytics.ContractFragmentationReads(), w.customerSupplier)
-	return rpcMount(indicatorsv1connect.NewContractFragmentationServiceHandler)(contractfragmentationimpl.NewContractFragmentationServiceServer(service)), nil
+	return rpcMount(indicatorsv1connect.NewContractFragmentationServiceHandler)(contractfragmentationimpl.NewContractFragmentationServiceServer(w.logger, service)), nil
 }
 
 func contractSumIncreaseRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewContractSumIncrease(w.analytics.ContractSumIncreaseReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewContractSumIncreaseServiceHandler)(contractdiffimpl.NewContractDiffServiceServer(service)), nil
+	return rpcMount(indicatorsv1connect.NewContractSumIncreaseServiceHandler)(contractdiffimpl.NewContractDiffServiceServer(w.logger, service)), nil
 }
 
 func partnershipIntensityRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewPartnershipIntensity(w.analytics.PartnershipIntensityReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewPartnershipIntensityServiceHandler)(pairimpl.NewCustomerSupplierPairServiceServer(service)), nil
+	return rpcMount(indicatorsv1connect.NewPartnershipIntensityServiceHandler)(pairimpl.NewCustomerSupplierPairServiceServer(w.logger, service)), nil
 }
 
 func superDumpingRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewSuperDumping(w.analytics.SuperDumpingReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewSuperDumpingServiceHandler)(dumpingimpl.NewDumpingContractServiceServer(service)), nil
+	return rpcMount(indicatorsv1connect.NewSuperDumpingServiceHandler)(dumpingimpl.NewDumpingContractServiceServer(w.logger, service)), nil
 }
 
 func minimalDumpingRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewMinimalDumping(w.analytics.MinimalDumpingReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewMinimalDumpingServiceHandler)(minimaldumpingimpl.NewMinimalDumpingContractServiceServer(service)), nil
+	return rpcMount(indicatorsv1connect.NewMinimalDumpingServiceHandler)(minimaldumpingimpl.NewMinimalDumpingContractServiceServer(w.logger, service)), nil
 }
 
 func jointBiddersRPC(w *wiring) (mountRPC, error) {
@@ -276,7 +281,7 @@ func jointBiddersRPC(w *wiring) (mountRPC, error) {
 		w.customerSupplier,
 		w.cache,
 	)
-	return rpcMount(indicatorsv1connect.NewJointBiddersServiceHandler)(frequentcobiddersimpl.NewFrequentCobiddersServiceServer(service)), nil
+	return rpcMount(indicatorsv1connect.NewJointBiddersServiceHandler)(frequentcobiddersimpl.NewFrequentCobiddersServiceServer(w.logger, service)), nil
 }
 
 func suspiciousContractsRPC(w *wiring) (mountRPC, error) {
@@ -295,6 +300,7 @@ func telegramRPC(w *wiring) (mountRPC, error) {
 func companyIndicatorsRPC(w *wiring) (mountRPC, error) {
 	service, err := companyindicators.NewCompanyIndicatorsService(
 		companyindicators.ServiceDependencies{
+			Logger:                     w.logger,
 			Repository:                 w.analytics.CompanyReads(),
 			CustomerSupplierRepository: w.customerSupplier,
 			ReportStorage:              w.storage,
@@ -311,7 +317,7 @@ func companyIndicatorsRPC(w *wiring) (mountRPC, error) {
 }
 
 func visualizationRPC(w *wiring) (mountRPC, error) {
-	return rpcMount(visualizationv1connect.NewVisualizationServiceHandler)(visualizationimpl.NewVisualizationServiceServer(w.home, w.riskIndicators)), nil
+	return rpcMount(visualizationv1connect.NewVisualizationServiceHandler)(visualizationimpl.NewVisualizationServiceServer(w.logger, w.home, w.riskIndicators)), nil
 }
 
 func homeRPC(w *wiring) (mountRPC, error) {
@@ -324,6 +330,7 @@ func unloadExcelRPC(w *wiring) (mountRPC, error) {
 		return nil, fmt.Errorf("setup unload queue: %w", err)
 	}
 	service, err := unload_excel.NewService(unload_excel.ServiceDependencies{
+		Logger: w.logger,
 		Repository: unloadexcelrepo.NewUnloadExcelRepository(
 			w.pool,
 			w.queries,
@@ -335,7 +342,7 @@ func unloadExcelRPC(w *wiring) (mountRPC, error) {
 	if err != nil {
 		return nil, fmt.Errorf("setup unload excel service: %w", err)
 	}
-	return rpcMount(unload_excelv1connect.NewUnloadExcelServiceHandler)(unloadexcelimpl.NewUnloadExcelServiceServer(service)), nil
+	return rpcMount(unload_excelv1connect.NewUnloadExcelServiceHandler)(unloadexcelimpl.NewUnloadExcelServiceServer(w.logger, service)), nil
 }
 
 func seasonalYearEndSpikeRPC(w *wiring) (mountRPC, error) {

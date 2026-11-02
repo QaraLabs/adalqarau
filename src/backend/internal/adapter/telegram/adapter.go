@@ -11,9 +11,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -31,13 +30,14 @@ type Message struct {
 }
 
 type Adapter struct {
+	logger  *slog.Logger
 	token   string
 	chatID  int64
 	client  *http.Client
 	retrier *retry.Retrier
 }
 
-func New(token string, chatID int64) *Adapter {
+func New(logger *slog.Logger, token string, chatID int64) *Adapter {
 	const timeoutSeconds = 10
 
 	// Configure retrier with circuit breaker for Telegram operations
@@ -50,6 +50,7 @@ func New(token string, chatID int64) *Adapter {
 	telegramRetrier := retry.New(config)
 
 	return &Adapter{
+		logger: logging.Required(logger),
 		token:  token,
 		chatID: chatID,
 		client: &http.Client{
@@ -97,7 +98,7 @@ func (a *Adapter) sendMessage(
 ) error {
 	const op = "telegram.Adapter.sendMessage"
 	if os.Getenv("TELEGRAM_DISABLED") == "1" {
-		logger.Info(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1",
+		a.logger.InfoContext(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1",
 			slog.String("operation", op))
 		return nil
 	}
@@ -144,7 +145,7 @@ func (a *Adapter) sendMessage(
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
-	logger.Info(ctx, "Telegram message sent successfully",
+	a.logger.InfoContext(ctx, "Telegram message sent successfully",
 		slog.String("operation", op),
 		slog.String("chat_id", strconv.FormatInt(chatID, 10)))
 

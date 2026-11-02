@@ -3,6 +3,7 @@ package companyindicators_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -63,7 +64,7 @@ func newTestCompanyIndicatorsService(t *testing.T, repo svc.Repository, companie
 	t.Helper()
 	reportDeps := &testReportDependencies{}
 	service, err := svc.NewCompanyIndicatorsService(svc.ServiceDependencies{
-		Repository: repo, CustomerSupplierRepository: companies,
+		Logger: slog.New(slog.DiscardHandler), Repository: repo, CustomerSupplierRepository: companies,
 		ReportStorage: reportDeps, ReportCacheRepository: reportDeps, ReportRenderer: reportDeps,
 		ReportNotifier: svc.NoopCompanyReportNotifier{},
 	})
@@ -76,7 +77,7 @@ func TestNewCompanyIndicatorsServiceValidatesDependencies(t *testing.T) {
 
 	reportDeps := &testReportDependencies{}
 	valid := svc.ServiceDependencies{
-		Repository: &mockRepository{}, CustomerSupplierRepository: successfulCompanyRepository(),
+		Logger: slog.New(slog.DiscardHandler), Repository: &mockRepository{}, CustomerSupplierRepository: successfulCompanyRepository(),
 		ReportStorage: reportDeps, ReportCacheRepository: reportDeps, ReportRenderer: reportDeps,
 		ReportNotifier: svc.NoopCompanyReportNotifier{},
 	}
@@ -85,6 +86,7 @@ func TestNewCompanyIndicatorsServiceValidatesDependencies(t *testing.T) {
 		mutate func(*svc.ServiceDependencies)
 	}{
 		{name: "repository", mutate: func(deps *svc.ServiceDependencies) { deps.Repository = nil }},
+		{name: "logger", mutate: func(deps *svc.ServiceDependencies) { deps.Logger = nil }},
 		{name: "company repository", mutate: func(deps *svc.ServiceDependencies) { deps.CustomerSupplierRepository = nil }},
 		{name: "storage", mutate: func(deps *svc.ServiceDependencies) { deps.ReportStorage = nil }},
 		{name: "cache repository", mutate: func(deps *svc.ServiceDependencies) { deps.ReportCacheRepository = nil }},
@@ -336,7 +338,7 @@ func TestCompanySummaryScopesRNUToAuthenticatedRegions(t *testing.T) {
 	reportDeps := &testReportDependencies{}
 	rnuRepo := &rnuRepositoryStub{}
 	service, err := svc.NewCompanyIndicatorsService(svc.ServiceDependencies{
-		Repository: repo, CustomerSupplierRepository: successfulCompanyRepository(),
+		Logger: slog.New(slog.DiscardHandler), Repository: repo, CustomerSupplierRepository: successfulCompanyRepository(),
 		ReportStorage: reportDeps, ReportCacheRepository: reportDeps, ReportRenderer: reportDeps,
 		ReportNotifier: svc.NoopCompanyReportNotifier{}, RNURepository: rnuRepo,
 	})

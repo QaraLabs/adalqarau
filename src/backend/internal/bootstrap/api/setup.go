@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
@@ -38,15 +39,11 @@ type notificationQueueReadiness interface {
 }
 
 type Dependencies struct {
-	RPCMounts       []mountRPC
-	AuthSvc         *auth.Service
-	TelegramSvc     *telegram.Service
-	Config          *config.Config
-	CTX             context.Context
-	Cancel          context.CancelFunc
-	ShutdownManager *GracefulShutdownManager
-	Pool            *pgxpool.Pool
-	HealthHandler   *health.Handler
+	RPCMounts     []mountRPC
+	AuthSvc       *auth.Service
+	TelegramSvc   *telegram.Service
+	Config        *config.Config
+	HealthHandler *health.Handler
 }
 
 func InitializeApp() (*config.Config, error) {
@@ -79,6 +76,7 @@ func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error
 
 func SetupDependencies(
 	ctx context.Context,
+	logger *slog.Logger,
 	cfg config.Config,
 	pool *pgxpool.Pool,
 	queries *db.Queries,
@@ -94,20 +92,14 @@ func SetupDependencies(
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	// Create shutdown manager early
-	shutdownManager := NewGracefulShutdownManager()
-
-	// Register database cleanup
-	SetupDatabaseShutdown(shutdownManager, pool)
-
-	storageClient, err := adapter.NewClient(ctx, &cfg.ObjectStorage)
+	storageClient, err := adapter.NewClient(ctx, logger, &cfg.ObjectStorage)
 	if err != nil {
 		return nil, fmt.Errorf("%s: create object storage client: %w", op, err)
 	}
 	s3 := adapter.NewAdapter(storageClient, cfg.ObjectStorage.PublicUrl, cfg.ObjectStorage.Bucket)
 	kvStore := postgreskv.NewClient(queries)
 
-	wired, err := newWiring(&cfg, pool, queries, s3, kvStore, telegramValues)
+	wired, err := newWiring(logger, &cfg, pool, queries, s3, kvStore, telegramValues)
 	if err != nil {
 		return nil, fmt.Errorf("%s: setup services: %w", op, err)
 	}
@@ -117,21 +109,15 @@ func SetupDependencies(
 	}
 
 	// Setup health checker and handler
-	healthChecker := health.NewCheckerWithQueries(pool, queries, s3)
-	healthHandler := health.NewHandler(healthChecker)
-
-	ctx, cancel := context.WithCancel(ctx)
+	healthChecker := health.NewCheckerWithQueries(logger, pool, queries, s3)
+	healthHandler := health.NewHandler(logger, healthChecker)
 
 	return &Dependencies{
-		RPCMounts:       rpcMounts,
-		AuthSvc:         wired.auth,
-		TelegramSvc:     wired.telegram,
-		Config:          &cfg,
-		CTX:             ctx,
-		Cancel:          cancel,
-		ShutdownManager: shutdownManager,
-		Pool:            pool,
-		HealthHandler:   healthHandler,
+		RPCMounts:     rpcMounts,
+		AuthSvc:       wired.auth,
+		TelegramSvc:   wired.telegram,
+		Config:        &cfg,
+		HealthHandler: healthHandler,
 	}, nil
 }
 

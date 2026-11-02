@@ -2,6 +2,7 @@ package middleware_test
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -38,8 +39,8 @@ func TestViewerAccessConnectInterceptorAllowsExportsAndRejectsOperationalWrites(
 				},
 				connect.WithInterceptors(
 					contextRoleInterceptor(auth.UserRoles{auth.UserRoleViewer}),
-					middleware.AppErrorConnectInterceptor(),
-					middleware.ViewerAccessConnectInterceptor(),
+					middleware.AppErrorConnectInterceptor(slog.New(slog.DiscardHandler)),
+					middleware.ViewerAccessConnectInterceptor(slog.New(slog.DiscardHandler)),
 				),
 			)
 			request := httptest.NewRequest(http.MethodPost, tt.procedure, nil)

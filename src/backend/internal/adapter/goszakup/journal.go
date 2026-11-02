@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	owsjournalshadow "github.com/QaraLabs/adalqarau/src/backend/internal/service/owsjournalshadow"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -25,6 +25,7 @@ const (
 )
 
 type JournalClient struct {
+	logger     *slog.Logger
 	httpClient *http.Client
 	baseURL    *url.URL
 	token      string
@@ -36,12 +37,12 @@ type journalResponse struct {
 	Items    []owsjournalshadow.Event `json:"items"`
 }
 
-func NewJournalClient(baseURL, token string, httpClient *http.Client) (*JournalClient, error) {
+func NewJournalClient(logger *slog.Logger, baseURL, token string, httpClient *http.Client) (*JournalClient, error) {
 	parsed, err := url.Parse(strings.TrimRight(baseURL, "/"))
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
 		return nil, fmt.Errorf("invalid OWS base URL")
 	}
-	return &JournalClient{httpClient: httpClient, baseURL: parsed, token: token}, nil
+	return &JournalClient{logger: logging.Required(logger), httpClient: httpClient, baseURL: parsed, token: token}, nil
 }
 
 func (c *JournalClient) Fetch(
@@ -112,7 +113,7 @@ func (c *JournalClient) fetchPage(
 		if response != nil {
 			delay = retryAfter(response.Header.Get("Retry-After"), delay)
 		}
-		logger.Warn(ctx, "Retrying OWS journal request",
+		c.logger.WarnContext(ctx, "Retrying OWS journal request",
 			slog.String("error_class", class),
 			slog.Int("attempt", attempt+1),
 			slog.Duration("delay", delay),

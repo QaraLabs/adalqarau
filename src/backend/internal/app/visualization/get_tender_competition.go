@@ -54,6 +54,6 @@ func (impl *Implementation) GetTenderCompetition(
 
 	return connect.NewResponse(&pb.GetTenderCompetitionResponse{
 		Years:       years,
-		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

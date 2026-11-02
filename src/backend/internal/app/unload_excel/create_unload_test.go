@@ -2,6 +2,7 @@ package unloadexcel
 
 import (
 	"context"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -50,7 +51,7 @@ func TestCreateUnloadBuildsExportFilterWithExtendedLimit(t *testing.T) {
 	t.Parallel()
 
 	svc := &createUnloadServiceStub{}
-	impl := &Implementation{svc: svc}
+	impl := &Implementation{logger: slog.New(slog.DiscardHandler), svc: svc}
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID: 1, Username: "author", Regions: region.Regions{2, 4}, Roles: auth.UserRoles{auth.UserRoleUser},
 	})
@@ -86,7 +87,7 @@ func TestBuildCreateUnloadFilterLimitBoundaries(t *testing.T) {
 			Request:   testExportRequest(3, tc.requestedLimit, 2024),
 		}
 
-		filter, err := buildCreateUnloadFilter(t.Context(), request, region.Regions{7})
+		filter, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), request, region.Regions{7})
 
 		require.NoError(t, err)
 		assert.Equal(t, tc.wantLimit, filter.Limit)
@@ -103,7 +104,7 @@ func TestBuildCreateUnloadFilterRejectsExtendedLimitOffsetOverflow(t *testing.T)
 		Request:   testExportRequest(600_000, exportMaxLimit, 2024),
 	}
 
-	_, err := buildCreateUnloadFilter(t.Context(), request, region.Regions{7})
+	_, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), request, region.Regions{7})
 	require.Error(t, err)
 	var appErr *apperror.Error
 	require.ErrorAs(t, err, &appErr)
@@ -138,7 +139,7 @@ func TestBuildCreateUnloadFilterPreservesListFiltersAndSort(t *testing.T) {
 		},
 	}
 
-	filter, err := buildCreateUnloadFilter(t.Context(), request, region.Regions{region.Aktobe, region.Atyrau})
+	filter, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), request, region.Regions{region.Aktobe, region.Atyrau})
 
 	require.NoError(t, err)
 	assert.Equal(t, []int32{2023, 2024}, filter.Years)
@@ -160,7 +161,7 @@ func TestBuildCreateUnloadFilterPreservesListFiltersAndSort(t *testing.T) {
 }
 
 func TestBuildCreateUnloadFilterCarriesSuspiciousContractFilters(t *testing.T) {
-	filter, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+	filter, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), &pb.CreateUnloadRequest{
 		Indicator: pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS,
 		Request: &pb.Request{
 			SuspiciousUpdatedFrom: new("2026-09-01"), SuspiciousUpdatedThrough: new("2026-09-29"),
@@ -176,7 +177,7 @@ func TestBuildCreateUnloadFilterCarriesSuspiciousContractFilters(t *testing.T) {
 }
 
 func TestBuildCreateUnloadFilterRejectsInvalidSuspiciousDateRange(t *testing.T) {
-	_, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+	_, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), &pb.CreateUnloadRequest{
 		Indicator: pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS,
 		Request: &pb.Request{
 			SuspiciousUpdatedFrom:    new("2026-09-30"),
@@ -193,7 +194,7 @@ func TestBuildCreateUnloadFilterRejectsInvalidSuspiciousDateRange(t *testing.T) 
 func TestBuildCreateUnloadFilterAllowsEmptyCommonFilters(t *testing.T) {
 	t.Parallel()
 
-	filter, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+	filter, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), &pb.CreateUnloadRequest{
 		Indicator: pb.Indicator_INDICATOR_ANOMALOUS_PRICES,
 		Request: &pb.Request{
 			Pagination:    &pbshared.PaginationRequest{Page: 1, Limit: 20},
@@ -246,7 +247,7 @@ func TestBuildCreateUnloadFilterKeepsExportSortAndRegionPolicy(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+			_, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), &pb.CreateUnloadRequest{
 				Indicator: pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE, Request: tt.request,
 			}, tt.allowed)
 
@@ -269,7 +270,7 @@ func TestCreateUnloadAllowsViewerToExportNewIndicatorAndRejectsAuthorMismatch(t 
 	}
 
 	svc := &createUnloadServiceStub{}
-	impl := &Implementation{svc: svc}
+	impl := &Implementation{logger: slog.New(slog.DiscardHandler), svc: svc}
 	viewerCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID: 1, Username: "author", Roles: auth.UserRoles{auth.UserRoleViewer},
 	})
@@ -286,7 +287,7 @@ func TestCreateUnloadAllowsViewerToExportNewIndicatorAndRejectsAuthorMismatch(t 
 }
 
 func TestFragmentationExportPreservesExactID(t *testing.T) {
-	filter, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+	filter, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), &pb.CreateUnloadRequest{
 		Indicator: pb.Indicator_INDICATOR_CONTRACT_FRAGMENTATION,
 		Request:   &pb.Request{ExactId: new(int64(4479)), Pagination: &pbshared.PaginationRequest{Page: 1, Limit: 20}},
 	}, region.Regions{region.Aktobe})

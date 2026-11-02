@@ -82,6 +82,6 @@ func (impl *Implementation) GetIndicatorsByYear(
 
 	return connect.NewResponse(&pb.GetIndicatorsByYearResponse{
 		Indicators:  indicators,
-		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

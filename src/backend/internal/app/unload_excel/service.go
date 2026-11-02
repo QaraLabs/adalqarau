@@ -2,7 +2,9 @@ package unloadexcel
 
 import (
 	"context"
+	"log/slog"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
 )
@@ -16,11 +18,12 @@ type unloadService interface {
 }
 
 type Implementation struct {
-	svc unloadService
+	logger *slog.Logger
+	svc    unloadService
 }
 
 var _ unload_excelv1connect.UnloadExcelServiceHandler = (*Implementation)(nil)
 
-func NewUnloadExcelServiceServer(svc unloadService) *Implementation {
-	return &Implementation{svc: svc}
+func NewUnloadExcelServiceServer(logger *slog.Logger, svc unloadService) *Implementation {
+	return &Implementation{logger: logging.Required(logger), svc: svc}
 }

@@ -2,8 +2,10 @@ package visualization
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1/visualizationv1connect"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 )
@@ -29,6 +31,7 @@ type visualizationService interface {
 // Implementation provides the VisualizationService gRPC handlers.
 // It reuses the home service which already has all visualization-related methods.
 type Implementation struct {
+	logger         *slog.Logger
 	svc            visualizationService
 	riskIndicators riskIndicatorAccessService
 }
@@ -38,8 +41,9 @@ var _ visualizationv1connect.VisualizationServiceHandler = (*Implementation)(nil
 
 // NewVisualizationServiceServer creates a new visualization service implementation.
 func NewVisualizationServiceServer(
+	logger *slog.Logger,
 	svc visualizationService,
 	riskIndicators riskIndicatorAccessService,
 ) *Implementation {
-	return &Implementation{svc: svc, riskIndicators: riskIndicators}
+	return &Implementation{logger: logging.Required(logger), svc: svc, riskIndicators: riskIndicators}
 }

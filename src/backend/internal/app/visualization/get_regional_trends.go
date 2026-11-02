@@ -94,6 +94,7 @@ func (impl *Implementation) GetRegionalTrends(
 		UniquePairsByYears:     uniquePairsByYears,
 		LastUpdated: handlers.ResolveLastUpdated(
 			ctx,
+			impl.logger,
 			impl.svc.GetAnalyticsLastUpdatedAt,
 			op,
 		),

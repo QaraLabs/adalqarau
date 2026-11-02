@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -76,7 +77,7 @@ func TestNormalizeRequestedIndicators(t *testing.T) {
 func TestGenerateCompanyReportRejectsUnknownDomainIndicator(t *testing.T) {
 	t.Parallel()
 
-	service := &Service{reportStorage: &stubReportStorage{}}
+	service := &Service{logger: slog.New(slog.DiscardHandler), reportStorage: &stubReportStorage{}}
 	result, err := service.GenerateCompanyReport(t.Context(), GenerateReportCommand{
 		BIN: "123", Year: 2024,
 		Indicators: []modelcompanyindicators.IndicatorType{modelcompanyindicators.IndicatorType("future_indicator")},
@@ -107,6 +108,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 	notifier := &stubCompanyReportNotifier{}
 
 	service := &Service{
+		logger:          slog.New(slog.DiscardHandler),
 		reportStorage:   storage,
 		reportCacheRepo: cache,
 		reportNotifier:  notifier,
@@ -207,6 +209,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 
 	renderer := &stubCompanyReportRenderer{}
 	service := &Service{
+		logger:               slog.New(slog.DiscardHandler),
 		repo:                 repo,
 		customerSupplierRepo: customers,
 		reportStorage:        storage,
@@ -290,6 +293,7 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 		},
 	}
 	service := &Service{
+		logger:          slog.New(slog.DiscardHandler),
 		repo:            repo,
 		reportStorage:   &stubReportStorage{bucket: "reports-bucket"},
 		reportCacheRepo: cache,
@@ -604,7 +608,7 @@ func TestCachedCompanyReportHistoryFailurePreventsLink(t *testing.T) {
 	cache.getDailyCompanyReport = func(context.Context, string, time.Time, string, string) (string, string, time.Time, error) {
 		return "bucket", "shared.docx", time.Now(), nil
 	}
-	service := &Service{reportCacheRepo: cache, reportStorage: &stubReportStorage{}, reportNotifier: NoopCompanyReportNotifier{}}
+	service := &Service{logger: slog.New(slog.DiscardHandler), reportCacheRepo: cache, reportStorage: &stubReportStorage{}, reportNotifier: NoopCompanyReportNotifier{}}
 	result, err := service.GenerateCompanyReport(context_info.SetContextInfo(t.Context(), context_info.ContextInfo{Username: "second", Regions: region.Regions{1}}), GenerateReportCommand{BIN: "123", Year: 2024})
 	require.ErrorContains(t, err, "history unavailable")
 	require.Nil(t, result)

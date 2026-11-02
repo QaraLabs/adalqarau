@@ -23,7 +23,7 @@ func maintenanceJobs(cfg *config.Config) []Job {
 			Config: cfg.Cron.Jobs.CleanupExpiredExports,
 			Queue:  QueueMaintenance,
 			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-				return cleanupexportobjects.Run(ctx, cfg, deps.Queries)
+				return cleanupexportobjects.Run(ctx, deps.Logger, cfg, deps.Queries)
 			},
 		},
 		{
@@ -33,7 +33,7 @@ func maintenanceJobs(cfg *config.Config) []Job {
 			// Weekly snapshot; that night's analytics build waits for it.
 			Nightly: &NightlyStep{Weekday: new(time.Sunday)},
 			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-				return collectenstruprices.RunCollectEnstruPricesCron(ctx, cfg, deps.Queries)
+				return collectenstruprices.RunCollectEnstruPricesCron(ctx, deps.Logger, cfg, deps.Queries)
 			},
 		},
 		{
@@ -42,7 +42,7 @@ func maintenanceJobs(cfg *config.Config) []Job {
 			Queue:   QueueIngest,
 			CatchUp: 6 * time.Hour,
 			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-				return compareowsjournalshadow.Run(ctx, cfg, deps.Queries)
+				return compareowsjournalshadow.Run(ctx, deps.Logger, cfg, deps.Queries)
 			},
 		},
 	}

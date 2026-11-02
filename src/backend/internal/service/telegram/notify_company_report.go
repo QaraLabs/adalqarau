@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 func (s *Service) NotifyCompanyReportGenerated(
@@ -45,12 +45,12 @@ func (s *Service) NotifyCompanyReportGenerated(
 	)
 
 	if notifyErr := s.SendNotificationToUser(ctx, login, userMessage); notifyErr != nil {
-		logger.Warn(
+		s.logger.WarnContext(
 			ctx,
 			"Failed to send company report notification to user",
-			logger.WithError(notifyErr),
-			logger.WithSafeString("username", login),
-			logger.WithSafeString("bin", b),
+			logging.WithError(notifyErr),
+			logging.WithSafeString("username", login),
+			logging.WithSafeString("bin", b),
 		)
 	}
 

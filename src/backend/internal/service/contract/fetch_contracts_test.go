@@ -3,6 +3,7 @@ package contract
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"runtime"
 	"sync"
 	"testing"
@@ -52,7 +53,7 @@ func TestContractIntakeLoopsReturnContextErrorOnCancellation(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			cancel()
 
-			err := tt.run(ctx, &Service{}, &progressTracker{})
+			err := tt.run(ctx, &Service{logger: slog.New(slog.DiscardHandler)}, &progressTracker{})
 
 			require.Equal(t, context.Canceled, err)
 		})
@@ -67,7 +68,7 @@ func TestFetchContractsCancellationDoesNotAdvanceCheckpoint(t *testing.T) {
 		lastSyncTime: time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC),
 		onSave:       cancel,
 	}
-	service := NewIngestionService(repository, businessConfigRepositoryStub{}, procurementClientStub{
+	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, procurementClientStub{
 		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
 			return []contractmodel.Contract{{ID: 1}}, nil
 		},
@@ -85,7 +86,7 @@ func TestFetchAndSaveContractsPageReturnsContextErrorAfterSaveCancellation(t *te
 
 	ctx, cancel := context.WithCancel(t.Context())
 	repository := &checkpointRepositoryStub{onSave: cancel}
-	service := NewIngestionService(repository, businessConfigRepositoryStub{}, procurementClientStub{
+	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, procurementClientStub{
 		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
 			return []contractmodel.Contract{{ID: 1}}, nil
 		},
@@ -105,7 +106,7 @@ func TestFetchContractsPageDoesNotRetryPermanentProcurementError(t *testing.T) {
 	t.Parallel()
 
 	attempts := 0
-	service := NewIngestionService(&checkpointRepositoryStub{}, businessConfigRepositoryStub{}, procurementClientStub{
+	service := NewIngestionService(slog.New(slog.DiscardHandler), &checkpointRepositoryStub{}, businessConfigRepositoryStub{}, procurementClientStub{
 		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
 			attempts++
 			return nil, NewProcurementError(errors.New("bad request"), false, 0, false)

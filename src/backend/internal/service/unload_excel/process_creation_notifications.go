@@ -9,7 +9,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 func (s *Service) ProcessUnloadCreationNotificationsOnce(ctx context.Context) (int, error) {
@@ -56,12 +56,12 @@ func (s *Service) processUnloadCreationNotifications(
 
 		processed++
 		if err = s.processUnloadCreationNotification(batchCtx, notification); err != nil {
-			logger.Error(
+			s.logger.ErrorContext(
 				ctx,
 				"Process unload creation notification",
 				slog.String("operation", op),
 				slog.Int64("unload_id", notification.Unload.ID),
-				logger.WithError(err),
+				logging.WithError(err),
 			)
 		}
 	}

@@ -3,6 +3,7 @@ package telegram_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
@@ -33,6 +34,7 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 		})
 
 		service := telegram.New(
+			slog.New(slog.DiscardHandler),
 			adapter,
 			telegramQueriesWithUser("wsehl", nil),
 			kvStore,
@@ -57,7 +59,7 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 
 		adapter.SendMessageMock.Return(errors.New("telegram failed"))
 
-		service := telegram.New(adapter, nil, kvStore, telegram.TopicIDs{Unloads: 9})
+		service := telegram.New(slog.New(slog.DiscardHandler), adapter, nil, kvStore, telegram.TopicIDs{Unloads: 9})
 
 		err := service.NotifyCompanyReportGenerated(
 			t.Context(),

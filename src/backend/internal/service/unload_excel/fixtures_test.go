@@ -1,6 +1,8 @@
 package unloadexcel
 
 import (
+	"log/slog"
+
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 )
 
@@ -23,6 +25,7 @@ func newTestService(
 	secretKey string,
 ) *Service {
 	return &Service{
+		logger:                  slog.New(slog.DiscardHandler),
 		repo:                    repo,
 		contractDiff:            contractDiff,
 		customerSupplierPair:    customerSupplierPair,

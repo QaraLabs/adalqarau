@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -13,8 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"golang.org/x/net/html"
 )
 
@@ -32,6 +33,7 @@ var nonNumericPriceCharacters = regexp.MustCompile(`[^\d.,-]`)
 
 // Client is an HTTP client for fetching price data from goszakup.gov.kz.
 type Client struct {
+	logger          *slog.Logger
 	httpClient      *http.Client
 	baseURL         string
 	maxRetries      int
@@ -41,8 +43,9 @@ type Client struct {
 }
 
 // NewClient creates a new goszakup HTTP client.
-func NewClient() *Client {
+func NewClient(logger *slog.Logger) *Client {
 	return &Client{
+		logger: logging.Required(logger),
 		httpClient: &http.Client{
 			Timeout: defaultTimeout,
 		},
@@ -65,7 +68,7 @@ func (c *Client) FetchPriceReport(
 
 	for attempt := range c.maxRetries {
 		if attempt > 0 {
-			logger.Warn(ctx, "Retrying fetch price report",
+			c.logger.WarnContext(ctx, "Retrying fetch price report",
 				"operation", op,
 				"attempt", attempt+1,
 				"max_attempts", c.maxRetries,
@@ -82,7 +85,7 @@ func (c *Client) FetchPriceReport(
 			elapsed := time.Since(c.lastRequestTime)
 			if elapsed < c.rateLimit {
 				waitTime := c.rateLimit - elapsed
-				logger.Debug(ctx, "Rate limiting", "operation", op, "wait_time", waitTime)
+				c.logger.DebugContext(ctx, "Rate limiting", "operation", op, "wait_time", waitTime)
 				if err := waitForContext(ctx, waitTime); err != nil {
 					return nil, fmt.Errorf("%s: %w", op, err)
 				}

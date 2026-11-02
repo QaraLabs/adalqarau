@@ -2,6 +2,7 @@ package unloadexcel
 
 import (
 	"context"
+	"log/slog"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -38,7 +39,7 @@ func (*authorizationServiceStub) GetDownloadURL(context.Context, int64, export.A
 
 func TestGetUnloadListNeverTrustsCallerLoginForOrdinaryUser(t *testing.T) {
 	stub := &authorizationServiceStub{}
-	implementation := &Implementation{svc: stub}
+	implementation := &Implementation{logger: slog.New(slog.DiscardHandler), svc: stub}
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID: 17, Username: "owner", Roles: auth.UserRoles{auth.UserRoleUser}, Regions: region.Regions{region.Astana},
 	})
@@ -52,7 +53,7 @@ func TestGetUnloadListNeverTrustsCallerLoginForOrdinaryUser(t *testing.T) {
 
 func TestGetUnloadListAllowsRegionScopedAuthenticatedAdminOverride(t *testing.T) {
 	stub := &authorizationServiceStub{}
-	implementation := &Implementation{svc: stub}
+	implementation := &Implementation{logger: slog.New(slog.DiscardHandler), svc: stub}
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		UserID: 4, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin}, Regions: region.Regions{region.Astana},
 	})

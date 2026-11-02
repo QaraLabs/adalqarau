@@ -8,8 +8,8 @@ import (
 	"time"
 
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
@@ -41,6 +41,7 @@ type txBeginner interface {
 
 // dispatcher is the single path from a ready scheduled run to a River job.
 type dispatcher struct {
+	logger    *slog.Logger
 	find      jobFinder
 	pool      txBeginner
 	runs      *scheduledrunrepo.Repository
@@ -68,7 +69,7 @@ func (d *dispatcher) loop(ctx context.Context) {
 	for round := 0; ; round++ {
 		roundCtx, cancel := context.WithTimeout(ctx, dispatchRoundDeadline)
 		if err := d.round(roundCtx, round%staleBoundCheckEvery == 0); err != nil && ctx.Err() == nil {
-			logger.Error(ctx, "Scheduled run dispatch failed", logger.WithError(err))
+			d.logger.ErrorContext(ctx, "Scheduled run dispatch failed", logging.WithError(err))
 		}
 		cancel()
 		select {
@@ -138,7 +139,7 @@ func (d *dispatcher) dispatch(ctx context.Context) (int, error) {
 		return 0, fmt.Errorf("commit dispatch: %w", err)
 	}
 	if len(ready) > 0 {
-		logger.Info(ctx, "Scheduled runs dispatched", slog.Int("runs", len(ready)))
+		d.logger.InfoContext(ctx, "Scheduled runs dispatched", slog.Int("runs", len(ready)))
 	}
 	return len(ready), nil
 }
@@ -152,7 +153,7 @@ func (d *dispatcher) recoverOrphans(ctx context.Context) error {
 		return err
 	}
 	for _, orphan := range orphans {
-		logger.Warn(ctx, "Scheduled run lost its worker",
+		d.logger.WarnContext(ctx, "Scheduled run lost its worker",
 			slog.Int64("run_id", orphan.ID),
 			slog.String("job", orphan.JobName),
 			slog.String("status", orphan.Status))
@@ -193,7 +194,7 @@ func (d *dispatcher) releaseStaleBound(ctx context.Context) error {
 		default:
 			d.cancelJob(ctx, run.RiverJobID)
 		}
-		logger.Warn(ctx, "Scheduled run released from a dead River job",
+		d.logger.WarnContext(ctx, "Scheduled run released from a dead River job",
 			slog.Int64("run_id", run.ID), slog.String("job", run.JobName))
 		if err = d.runs.Unbind(ctx, run); err != nil {
 			return err
@@ -221,8 +222,8 @@ func (d *dispatcher) cancelJob(ctx context.Context, riverJobID int64) {
 		return
 	}
 	if _, err := d.jobs.JobCancel(ctx, riverJobID); err != nil && !errors.Is(err, river.ErrNotFound) {
-		logger.Warn(ctx, "River job cancel failed",
-			slog.Int64("river_job_id", riverJobID), logger.WithError(err))
+		d.logger.WarnContext(ctx, "River job cancel failed",
+			slog.Int64("river_job_id", riverJobID), logging.WithError(err))
 	}
 }
 

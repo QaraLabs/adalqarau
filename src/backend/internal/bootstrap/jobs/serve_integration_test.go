@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -95,7 +96,7 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 	serveCtx, stopServing := context.WithCancel(ctx)
 	served := make(chan error, 1)
 	go func() {
-		served <- serve(serveCtx, cfg, pool, pool, "test-engine", &recordingNotifier{}, drains)
+		served <- serve(serveCtx, slog.New(slog.DiscardHandler), cfg, pool, pool, "test-engine", &recordingNotifier{}, drains)
 	}()
 	stopped := false
 	defer func() {

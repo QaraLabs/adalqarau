@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -48,7 +49,7 @@ func TestOAuthExchange_PostgreSQL(t *testing.T) {
 		),
 	})
 	defer func() { require.NoError(t, auth.CloseSystems()) }()
-	handoff := &oauthHandoff{auth: auth}
+	handoff := &oauthHandoff{logger: slog.New(slog.DiscardHandler), auth: auth}
 	user := &authulamodels.User{ID: uuid.NewString(), Email: "oauth@example.test", Name: "OAuth test"}
 	_, err = db.NewInsert().Model(user).Exec(ctx)
 	require.NoError(t, err)

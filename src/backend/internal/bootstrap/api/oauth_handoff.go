@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -17,8 +18,8 @@ import (
 	oauth2services "github.com/Authula/authula/plugins/oauth2/services"
 	oauth2plugintypes "github.com/Authula/authula/plugins/oauth2/types"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -31,6 +32,7 @@ const (
 const oauthHandoffVerificationType authulamodels.VerificationType = "oauth2_exchange_code"
 
 type oauthHandoff struct {
+	logger      *slog.Logger
 	auth        *authula.Auth
 	oauth2      *oauth2plugin.OAuth2Plugin
 	authSvc     *authsvc.Service
@@ -38,6 +40,7 @@ type oauthHandoff struct {
 }
 
 func registerOAuthHandoff(
+	logger *slog.Logger,
 	auth *authula.Auth,
 	oauth2 *oauth2plugin.OAuth2Plugin,
 	authSvc *authsvc.Service,
@@ -47,6 +50,7 @@ func registerOAuthHandoff(
 		return fmt.Errorf("invalid OAuth handoff configuration")
 	}
 	handoff := &oauthHandoff{
+		logger:      logging.Required(logger),
 		auth:        auth,
 		oauth2:      oauth2,
 		authSvc:     authSvc,
@@ -159,7 +163,7 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 	user, err := core.UserService.GetByID(reqCtx.Request.Context(), actor.ID)
 	if err != nil || user == nil {
 		cleanupOAuthSession(
-			reqCtx.Request.Context(), sessionID, "user_lookup_failed", core.SessionService.Delete,
+			reqCtx.Request.Context(), h.logger, sessionID, "user_lookup_failed", core.SessionService.Delete,
 		)
 		setAuthulaError(reqCtx, http.StatusUnauthorized, "OAuth authentication failed")
 		return nil
@@ -171,7 +175,7 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 		user.Name,
 	); err != nil {
 		cleanupOAuthSession(
-			reqCtx.Request.Context(), sessionID, "user_provisioning_failed", core.SessionService.Delete,
+			reqCtx.Request.Context(), h.logger, sessionID, "user_provisioning_failed", core.SessionService.Delete,
 		)
 		setAuthulaError(reqCtx, http.StatusInternalServerError, "OAuth authentication failed")
 		return nil
@@ -208,6 +212,7 @@ func (h *oauthHandoff) createExchangeCode(reqCtx *authulamodels.RequestContext) 
 
 func cleanupOAuthSession(
 	ctx context.Context,
+	logger *slog.Logger,
 	sessionID string,
 	reason string,
 	deleteSession func(context.Context, string) error,
@@ -215,12 +220,12 @@ func cleanupOAuthSession(
 	// Cleanup is best-effort: its failure must not replace the primary OAuth
 	// response, but it is a security-relevant event and must remain observable.
 	if err := deleteSession(ctx, sessionID); err != nil {
-		logger.Error(
+		logger.ErrorContext(
 			ctx,
 			"OAuth session cleanup failed",
-			logger.WithError(err),
-			logger.WithSafeString("reason", reason),
-			logger.WithOperation("api.oauthHandoff.cleanupSession"),
+			logging.WithError(err),
+			logging.WithSafeString("reason", reason),
+			logging.WithOperation("api.oauthHandoff.cleanupSession"),
 		)
 	}
 }

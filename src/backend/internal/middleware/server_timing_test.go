@@ -3,6 +3,7 @@ package middleware_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -96,7 +97,7 @@ func TestServerTimingConnectInterceptorAddsTimingAfterAppErrorComposition(t *tes
 		t.Run(tt.name, func(t *testing.T) {
 			handler := middleware.ServerTimingConnectInterceptor(
 				func(string) (string, bool) { return "interactive", true },
-			)(middleware.AppErrorConnectInterceptor()(func(
+			)(middleware.AppErrorConnectInterceptor(slog.New(slog.DiscardHandler))(func(
 				context.Context,
 				connect.AnyRequest,
 			) (connect.AnyResponse, error) {

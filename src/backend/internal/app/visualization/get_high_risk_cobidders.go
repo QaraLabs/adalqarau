@@ -75,6 +75,6 @@ func (impl *Implementation) GetHighRiskCobidders(
 		Years:            years,
 		ParticipantCount: participantCount,
 		Threshold:        result.Threshold,
-		LastUpdated:      handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:      handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

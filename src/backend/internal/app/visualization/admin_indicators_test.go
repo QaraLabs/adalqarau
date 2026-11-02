@@ -2,6 +2,7 @@ package visualization
 
 import (
 	"context"
+	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,7 +18,7 @@ import (
 func TestVisualizationAdminMissingAccessServiceReturnsControlledError(t *testing.T) {
 	t.Parallel()
 
-	implementation := NewVisualizationServiceServer(nil, nil)
+	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), nil, nil)
 	ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
 		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
 		Regions: region.Regions{region.Unspecified},

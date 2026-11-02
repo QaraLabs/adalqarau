@@ -2,6 +2,7 @@ package goszakup
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -18,7 +19,7 @@ func TestFetchRNUPageKeepsOnlyVerifiedOrganizationBIN(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	entries, next, more, err := NewProcurementClient(server.URL, "token", server.Client()).FetchRNUPage(t.Context(), 0, 200)
+	entries, next, more, err := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client()).FetchRNUPage(t.Context(), 0, 200)
 
 	require.NoError(t, err)
 	require.False(t, more)
@@ -43,7 +44,7 @@ func TestFetchRNUPageCursor(t *testing.T) {
 				_, _ = fmt.Fprintf(w, `{"data":{"Rnu":[{"id":%d}]}}`, tc.next)
 			}))
 			t.Cleanup(server.Close)
-			entries, next, more, err := NewProcurementClient(server.URL, "token", server.Client()).FetchRNUPage(t.Context(), 17253, 1)
+			entries, next, more, err := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client()).FetchRNUPage(t.Context(), 17253, 1)
 			if tc.wantError {
 				require.ErrorContains(t, err, "cursor did not advance")
 				return

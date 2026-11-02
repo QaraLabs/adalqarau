@@ -1,6 +1,7 @@
 package api
 
 import (
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -28,6 +29,7 @@ func TestSetupDependenciesRejectsTelegramConfigurationBeforeDatabaseReadiness(t 
 			t.Parallel()
 			deps, err := SetupDependencies(
 				t.Context(),
+				slog.New(slog.DiscardHandler),
 				config.Config{Telegram: tt.config},
 				nil,
 				nil,

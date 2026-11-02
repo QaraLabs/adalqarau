@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/version"
 )
 
@@ -41,6 +41,7 @@ type component struct {
 
 // Checker runs the dependency checks used by the health and readiness endpoints.
 type Checker struct {
+	logger    *slog.Logger
 	dbPool    *pgxpool.Pool
 	queries   BackgroundWorkerQueries
 	s3Checker S3HealthChecker
@@ -58,11 +59,13 @@ type S3HealthChecker interface {
 }
 
 func NewCheckerWithQueries(
+	logger *slog.Logger,
 	dbPool *pgxpool.Pool,
 	queries BackgroundWorkerQueries,
 	s3Checker S3HealthChecker,
 ) *Checker {
 	return &Checker{
+		logger:    logging.Required(logger),
 		dbPool:    dbPool,
 		queries:   queries,
 		s3Checker: s3Checker,
@@ -157,12 +160,12 @@ func (hc *Checker) checkDatabase(ctx context.Context) error {
 		return errors.New("database pool not initialized")
 	}
 	if err := hc.dbPool.Ping(ctx); err != nil {
-		logger.Error(ctx, "Database health check failed", logger.WithError(err))
+		hc.logger.ErrorContext(ctx, "Database health check failed", logging.WithError(err))
 		return fmt.Errorf("database ping: %w", err)
 	}
 
 	stats := hc.dbPool.Stat()
-	logger.Debug(ctx, "Database health check passed",
+	hc.logger.DebugContext(ctx, "Database health check passed",
 		slog.Int("active_connections", int(stats.AcquiredConns())),
 		slog.Int("idle_connections", int(stats.IdleConns())),
 		slog.Int("total_connections", int(stats.TotalConns())))

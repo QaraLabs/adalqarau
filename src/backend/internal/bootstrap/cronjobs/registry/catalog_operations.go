@@ -11,7 +11,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const (
@@ -98,7 +97,7 @@ func startNightlyAnalysis(ctx context.Context, cfg *config.Config, deps Dependen
 	if err = tx.Commit(ctx); err != nil {
 		return fmt.Errorf("%s: commit: %w", op, err)
 	}
-	logger.Info(ctx, "Nightly analysis started",
+	deps.Logger.InfoContext(ctx, "Nightly analysis started",
 		slog.Bool("created", created),
 		slog.Int("steps", len(steps)))
 	return nil
@@ -118,7 +117,7 @@ func monitorOperations(ctx context.Context, cfg *config.Config, deps Dependencie
 	case err != nil:
 		failures = append(failures, fmt.Errorf("read last contract sync: %w", err))
 	case lastSync.Valid && time.Since(lastSync.Time) > maxAge:
-		failures = append(failures, RaiseAlert(ctx, deps.Notifier, alerts, "contract_sync_stale", fmt.Sprintf(
+		failures = append(failures, RaiseAlert(ctx, deps.Logger, deps.Notifier, alerts, "contract_sync_stale", fmt.Sprintf(
 			"Contract synchronization is stale: the last completed incremental run finished %s ago (limit %s).",
 			time.Since(lastSync.Time).Round(time.Minute), maxAge,
 		)))
@@ -130,7 +129,7 @@ func monitorOperations(ctx context.Context, cfg *config.Config, deps Dependencie
 	case err != nil:
 		failures = append(failures, err)
 	case overdue:
-		failures = append(failures, RaiseAlert(ctx, deps.Notifier, alerts,
+		failures = append(failures, RaiseAlert(ctx, deps.Logger, deps.Notifier, alerts,
 			fmt.Sprintf("analysis_overdue:%d", run.ID), fmt.Sprintf(
 				"Nightly analysis started %s ago and is still running (deadline %s).",
 				time.Since(run.CreatedAt).Round(time.Minute), deadline,
@@ -142,6 +141,7 @@ func monitorOperations(ctx context.Context, cfg *config.Config, deps Dependencie
 // RaiseAlert sends an alert once per repeat interval for the same condition.
 func RaiseAlert(
 	ctx context.Context,
+	logger *slog.Logger,
 	notifier Notifier,
 	alerts *postgreskv.Client,
 	key string,
@@ -155,7 +155,7 @@ func RaiseAlert(
 	if sent != "" {
 		return nil
 	}
-	logger.Warn(ctx, "Operational alert", slog.String("alert", key), slog.String("text", text))
+	logger.WarnContext(ctx, "Operational alert", slog.String("alert", key), slog.String("text", text))
 	if notifier != nil {
 		if err = notifier.Notify(ctx, text); err != nil {
 			return fmt.Errorf("send alert %s: %w", key, err)

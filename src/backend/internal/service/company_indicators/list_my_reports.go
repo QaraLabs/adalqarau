@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicatorsmodel.UserReportResult, error) {
@@ -60,7 +60,7 @@ func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicators
 			if expires > 0 {
 				url, err = s.reportStorage.PresignFileDownload(ctx, row.Bucket, row.ObjectKey, expires)
 				if err != nil {
-					logger.Warn(ctx, "Failed to generate URL for user report", logger.WithError(err), logger.WithSafeString("bin", row.BIN), logger.WithOperation(op))
+					s.logger.WarnContext(ctx, "Failed to generate URL for user report", logging.WithError(err), logging.WithSafeString("bin", row.BIN), logging.WithOperation(op))
 					url = ""
 				}
 			}

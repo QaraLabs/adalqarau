@@ -3,14 +3,15 @@ package collectenstruprices
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 	enstru_price_collector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const minRemainingTime = 10 * time.Minute
@@ -19,6 +20,7 @@ const minRemainingTime = 10 * time.Minute
 // build that are new and collects their reference prices.
 func RunCollectEnstruPricesCron(
 	ctx context.Context,
+	logger *slog.Logger,
 	cfg *config.Config,
 	queries Queries,
 ) error {
@@ -28,13 +30,13 @@ func RunCollectEnstruPricesCron(
 		return fmt.Errorf("%s: cron job disabled: collecting ENSTRU prices", op)
 	}
 
-	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from the published build", "op", op)
+	logger.InfoContext(ctx, "Cron job started: syncing ENSTRU registry from the published build", "op", op)
 
 	analyticsClient, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	collector := enstru_price_collector.NewService(analyticsClient, goszakup.NewClient(), queries)
+	collector := enstru_price_collector.NewService(logger, analyticsClient, goszakup.NewClient(logger), queries)
 
 	codes, err := analyticsClient.EnstruCodes(ctx)
 	if err != nil {
@@ -48,24 +50,24 @@ func RunCollectEnstruPricesCron(
 	collected := 0
 	for _, code := range newEnstruCodes(codes, registered) {
 		if !hasEnoughTime(ctx) {
-			logger.Info(ctx, "Stopping ENSTRU collection before job timeout", "op", op, "new_enstru_codes", collected)
+			logger.InfoContext(ctx, "Stopping ENSTRU collection before job timeout", "op", op, "new_enstru_codes", collected)
 			return nil
 		}
 		// A code stays registered whatever its prices did: a year that cannot
 		// be fetched is not retried on later runs.
 		if _, err = queries.CreateRefEnstruRegistry(ctx, code.RefEnstruCode); err != nil {
-			logger.Error(ctx, "Error inserting ENSTRU into registry", "enstru", code.RefEnstruCode, logger.WithError(err))
+			logger.ErrorContext(ctx, "Error inserting ENSTRU into registry", "enstru", code.RefEnstruCode, logging.WithError(err))
 			continue
 		}
 		if err = collector.CollectForSingleEnstru(ctx, code.RefEnstruCode, code.RefUnitsCode); err != nil {
-			logger.Error(ctx, "Error collecting prices for new ENSTRU",
-				"enstru", code.RefEnstruCode, "unit", code.RefUnitsCode, logger.WithError(err))
+			logger.ErrorContext(ctx, "Error collecting prices for new ENSTRU",
+				"enstru", code.RefEnstruCode, "unit", code.RefUnitsCode, logging.WithError(err))
 			continue
 		}
 		collected++
 	}
 
-	logger.Info(ctx, "Cron job completed: syncing ENSTRU registry from the published build",
+	logger.InfoContext(ctx, "Cron job completed: syncing ENSTRU registry from the published build",
 		"op", op, "new_enstru_codes", collected)
 	return nil
 }

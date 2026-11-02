@@ -2,6 +2,7 @@ package partnershipintensity
 
 import (
 	"context"
+	"log/slog"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -26,6 +27,7 @@ func (r filterOptionsRepository) AvailableYears(context.Context) ([]int32, error
 func TestGetFilterOptionsReturnsAvailableYears(t *testing.T) {
 	repository := filterOptionsRepository{years: []int32{2026, 2025}}
 	implementation := NewCustomerSupplierPairServiceServer(
+		slog.New(slog.DiscardHandler),
 		indicator.NewPartnershipIntensity(repository, nil, nil),
 	)
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{

@@ -44,7 +44,7 @@ func analysisJobs(cfg *config.Config) []Job {
 			}
 			// The API caches indicator reads for an hour; a published build
 			// replaces what they show.
-			reads := cache.New(postgreskv.NewClient(deps.Queries))
+			reads := cache.New(deps.Logger, postgreskv.NewClient(deps.Queries))
 			for _, name := range cache.IndicatorNamespaces {
 				reads.InvalidateIndicator(ctx, name)
 			}

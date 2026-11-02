@@ -12,9 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
-
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -78,8 +77,10 @@ func NewAdapter(client *s3.Client, publicURL, bucket string) *Adapter {
 	}
 }
 
-func NewClient(ctx context.Context, cfg *config.ObjectStorage) (*s3.Client, error) {
+func NewClient(ctx context.Context, logger *slog.Logger, cfg *config.ObjectStorage) (*s3.Client, error) {
 	const op = "s3.NewClient"
+
+	logging.Required(logger)
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(
 		ctx,
@@ -97,13 +98,13 @@ func NewClient(ctx context.Context, cfg *config.ObjectStorage) (*s3.Client, erro
 		o.BaseEndpoint = aws.String(cfg.Endpoint)
 	})
 
-	logger.Info(ctx, "S3-compatible storage client created",
+	logger.InfoContext(ctx, "S3-compatible storage client created",
 		slog.String("operation", op),
 		slog.String("endpoint", cfg.Endpoint),
 		slog.String("bucket", cfg.Bucket))
 
 	// Check if bucket exists, create if it doesn't
-	err = ensureBucketExists(ctx, client, cfg.Bucket)
+	err = ensureBucketExists(ctx, logger, client, cfg.Bucket)
 	if err != nil {
 		return nil, fmt.Errorf("%s: failed to ensure bucket exists: %w", op, err)
 	}
@@ -119,13 +120,13 @@ func NewClient(ctx context.Context, cfg *config.ObjectStorage) (*s3.Client, erro
 }
 
 // ensureBucketExists checks if a bucket exists and creates it if it doesn't.
-func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName string) error {
+func ensureBucketExists(ctx context.Context, logger *slog.Logger, client *s3.Client, bucketName string) error {
 	// Validate bucket name
 	if bucketName == "" {
 		return errors.New("bucket name cannot be empty - check RUSTFS_BUCKET environment variable")
 	}
 
-	logger.Info(ctx, "Checking if bucket exists", slog.String("bucket", bucketName))
+	logger.InfoContext(ctx, "Checking if bucket exists", slog.String("bucket", bucketName))
 
 	// Try to check if bucket exists
 	headCtx, cancel := context.WithTimeout(ctx, s3OperationTimeout)
@@ -136,20 +137,20 @@ func ensureBucketExists(ctx context.Context, client *s3.Client, bucketName strin
 	if err != nil {
 		// Check if this is a "bucket not found" error
 		if isBucketNotFoundError(err) {
-			return createBucketIfNotExists(ctx, client, bucketName)
+			return createBucketIfNotExists(ctx, logger, client, bucketName)
 		}
 
 		// Other errors (permission issues, network problems, etc.)
 		return fmt.Errorf("failed to check bucket %s: %w", bucketName, err)
 	}
 
-	logger.Info(ctx, "Bucket already exists", slog.String("bucket", bucketName))
+	logger.InfoContext(ctx, "Bucket already exists", slog.String("bucket", bucketName))
 	return nil
 }
 
 // createBucketIfNotExists attempts to create a bucket, handling race conditions.
-func createBucketIfNotExists(ctx context.Context, client *s3.Client, bucketName string) error {
-	logger.Info(ctx, "Bucket does not exist, creating it",
+func createBucketIfNotExists(ctx context.Context, logger *slog.Logger, client *s3.Client, bucketName string) error {
+	logger.InfoContext(ctx, "Bucket does not exist, creating it",
 		slog.String("bucket", bucketName))
 
 	// Create the bucket
@@ -161,14 +162,14 @@ func createBucketIfNotExists(ctx context.Context, client *s3.Client, bucketName 
 	if createErr != nil {
 		// Check if bucket already exists (race condition)
 		if isBucketAlreadyExistsError(createErr) {
-			logger.Info(ctx, "Bucket was created by another process",
+			logger.InfoContext(ctx, "Bucket was created by another process",
 				slog.String("bucket", bucketName))
 			return nil
 		}
 		return fmt.Errorf("failed to create bucket %s: %w", bucketName, createErr)
 	}
 
-	logger.Info(ctx, "Bucket created successfully", slog.String("bucket", bucketName))
+	logger.InfoContext(ctx, "Bucket created successfully", slog.String("bucket", bucketName))
 	return nil
 }
 

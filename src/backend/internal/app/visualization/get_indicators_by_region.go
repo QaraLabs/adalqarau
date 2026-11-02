@@ -66,6 +66,6 @@ func (impl *Implementation) GetIndicatorsByRegion(
 
 	return connect.NewResponse(&pb.GetIndicatorsByRegionResponse{
 		Regions:     regions,
-		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

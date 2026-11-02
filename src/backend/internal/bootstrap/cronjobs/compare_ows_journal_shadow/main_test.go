@@ -2,6 +2,7 @@ package compareowsjournalshadow
 
 import (
 	"context"
+	"log/slog"
 	"testing"
 	"time"
 )
@@ -25,7 +26,7 @@ func TestCheckTokenExpiry(t *testing.T) {
 		{name: "invalid", value: "next year", wantErr: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			checkErr := checkTokenExpiry(context.Background(), test.value, now, location)
+			checkErr := checkTokenExpiry(context.Background(), slog.New(slog.DiscardHandler), test.value, now, location)
 			if (checkErr != nil) != test.wantErr {
 				t.Fatalf("error = %v, wantErr %v", checkErr, test.wantErr)
 			}

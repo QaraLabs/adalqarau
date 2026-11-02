@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 const (
@@ -20,8 +20,9 @@ const (
 
 // Cache provides caching functionality using PostgreSQL.
 type Cache struct {
-	store Store
-	ttl   time.Duration
+	logger *slog.Logger
+	store  Store
+	ttl    time.Duration
 }
 
 type Store interface {
@@ -31,10 +32,11 @@ type Store interface {
 }
 
 // New creates a new cache service.
-func New(store Store) *Cache {
+func New(logger *slog.Logger, store Store) *Cache {
 	return &Cache{
-		store: store,
-		ttl:   DefaultTTL,
+		logger: logging.Required(logger),
+		store:  store,
+		ttl:    DefaultTTL,
 	}
 }
 
@@ -50,10 +52,10 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) bool {
 
 	data, err := c.store.Get(ctx, key)
 	if err != nil {
-		logger.Warn(ctx, "Cache get error",
+		c.logger.WarnContext(ctx, "Cache get error",
 			slog.String("operation", op),
 			slog.String("key", key),
-			logger.WithError(err))
+			logging.WithError(err))
 		return false // Cache errors are non-fatal
 	}
 
@@ -62,14 +64,14 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) bool {
 	}
 
 	if unmarshalErr := json.Unmarshal([]byte(data), dest); unmarshalErr != nil {
-		logger.Warn(ctx, "Cache unmarshal error",
+		c.logger.WarnContext(ctx, "Cache unmarshal error",
 			slog.String("operation", op),
 			slog.String("key", key),
-			logger.WithError(unmarshalErr))
+			logging.WithError(unmarshalErr))
 		return false // Unmarshal errors are non-fatal
 	}
 
-	logger.Debug(ctx, "Cache hit",
+	c.logger.DebugContext(ctx, "Cache hit",
 		slog.String("operation", op), slog.String("key", key))
 	return true
 }
@@ -84,22 +86,22 @@ func (c *Cache) Set(ctx context.Context, key string, value any) {
 
 	data, err := json.Marshal(value)
 	if err != nil {
-		logger.Warn(ctx, "Cache marshal error",
+		c.logger.WarnContext(ctx, "Cache marshal error",
 			slog.String("operation", op),
 			slog.String("key", key),
-			logger.WithError(err))
+			logging.WithError(err))
 		return
 	}
 
 	if setErr := c.store.Set(ctx, key, string(data), c.ttl); setErr != nil {
-		logger.Warn(ctx, "Cache set error",
+		c.logger.WarnContext(ctx, "Cache set error",
 			slog.String("operation", op),
 			slog.String("key", key),
-			logger.WithError(setErr))
+			logging.WithError(setErr))
 		return
 	}
 
-	logger.Debug(ctx, "Cache set",
+	c.logger.DebugContext(ctx, "Cache set",
 		slog.String("operation", op), slog.String("key", key))
 }
 
@@ -112,14 +114,14 @@ func (c *Cache) Invalidate(ctx context.Context, pattern string) {
 	}
 
 	if err := c.store.DeletePattern(ctx, pattern); err != nil {
-		logger.Warn(ctx, "Cache invalidation error",
+		c.logger.WarnContext(ctx, "Cache invalidation error",
 			slog.String("operation", op),
 			slog.String("pattern", pattern),
-			logger.WithError(err))
+			logging.WithError(err))
 		return
 	}
 
-	logger.Debug(ctx, "Cache invalidated",
+	c.logger.DebugContext(ctx, "Cache invalidated",
 		slog.String("operation", op), slog.String("pattern", pattern))
 }
 

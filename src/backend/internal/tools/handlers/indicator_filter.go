@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -120,6 +121,7 @@ type IndicatorPage[T any] struct {
 // descriptor, and the freshness.
 func ListIndicator[T any](
 	ctx context.Context,
+	logger *slog.Logger,
 	indicator IndicatorLister[T],
 	req FilterRequest,
 ) (IndicatorPage[T], error) {
@@ -136,7 +138,7 @@ func ListIndicator[T any](
 	return IndicatorPage[T]{
 		Items:       items,
 		Page:        BuildPageDescriptor(total, &filter),
-		LastUpdated: ResolveLastUpdated(ctx, indicator.GetLastUpdatedAt, req.Operation),
+		LastUpdated: ResolveLastUpdated(ctx, logger, indicator.GetLastUpdatedAt, req.Operation),
 	}, nil
 }
 

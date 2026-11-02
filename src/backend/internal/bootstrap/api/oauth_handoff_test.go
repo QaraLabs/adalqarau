@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	authulamodels "github.com/Authula/authula/models"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"github.com/stretchr/testify/require"
 )
 
@@ -96,7 +95,7 @@ func TestOAuthHandoffValidatedRedirectURL(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			handoff := &oauthHandoff{frontendURL: tt.giveFrontendURL}
+			handoff := &oauthHandoff{logger: slog.New(slog.DiscardHandler), frontendURL: tt.giveFrontendURL}
 			redirectTo, err := handoff.validatedRedirectURL(tt.giveRedirectTo)
 
 			if tt.wantErr {
@@ -112,14 +111,11 @@ func TestOAuthHandoffValidatedRedirectURL(t *testing.T) {
 func TestCleanupOAuthSessionLogsFailureWithoutExposingSession(t *testing.T) {
 	t.Parallel()
 	var output bytes.Buffer
-	ctx := logger.WithLogger(
-		context.Background(),
-		slog.New(slog.NewJSONHandler(&output, nil)),
-	)
+	logger := slog.New(slog.NewJSONHandler(&output, nil))
 	cleanupErr := errors.New("session store unavailable")
 	called := false
 
-	cleanupOAuthSession(ctx, "sensitive-session-id", "user_lookup_failed", func(_ context.Context, sessionID string) error {
+	cleanupOAuthSession(context.Background(), logger, "sensitive-session-id", "user_lookup_failed", func(_ context.Context, sessionID string) error {
 		called = true
 		require.Equal(t, "sensitive-session-id", sessionID)
 		return cleanupErr
@@ -137,12 +133,9 @@ func TestCleanupOAuthSessionLogsFailureWithoutExposingSession(t *testing.T) {
 func TestCleanupOAuthSessionSuccessDoesNotLog(t *testing.T) {
 	t.Parallel()
 	var output bytes.Buffer
-	ctx := logger.WithLogger(
-		context.Background(),
-		slog.New(slog.NewJSONHandler(&output, nil)),
-	)
+	logger := slog.New(slog.NewJSONHandler(&output, nil))
 
-	cleanupOAuthSession(ctx, "session-id", "user_provisioning_failed", func(context.Context, string) error {
+	cleanupOAuthSession(context.Background(), logger, "session-id", "user_provisioning_failed", func(context.Context, string) error {
 		return nil
 	})
 
@@ -169,7 +162,7 @@ func TestAppendQueryValue(t *testing.T) {
 func TestGoogleCallbackMatcher(t *testing.T) {
 	t.Parallel()
 
-	handoff := &oauthHandoff{}
+	handoff := &oauthHandoff{logger: slog.New(slog.DiscardHandler)}
 	request := httptest.NewRequest(http.MethodGet, googleOAuthCallbackPath, nil)
 	reqCtx := &authulamodels.RequestContext{Request: request}
 
@@ -183,7 +176,7 @@ func TestGoogleCallbackMatcher(t *testing.T) {
 func TestSkipCallbackTokenMint(t *testing.T) {
 	t.Parallel()
 
-	handoff := &oauthHandoff{}
+	handoff := &oauthHandoff{logger: slog.New(slog.DiscardHandler)}
 	reqCtx := &authulamodels.RequestContext{Values: make(map[string]any)}
 
 	require.NoError(t, handoff.skipCallbackTokenMint(reqCtx))

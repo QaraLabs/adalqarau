@@ -6,9 +6,11 @@ import (
 	"os"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/config"
 	apibootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/api"
 	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	migratorbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/migrator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 const shutdownTimeout = 40 * time.Second
@@ -33,9 +35,15 @@ func Run(ctx context.Context) error {
 		return fmt.Errorf("migration gate: %w", err)
 	}
 
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		return fmt.Errorf("load configuration: %w", err)
+	}
+	logger := logging.New(cfg.IsLocal())
+
 	components := []component{
-		{name: "api", required: true, run: apibootstrap.Run},
-		{name: "jobs", required: true, run: jobsbootstrap.Run},
+		{name: "api", required: true, run: func(ctx context.Context) error { return apibootstrap.Run(ctx, logger) }},
+		{name: "jobs", required: true, run: func(ctx context.Context) error { return jobsbootstrap.Run(ctx, logger) }},
 	}
 	return runComponents(ctx, components)
 }

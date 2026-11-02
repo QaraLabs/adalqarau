@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -86,7 +87,7 @@ func TestListCachesTheEnrichedPage(t *testing.T) {
 	t.Parallel()
 	repository := &fakeRepository[int]{rows: []int{1, 2}, total: 7}
 	enriched := 0
-	service := New[int](repository, cache.New(memoryStore{}), Spec[int]{
+	service := New[int](repository, cache.New(slog.New(slog.DiscardHandler), memoryStore{}), Spec[int]{
 		Name: "test", Keys: testKeys,
 		Enrich: func(_ context.Context, rows []int) ([]int, error) {
 			enriched++
@@ -120,7 +121,7 @@ func TestReadsWithoutAKeyOrCacheReadThrough(t *testing.T) {
 		store *cache.Cache
 		keys  Keys
 	}{
-		{name: "no keys", store: cache.New(memoryStore{})},
+		{name: "no keys", store: cache.New(slog.New(slog.DiscardHandler), memoryStore{})},
 		{name: "no cache", keys: testKeys},
 	}
 	for _, test := range tests {
@@ -151,7 +152,7 @@ func TestFilterValuesAreCachedAndFreshnessIsNot(t *testing.T) {
 	t.Parallel()
 	updatedAt := time.Date(2026, 10, 13, 18, 30, 0, 0, time.UTC)
 	repository := &fakeRepository[int]{years: []int32{2025}, methods: []string{"a"}, updatedAt: &updatedAt}
-	service := New[int](repository, cache.New(memoryStore{}), Spec[int]{Name: "test", Keys: testKeys})
+	service := New[int](repository, cache.New(slog.New(slog.DiscardHandler), memoryStore{}), Spec[int]{Name: "test", Keys: testKeys})
 
 	for range 2 {
 		years, err := service.GetAvailableYears(t.Context())
@@ -191,7 +192,7 @@ func TestErrorsNameTheIndicatorAndKeepTheirCause(t *testing.T) {
 			t.Parallel()
 			store := memoryStore{}
 			repository := &fakeRepository[int]{failOn: failOn, err: cause}
-			service := New[int](repository, cache.New(store), Spec[int]{Name: "test", Keys: testKeys})
+			service := New[int](repository, cache.New(slog.New(slog.DiscardHandler), store), Spec[int]{Name: "test", Keys: testKeys})
 
 			err := call(service)[failOn](t.Context())
 
@@ -207,7 +208,7 @@ func TestEnrichFailureFailsTheListAndCachesNothing(t *testing.T) {
 	cause := errors.New("enrich failed")
 	store := memoryStore{}
 	repository := &fakeRepository[int]{rows: []int{1}}
-	service := New[int](repository, cache.New(store), Spec[int]{
+	service := New[int](repository, cache.New(slog.New(slog.DiscardHandler), store), Spec[int]{
 		Name: "test", Keys: testKeys,
 		Enrich: func(context.Context, []int) ([]int, error) { return nil, cause },
 	})
@@ -273,22 +274,22 @@ func TestListDoesNotReadEntriesOfTheOlderShape(t *testing.T) {
 		list  func(*testing.T, cache.Store) (int, int)
 	}{
 		{"minimal dumping", "minimal_dumping:get", "Contracts", func(t *testing.T, store cache.Store) (int, int) {
-			return listed(t, NewMinimalDumping(&fakeRepository[analysis.MinimalDumpingContract]{rows: make([]analysis.MinimalDumpingContract, 2), total: 2}, companies{}, cache.New(store)))
+			return listed(t, NewMinimalDumping(&fakeRepository[analysis.MinimalDumpingContract]{rows: make([]analysis.MinimalDumpingContract, 2), total: 2}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)))
 		}},
 		{"super dumping", "super_dumping:get", "Contracts", func(t *testing.T, store cache.Store) (int, int) {
-			return listed(t, NewSuperDumping(&fakeRepository[analysis.DumpingContract]{rows: make([]analysis.DumpingContract, 2), total: 2}, companies{}, cache.New(store)))
+			return listed(t, NewSuperDumping(&fakeRepository[analysis.DumpingContract]{rows: make([]analysis.DumpingContract, 2), total: 2}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)))
 		}},
 		{"accelerated payments", "accelerated_payments:get", "Contracts", func(t *testing.T, store cache.Store) (int, int) {
-			return listed(t, NewAcceleratedPayments(&fakeRepository[analysis.ProblematicContract]{rows: make([]analysis.ProblematicContract, 2), total: 2}, companies{}, cache.New(store)))
+			return listed(t, NewAcceleratedPayments(&fakeRepository[analysis.ProblematicContract]{rows: make([]analysis.ProblematicContract, 2), total: 2}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)))
 		}},
 		{"contract sum increase", "contract_sum_increase:get_diffs", "Diffs", func(t *testing.T, store cache.Store) (int, int) {
-			return listed(t, NewContractSumIncrease(chainRepository{fakeRepository: &fakeRepository[analysis.ContractDiff]{rows: make([]analysis.ContractDiff, 2), total: 2}}, companies{}, cache.New(store)).Service)
+			return listed(t, NewContractSumIncrease(chainRepository{fakeRepository: &fakeRepository[analysis.ContractDiff]{rows: make([]analysis.ContractDiff, 2), total: 2}}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)).Service)
 		}},
 		{"partnership intensity", "partnership_intensity:get", "Pairs", func(t *testing.T, store cache.Store) (int, int) {
-			return listed(t, NewPartnershipIntensity(pairRepository{fakeRepository: &fakeRepository[analysis.CustomerSupplierPair]{rows: make([]analysis.CustomerSupplierPair, 2), total: 2}}, companies{}, cache.New(store)).Service)
+			return listed(t, NewPartnershipIntensity(pairRepository{fakeRepository: &fakeRepository[analysis.CustomerSupplierPair]{rows: make([]analysis.CustomerSupplierPair, 2), total: 2}}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)).Service)
 		}},
 		{"joint bidders", "joint_bidders:get:v2", "Cobidders", func(t *testing.T, store cache.Store) (int, int) {
-			return listed(t, NewJointBidders(&fakeRepository[analysis.FrequentCobidder]{rows: make([]analysis.FrequentCobidder, 2), total: 2}, nil, companies{}, cache.New(store)).Service)
+			return listed(t, NewJointBidders(&fakeRepository[analysis.FrequentCobidder]{rows: make([]analysis.FrequentCobidder, 2), total: 2}, nil, companies{}, cache.New(slog.New(slog.DiscardHandler), store)).Service)
 		}},
 	}
 	for _, test := range tests {

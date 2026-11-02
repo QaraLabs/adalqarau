@@ -6,14 +6,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 const graphqlEndpoint = "/v3/graphql"
@@ -344,6 +345,7 @@ const trdAppQuery = `
 `
 
 type ProcurementClient struct {
+	logger     *slog.Logger
 	httpClient *http.Client
 	baseURL    string
 	token      string
@@ -383,8 +385,9 @@ type archivalContractsResponse struct {
 	ObContract []contractmodel.Contract
 }
 
-func NewProcurementClient(baseURL, token string, httpClient *http.Client) *ProcurementClient {
+func NewProcurementClient(logger *slog.Logger, baseURL, token string, httpClient *http.Client) *ProcurementClient {
 	return &ProcurementClient{
+		logger:     logging.Required(logger),
 		httpClient: httpClient,
 		baseURL:    strings.TrimRight(baseURL, "/"),
 		token:      token,
@@ -548,7 +551,7 @@ func (c *ProcurementClient) runGraphQL(
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
 		authRejected := resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden
 		if authRejected {
-			logger.Warn(ctx, "Goszakup authentication rejected", "status_code", resp.StatusCode)
+			c.logger.WarnContext(ctx, "Goszakup authentication rejected", "status_code", resp.StatusCode)
 		}
 		retryable := resp.StatusCode == http.StatusRequestTimeout ||
 			resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
@@ -572,7 +575,7 @@ func (c *ProcurementClient) runGraphQL(
 		message := strings.Join(messages, "; ")
 		authRejected := isGraphQLAuthenticationError(message)
 		if authRejected {
-			logger.Warn(ctx, "Goszakup GraphQL authentication rejected")
+			c.logger.WarnContext(ctx, "Goszakup GraphQL authentication rejected")
 		}
 		return nil, contractservice.NewProcurementError(
 			fmt.Errorf("graphql errors: %s", message),

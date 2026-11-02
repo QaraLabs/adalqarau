@@ -1,6 +1,7 @@
 package anomalousprices
 
 import (
+	"log/slog"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -100,7 +101,7 @@ func TestGetAnomalousPricesMapsOffsetOverflowToInvalidArgument(t *testing.T) {
 	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
 		Username: "viewer", Regions: region.Regions{region.Astana},
 	})
-	_, err := (&Implementation{}).GetAnomalousPrices(ctx, connect.NewRequest(
+	_, err := (&Implementation{logger: slog.New(slog.DiscardHandler)}).GetAnomalousPrices(ctx, connect.NewRequest(
 		&pb.GetAnomalousPricesRequest{Pagination: &pbshared.PaginationRequest{
 			Page: 1<<31 - 1, Limit: 2,
 		}},

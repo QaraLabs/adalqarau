@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 const (
@@ -33,8 +33,10 @@ func generateID() string {
 }
 
 // RequestIDHTTPMiddleware adds request ID and correlation ID to HTTP requests.
-func RequestIDHTTPMiddleware(next http.Handler) http.Handler {
+func RequestIDHTTPMiddleware(logger *slog.Logger, next http.Handler) http.Handler {
 	const op = "middleware.RequestIDHTTPMiddleware"
+
+	logging.Required(logger)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
@@ -55,7 +57,7 @@ func RequestIDHTTPMiddleware(next http.Handler) http.Handler {
 		w.Header().Set(RequestIDHeader, requestID)
 		w.Header().Set(CorrelationIDHeader, correlationID)
 
-		logger.Debug(ctx, "Request IDs assigned",
+		logger.DebugContext(ctx, "Request IDs assigned",
 			slog.String("operation", op),
 			slog.String("request_id", requestID),
 			slog.String("correlation_id", correlationID))

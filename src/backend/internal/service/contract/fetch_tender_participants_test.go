@@ -1,6 +1,7 @@
 package contract
 
 import (
+	"log/slog"
 	"testing"
 	"time"
 
@@ -13,7 +14,7 @@ import (
 func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 	t.Parallel()
 
-	s := &Service{}
+	s := &Service{logger: slog.New(slog.DiscardHandler)}
 
 	tests := []struct {
 		name      string
@@ -106,7 +107,7 @@ func TestCollectTenderObservationsKeepsFallbackAndNewestSourceTime(t *testing.T)
 func TestResolveTenderParticipantBIN(t *testing.T) {
 	t.Parallel()
 
-	s := &Service{}
+	s := &Service{logger: slog.New(slog.DiscardHandler)}
 
 	tests := []struct {
 		name        string
@@ -207,7 +208,7 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 func TestEnrichTenderParticipants(t *testing.T) {
 	t.Parallel()
 
-	s := &Service{}
+	s := &Service{logger: slog.New(slog.DiscardHandler)}
 
 	t.Run("enriches bin and names", func(t *testing.T) {
 		t.Parallel()

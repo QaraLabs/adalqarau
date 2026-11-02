@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 const (
@@ -62,8 +62,10 @@ func ProductionRealIPConfig(trustedProxies []string) *RealIPConfig {
 }
 
 // RealIPHTTPMiddleware extracts the real client IP from trusted proxies.
-func RealIPHTTPMiddleware(cfg *RealIPConfig) func(http.Handler) http.Handler {
+func RealIPHTTPMiddleware(logger *slog.Logger, cfg *RealIPConfig) func(http.Handler) http.Handler {
 	const op = "middleware.RealIPHTTPMiddleware"
+
+	logging.Required(logger)
 
 	if cfg == nil {
 		cfg = DefaultRealIPConfig()
@@ -83,7 +85,7 @@ func RealIPHTTPMiddleware(cfg *RealIPConfig) func(http.Handler) http.Handler {
 			// Set X-Real-IP header for downstream services
 			r.Header.Set(RealIPHeader, realIP)
 
-			logger.Debug(ctx, "Real IP extracted",
+			logger.DebugContext(ctx, "Real IP extracted",
 				slog.String("operation", op),
 				slog.String("real_ip", realIP),
 				slog.String("remote_addr", r.RemoteAddr),

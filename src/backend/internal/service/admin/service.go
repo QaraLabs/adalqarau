@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 )
@@ -37,11 +38,13 @@ type ReportStorage interface {
 }
 
 type Service struct {
+	logger        *slog.Logger
 	repository    Repository
 	reportStorage ReportStorage
 }
 
 type Dependencies struct {
+	Logger        *slog.Logger
 	Repository    Repository
 	ReportStorage ReportStorage
 }
@@ -53,5 +56,12 @@ func NewService(dependencies Dependencies) (*Service, error) {
 	if dependencies.ReportStorage == nil {
 		return nil, fmt.Errorf("admin.NewService: report storage is required")
 	}
-	return &Service{repository: dependencies.Repository, reportStorage: dependencies.ReportStorage}, nil
+	if dependencies.Logger == nil {
+		return nil, fmt.Errorf("admin.NewService: logger is required")
+	}
+	return &Service{
+		logger:        dependencies.Logger,
+		repository:    dependencies.Repository,
+		reportStorage: dependencies.ReportStorage,
+	}, nil
 }

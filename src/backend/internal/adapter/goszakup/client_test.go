@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -32,7 +33,7 @@ func TestFetchPriceReportEncodesEntruDataOnce(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := NewClient()
+	client := NewClient(slog.New(slog.DiscardHandler))
 	client.baseURL = server.URL
 	client.maxRetries = 1
 	client.rateLimit = 0

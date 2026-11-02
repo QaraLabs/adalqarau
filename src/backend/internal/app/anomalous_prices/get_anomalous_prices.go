@@ -77,7 +77,7 @@ func (impl *Implementation) GetAnomalousPrices(
 	return connect.NewResponse(&pb.GetAnomalousPricesResponse{
 		AnomalousPrices: pbResults,
 		Page:            page,
-		LastUpdated:     handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
+		LastUpdated:     handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt, op),
 	}), nil
 }
 

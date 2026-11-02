@@ -3,7 +3,9 @@ package telegram
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1/telegramv1connect"
 )
@@ -18,14 +20,16 @@ type NotificationService interface {
 }
 
 type Service struct {
+	logger          *slog.Logger
 	telegramService NotificationService
 }
 
 // Ensure Service implements the Connect handler interface.
 var _ telegramv1connect.TelegramServiceHandler = (*Service)(nil)
 
-func New(telegramService NotificationService) *Service {
+func New(logger *slog.Logger, telegramService NotificationService) *Service {
 	return &Service{
+		logger:          logging.Required(logger),
 		telegramService: telegramService,
 	}
 }

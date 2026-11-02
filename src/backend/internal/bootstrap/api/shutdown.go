@@ -6,12 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"slices"
-	"sync"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 )
 
 const (
@@ -19,123 +16,59 @@ const (
 	gracefulShutdownDelay = 2 * time.Second
 )
 
-// GracefulShutdownManager manages graceful shutdown of all services.
-type GracefulShutdownManager struct {
-	shutdownFunctions []func(ctx context.Context) error
-	mu                sync.RWMutex
+// connectionCloser is the step after requests drain. *pgxpool.Pool implements it.
+type connectionCloser interface {
+	Close()
 }
 
-// NewGracefulShutdownManager creates a new shutdown manager.
-func NewGracefulShutdownManager() *GracefulShutdownManager {
-	return &GracefulShutdownManager{
-		shutdownFunctions: make([]func(ctx context.Context) error, 0),
-	}
-}
-
-// AddShutdownFunction adds a function to be called during shutdown.
-func (gsm *GracefulShutdownManager) AddShutdownFunction(fn func(ctx context.Context) error) {
-	gsm.mu.Lock()
-	defer gsm.mu.Unlock()
-	gsm.shutdownFunctions = append(gsm.shutdownFunctions, fn)
-}
-
-// Shutdown executes all shutdown functions.
-func (gsm *GracefulShutdownManager) Shutdown(ctx context.Context) {
-	const op = "internal.GracefulShutdownManager.Shutdown"
-
-	logger.Info(ctx, "Starting graceful shutdown...", "op", op)
-	time.Sleep(gracefulShutdownDelay)
-
-	ctxShutdown, cancel := context.WithTimeout(
-		context.WithoutCancel(ctx),
-		serverShutdownTimeout,
-	)
-	defer cancel()
-
-	gsm.mu.RLock()
-	functions := append([]func(context.Context) error(nil), gsm.shutdownFunctions...)
-	gsm.mu.RUnlock()
-
-	for i, v := range slices.Backward(functions) {
-		if ctxShutdown.Err() != nil {
-			logger.Warn(ctx, "Shutdown timeout reached, forcing exit", "op", op)
-			return
-		}
-		if err := v(ctxShutdown); err != nil {
-			logger.Error(ctx, "Error during shutdown",
-				slog.String("op", op),
-				slog.Int("function_index", i),
-				logger.WithError(err))
-		}
-	}
-	logger.Info(ctx, "All services shut down gracefully", "op", op)
-}
-
-// ShutdownConnectServer shuts down the Connect server and cleans up dependencies.
+// ShutdownConnectServer waits for ctx to end or the server to stop, then shuts
+// down in order: in-flight requests drain, then connections close. Background
+// work needs no step of its own: it stops with ctx, and the runtime bounds the
+// whole process.
+//
+// A drain that runs out of time leaves connections open here, and the deferred
+// pool.Close in Run closes them.
 func ShutdownConnectServer(
 	ctx context.Context,
+	logger *slog.Logger,
 	connectServer *http.Server,
 	serveErrors <-chan error,
-	deps *Dependencies,
+	connections connectionCloser,
 ) error {
 	const op = "internal.ShutdownConnectServer"
-
-	var shutdownManager *GracefulShutdownManager
-
-	// Use existing shutdown manager from dependencies if available
-	if deps != nil && deps.ShutdownManager != nil {
-		shutdownManager = deps.ShutdownManager
-	}
-	if shutdownManager == nil {
-		shutdownManager = NewGracefulShutdownManager()
-		// Fallback: register database cleanup if not already done
-		if deps != nil && deps.Pool != nil {
-			SetupDatabaseShutdown(shutdownManager, deps.Pool)
-		}
-	}
-
-	// Register dependency context cancellation
-	if deps != nil {
-		shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-			logger.Info(ctx, "Cancelling dependency contexts...", "op", op)
-			if deps.Cancel != nil {
-				deps.Cancel()
-			}
-			return nil
-		})
-	}
-
-	// Register Connect server shutdown
-	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-		logger.Info(ctx, "Shutting down Connect server...", "op", op)
-		return connectServer.Shutdown(ctx)
-	})
 
 	var serveErr error
 	select {
 	case <-ctx.Done():
 	case serveErr = <-serveErrors:
 		if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
-			logger.Error(ctx, "Connect server failed", "op", op, logger.WithError(serveErr))
+			logger.ErrorContext(ctx, "Connect server failed", "op", op, logging.WithError(serveErr))
 		}
 	}
 
-	// Execute graceful shutdown
-	shutdownManager.Shutdown(ctx)
-	logger.Info(ctx, "All services exited properly", "op", op)
+	logger.InfoContext(ctx, "Starting graceful shutdown...", "op", op)
+	time.Sleep(gracefulShutdownDelay)
+
+	// ctx is already canceled on the normal path; the drain needs its own budget.
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), serverShutdownTimeout)
+	defer cancel()
+
+	logger.InfoContext(ctx, "Shutting down Connect server...", "op", op)
+	if err := connectServer.Shutdown(shutdownCtx); err != nil {
+		logger.ErrorContext(ctx, "Error during shutdown", slog.String("op", op), logging.WithError(err))
+	}
+
+	if shutdownCtx.Err() != nil {
+		logger.WarnContext(ctx, "Shutdown timeout reached, forcing exit", "op", op)
+	} else {
+		logger.InfoContext(ctx, "Closing database connection pool...", "op", op)
+		connections.Close()
+		logger.InfoContext(ctx, "All services shut down gracefully", "op", op)
+	}
+
+	logger.InfoContext(ctx, "All services exited properly", "op", op)
 	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
 		return fmt.Errorf("connect server: %w", serveErr)
 	}
 	return nil
-}
-
-// SetupDatabaseShutdown sets up proper database connection cleanup.
-func SetupDatabaseShutdown(shutdownManager *GracefulShutdownManager, pool *pgxpool.Pool) {
-	const op = "internal.SetupDatabaseShutdown"
-
-	shutdownManager.AddShutdownFunction(func(ctx context.Context) error {
-		logger.Info(ctx, "Closing database connection pool...", "op", op)
-		pool.Close()
-		return nil
-	})
 }

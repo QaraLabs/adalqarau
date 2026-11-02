@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -16,7 +17,7 @@ import (
 
 func TestEveryIndividualIndicatorUsesSnapshot(t *testing.T) {
 	expected := errors.New("snapshot unavailable")
-	s := &Service{secretKey: "test", allIndicatorsDeadline: time.Minute,
+	s := &Service{logger: slog.New(slog.DiscardHandler), secretKey: "test", allIndicatorsDeadline: time.Minute,
 		workbookRenderer: snapshotFailureRenderer{}, riskIndicators: snapshotRiskSource{},
 		openIndicatorSnapshot: func(context.Context, time.Duration) (IndicatorExportSources, func() error, error) {
 			return IndicatorExportSources{}, nil, expected
