@@ -50,8 +50,8 @@ x-app-env: &app-env
   MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
   MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
   MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
-  ARGUS_URL: ${ARGUS_URL:-http://argus:7100}
-  ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN:-}
+  ANALYTICS_URL: ${ANALYTICS_URL:-http://analytics:7100}
+  ANALYTICS_AUTH_TOKEN: ${ANALYTICS_AUTH_TOKEN:-}
 
 x-app-depends: &app-depends
   db:
@@ -196,19 +196,19 @@ services:
           cpus: "1.8"
           memory: 1280M
 
-  # Argus serves every indicator; the API does not start without it. Neither
-  # it nor its ClickHouse publishes a port: the API reaches Argus over the
-  # compose network, and nothing but Argus reaches ClickHouse.
+  # The analytics service serves every indicator; the API does not start without it. Neither
+  # it nor its ClickHouse publishes a port: the API reaches the analytics service over the
+  # compose network, and nothing but the analytics service reaches ClickHouse.
   clickhouse:
     image: clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-clickhouse
     environment:
-      CLICKHOUSE_USER: argus
-      CLICKHOUSE_PASSWORD: ${ARGUS_CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_USER: procurement
+      CLICKHOUSE_PASSWORD: ${ANALYTICS_CLICKHOUSE_PASSWORD:-}
     volumes:
       - clickhouse_data:/var/lib/clickhouse
-      - ./clickhouse/config.d/argus.xml:/etc/clickhouse-server/config.d/argus.xml:ro
-      - ./clickhouse/users.d/argus.xml:/etc/clickhouse-server/users.d/argus.xml:ro
+      - ./clickhouse/config.d/analytics.xml:/etc/clickhouse-server/config.d/analytics.xml:ro
+      - ./clickhouse/users.d/analytics.xml:/etc/clickhouse-server/users.d/analytics.xml:ro
     ulimits:
       nofile:
         soft: 262144
@@ -229,21 +229,21 @@ services:
           # sizes its own limits as a share of this value.
           memory: ${CLICKHOUSE_MEMORY_LIMIT:-4096M}
 
-  argus:
+  analytics:
     build:
       context: ../..
       dockerfile: src/backend/Dockerfile
       args:
         BUILD_VERSION: ${BUILD_VERSION:-dev}
         BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
-    command: ./adalqarau-argus
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-argus
+    command: ./adalqarau-analytics
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-analytics
     environment:
-      ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN:-}
-      ARGUS_CLICKHOUSE_ADDR: clickhouse:9000
-      ARGUS_CLICKHOUSE_USER: argus
-      ARGUS_CLICKHOUSE_PASSWORD: ${ARGUS_CLICKHOUSE_PASSWORD:-}
-      ARGUS_BUILD_RETENTION: ${ARGUS_BUILD_RETENTION:-3}
+      ANALYTICS_AUTH_TOKEN: ${ANALYTICS_AUTH_TOKEN:-}
+      ANALYTICS_CLICKHOUSE_ADDR: clickhouse:9000
+      ANALYTICS_CLICKHOUSE_USER: procurement
+      ANALYTICS_CLICKHOUSE_PASSWORD: ${ANALYTICS_CLICKHOUSE_PASSWORD:-}
+      ANALYTICS_BUILD_RETENTION: ${ANALYTICS_BUILD_RETENTION:-3}
     depends_on:
       clickhouse:
         condition: service_healthy

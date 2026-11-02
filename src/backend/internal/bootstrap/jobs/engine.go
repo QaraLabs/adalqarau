@@ -15,7 +15,7 @@ import (
 	goszakupadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	tgadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
-	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
+	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
@@ -391,12 +391,12 @@ func buildDrains(
 		cfg.Api.Token,
 		&http.Client{Timeout: goszakupRequestTimeout},
 	)
-	argusClient, err := argusbootstrap.Connect(cfg)
+	analyticsClient, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
 		return nil, err
 	}
 	ingestion := contractservice.NewIngestionService(
-		contractRepository, configService, procurementClient, argusClient,
+		contractRepository, configService, procurementClient, analyticsClient,
 	)
 	syncPipeline := syncpipelineservice.NewService(
 		configService,

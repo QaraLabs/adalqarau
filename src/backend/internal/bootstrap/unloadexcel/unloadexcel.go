@@ -7,14 +7,14 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	argusadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/argus"
+	analyticsadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel/unloadrenderer"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
-	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
+	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -68,12 +68,12 @@ func BuildWorker(
 	if err != nil {
 		return nil, fmt.Errorf("%s: telegram configuration: %w", op, err)
 	}
-	// Exports read every indicator from Argus, as the pages do.
-	argusClient, err := argusbootstrap.Connect(cfg)
+	// Exports read every indicator from the analytics service, as the pages do.
+	analyticsClient, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-	services := buildAnalysisServices(cfg, argusClient)
+	services := buildAnalysisServices(cfg, analyticsClient)
 	spoolSettings, err := cfg.ExportSpoolSettings()
 	if err != nil {
 		return nil, fmt.Errorf("%s: export spool settings: %w", op, err)
@@ -111,17 +111,17 @@ func BuildWorker(
 			Storage:    s3,
 		},
 		Indicators:     services.exportSources(),
-		RiskIndicators: argusClient.RiskIndicatorReads(),
+		RiskIndicators: analyticsClient.RiskIndicatorReads(),
 		Renderer:       unloadrenderer.New(spoolBudget),
 		SpoolBudget:    spoolBudget,
 		OpenSnapshot: func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
-			snapshotCtx, cancel, pinned, openErr := openPinned(ctx, argusClient, deadline)
+			snapshotCtx, cancel, pinned, openErr := openPinned(ctx, analyticsClient, deadline)
 			if openErr != nil {
 				return nil, openErr
 			}
 			return allIndicatorsSnapshot{ctx: snapshotCtx, cancel: cancel, indicators: pinned}, nil
 		},
-		OpenIndicatorSnapshot: newIndicatorSnapshotOpener(cfg, argusClient),
+		OpenIndicatorSnapshot: newIndicatorSnapshotOpener(cfg, analyticsClient),
 		AllIndicatorsDeadline: snapshotDeadline,
 		Telegram:              telegramSvc,
 		WorkerID:              deps.WorkerID,
@@ -149,7 +149,7 @@ type analysisServices struct {
 // company names alike.
 func buildAnalysisServices(
 	cfg *config.Config,
-	client *argusadapter.Client,
+	client *analyticsadapter.Client,
 ) analysisServices {
 	customerSupplierRepo := customersuppliersvc.NewService(client.FactReads())
 	return analysisServices{
@@ -206,7 +206,7 @@ func (s analysisServices) exportSources() unload_excel.IndicatorExportSources {
 // newIndicatorSnapshotOpener binds an export to the build published when it
 // opens, so pages read one after another never mix two builds, and bounds it
 // by the deadline.
-func newIndicatorSnapshotOpener(cfg *config.Config, client *argusadapter.Client) unload_excel.IndicatorSnapshotOpener {
+func newIndicatorSnapshotOpener(cfg *config.Config, client *analyticsadapter.Client) unload_excel.IndicatorSnapshotOpener {
 	return func(ctx context.Context, deadline time.Duration) (unload_excel.IndicatorExportSources, func() error, error) {
 		_, cancel, pinned, err := openPinned(ctx, client, deadline)
 		if err != nil {
@@ -222,9 +222,9 @@ func newIndicatorSnapshotOpener(cfg *config.Config, client *argusadapter.Client)
 // the build published now. The caller must call the cancel function.
 func openPinned(
 	ctx context.Context,
-	client *argusadapter.Client,
+	client *analyticsadapter.Client,
 	deadline time.Duration,
-) (context.Context, context.CancelFunc, *argusadapter.Client, error) {
+) (context.Context, context.CancelFunc, *analyticsadapter.Client, error) {
 	if deadline <= 0 {
 		return nil, nil, nil, errors.New("export snapshot deadline is not configured")
 	}
@@ -240,10 +240,10 @@ func openPinned(
 // pinForExport returns a client pinned to the build published when the
 // export opens, so every page and every sheet of the export comes from that
 // build even if another is published meanwhile.
-func pinForExport(ctx context.Context, client *argusadapter.Client) (*argusadapter.Client, error) {
+func pinForExport(ctx context.Context, client *analyticsadapter.Client) (*analyticsadapter.Client, error) {
 	pinned, err := client.Pinned(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("pin argus build for export: %w", err)
+		return nil, fmt.Errorf("pin analytics build for export: %w", err)
 	}
 	return pinned, nil
 }
@@ -254,7 +254,7 @@ func pinForExport(ctx context.Context, client *argusadapter.Client) (*argusadapt
 type allIndicatorsSnapshot struct {
 	ctx        context.Context
 	cancel     context.CancelFunc
-	indicators *argusadapter.Client
+	indicators *analyticsadapter.Client
 }
 
 func (s allIndicatorsSnapshot) Close() error {

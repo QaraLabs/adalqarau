@@ -10,7 +10,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
+	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	shadowrepository "github.com/QaraLabs/adalqarau/src/backend/internal/repository/owsjournalshadow"
 	shadowservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/owsjournalshadow"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -47,12 +47,12 @@ func Run(ctx context.Context, cfg *config.Config, queries Queries) error {
 	if err != nil {
 		return fmt.Errorf("%s: create journal client: %w", op, err)
 	}
-	argusClient, err := argusbootstrap.Connect(cfg)
+	analyticsClient, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	day := now.AddDate(0, 0, -1)
-	summary, err := shadowservice.New(client, argusClient.FactReads(), shadowrepository.New(queries), location).CompareDay(
+	summary, err := shadowservice.New(client, analyticsClient.FactReads(), shadowrepository.New(queries), location).CompareDay(
 		ctx,
 		day,
 		job.MaxPages,

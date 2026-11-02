@@ -90,7 +90,7 @@ func TestSaveContractsStoresWhatWasResolved(t *testing.T) {
 func TestSaveContractsFailsWhenTheStoreFails(t *testing.T) {
 	t.Parallel()
 
-	storeErr := errors.New("argus unavailable")
+	storeErr := errors.New("analytics unavailable")
 	repository := &resolvingRepositoryStub{}
 	service := NewIngestionService(repository, businessConfigRepositoryStub{}, procurementClientStub{}, &factStoreStub{err: storeErr})
 
@@ -140,7 +140,7 @@ func TestTenderParticipantsAreStoredIncludingEmptyLists(t *testing.T) {
 func TestTenderParticipantsFailWhenTheStoreFails(t *testing.T) {
 	t.Parallel()
 
-	storeErr := errors.New("argus unavailable")
+	storeErr := errors.New("analytics unavailable")
 	client := procurementClientStub{fetchTenderParticipants: func(
 		context.Context, int64, int,
 	) ([]contractmodel.TenderParticipant, error) {

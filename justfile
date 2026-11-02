@@ -112,7 +112,7 @@ backend-config-check:
       DB_USER DB_PASSWORD DB_NAME GZ_BASE_URL GZ_TOKEN JWT_AUTH_KEY ADMIN_EMAIL
       AUTHULA_BASE_URL AUTHULA_FRONTEND_URL AUTHULA_SECRET AUTHULA_DATABASE_URL
       GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET RUSTFS_BUCKET RUSTFS_ACCESS_KEY
-      RUSTFS_SECRET_KEY RUSTFS_PUBLIC_URL ARGUS_AUTH_TOKEN ARGUS_CLICKHOUSE_PASSWORD
+      RUSTFS_SECRET_KEY RUSTFS_PUBLIC_URL ANALYTICS_AUTH_TOKEN ANALYTICS_CLICKHOUSE_PASSWORD
     )
     invalid=()
     for key in "${required[@]}"; do
@@ -143,7 +143,7 @@ backend-build:
     mkdir -p bin
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-migrator ./cmd/migrator
     go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-runtime ./cmd/runtime
-    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-argus ./cmd/argus
+    go build -v -ldflags "{{LDFLAGS}}" -o bin/adalqarau-analytics ./cmd/analytics
     echo "✓ Backend build complete (version: {{GIT_VERSION}}, commit: {{GIT_COMMIT}})"
 
 # Generate code and run all backend tests with coverage

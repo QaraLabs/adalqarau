@@ -28,7 +28,7 @@ const expiredCacheCleanupBatchSize = 5000
 
 // Queues are the concurrency lanes. A job never waits behind another lane.
 const (
-	// QueueAnalysis runs the nightly Argus build.
+	// QueueAnalysis runs the nightly analytics build.
 	QueueAnalysis = "analysis"
 	// QueueIngest waits on the procurement source and must not hold an analysis slot.
 	QueueIngest = "ingest"

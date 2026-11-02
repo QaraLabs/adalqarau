@@ -315,14 +315,14 @@ jobs:
           touch "$BACKUP_DIR/migrations-completed"
           echo "Candidate migrations completed after the older workload was fully stopped; pg_stat_statements views are usable"
 
-      - name: Start and verify ClickHouse and Argus
+      - name: Start and verify ClickHouse and the analytics service
         run: |
           set -euo pipefail
           exec 9>"${{ env.MAINTENANCE_LOCK }}"
           flock -w 1800 9
           unset COMPOSE_FILE
           docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_CANDIDATE" pull clickhouse
-          "${{ env.REPO_DIR }}/src/backend/scripts/deploy/start-argus.sh" \
+          "${{ env.REPO_DIR }}/src/backend/scripts/deploy/start-analytics.sh" \
             "$COMPOSE_CANDIDATE" \
             "${{ env.INFRA_DIR }}" \
             "${{ env.REPO_DIR }}/src/backend/clickhouse"
@@ -504,8 +504,8 @@ jobs:
             fi
           else
             ROLLBACK_RESULT="pre-migration-failure-previous-workload-restored"
-            # The writer fence may have removed the previous Argus; the API needs it first.
-            "${{ env.REPO_DIR }}/src/backend/scripts/deploy/start-argus.sh" "$COMPOSE_FILE_PATH" "${{ env.INFRA_DIR }}" || RESTORE_FAILED=1
+            # The writer fence may have removed the previous analytics service; the API needs it first.
+            "${{ env.REPO_DIR }}/src/backend/scripts/deploy/start-analytics.sh" "$COMPOSE_FILE_PATH" "${{ env.INFRA_DIR }}" || RESTORE_FAILED=1
             docker compose --project-directory "${{ env.INFRA_DIR }}" -f "$COMPOSE_FILE_PATH" up -d --no-deps --no-build adalqarau || RESTORE_FAILED=1
             if [ "$RESTORE_FAILED" -eq 0 ] && stable_ready; then
               touch "$BACKUP_DIR/rollback-verified"

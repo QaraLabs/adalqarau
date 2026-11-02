@@ -53,18 +53,18 @@ visual analytics, evaluation, or claims used in academic writing.
 ## Ownership boundaries
 
 - `src/protobuf` owns shared API contracts.
-- `src/backend/internal/argus` (process `cmd/argus`) owns ClickHouse, the
+- `src/backend/internal/analytics` (process `cmd/analytics`) owns ClickHouse, the
   procurement facts stored in it, and what each indicator computed there
-  means. `src/backend/proto` owns the contract between the API and Argus.
+  means. `src/backend/proto` owns the contract between the API and the analytics service.
   Nothing else connects to ClickHouse, and the API never imports
-  `internal/argus`: it talks to the separate process over Connect. See
-  [`src/backend/internal/argus/README.md`](src/backend/internal/argus/README.md).
+  `internal/analytics`: it talks to the separate process over Connect. See
+  [`src/backend/internal/analytics/README.md`](src/backend/internal/analytics/README.md).
 - `src/backend/internal/model` owns domain types and policy.
 - `src/backend/internal/service` owns use cases and outbound ports.
 - `src/backend/internal/app` adapts Connect requests and protobuf messages.
 - `src/backend/internal/repository` and `src/backend/internal/adapter` implement
-  persistence and external integrations. `internal/adapter/argus` is the only
-  backend package that uses the generated Argus types.
+  persistence and external integrations. `internal/adapter/analytics` is the only
+  backend package that uses the generated analytics types.
 - `src/backend/internal/bootstrap` and `src/backend/cmd` compose processes. Core
   packages must not depend on them.
 - `src/frontend/src/lib/api` owns reusable API calls and query keys.

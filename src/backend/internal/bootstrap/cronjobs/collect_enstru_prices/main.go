@@ -7,7 +7,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
+	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 	enstru_price_collector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
@@ -30,13 +30,13 @@ func RunCollectEnstruPricesCron(
 
 	logger.Info(ctx, "Cron job started: syncing ENSTRU registry from the published build", "op", op)
 
-	argusClient, err := argusbootstrap.Connect(cfg)
+	analyticsClient, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
-	collector := enstru_price_collector.NewService(argusClient, goszakup.NewClient(), queries)
+	collector := enstru_price_collector.NewService(analyticsClient, goszakup.NewClient(), queries)
 
-	codes, err := argusClient.EnstruCodes(ctx)
+	codes, err := analyticsClient.EnstruCodes(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: list codes: %w", op, err)
 	}

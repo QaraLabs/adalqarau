@@ -10,7 +10,7 @@ For local backend development, use
 ## Contents
 
 - `docker-compose.yml` runs the backend, PostgreSQL, PgBouncer, RustFS, and
-  the Argus data service with its ClickHouse server;
+  The analytics service with its ClickHouse server;
 - `postgres/init/` creates the additional Authula database on a fresh cluster;
 - `postgres/postgresql.conf` contains the PostgreSQL settings mounted by
   Compose.
@@ -39,8 +39,8 @@ For a public deployment, set `ENVIRONMENT=production` and replace all
   RustFS secrets;
 - set `RUSTFS_PUBLIC_URL` to the browser-reachable HTTPS storage origin used to
   issue short-lived presigned download URLs; do not make the bucket public.
-- generate `ARGUS_AUTH_TOKEN` (at least 32 characters) and
-  `ARGUS_CLICKHOUSE_PASSWORD`; Argus refuses to start without a token.
+- generate `ANALYTICS_AUTH_TOKEN` (at least 32 characters) and
+  `ANALYTICS_CLICKHOUSE_PASSWORD`; the analytics service refuses to start without a token.
 
 The checked-in production image name uses the project's local-registry tag so
 existing deployments retain their current behavior. Other operators can build
@@ -58,19 +58,19 @@ migrations, and only then start the runtime:
 cd infra
 cp -R ../src/backend/clickhouse ./clickhouse
 docker compose --env-file .env config --quiet
-docker compose --env-file .env up -d db pgbouncer rustfs clickhouse argus
+docker compose --env-file .env up -d db pgbouncer rustfs clickhouse analytics
 docker compose --env-file .env --profile migrations run --rm migrator
 docker compose --env-file .env up -d adalqarau
 docker compose ps
 ```
 
-## Argus
+## Analytics service
 
-Argus holds the procurement facts in ClickHouse, computes every indicator, and
+The analytics service holds the procurement facts in ClickHouse, computes every indicator, and
 serves both to the API, which
-does not start without it (`ARGUS_URL`, `http://argus:7100` by default). The
-API sends every fact it fetches to Argus and the nightly pipeline publishes an
-Argus build, which pages and exports read. See the [Argus guide](../src/backend/internal/argus/README.md).
+does not start without it (`ANALYTICS_URL`, `http://analytics:7100` by default). The
+API sends every fact it fetches to the analytics service and the nightly pipeline publishes an
+analytics build, which pages and exports read. See the [analytics service guide](../src/backend/internal/analytics/README.md).
 
 ClickHouse defaults to a 3 GiB container (`CLICKHOUSE_MEMORY_LIMIT`) and caps
 its own server memory at 80% of it. Neither service publishes a port. The

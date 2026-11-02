@@ -17,7 +17,7 @@ The production image contains these commands:
 | `adalqarau-migrator` | Applies advisory-locked Goose migrations, then River's migrations |
 
 PostgreSQL owns application state; procurement facts and analytics live in
-ClickHouse behind Argus. RustFS stores generated files through its S3-compatible API. See
+ClickHouse behind the analytics service. RustFS stores generated files through its S3-compatible API. See
 [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and dependency rules.
 
 Generated Excel exports and company reports are private, retained for at most
@@ -40,7 +40,7 @@ just bootstrap
 # Edit src/backend/.env and replace every placeholder.
 just backend-config-check
 cd src/backend
-docker compose --env-file .env up -d db pgbouncer rustfs clickhouse argus
+docker compose --env-file .env up -d db pgbouncer rustfs clickhouse analytics
 docker compose --env-file .env --profile migrations run --rm migrator
 docker compose --env-file .env up -d --build adalqarau
 ```

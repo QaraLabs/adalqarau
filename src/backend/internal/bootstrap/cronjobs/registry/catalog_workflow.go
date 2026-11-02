@@ -9,7 +9,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	goszakupadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
+	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	activetenderssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
 	rnusvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/rnu"
@@ -26,7 +26,7 @@ func workflowJobs(cfg *config.Config) []Job {
 }
 
 func syncRNURegistry(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-	client, err := argusbootstrap.Connect(cfg)
+	client, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
 		return fmt.Errorf("sync RNU registry: %w", err)
 	}
@@ -41,7 +41,7 @@ func syncRNURegistry(ctx context.Context, cfg *config.Config, deps Dependencies)
 }
 
 func syncActiveTenders(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-	client, err := argusbootstrap.Connect(cfg)
+	client, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
 		return fmt.Errorf("sync active tenders: %w", err)
 	}

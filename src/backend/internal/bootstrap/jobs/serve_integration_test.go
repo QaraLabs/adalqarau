@@ -69,11 +69,11 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 	// The engine is exercised over the whole catalog, including the jobs
 	// production has switched off.
 	enableEveryJob(&cfg.Cron.Jobs)
-	// The file is read without environment expansion. An unreachable Argus
+	// The file is read without environment expansion. An unreachable the analytics service
 	// makes the build fail fast, like the procurement source.
-	cfg.Argus = config.ConfigArgus{Url: "http://127.0.0.1:1", AuthToken: "test"}
+	cfg.Analytics = config.ConfigAnalytics{Url: "http://127.0.0.1:1", AuthToken: "test"}
 	// One attempt, so the failed build does not hold the night for its retries.
-	cfg.Cron.Jobs.BuildArgus.RetryAttempts = 1
+	cfg.Cron.Jobs.BuildAnalytics.RetryAttempts = 1
 
 	drained := make(map[string]*atomic.Int32)
 	countDrain := func(name string) drainFunc {
@@ -128,7 +128,7 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 			WHERE step.job_name = ANY($2::text[])
 				AND (step.schedule, step.next_run_at) IS DISTINCT FROM (pipeline.schedule, pipeline.next_run_at)`,
 			cronjobs.NightlyAnalysisJob,
-			[]string{"build_argus", "collect_enstru_prices"},
+			[]string{"build_analytics", "collect_enstru_prices"},
 		).Scan(&stepsOffSchedule); err != nil {
 			t.Fatal(err)
 		}
@@ -186,9 +186,9 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 				t.Fatal(err)
 			}
 			steps++
-			// The source and Argus are unreachable here, so only their steps
+			// The source and the analytics service are unreachable here, so only their steps
 			// may fail.
-			if status != "completed" && name != "collect_enstru_prices" && name != "build_argus" {
+			if status != "completed" && name != "collect_enstru_prices" && name != "build_analytics" {
 				t.Errorf("step %s ended %s: %s", name, status, lastError)
 			}
 		}
@@ -206,14 +206,14 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 		var buildStartedEarly bool
 		if err = pool.QueryRow(ctx, `
 			SELECT COALESCE(
-				(SELECT started_at FROM scheduled_runs WHERE job_name = 'build_argus' AND analysis_run_id IS NOT NULL)
+				(SELECT started_at FROM scheduled_runs WHERE job_name = 'build_analytics' AND analysis_run_id IS NOT NULL)
 					< (SELECT finished_at FROM scheduled_runs WHERE job_name = 'collect_enstru_prices' AND analysis_run_id IS NOT NULL),
 				false)`,
 		).Scan(&buildStartedEarly); err != nil {
 			t.Fatal(err)
 		}
 		if buildStartedEarly {
-			t.Error("the Argus build started before the reference prices were collected")
+			t.Error("the analytics build started before the reference prices were collected")
 		}
 	})
 

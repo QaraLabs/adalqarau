@@ -35,7 +35,7 @@ AdalQarau analyzes Kazakhstan public procurement data and produces evidence-back
   interface, shareable URLs, exports, reports, and notifications. It is
   converted once, on the way in or out. API fields are half-open calendar
   dates, the backend turns them into instants in one place, and everything
-  below it (services, SQL, Argus) carries instants. A field name says which
+  below it (services, SQL, the analytics service) carries instants. A field name says which
   bound it is: `_from` and `_before` for half-open, `_through` only for an
   inclusive end.
 - A calendar day, month, or year derived from an instant is derived in

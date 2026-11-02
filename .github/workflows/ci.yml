@@ -66,13 +66,13 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      # One shared server for every Argus test package; each test creates its
-      # own database. Keep the image equal to internal/argus/chtest.Image.
+      # One shared server for every analytics test package; each test creates its
+      # own database. Keep the image equal to internal/analytics/chtest.Image.
       clickhouse:
         image: clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
         env:
-          CLICKHOUSE_USER: argus
-          CLICKHOUSE_PASSWORD: argus-test
+          CLICKHOUSE_USER: procurement
+          CLICKHOUSE_PASSWORD: procurement-test
         ports:
           - 9000:9000
         options: >-
@@ -101,12 +101,12 @@ jobs:
       - name: Unit tests
         run: |
           # shellcheck disable=SC2046 # one argument per package
-          go test $(go list ./... | grep -vE '/internal/argus(/|$)|/internal/bootstrap/argusservice$')
-      - name: Argus ClickHouse tests
+          go test $(go list ./... | grep -vE '/internal/analytics(/|$)|/internal/bootstrap/analyticsservice$')
+      - name: Analytics ClickHouse tests
         env:
-          ARGUS_TEST_CLICKHOUSE_ADDR: localhost:9000
+          ANALYTICS_TEST_CLICKHOUSE_ADDR: localhost:9000
         # Packages share one server; more than two at once can exhaust its memory.
-        run: go test -p 2 ./internal/argus/... ./internal/bootstrap/argusservice
+        run: go test -p 2 ./internal/analytics/... ./internal/bootstrap/analyticsservice
         timeout-minutes: 15
 
       - name: Enable pg_stat_statements on the test PostgreSQL

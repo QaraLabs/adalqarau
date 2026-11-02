@@ -35,7 +35,7 @@ public.
 
 ```text
 .
-├── src/backend/       Go API, jobs, the Argus data service, migrations, and
+├── src/backend/       Go API, jobs, the analytics service, migrations, and
 │                      local infrastructure
 ├── src/frontend/      React application
 ├── src/protobuf/      Shared API contracts
@@ -49,7 +49,7 @@ focused documentation lives beside each part of the codebase:
 
 - [`docs/README.md`](docs/README.md)
 - [`src/backend/README.md`](src/backend/README.md)
-- [`src/backend/internal/argus/README.md`](src/backend/internal/argus/README.md)
+- [`src/backend/internal/analytics/README.md`](src/backend/internal/analytics/README.md)
 - [`src/frontend/AGENTS.md`](src/frontend/AGENTS.md)
 - [`src/protobuf/AGENTS.md`](src/protobuf/AGENTS.md)
 - [`infra/README.md`](infra/README.md)
@@ -75,7 +75,7 @@ Edit `src/backend/.env`, replacing every `replace-with-...` placeholder, then:
 ```bash
 just backend-config-check
 cd src/backend
-docker compose --env-file .env up -d db pgbouncer rustfs clickhouse argus
+docker compose --env-file .env up -d db pgbouncer rustfs clickhouse analytics
 docker compose --env-file .env --profile migrations run --rm migrator
 docker compose --env-file .env up -d --build adalqarau
 ```
@@ -100,11 +100,11 @@ Run commands from the repository root:
 
 | Command         | Purpose                                                  |
 | --------------- | -------------------------------------------------------- |
-| `just generate` | Generate backend, Argus, and frontend code and format it |
-| `just format`   | Format handwritten backend, Argus, and frontend code     |
-| `just lint`     | Run backend, Argus, SQL, protobuf, and frontend linters  |
-| `just test`     | Run backend, Argus, and frontend tests                   |
-| `just build`    | Build backend and Argus binaries and the frontend        |
+| `just generate` | Generate backend, the analytics service, and frontend code and format it |
+| `just format`   | Format handwritten backend, the analytics service, and frontend code     |
+| `just lint`     | Run backend, the analytics service, SQL, protobuf, and frontend linters  |
+| `just test`     | Run backend, the analytics service, and frontend tests                   |
+| `just build`    | Build backend and analytics binaries and the frontend        |
 | `just release`  | Run the complete local release preflight                 |
 | `just --list`   | Show available commands                                  |
 

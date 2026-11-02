@@ -1,0 +1,248 @@
+syntax = "proto3";
+
+package analytics.v1;
+
+import "analytics/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// ReadService reads the tables of the published build. A caller names a
+// table and columns the analytics service has declared and combines conditions from a fixed
+// set of operators; it never sends SQL. Every read carries the caller's
+// scope, which the analytics service applies as a condition on the table's region column.
+service ReadService {
+  // Query returns one page of rows.
+  rpc Query(QueryRequest) returns (QueryResponse);
+
+  // Export streams every matching row in the requested order.
+  rpc Export(ExportRequest) returns (stream ExportResponse);
+
+  // Aggregate returns one page of the groups of a table: per combination of
+  // the grouped columns, measures computed from its rows in the caller's
+  // scope. It serves reads whose numbers depend on the scope, such as counts
+  // over the regions a caller may read, where a stored total would count a
+  // row of several regions more than once.
+  rpc Aggregate(AggregateRequest) returns (AggregateResponse);
+}
+
+// Operator compares a column with the values of a condition.
+enum Operator {
+  OPERATOR_UNSPECIFIED = 0;
+  // The column equals one of the values.
+  OPERATOR_IN = 1;
+  // The column equals none of the values.
+  OPERATOR_NOT_IN = 2;
+  // The text column contains the value, ignoring case. On a list of texts,
+  // at least one element does.
+  OPERATOR_CONTAINS = 3;
+  // The text column starts with the value, ignoring case. On a numeric
+  // column, its decimal text starts with the value. On a list, at least one
+  // element does.
+  OPERATOR_STARTS_WITH = 4;
+  OPERATOR_GREATER = 5;
+  OPERATOR_GREATER_OR_EQUAL = 6;
+  OPERATOR_LESS = 7;
+  OPERATOR_LESS_OR_EQUAL = 8;
+  // The calendar month (1-12) of the time column, in Asia/Almaty, is one of
+  // the values.
+  OPERATOR_MONTH_IN = 9;
+  // The list column contains at least one of the values.
+  OPERATOR_HAS_ANY = 10;
+}
+
+// SortDirection orders a sorted result.
+enum SortDirection {
+  SORT_DIRECTION_UNSPECIFIED = 0;
+  SORT_DIRECTION_ASC = 1;
+  SORT_DIRECTION_DESC = 2;
+}
+
+// Value is one scalar.
+message Value {
+  oneof kind {
+    int64 integer = 1;
+    double number = 2;
+    string text = 3;
+    bool flag = 4;
+    google.protobuf.Timestamp time = 5;
+  }
+}
+
+// Condition compares one column.
+message Condition {
+  string column = 1;
+  Operator op = 2;
+  // One or more values, depending on the operator.
+  repeated Value values = 3;
+}
+
+// Clause holds when at least one of its conditions holds.
+message Clause {
+  repeated Condition any_of = 1;
+}
+
+// Order sorts by one column.
+message Order {
+  string column = 1;
+  SortDirection direction = 2;
+}
+
+message QueryRequest {
+  // Table name, for example "super_dumping".
+  string table = 1;
+  Scope scope = 2;
+  // Every clause must hold.
+  repeated Clause where = 3;
+  // The table's key is always appended, so pages are stable.
+  repeated Order order_by = 4;
+  Page page = 5;
+  // Columns to return; empty returns every column of the table.
+  repeated string columns = 6;
+  // Return each distinct combination of the selected columns once.
+  bool distinct = 7;
+  // Also count the rows matching across all pages.
+  bool with_total = 8;
+  // Build to read, as named by a BuildRef; empty reads the published build.
+  // It must have been published and not yet dropped, so reads that page
+  // through one result see one build even when another is published
+  // meanwhile.
+  string build_id = 9;
+}
+
+message QueryResponse {
+  // Names of the returned columns, in the order cells appear in each row.
+  repeated string columns = 1;
+  repeated Row rows = 2;
+  // Number of matching rows across all pages, when requested.
+  uint64 total = 3;
+  BuildRef build = 4;
+  // When the build that produced these rows was published.
+  google.protobuf.Timestamp published_at = 5;
+}
+
+message ExportRequest {
+  string table = 1;
+  Scope scope = 2;
+  repeated Clause where = 3;
+  repeated Order order_by = 4;
+  repeated string columns = 5;
+  // Build to read, as in QueryRequest.build_id.
+  string build_id = 6;
+}
+
+message ExportResponse {
+  // Sent with the first message only.
+  repeated string columns = 1;
+  repeated Row rows = 2;
+}
+
+// Row is one row of a result.
+message Row {
+  repeated Cell cells = 1;
+}
+
+// Cell is one value of a row. An unset kind is a missing value.
+message Cell {
+  oneof kind {
+    int64 integer = 1;
+    double number = 2;
+    string text = 3;
+    bool flag = 4;
+    google.protobuf.Timestamp time = 5;
+    IntegerList integers = 6;
+    TextList texts = 7;
+  }
+}
+
+message IntegerList {
+  repeated int64 values = 1;
+}
+
+message TextList {
+  repeated string values = 1;
+}
+
+// AggregateFunction computes one value from the rows of a group.
+enum AggregateFunction {
+  AGGREGATE_FUNCTION_UNSPECIFIED = 0;
+  // The number of distinct combinations of the columns.
+  AGGREGATE_FUNCTION_COUNT_DISTINCT = 1;
+  // The sum of the numeric columns: per row, then across the rows.
+  AGGREGATE_FUNCTION_SUM = 2;
+  // The greatest value of one numeric column.
+  AGGREGATE_FUNCTION_MAX = 3;
+}
+
+// Measure is one aggregate of a group.
+message Measure {
+  // Name of the result column: lowercase letters, digits, and underscores,
+  // and not the name of a column of the table.
+  string name = 1;
+  AggregateFunction function = 2;
+  repeated string columns = 3;
+}
+
+// ArithmeticOperator combines two integers.
+enum ArithmeticOperator {
+  ARITHMETIC_OPERATOR_UNSPECIFIED = 0;
+  ARITHMETIC_OPERATOR_ADD = 1;
+  ARITHMETIC_OPERATOR_SUBTRACT = 2;
+  ARITHMETIC_OPERATOR_MULTIPLY = 3;
+  // Integer division rounding toward zero. A zero divisor gives zero.
+  ARITHMETIC_OPERATOR_DIVIDE = 4;
+}
+
+// Expression is an integer computed from the integer measures of a group.
+message Expression {
+  oneof kind {
+    // The name of a measure.
+    string measure = 1;
+    int64 integer = 2;
+    Arithmetic arithmetic = 3;
+  }
+}
+
+// Arithmetic applies an operator to two expressions.
+message Arithmetic {
+  ArithmeticOperator op = 1;
+  Expression left = 2;
+  Expression right = 3;
+}
+
+// Formula is an expression returned as a column of its own.
+message Formula {
+  // Named like a measure.
+  string name = 1;
+  Expression expression = 2;
+}
+
+message AggregateRequest {
+  string table = 1;
+  Scope scope = 2;
+  // Every clause must hold for a row to be aggregated.
+  repeated Clause where = 3;
+  // Columns whose combinations form the groups; at least one.
+  repeated string group_by = 4;
+  repeated Measure measures = 5;
+  repeated Formula formulas = 6;
+  // Conditions on measures and formulas by name; every clause must hold.
+  repeated Clause having = 7;
+  // Grouped columns, measures, or formulas. The grouped columns are always
+  // appended, so pages are stable.
+  repeated Order order_by = 8;
+  Page page = 9;
+  // Also count the groups matching across all pages.
+  bool with_total = 10;
+  // Build to read, as in QueryRequest.build_id.
+  string build_id = 11;
+}
+
+message AggregateResponse {
+  // The grouped columns, then the measures, then the formulas, by name.
+  repeated string columns = 1;
+  repeated Row rows = 2;
+  // Number of matching groups across all pages, when requested.
+  uint64 total = 3;
+  BuildRef build = 4;
+  // When the build that produced these rows was published.
+  google.protobuf.Timestamp published_at = 5;
+}

@@ -30,7 +30,7 @@ func maintenanceJobs(cfg *config.Config) []Job {
 			Name:   collectEnstruPricesJob,
 			Config: cfg.Cron.Jobs.CollectEnstruPrices,
 			Queue:  QueueIngest,
-			// Weekly snapshot; that night's Argus build waits for it.
+			// Weekly snapshot; that night's analytics build waits for it.
 			Nightly: &NightlyStep{Weekday: new(time.Sunday)},
 			Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
 				return collectenstruprices.RunCollectEnstruPricesCron(ctx, cfg, deps.Queries)

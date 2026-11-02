@@ -8,7 +8,7 @@ The backend is one Go module with three executable adapters and a shared interna
 |---|---|
 | `cmd/runtime` | Applies migrations, then runs the API, the job engine, and the Telegram webhook in one process |
 | `cmd/migrator` | Applies forward Goose migrations under a PostgreSQL advisory lock, then River's own migrations |
-| `cmd/argus` | Runs Argus, the data service that owns ClickHouse (`internal/argus`, composed in `internal/bootstrap/argusservice`). A separate process with its own lifecycle and resources; the API talks to it over Connect |
+| `cmd/analytics` | Runs the analytics service, which owns ClickHouse (`internal/analytics`, composed in `internal/bootstrap/analyticsservice`). A separate process with its own lifecycle and resources; the API talks to it over Connect |
 
 Every `cmd` package owns OS signal handling, writes the terminal process error, and is the only layer allowed to call `os.Exit`. Each `internal/bootstrap/<component>` module accepts a parent `context.Context`, owns composition and cleanup, waits for the work it starts, and returns an error. The runtime cancels every component if a required component exits. The API mounts and registers the Telegram webhook when `TELEGRAM_WEBHOOK_URL` and `TELEGRAM_WEBHOOK_SECRET` are set.
 
@@ -17,8 +17,8 @@ Every `cmd` package owns OS signal handling, writes the terminal process error, 
 `internal/bootstrap/jobs` runs all background work on [River](https://riverqueue.com), a job queue that lives in the application database (schema `river`). Only its open-source tier is used.
 
 - **`scheduled_runs` is the record of every job occurrence**; River only executes. The cron scheduler (timezone `Asia/Almaty`) adds a pending row when an expression fires, the admin API adds one for a manual run or a retry, and the nightly pipeline adds one per step. A single dispatcher turns ready rows into River jobs, and the worker mirrors each outcome back onto the row.
-- **Queues are concurrency lanes.** `analysis` runs the Argus build; `ingest` waits on the procurement source; `maintenance` holds short housekeeping; `sync` and `export` drain the contract-sync and unload tables, around the clock. A job never waits behind another lane.
-- **Nightly analysis is one pipeline, not clock times.** `nightly_analysis` starts at 23:00 and creates an `analysis_runs` row with one step per pipeline job: `collect_enstru_prices` on Sunday nights, then `build_argus`. A step starts when the steps it depends on are terminal. A failed step leaves the run `partial`; later steps still run and an alert is sent.
+- **Queues are concurrency lanes.** `analysis` runs the analytics build; `ingest` waits on the procurement source; `maintenance` holds short housekeeping; `sync` and `export` drain the contract-sync and unload tables, around the clock. A job never waits behind another lane.
+- **Nightly analysis is one pipeline, not clock times.** `nightly_analysis` starts at 23:00 and creates an `analysis_runs` row with one step per pipeline job: `collect_enstru_prices` on Sunday nights, then `build_analytics`. A step starts when the steps it depends on are terminal. A failed step leaves the run `partial`; later steps still run and an alert is sent.
 - **Unchanged inputs are skipped.** The build is recorded as `skipped` when the code revision, the ingestion generation, the business configuration, and its upstream results match its last result. Every ingestion write bumps the generation before and after it commits. The ISO week is part of the fingerprint, so the build recomputes at least weekly.
 - **Contract synchronization runs from 07:00 to 23:00** so ingestion does not change data while the pipeline reads it.
 - **A job runs one occurrence at a time**, enforced by a unique index on running rows. A run whose worker stops heartbeating for two minutes is handed to a fresh River job; a run interrupted by shutdown resumes without spending an attempt.
@@ -26,21 +26,21 @@ Every `cmd` package owns OS signal handling, writes the terminal process error, 
 
 The engine refuses to start when `CRON_DB_MAX_CONNS` or `SYNC_DB_MAX_CONNS` is smaller than the configured lanes need, so raising `analysis_workers` or `ingest_workers` means raising the matching pool.
 
-## Argus
+## Analytics service
 
-Argus is a separate service that owns ClickHouse (see
-[its README](../argus/README.md)). It holds the procurement facts and computes
+The analytics service is a separate service that owns ClickHouse (see
+[its README](../analytics/README.md)). It holds the procurement facts and computes
 and serves every indicator. The API keeps PostgreSQL for application state
 only (users, access, configuration, jobs, sync bookkeeping, exports, cache, and
-the `regions` reference data) and does not start without `ARGUS_URL`.
+the `regions` reference data) and does not start without `ANALYTICS_URL`.
 
-- **Ingestion writes to Argus.** The contract service resolves each page
-  (regions and BINs, against PostgreSQL's `regions`) and sends it to Argus, as
+- **Ingestion writes to the analytics service.** The contract service resolves each page
+  (regions and BINs, against PostgreSQL's `regions`) and sends it to the analytics service, as
   do the participant, register, tender, and reference-price syncs. A failed
-  write fails the page, so it is retried; Argus accepts a repeated page. Every
+  write fails the page, so it is retried; the analytics service accepts a repeated page. Every
   write is bracketed by ingestion marks, which is how a nightly build knows
   there is something new.
-- **`build_argus` is the nightly computation.** It asks Argus to freeze its
+- **`build_analytics` is the nightly computation.** It asks the analytics service to freeze its
   facts, compute its indicators with the current business thresholds, and
   publish. The build is named after the occurrence, so a retry continues the
   same build.
@@ -50,7 +50,7 @@ the `regions` reference data) and does not start without `ARGUS_URL`.
 - **Exports pin a build.** Every sheet of an export reads the build published
   when it opens.
 
-`internal/bootstrap/argus` owns the connection.
+`internal/bootstrap/analytics` owns the connection.
 
 Adding a job means adding it to a catalog in `internal/bootstrap/cronjobs/registry` with its queue; analysis jobs also declare what they follow in the pipeline.
 

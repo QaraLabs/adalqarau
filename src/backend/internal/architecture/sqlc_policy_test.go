@@ -298,10 +298,10 @@ func scanProductionGo(root string) ([]string, error) {
 			if err != nil {
 				return err
 			}
-			// Argus talks to ClickHouse, which sqlc does not cover. Its rule is
+			// The analytics service talks to ClickHouse, which sqlc does not cover. Its rule is
 			// its own: identifiers come from module declarations and values are
-			// bound parameters (see internal/argus/AGENTS.md).
-			if rel == "internal/db" || rel == "internal/pb" || rel == "internal/argus" {
+			// bound parameters (see internal/analytics/AGENTS.md).
+			if rel == "internal/db" || rel == "internal/pb" || rel == "internal/analytics" {
 				return filepath.SkipDir
 			}
 			return nil

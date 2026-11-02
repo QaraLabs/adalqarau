@@ -171,12 +171,12 @@ func TestCollectMarksIngestionAroundEachPrice(t *testing.T) {
 func TestCollectReportsARejectedPrice(t *testing.T) {
 	t.Parallel()
 
-	repo := &fakeReferencePrices{existingYears: allYearsExcept(2020), err: errors.New("argus unavailable")}
+	repo := &fakeReferencePrices{existingYears: allYearsExcept(2020), err: errors.New("analytics unavailable")}
 	price := 100.0
 	svc := NewService(repo, reportClient(&price), repo)
 
 	err := svc.CollectForSingleEnstru(context.Background(), "123", "796")
-	if err == nil || !strings.Contains(err.Error(), "argus unavailable") {
+	if err == nil || !strings.Contains(err.Error(), "analytics unavailable") {
 		t.Fatalf("CollectForSingleEnstru() error = %v, want the store failure", err)
 	}
 }

@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package analytics.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// BuildService computes read models. A build freezes the ingested facts,
+// derives every indicator from that frozen state, and becomes visible to
+// queries only when it is published. The caller owns scheduling and
+// parameters; the analytics service owns what each step computes.
+service BuildService {
+  // ListSteps returns every step of a build in an order that satisfies their
+  // dependencies, with the parameters each one needs.
+  rpc ListSteps(ListStepsRequest) returns (ListStepsResponse);
+
+  // StartBuild creates a build. Calling it again with the same identifier
+  // returns the existing build.
+  rpc StartBuild(StartBuildRequest) returns (StartBuildResponse);
+
+  // RunStep computes one step of an open build and returns when it finishes.
+  // Re-running a step replaces its previous output.
+  rpc RunStep(RunStepRequest) returns (RunStepResponse);
+
+  // PublishBuild makes a build the one queries read. It fails unless every
+  // step has succeeded.
+  rpc PublishBuild(PublishBuildRequest) returns (PublishBuildResponse);
+
+  // GetBuild returns a build and the state of its steps.
+  rpc GetBuild(GetBuildRequest) returns (GetBuildResponse);
+
+  // GetPublishedBuild returns the build queries currently read.
+  rpc GetPublishedBuild(GetPublishedBuildRequest) returns (GetPublishedBuildResponse);
+}
+
+// BuildStatus is the lifecycle state of a build.
+enum BuildStatus {
+  BUILD_STATUS_UNSPECIFIED = 0;
+  // Steps may run.
+  BUILD_STATUS_OPEN = 1;
+  // Visible to queries, or previously visible and still retained.
+  BUILD_STATUS_PUBLISHED = 2;
+}
+
+// StepStatus is the outcome of the latest run of a step.
+enum StepStatus {
+  STEP_STATUS_UNSPECIFIED = 0;
+  STEP_STATUS_RUNNING = 1;
+  STEP_STATUS_SUCCEEDED = 2;
+  STEP_STATUS_FAILED = 3;
+}
+
+message ListStepsRequest {}
+
+message ListStepsResponse {
+  repeated StepSpec steps = 1;
+}
+
+// StepSpec describes one step of a build.
+message StepSpec {
+  // Step name, for example "snapshot" or "super_dumping".
+  string name = 1;
+  // Steps that must have succeeded before this one runs.
+  repeated string requires = 2;
+  // Names of the numeric parameters the step needs. A run must provide
+  // exactly these.
+  repeated string params = 3;
+}
+
+message StartBuildRequest {
+  // Caller-chosen identifier: 1-40 characters of lowercase letters, digits,
+  // and underscores.
+  string build_id = 1;
+}
+
+message StartBuildResponse {
+  Build build = 1;
+}
+
+message RunStepRequest {
+  string build_id = 1;
+  // Step name from ListSteps.
+  string step = 2;
+  // Business parameters of the step, by name. They are part of what makes a
+  // build reproducible, so the caller supplies all of them explicitly.
+  map<string, double> params = 3;
+}
+
+message RunStepResponse {
+  StepResult result = 1;
+}
+
+message PublishBuildRequest {
+  string build_id = 1;
+}
+
+message PublishBuildResponse {
+  Build build = 1;
+}
+
+message GetBuildRequest {
+  string build_id = 1;
+}
+
+message GetBuildResponse {
+  Build build = 1;
+}
+
+message GetPublishedBuildRequest {}
+
+message GetPublishedBuildResponse {
+  // Unset when nothing has been published yet.
+  Build build = 1;
+}
+
+// Build is one frozen, self-contained set of read models.
+message Build {
+  string build_id = 1;
+  BuildStatus status = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp published_at = 4;
+  repeated StepResult steps = 5;
+}
+
+// StepResult is the latest run of one step.
+message StepResult {
+  string step = 1;
+  StepStatus status = 2;
+  // Rows written by the step.
+  uint64 rows = 3;
+  google.protobuf.Timestamp started_at = 4;
+  google.protobuf.Timestamp finished_at = 5;
+  // Failure reason when the step failed.
+  string error = 6;
+}

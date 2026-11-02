@@ -59,9 +59,9 @@ x-app-env: &app-env
   MIGRATION_LOCK_TIMEOUT: ${MIGRATION_LOCK_TIMEOUT:-}
   MIGRATION_STATEMENT_TIMEOUT: ${MIGRATION_STATEMENT_TIMEOUT:-}
   MIGRATION_UNLOCK_TIMEOUT: ${MIGRATION_UNLOCK_TIMEOUT:-}
-  # Argus serves every indicator; the API does not start without it.
-  ARGUS_URL: ${ARGUS_URL:-http://argus:7100}
-  ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN}
+  # The analytics service serves every indicator; the API does not start without it.
+  ANALYTICS_URL: ${ANALYTICS_URL:-http://analytics:7100}
+  ANALYTICS_AUTH_TOKEN: ${ANALYTICS_AUTH_TOKEN}
 
 x-app-depends: &app-depends
   db:
@@ -201,22 +201,22 @@ services:
           cpus: "1.8"
           memory: 1280M
 
-  # Argus owns ClickHouse. Neither publishes a port: the API reaches Argus
-  # over the compose network, and nothing but Argus reaches ClickHouse. The
+  # The analytics service owns ClickHouse. Neither publishes a port: the API reaches the analytics service
+  # over the compose network, and nothing but the analytics service reaches ClickHouse. The
   # server configuration is copied from src/backend/clickhouse by the deploy.
   clickhouse:
     image: clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77
     container_name: ${COMPOSE_PROJECT_NAME:-daca}-clickhouse
     environment:
-      CLICKHOUSE_USER: argus
-      CLICKHOUSE_PASSWORD: ${ARGUS_CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_USER: procurement
+      CLICKHOUSE_PASSWORD: ${ANALYTICS_CLICKHOUSE_PASSWORD}
       # The backfill and the comparison stream whole PostgreSQL tables through
       # postgresql(); the server's 5-minute statement_timeout would cut them off.
       PGOPTIONS: "-c statement_timeout=0"
     volumes:
       - clickhouse_data:/var/lib/clickhouse
-      - ./clickhouse/config.d/argus.xml:/etc/clickhouse-server/config.d/argus.xml:ro
-      - ./clickhouse/users.d/argus.xml:/etc/clickhouse-server/users.d/argus.xml:ro
+      - ./clickhouse/config.d/analytics.xml:/etc/clickhouse-server/config.d/analytics.xml:ro
+      - ./clickhouse/users.d/analytics.xml:/etc/clickhouse-server/users.d/analytics.xml:ro
     ulimits:
       nofile:
         soft: 262144
@@ -238,16 +238,16 @@ services:
           # this limit and refuses a query instead of being killed.
           memory: ${CLICKHOUSE_MEMORY_LIMIT:-3072M}
 
-  argus:
+  analytics:
     image: localhost:5000/adalqarau-backend:2.21.0 # x-release-please-version
-    container_name: ${COMPOSE_PROJECT_NAME:-daca}-argus
-    command: ./adalqarau-argus
+    container_name: ${COMPOSE_PROJECT_NAME:-daca}-analytics
+    command: ./adalqarau-analytics
     environment:
-      ARGUS_AUTH_TOKEN: ${ARGUS_AUTH_TOKEN}
-      ARGUS_CLICKHOUSE_ADDR: clickhouse:9000
-      ARGUS_CLICKHOUSE_USER: argus
-      ARGUS_CLICKHOUSE_PASSWORD: ${ARGUS_CLICKHOUSE_PASSWORD}
-      ARGUS_BUILD_RETENTION: ${ARGUS_BUILD_RETENTION:-3}
+      ANALYTICS_AUTH_TOKEN: ${ANALYTICS_AUTH_TOKEN}
+      ANALYTICS_CLICKHOUSE_ADDR: clickhouse:9000
+      ANALYTICS_CLICKHOUSE_USER: procurement
+      ANALYTICS_CLICKHOUSE_PASSWORD: ${ANALYTICS_CLICKHOUSE_PASSWORD}
+      ANALYTICS_BUILD_RETENTION: ${ANALYTICS_BUILD_RETENTION:-3}
     depends_on:
       clickhouse:
         condition: service_healthy

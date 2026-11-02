@@ -18,11 +18,11 @@ api:
   token: "${GZ_TOKEN}"
   token_expires_at: "${GZ_TOKEN_EXPIRES_AT}"
 
-# Argus is the data service that owns ClickHouse and serves every indicator.
-# The API does not start without ARGUS_URL.
-argus:
-  url: "${ARGUS_URL}"
-  auth_token: "${ARGUS_AUTH_TOKEN}"
+# The analytics service is the data service that owns ClickHouse and serves every indicator.
+# The API does not start without ANALYTICS_URL.
+analytics:
+  url: "${ANALYTICS_URL}"
+  auth_token: "${ANALYTICS_AUTH_TOKEN}"
 
 exports:
   all_indicators_snapshot_deadline: "${EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE}"
@@ -57,8 +57,8 @@ cron:
       contract_sync_max_age: "12h"
       analysis_deadline: "8h"
 
-    # Computes and publishes the Argus build: the computation of the night.
-    build_argus:
+    # Computes and publishes the analytics build: the computation of the night.
+    build_analytics:
       enabled: true
       schedule: ""
       retry_attempts: 3
@@ -66,7 +66,7 @@ cron:
       singleton: true
       timeout: "2h"
 
-    # Weekly (Sunday night) source snapshot; that night's Argus build waits for it.
+    # Weekly (Sunday night) source snapshot; that night's analytics build waits for it.
     collect_enstru_prices:
       enabled: true
       schedule: ""
@@ -131,7 +131,7 @@ cron:
 
   scheduler:
     timezone: "Asia/Almaty"
-    # Concurrency lanes. Analysis waits on the Argus build; ingest waits on OWS.
+    # Concurrency lanes. Analysis waits on the analytics build; ingest waits on OWS.
     analysis_workers: 2
     ingest_workers: 4
     graceful_shutdown_timeout: "30s"

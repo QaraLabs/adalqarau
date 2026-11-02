@@ -19,7 +19,7 @@ func TestRegistryContract(t *testing.T) {
 	cfg := &config.Config{}
 	jobs := All(cfg)
 	expectedNames := []string{
-		"build_argus",
+		"build_analytics",
 		"cleanup_expired_cache",
 		"cleanup_expired_exports",
 		"collect_enstru_prices",
@@ -68,7 +68,7 @@ func loadRepositoryConfig(t *testing.T) *config.Config {
 	return &cfg
 }
 
-func TestNightlyPipelineBuildsArgusAfterReferencePrices(t *testing.T) {
+func TestNightlyPipelineBuildsAnalyticsAfterReferencePrices(t *testing.T) {
 	cfg := loadRepositoryConfig(t)
 	// The order is a property of the catalog, so it is checked with every
 	// job on, including those production has switched off.
@@ -109,18 +109,18 @@ func TestNightlyPipelineBuildsArgusAfterReferencePrices(t *testing.T) {
 		for _, step := range steps {
 			byName[step.JobName] = step.DependsOn
 		}
-		if !slices.Equal(byName["build_argus"], night.priceInputs) {
-			t.Errorf("%s night: the Argus build waits for %v, want %v",
-				night.weekday, byName["build_argus"], night.priceInputs)
+		if !slices.Equal(byName["build_analytics"], night.priceInputs) {
+			t.Errorf("%s night: the analytics build waits for %v, want %v",
+				night.weekday, byName["build_analytics"], night.priceInputs)
 		}
 	}
 
-	job, err := Find(cfg, "build_argus")
+	job, err := Find(cfg, "build_analytics")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !job.Nightly.SkipUnchanged {
-		t.Error("build_argus recomputes from unchanged facts; it should be skippable")
+		t.Error("build_analytics recomputes from unchanged facts; it should be skippable")
 	}
 }
 

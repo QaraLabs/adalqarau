@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	argusadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/argus"
+	analyticsadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
 	docxadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/docx"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
@@ -29,7 +29,7 @@ import (
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	unloadexcelimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/unload_excel"
 	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
-	argusbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/argus"
+	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
@@ -300,7 +300,7 @@ type repositories struct {
 // homeNames names regions from reference data and companies from the facts.
 type homeNames struct {
 	*homerepo.Repository
-	*argusadapter.FactReads
+	*analyticsadapter.FactReads
 }
 
 func setupRepositories(
@@ -344,17 +344,17 @@ func setupServices(
 	// Create cache service
 	cacheSvc := cache.New(kvStore)
 
-	argusClient, err := argusbootstrap.Connect(&cfg)
+	analyticsClient, err := analyticsbootstrap.Connect(&cfg)
 	if err != nil {
 		return nil, err
 	}
-	customerSupplier := customersuppliersvc.NewService(argusClient.FactReads())
-	contractDiffSvc := contract_diff.NewContractDiffService(argusClient.ContractSumIncreaseReads(), customerSupplier, cacheSvc)
+	customerSupplier := customersuppliersvc.NewService(analyticsClient.FactReads())
+	contractDiffSvc := contract_diff.NewContractDiffService(analyticsClient.ContractSumIncreaseReads(), customerSupplier, cacheSvc)
 	contractFragmentationSvc := contract_fragmentation.NewContractFragmentationService(
-		argusClient.ContractFragmentationReads(), customerSupplier, cacheSvc,
+		analyticsClient.ContractFragmentationReads(), customerSupplier, cacheSvc,
 	)
-	pairSvc := pair.NewCustomerSupplierPairService(argusClient.PartnershipIntensityReads(), customerSupplier, cacheSvc)
-	problematicSvc := problematic.NewProblematicContractService(argusClient.AcceleratedPaymentsReads(), customerSupplier, cacheSvc)
+	pairSvc := pair.NewCustomerSupplierPairService(analyticsClient.PartnershipIntensityReads(), customerSupplier, cacheSvc)
+	problematicSvc := problematic.NewProblematicContractService(analyticsClient.AcceleratedPaymentsReads(), customerSupplier, cacheSvc)
 
 	authRepository := authrepo.NewRepository(queries)
 	authSvc, err := auth.NewAuthService(auth.Dependencies{
@@ -363,18 +363,18 @@ func setupServices(
 	if err != nil {
 		return nil, fmt.Errorf("setup auth service: %w", err)
 	}
-	dumpingSvc := dumping.NewDumpingContractsService(argusClient.SuperDumpingReads(), customerSupplier, cacheSvc)
+	dumpingSvc := dumping.NewDumpingContractsService(analyticsClient.SuperDumpingReads(), customerSupplier, cacheSvc)
 	minimalDumpingSvc := minimaldumping.NewMinimalDumpingContractsService(
-		argusClient.MinimalDumpingReads(), customerSupplier, cacheSvc,
+		analyticsClient.MinimalDumpingReads(), customerSupplier, cacheSvc,
 	)
 
 	companyIndicatorsSvc, err := companyindicators.NewCompanyIndicatorsService(
 		companyindicators.ServiceDependencies{
-			Repository:                 argusClient.CompanyReads(),
+			Repository:                 analyticsClient.CompanyReads(),
 			CustomerSupplierRepository: customerSupplier,
 			ReportStorage:              s3, ReportCacheRepository: repos.CompanyIndicators,
 			ReportRenderer: docxadapter.NewCompanyReportRenderer(), ReportNotifier: telegramAppSvc,
-			RNURepository: argusClient.RegisterReads(),
+			RNURepository: analyticsClient.RegisterReads(),
 		},
 	)
 	if err != nil {
@@ -382,21 +382,21 @@ func setupServices(
 	}
 
 	frequentCobiddersSvc := frequentcobidders.NewService(
-		argusClient.JointBiddersReads(),
-		argusClient.FactReads(),
+		analyticsClient.JointBiddersReads(),
+		analyticsClient.FactReads(),
 		customerSupplier,
 		cacheSvc,
 	)
-	anomalousPricesSvc := anomalousprices.NewService(argusClient.AnomalousPricesReads(), customerSupplier, cacheSvc)
+	anomalousPricesSvc := anomalousprices.NewService(analyticsClient.AnomalousPricesReads(), customerSupplier, cacheSvc)
 	suspiciousContractsSvc := suspiciouscontracts.NewService(
-		argusClient.SuspiciousContractReads(),
-		argusClient.FactReads(),
+		analyticsClient.SuspiciousContractReads(),
+		analyticsClient.FactReads(),
 		cfg.SuspiciousContracts,
 	)
-	homeService := homesvc.NewService(argusClient.HomeReads(), homeNames{repos.Home, argusClient.FactReads()}, cacheSvc)
-	riskIndicatorsSvc := riskindicators.NewService(riskindicatorsrepo.NewRepository(queries), argusClient.RiskIndicatorReads())
+	homeService := homesvc.NewService(analyticsClient.HomeReads(), homeNames{repos.Home, analyticsClient.FactReads()}, cacheSvc)
+	riskIndicatorsSvc := riskindicators.NewService(riskindicatorsrepo.NewRepository(queries), analyticsClient.RiskIndicatorReads())
 	activeTendersSvc := activetenders.NewService(
-		argusClient.RegisterReads(),
+		analyticsClient.RegisterReads(),
 		repos.ServiceConfig,
 		queries,
 	)
