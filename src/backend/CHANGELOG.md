@@ -1,5 +1,37 @@
 # Changelog
 
+## [2.21.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.0...backend-v2.21.1) (2026-11-02)
+
+
+### Bug Fixes
+
+* **backend:** make exports work end to end at production scale ([#572](https://github.com/QaraLabs/adalqarau/issues/572)) ([1e3c03e](https://github.com/QaraLabs/adalqarau/commit/1e3c03e5bb72c9cfbc6513831fe2aeec6a425564))
+* **backend:** retry slow active tender pages with smaller limits ([#568](https://github.com/QaraLabs/adalqarau/issues/568)) ([3bfdb1c](https://github.com/QaraLabs/adalqarau/commit/3bfdb1c829c7c5884e32d1cd25d3a39ae1df7d69))
+
+
+### Documentation
+
+* correct the agent guides and stale comments ([#571](https://github.com/QaraLabs/adalqarau/issues/571)) ([17af8e7](https://github.com/QaraLabs/adalqarau/commit/17af8e776100863928843a004378a9f9674df0a3))
+* describe the backend as it runs now and prune unused configuration ([#570](https://github.com/QaraLabs/adalqarau/issues/570)) ([99703af](https://github.com/QaraLabs/adalqarau/commit/99703af035dcf1f3ede844bea0ed3bb0d2505875))
+
+
+### Code Refactoring
+
+* **backend:** build indicator filters through one typed function ([#559](https://github.com/QaraLabs/adalqarau/issues/559)) ([cbb4f10](https://github.com/QaraLabs/adalqarau/commit/cbb4f100510d392fabac2ede77c77846b2edb529))
+* **backend:** delete internal/tools ([#565](https://github.com/QaraLabs/adalqarau/issues/565)) ([40732da](https://github.com/QaraLabs/adalqarau/commit/40732da11a0aba4c2548e7400c51c0bc0b1ab412))
+* **backend:** drop const op and finish the smaller cleanups ([#567](https://github.com/QaraLabs/adalqarau/issues/567)) ([7940799](https://github.com/QaraLabs/adalqarau/commit/79407995adf69f89c5c30150a57bf02352cebc67))
+* **backend:** group auth, admin, exports, Telegram and sync by feature ([#566](https://github.com/QaraLabs/adalqarau/issues/566)) ([b7de4e7](https://github.com/QaraLabs/adalqarau/commit/b7de4e7521764f52dddc2585e02f6644fb101b7b))
+* **backend:** make apperror the only error type and localize errors in the frontend ([#562](https://github.com/QaraLabs/adalqarau/issues/562)) ([7eb73f8](https://github.com/QaraLabs/adalqarau/commit/7eb73f8367700c82aabe0ac61de6bf806c9ad02a))
+* **backend:** pass loggers and contexts explicitly ([#564](https://github.com/QaraLabs/adalqarau/issues/564)) ([4191052](https://github.com/QaraLabs/adalqarau/commit/4191052fa055434ed783f73478820f2c5906221a))
+* **backend:** rename the Argus service to analytics and its database to procurement ([#554](https://github.com/QaraLabs/adalqarau/issues/554)) ([5e7dee9](https://github.com/QaraLabs/adalqarau/commit/5e7dee9fc0d89f7dcf1443d061e95a4dedecfb8d))
+* **backend:** serve table indicators through one generic path ([#560](https://github.com/QaraLabs/adalqarau/issues/560)) ([6b30693](https://github.com/QaraLabs/adalqarau/commit/6b306935738e8aa34610b676568dd96aeb2b019d))
+* **backend:** wire each API feature in its own function ([#561](https://github.com/QaraLabs/adalqarau/issues/561)) ([12dd14e](https://github.com/QaraLabs/adalqarau/commit/12dd14ebc13e93801a629dc7092077a5d429610f))
+
+
+### Tests
+
+* **backend:** replace large mocks with fakes and fail on goroutine leaks ([#569](https://github.com/QaraLabs/adalqarau/issues/569)) ([6dfac09](https://github.com/QaraLabs/adalqarau/commit/6dfac0900681a76d4d70e1b6f073cb93e0b0d5b7))
+
 ## [2.21.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.20.0...backend-v2.21.0) (2026-11-02)
 
 
