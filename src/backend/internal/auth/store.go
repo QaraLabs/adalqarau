@@ -1,0 +1,138 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/samber/lo"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+)
+
+type Store struct {
+	queries Queries
+}
+
+func NewStore(queries Queries) *Store {
+	return &Store{queries: queries}
+}
+
+func (r *Store) UpsertGoogleUser(ctx context.Context, user authmodel.User) (authmodel.User, error) {
+	roleIDs := rolesToInt32s(user.Roles)
+	googleSub := user.GoogleSub
+	googleEmail := user.GoogleEmail
+	row, err := r.queries.UpsertGoogleUser(ctx, db.UpsertGoogleUserParams{
+		Username: user.Username, Provider: authmodel.ProviderGoogle,
+		GoogleSub: &googleSub, GoogleEmail: &googleEmail, RegionID: user.Regions.ToInt32s(),
+		Name: &user.Name, RoleIds: roleIDs,
+	})
+	if err != nil {
+		return authmodel.User{}, fmt.Errorf("auth.Repository.UpsertGoogleUser: %w", err)
+	}
+	return userFromUpsertGoogleUserRow(row), nil
+}
+
+func (r *Store) DeleteUser(ctx context.Context, userID int32) error {
+	rowsAffected, err := r.queries.DeleteUser(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("auth.Repository.DeleteUser: %w", err)
+	}
+	if rowsAffected == 0 {
+		return authmodel.ErrUserNotFound
+	}
+	return nil
+}
+
+func (r *Store) GetAllUsers(ctx context.Context) ([]authmodel.User, error) {
+	rows, err := r.queries.ListUsers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("auth.Repository.GetAllUsers: %w", err)
+	}
+	users := make([]authmodel.User, 0, len(rows))
+	for _, row := range rows {
+		users = append(users, userFromListUsersRow(row))
+	}
+	return users, nil
+}
+
+func (r *Store) GetUserByUsername(ctx context.Context, username string) (authmodel.User, error) {
+	row, err := r.queries.GetAuthUserByUsername(ctx, username)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return authmodel.User{}, authmodel.ErrUserNotFound
+	}
+	if err != nil {
+		return authmodel.User{}, fmt.Errorf("auth.Repository.GetUserByUsername: %w", err)
+	}
+	return userFromAuthUserRow(row), nil
+}
+
+func (r *Store) SearchUsers(ctx context.Context, search string, role authmodel.UserRole) ([]authmodel.User, error) {
+	rows, err := r.queries.SearchUsers(ctx, db.SearchUsersParams{Search: search, RoleID: int32(role)})
+	if err != nil {
+		return nil, fmt.Errorf("auth.Repository.SearchUsers: %w", err)
+	}
+	users := make([]authmodel.User, 0, len(rows))
+	for _, row := range rows {
+		users = append(users, userFromSearchUsersRow(row))
+	}
+	return users, nil
+}
+
+func (r *Store) UpdateUserName(ctx context.Context, userID int32, name string) error {
+	if err := r.queries.UpdateUserName(ctx, db.UpdateUserNameParams{ID: userID, Name: &name}); err != nil {
+		return fmt.Errorf("auth.Repository.UpdateUserName: %w", err)
+	}
+	return nil
+}
+
+func (r *Store) UpdateUserRegions(ctx context.Context, userID int32, regions region.Regions) error {
+	if err := r.queries.UpdateUserRegions(ctx, db.UpdateUserRegionsParams{ID: userID, RegionID: regions.ToInt32s()}); err != nil {
+		return fmt.Errorf("auth.Repository.UpdateUserRegions: %w", err)
+	}
+	return nil
+}
+
+func (r *Store) SetUserRoles(ctx context.Context, userID int32, roles authmodel.UserRoles) error {
+	roleIDs := rolesToInt32s(roles)
+	if len(roleIDs) == 0 {
+		roleIDs = []int32{int32(authmodel.UserRoleUser)}
+	}
+	if err := r.queries.SetUserRoles(ctx, db.SetUserRolesParams{ID: userID, RoleIds: roleIDs}); err != nil {
+		return fmt.Errorf("auth.Repository.SetUserRoles: %w", err)
+	}
+	return nil
+}
+
+func userFromAuthUserRow(row db.GetAuthUserByUsernameRow) authmodel.User {
+	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
+}
+func userFromListUsersRow(row db.ListUsersRow) authmodel.User {
+	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
+}
+func userFromSearchUsersRow(row db.SearchUsersRow) authmodel.User {
+	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
+}
+func userFromUpsertGoogleUserRow(row db.UpsertGoogleUserRow) authmodel.User {
+	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
+}
+
+func newUser(id int32, username, provider string, googleSub, googleEmail *string, regionIDs []int32, name *string, roleIDs []int32, telegramID *int64) authmodel.User {
+	return authmodel.User{ID: id, Username: username, Provider: strings.TrimSpace(provider),
+		GoogleSub: lo.FromPtr(googleSub), GoogleEmail: lo.FromPtr(googleEmail), Regions: region.FromInt32s(regionIDs),
+		Name: lo.FromPtr(name), Roles: rolesFromInt32s(roleIDs), TelegramConnected: telegramID != nil}
+}
+func rolesFromInt32s(ids []int32) authmodel.UserRoles {
+	roles := lo.Map(ids, func(id int32, _ int) authmodel.UserRole { return authmodel.UserRole(id) })
+	if len(roles) == 0 {
+		return authmodel.UserRoles{authmodel.UserRoleUser}
+	}
+	return roles
+}
+func rolesToInt32s(roles authmodel.UserRoles) []int32 {
+	return lo.Map(roles, func(role authmodel.UserRole, _ int) int32 { return int32(role) })
+}

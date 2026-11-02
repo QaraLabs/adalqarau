@@ -12,12 +12,10 @@ import (
 	docxadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/docx"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
-	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/admin"
 	problematicimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/accelerated_payments"
 	activetendersimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/active_tenders"
-	adminimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/admin"
 	anomalouspricesimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/anomalous_prices"
-	authimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/auth"
 	companyindicatorsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/company_indicators"
 	contractfragmentationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/contract_fragmentation"
 	contractdiffimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/contract_sum_increase"
@@ -28,13 +26,13 @@ import (
 	riskindicatorsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/risk_indicators"
 	dumpingimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/super_dumping"
 	suspiciouscontractsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/suspicious_contracts"
-	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
-	unloadexcelimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/unload_excel"
 	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
 	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/exports"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1/active_tendersv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1/adminv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1/authv1connect"
@@ -45,18 +43,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1/telegramv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1/unload_excelv1connect"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1/visualizationv1connect"
-	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
-	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
 	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
 	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
 	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
-	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
-	adminsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
 	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
@@ -65,8 +57,7 @@ import (
 	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -150,7 +141,7 @@ type wiring struct {
 	customerSupplier *customersuppliersvc.Service
 	auth             *auth.Service
 	telegram         *telegram.Service
-	telegramApp      *telegramimpl.Service
+	telegramApp      *telegram.Handler
 	home             *homesvc.Service
 	riskIndicators   *riskindicators.Service
 }
@@ -170,10 +161,10 @@ func newWiring(
 	kvStore *postgreskv.Client,
 	telegramValues telegramconfig.Values,
 ) (*wiring, error) {
-	telegramSvc := telegram.New(
+	telegramSvc := telegram.NewService(
 		logger,
-		tgAdapter.New(logger, cfg.Telegram.Token, telegramValues.ChatID),
-		telegramrepo.NewRepository(queries),
+		telegram.NewHTTPAdapter(logger, cfg.Telegram.Token, telegramValues.ChatID),
+		telegram.NewStore(queries),
 		kvStore,
 		telegramValues.TopicIDs,
 	)
@@ -184,7 +175,7 @@ func newWiring(
 		return nil, err
 	}
 
-	authRepository := authrepo.NewRepository(queries)
+	authRepository := auth.NewStore(queries)
 	authSvc, err := auth.NewAuthService(auth.Dependencies{
 		Repository: authRepository, GoogleUsers: authRepository, AdminEmail: cfg.AdminEmail,
 	})
@@ -203,7 +194,7 @@ func newWiring(
 		customerSupplier: customersuppliersvc.NewService(analyticsClient.FactReads()),
 		auth:             authSvc,
 		telegram:         telegramSvc,
-		telegramApp:      telegramimpl.New(logger, telegramSvc),
+		telegramApp:      telegram.NewHandler(logger, telegramSvc),
 		home: homesvc.NewService(
 			analyticsClient.HomeReads(),
 			homeNames{homerepo.NewRepository(queries), analyticsClient.FactReads()},
@@ -226,17 +217,17 @@ func activeTendersRPC(w *wiring) (mountRPC, error) {
 }
 
 func authRPC(w *wiring) (mountRPC, error) {
-	return rpcMount(authv1connect.NewAuthServiceHandler)(authimpl.NewAuthServiceServer(w.auth)), nil
+	return rpcMount(authv1connect.NewAuthServiceHandler)(auth.NewHandler(w.auth)), nil
 }
 
 func adminRPC(w *wiring) (mountRPC, error) {
-	service, err := adminsvc.NewService(adminsvc.Dependencies{
-		Logger: w.logger, Repository: adminrepo.NewRepository(w.queries), ReportStorage: w.storage,
+	service, err := admin.NewService(admin.Dependencies{
+		Logger: w.logger, Repository: admin.NewStore(w.queries), ReportStorage: w.storage,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("setup admin service: %w", err)
 	}
-	return rpcMount(adminv1connect.NewAdminServiceHandler)(adminimpl.NewAdminServiceServer(service)), nil
+	return rpcMount(adminv1connect.NewAdminServiceHandler)(admin.NewHandler(service)), nil
 }
 
 func anomalousPricesRPC(w *wiring) (mountRPC, error) {
@@ -329,12 +320,12 @@ func unloadExcelRPC(w *wiring) (mountRPC, error) {
 	if err != nil {
 		return nil, fmt.Errorf("setup unload queue: %w", err)
 	}
-	service, err := unload_excel.NewService(unload_excel.ServiceDependencies{
+	service, err := exports.NewService(exports.ServiceDependencies{
 		Logger: w.logger,
-		Repository: unloadexcelrepo.NewUnloadExcelRepository(
+		Repository: exports.NewStore(
 			w.pool,
 			w.queries,
-			func(tx pgx.Tx) unloadexcelrepo.Queries { return w.queries.WithTx(tx) },
+			func(tx pgx.Tx) exports.Queries { return w.queries.WithTx(tx) },
 		),
 		Storage: w.storage,
 		Queue:   queue,
@@ -342,7 +333,7 @@ func unloadExcelRPC(w *wiring) (mountRPC, error) {
 	if err != nil {
 		return nil, fmt.Errorf("setup unload excel service: %w", err)
 	}
-	return rpcMount(unload_excelv1connect.NewUnloadExcelServiceHandler)(unloadexcelimpl.NewUnloadExcelServiceServer(w.logger, service)), nil
+	return rpcMount(unload_excelv1connect.NewUnloadExcelServiceHandler)(exports.NewHandler(w.logger, service)), nil
 }
 
 func seasonalYearEndSpikeRPC(w *wiring) (mountRPC, error) {

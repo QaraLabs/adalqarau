@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     sqlc generate && \
     go run scripts/generate_rpc_stubs/main.go && \
     go run scripts/generate_config/main.go && \
-    grep -rl '//go:generate minimock.*-o ./mocks' internal/service --include="*.go" 2>/dev/null | \
+    grep -rl '//go:generate minimock.*-o ./mocks' internal --include="*.go" 2>/dev/null | \
         xargs -I{} dirname {} | sort -u | xargs -I{} mkdir -p {}/mocks || true && \
     go generate ./...
 

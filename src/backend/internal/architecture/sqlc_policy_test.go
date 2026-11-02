@@ -173,6 +173,10 @@ func NewService(queries *storage.Queries, querier storage.Querier, pool *pool.Po
 	if violations := inspectFile("internal/repository/example/repository.go", file); len(violations) != 0 {
 		t.Errorf("repository violations = %v, want none", violations)
 	}
+	featureViolations := inspectFile(featurePackages[0]+"/store.go", file)
+	if len(featureViolations) != 8 {
+		t.Errorf("feature violations = %v, want eight dependency violations", featureViolations)
+	}
 
 	const allowed = `package example
 import "context"
@@ -416,8 +420,17 @@ func checksDependencyBoundaries(name string, file *ast.File) bool {
 	if strings.HasSuffix(name, "_test.go") || ast.IsGenerated(file) {
 		return false
 	}
-	return strings.HasPrefix(name, "internal/service/") ||
-		strings.HasPrefix(name, "internal/app/") || strings.HasPrefix(name, "internal/middleware/")
+	return strings.HasPrefix(name, "internal/service/") || strings.HasPrefix(name, "internal/app/") ||
+		strings.HasPrefix(name, "internal/middleware/") || isInFeaturePackage(name)
+}
+
+// isInFeaturePackage reports a file a feature owns. A feature holds its own
+// persistence, so it may import db and pgx, but reaches them through narrow
+// Queries and txSource ports like the repositories it replaced.
+func isInFeaturePackage(name string) bool {
+	return slices.ContainsFunc(featurePackages, func(feature string) bool {
+		return strings.HasPrefix(name, feature+"/")
+	})
 }
 
 func inspectDependencyBoundaries(name string, file *ast.File, aliases map[string]string) []string {

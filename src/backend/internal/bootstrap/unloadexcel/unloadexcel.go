@@ -13,22 +13,18 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel/unloadrenderer"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
-	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
-	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/exports"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
-	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
 	anomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/indicator"
 	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -49,7 +45,7 @@ func BuildWorker(
 	ctx context.Context,
 	cfg *config.Config,
 	deps Dependencies,
-) (*unload_excel.Service, error) {
+) (*exports.Service, error) {
 	const op = "unloadexcelwiring.BuildWorker"
 	if deps.WorkerID == "" {
 		return nil, fmt.Errorf("%s: worker ID is required", op)
@@ -90,13 +86,13 @@ func BuildWorker(
 
 	telegramSvc := buildTelegramService(deps.Logger, cfg.Telegram, telegramValues, deps.Queries)
 
-	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(
+	unloadExcelRepo := exports.NewStore(
 		deps.TxSource,
 		deps.Queries,
-		func(tx pgx.Tx) unloadexcelrepo.Queries { return deps.Queries.WithTx(tx) },
+		func(tx pgx.Tx) exports.Queries { return deps.Queries.WithTx(tx) },
 	)
-	worker, err := unload_excel.NewWorker(unload_excel.WorkerDependencies{
-		Service: unload_excel.ServiceDependencies{
+	worker, err := exports.NewWorker(exports.WorkerDependencies{
+		Service: exports.ServiceDependencies{
 			Logger:     deps.Logger,
 			Repository: unloadExcelRepo,
 			Storage:    s3,
@@ -105,7 +101,7 @@ func BuildWorker(
 		RiskIndicators: analyticsClient.RiskIndicatorReads(),
 		Renderer:       unloadrenderer.New(spoolBudget),
 		SpoolBudget:    spoolBudget,
-		OpenSnapshot: func(ctx context.Context, deadline time.Duration) (unload_excel.AllIndicatorsSnapshot, error) {
+		OpenSnapshot: func(ctx context.Context, deadline time.Duration) (exports.AllIndicatorsSnapshot, error) {
 			snapshotCtx, cancel, pinned, openErr := openPinned(ctx, analyticsClient, deadline)
 			if openErr != nil {
 				return nil, openErr
@@ -160,7 +156,7 @@ func buildAnalysisServices(
 	}
 }
 
-func buildS3(ctx context.Context, logger *slog.Logger, cfg config.ObjectStorage) (unload_excel.S3, error) {
+func buildS3(ctx context.Context, logger *slog.Logger, cfg config.ObjectStorage) (exports.S3, error) {
 	client, err := adapter.NewClient(ctx, logger, &cfg)
 	if err != nil {
 		return nil, err
@@ -173,21 +169,21 @@ func buildTelegramService(
 	cfg config.ConfigTelegram,
 	values telegramconfig.Values,
 	queries *db.Queries,
-) unload_excel.TelegramService {
-	telegramAdapter := tgAdapter.New(logger, cfg.Token, values.ChatID)
+) exports.TelegramService {
+	telegramAdapter := telegram.NewHTTPAdapter(logger, cfg.Token, values.ChatID)
 	kvStore := postgreskv.NewClient(queries)
-	telegramSvc := telegram.New(
+	telegramSvc := telegram.NewService(
 		logger,
 		telegramAdapter,
-		telegramrepo.NewRepository(queries),
+		telegram.NewStore(queries),
 		kvStore,
 		values.TopicIDs,
 	)
-	return telegramimpl.New(logger, telegramSvc)
+	return telegram.NewHandler(logger, telegramSvc)
 }
 
-func (s analysisServices) exportSources() unload_excel.IndicatorExportSources {
-	return unload_excel.IndicatorExportSources{
+func (s analysisServices) exportSources() exports.IndicatorExportSources {
+	return exports.IndicatorExportSources{
 		ContractDiff: s.contractDiff, CustomerSupplierPair: s.pair,
 		ProblematicContracts: s.problematicContracts, DumpingContracts: s.dumping,
 		MinimalDumping: s.minimalDumping, FrequentCobidders: s.frequentCobidders,
@@ -199,11 +195,11 @@ func (s analysisServices) exportSources() unload_excel.IndicatorExportSources {
 // newIndicatorSnapshotOpener binds an export to the build published when it
 // opens, so pages read one after another never mix two builds, and bounds it
 // by the deadline.
-func newIndicatorSnapshotOpener(cfg *config.Config, client *analyticsadapter.Client) unload_excel.IndicatorSnapshotOpener {
-	return func(ctx context.Context, deadline time.Duration) (unload_excel.IndicatorExportSources, func() error, error) {
+func newIndicatorSnapshotOpener(cfg *config.Config, client *analyticsadapter.Client) exports.IndicatorSnapshotOpener {
+	return func(ctx context.Context, deadline time.Duration) (exports.IndicatorExportSources, func() error, error) {
 		_, cancel, pinned, err := openPinned(ctx, client, deadline)
 		if err != nil {
-			return unload_excel.IndicatorExportSources{}, nil, err
+			return exports.IndicatorExportSources{}, nil, err
 		}
 		sources := buildAnalysisServices(cfg, pinned).exportSources()
 		sources.RiskIndicators = pinned.RiskIndicatorReads()

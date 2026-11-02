@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -34,7 +34,7 @@ func TestProcurementClientFetchContractsBuildsAuthenticatedGraphQLRequest(t *tes
 	httpClient := server.Client()
 	httpClient.Timeout = time.Second
 	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL+"/", "secret-token", httpClient)
-	contracts, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{
+	contracts, err := client.FetchContracts(t.Context(), syncing.ProcurementFilter{
 		Limit:          25,
 		After:          10,
 		LastUpdateDate: []string{"2026-01-01", "2026-01-02"},
@@ -127,7 +127,7 @@ func TestProcurementClientFetchArchivalContractsDecodesObContract(t *testing.T) 
 	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 	contracts, err := client.FetchArchivalContracts(
 		t.Context(),
-		contractservice.ProcurementFilter{Limit: 200, FinYear: 2019},
+		syncing.ProcurementFilter{Limit: 200, FinYear: 2019},
 	)
 
 	require.NoError(t, err)
@@ -145,10 +145,10 @@ func TestProcurementClientReturnsGraphQLErrors(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
-	_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+	_, err := client.FetchContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
 
 	require.EqualError(t, err, "fetch data: graphql errors: invalid filter")
-	assert.True(t, contractservice.IsProcurementRetryable(err))
+	assert.True(t, syncing.IsProcurementRetryable(err))
 }
 
 func TestProcurementClientRejectsMissingCollections(t *testing.T) {
@@ -167,14 +167,14 @@ func TestProcurementClientRejectsMissingCollections(t *testing.T) {
 				var err error
 				switch collection {
 				case "Contract":
-					_, err = client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+					_, err = client.FetchContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
 				case "ObContract":
-					_, err = client.FetchArchivalContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+					_, err = client.FetchArchivalContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
 				case "TrdApp":
 					_, err = client.FetchTenderParticipants(t.Context(), 42, 1)
 				}
 				require.ErrorContains(t, err, "missing "+collection+" collection")
-				assert.True(t, contractservice.IsProcurementRetryable(err))
+				assert.True(t, syncing.IsProcurementRetryable(err))
 			})
 		}
 	}
@@ -198,12 +198,12 @@ func TestProcurementClientTreatsConfirmedNullCollectionAsEmptyPage(t *testing.T)
 			client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 			switch collection {
 			case "Contract":
-				contracts, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+				contracts, err := client.FetchContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
 				require.NoError(t, err)
 				assert.Empty(t, contracts)
 				assert.NotNil(t, contracts)
 			case "ObContract":
-				contracts, err := client.FetchArchivalContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+				contracts, err := client.FetchArchivalContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
 				require.NoError(t, err)
 				assert.Empty(t, contracts)
 				assert.NotNil(t, contracts)
@@ -225,7 +225,7 @@ func TestProcurementClientRejectsNullCollectionWhenMorePagesAreClaimed(t *testin
 	t.Cleanup(server.Close)
 
 	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
-	_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+	_, err := client.FetchContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
 	require.ErrorContains(t, err, "missing Contract collection")
 }
 
@@ -258,12 +258,12 @@ func TestProcurementClientClassifiesPermanentAndRetryableFailures(t *testing.T) 
 			t.Cleanup(server.Close)
 
 			client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
-			_, err := client.FetchContracts(t.Context(), contractservice.ProcurementFilter{Limit: 1})
+			_, err := client.FetchContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
 			require.Error(t, err)
-			assert.Equal(t, tt.retryable, contractservice.IsProcurementRetryable(err))
-			assert.Equal(t, tt.auth, contractservice.IsProcurementAuthenticationError(err))
+			assert.Equal(t, tt.retryable, syncing.IsProcurementRetryable(err))
+			assert.Equal(t, tt.auth, syncing.IsProcurementAuthenticationError(err))
 			if tt.retryAfter != "" {
-				assert.Equal(t, 17*time.Second, contractservice.ProcurementRetryAfter(err))
+				assert.Equal(t, 17*time.Second, syncing.ProcurementRetryAfter(err))
 			}
 		})
 	}
@@ -279,7 +279,7 @@ func TestProcurementClientUsesInjectedHTTPTimeout(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", &http.Client{Timeout: time.Millisecond})
-	_, err := client.FetchContracts(context.Background(), contractservice.ProcurementFilter{Limit: 1})
+	_, err := client.FetchContracts(context.Background(), syncing.ProcurementFilter{Limit: 1})
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "Client.Timeout exceeded")

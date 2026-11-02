@@ -62,6 +62,8 @@ cmd
      ├─ app                 inbound Connect adapters and protobuf mapping
      ├─ service             application use cases and consumer-owned ports
      ├─ repository          PostgreSQL adapters
+     ├─ auth, admin, exports,
+     │  telegram, syncing   feature packages: handlers, use cases, persistence
      ├─ adapter             external-system adapters
      ├─ infrastructure      process-independent infrastructure
      ├─ authctx             authenticated principal on a request context
@@ -74,13 +76,14 @@ Dependencies point inward:
 - `service` owns outbound interfaces used by its use cases and must not construct concrete adapters.
 - `app` validates transport shape, derives access from authenticated context, invokes use cases, and maps domain results to protobuf.
 - `repository` and `adapter` implement consumer-owned interfaces.
+- A feature package holds what `app`, `service`, and `repository` hold for the other domains. Its `Handler` validates and maps, its `Service` runs the use cases, and its `Store` persists; it may import `db`, `pb`, `model`, `adapter`, infrastructure, `authctx`, `app/request`, and `app/protomapping`, and never another feature.
 - `bootstrap` is the only place that assembles the production object graph.
 
 Architecture tests under `internal/architecture` enforce process ownership and protect transport-neutral modules already migrated to this design. Remaining legacy transport coupling is migrated domain-by-domain so protobuf changes, stored JSON compatibility, and user-facing error behavior are not changed together in an unsafe repository-wide rewrite.
 
 ## Domain organization
 
-The repository currently uses a layer-first top-level layout and domain-oriented packages within each layer. Keep a domain package only when it owns policy or hides meaningful orchestration. Delete pass-through modules that only rename another method. Do not create generic `common`, `shared`, `util`, or `platform` packages; place behavior with its domain or technical owner.
+Auth, admin, exports, Telegram, and the contract sync are grouped by feature: each is one flat package under `internal/`. The sync is `internal/syncing`, because `sync` would shadow the standard library package the pipeline uses and `internal/analytics/ingest` already names the other side of ingestion. Indicators and the other domains keep the layer-first layout, with domain-oriented packages within each layer. Keep a domain package only when it owns policy or hides meaningful orchestration. Delete pass-through modules that only rename another method. Do not create generic `common`, `shared`, `util`, or `platform` packages; place behavior with its domain or technical owner.
 
 Risk indicators are decision-support signals, not legal findings. Regional access is always derived from authenticated context and never trusted from request fields.
 

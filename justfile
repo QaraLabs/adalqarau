@@ -82,7 +82,7 @@ bootstrap: backend-config-init frontend-install
 [group('backend')]
 backend-generate: _buf-gen _sqlc-gen _gen-stubs _gen-config _go-generate
     just backend-format
-    just _check-service-mock-tracking
+    just _check-mock-tracking
     @echo "✓ Backend code generation and formatting complete"
 
 # Create the ignored local backend environment file without overwriting one
@@ -292,19 +292,19 @@ _go-generate:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{BACKEND_DIR}}"
-    grep -rl '//go:generate minimock.*-o ./mocks' internal/service --include="*.go" 2>/dev/null | \
+    grep -rl '//go:generate minimock.*-o ./mocks' internal --include="*.go" 2>/dev/null | \
     xargs -I{} dirname {} | sort -u | xargs -I{} mkdir -p {}/mocks || true
     PATH="{{BIN_DIR}}:$PATH" go generate ./...
 
-# Generated service minimocks must remain local build artifacts, not repository inputs
+# Generated minimocks must remain local build artifacts, not repository inputs
 [private]
-_check-service-mock-tracking:
+_check-mock-tracking:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ROOT_DIR}}"
-    tracked=$(git ls-files 'src/backend/internal/service/**/mocks/*_mock.go')
+    tracked=$(git ls-files 'src/backend/internal/**/mocks/*_mock.go')
     if [ -n "$tracked" ]; then
-      echo "Generated service minimocks must not be tracked:" >&2
+      echo "Generated minimocks must not be tracked:" >&2
       echo "$tracked" >&2
       exit 1
     fi

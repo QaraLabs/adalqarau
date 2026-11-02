@@ -14,7 +14,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 )
 
 const graphqlEndpoint = "/v3/graphql"
@@ -351,7 +351,7 @@ type ProcurementClient struct {
 	token      string
 }
 
-var _ contractservice.ProcurementClient = (*ProcurementClient)(nil)
+var _ syncing.ProcurementClient = (*ProcurementClient)(nil)
 
 type graphQLError struct {
 	Message string
@@ -396,7 +396,7 @@ func NewProcurementClient(logger *slog.Logger, baseURL, token string, httpClient
 
 func (c *ProcurementClient) FetchContracts(
 	ctx context.Context,
-	filter contractservice.ProcurementFilter,
+	filter syncing.ProcurementFilter,
 ) ([]contractmodel.Contract, error) {
 	variables := make(map[string]any, 5)
 	if len(filter.IDs) > 0 {
@@ -424,14 +424,14 @@ func (c *ProcurementClient) FetchContracts(
 		if page.confirmsEnd() {
 			return []contractmodel.Contract{}, nil
 		}
-		return nil, contractservice.NewProcurementError(fmt.Errorf("fetch data: missing Contract collection"), true, 0, false)
+		return nil, syncing.NewProcurementError(fmt.Errorf("fetch data: missing Contract collection"), true, 0, false)
 	}
 	return response.Contract, nil
 }
 
 func (c *ProcurementClient) FetchArchivalContracts(
 	ctx context.Context,
-	filter contractservice.ProcurementFilter,
+	filter syncing.ProcurementFilter,
 ) ([]contractmodel.Contract, error) {
 	variables := make(map[string]any, 3)
 	if filter.Limit > 0 {
@@ -453,7 +453,7 @@ func (c *ProcurementClient) FetchArchivalContracts(
 		if page.confirmsEnd() {
 			return []contractmodel.Contract{}, nil
 		}
-		return nil, contractservice.NewProcurementError(fmt.Errorf("fetch archival contracts: missing ObContract collection"), true, 0, false)
+		return nil, syncing.NewProcurementError(fmt.Errorf("fetch archival contracts: missing ObContract collection"), true, 0, false)
 	}
 	return response.ObContract, nil
 }
@@ -488,7 +488,7 @@ func (c *ProcurementClient) FetchTenderParticipants(
 			if page.confirmsEnd() {
 				return participants, nil
 			}
-			return nil, contractservice.NewProcurementError(fmt.Errorf("fetch tender participants: missing TrdApp collection"), true, 0, false)
+			return nil, syncing.NewProcurementError(fmt.Errorf("fetch tender participants: missing TrdApp collection"), true, 0, false)
 		}
 		if len(response.TrdApp) == 0 {
 			return participants, nil
@@ -517,7 +517,7 @@ func (c *ProcurementClient) runGraphQL(
 	result any,
 ) (*graphQLPageInfo, error) {
 	if c.httpClient == nil {
-		return nil, contractservice.NewProcurementError(
+		return nil, syncing.NewProcurementError(
 			fmt.Errorf("HTTP client is not configured"), false, 0, false,
 		)
 	}
@@ -543,7 +543,7 @@ func (c *ProcurementClient) runGraphQL(
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, contractservice.NewProcurementError(fmt.Errorf("send request: %w", err), true, 0, false)
+		return nil, syncing.NewProcurementError(fmt.Errorf("send request: %w", err), true, 0, false)
 	}
 	defer resp.Body.Close()
 
@@ -555,7 +555,7 @@ func (c *ProcurementClient) runGraphQL(
 		}
 		retryable := resp.StatusCode == http.StatusRequestTimeout ||
 			resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
-		return nil, contractservice.NewProcurementError(
+		return nil, syncing.NewProcurementError(
 			fmt.Errorf("unexpected HTTP status %s", resp.Status),
 			retryable,
 			parseRetryAfter(resp.Header.Get("Retry-After"), time.Now()),
@@ -577,7 +577,7 @@ func (c *ProcurementClient) runGraphQL(
 		if authRejected {
 			c.logger.WarnContext(ctx, "Goszakup GraphQL authentication rejected")
 		}
-		return nil, contractservice.NewProcurementError(
+		return nil, syncing.NewProcurementError(
 			fmt.Errorf("graphql errors: %s", message),
 			!authRejected && !isGraphQLValidationError(message),
 			0,

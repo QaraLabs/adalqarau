@@ -13,9 +13,8 @@ import (
 	"connectrpc.com/vanguard"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	telegrambotadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegrambot"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
-	telegrambotsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram_bot"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
 )
 
 const ConnectPort = 7000
@@ -25,13 +24,13 @@ func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependen
 	const op = "internal.SetupConnectServer"
 
 	mux := http.NewServeMux()
-	var bot *telegrambotsvc.Service
+	var bot *telegram.BotService
 	if deps.Config.Telegram.WebhookUrl != "" || deps.Config.Telegram.WebhookSecret != "" {
-		botAPI := telegrambotadapter.NewClient(deps.Config.Telegram.Token)
-		bot = telegrambotsvc.New(logger, botAPI, deps.TelegramSvc)
+		botAPI := telegram.NewBotClient(deps.Config.Telegram.Token)
+		bot = telegram.NewBotService(logger, botAPI, deps.TelegramSvc)
 		mux.Handle(
-			telegrambotsvc.WebhookPath,
-			telegrambotadapter.NewWebhookHandler(deps.Config.Telegram.WebhookSecret, bot),
+			telegram.WebhookPath,
+			telegram.NewWebhookHandler(deps.Config.Telegram.WebhookSecret, bot),
 		)
 	}
 	latencyPolicies, err := rpcLatencyInventory()

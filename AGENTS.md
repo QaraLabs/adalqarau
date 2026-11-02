@@ -60,8 +60,12 @@ visual analytics, evaluation, or claims used in academic writing.
   `internal/analytics`: it talks to the separate process over Connect. See
   [`src/backend/internal/analytics/README.md`](src/backend/internal/analytics/README.md).
 - `src/backend/internal/model` owns domain types and policy.
-- `src/backend/internal/service` owns use cases and outbound ports.
-- `src/backend/internal/app` adapts Connect requests and protobuf messages.
+- `src/backend/internal/auth`, `admin`, `exports`, `telegram`, and `syncing` each
+  own one feature in a single package: its Connect handlers, use cases, and
+  persistence. A feature never imports another; bootstrap wires them.
+- For the remaining domains, `src/backend/internal/service` owns use cases and
+  outbound ports, and `src/backend/internal/app` adapts Connect requests and
+  protobuf messages.
 - `src/backend/internal/repository` and `src/backend/internal/adapter` implement
   persistence and external integrations. `internal/adapter/analytics` is the only
   backend package that uses the generated analytics types.

@@ -18,8 +18,8 @@ import (
 	oauth2services "github.com/Authula/authula/plugins/oauth2/services"
 	oauth2plugintypes "github.com/Authula/authula/plugins/oauth2/types"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 )
 
 const (
@@ -35,7 +35,7 @@ type oauthHandoff struct {
 	logger      *slog.Logger
 	auth        *authula.Auth
 	oauth2      *oauth2plugin.OAuth2Plugin
-	authSvc     *authsvc.Service
+	authSvc     *auth.Service
 	frontendURL string
 }
 
@@ -43,7 +43,7 @@ func registerOAuthHandoff(
 	logger *slog.Logger,
 	auth *authula.Auth,
 	oauth2 *oauth2plugin.OAuth2Plugin,
-	authSvc *authsvc.Service,
+	authSvc *auth.Service,
 	frontendURL string,
 ) error {
 	if auth == nil || oauth2 == nil || authSvc == nil || strings.TrimSpace(frontendURL) == "" {

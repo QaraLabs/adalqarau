@@ -1,0 +1,151 @@
+package auth_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/auth/mocks"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	"github.com/gojuno/minimock/v3"
+	"github.com/stretchr/testify/require"
+)
+
+func TestService_DeleteUser(t *testing.T) {
+	t.Parallel()
+	targetUser := auth.User{
+		ID:       1,
+		Username: "targetuser",
+		Name:     "Target User",
+		Roles:    auth.UserRoles{auth.UserRoleUser},
+		Regions:  region.Regions{1, 2},
+	}
+
+	adminUser := auth.User{
+		ID:       2,
+		Username: "admin",
+		Name:     "Admin User",
+		Roles:    auth.UserRoles{auth.UserRoleAdmin},
+		Regions:  region.Regions{1, 2, 3},
+	}
+
+	regularUser := auth.User{
+		ID:       3,
+		Username: "regular",
+		Name:     "Regular User",
+		Roles:    auth.UserRoles{auth.UserRoleUser},
+		Regions:  region.Regions{1},
+	}
+
+	tests := []struct {
+		name           string
+		username       string
+		contextUser    auth.User
+		mockSetup      func(*mocks.RepositoryMock, context.Context)
+		expectedError  string
+		expectedReason apperror.Reason
+	}{
+		{
+			name:        "successful user deletion",
+			username:    "targetuser",
+			contextUser: adminUser,
+			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
+				repo.GetUserByUsernameMock.When(ctx, "targetuser").Then(targetUser, nil)
+				repo.DeleteUserMock.When(minimock.AnyContext, int32(1)).Then(nil)
+			},
+		},
+		{
+			name:           "error: empty username",
+			username:       "",
+			contextUser:    adminUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonUsernameRequired,
+		},
+		{
+			name:           "error: whitespace username",
+			username:       "   ",
+			contextUser:    adminUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonUsernameRequired,
+		},
+		{
+			name:           "error: non-admin user",
+			username:       "targetuser",
+			contextUser:    regularUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonAdminRequired,
+		},
+		{
+			name:           "error: self-deletion attempt",
+			username:       "admin",
+			contextUser:    adminUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonSelfDeletionForbidden,
+		},
+		{
+			name:        "error: user not found",
+			username:    "nonexistent",
+			contextUser: adminUser,
+			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
+				repo.GetUserByUsernameMock.When(ctx, "nonexistent").
+					Then(auth.User{}, errors.New("user not found"))
+			},
+			expectedError: "user not found",
+		},
+		{
+			name:        "error: delete fails",
+			username:    "targetuser",
+			contextUser: adminUser,
+			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
+				repo.GetUserByUsernameMock.When(ctx, "targetuser").Then(targetUser, nil)
+				repo.DeleteUserMock.When(ctx, int32(1)).Then(errors.New("database error"))
+			},
+			expectedError: "database error",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := mocks.NewRepositoryMock(t)
+			svc := newAuthService(t, repo)
+
+			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
+				UserID:   tt.contextUser.ID,
+				Username: tt.contextUser.Username,
+				Roles:    tt.contextUser.Roles,
+				Regions:  tt.contextUser.Regions,
+				Name:     tt.contextUser.Name,
+			})
+
+			if tt.mockSetup != nil {
+				tt.mockSetup(repo, ctx)
+			}
+
+			err := svc.DeleteUser(ctx, tt.username)
+
+			if tt.expectedError != "" || tt.expectedReason != "" {
+				require.Error(t, err)
+				assertFailure(t, err, tt.expectedReason, tt.expectedError)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestService_DeleteUser_NoContext(t *testing.T) {
+	t.Parallel()
+	repo := mocks.NewRepositoryMock(t)
+	svc := newAuthService(t, repo)
+
+	// Use context without user info
+	err := svc.DeleteUser(t.Context(), "targetuser")
+
+	require.Error(t, err)
+	assertFailure(t, err, apperror.ReasonAuthenticationRequired, "")
+}

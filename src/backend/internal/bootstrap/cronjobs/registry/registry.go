@@ -8,12 +8,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
-	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
-	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -131,19 +128,19 @@ func enqueueIncrementalContractSync(
 	deps Dependencies,
 ) error {
 	configRepository := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
-	contractService := contractservice.NewContractService(
+	contractService := syncing.NewContractService(
 		deps.Logger,
-		contractrepo.NewRepository(deps.Queries),
+		syncing.NewIngestionStore(deps.Queries),
 		configRepository,
 	)
-	svc := syncpipelineservice.NewService(
+	svc := syncing.NewService(
 		deps.Logger,
 		configRepository,
 		contractService,
-		syncpipelinerepo.NewRepository(
+		syncing.NewStore(
 			deps.TxSource,
 			deps.Queries,
-			func(tx pgx.Tx) syncpipelinerepo.Queries { return deps.Queries.WithTx(tx) },
+			func(tx pgx.Tx) syncing.Queries { return deps.Queries.WithTx(tx) },
 		),
 		contractService,
 	)

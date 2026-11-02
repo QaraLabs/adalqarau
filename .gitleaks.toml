@@ -16,7 +16,7 @@ description = "Synthetic lease token used by unload worker tests"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "line"
-paths = ['''^src/backend/internal/service/unload_excel/process_unload_requests_test\.go$''']
+paths = ['''^src/backend/internal/exports/process_unload_requests_test\.go$''']
 regexes = ['''LeaseToken:\s+"notification-lease-42"''']
 
 [[allowlists]]

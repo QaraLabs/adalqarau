@@ -14,19 +14,30 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 - `internal/bootstrap/jobs` is the River job engine that schedules, dispatches,
   and executes those handlers. `scheduled_runs` records every occurrence; see
   `ARCHITECTURE.md` before changing queues, retries, or the nightly pipeline.
-- `internal/app/<domain>` contains Connect inbound adapters and protobuf conversion.
-  `internal/app/request` holds what they share when reading a request, and
-  `internal/app/protomapping` what they share when building protobuf messages.
+- `internal/auth`, `internal/admin`, `internal/exports`, `internal/telegram`, and
+  `internal/syncing` are feature packages: one flat package holds a feature's
+  Connect handlers, use cases, and persistence. `Handler` is the Connect
+  implementation (`handler*.go`), `Service` the use cases, and `Store` the
+  persistence (`store*.go`); `Repository` is the port a `Store` satisfies where
+  tests fake it. A second service in a feature takes a prefix, such as
+  `RetentionService` or `BotService`. A feature does not import another feature:
+  bootstrap wires them through ports the consumer owns.
+- `internal/app/<domain>` contains Connect inbound adapters and protobuf conversion
+  for the remaining domains. `internal/app/request` holds what they and the
+  feature handlers share when reading a request, and `internal/app/protomapping`
+  what they share when building protobuf messages.
 - `internal/authctx` carries the authenticated principal through a context.
 - Code with one user lives in that package. Code with several users gets a
   package named for what it owns; `internal/architecture` rejects `tools`,
   `util`, `utils`, `common`, `helpers`, `shared`, and `misc`.
-- `internal/service/<domain>` contains application use cases and owned ports.
+- `internal/service/<domain>` contains application use cases and owned ports for
+  the remaining domains.
 - `internal/repository/<domain>` and `internal/adapter/<system>` implement outbound
   persistence and external-system adapters.
 - `internal/model/<domain>` contains domain types and policy.
-- Core packages under `internal/model`, `internal/service`, and `internal/app`
-  must not import `cmd` or `internal/bootstrap`; composition points inward.
+- Core packages under `internal/model`, `internal/service`, `internal/app`, and
+  the feature packages must not import `cmd` or `internal/bootstrap`; composition
+  points inward.
 - `internal/pb` and sqlc output in `internal/db` are generated locally and
   ignored by Git. Do not edit them manually; `internal/db/schema_test.go` is
   handwritten and version-controlled.
@@ -59,8 +70,9 @@ go test ./internal/<package>/...
 ## Coding Patterns
 
 - Keep changes aligned with the existing domain package structure.
-- Add RPC behavior through proto, generated code, `internal/app`,
-  `internal/service`, `internal/repository`, and server wiring as needed.
+- Add RPC behavior through proto, generated code, the feature package (or
+  `internal/app`, `internal/service`, and `internal/repository` for the other
+  domains), and server wiring as needed.
 - Connect handlers return `*connect.Response[...]` and should use protobuf
   getters such as `req.Msg.GetField()`.
 - Handlers should validate request shape, resolve context access, and return
@@ -77,9 +89,9 @@ go test ./internal/<package>/...
   `logging.Required`, one that validates dependencies rejects a nil logger. A
   helper without a struct takes the logger as a parameter or returns an error
   for its caller to log. Tests pass `slog.New(slog.DiscardHandler)`.
-- Keep generated mocks under service package `mocks` directories, regenerate
-  them instead of editing manually, and never add their ignored `*_mock.go`
-  outputs to Git.
+- Keep generated mocks in the `mocks` directory of the package that owns the
+  interface, regenerate them instead of editing manually, and never add their
+  ignored `*_mock.go` outputs to Git.
 
 ## Generation
 

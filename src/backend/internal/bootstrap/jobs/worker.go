@@ -11,7 +11,7 @@ import (
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
-	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 	"github.com/riverqueue/river"
 )
 
@@ -137,7 +137,7 @@ func (w *runWorker) Work(ctx context.Context, job *river.Job[RunArgs]) error {
 			return deferErr
 		}
 		return river.JobSnooze(shutdownResumeDelay)
-	case !contractservice.IsProcurementRetryable(runErr):
+	case !syncing.IsProcurementRetryable(runErr):
 		// The source rejected the request itself; repeating it cannot succeed.
 		return w.fail(ctx, run, runErr, river.JobCancel(runErr))
 	case job.Attempt >= job.MaxAttempts:

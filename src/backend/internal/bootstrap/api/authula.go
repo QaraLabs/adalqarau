@@ -20,7 +20,7 @@ import (
 	oauth2plugintypes "github.com/Authula/authula/plugins/oauth2/types"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
 )
 
 const (
@@ -34,7 +34,7 @@ const (
 func setupAuthulaHandler(
 	logger *slog.Logger,
 	cfg config.Config,
-	authSvc *authsvc.Service,
+	authSvc *auth.Service,
 ) (http.Handler, *authula.Auth, error) {
 	const op = "internal.setupAuthulaHandler"
 

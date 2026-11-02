@@ -9,11 +9,11 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/health"
 	"github.com/jackc/pgx/v5/pgxpool"

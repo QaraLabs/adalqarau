@@ -13,10 +13,26 @@ import (
 
 const backendImportPath = "github.com/QaraLabs/adalqarau/src/backend/"
 
+// featurePackages each hold one feature in a single package: its Connect
+// handlers, use cases, and persistence. Bootstrap wires them together, so none
+// imports another. What remains of the layers is under internal/app,
+// internal/service, and internal/repository.
+var featurePackages = []string{
+	"internal/admin",
+	"internal/auth",
+	"internal/exports",
+	"internal/syncing",
+	"internal/telegram",
+}
+
 type layerImportPolicy struct {
-	root      string
+	root string
+	// forbidden holds import path prefixes.
 	forbidden []string
-	allowed   []string
+	// forbiddenPackages holds whole packages and what is below them: unlike a
+	// prefix, internal/auth does not cover internal/authctx.
+	forbiddenPackages []string
+	allowed           []string
 }
 
 // temporaryLayerDebt records the exact file/import pairs that predate the
@@ -28,6 +44,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 	t.Parallel()
 
 	internal := backendImportPath + "internal/"
+	features := featureImportPaths("")
 	policies := []layerImportPolicy{
 		{
 			// The API reaches the analytics service over Connect through internal/adapter/analytics,
@@ -51,6 +68,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 				internal + "service/",
 				"github.com/jackc/pgx/",
 			},
+			forbiddenPackages: features,
 		},
 		{
 			// Adapters, services, and middleware all read the authenticated
@@ -70,6 +88,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 				"connectrpc.com/connect",
 				"google.golang.org/protobuf/",
 			},
+			forbiddenPackages: features,
 		},
 		{
 			root: "internal/model",
@@ -84,6 +103,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 				"connectrpc.com/connect",
 				"google.golang.org/protobuf/",
 			},
+			forbiddenPackages: features,
 		},
 		{
 			root: "internal/service",
@@ -106,6 +126,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 				"google.golang.org/protobuf/",
 				"net/http",
 			},
+			forbiddenPackages: features,
 		},
 		{
 			root: "internal/app",
@@ -117,6 +138,7 @@ func TestLayerDependencyDirection(t *testing.T) {
 				internal + "db",
 				internal + "repository/",
 			},
+			forbiddenPackages: features,
 		},
 		{
 			root: "internal/repository",
@@ -125,7 +147,11 @@ func TestLayerDependencyDirection(t *testing.T) {
 				internal + "pb/",
 				"google.golang.org/protobuf/",
 			},
+			forbiddenPackages: features,
 		},
+	}
+	for _, feature := range featurePackages {
+		policies = append(policies, featurePolicy(feature))
 	}
 
 	root := backendRoot(t)
@@ -154,6 +180,63 @@ func TestLayerDependencyDirection(t *testing.T) {
 			sections = append(sections, "stale temporary layer debt:\n"+strings.Join(stale, "\n"))
 		}
 		t.Fatal(strings.Join(sections, "\n\n"))
+	}
+}
+
+// featurePolicy lets a feature import db, pb, model, adapters, infrastructure,
+// authctx, and what the handlers share. The three layers it replaced are gone
+// from inside it, so it may mix Connect, net/http, and pgx; everything a layer
+// was kept from reaching outside itself stays forbidden.
+func featurePolicy(feature string) layerImportPolicy {
+	internal := backendImportPath + "internal/"
+	return layerImportPolicy{
+		root: feature,
+		allowed: []string{
+			internal + "app/protomapping",
+			internal + "app/request",
+			// A database conversion helper with no use cases of its own.
+			internal + "repository/pgconv",
+		},
+		forbidden: []string{
+			internal + "analytics/",
+			backendImportPath + "cmd/",
+			internal + "app/",
+			internal + "bootstrap/",
+			internal + "middleware",
+			// Only internal/adapter/analytics uses the generated analytics types.
+			internal + "pb/analytics/",
+			internal + "repository/",
+			internal + "service/",
+			"github.com/ClickHouse/",
+			"github.com/gomutex/godocx",
+		},
+		forbiddenPackages: featureImportPaths(feature),
+	}
+}
+
+// featureImportPaths returns every feature's import path except the one named.
+func featureImportPaths(except string) []string {
+	var paths []string
+	for _, feature := range featurePackages {
+		if feature != except {
+			paths = append(paths, backendImportPath+feature)
+		}
+	}
+	return paths
+}
+
+func TestFeaturePackagesAreMatchedWhole(t *testing.T) {
+	t.Parallel()
+
+	packages := []string{backendImportPath + "internal/auth"}
+	for importPath, want := range map[string]bool{
+		backendImportPath + "internal/auth":       true,
+		backendImportPath + "internal/auth/mocks": true,
+		backendImportPath + "internal/authctx":    false,
+	} {
+		if got := isWithinPackage(importPath, packages); got != want {
+			t.Errorf("isWithinPackage(%q) = %t, want %t", importPath, got, want)
+		}
 	}
 }
 
@@ -187,7 +270,8 @@ func scanLayerImports(
 			if unquoteErr != nil {
 				return unquoteErr
 			}
-			if slices.Contains(policy.allowed, importPath) || !hasImportPrefix(importPath, policy.forbidden) {
+			if slices.Contains(policy.allowed, importPath) ||
+				!(hasImportPrefix(importPath, policy.forbidden) || isWithinPackage(importPath, policy.forbiddenPackages)) {
 				continue
 			}
 			if slices.Contains(temporaryLayerDebt[rel], importPath) {
@@ -214,6 +298,12 @@ func hasImportPrefix(importPath string, prefixes []string) bool {
 		}
 	}
 	return false
+}
+
+func isWithinPackage(importPath string, packages []string) bool {
+	return slices.ContainsFunc(packages, func(pkg string) bool {
+		return importPath == pkg || strings.HasPrefix(importPath, pkg+"/")
+	})
 }
 
 func isGeneratedMock(path string) bool {

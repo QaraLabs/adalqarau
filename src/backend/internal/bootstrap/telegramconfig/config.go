@@ -5,14 +5,14 @@ import (
 	"strconv"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	telegramservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
 )
 
 // Values contains the validated Telegram settings shared by every process that
 // sends operational notifications.
 type Values struct {
 	ChatID   int64
-	TopicIDs telegramservice.TopicIDs
+	TopicIDs telegram.TopicIDs
 }
 
 // Parse validates Telegram identifiers once so API and worker processes apply
@@ -39,7 +39,7 @@ func Parse(cfg config.ConfigTelegram) (Values, error) {
 
 	return Values{
 		ChatID: chatID,
-		TopicIDs: telegramservice.TopicIDs{
+		TopicIDs: telegram.TopicIDs{
 			Errors:      errorsTopic,
 			Unloads:     unloadsTopic,
 			UserActions: userActionsTopic,

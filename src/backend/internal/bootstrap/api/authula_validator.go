@@ -13,9 +13,9 @@ import (
 	authulamodels "github.com/Authula/authula/models"
 	authulaservices "github.com/Authula/authula/services"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	appauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 )
 
 const authulaJWTCacheTTL = 2 * time.Minute
@@ -27,7 +27,7 @@ type cachedAuthulaJWT struct {
 
 type AuthulaJWTValidator struct {
 	auth       *authula.Auth
-	authSvc    *authsvc.Service
+	authSvc    *auth.Service
 	jwtService authulaservices.JWTService
 
 	cacheMu    sync.RWMutex
@@ -36,7 +36,7 @@ type AuthulaJWTValidator struct {
 
 func NewAuthulaJWTValidator(
 	auth *authula.Auth,
-	authSvc *authsvc.Service,
+	authSvc *auth.Service,
 ) (*AuthulaJWTValidator, error) {
 	if auth == nil || authSvc == nil {
 		return nil, fmt.Errorf("authula JWT validator dependencies are unavailable")

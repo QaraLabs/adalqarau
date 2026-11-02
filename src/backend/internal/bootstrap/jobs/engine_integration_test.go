@@ -15,7 +15,7 @@ import (
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
-	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -129,7 +129,7 @@ func TestJobEngineOnPostgres(t *testing.T) {
 		var calls atomic.Int32
 		fixture.catalog.set(cronjobs.Job{Name: "rejected", Handler: func(context.Context, *config.Config, cronjobs.Dependencies) error {
 			calls.Add(1)
-			return contractservice.NewProcurementError(errors.New("graphql validation"), false, 0, false)
+			return syncing.NewProcurementError(errors.New("graphql validation"), false, 0, false)
 		}})
 		id := fixture.enqueue(ctx, t, "rejected", time.Now(), 3)
 		fixture.dispatch(ctx, t)

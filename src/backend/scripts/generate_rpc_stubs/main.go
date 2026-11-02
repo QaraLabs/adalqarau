@@ -37,6 +37,48 @@ type ServiceInfo struct {
 	GoPackage string
 }
 
+// featureHandlers names the feature package that holds each proto package's
+// Connect handler. A feature keeps its handler next to its use cases, so its
+// stub files carry a handler_ prefix and only methods on Handler count as
+// implementing an RPC: Service has methods of the same names.
+var featureHandlers = map[string]string{
+	"admin.v1":        "admin",
+	"auth.v1":         "auth",
+	"telegram.v1":     "telegram",
+	"unload_excel.v1": "exports",
+}
+
+// handlerLocation says where a service's Connect handler lives.
+type handlerLocation struct {
+	Dir        string
+	Package    string
+	EntryFile  string
+	Receiver   string
+	FilePrefix string
+	// ReceiverOnly limits the implementation check to methods on Receiver.
+	ReceiverOnly bool
+}
+
+func locateHandler(service ServiceInfo) handlerLocation {
+	if feature, ok := featureHandlers[service.Package]; ok {
+		return handlerLocation{
+			Dir:          filepath.Join("internal", feature),
+			Package:      feature,
+			EntryFile:    "handler.go",
+			Receiver:     "Handler",
+			FilePrefix:   "handler_",
+			ReceiverOnly: true,
+		}
+	}
+	dirName := getServiceDirName(service.Package, service.Name)
+	return handlerLocation{
+		Dir:       filepath.Join("internal", "app", dirName),
+		Package:   dirName,
+		EntryFile: "service.go",
+		Receiver:  "Implementation",
+	}
+}
+
 func main() {
 	if err := generateRPCStubs(); err != nil {
 		fmt.Fprintf(os.Stderr, "ERROR: generate RPC stubs: %v\n", err)
@@ -226,23 +268,23 @@ func extractServiceBody(text string, startPos int) string {
 func checkImplementations(services []ServiceInfo) {
 	for i := range services {
 		service := &services[i]
-		appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package, service.Name))
+		location := locateHandler(*service)
 
-		if !isServiceDirectoryValid(appDir) {
+		if !isServiceDirectoryValid(location) {
 			markAllMethodsUnimplemented(&service.Methods)
 			continue
 		}
 
-		checkMethodImplementations(appDir, &service.Methods)
+		checkMethodImplementations(location, &service.Methods)
 	}
 }
 
-func isServiceDirectoryValid(appDir string) bool {
-	if _, err := os.Stat(appDir); os.IsNotExist(err) {
+func isServiceDirectoryValid(location handlerLocation) bool {
+	if _, err := os.Stat(location.Dir); os.IsNotExist(err) {
 		return false
 	}
 
-	serviceFile := filepath.Join(appDir, "service.go")
+	serviceFile := filepath.Join(location.Dir, location.EntryFile)
 	if _, err := os.Stat(serviceFile); os.IsNotExist(err) {
 		return false
 	}
@@ -256,29 +298,29 @@ func markAllMethodsUnimplemented(methods *[]ServiceMethod) {
 	}
 }
 
-func checkMethodImplementations(appDir string, methods *[]ServiceMethod) {
+func checkMethodImplementations(location handlerLocation, methods *[]ServiceMethod) {
 	for j := range *methods {
-		(*methods)[j].IsImplemented = isMethodImplemented(appDir, (*methods)[j].Name)
+		(*methods)[j].IsImplemented = isMethodImplemented(location, (*methods)[j].Name)
 	}
 }
 
-func isMethodImplemented(appDir, methodName string) bool {
+func isMethodImplemented(location handlerLocation, methodName string) bool {
 	// First check the conventional snake_case file
-	methodFile := filepath.Join(appDir, toSnakeCase(methodName)+".go")
+	methodFile := filepath.Join(location.Dir, location.FilePrefix+toSnakeCase(methodName)+".go")
 	if _, err := os.Stat(methodFile); err == nil {
-		if hasMethodImplementation(methodFile, methodName) {
+		if hasMethodImplementation(methodFile, location, methodName) {
 			return true
 		}
 	}
 
 	// If not found, check all .go files in the directory
-	files, err := filepath.Glob(filepath.Join(appDir, "*.go"))
+	files, err := filepath.Glob(filepath.Join(location.Dir, "*.go"))
 	if err != nil {
 		return false
 	}
 
 	for _, file := range files {
-		if hasMethodImplementation(file, methodName) {
+		if hasMethodImplementation(file, location, methodName) {
 			return true
 		}
 	}
@@ -286,7 +328,7 @@ func isMethodImplemented(appDir, methodName string) bool {
 	return false
 }
 
-func hasMethodImplementation(filename, methodName string) bool {
+func hasMethodImplementation(filename string, location handlerLocation, methodName string) bool {
 	content, err := os.ReadFile(filename)
 	if err != nil {
 		return false
@@ -302,7 +344,8 @@ func hasMethodImplementation(filename, methodName string) bool {
 	// Look for the method implementation
 	for _, decl := range node.Decls {
 		if funcDecl, ok := decl.(*ast.FuncDecl); ok {
-			if funcDecl.Recv != nil && funcDecl.Name.Name == methodName {
+			if funcDecl.Recv != nil && funcDecl.Name.Name == methodName &&
+				(!location.ReceiverOnly || receiverName(funcDecl) == location.Receiver) {
 				return true
 			}
 		}
@@ -311,20 +354,32 @@ func hasMethodImplementation(filename, methodName string) bool {
 	return false
 }
 
+// receiverName returns the type a method is declared on.
+func receiverName(funcDecl *ast.FuncDecl) string {
+	expression := funcDecl.Recv.List[0].Type
+	if star, ok := expression.(*ast.StarExpr); ok {
+		expression = star.X
+	}
+	if identifier, ok := expression.(*ast.Ident); ok {
+		return identifier.Name
+	}
+	return ""
+}
+
 func generateServiceStubs(service ServiceInfo) (int, error) {
-	appDir := fmt.Sprintf("internal/app/%s", getServiceDirName(service.Package, service.Name))
+	location := locateHandler(service)
 
 	// Create directory if it doesn't exist
-	if err := os.MkdirAll(appDir, 0o755); err != nil {
+	if err := os.MkdirAll(location.Dir, 0o755); err != nil {
 		return 0, err
 	}
 
 	generated := 0
 
-	// Generate service.go if it doesn't exist
-	serviceFile := filepath.Join(appDir, "service.go")
+	// Generate the handler entry file if it doesn't exist
+	serviceFile := filepath.Join(location.Dir, location.EntryFile)
 	if _, err := os.Stat(serviceFile); os.IsNotExist(err) {
-		if serviceErr := generateServiceFile(serviceFile, service); serviceErr != nil {
+		if serviceErr := generateServiceFile(serviceFile, location, service); serviceErr != nil {
 			return 0, serviceErr
 		}
 		fmt.Fprintf(os.Stderr, "INFO: 📝 Created service file: %s\n", serviceFile)
@@ -333,8 +388,8 @@ func generateServiceStubs(service ServiceInfo) (int, error) {
 	// Generate method implementations
 	for _, method := range service.Methods {
 		if !method.IsImplemented {
-			methodFile := filepath.Join(appDir, toSnakeCase(method.Name)+".go")
-			if err := generateMethodFile(methodFile, service, method); err != nil {
+			methodFile := filepath.Join(location.Dir, location.FilePrefix+toSnakeCase(method.Name)+".go")
+			if err := generateMethodFile(methodFile, location, service, method); err != nil {
 				return 0, err
 			}
 			fmt.Fprintf(os.Stderr, "INFO: 📝 Created method file: %s\n", methodFile)
@@ -362,16 +417,35 @@ func New{{.ServiceName}}Server(svc *{{.ServiceDirName}}.Service) *Implementation
 }
 `
 
-func generateServiceFile(filename string, service ServiceInfo) error {
-	tmpl := template.Must(template.New("service").Parse(serviceTemplate))
+// featureHandlerTemplate needs no service import: the use cases share the package.
+const featureHandlerTemplate = `package {{.DirName}}
+
+import (
+	pb "{{.GoPackage}}"
+)
+
+type Handler struct {
+	pb.Unimplemented{{.ServiceName}}Server
+	svc *Service
+}
+
+func NewHandler(svc *Service) *Handler {
+	return &Handler{svc: svc}
+}
+`
+
+func generateServiceFile(filename string, location handlerLocation, service ServiceInfo) error {
+	text := serviceTemplate
+	if location.ReceiverOnly {
+		text = featureHandlerTemplate
+	}
+	tmpl := template.Must(template.New("service").Parse(text))
 
 	file, err := os.Create(filename)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
-
-	serviceDirName := getServiceDirName(service.Package, service.Name)
 
 	data := struct {
 		DirName        string
@@ -380,13 +454,13 @@ func generateServiceFile(filename string, service ServiceInfo) error {
 		GoPackage      string
 		ServiceImport  string
 	}{
-		DirName:        serviceDirName,
+		DirName:        location.Package,
 		ServiceName:    service.Name,
-		ServiceDirName: serviceDirName,
+		ServiceDirName: location.Package,
 		GoPackage:      service.GoPackage,
 		ServiceImport: fmt.Sprintf(
 			"github.com/QaraLabs/adalqarau/src/backend/internal/service/%s",
-			serviceDirName,
+			location.Package,
 		),
 	}
 
@@ -402,11 +476,11 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 )
 
-func (i *Implementation) {{.MethodName}}(
+func (i *{{.Receiver}}) {{.MethodName}}(
 	ctx context.Context,
 	req *pb.{{.RequestType}},
 ) (*pb.{{.ResponseType}}, error) {
-	const op = "{{.DirName}}.Implementation.{{.MethodName}}"
+	const op = "{{.DirName}}.{{.Receiver}}.{{.MethodName}}"
 
 	// TODO: Implement {{.MethodName}} logic
 	// Replace this placeholder with actual implementation
@@ -420,7 +494,7 @@ func (i *Implementation) {{.MethodName}}(
 }
 `
 
-func generateMethodFile(filename string, service ServiceInfo, method ServiceMethod) error {
+func generateMethodFile(filename string, location handlerLocation, service ServiceInfo, method ServiceMethod) error {
 	tmpl := template.Must(template.New("method").Parse(methodTemplate))
 
 	file, err := os.Create(filename)
@@ -431,12 +505,14 @@ func generateMethodFile(filename string, service ServiceInfo, method ServiceMeth
 
 	data := struct {
 		DirName      string
+		Receiver     string
 		MethodName   string
 		RequestType  string
 		ResponseType string
 		GoPackage    string
 	}{
-		DirName:      getServiceDirName(service.Package, service.Name),
+		DirName:      location.Package,
+		Receiver:     location.Receiver,
 		MethodName:   method.Name,
 		RequestType:  method.RequestType,
 		ResponseType: method.ResponseType,

@@ -14,7 +14,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	goszakupadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
-	tgadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
 	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
@@ -22,13 +21,11 @@ import (
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
-	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
-	syncpipelineservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/syncpipeline"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
@@ -391,7 +388,7 @@ func buildDrains(
 ) (map[string]drainFunc, error) {
 	queries := db.New(pool)
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
-	contractRepository := contractrepo.NewRepository(queries)
+	contractRepository := syncing.NewIngestionStore(queries)
 	procurementClient := goszakupadapter.NewProcurementClient(
 		logger,
 		cfg.Api.BaseUrl,
@@ -402,17 +399,17 @@ func buildDrains(
 	if err != nil {
 		return nil, err
 	}
-	ingestion := contractservice.NewIngestionService(
+	ingestion := syncing.NewIngestionService(
 		logger, contractRepository, configService, procurementClient, analyticsClient,
 	)
-	syncPipeline := syncpipelineservice.NewService(
+	syncPipeline := syncing.NewService(
 		logger,
 		configService,
 		ingestion,
-		syncpipelinerepo.NewRepository(
+		syncing.NewStore(
 			pool,
 			queries,
-			func(tx pgx.Tx) syncpipelinerepo.Queries { return db.New(tx) },
+			func(tx pgx.Tx) syncing.Queries { return db.New(tx) },
 		),
 		ingestion,
 	)
@@ -440,7 +437,7 @@ func buildDrains(
 }
 
 type telegramNotifier struct {
-	adapter *tgadapter.Adapter
+	adapter *telegram.HTTPAdapter
 	topicID *int
 }
 
@@ -453,7 +450,7 @@ func newNotifier(logger *slog.Logger, cfg *config.Config) (cronjobs.Notifier, er
 	if err != nil {
 		return nil, fmt.Errorf("telegram configuration: %w", err)
 	}
-	notifier := telegramNotifier{adapter: tgadapter.New(logger, cfg.Telegram.Token, values.ChatID)}
+	notifier := telegramNotifier{adapter: telegram.NewHTTPAdapter(logger, cfg.Telegram.Token, values.ChatID)}
 	if values.TopicIDs.Errors != 0 {
 		notifier.topicID = &values.TopicIDs.Errors
 	}
