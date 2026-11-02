@@ -6,7 +6,7 @@ Guidance for agents working in `src/backend/`.
 
 The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 
-- `cmd/*` contains only thin executable adapters for the seven backend binaries.
+- `cmd/*` contains only thin executable adapters for the three backend binaries (`runtime`, `analytics`, `migrator`).
 - `internal/bootstrap/<process>` owns process lifecycle and composition of ports,
   services, adapters, and infrastructure.
 - `internal/bootstrap/cronjobs/<name>` contains scheduled job composition and

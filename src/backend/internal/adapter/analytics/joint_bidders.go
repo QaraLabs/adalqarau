@@ -40,8 +40,7 @@ type jointBiddersGroup struct {
 // PostgreSQL, where it reads pairs under a condition no pair meets
 // (participant_count = 0 OR participant_count = 2). That holds for the list
 // and the Excel export alike: a request for groups of four has always been
-// an empty list and an empty workbook. Groups of four exist only as the
-// frozen PostgreSQL counts of the home page (GetHighRiskCobiddersByYear).
+// an empty list and an empty workbook.
 func jointBiddersGroupOf(participantCount int32) (jointBiddersGroup, bool) {
 	switch participantCount {
 	case 0, analysis.ParticipantCountPairs:

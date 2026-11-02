@@ -60,16 +60,14 @@ type ConfigGenerator struct {
 }
 
 func (g *ConfigGenerator) Generate() error {
-	const op = "main.ConfigGenerator.Generate"
-
 	content, err := os.ReadFile(g.InputFile)
 	if err != nil {
-		return fmt.Errorf("%s: read %s: %w", op, g.InputFile, err)
+		return fmt.Errorf("read %s: %w", g.InputFile, err)
 	}
 
 	var raw map[string]any
 	if err := yaml.Unmarshal(content, &raw); err != nil {
-		return fmt.Errorf("%s: parse YAML: %w", op, err)
+		return fmt.Errorf("parse YAML: %w", err)
 	}
 
 	g.typeDefs = make(map[string]bool)
@@ -89,7 +87,7 @@ func (g *ConfigGenerator) Generate() error {
 	}
 
 	if err := os.WriteFile(g.OutputFile, formatted, 0o644); err != nil {
-		return fmt.Errorf("%s: write %s: %w", op, g.OutputFile, err)
+		return fmt.Errorf("write %s: %w", g.OutputFile, err)
 	}
 
 	return nil

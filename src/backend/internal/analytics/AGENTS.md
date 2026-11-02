@@ -17,7 +17,7 @@ first: it describes how data moves and the rules below in context.
 
 ## Code
 
-- `internal/rpc` maps protobuf and errors; it holds no SQL and no rules.
+- `internal/analytics/rpc` maps protobuf and errors; it holds no SQL and no rules.
 - An indicator is a module in `indicators/<name>`: an embedded
   `step.sql` and a `module.Module` declaring its parameters and tables. Step
   SQL must replace its output (`CREATE OR REPLACE TABLE`), because steps are
@@ -35,7 +35,7 @@ first: it describes how data moves and the rules below in context.
   (see the invariants in `CONTEXT.md`).
 - Landing tables are append-only. Do not add `ALTER TABLE ... UPDATE` or
   `DELETE`; model a change as a new snapshot.
-- Schema files in `internal/chdb/schema` are forward-only and immutable once
+- Schema files in `internal/analytics/chdb/schema` are forward-only and immutable once
   released.
 
 ## Verification
@@ -45,7 +45,7 @@ just backend-lint
 cd src/backend && go test ./internal/analytics/... ./internal/bootstrap/analyticsservice/   # needs Docker
 ```
 
-Test behavior through the running service (`internal/app` tests) rather than
+Test behavior through the running service (`internal/bootstrap/analyticsservice` tests) rather than
 through package internals. A new step needs a test that covers each condition
 of its definition, and a check of its memory at production cardinality before
 it is relied on: ClickHouse runs inside a memory budget

@@ -76,7 +76,7 @@ buf breaking src/protobuf --against '.git#branch=main,subdir=src/protobuf'
 
 - Run `just generate`.
 - Replace generated backend TODO stubs under `src/backend/internal/app/<domain>`
-  with real behavior when new RPCs are added.
+  or `src/backend/internal/<feature>` with real behavior when new RPCs are added.
 - For a new service, check server setup and Connect/Vanguard registration in
   `src/backend/cmd/api/internal`.
 - Update frontend API wrappers under `src/frontend/src/shared/api` and exports
