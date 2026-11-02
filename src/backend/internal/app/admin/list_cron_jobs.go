@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) ListCronJobs(
@@ -16,8 +16,8 @@ func (impl *Implementation) ListCronJobs(
 	const op = "admin.Implementation.ListCronJobs"
 	jobs, err := impl.svc.ListCronJobs(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op, err, "Не удалось получить cron-задания", human_error.Internal,
+		return nil, apperror.Wrap(
+			op, err, apperror.ReasonCronJobsListFailed, apperror.Internal,
 		)
 	}
 	result := make([]*pb.CronJob, len(jobs))

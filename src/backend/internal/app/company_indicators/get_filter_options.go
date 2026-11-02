@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetFilterOptions(
@@ -18,7 +18,7 @@ func (impl *Implementation) GetFilterOptions(
 
 	years, err := impl.svc.ListFilterYears(ctx)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить доступные годы")
+		return nil, apperror.Internal(err, apperror.ReasonAvailableYearsFailed)
 	}
 	options, err := handlers.BuildFilterOptions(ctx, op, years, []string{})
 	if err != nil {

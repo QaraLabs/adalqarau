@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/samber/lo"
 )
 
@@ -23,21 +23,21 @@ func (impl *Implementation) GetIndicatorsByRegion(
 	}
 	access, err := impl.resolveVisualizationAccess(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось проверить доступ к индикаторам",
-			human_error.Internal,
+			apperror.ReasonIndicatorAccessCheckFailed,
+			apperror.Internal,
 		)
 	}
 
 	result, err := impl.svc.GetIndicatorsByRegion(ctx, year)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить индикаторы по регионам",
-			human_error.Internal,
+			apperror.ReasonIndicatorsByRegionFailed,
+			apperror.Internal,
 		)
 	}
 

@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetContractExecutionDetails(
@@ -19,19 +19,19 @@ func (impl *Implementation) GetContractExecutionDetails(
 	const op = "suspicious_contracts.Implementation.GetContractExecutionDetails"
 
 	if req.Msg.GetContractId() <= 0 {
-		return nil, human_error.BadRequest(nil, "contractId должен быть положительным")
+		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidContractID)
 	}
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить данные пользователя", human_error.Internal)
+		return nil, apperror.Wrap(op, err, apperror.ReasonUserInformationFailed, apperror.Internal)
 	}
 	allowedRegionIDs, _ := ctxInfo.Regions.AccessFilterInt64s()
 	details, err := impl.svc.GetExecutionDetails(ctx, req.Msg.GetContractId(), allowedRegionIDs)
 	if errors.Is(err, model.ErrContractNotFound) {
-		return nil, human_error.NotFound(err, "Договор не найден")
+		return nil, apperror.NotFound(err, apperror.ReasonContractNotFound)
 	}
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить исполнение договора", human_error.Internal)
+		return nil, apperror.Wrap(op, err, apperror.ReasonContractExecutionFailed, apperror.Internal)
 	}
 	return connect.NewResponse(&pb.GetContractExecutionDetailsResponse{Details: executionDetailsToProto(details)}), nil
 }

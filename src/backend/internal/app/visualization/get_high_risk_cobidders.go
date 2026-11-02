@@ -5,11 +5,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/samber/lo"
 )
 
@@ -42,7 +42,7 @@ func (impl *Implementation) GetHighRiskCobidders(
 	}
 	// Groups of four are no longer computed; only pairs and triples exist.
 	if participantCount != 2 && participantCount != 3 {
-		return nil, human_error.BadRequest(nil, "Поддерживаются группы из двух или трёх участников")
+		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidGroupSize)
 	}
 
 	result, err := impl.svc.GetHighRiskCobiddersByYear(
@@ -53,11 +53,11 @@ func (impl *Implementation) GetHighRiskCobidders(
 		participantCount,
 	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить данные о высокорисковых совместных участниках",
-			human_error.Internal,
+			apperror.ReasonHighRiskCobiddersFailed,
+			apperror.Internal,
 		)
 	}
 

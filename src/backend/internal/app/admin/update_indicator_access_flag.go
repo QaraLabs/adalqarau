@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) UpdateIndicatorAccessFlag(
@@ -22,11 +22,11 @@ func (impl *Implementation) UpdateIndicatorAccessFlag(
 		userRolesFromProto(req.Msg.GetAllowedRoles()),
 	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось обновить настройку доступа к индикатору",
-			human_error.Internal,
+			apperror.ReasonIndicatorAccessFlagUpdateFailed,
+			apperror.Internal,
 		)
 	}
 

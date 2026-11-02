@@ -6,11 +6,11 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 const minimumContractParticipants = 2
@@ -22,15 +22,15 @@ func (impl *Implementation) GetJointBidderContracts(
 	const op = "joint_bidders.Implementation.GetJointBidderContracts"
 
 	if len(req.Msg.GetParticipantBins()) < minimumContractParticipants {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			nil,
-			"Укажите не менее двух участников",
-			human_error.BadRequest,
+			apperror.ReasonTooFewParticipants,
+			apperror.BadRequest,
 		)
 	}
 	if req.Msg.Month != nil && (*req.Msg.Month < 0 || *req.Msg.Month > 12) {
-		return nil, human_error.BadRequest(nil, "Месяц должен быть от 0 до 12")
+		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidMonth)
 	}
 	info, err := handlers.GetContextInfoSafely(ctx, op)
 	if err != nil {
@@ -45,7 +45,7 @@ func (impl *Implementation) GetJointBidderContracts(
 		req.Msg.GetPagination().GetLimit(),
 	)
 	if err != nil {
-		return nil, human_error.BadRequest(err, "Некорректные параметры пагинации")
+		return nil, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}
 	items, total, err := impl.svc.GetJointBidderContracts(
 		ctx,
@@ -57,11 +57,11 @@ func (impl *Implementation) GetJointBidderContracts(
 		pagination.Offset,
 	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить договоры",
-			human_error.Internal,
+			apperror.ReasonContractsFailed,
+			apperror.Internal,
 		)
 	}
 	filter := export.GetIndicatorFilter{Page: pagination.Page, Limit: pagination.Limit}

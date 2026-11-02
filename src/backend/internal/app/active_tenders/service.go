@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1/active_tendersv1connect"
 	sharedv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
@@ -25,7 +27,7 @@ func (i *Implementation) ListActiveTenders(
 ) (*connect.Response[pb.ListActiveTendersResponse], error) {
 	info, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+		return nil, apperror.Unauthorized(err, apperror.ReasonUserNotAuthenticated)
 	}
 	rows, next, err := i.service.List(ctx, info.Regions, req.Msg.GetAfterId(), req.Msg.GetPageSize())
 	if err != nil {

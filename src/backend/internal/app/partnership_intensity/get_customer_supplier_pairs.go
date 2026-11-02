@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetPartnershipIntensities(
@@ -18,7 +18,7 @@ func (impl *Implementation) GetPartnershipIntensities(
 ) (*connect.Response[pb.GetPartnershipIntensitiesResponse], error) {
 	const op = "partnership_intensity.Implementation.GetPartnershipIntensities"
 	if err := validatePartnershipFilters(req.Msg.GetCommonFilters()); err != nil {
-		return nil, human_error.BadRequest(err, "Эти фильтры недоступны для годового показателя партнёрства")
+		return nil, apperror.BadRequest(err, apperror.ReasonPartnershipFiltersUnavailable)
 	}
 
 	list, err := handlers.ListIndicator(ctx, impl.svc, handlers.FilterRequest{

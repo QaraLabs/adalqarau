@@ -9,9 +9,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 // FilterRequest is what a list request asks of an indicator. Region access and
@@ -60,21 +60,21 @@ func IndicatorFilter(ctx context.Context, req FilterRequest) (export.GetIndicato
 
 	regions, err := resolveRequestedRegions(contextInfo.Regions, commonFilters.GetRegions())
 	if err != nil {
-		return export.GetIndicatorFilter{}, human_error.GetHumanErrorOrWrap(
-			req.Operation, err, "Нет доступа к запрошенному региону", human_error.BadRequest,
+		return export.GetIndicatorFilter{}, apperror.Wrap(
+			req.Operation, err, apperror.ReasonRegionAccessDenied, apperror.BadRequest,
 		)
 	}
 
 	pagination, err := filters.NormalizePagination(req.Pagination.GetPage(), req.Pagination.GetLimit())
 	if err != nil {
-		return export.GetIndicatorFilter{}, human_error.GetHumanErrorOrWrap(
-			req.Operation, err, "Неверные параметры запроса", human_error.BadRequest,
+		return export.GetIndicatorFilter{}, apperror.Wrap(
+			req.Operation, err, apperror.ReasonInvalidRequest, apperror.BadRequest,
 		)
 	}
 	sortQueries, err := filters.IndicatorSortQueries(sortCriteria, req.Indicator)
 	if err != nil {
-		return export.GetIndicatorFilter{}, human_error.GetHumanErrorOrWrap(
-			req.Operation, err, "Неверные параметры запроса", human_error.BadRequest,
+		return export.GetIndicatorFilter{}, apperror.Wrap(
+			req.Operation, err, apperror.ReasonInvalidRequest, apperror.BadRequest,
 		)
 	}
 
@@ -129,8 +129,8 @@ func ListIndicator[T any](
 	}
 	items, total, err := indicator.List(ctx, filter)
 	if err != nil {
-		return IndicatorPage[T]{}, human_error.GetHumanErrorOrWrap(
-			req.Operation, err, "Не удалось получить контракты", human_error.Internal,
+		return IndicatorPage[T]{}, apperror.Wrap(
+			req.Operation, err, apperror.ReasonContractsFailed, apperror.Internal,
 		)
 	}
 	return IndicatorPage[T]{

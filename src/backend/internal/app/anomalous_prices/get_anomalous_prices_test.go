@@ -1,17 +1,16 @@
 package anomalousprices
 
 import (
-	"errors"
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/require"
 )
 
@@ -107,7 +106,8 @@ func TestGetAnomalousPricesMapsOffsetOverflowToInvalidArgument(t *testing.T) {
 		}},
 	))
 	require.Error(t, err)
-	var got *human_error.HumanError
-	require.True(t, errors.As(err, &got))
-	require.Equal(t, connect.CodeInvalidArgument, got.ConnectCode())
+	var got *apperror.Error
+	require.ErrorAs(t, err, &got)
+	require.Equal(t, apperror.CategoryInvalidArgument, got.Category())
+	require.Equal(t, apperror.ReasonInvalidPagination, got.Reason())
 }

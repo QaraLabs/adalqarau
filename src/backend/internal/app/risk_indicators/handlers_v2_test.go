@@ -1,17 +1,15 @@
 package riskindicators
 
 import (
-	"errors"
 	"math"
 	"testing"
 
-	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func TestBuildListFilterUsesCommonFilters(t *testing.T) {
@@ -45,7 +43,8 @@ func TestBuildListFilterRejectsOffsetOverflow(t *testing.T) {
 	})
 	_, err := buildListFilter(ctx, &pbshared.PaginationRequest{Page: math.MaxInt32, Limit: 2}, nil, nil, pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED)
 	require.Error(t, err)
-	var got *human_error.HumanError
-	require.True(t, errors.As(err, &got))
-	require.Equal(t, connect.CodeInvalidArgument, got.ConnectCode())
+	var got *apperror.Error
+	require.ErrorAs(t, err, &got)
+	require.Equal(t, apperror.CategoryInvalidArgument, got.Category())
+	require.Equal(t, apperror.ReasonInvalidPagination, got.Reason())
 }

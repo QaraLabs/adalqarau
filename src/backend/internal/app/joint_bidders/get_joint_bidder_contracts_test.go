@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	"github.com/stretchr/testify/require"
 )
@@ -14,7 +15,9 @@ func TestJointBidderContractsRejectsInvalidMonth(t *testing.T) {
 		_, err := impl.GetJointBidderContracts(t.Context(), connect.NewRequest(&pb.GetJointBidderContractsRequest{
 			ParticipantBins: []string{"123456789012", "234567890123"}, Month: &month,
 		}))
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "Месяц должен быть от 0 до 12")
+		var appErr *apperror.Error
+		require.ErrorAs(t, err, &appErr)
+		require.Equal(t, apperror.CategoryInvalidArgument, appErr.Category())
+		require.Equal(t, apperror.ReasonInvalidMonth, appErr.Reason())
 	}
 }

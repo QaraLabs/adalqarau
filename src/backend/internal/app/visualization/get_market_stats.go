@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/samber/lo"
 )
 
@@ -28,11 +28,11 @@ func (impl *Implementation) GetMarketStats(
 
 	result, err := impl.svc.GetMarketStatsByYear(ctx, fromYear, toYear)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить статистику рынка",
-			human_error.Internal,
+			apperror.ReasonMarketStatsFailed,
+			apperror.Internal,
 		)
 	}
 

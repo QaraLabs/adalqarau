@@ -6,8 +6,8 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetIndicatorWeights(
@@ -18,11 +18,11 @@ func (impl *Implementation) GetIndicatorWeights(
 
 	items, err := impl.svc.GetIndicatorWeights(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить веса индикаторов",
-			human_error.Internal,
+			apperror.ReasonIndicatorWeightsFailed,
+			apperror.Internal,
 		)
 	}
 

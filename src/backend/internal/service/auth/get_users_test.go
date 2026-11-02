@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -57,11 +57,12 @@ func TestService_GetUsers(t *testing.T) {
 	}
 
 	tests := []struct {
-		name          string
-		contextUser   auth.User
-		mockSetup     func(*mocks.RepositoryMock, context.Context)
-		expectedUsers []auth.User
-		expectedError string
+		name           string
+		contextUser    auth.User
+		mockSetup      func(*mocks.RepositoryMock, context.Context)
+		expectedUsers  []auth.User
+		expectedError  string
+		expectedReason apperror.Reason
 	}{
 		{
 			name:        "successful get all users",
@@ -80,10 +81,10 @@ func TestService_GetUsers(t *testing.T) {
 			expectedUsers: []auth.User{},
 		},
 		{
-			name:          "error: non-admin user",
-			contextUser:   regularUser,
-			mockSetup:     func(_ *mocks.RepositoryMock, _ context.Context) {},
-			expectedError: "Доступ запрещен: требуются права администратора",
+			name:           "error: non-admin user",
+			contextUser:    regularUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonAdminRequired,
 		},
 		{
 			name:        "error: repository error",
@@ -116,16 +117,9 @@ func TestService_GetUsers(t *testing.T) {
 
 			users, err := svc.GetUsers(ctx)
 
-			if tt.expectedError != "" {
+			if tt.expectedError != "" || tt.expectedReason != "" {
 				require.Error(t, err)
-				if ok, mapped := human_error.FromApplicationError(err); ok {
-					err = mapped
-				}
-				if he, ok := errors.AsType[*human_error.HumanError](err); ok {
-					assert.Contains(t, he.Description(), tt.expectedError)
-				} else {
-					assert.Contains(t, err.Error(), tt.expectedError)
-				}
+				assertFailure(t, err, tt.expectedReason, tt.expectedError)
 				assert.Nil(t, users)
 			} else {
 				require.NoError(t, err)
@@ -144,11 +138,6 @@ func TestService_GetUsers_NoContext(t *testing.T) {
 	users, err := svc.GetUsers(t.Context())
 
 	require.Error(t, err)
-	if ok, mapped := human_error.FromApplicationError(err); ok {
-		err = mapped
-	}
-	var he *human_error.HumanError
-	require.True(t, errors.As(err, &he))
-	assert.Contains(t, he.Description(), "Доступ запрещен")
+	assertFailure(t, err, apperror.ReasonAuthenticationRequired, "")
 	assert.Nil(t, users)
 }

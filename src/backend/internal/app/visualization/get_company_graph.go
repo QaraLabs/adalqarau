@@ -7,10 +7,10 @@ import (
 
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/samber/lo"
 )
 
@@ -29,10 +29,10 @@ func (impl *Implementation) GetCompanyGraph(
 	// Extract user context for region filtering
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op, err,
-			"Не удалось получить информацию о пользователе",
-			human_error.Internal,
+			apperror.ReasonUserInformationFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -43,7 +43,7 @@ func (impl *Implementation) GetCompanyGraph(
 	}
 
 	if req.Msg.Year == nil || req.Msg.GetYear() <= 0 {
-		return nil, human_error.BadRequest(nil, "Необходимо указать год")
+		return nil, apperror.BadRequest(nil, apperror.ReasonReportYearRequired)
 	}
 	year := req.Msg.GetYear()
 
@@ -60,10 +60,10 @@ func (impl *Implementation) GetCompanyGraph(
 
 	result, err := impl.svc.GetCompanyGraph(ctx, params)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op, err,
-			"Не удалось получить данные графа компаний",
-			human_error.Internal,
+			apperror.ReasonCompanyGraphFailed,
+			apperror.Internal,
 		)
 	}
 

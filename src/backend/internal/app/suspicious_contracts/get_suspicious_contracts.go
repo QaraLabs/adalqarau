@@ -9,12 +9,12 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 const (
@@ -30,27 +30,27 @@ func (impl *Implementation) GetSuspiciousContracts(
 
 	filter, err := parseListFilter(req.Msg)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Некорректные параметры фильтра",
-			human_error.BadRequest,
+			apperror.ReasonInvalidFilter,
+			apperror.BadRequest,
 		)
 	}
 
 	ctxInfo, ctxErr := context_info.GetContextInfo(ctx)
 	if ctxErr != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			ctxErr,
-			"Не удалось получить данные пользователя",
-			human_error.Internal,
+			apperror.ReasonUserInformationFailed,
+			apperror.Internal,
 		)
 	}
 
 	requestedRegions, regionErr := ctxInfo.Regions.ResolveRequestedInt32s(filter.RegionIDs)
 	if regionErr != nil {
-		return nil, human_error.AccessDenied(regionErr, "Нет доступа к выбранному региону")
+		return nil, apperror.AccessDenied(regionErr, apperror.ReasonRegionAccessDenied)
 	}
 	filter.AllowedRegionIDs = make([]int64, 0, len(requestedRegions))
 	for _, regionID := range requestedRegions {
@@ -60,19 +60,19 @@ func (impl *Implementation) GetSuspiciousContracts(
 	items, total, freshness, stale, err := impl.svc.ListContracts(ctx, filter)
 	if err != nil {
 		if errors.Is(err, suspicious_contracts.ErrUnknownStatusID) {
-			return nil, human_error.BadRequest(err, "Указан неизвестный статус договора")
+			return nil, apperror.BadRequest(err, apperror.ReasonUnknownContractStatus)
 		}
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить список подозрительных договоров",
-			human_error.Internal,
+			apperror.ReasonSuspiciousContractsFailed,
+			apperror.Internal,
 		)
 	}
 	backfillInProgress, err := impl.svc.ScoringBackfillInProgress(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op, err, "Не удалось получить состояние пересчёта", human_error.Internal,
+		return nil, apperror.Wrap(
+			op, err, apperror.ReasonRecalculationStatusFailed, apperror.Internal,
 		)
 	}
 
@@ -138,7 +138,7 @@ func parseListFilter(
 	}
 	fromDate, toDate, err := handlers.ParseInclusiveCalendarDateRange(req.GetUpdatedFrom(), req.GetUpdatedThrough())
 	if err != nil {
-		return suspicious_contracts.ListFilter{}, human_error.BadRequest(err, "Некорректный диапазон дат обновления")
+		return suspicious_contracts.ListFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidUpdateDateRange)
 	}
 	filter.FromDate = fromDate
 	filter.ToDate = toDate
@@ -159,9 +159,9 @@ func parseListFilter(
 	if req.MinRiskScore != nil {
 		v := int(req.GetMinRiskScore())
 		if v < 0 || v > 100 {
-			return suspicious_contracts.ListFilter{}, human_error.BadRequest(
+			return suspicious_contracts.ListFilter{}, apperror.BadRequest(
 				nil,
-				"minScore должен быть от 0 до 100",
+				apperror.ReasonInvalidMinScore,
 			)
 		}
 		filter.MinScore = &v
@@ -169,12 +169,12 @@ func parseListFilter(
 	if req.MaxRiskScore != nil {
 		v := int(req.GetMaxRiskScore())
 		if v < 0 || v > 100 {
-			return suspicious_contracts.ListFilter{}, human_error.BadRequest(nil, "maxScore должен быть от 0 до 100")
+			return suspicious_contracts.ListFilter{}, apperror.BadRequest(nil, apperror.ReasonInvalidMaxScore)
 		}
 		filter.MaxScore = &v
 	}
 	if filter.MinScore != nil && filter.MaxScore != nil && *filter.MinScore > *filter.MaxScore {
-		return suspicious_contracts.ListFilter{}, human_error.BadRequest(nil, "minScore не может быть больше maxScore")
+		return suspicious_contracts.ListFilter{}, apperror.BadRequest(nil, apperror.ReasonMinScoreAboveMaxScore)
 	}
 
 	if filter.Page <= 0 {

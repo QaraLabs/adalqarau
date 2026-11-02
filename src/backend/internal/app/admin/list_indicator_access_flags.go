@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) ListIndicatorAccessFlags(
@@ -17,11 +17,11 @@ func (impl *Implementation) ListIndicatorAccessFlags(
 
 	flags, err := impl.svc.ListIndicatorAccessFlags(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить настройки доступа к индикаторам",
-			human_error.Internal,
+			apperror.ReasonIndicatorAccessFlagsListFailed,
+			apperror.Internal,
 		)
 	}
 

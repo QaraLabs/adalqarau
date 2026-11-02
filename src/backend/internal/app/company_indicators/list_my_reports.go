@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) ListMyCompanyReports(
@@ -16,11 +16,11 @@ func (impl *Implementation) ListMyCompanyReports(
 
 	resp, err := impl.svc.ListMyCompanyReports(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить отчеты пользователя",
-			human_error.Internal,
+			apperror.ReasonUserReportsFailed,
+			apperror.Internal,
 		)
 	}
 

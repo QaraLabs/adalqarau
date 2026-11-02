@@ -7,12 +7,12 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetAnomalousPrices(
@@ -28,7 +28,7 @@ func (impl *Implementation) GetAnomalousPrices(
 
 	params, err := buildParams(req.Msg)
 	if err != nil {
-		return nil, human_error.BadRequest(err, "Некорректные параметры пагинации")
+		return nil, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}
 	if params.Year != nil {
 		resolvedYear, resolveErr := handlers.ResolveHistoricalYear(ctx, int32(*params.Year))
@@ -45,19 +45,19 @@ func (impl *Implementation) GetAnomalousPrices(
 	}
 	params.Regions, err = ctxInfo.Regions.ResolveRequestedInt32s(requestedRegions)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op, err,
-			"Нет доступа к запрошенным регионам",
-			human_error.AccessDenied,
+			apperror.ReasonRegionsAccessDenied,
+			apperror.AccessDenied,
 		)
 	}
 
 	results, total, err := impl.svc.GetAnomalousPrices(ctx, params)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op, err,
-			"Не удалось получить аномальные цены",
-			human_error.Internal,
+			apperror.ReasonAnomalousPricesFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -146,10 +146,10 @@ func (impl *Implementation) GetAnomalousPriceComparison(
 
 	result, err := impl.svc.GetAnomalousPriceComparison(ctx, req.Msg.GetId())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op, err,
-			"Не удалось получить сравнение аномальной цены",
-			human_error.Internal,
+			apperror.ReasonAnomalousPriceComparisonFailed,
+			apperror.Internal,
 		)
 	}
 

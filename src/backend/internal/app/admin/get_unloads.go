@@ -6,11 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
 	sharedpb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	unloadpb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetUnloads(
@@ -29,11 +29,11 @@ func (impl *Implementation) GetUnloads(
 
 	result, err := impl.svc.GetUnloads(ctx, filter)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить список выгрузок",
-			human_error.Internal,
+			apperror.ReasonUnloadListFailed,
+			apperror.Internal,
 		)
 	}
 

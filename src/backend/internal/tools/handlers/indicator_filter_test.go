@@ -6,15 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 const contractSumIncrease = pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE
@@ -141,7 +140,7 @@ func TestIndicatorFilterRegionsComeFromTheContext(t *testing.T) {
 		allowed   region.Regions
 		requested []pbshared.Region
 		want      region.Regions
-		wantError string
+		wantError apperror.Reason
 	}{
 		{
 			name:      "requested region within access",
@@ -158,7 +157,7 @@ func TestIndicatorFilterRegionsComeFromTheContext(t *testing.T) {
 			name:      "requested region outside access is refused",
 			allowed:   region.Regions{region.Astana},
 			requested: []pbshared.Region{pbshared.Region_REGION_ALMATY},
-			wantError: "Нет доступа к запрошенному региону",
+			wantError: apperror.ReasonRegionAccessDenied,
 		},
 	}
 
@@ -174,7 +173,7 @@ func TestIndicatorFilterRegionsComeFromTheContext(t *testing.T) {
 			})
 
 			if tt.wantError != "" {
-				assertHumanError(t, err, connect.CodeInvalidArgument, tt.wantError)
+				assertAppError(t, err, apperror.CategoryInvalidArgument, tt.wantError)
 				return
 			}
 			require.NoError(t, err)
@@ -187,7 +186,7 @@ func TestIndicatorFilterRequiresContextUnlessPublic(t *testing.T) {
 	t.Parallel()
 
 	_, err := IndicatorFilter(t.Context(), FilterRequest{Indicator: contractSumIncrease})
-	assertHumanError(t, err, connect.CodeInternal, "Не удалось получить информацию о контексте запроса")
+	assertAppError(t, err, apperror.CategoryInternal, apperror.ReasonRequestContextFailed)
 
 	got, err := IndicatorFilter(MarkPublicRequest(t.Context()), FilterRequest{Indicator: contractSumIncrease})
 	require.NoError(t, err)
@@ -200,17 +199,17 @@ func TestIndicatorFilterRejectsBadSort(t *testing.T) {
 	tests := []struct {
 		name string
 		sort *pbshared.SortCriteria
-		want string
+		want apperror.Reason
 	}{
 		{
 			name: "field outside the allow-list",
 			sort: &pbshared.SortCriteria{SortField: "password", Indicator: contractSumIncrease},
-			want: "Поле сортировки не поддерживается",
+			want: apperror.ReasonUnsupportedSortField,
 		},
 		{
 			name: "empty field",
 			sort: &pbshared.SortCriteria{Indicator: contractSumIncrease},
-			want: "Неверные параметры сортировки",
+			want: apperror.ReasonInvalidSort,
 		},
 	}
 
@@ -222,7 +221,7 @@ func TestIndicatorFilterRejectsBadSort(t *testing.T) {
 
 			_, err := IndicatorFilter(ctx, FilterRequest{Sort: tt.sort, Indicator: contractSumIncrease})
 
-			assertHumanError(t, err, connect.CodeInvalidArgument, tt.want)
+			assertAppError(t, err, apperror.CategoryInvalidArgument, tt.want)
 		})
 	}
 }
@@ -237,19 +236,19 @@ func TestIndicatorFilterRejectsPaginationOverflow(t *testing.T) {
 		Indicator:  contractSumIncrease,
 	})
 
-	assertHumanError(t, err, connect.CodeInvalidArgument, "Неверные параметры запроса")
+	assertAppError(t, err, apperror.CategoryInvalidArgument, apperror.ReasonInvalidRequest)
 }
 
 func TestIndicatorFilterChecksEveryYearOfAPublicRequest(t *testing.T) {
 	t.Parallel()
 
 	currentYear := int32(time.Now().Year())
-	const refused = "Без авторизации доступны только данные с 2016 года по текущий год"
+	const refused = apperror.ReasonPublicYearsRestricted
 
 	tests := []struct {
 		name      string
 		years     []int32
-		wantError string
+		wantError apperror.Reason
 	}{
 		{name: "no years"},
 		{name: "years in range", years: []int32{2016, currentYear}},
@@ -269,7 +268,7 @@ func TestIndicatorFilterChecksEveryYearOfAPublicRequest(t *testing.T) {
 			})
 
 			if tt.wantError != "" {
-				assertHumanError(t, err, connect.CodePermissionDenied, tt.wantError)
+				assertAppError(t, err, apperror.CategoryPermissionDenied, tt.wantError)
 				return
 			}
 			require.NoError(t, err)
@@ -292,10 +291,10 @@ func TestIndicatorFilterLeavesAuthenticatedYearsUnchecked(t *testing.T) {
 	assert.Equal(t, []int32{1990, 2020}, got.Years)
 }
 
-func assertHumanError(t *testing.T, err error, code connect.Code, message string) {
+func assertAppError(t *testing.T, err error, category apperror.Category, reason apperror.Reason) {
 	t.Helper()
-	var humanError *human_error.HumanError
-	require.ErrorAs(t, err, &humanError)
-	assert.Equal(t, code, humanError.ConnectCode())
-	assert.Equal(t, message, humanError.Description())
+	var appErr *apperror.Error
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, category, appErr.Category())
+	assert.Equal(t, reason, appErr.Reason())
 }

@@ -57,8 +57,9 @@ go test ./internal/<package>/...
   `internal/service`, `internal/repository`, and server wiring as needed.
 - Connect handlers return `*connect.Response[...]` and should use protobuf
   getters such as `req.Msg.GetField()`.
-- Handlers should validate request shape, resolve context access, and use
-  `human_error` helpers for user-facing errors.
+- Handlers should validate request shape, resolve context access, and return
+  `apperror` values. A new reason needs messages in every frontend locale; the
+  API sends the reason, never user-facing text.
 - Business services should wrap internal errors with operation context using
   `%w`.
 - Repository methods should accept `context.Context`, wrap query errors, and map

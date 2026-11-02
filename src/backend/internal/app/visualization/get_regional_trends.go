@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/samber/lo"
 )
 
@@ -19,11 +19,11 @@ func (impl *Implementation) GetRegionalTrends(
 
 	regionID := req.Msg.GetRegionId()
 	if regionID == 0 {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			nil,
-			"Необходимо указать регион",
-			human_error.BadRequest,
+			apperror.ReasonRegionRequired,
+			apperror.BadRequest,
 		)
 	}
 
@@ -37,21 +37,21 @@ func (impl *Implementation) GetRegionalTrends(
 	}
 	access, err := impl.resolveVisualizationAccess(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось проверить доступ к индикаторам",
-			human_error.Internal,
+			apperror.ReasonIndicatorAccessCheckFailed,
+			apperror.Internal,
 		)
 	}
 
 	result, err := impl.svc.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить региональные тренды",
-			human_error.Internal,
+			apperror.ReasonRegionalTrendsFailed,
+			apperror.Internal,
 		)
 	}
 

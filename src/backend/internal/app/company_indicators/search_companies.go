@@ -3,9 +3,10 @@ package companyindicators
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"connectrpc.com/connect"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
@@ -32,11 +33,10 @@ func (impl *Implementation) SearchCompanies(
 		Limit:              req.Msg.GetPagination().GetLimit(),
 	})
 	if err != nil {
-		code := connect.CodeInternal
 		if errors.Is(err, companyindicatorsservice.ErrCompanySearchQueryTooShort) {
-			code = connect.CodeInvalidArgument
+			return nil, apperror.Wrap(op, err, apperror.ReasonCompanySearchQueryTooShort, apperror.BadRequest)
 		}
-		return nil, fmt.Errorf("%s: %w", op, connect.NewError(code, err))
+		return nil, apperror.Wrap(op, err, apperror.ReasonCompanySearchFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(toProtoSearchCompaniesResult(resp)), nil

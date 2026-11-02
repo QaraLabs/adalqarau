@@ -6,10 +6,10 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetSuspiciousContractScoreHistory(
@@ -19,7 +19,7 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 	const op = "suspicious_contracts.Implementation.GetSuspiciousContractScoreHistory"
 
 	if req.Msg.GetContractId() <= 0 {
-		return nil, human_error.BadRequest(nil, "contractId должен быть положительным")
+		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidContractID)
 	}
 
 	fromDate, toDate, err := handlers.ParseInclusiveCalendarDateRange(
@@ -27,16 +27,16 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 		req.Msg.GetToDate(),
 	)
 	if err != nil {
-		return nil, human_error.BadRequest(err, "Некорректный диапазон дат")
+		return nil, apperror.BadRequest(err, apperror.ReasonInvalidDateRange)
 	}
 
 	ctxInfo, ctxErr := context_info.GetContextInfo(ctx)
 	if ctxErr != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			ctxErr,
-			"Не удалось получить данные пользователя",
-			human_error.Internal,
+			apperror.ReasonUserInformationFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -51,11 +51,11 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 		allowedRegionIDs,
 	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить историю suspicious score",
-			human_error.Internal,
+			apperror.ReasonSuspiciousScoreHistoryFailed,
+			apperror.Internal,
 		)
 	}
 

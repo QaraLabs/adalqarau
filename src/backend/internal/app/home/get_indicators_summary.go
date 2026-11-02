@@ -6,10 +6,10 @@ import (
 	"connectrpc.com/connect"
 	"github.com/samber/lo"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -21,35 +21,35 @@ func (impl *Implementation) GetIndicatorsSummary(
 
 	ctxInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить информацию о пользователе",
-			human_error.Unauthorized,
+			apperror.ReasonUserInformationFailed,
+			apperror.Unauthorized,
 		)
 	}
 
 	year := req.Msg.GetYear()
 	if year <= 0 {
-		return nil, human_error.BadRequest(nil, "Необходимо указать год")
+		return nil, apperror.BadRequest(nil, apperror.ReasonReportYearRequired)
 	}
 	access, err := impl.resolveIndicatorAccess(ctx, ctxInfo)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось проверить доступ к индикаторам",
-			human_error.Internal,
+			apperror.ReasonIndicatorAccessCheckFailed,
+			apperror.Internal,
 		)
 	}
 
 	result, err := impl.svc.GetIndicatorsSummary(ctx, ctxInfo.Regions, year)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить статистику индикаторов",
-			human_error.Internal,
+			apperror.ReasonIndicatorStatsFailed,
+			apperror.Internal,
 		)
 	}
 

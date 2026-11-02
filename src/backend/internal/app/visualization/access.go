@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 const (
@@ -54,9 +54,9 @@ func resolveVisualizationOptionalYear(
 	year int32,
 ) (*int32, error) {
 	if !hasYear || year <= 0 {
-		return nil, human_error.BadRequest(
+		return nil, apperror.BadRequest(
 			fmt.Errorf("visualization year is required"),
-			"Необходимо указать год",
+			apperror.ReasonReportYearRequired,
 		)
 	}
 
@@ -81,22 +81,22 @@ func isAuthenticatedVisualizationRequest(ctx context.Context) bool {
 }
 
 func invalidVisualizationRangeError(fromYear, toYear int32) error {
-	return human_error.BadRequest(
+	return apperror.BadRequest(
 		fmt.Errorf("invalid visualization year range: %d-%d", fromYear, toYear),
-		"Некорректный диапазон лет",
+		apperror.ReasonInvalidYearRange,
 	)
 }
 
 func forbiddenVisualizationRangeError(fromYear, toYear int32) error {
-	return human_error.Forbidden(
+	return apperror.AccessDenied(
 		fmt.Errorf("public visualization range %d-%d is not allowed", fromYear, toYear),
-		"Без авторизации доступны только данные с 2016 года по текущий год",
+		apperror.ReasonPublicYearsRestricted,
 	)
 }
 
 func forbiddenVisualizationYearError(year int32) error {
-	return human_error.Forbidden(
+	return apperror.AccessDenied(
 		fmt.Errorf("public visualization year %d is not allowed", year),
-		"Без авторизации доступны только данные с 2016 года по текущий год",
+		apperror.ReasonPublicYearsRestricted,
 	)
 }

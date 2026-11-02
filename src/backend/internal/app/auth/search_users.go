@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/auth/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) SearchUsers(
@@ -20,11 +20,11 @@ func (impl *Implementation) SearchUsers(
 
 	users, err := impl.svc.SearchUsers(ctx, req.Msg.GetSearch(), role)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Ошибка при поиске пользователей",
-			human_error.Internal,
+			apperror.ReasonUserSearchFailed,
+			apperror.Internal,
 		)
 	}
 

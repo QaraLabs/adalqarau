@@ -6,8 +6,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -19,13 +19,13 @@ func (impl *Implementation) GetUnloadList(
 
 	scope, err := unloadAccessScope(ctx, false)
 	if err != nil {
-		return nil, human_error.Unauthorized(err, "Не удалось определить пользователя")
+		return nil, apperror.Unauthorized(err, apperror.ReasonUserUnresolved)
 	}
 	targetLogin := scope.Login
 	if req.Msg.GetLogin() != "" && req.Msg.GetLogin() != scope.Login {
 		adminScope, scopeErr := unloadAccessScope(ctx, true)
 		if scopeErr != nil {
-			return nil, human_error.Unauthorized(scopeErr, "Не удалось определить пользователя")
+			return nil, apperror.Unauthorized(scopeErr, apperror.ReasonUserUnresolved)
 		}
 		if adminScope.AdminOverride {
 			scope = adminScope
@@ -36,11 +36,11 @@ func (impl *Implementation) GetUnloadList(
 	unloads, err := impl.svc.GetUnloadListByLogin(ctx, targetLogin, scope)
 	if err != nil {
 		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить список выгрузок. Попробуйте позже.",
-			human_error.Internal,
+			apperror.ReasonUnloadListFailed,
+			apperror.Internal,
 		)
 	}
 

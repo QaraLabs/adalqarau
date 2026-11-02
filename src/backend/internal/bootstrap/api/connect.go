@@ -55,7 +55,7 @@ func SetupConnectServer(ctx context.Context, deps *Dependencies) (*http.Server, 
 		middleware.AuthConnectInterceptor(authulaJWTValidator.ValidateToken),
 		middleware.ParticipantAuthorizationConnectInterceptor(),
 		middleware.LoggingConnectInterceptor(),
-		middleware.HumanErrorConnectInterceptor(),
+		middleware.AppErrorConnectInterceptor(),
 		middleware.AdminAuthorizationConnectInterceptor(),
 		middleware.ViewerAccessConnectInterceptor(),
 		middleware.ErrorNotificationConnectInterceptor(

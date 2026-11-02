@@ -5,13 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/gojuno/minimock/v3"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -42,11 +41,12 @@ func TestService_DeleteUser(t *testing.T) {
 	}
 
 	tests := []struct {
-		name          string
-		username      string
-		contextUser   auth.User
-		mockSetup     func(*mocks.RepositoryMock, context.Context)
-		expectedError string
+		name           string
+		username       string
+		contextUser    auth.User
+		mockSetup      func(*mocks.RepositoryMock, context.Context)
+		expectedError  string
+		expectedReason apperror.Reason
 	}{
 		{
 			name:        "successful user deletion",
@@ -58,32 +58,32 @@ func TestService_DeleteUser(t *testing.T) {
 			},
 		},
 		{
-			name:          "error: empty username",
-			username:      "",
-			contextUser:   adminUser,
-			mockSetup:     func(_ *mocks.RepositoryMock, _ context.Context) {},
-			expectedError: "Имя пользователя обязательно",
+			name:           "error: empty username",
+			username:       "",
+			contextUser:    adminUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonUsernameRequired,
 		},
 		{
-			name:          "error: whitespace username",
-			username:      "   ",
-			contextUser:   adminUser,
-			mockSetup:     func(_ *mocks.RepositoryMock, _ context.Context) {},
-			expectedError: "Имя пользователя обязательно",
+			name:           "error: whitespace username",
+			username:       "   ",
+			contextUser:    adminUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonUsernameRequired,
 		},
 		{
-			name:          "error: non-admin user",
-			username:      "targetuser",
-			contextUser:   regularUser,
-			mockSetup:     func(_ *mocks.RepositoryMock, _ context.Context) {},
-			expectedError: "Доступ запрещен: требуются права администратора",
+			name:           "error: non-admin user",
+			username:       "targetuser",
+			contextUser:    regularUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonAdminRequired,
 		},
 		{
-			name:          "error: self-deletion attempt",
-			username:      "admin",
-			contextUser:   adminUser,
-			mockSetup:     func(_ *mocks.RepositoryMock, _ context.Context) {},
-			expectedError: "Нельзя удалить собственный аккаунт",
+			name:           "error: self-deletion attempt",
+			username:       "admin",
+			contextUser:    adminUser,
+			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
+			expectedReason: apperror.ReasonSelfDeletionForbidden,
 		},
 		{
 			name:        "error: user not found",
@@ -128,16 +128,9 @@ func TestService_DeleteUser(t *testing.T) {
 
 			err := svc.DeleteUser(ctx, tt.username)
 
-			if tt.expectedError != "" {
+			if tt.expectedError != "" || tt.expectedReason != "" {
 				require.Error(t, err)
-				if ok, mapped := human_error.FromApplicationError(err); ok {
-					err = mapped
-				}
-				if he, ok := errors.AsType[*human_error.HumanError](err); ok {
-					assert.Contains(t, he.Description(), tt.expectedError)
-				} else {
-					assert.Contains(t, err.Error(), tt.expectedError)
-				}
+				assertFailure(t, err, tt.expectedReason, tt.expectedError)
 			} else {
 				require.NoError(t, err)
 			}
@@ -154,10 +147,5 @@ func TestService_DeleteUser_NoContext(t *testing.T) {
 	err := svc.DeleteUser(t.Context(), "targetuser")
 
 	require.Error(t, err)
-	if ok, mapped := human_error.FromApplicationError(err); ok {
-		err = mapped
-	}
-	var he *human_error.HumanError
-	require.True(t, errors.As(err, &he))
-	assert.Contains(t, he.Description(), "Доступ запрещен")
+	assertFailure(t, err, apperror.ReasonAuthenticationRequired, "")
 }

@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/samber/lo"
 )
 
@@ -28,22 +28,22 @@ func (impl *Implementation) GetIndicatorsByYear(
 
 	access, err := impl.resolveVisualizationAccess(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось проверить доступ к индикаторам",
-			human_error.Internal,
+			apperror.ReasonIndicatorAccessCheckFailed,
+			apperror.Internal,
 		)
 	}
 
 	// includeEarlyYearData = false for visualization (we want exact year range)
 	result, err := impl.svc.GetIndicatorsByYear(ctx, fromYear, toYear, false)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить индикаторы по годам",
-			human_error.Internal,
+			apperror.ReasonIndicatorsByYearFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -56,11 +56,11 @@ func (impl *Implementation) GetIndicatorsByYear(
 			protectedIndicatorIDs,
 		)
 		if protectedErr != nil {
-			return nil, human_error.GetHumanErrorOrWrap(
+			return nil, apperror.Wrap(
 				op,
 				protectedErr,
-				"Не удалось получить защищенные индикаторы по годам",
-				human_error.Internal,
+				apperror.ReasonProtectedIndicatorsByYearFailed,
+				apperror.Internal,
 			)
 		}
 		result = replaceProtectedIndicatorYears(result, protected)

@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) RunCronJob(
@@ -16,8 +16,8 @@ func (impl *Implementation) RunCronJob(
 	const op = "admin.Implementation.RunCronJob"
 	run, err := impl.svc.RunCronJob(ctx, req.Msg.GetJobName())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			op, err, "Не удалось запустить cron-задание", human_error.Internal,
+		return nil, apperror.Wrap(
+			op, err, apperror.ReasonCronJobRunFailed, apperror.Internal,
 		)
 	}
 	return connect.NewResponse(&pb.RunCronJobResponse{Run: scheduledRunProto(run)}), nil

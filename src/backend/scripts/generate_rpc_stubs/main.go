@@ -399,7 +399,7 @@ import (
 	"context"
 
 	pb "{{.GoPackage}}"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 )
 
 func (i *Implementation) {{.MethodName}}(
@@ -411,11 +411,11 @@ func (i *Implementation) {{.MethodName}}(
 	// TODO: Implement {{.MethodName}} logic
 	// Replace this placeholder with actual implementation
 
-	return nil, human_error.GetHumanErrorOrWrap(
+	return nil, apperror.Wrap(
 		op,
 		nil,
-		"Метод {{.MethodName}} еще не реализован",
-		human_error.Internal,
+		apperror.ReasonUnexpectedError,
+		apperror.Internal,
 	)
 }
 `

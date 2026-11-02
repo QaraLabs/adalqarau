@@ -7,10 +7,10 @@ import (
 
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,6 +25,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 		setupMock      func(repo *mocks.RepositoryMock)
 		setupContext   func() context.Context
 		expectedError  string
+		expectedReason apperror.Reason
 		expectedResult region.Regions
 	}{
 		{
@@ -69,8 +70,8 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleUser},
 				})
 			},
-			setupMock:     func(_ *mocks.RepositoryMock) {},
-			expectedError: "Доступ запрещен: требуется администраторские права",
+			setupMock:      func(_ *mocks.RepositoryMock) {},
+			expectedReason: apperror.ReasonAdminRightsRequired,
 		},
 		{
 			name:     "error_non_admin_self_update_regions",
@@ -85,8 +86,8 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleViewer},
 				})
 			},
-			setupMock:     func(_ *mocks.RepositoryMock) {},
-			expectedError: "Доступ запрещен: требуется администраторские права",
+			setupMock:      func(_ *mocks.RepositoryMock) {},
+			expectedReason: apperror.ReasonAdminRightsRequired,
 		},
 		{
 			name:     "error_empty_username",
@@ -102,8 +103,8 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock:     func(_ *mocks.RepositoryMock) {},
-			expectedError: "Имя пользователя обязательно",
+			setupMock:      func(_ *mocks.RepositoryMock) {},
+			expectedReason: apperror.ReasonUsernameRequired,
 		},
 		{
 			name:     "error_invalid_regions_out_of_range",
@@ -115,8 +116,8 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock:     func(_ *mocks.RepositoryMock) {},
-			expectedError: "недопустим",
+			setupMock:      func(_ *mocks.RepositoryMock) {},
+			expectedReason: apperror.ReasonInvalidUserRegions,
 		},
 		{
 			name:     "success_update_unspecified_region",
@@ -152,8 +153,8 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock:     func(_ *mocks.RepositoryMock) {},
-			expectedError: "повторяется",
+			setupMock:      func(_ *mocks.RepositoryMock) {},
+			expectedReason: apperror.ReasonInvalidUserRegions,
 		},
 		{
 			name:     "success_update_empty_regions",
@@ -234,15 +235,9 @@ func TestService_UpdateUserRegions(t *testing.T) {
 
 			result, err := service.UpdateUserRegions(ctx, tt.username, tt.regions)
 
-			if tt.expectedError != "" {
+			if tt.expectedError != "" || tt.expectedReason != "" {
 				require.Error(t, err)
-				if ok, mapped := human_error.FromApplicationError(err); ok {
-					var humanErr *human_error.HumanError
-					require.ErrorAs(t, mapped, &humanErr)
-					assert.Contains(t, humanErr.Description(), tt.expectedError)
-				} else {
-					assert.Contains(t, err.Error(), tt.expectedError)
-				}
+				assertFailure(t, err, tt.expectedReason, tt.expectedError)
 				assert.Nil(t, result)
 			} else {
 				require.NoError(t, err)

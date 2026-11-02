@@ -7,6 +7,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
@@ -14,7 +15,6 @@ import (
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -47,11 +47,11 @@ func (impl *Implementation) CreateUnload(
 	unloadID, err := impl.svc.CreateUnload(ctx, unload)
 	if err != nil {
 		logger.Error(ctx, "Failed to create unload", logger.WithError(err))
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось создать выгрузку. Попробуйте позже.",
-			human_error.Internal,
+			apperror.ReasonUnloadCreateFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -63,28 +63,28 @@ func validateCreateUnloadRequest(
 	req *pb.CreateUnloadRequest,
 ) (*context_info.ContextInfo, error) {
 	if authorLength := utf8.RuneCountInString(req.GetAuthor()); authorLength < 3 || authorLength > 50 {
-		return nil, human_error.BadRequest(
+		return nil, apperror.BadRequest(
 			errors.New("author must contain between 3 and 50 characters"),
-			"Ошибка валидации данных выгрузки",
+			apperror.ReasonInvalidUnloadData,
 		)
 	}
 
 	if unloadSortIndicator(req.GetIndicator()) == shared.SortIndicator_SORT_INDICATOR_UNSPECIFIED {
-		return nil, human_error.BadRequest(nil, "недопустимый индикатор")
+		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidIndicator)
 	}
 	if req.GetRequest() == nil {
-		return nil, human_error.BadRequest(nil, "Не указаны параметры выгрузки")
+		return nil, apperror.BadRequest(nil, apperror.ReasonUnloadParamsRequired)
 	}
 	contextInfo, err := context_info.GetContextInfo(ctx)
 	if err != nil {
 		logger.Error(ctx, "Failed to get context info", logger.WithError(err))
-		return nil, human_error.Internal(err, "Не удалось получить информацию о пользователе")
+		return nil, apperror.Internal(err, apperror.ReasonUserInformationFailed)
 	}
 	if req.GetAuthor() != contextInfo.Username {
 		logger.Error(ctx, "Author does not match the context info")
-		return nil, human_error.AccessDenied(
+		return nil, apperror.AccessDenied(
 			nil,
-			"Недостаточно прав для создания выгрузки",
+			apperror.ReasonUnloadCreateDenied,
 		)
 	}
 	return contextInfo, nil
@@ -98,7 +98,7 @@ func buildCreateUnloadFilter(
 	sort, err := sortCriteriaFromProto(req.GetRequest().GetSort())
 	if err != nil {
 		logger.Error(ctx, "Failed to extract sort criteria", logger.WithError(err))
-		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Неверные параметры сортировки")
+		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidSort)
 	}
 	var sortCriteria []export.SortCriteria
 	if sort != nil {
@@ -112,7 +112,7 @@ func buildCreateUnloadFilter(
 	}
 	resolvedRegionIDs, err := regions.ResolveRequestedInt32s(requestedRegions)
 	if err != nil {
-		return export.GetIndicatorFilter{}, human_error.AccessDenied(err, "Нет доступа к запрошенным регионам")
+		return export.GetIndicatorFilter{}, apperror.AccessDenied(err, apperror.ReasonRegionsAccessDenied)
 	}
 	resolvedRegions := make(region.Regions, 0, len(resolvedRegionIDs))
 	for _, regionID := range resolvedRegionIDs {
@@ -122,12 +122,12 @@ func buildCreateUnloadFilter(
 	normalized, err := filters.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
 	if err != nil {
 		logger.Error(ctx, "Failed to normalize request pagination", logger.WithError(err))
-		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Неверные параметры запроса")
+		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidRequest)
 	}
 	sortQueries, err := filters.IndicatorSortQueries(sortCriteria, unloadSortIndicator(req.GetIndicator()))
 	if err != nil {
 		logger.Error(ctx, "Failed to render request sort", logger.WithError(err))
-		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Неверные параметры запроса")
+		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidRequest)
 	}
 	filter := export.GetIndicatorFilter{
 		Page:         normalized.Page,
@@ -142,9 +142,9 @@ func buildCreateUnloadFilter(
 	if requestedLimit > filters.MaxLimit && requestedLimit <= exportMaxLimit {
 		offset, offsetErr := filters.CalculateOffset(filter.Page, requestedLimit)
 		if offsetErr != nil {
-			return export.GetIndicatorFilter{}, human_error.BadRequest(
+			return export.GetIndicatorFilter{}, apperror.BadRequest(
 				offsetErr,
-				"Некорректные параметры пагинации",
+				apperror.ReasonInvalidPagination,
 			)
 		}
 		filter.Limit = requestedLimit
@@ -169,7 +169,7 @@ func buildCreateUnloadFilter(
 		req.GetRequest().GetSuspiciousUpdatedThrough(),
 	)
 	if err != nil {
-		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Некорректный диапазон дат обновления")
+		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidUpdateDateRange)
 	}
 	filter.SuspiciousFromDate = fromDate
 	filter.SuspiciousToDate = toDate

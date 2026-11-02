@@ -13,9 +13,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -35,11 +35,11 @@ func GetContextInfoSafely(
 		if IsPublicRequest(ctx) {
 			return PublicContextInfo(), nil
 		}
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			operation,
 			err,
-			"Не удалось получить информацию о контексте запроса",
-			human_error.Internal,
+			apperror.ReasonRequestContextFailed,
+			apperror.Internal,
 		)
 	}
 	return contextInfo, nil
@@ -92,27 +92,27 @@ func ParseSortCriteria(
 		operation = op
 	}
 	if len(sortCriteria) > 1 {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			operation,
 			nil,
-			"Допускается только одно поле сортировки",
-			human_error.BadRequest,
+			apperror.ReasonSingleSortFieldRequired,
+			apperror.BadRequest,
 		)
 	}
 	if len(sortCriteria) == 1 && sortCriteria[0].GetSortField() != "" && !filters.IsAllowedClientSortField(
 		sortCriteria[0].GetSortField(), sortCriteria[0].GetIndicator(),
 	) {
-		return nil, human_error.GetHumanErrorOrWrap(
-			operation, nil, "Поле сортировки не поддерживается", human_error.BadRequest,
+		return nil, apperror.Wrap(
+			operation, nil, apperror.ReasonUnsupportedSortField, apperror.BadRequest,
 		)
 	}
 
 	if len(sortCriteria) == 1 && sortCriteria[0].GetSortField() == "" {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			operation,
 			errors.New("sort field cannot be empty"),
-			"Неверные параметры сортировки",
-			human_error.BadRequest,
+			apperror.ReasonInvalidSort,
+			apperror.BadRequest,
 		)
 	}
 	if len(sortCriteria) == 0 {
@@ -167,11 +167,11 @@ func HandleYearsRequestOrEmpty(
 
 	years, err := getYearsFunc(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			operation,
 			err,
-			"Не удалось получить доступные годы",
-			human_error.Internal,
+			apperror.ReasonAvailableYearsFailed,
+			apperror.Internal,
 		)
 	}
 	if years == nil {
@@ -190,14 +190,14 @@ func HandleFilterOptionsRequest(
 
 	years, err := getYears(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			operation, err, "Не удалось получить доступные годы", human_error.Internal,
+		return nil, apperror.Wrap(
+			operation, err, apperror.ReasonAvailableYearsFailed, apperror.Internal,
 		)
 	}
 	tradeMethods, err := getTradeMethods(ctx)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
-			operation, err, "Не удалось получить доступные методы закупок", human_error.Internal,
+		return nil, apperror.Wrap(
+			operation, err, apperror.ReasonTradeMethodsFailed, apperror.Internal,
 		)
 	}
 	if years == nil {

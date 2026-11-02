@@ -6,11 +6,11 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetPartnershipContracts(
@@ -20,11 +20,11 @@ func (impl *Implementation) GetPartnershipContracts(
 	const op = "partnership_intensity.Implementation.GetPartnershipContracts"
 
 	if req.Msg.GetCustomerBin() == "" || req.Msg.GetSupplierBin() == "" {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			nil,
-			"Не указаны БИН заказчика и поставщика",
-			human_error.BadRequest,
+			apperror.ReasonPartnershipBINsRequired,
+			apperror.BadRequest,
 		)
 	}
 	info, err := handlers.GetContextInfoSafely(ctx, op)
@@ -40,7 +40,7 @@ func (impl *Implementation) GetPartnershipContracts(
 		req.Msg.GetPagination().GetLimit(),
 	)
 	if err != nil {
-		return nil, human_error.BadRequest(err, "Некорректные параметры пагинации")
+		return nil, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}
 	items, total, err := impl.svc.GetPartnershipContracts(
 		ctx,
@@ -52,11 +52,11 @@ func (impl *Implementation) GetPartnershipContracts(
 		pagination.Offset,
 	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить договоры",
-			human_error.Internal,
+			apperror.ReasonContractsFailed,
+			apperror.Internal,
 		)
 	}
 	filter := export.GetIndicatorFilter{Page: pagination.Page, Limit: pagination.Limit}

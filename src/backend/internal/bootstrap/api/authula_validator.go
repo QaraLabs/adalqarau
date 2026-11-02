@@ -13,9 +13,9 @@ import (
 	authulamodels "github.com/Authula/authula/models"
 	authulaservices "github.com/Authula/authula/services"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	appauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	authsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 const authulaJWTCacheTTL = 2 * time.Minute
@@ -96,9 +96,9 @@ func (v *AuthulaJWTValidator) ValidateToken(
 }
 
 func invalidAuthulaJWT(operation, reason string) error {
-	return human_error.Unauthorized(
+	return apperror.Unauthorized(
 		fmt.Errorf("%s: %s", operation, reason),
-		human_error.MsgInvalidOrExpiredToken,
+		apperror.ReasonInvalidOrExpiredToken,
 	)
 }
 

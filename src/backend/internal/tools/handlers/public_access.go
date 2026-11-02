@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 const (
@@ -34,9 +34,9 @@ func ResolveHistoricalYear(ctx context.Context, year int32) (int32, error) {
 	const op = "handlers.ResolveHistoricalYear"
 
 	if year <= 0 {
-		return 0, human_error.BadRequest(
+		return 0, apperror.BadRequest(
 			fmt.Errorf("%s: year is required", op),
-			"Необходимо указать год",
+			apperror.ReasonReportYearRequired,
 		)
 	}
 
@@ -46,9 +46,9 @@ func ResolveHistoricalYear(ctx context.Context, year int32) (int32, error) {
 
 	currentYear := publicHistoricalToYear()
 	if year < _publicHistoricalFromYear || year > currentYear {
-		return 0, human_error.Forbidden(
+		return 0, apperror.AccessDenied(
 			fmt.Errorf("%s: public historical year %d is not allowed", op, year),
-			"Без авторизации доступны только данные с 2016 года по текущий год",
+			apperror.ReasonPublicYearsRestricted,
 		)
 	}
 

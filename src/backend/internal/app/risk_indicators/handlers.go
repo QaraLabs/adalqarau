@@ -5,12 +5,12 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) listRoadmapSignals(
@@ -148,7 +148,7 @@ func buildListFilter(
 
 	normalized, err := filters.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
 	if err != nil {
-		return service.ListFilter{}, human_error.BadRequest(err, "Некорректные параметры пагинации")
+		return service.ListFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}
 
 	filter := service.ListFilter{
@@ -167,7 +167,7 @@ func buildListFilter(
 	}
 	resolvedRegionIDs, err := ctxInfo.Regions.ResolveRequestedInt32s(requestedRegionIDs)
 	if err != nil {
-		return service.ListFilter{}, human_error.BadRequest(err, "Нет доступа к запрошенному региону")
+		return service.ListFilter{}, apperror.BadRequest(err, apperror.ReasonRegionAccessDenied)
 	}
 	filter.RegionIDs = make([]int32, 0, len(resolvedRegionIDs))
 	for _, regionID := range resolvedRegionIDs {
@@ -209,10 +209,10 @@ func pageDescriptor(total int, filter service.ListFilter) *pbshared.PageDescript
 }
 
 func listError(operation string, err error) error {
-	return human_error.GetHumanErrorOrWrap(
+	return apperror.Wrap(
 		operation,
 		err,
-		"Не удалось получить индикаторы риска",
-		human_error.Internal,
+		apperror.ReasonRiskIndicatorsFailed,
+		apperror.Internal,
 	)
 }

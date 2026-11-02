@@ -81,7 +81,7 @@ func TestServerTimingConnectInterceptorFailsClosedBeforeUnknownProcedure(t *test
 	require.Equal(t, "unclassified", connectErr.Meta().Get(middleware.SLOClassHeader))
 }
 
-func TestServerTimingConnectInterceptorAddsTimingAfterHumanErrorComposition(t *testing.T) {
+func TestServerTimingConnectInterceptorAddsTimingAfterAppErrorComposition(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -96,7 +96,7 @@ func TestServerTimingConnectInterceptorAddsTimingAfterHumanErrorComposition(t *t
 		t.Run(tt.name, func(t *testing.T) {
 			handler := middleware.ServerTimingConnectInterceptor(
 				func(string) (string, bool) { return "interactive", true },
-			)(middleware.HumanErrorConnectInterceptor()(func(
+			)(middleware.AppErrorConnectInterceptor()(func(
 				context.Context,
 				connect.AnyRequest,
 			) (connect.AnyResponse, error) {

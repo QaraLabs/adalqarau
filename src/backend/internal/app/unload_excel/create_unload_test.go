@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -13,11 +14,8 @@ import (
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type createUnloadServiceStub struct {
@@ -107,7 +105,10 @@ func TestBuildCreateUnloadFilterRejectsExtendedLimitOffsetOverflow(t *testing.T)
 
 	_, err := buildCreateUnloadFilter(t.Context(), request, region.Regions{7})
 	require.Error(t, err)
-	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	var appErr *apperror.Error
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, apperror.CategoryInvalidArgument, appErr.Category())
+	assert.Equal(t, apperror.ReasonInvalidPagination, appErr.Reason())
 }
 
 func TestBuildCreateUnloadFilterPreservesListFiltersAndSort(t *testing.T) {
@@ -183,7 +184,10 @@ func TestBuildCreateUnloadFilterRejectsInvalidSuspiciousDateRange(t *testing.T) 
 		},
 	}, region.Regions{region.Aktobe})
 	require.Error(t, err)
-	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	var appErr *apperror.Error
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, apperror.CategoryInvalidArgument, appErr.Category())
+	assert.Equal(t, apperror.ReasonInvalidUpdateDateRange, appErr.Reason())
 }
 
 func TestBuildCreateUnloadFilterAllowsEmptyCommonFilters(t *testing.T) {
@@ -207,25 +211,25 @@ func TestBuildCreateUnloadFilterKeepsExportSortAndRegionPolicy(t *testing.T) {
 
 	contractSumIncrease := pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE
 	tests := []struct {
-		name     string
-		allowed  region.Regions
-		request  *pb.Request
-		wantCode codes.Code
-		wantDesc string
+		name         string
+		allowed      region.Regions
+		request      *pb.Request
+		wantCategory apperror.Category
+		wantReason   apperror.Reason
 	}{
 		{
-			name:     "field outside the allow-list",
-			allowed:  region.Regions{region.Aktobe},
-			request:  &pb.Request{Sort: &pbshared.SortCriteria{SortField: "password", Indicator: contractSumIncrease}},
-			wantCode: codes.InvalidArgument,
-			wantDesc: "Неверные параметры запроса",
+			name:         "field outside the allow-list",
+			allowed:      region.Regions{region.Aktobe},
+			request:      &pb.Request{Sort: &pbshared.SortCriteria{SortField: "password", Indicator: contractSumIncrease}},
+			wantCategory: apperror.CategoryInvalidArgument,
+			wantReason:   apperror.ReasonInvalidRequest,
 		},
 		{
-			name:     "empty sort field",
-			allowed:  region.Regions{region.Aktobe},
-			request:  &pb.Request{Sort: &pbshared.SortCriteria{Indicator: contractSumIncrease}},
-			wantCode: codes.InvalidArgument,
-			wantDesc: "Неверные параметры сортировки",
+			name:         "empty sort field",
+			allowed:      region.Regions{region.Aktobe},
+			request:      &pb.Request{Sort: &pbshared.SortCriteria{Indicator: contractSumIncrease}},
+			wantCategory: apperror.CategoryInvalidArgument,
+			wantReason:   apperror.ReasonInvalidSort,
 		},
 		{
 			name:    "region outside access",
@@ -233,8 +237,8 @@ func TestBuildCreateUnloadFilterKeepsExportSortAndRegionPolicy(t *testing.T) {
 			request: &pb.Request{CommonFilters: &pbshared.CommonFilters{
 				Regions: []pbshared.Region{pbshared.Region_REGION_ALMATY},
 			}},
-			wantCode: codes.PermissionDenied,
-			wantDesc: "Нет доступа к запрошенным регионам",
+			wantCategory: apperror.CategoryPermissionDenied,
+			wantReason:   apperror.ReasonRegionsAccessDenied,
 		},
 	}
 
@@ -246,10 +250,10 @@ func TestBuildCreateUnloadFilterKeepsExportSortAndRegionPolicy(t *testing.T) {
 				Indicator: pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE, Request: tt.request,
 			}, tt.allowed)
 
-			var humanError *human_error.HumanError
-			require.ErrorAs(t, err, &humanError)
-			assert.Equal(t, tt.wantCode, status.Code(err))
-			assert.Equal(t, tt.wantDesc, humanError.Description())
+			var appErr *apperror.Error
+			require.ErrorAs(t, err, &appErr)
+			assert.Equal(t, tt.wantCategory, appErr.Category())
+			assert.Equal(t, tt.wantReason, appErr.Reason())
 		})
 	}
 }

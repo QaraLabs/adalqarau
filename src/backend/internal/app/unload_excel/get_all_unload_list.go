@@ -6,8 +6,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -19,20 +19,20 @@ func (impl *Implementation) GetAllUnloadList(
 
 	scope, err := unloadAccessScope(ctx, true)
 	if err != nil {
-		return nil, human_error.Unauthorized(err, "Не удалось определить пользователя")
+		return nil, apperror.Unauthorized(err, apperror.ReasonUserUnresolved)
 	}
 	if !scope.AdminOverride {
-		return nil, human_error.AccessDenied(nil, "Метод доступен только администраторам")
+		return nil, apperror.AccessDenied(nil, apperror.ReasonAdminOnly)
 	}
 
 	unloads, err := impl.svc.GetUnloadList(ctx, scope)
 	if err != nil {
 		logger.Error(ctx, "Failed to retrieve unload list", logger.WithError(err))
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить список всех выгрузок. Попробуйте позже.",
-			human_error.Internal,
+			apperror.ReasonUnloadListFailed,
+			apperror.Internal,
 		)
 	}
 

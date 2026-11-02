@@ -3,10 +3,10 @@ package riskindicators
 import (
 	"context"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (i *Implementation) getFilterOptions(
@@ -44,7 +44,7 @@ func (i *Implementation) getFilterOptions(
 	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
 		indicator = service.IndicatorAnomalousPrepayment
 	default:
-		return nil, human_error.BadRequest(nil, "Недопустимый индикатор")
+		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidIndicator)
 	}
 	if getYears == nil {
 		getYears = func(ctx context.Context) ([]int32, error) {
@@ -53,11 +53,11 @@ func (i *Implementation) getFilterOptions(
 	}
 	years, err := getYears(ctx)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить доступные годы")
+		return nil, apperror.Internal(err, apperror.ReasonAvailableYearsFailed)
 	}
 	tradeMethods, err := i.svc.ListTradeMethods(ctx, indicator)
 	if err != nil {
-		return nil, human_error.Internal(err, "Не удалось получить доступные способы закупки")
+		return nil, apperror.Internal(err, apperror.ReasonTradeMethodsFailed)
 	}
 	options, err := handlers.BuildFilterOptions(ctx, op, years, tradeMethods)
 	if err != nil {

@@ -5,10 +5,9 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
@@ -51,5 +50,8 @@ func TestGenerateCompanyReportRejectsUnknownTransportIndicator(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, response)
 	assert.False(t, service.called)
-	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	var appErr *apperror.Error
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, apperror.CategoryInvalidArgument, appErr.Category())
+	assert.Equal(t, apperror.ReasonUnsupportedIndicator, appErr.Reason())
 }

@@ -5,10 +5,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	companyindicatorsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetCompanyIndicators(
@@ -19,7 +19,7 @@ func (impl *Implementation) GetCompanyIndicators(
 
 	indicatorType, supported := toDomainIndicatorType(req.Msg.GetIndicatorType())
 	if !supported {
-		return nil, human_error.BadRequest(nil, "Неподдерживаемый тип индикатора")
+		return nil, apperror.BadRequest(nil, apperror.ReasonUnsupportedIndicator)
 	}
 	var indicatorTypeFilter *companyindicatorsmodel.IndicatorType
 	if indicatorType != companyindicatorsmodel.IndicatorUnspecified {
@@ -32,11 +32,11 @@ func (impl *Implementation) GetCompanyIndicators(
 		Page:          req.Msg.GetPagination().GetPage(), Limit: req.Msg.GetPagination().GetLimit(),
 	})
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить индикаторы компании",
-			human_error.Internal,
+			apperror.ReasonCompanyIndicatorsFailed,
+			apperror.Internal,
 		)
 	}
 	return connect.NewResponse(toProtoCompanyIndicatorsResult(resp)), nil

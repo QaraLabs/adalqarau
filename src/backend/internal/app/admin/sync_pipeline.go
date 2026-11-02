@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
 	sharedpb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) ListSyncRuns(
@@ -26,11 +26,11 @@ func (impl *Implementation) ListSyncRuns(
 
 	result, err := impl.svc.ListSyncRuns(ctx, filter)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить список запусков синхронизации",
-			human_error.Internal,
+			apperror.ReasonSyncRunsListFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -85,11 +85,11 @@ func (impl *Implementation) ListSyncTasks(
 
 	result, err := impl.svc.ListSyncTasks(ctx, filter)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить список задач синхронизации",
-			human_error.Internal,
+			apperror.ReasonSyncTasksListFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -132,11 +132,11 @@ func (impl *Implementation) RetryDeadLetterSyncTasks(
 
 	count, err := impl.svc.RetryDeadLetterSyncTasks(ctx, req.Msg.GetTaskIds())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось повторить задачи синхронизации",
-			human_error.Internal,
+			apperror.ReasonSyncTasksRetryFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -153,11 +153,11 @@ func (impl *Implementation) SetSyncPipelinePaused(
 
 	paused := req.Msg.GetPaused()
 	if err := impl.svc.SetSyncPipelinePaused(ctx, paused); err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось изменить состояние pipeline синхронизации",
-			human_error.Internal,
+			apperror.ReasonSyncPipelineUpdateFailed,
+			apperror.Internal,
 		)
 	}
 
@@ -179,11 +179,11 @@ func (impl *Implementation) ListScheduledRuns(
 	}
 	result, health, err := impl.svc.ListScheduledRuns(ctx, filter)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить список фоновых заданий",
-			human_error.Internal,
+			apperror.ReasonScheduledRunsListFailed,
+			apperror.Internal,
 		)
 	}
 	runs := make([]*pb.ScheduledRun, len(result.Runs))
@@ -223,11 +223,11 @@ func (impl *Implementation) RetryScheduledRun(
 	const op = "admin.Implementation.RetryScheduledRun"
 	run, err := impl.svc.RetryScheduledRun(ctx, req.Msg.GetId())
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось повторить фоновое задание",
-			human_error.Internal,
+			apperror.ReasonScheduledRunRetryFailed,
+			apperror.Internal,
 		)
 	}
 	return connect.NewResponse(&pb.RetryScheduledRunResponse{

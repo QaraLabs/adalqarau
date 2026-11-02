@@ -12,23 +12,18 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 type ValidateAuthulaJWTFunc func(ctx context.Context, token string) (auth.User, error)
 
-type connectMessageError string
-
 const unknownUserText = "Неизвестно"
-
-func (err connectMessageError) Error() string {
-	return string(err)
-}
 
 // RequestIDConnectInterceptor adds request ID and correlation ID to Connect requests.
 func RequestIDConnectInterceptor() connect.UnaryInterceptorFunc {
@@ -81,27 +76,18 @@ func AuthConnectInterceptor(
 
 			token, tokenErr := requestAccessToken(req.Header())
 			if tokenErr != nil {
-				return nil, connect.NewError(
-					connect.CodeUnauthenticated,
-					errors.New("invalid authorization token"),
-				)
+				return nil, newReasonError(connect.CodeUnauthenticated, apperror.ReasonInvalidAuthorizationToken)
 			}
 			if token == "" {
 				if _, optional := _optionalAuthProcedures[procedure]; optional {
 					return next(handlers.MarkPublicRequest(ctx), req)
 				}
-				return nil, connect.NewError(
-					connect.CodeUnauthenticated,
-					fmt.Errorf("unauthenticated: %s", human_error.MsgMissingAuthToken),
-				)
+				return nil, newReasonError(connect.CodeUnauthenticated, apperror.ReasonAuthorizationTokenMissing)
 			}
 
 			user, err := validateToken(ctx, token)
 			if err != nil || user.Username == "" {
-				return nil, connect.NewError(
-					connect.CodeUnauthenticated,
-					fmt.Errorf("unauthenticated: %s", human_error.MsgInvalidOrExpiredToken),
-				)
+				return nil, newReasonError(connect.CodeUnauthenticated, apperror.ReasonInvalidOrExpiredToken)
 			}
 
 			ctx = context_info.SetContextInfo(ctx, context_info.ContextInfo{
@@ -223,9 +209,12 @@ func LoggingConnectInterceptor() connect.UnaryInterceptorFunc {
 	}
 }
 
-// HumanErrorConnectInterceptor converts errors to human_error if they aren't already.
-func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
-	const op = "middleware.HumanErrorConnectInterceptor"
+// AppErrorConnectInterceptor turns handler failures into the Connect errors
+// clients see. Application errors become their category's code with the reason
+// as a detail, and *connect.Error values pass through. Anything else becomes a
+// generic internal error, so internal text stays in the server logs.
+func AppErrorConnectInterceptor() connect.UnaryInterceptorFunc {
+	const op = "middleware.AppErrorConnectInterceptor"
 
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
@@ -235,11 +224,8 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 				return resp, nil
 			}
 
-			if humanErr, ok := errors.AsType[*human_error.HumanError](err); ok {
-				return resp, connect.NewError(
-					humanErr.ConnectCode(),
-					connectMessageError(humanErr.Description()),
-				)
+			if appErr, ok := errors.AsType[*apperror.Error](err); ok {
+				return resp, newReasonError(categoryCode(appErr.Category()), appErr.Reason())
 			}
 
 			if connectErr, ok := errors.AsType[*connect.Error](err); ok {
@@ -248,22 +234,45 @@ func HumanErrorConnectInterceptor() connect.UnaryInterceptorFunc {
 
 			// Client disconnected — not a server error.
 			if errors.Is(err, context.Canceled) {
-				return resp, connect.NewError(
-					connect.CodeCanceled,
-					connectMessageError(human_error.MsgRequestCanceled),
-				)
+				return resp, newReasonError(connect.CodeCanceled, apperror.ReasonRequestCanceled)
 			}
 
-			logger.Error(ctx, "Non-human error caught by interceptor",
+			logger.Error(ctx, "Unmapped error caught by interceptor",
 				logger.WithError(err),
 				slog.String("operation", op),
 				slog.String("procedure", req.Spec().Procedure))
 
-			return resp, connect.NewError(
-				connect.CodeInternal,
-				connectMessageError(human_error.MsgUnexpectedError),
-			)
+			return resp, newReasonError(connect.CodeInternal, apperror.ReasonUnexpectedError)
 		}
+	}
+}
+
+// newReasonError builds a client-facing error from public data only: the message
+// is the reason spelled as words, and clients localize by the attached detail.
+func newReasonError(code connect.Code, reason apperror.Reason) *connect.Error {
+	connectErr := connect.NewError(code, errors.New(strings.ReplaceAll(string(reason), "_", " ")))
+	// Marshaling a single string field cannot fail, and without the detail clients
+	// still get the code and message.
+	if detail, err := connect.NewErrorDetail(&pbshared.ErrorDetail{Reason: string(reason)}); err == nil {
+		connectErr.AddDetail(detail)
+	}
+	return connectErr
+}
+
+func categoryCode(category apperror.Category) connect.Code {
+	switch category {
+	case apperror.CategoryUnauthenticated:
+		return connect.CodeUnauthenticated
+	case apperror.CategoryPermissionDenied:
+		return connect.CodePermissionDenied
+	case apperror.CategoryNotFound:
+		return connect.CodeNotFound
+	case apperror.CategoryInvalidArgument:
+		return connect.CodeInvalidArgument
+	case apperror.CategoryAlreadyExists:
+		return connect.CodeAlreadyExists
+	default:
+		return connect.CodeInternal
 	}
 }
 
@@ -372,9 +381,9 @@ func ViewerAccessConnectInterceptor() connect.UnaryInterceptorFunc {
 				slog.String("operation", op),
 				slog.String("procedure", procedure))
 
-			return nil, human_error.Forbidden(
+			return nil, apperror.AccessDenied(
 				fmt.Errorf("%s: viewer access denied for procedure %s", op, procedure),
-				human_error.MsgViewerWriteDenied,
+				apperror.ReasonViewerWriteDenied,
 			)
 		}
 	}
@@ -386,9 +395,8 @@ func shouldNotifyTelegramConnect(err error) bool {
 		return false
 	}
 
-	if humanErr, ok := errors.AsType[*human_error.HumanError](err); ok {
-		code := humanErr.ConnectCode()
-		return is5xxEquivalentConnectCode(code)
+	if appErr, ok := errors.AsType[*apperror.Error](err); ok {
+		return is5xxEquivalentConnectCode(categoryCode(appErr.Category()))
 	}
 
 	if connectErr, ok := errors.AsType[*connect.Error](err); ok {

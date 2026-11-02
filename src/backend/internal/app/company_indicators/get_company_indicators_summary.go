@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	companyindicatorsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetCompanyIndicatorsSummary(
@@ -24,11 +24,11 @@ func (impl *Implementation) GetCompanyIndicatorsSummary(
 		},
 	)
 	if err != nil {
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			err,
-			"Не удалось получить сводку по компании",
-			human_error.Internal,
+			apperror.ReasonCompanySummaryFailed,
+			apperror.Internal,
 		)
 	}
 	return connect.NewResponse(toProtoCompanyIndicatorsSummaryResult(resp)), nil

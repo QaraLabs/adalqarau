@@ -2,11 +2,13 @@ package activetenders
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/active_tenders"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	modelauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	serviceconfig "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
@@ -39,8 +41,9 @@ func TestListActiveTendersAllowsAuthenticatedRolesWithinRegions(t *testing.T) {
 
 func TestListActiveTendersRequiresAuthentication(t *testing.T) {
 	_, err := New(nil).ListActiveTenders(t.Context(), connect.NewRequest(&pb.ListActiveTendersRequest{}))
-	if connect.CodeOf(err) != connect.CodeUnauthenticated {
-		t.Fatalf("code = %s, want unauthenticated", connect.CodeOf(err))
+	var appErr *apperror.Error
+	if !errors.As(err, &appErr) || appErr.Category() != apperror.CategoryUnauthenticated {
+		t.Fatalf("error = %v, want unauthenticated application error", err)
 	}
 }
 

@@ -1,13 +1,11 @@
 package contract_test
 
 import (
-	"fmt"
 	"testing"
-	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +15,7 @@ func TestContract_ValidateInvariants(t *testing.T) {
 		name      string
 		contract  contract.Contract
 		wantError bool
-		errorMsg  string
+		reason    apperror.Reason
 	}{
 		{
 			name: "valid contract",
@@ -58,7 +56,7 @@ func TestContract_ValidateInvariants(t *testing.T) {
 				RegionID:              int32(region.Almaty),
 			},
 			wantError: true,
-			errorMsg:  "не может быть отрицательной",
+			reason:    apperror.ReasonContractSumNegative,
 		},
 		{
 			name: "negative fakt sum",
@@ -79,7 +77,7 @@ func TestContract_ValidateInvariants(t *testing.T) {
 				RegionID:              int32(region.Almaty),
 			},
 			wantError: true,
-			errorMsg:  "не может быть отрицательной",
+			reason:    apperror.ReasonActualSumNegative,
 		},
 		{
 			name: "empty customer BIN",
@@ -100,7 +98,7 @@ func TestContract_ValidateInvariants(t *testing.T) {
 				RegionID:              int32(region.Almaty),
 			},
 			wantError: true,
-			errorMsg:  "не может быть пустым",
+			reason:    apperror.ReasonCustomerBINRequired,
 		},
 		{
 			name: "invalid financial year",
@@ -121,7 +119,7 @@ func TestContract_ValidateInvariants(t *testing.T) {
 				RegionID:              int32(region.Almaty),
 			},
 			wantError: true,
-			errorMsg:  fmt.Sprintf("должен быть между 2016 и %d", time.Now().Year()),
+			reason:    apperror.ReasonFinancialYearOutOfRange,
 		},
 		{
 			name: "invalid region",
@@ -142,7 +140,7 @@ func TestContract_ValidateInvariants(t *testing.T) {
 				RegionID:              999,
 			},
 			wantError: true,
-			errorMsg:  "недопустимое значение региона",
+			reason:    apperror.ReasonInvalidRegion,
 		},
 	}
 
@@ -153,16 +151,10 @@ func TestContract_ValidateInvariants(t *testing.T) {
 			if tt.wantError {
 				require.Error(t, err)
 
-				ok, mapped := human_error.FromApplicationError(err)
-				require.True(t, ok)
-
-				// The presentation boundary preserves the established human message.
-				var humanErr *human_error.HumanError
-				require.ErrorAs(t, mapped, &humanErr)
-				assert.NotNil(t, humanErr.GRPCStatus())
-				assert.NotEmpty(t, humanErr.Description())
-
-				assert.Contains(t, humanErr.Description(), tt.errorMsg)
+				var appErr *apperror.Error
+				require.ErrorAs(t, err, &appErr)
+				assert.Equal(t, apperror.CategoryInvalidArgument, appErr.Category())
+				assert.Equal(t, tt.reason, appErr.Reason())
 			} else {
 				assert.NoError(t, err)
 			}

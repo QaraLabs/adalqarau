@@ -7,9 +7,9 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
-	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
@@ -30,11 +30,11 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 
 	if len(rootContractIDs) == 0 {
 		logger.Warnf(ctx, "%s: Empty root_contract_ids list received", op)
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			nil,
-			"Пустой список root_contract_ids",
-			human_error.BadRequest,
+			apperror.ReasonRootContractIDsRequired,
+			apperror.BadRequest,
 		)
 	}
 
@@ -88,11 +88,11 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 			len(rootContractIDs),
 			rootContractIDs,
 		)
-		return nil, human_error.GetHumanErrorOrWrap(
+		return nil, apperror.Wrap(
 			op,
 			nil,
-			"Не удалось найти договоры по указанным идентификаторам основных договоров",
-			human_error.NotFound,
+			apperror.ReasonRootContractsNotFound,
+			apperror.NotFound,
 		)
 	}
 

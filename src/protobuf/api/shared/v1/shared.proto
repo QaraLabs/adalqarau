@@ -327,3 +327,12 @@ message RiskIndicatorPlanEvidence {
   optional double prepayment = 9 [(google.api.field_behavior) = OPTIONAL];
   string plan_created_at = 10 [(google.api.field_behavior) = OPTIONAL];
 }
+
+// ErrorDetail is attached to an RPC error as a typed detail and identifies why
+// the request failed. Clients localize failures by reason; the error message is
+// a short English string for logs and tools, not for display.
+message ErrorDetail {
+  // Stable snake_case failure identifier, such as `report_not_found`. New values
+  // can appear at any time, so clients must handle reasons they do not know.
+  string reason = 1 [(google.api.field_behavior) = REQUIRED];
+}
