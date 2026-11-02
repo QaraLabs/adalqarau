@@ -349,6 +349,8 @@ type ProcurementClient struct {
 	httpClient *http.Client
 	baseURL    string
 	token      string
+
+	activeTendersRetryDelay time.Duration
 }
 
 var _ syncing.ProcurementClient = (*ProcurementClient)(nil)
@@ -391,6 +393,8 @@ func NewProcurementClient(logger *slog.Logger, baseURL, token string, httpClient
 		httpClient: httpClient,
 		baseURL:    strings.TrimRight(baseURL, "/"),
 		token:      token,
+
+		activeTendersRetryDelay: activeTendersRetryDelay,
 	}
 }
 
@@ -565,7 +569,8 @@ func (c *ProcurementClient) runGraphQL(
 
 	var envelope graphQLResponse
 	if err = json.NewDecoder(resp.Body).Decode(&envelope); err != nil {
-		return nil, fmt.Errorf("decode response: %w", err)
+		// A body that stalls or breaks off fails here, after Do has succeeded.
+		return nil, syncing.NewProcurementError(fmt.Errorf("decode response: %w", err), true, 0, false)
 	}
 	if len(envelope.Errors) > 0 {
 		messages := make([]string, 0, len(envelope.Errors))

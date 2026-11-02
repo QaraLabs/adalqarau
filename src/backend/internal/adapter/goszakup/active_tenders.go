@@ -2,14 +2,23 @@ package goszakup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/model/active_tenders"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 )
 
-const activeTendersPageSize = 200
+const (
+	activeTendersPageSize = 200
+	// activeTendersMinPageSize is the last limit tried for one page. Each tender
+	// carries nested lots and plans, so OWS can time out on a page of heavy
+	// tenders that it serves at a smaller limit.
+	activeTendersMinPageSize = 25
+	activeTendersRetryDelay  = 2 * time.Second
+)
 
 // OWS v3 /refs/ref_buy_status (complete dictionary checked 2026-09-07):
 // 210 published, 220 applications, 230 application additions, 240 price offers.
@@ -76,19 +85,13 @@ func (c *ProcurementClient) FetchActiveTendersPage(
 	windowEnd time.Time,
 	after int64,
 ) (activetenders.Page, error) {
-	var response struct {
-		Tenders []activeTenderWire `json:"TrdBuy"`
-	}
-	if _, err := c.runGraphQL(ctx, activeTendersQuery, map[string]any{
-		"publishDate": []string{windowStart.Format("2006-01-02"), windowEnd.Format("2006-01-02")},
-		"limit":       activeTendersPageSize,
-		"after":       after,
-	}, &response); err != nil {
-		return activetenders.Page{}, fmt.Errorf("fetch active tenders: %w", err)
+	tenders, limit, fetchErr := c.fetchActiveTenderRecords(ctx, windowStart, windowEnd, after)
+	if fetchErr != nil {
+		return activetenders.Page{}, fmt.Errorf("fetch active tenders: %w", fetchErr)
 	}
 
-	result := make([]activetenders.Tender, 0, len(response.Tenders))
-	for _, source := range response.Tenders {
+	result := make([]activetenders.Tender, 0, len(tenders))
+	for _, source := range tenders {
 		published, err := parseOWSTime(source.PublishDate)
 		if err != nil {
 			return activetenders.Page{}, fmt.Errorf("tender %d publish date: %w", source.ID, err)
@@ -136,11 +139,51 @@ func (c *ProcurementClient) FetchActiveTendersPage(
 		}
 		result = append(result, tender)
 	}
-	page := activetenders.Page{Tenders: result, HasMore: len(response.Tenders) == activeTendersPageSize}
-	if len(response.Tenders) != 0 {
-		page.NextAfter = response.Tenders[len(response.Tenders)-1].ID
+	page := activetenders.Page{Tenders: result, HasMore: len(tenders) == limit}
+	if len(tenders) != 0 {
+		page.NextAfter = tenders[len(tenders)-1].ID
 	}
 	return page, nil
+}
+
+// fetchActiveTenderRecords reads one raw page and returns it with the limit
+// that served it. A retryable failure halves the limit and tries the same
+// cursor again, so one slow page does not restart the whole sync.
+func (c *ProcurementClient) fetchActiveTenderRecords(
+	ctx context.Context,
+	windowStart time.Time,
+	windowEnd time.Time,
+	after int64,
+) ([]activeTenderWire, int, error) {
+	for limit := activeTendersPageSize; ; limit /= 2 {
+		var response struct {
+			Tenders []activeTenderWire `json:"TrdBuy"`
+		}
+		_, err := c.runGraphQL(ctx, activeTendersQuery, map[string]any{
+			"publishDate": []string{windowStart.Format("2006-01-02"), windowEnd.Format("2006-01-02")},
+			"limit":       limit,
+			"after":       after,
+		}, &response)
+		if err == nil {
+			return response.Tenders, limit, nil
+		}
+
+		var failure *syncing.ProcurementError
+		if !errors.As(err, &failure) || !failure.Retryable() || limit/2 < activeTendersMinPageSize || ctx.Err() != nil {
+			return nil, 0, err
+		}
+		delay := max(c.activeTendersRetryDelay, failure.RetryAfter())
+		// A wait that outlasts the job would hide this failure and its
+		// Retry-After behind a deadline error, so hand it to the job's retry.
+		if deadline, ok := ctx.Deadline(); ok && time.Now().Add(delay).After(deadline) {
+			return nil, 0, err
+		}
+		c.logger.WarnContext(ctx, "Retrying active tenders page with a smaller limit",
+			"after", after, "limit", limit/2, "error", err)
+		if err = waitForContext(ctx, delay); err != nil {
+			return nil, 0, fmt.Errorf("wait before retry: %w", err)
+		}
+	}
 }
 
 func (s activeTenderWire) customer() (string, string, string) {
