@@ -300,12 +300,12 @@ func TestSuperDumpingListMapsFilterScopeAndSort(t *testing.T) {
 
 	filter := export.GetIndicatorFilter{
 		Limit: 50, Offset: 100,
-		SortCriteria:    []string{"dc.dumping_percentage DESC"},
-		Regions:         region.Regions{region.FromInt32(4), region.FromInt32(7)},
-		Year:            2025,
-		Months:          []int32{7},
-		FaktTradeMethod: "Аукцион",
-		SearchText:      export.SortOption{Customer: "акимат", SupplierBIN: "200", ID: "9", TenderID: "70"},
+		SortCriteria: []string{"dc.dumping_percentage DESC"},
+		Regions:      region.Regions{region.FromInt32(4), region.FromInt32(7)},
+		Years:        []int32{2025},
+		Months:       []int32{7},
+		TradeMethods: []string{"Аукцион"},
+		SearchText:   export.SortOption{Customer: "акимат", SupplierBIN: "200", ID: "9", TenderID: "70"},
 	}
 	contracts, err := reads.List(t.Context(), filter)
 	require.NoError(t, err)

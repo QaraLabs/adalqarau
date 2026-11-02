@@ -109,7 +109,7 @@ func TestContractPaymentsResumeInsideACursorContract(t *testing.T) {
 	reads := newTableClient(t, fake).FactReads()
 
 	payments, err := reads.ListContractPayments(t.Context(),
-		export.GetIndicatorFilter{Regions: region.Regions{region.Astana}, Year: 2025, FaktTradeMethod: "Конкурс"},
+		export.GetIndicatorFilter{Regions: region.Regions{region.Astana}, Years: []int32{2025}, TradeMethods: []string{"Конкурс"}},
 		5, "2025-03-01 06:00:00+00", 100)
 
 	require.NoError(t, err)
@@ -128,6 +128,28 @@ func TestContractPaymentsResumeInsideACursorContract(t *testing.T) {
 	require.Len(t, resume, 2)
 	assert.Equal(t, "contract_id", resume[0].GetColumn())
 	assert.Equal(t, "pay_date", resume[1].GetColumn())
+}
+
+func TestExportContractClausesSelectEveryRequestedYearAndTradeMethod(t *testing.T) {
+	t.Parallel()
+
+	require.Len(t, exportContractClauses(export.GetIndicatorFilter{}, 0, false), 1)
+
+	where := exportContractClauses(export.GetIndicatorFilter{
+		Years: []int32{2024, 2025}, TradeMethods: []string{"Конкурс", "Аукцион"},
+	}, 0, false)
+
+	require.Len(t, where, 3)
+	year := where[1].GetAnyOf()[0]
+	assert.Equal(t, "fin_year", year.GetColumn())
+	require.Len(t, year.GetValues(), 2)
+	assert.Equal(t, int64(2024), year.GetValues()[0].GetInteger())
+	assert.Equal(t, int64(2025), year.GetValues()[1].GetInteger())
+	tradeMethod := where[2].GetAnyOf()[0]
+	assert.Equal(t, "fakt_trade_name", tradeMethod.GetColumn())
+	require.Len(t, tradeMethod.GetValues(), 2)
+	assert.Equal(t, "Конкурс", tradeMethod.GetValues()[0].GetText())
+	assert.Equal(t, "Аукцион", tradeMethod.GetValues()[1].GetText())
 }
 
 func TestContractPaymentsMoveToTheNextPageOfContracts(t *testing.T) {

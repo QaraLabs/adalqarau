@@ -105,19 +105,7 @@ func buildCreateUnloadFilter(
 		sortCriteria = []export.SortCriteria{*sort}
 	}
 
-	searchText := export.SortOption{}
 	commonFilters := req.GetRequest().GetCommonFilters()
-	if commonFilters.GetSearch() != nil {
-		searchText = export.SortOption{
-			Customer:    commonFilters.GetSearch().GetCustomer(),
-			CustomerBIN: commonFilters.GetSearch().GetCustomerBin(),
-			Supplier:    commonFilters.GetSearch().GetSupplier(),
-			SupplierBIN: commonFilters.GetSearch().GetSupplierBin(),
-			ID:          commonFilters.GetSearch().GetId(),
-			ContractID:  commonFilters.GetSearch().GetContractId(),
-			TenderID:    commonFilters.GetSearch().GetTenderId(),
-		}
-	}
 	requestedRegions := make([]int32, 0, len(commonFilters.GetRegions()))
 	for _, requestedRegion := range commonFilters.GetRegions() {
 		requestedRegions = append(requestedRegions, int32(requestedRegion))
@@ -131,30 +119,23 @@ func buildCreateUnloadFilter(
 		resolvedRegions = append(resolvedRegions, region.FromInt32(int32(regionID)))
 	}
 	pagination := req.GetRequest().GetPagination()
-	var year int32
-	if len(commonFilters.GetYears()) > 0 {
-		year = commonFilters.GetYears()[0]
-	}
-	tradeMethod := ""
-	if len(commonFilters.GetTradeMethods()) > 0 {
-		tradeMethod = commonFilters.GetTradeMethods()[0]
-	}
-
-	filter, err := filters.RepackGetIndicatorFilter(
-		ctx,
-		pagination.GetPage(),
-		pagination.GetLimit(),
-		sortCriteria,
-		searchText,
-		resolvedRegions,
-		year,
-		unloadSortIndicator(req.GetIndicator()),
-		tradeMethod,
-		0,
-	)
+	normalized, err := filters.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
 	if err != nil {
-		logger.Error(ctx, "Failed to repack request into filter", logger.WithError(err))
+		logger.Error(ctx, "Failed to normalize request pagination", logger.WithError(err))
 		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Неверные параметры запроса")
+	}
+	sortQueries, err := filters.IndicatorSortQueries(sortCriteria, unloadSortIndicator(req.GetIndicator()))
+	if err != nil {
+		logger.Error(ctx, "Failed to render request sort", logger.WithError(err))
+		return export.GetIndicatorFilter{}, human_error.BadRequest(err, "Неверные параметры запроса")
+	}
+	filter := export.GetIndicatorFilter{
+		Page:         normalized.Page,
+		Limit:        normalized.Limit,
+		Offset:       normalized.Offset,
+		SortCriteria: sortQueries,
+		SearchText:   handlers.BuildSearchText(commonFilters.GetSearch()),
+		Regions:      resolvedRegions,
 	}
 
 	requestedLimit := pagination.GetLimit()

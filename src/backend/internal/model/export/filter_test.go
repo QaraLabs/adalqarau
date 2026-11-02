@@ -44,12 +44,78 @@ func TestGetIndicatorFilter_JSONUnmarshal(t *testing.T) {
 			Supplier: "Test Supplier",
 			ID:       "12345",
 		},
-		Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
-		Year:            2023,
-		FaktTradeMethod: "OPEN_TENDER",
+		Regions:      region.Regions{region.Astana, region.Almaty, region.Shymkent},
+		Years:        []int32{2023},
+		TradeMethods: []string{"OPEN_TENDER"},
 	}
 
 	assert.Equal(t, expected, filter)
+}
+
+func TestGetIndicatorFilter_PersistedYearAndTradeMethodKeys(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name             string
+		stored           string
+		wantYears        []int32
+		wantTradeMethods []string
+	}{
+		{
+			name:             "old row holds only the singular keys",
+			stored:           `{"year":2023,"faktTradeMethod":"auction"}`,
+			wantYears:        []int32{2023},
+			wantTradeMethods: []string{"auction"},
+		},
+		{
+			name:             "plural keys win over the first value stored beside them",
+			stored:           `{"year":2023,"faktTradeMethod":"auction","years":[2023,2024],"tradeMethods":["auction","tender"]}`,
+			wantYears:        []int32{2023, 2024},
+			wantTradeMethods: []string{"auction", "tender"},
+		},
+		{
+			name:             "each key falls back on its own",
+			stored:           `{"year":2023,"faktTradeMethod":"auction","tradeMethods":["tender"]}`,
+			wantYears:        []int32{2023},
+			wantTradeMethods: []string{"tender"},
+		},
+		{name: "unset singular keys add nothing", stored: `{"year":0,"faktTradeMethod":""}`},
+		{name: "a non-positive year never filtered", stored: `{"year":-1}`},
+		{
+			name:             "current row",
+			stored:           `{"years":[2024],"tradeMethods":["tender"]}`,
+			wantYears:        []int32{2024},
+			wantTradeMethods: []string{"tender"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var unload export.Unload
+			require.NoError(t, unload.FromRequestJSONB([]byte(tt.stored)))
+
+			assert.Equal(t, tt.wantYears, unload.Request.Years)
+			assert.Equal(t, tt.wantTradeMethods, unload.Request.TradeMethods)
+		})
+	}
+}
+
+func TestGetIndicatorFilter_WritesOnlyPluralKeys(t *testing.T) {
+	t.Parallel()
+
+	unload := export.Unload{Request: export.GetIndicatorFilter{Years: []int32{2024}, TradeMethods: []string{"tender"}}}
+
+	data, err := unload.ToRequestJSONB()
+	require.NoError(t, err)
+
+	var stored map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(data, &stored))
+	assert.NotContains(t, stored, "year")
+	assert.NotContains(t, stored, "faktTradeMethod")
+	assert.JSONEq(t, `[2024]`, string(stored["years"]))
+	assert.JSONEq(t, `["tender"]`, string(stored["tradeMethods"]))
 }
 
 func TestGetIndicatorFilter_ToJSONB(t *testing.T) {
@@ -66,9 +132,9 @@ func TestGetIndicatorFilter_ToJSONB(t *testing.T) {
 			Supplier: "Test Supplier",
 			ID:       "12345",
 		},
-		Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
-		Year:            2023,
-		FaktTradeMethod: "OPEN_TENDER",
+		Regions:      region.Regions{region.Astana, region.Almaty, region.Shymkent},
+		Years:        []int32{2023},
+		TradeMethods: []string{"OPEN_TENDER"},
 	}
 
 	jsonData, err := filter.ToJSONB()
@@ -168,9 +234,9 @@ func TestGetIndicatorFilter_JSONMarshal(t *testing.T) {
 		SearchText: export.SortOption{
 			Customer: "ABC Corp",
 		},
-		Regions:         region.Regions{region.Akmola, region.Zhambyl},
-		Year:            2024,
-		FaktTradeMethod: "SINGLE_SOURCE",
+		Regions:      region.Regions{region.Akmola, region.Zhambyl},
+		Years:        []int32{2024},
+		TradeMethods: []string{"SINGLE_SOURCE"},
 	}
 
 	jsonData, err := json.Marshal(filter)

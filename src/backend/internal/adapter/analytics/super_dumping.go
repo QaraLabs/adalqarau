@@ -172,22 +172,14 @@ func contractClauses(filter export.GetIndicatorFilter) []*analyticsv1.Clause {
 	in, contains, startsWith := analyticsv1.Operator_OPERATOR_IN, analyticsv1.Operator_OPERATOR_CONTAINS, analyticsv1.Operator_OPERATOR_STARTS_WITH
 	var clauses []*analyticsv1.Clause
 
-	years := filter.Years
-	if len(years) == 0 && filter.Year > 0 {
-		years = []int32{filter.Year}
-	}
-	if len(years) > 0 {
-		clauses = append(clauses, anyOf(condition("year", in, integerValues(years)...)))
+	if len(filter.Years) > 0 {
+		clauses = append(clauses, anyOf(condition("year", in, integerValues(filter.Years)...)))
 	}
 	if len(filter.Months) > 0 {
 		clauses = append(clauses, anyOf(condition("contract_date", analyticsv1.Operator_OPERATOR_MONTH_IN, integerValues(filter.Months)...)))
 	}
-	tradeMethods := filter.TradeMethods
-	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
-		tradeMethods = []string{filter.FaktTradeMethod}
-	}
-	if len(tradeMethods) > 0 {
-		clauses = append(clauses, anyOf(condition("fakt_trade_name", in, textValues(tradeMethods...)...)))
+	if len(filter.TradeMethods) > 0 {
+		clauses = append(clauses, anyOf(condition("fakt_trade_name", in, textValues(filter.TradeMethods...)...)))
 	}
 
 	search := filter.SearchText

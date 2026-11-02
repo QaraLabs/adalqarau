@@ -42,7 +42,7 @@ func (s *Service) SetUserRoles(
 	}
 
 	// Set the user's roles
-	err = s.setUserRoles(ctx, user.ID, roles)
+	err = s.repository.SetUserRoles(ctx, user.ID, roles)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

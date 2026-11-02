@@ -116,7 +116,6 @@ func TestJointBiddersListConvertsEveryFilterOnTriples(t *testing.T) {
 	cobidders, _, err := reads.List(t.Context(), export.GetIndicatorFilter{
 		Limit: 5, Offset: 1,
 		ParticipantCount:        3,
-		Year:                    2023, // replaced by Years
 		Years:                   []int32{2025, 2024},
 		Months:                  []int32{0, 12},
 		TradeMethods:            []string{"Из одного источника"},

@@ -134,7 +134,7 @@ func TestAcceleratedPaymentsListWithoutSortOrFilterReliesOnKeyOrder(t *testing.T
 
 	// The single-value year and trade method are used when the lists are empty.
 	_, err := reads.List(t.Context(), export.GetIndicatorFilter{
-		Limit: 10, Year: 2023, FaktTradeMethod: "Аукцион", SortCriteria: []string{"unknown_field ASC"},
+		Limit: 10, Years: []int32{2023}, TradeMethods: []string{"Аукцион"}, SortCriteria: []string{"unknown_field ASC"},
 	})
 	require.NoError(t, err)
 

@@ -212,12 +212,8 @@ func (g jointBiddersGroup) clauses(filter export.GetIndicatorFilter) []*analytic
 	in, contains, startsWith := analyticsv1.Operator_OPERATOR_IN, analyticsv1.Operator_OPERATOR_CONTAINS, analyticsv1.Operator_OPERATOR_STARTS_WITH
 	var clauses []*analyticsv1.Clause
 
-	years := filter.Years
-	if len(years) == 0 && filter.Year > 0 {
-		years = []int32{filter.Year}
-	}
-	if len(years) > 0 {
-		clauses = append(clauses, anyOf(condition("year", in, integerValues(years)...)))
+	if len(filter.Years) > 0 {
+		clauses = append(clauses, anyOf(condition("year", in, integerValues(filter.Years)...)))
 	}
 	if len(filter.Months) > 0 {
 		clauses = append(clauses, anyOf(condition("month", in, integerValues(filter.Months)...)))

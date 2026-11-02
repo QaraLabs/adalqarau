@@ -253,10 +253,6 @@ func anomalousExportParams(filter export.GetIndicatorFilter) export.AnomalousPri
 		MinDeviation:   filter.MinDeviation,
 		MaxDeviation:   filter.MaxDeviation,
 	}
-	if len(params.Years) == 0 && filter.Year != 0 {
-		year := int(filter.Year)
-		params.Year = &year
-	}
 	for _, regionID := range filter.Regions.ToInt32s() {
 		params.Regions = append(params.Regions, int(regionID))
 	}
@@ -350,9 +346,6 @@ func suspiciousExportFilter(request export.GetIndicatorFilter) suspicious_contra
 		StatusIDs: append([]int64(nil), request.SuspiciousStatusIDs...),
 	}
 	filter.SortBy, filter.SortOrder = suspiciousExportSort(request.SortCriteria)
-	if len(filter.Years) == 0 && request.Year > 0 {
-		filter.Years = []int32{request.Year}
-	}
 	filter.AllowedRegionIDs = make([]int64, 0, len(request.Regions))
 	for _, regionID := range request.Regions.ToInt32s() {
 		filter.AllowedRegionIDs = append(filter.AllowedRegionIDs, int64(regionID))
@@ -474,12 +467,8 @@ func (s *Service) handleRoadmapIndicator(ctx context.Context, unload export.Unlo
 
 func riskExportFilter(filter export.GetIndicatorFilter, indicator string) indicatormodel.RiskListFilter {
 	idSearch := optionalString(filter.SearchText.ID)
-	years := append([]int32(nil), filter.Years...)
-	if len(years) == 0 && filter.Year > 0 {
-		years = []int32{filter.Year}
-	}
 	result := indicatormodel.RiskListFilter{
-		Years: years, Months: filter.Months, TradeMethods: filter.TradeMethods,
+		Years: append([]int32(nil), filter.Years...), Months: filter.Months, TradeMethods: filter.TradeMethods,
 		RegionIDs: filter.Regions.ToInt32s(), TruCode: optionalString(filter.TruCode),
 		CustomerSearch: optionalString(filter.SearchText.Customer), CustomerBIN: optionalString(filter.SearchText.CustomerBIN),
 		SupplierSearch: optionalString(filter.SearchText.Supplier), SupplierBIN: optionalString(filter.SearchText.SupplierBIN),

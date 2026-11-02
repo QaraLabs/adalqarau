@@ -13,6 +13,7 @@ import (
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -197,9 +198,60 @@ func TestBuildCreateUnloadFilterAllowsEmptyCommonFilters(t *testing.T) {
 	}, region.Regions{region.Aktobe})
 
 	require.NoError(t, err)
-	assert.Zero(t, filter.Year)
 	assert.Empty(t, filter.Years)
 	assert.Equal(t, region.Regions{region.Aktobe}, filter.Regions)
+}
+
+func TestBuildCreateUnloadFilterKeepsExportSortAndRegionPolicy(t *testing.T) {
+	t.Parallel()
+
+	contractSumIncrease := pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE
+	tests := []struct {
+		name     string
+		allowed  region.Regions
+		request  *pb.Request
+		wantCode codes.Code
+		wantDesc string
+	}{
+		{
+			name:     "field outside the allow-list",
+			allowed:  region.Regions{region.Aktobe},
+			request:  &pb.Request{Sort: &pbshared.SortCriteria{SortField: "password", Indicator: contractSumIncrease}},
+			wantCode: codes.InvalidArgument,
+			wantDesc: "Неверные параметры запроса",
+		},
+		{
+			name:     "empty sort field",
+			allowed:  region.Regions{region.Aktobe},
+			request:  &pb.Request{Sort: &pbshared.SortCriteria{Indicator: contractSumIncrease}},
+			wantCode: codes.InvalidArgument,
+			wantDesc: "Неверные параметры сортировки",
+		},
+		{
+			name:    "region outside access",
+			allowed: region.Regions{region.Aktobe},
+			request: &pb.Request{CommonFilters: &pbshared.CommonFilters{
+				Regions: []pbshared.Region{pbshared.Region_REGION_ALMATY},
+			}},
+			wantCode: codes.PermissionDenied,
+			wantDesc: "Нет доступа к запрошенным регионам",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := buildCreateUnloadFilter(t.Context(), &pb.CreateUnloadRequest{
+				Indicator: pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE, Request: tt.request,
+			}, tt.allowed)
+
+			var humanError *human_error.HumanError
+			require.ErrorAs(t, err, &humanError)
+			assert.Equal(t, tt.wantCode, status.Code(err))
+			assert.Equal(t, tt.wantDesc, humanError.Description())
+		})
+	}
 }
 
 func TestCreateUnloadAllowsViewerToExportNewIndicatorAndRejectsAuthorMismatch(t *testing.T) {

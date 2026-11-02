@@ -90,7 +90,7 @@ func TestPlanAllIndicatorsRequestsPreservesBaseAndClearsIndicatorSorts(t *testin
 	t.Parallel()
 
 	requests := planAllIndicatorsRequests(export.GetIndicatorFilter{
-		Page: 3, Limit: 50, SortCriteria: []string{"custom DESC"}, Year: 2024,
+		Page: 3, Limit: 50, SortCriteria: []string{"custom DESC"}, Years: []int32{2024},
 	})
 
 	assert.Equal(t, []string{"custom DESC"}, requests.base.SortCriteria)
@@ -104,6 +104,6 @@ func TestPlanAllIndicatorsRequestsPreservesBaseAndClearsIndicatorSorts(t *testin
 		assert.Empty(t, request.SortCriteria)
 		assert.Equal(t, int32(3), request.Page)
 		assert.Equal(t, int32(50), request.Limit)
-		assert.Equal(t, int32(2024), request.Year)
+		assert.Equal(t, []int32{2024}, request.Years)
 	}
 }

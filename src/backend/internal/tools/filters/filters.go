@@ -1,15 +1,12 @@
 package filters
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"math"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
 )
 
 // Pagination constants.
@@ -69,43 +66,13 @@ func CalculateOffset(page, limit int32) (int32, error) {
 	return int32(offset), nil
 }
 
-// RepackGetIndicatorFilter repacks filter parameters into a GetIndicatorFilter model.
-func RepackGetIndicatorFilter(
-	ctx context.Context,
-	page int32,
-	limit int32,
-	sortCriteria []export.SortCriteria,
-	searchText export.SortOption,
-	regions region.Regions,
-	year int32,
+// IndicatorSortQueries renders the criteria that apply to the indicator, or its
+// default order when none does. It rejects a field outside the allow-list.
+func IndicatorSortQueries(
+	criteria []export.SortCriteria,
 	indicator pbshared.SortIndicator,
-	faktTradeMethod string,
-	status int32,
-) (export.GetIndicatorFilter, error) {
-	const op = "filters.RepackGetIndicatorFilter"
-
-	pagination, err := NormalizePagination(page, limit)
-	if err != nil {
-		return export.GetIndicatorFilter{}, fmt.Errorf("%s: normalize pagination: %w", op, err)
-	}
-	sortCriteria = selectIndicatorSortCriteria(sortCriteria, indicator)
-	logger.Debug(ctx, "Final sort criteria", "operation", op, "count", len(sortCriteria))
-	sortQueries, err := renderSortQueries(sortCriteria)
-	if err != nil {
-		return export.GetIndicatorFilter{}, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return export.GetIndicatorFilter{
-		Page:            pagination.Page,
-		Limit:           pagination.Limit,
-		Offset:          pagination.Offset,
-		SortCriteria:    sortQueries,
-		IsFetchAll:      false,
-		SearchText:      searchText,
-		Regions:         regions,
-		Year:            year,
-		FaktTradeMethod: faktTradeMethod,
-	}, nil
+) ([]string, error) {
+	return renderSortQueries(selectIndicatorSortCriteria(criteria, indicator))
 }
 
 func selectIndicatorSortCriteria(

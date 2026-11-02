@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 	"github.com/stretchr/testify/assert"
@@ -163,19 +162,27 @@ func TestSelectDefaultSortCriteria(t *testing.T) {
 	}
 }
 
-func TestRepackGetIndicatorFilterUsesSingleAllowlistedStableIDSort(t *testing.T) {
+func TestIndicatorSortQueriesUsesSingleAllowlistedStableIDSort(t *testing.T) {
 	t.Parallel()
 
-	got, err := filters.RepackGetIndicatorFilter(t.Context(), -1, 2000, []export.SortCriteria{
+	got, err := filters.IndicatorSortQueries([]export.SortCriteria{
 		{SortField: "ignored", SortOrder: export.SortOrderDescending, Indicator: export.SortIndicatorJointBidders},
 		{SortField: "ID", SortOrder: export.SortOrderAscending, Indicator: export.SortIndicatorContractSumIncrease},
-	}, export.SortOption{}, nil, 0, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, "", 0)
+	}, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE)
 
 	assert.NoError(t, err)
-	assert.Equal(t, int32(1), got.Page)
-	assert.Equal(t, int32(1000), got.Limit)
-	assert.Zero(t, got.Offset)
-	assert.Equal(t, []string{"cd.id ASC NULLS LAST"}, got.SortCriteria)
+	assert.Equal(t, []string{"cd.id ASC NULLS LAST"}, got)
+}
+
+func TestIndicatorSortQueriesRejectsFieldOutsideAllowList(t *testing.T) {
+	t.Parallel()
+
+	got, err := filters.IndicatorSortQueries([]export.SortCriteria{
+		{SortField: "cd.id; DROP TABLE contracts", Indicator: export.SortIndicatorContractSumIncrease},
+	}, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE)
+
+	assert.Error(t, err)
+	assert.Nil(t, got)
 }
 
 func TestIndicatorDimensionSortFieldsAreAllowed(t *testing.T) {
@@ -197,154 +204,5 @@ func TestIndicatorDimensionSortFieldsAreAllowed(t *testing.T) {
 	for _, indicator := range indicators {
 		assert.True(t, filters.IsAllowedClientSortField("YEAR", indicator))
 		assert.True(t, filters.IsAllowedClientSortField("REGION", indicator))
-	}
-}
-
-func TestRepackGetIndicatorFilter(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name            string
-		page            int32
-		limit           int32
-		sortCriteria    []export.SortCriteria
-		searchText      export.SortOption
-		regions         region.Regions
-		year            int32
-		indicator       pbshared.SortIndicator
-		faktTradeMethod string
-		status          int32
-		want            export.GetIndicatorFilter
-		wantErr         assert.ErrorAssertionFunc
-	}{
-		{
-			name:  "valid filter with all parameters",
-			page:  2,
-			limit: 15,
-			sortCriteria: []export.SortCriteria{
-				{
-					SortField: "ID",
-					SortOrder: export.SortOrderDescending,
-					Indicator: export.SortIndicatorContractSumIncrease,
-				},
-			},
-			searchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
-			regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
-			year:            2023,
-			indicator:       pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-			faktTradeMethod: "online",
-			want: export.GetIndicatorFilter{
-				Page:            2,
-				Limit:           15,
-				Offset:          15, // (2-1) * 15
-				SortCriteria:    []string{"cd.id DESC NULLS LAST"},
-				IsFetchAll:      false,
-				SearchText:      export.SortOption{Customer: "test", Supplier: "", ID: ""},
-				Regions:         region.Regions{region.Astana, region.Almaty, region.Shymkent},
-				Year:            2023,
-				FaktTradeMethod: "online",
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name:            "page less than 1 defaults to 1",
-			page:            0,
-			limit:           10,
-			sortCriteria:    []export.SortCriteria{},
-			searchText:      export.SortOption{},
-			regions:         region.Regions{region.Astana},
-			year:            2023,
-			indicator:       pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
-			faktTradeMethod: "",
-			want: export.GetIndicatorFilter{
-				Page:   1,
-				Limit:  10,
-				Offset: 0,
-				SortCriteria: []string{
-					"CASE WHEN cd.customer_bin IS NULL OR TRIM(cd.customer_bin) = '' OR cd.supplier_bin IS NULL OR TRIM(cd.supplier_bin) = '' THEN 1 ELSE 0 END ASC NULLS LAST",
-					"cd.last_contract_sum DESC NULLS LAST",
-				}, // default sort
-				IsFetchAll:      false,
-				SearchText:      export.SortOption{},
-				Regions:         region.Regions{region.Astana},
-				Year:            2023,
-				FaktTradeMethod: "",
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name:            "limit less than 1 defaults to 20",
-			page:            1,
-			limit:           0,
-			sortCriteria:    []export.SortCriteria{},
-			searchText:      export.SortOption{},
-			regions:         region.Regions{region.Astana},
-			year:            2023,
-			indicator:       pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED,
-			faktTradeMethod: "",
-			want: export.GetIndicatorFilter{
-				Page:            1,
-				Limit:           20,
-				Offset:          0,
-				SortCriteria:    nil, // no default sort for unspecified
-				IsFetchAll:      false,
-				SearchText:      export.SortOption{},
-				Regions:         region.Regions{region.Astana},
-				Year:            2023,
-				FaktTradeMethod: "",
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name:  "stable ID ascending sort order",
-			page:  1,
-			limit: 10,
-			sortCriteria: []export.SortCriteria{
-				{
-					SortField: "ID",
-					SortOrder: export.SortOrderAscending,
-					Indicator: export.SortIndicatorAcceleratedPayments,
-				},
-			},
-			searchText:      export.SortOption{},
-			regions:         region.Regions{region.Astana},
-			year:            2023,
-			indicator:       pbshared.SortIndicator_SORT_INDICATOR_ACCELERATED_PAYMENTS,
-			faktTradeMethod: "",
-			want: export.GetIndicatorFilter{
-				Page:            1,
-				Limit:           10,
-				Offset:          0,
-				SortCriteria:    []string{"pc.id ASC NULLS LAST"},
-				IsFetchAll:      false,
-				SearchText:      export.SortOption{},
-				Regions:         region.Regions{region.Astana},
-				Year:            2023,
-				FaktTradeMethod: "",
-			},
-			wantErr: assert.NoError,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			got, err := filters.RepackGetIndicatorFilter(
-				t.Context(),
-				tt.page,
-				tt.limit,
-				tt.sortCriteria,
-				tt.searchText,
-				tt.regions,
-				tt.year,
-				tt.indicator,
-				tt.faktTradeMethod,
-				tt.status,
-			)
-
-			tt.wantErr(t, err)
-			assert.Equal(t, tt.want, got)
-		})
 	}
 }

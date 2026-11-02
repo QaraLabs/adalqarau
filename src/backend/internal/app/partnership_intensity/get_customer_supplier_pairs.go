@@ -21,30 +21,26 @@ func (impl *Implementation) GetPartnershipIntensities(
 		return nil, human_error.BadRequest(err, "Эти фильтры недоступны для годового показателя партнёрства")
 	}
 
-	response, err := handlers.ProcessGetContracts(
-		ctx,
-		op,
-		handlers.GetContractsRequest{
-			Pagination:    req.Msg.GetPagination(),
-			Sort:          req.Msg.GetSort(),
-			CommonFilters: req.Msg.GetCommonFilters(),
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
-		impl.svc.GetCustomerSupplierPairs,
-		toProtoCustomerSupplierPairs,
-		func(pbPairs []*pb.PartnershipIntensity, page *pbshared.PageDescriptor) *pb.GetPartnershipIntensitiesResponse {
-			return &pb.GetPartnershipIntensitiesResponse{
-				Pairs:       pbPairs,
-				Page:        page,
-				LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
-			}
-		},
-	)
+	filter, err := handlers.IndicatorFilter(ctx, handlers.FilterRequest{
+		Operation:     op,
+		Pagination:    req.Msg.GetPagination(),
+		Sort:          req.Msg.GetSort(),
+		CommonFilters: req.Msg.GetCommonFilters(),
+		Indicator:     pbshared.SortIndicator_SORT_INDICATOR_PARTNERSHIP_INTENSITY,
+	})
 	if err != nil {
 		return nil, err
 	}
+	pairs, total, err := impl.svc.GetCustomerSupplierPairs(ctx, filter)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить контракты", human_error.Internal)
+	}
 
-	return connect.NewResponse(response), nil
+	return connect.NewResponse(&pb.GetPartnershipIntensitiesResponse{
+		Pairs:       toProtoCustomerSupplierPairs(pairs),
+		Page:        handlers.BuildPageDescriptor(total, &filter),
+		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
+	}), nil
 }
 
 func validatePartnershipFilters(filters *pbshared.CommonFilters) error {

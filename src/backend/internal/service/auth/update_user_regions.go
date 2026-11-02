@@ -44,7 +44,7 @@ func (s *Service) UpdateUserRegions(
 	}
 
 	// Update the user's regions
-	err = s.updateUserRegions(ctx, user.ID, regions)
+	err = s.repository.UpdateUserRegions(ctx, user.ID, regions)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

@@ -202,23 +202,15 @@ func contractFragmentationClauses(filter export.GetIndicatorFilter) []*analytics
 	if filter.ExactID != nil {
 		clauses = append(clauses, anyOf(condition("id", in, integerValues([]int64{*filter.ExactID})...)))
 	}
-	years := filter.Years
-	if len(years) == 0 && filter.Year > 0 {
-		years = []int32{filter.Year}
-	}
-	if len(years) > 0 {
-		clauses = append(clauses, anyOf(condition("year", in, integerValues(years)...)))
+	if len(filter.Years) > 0 {
+		clauses = append(clauses, anyOf(condition("year", in, integerValues(filter.Years)...)))
 	}
 	if len(filter.Months) > 0 {
 		// A group matches a month that falls inside its block.
 		clauses = append(clauses, anyOf(condition("block_months", hasAny, integerValues(filter.Months)...)))
 	}
-	tradeMethods := filter.TradeMethods
-	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
-		tradeMethods = []string{filter.FaktTradeMethod}
-	}
-	if len(tradeMethods) > 0 {
-		clauses = append(clauses, anyOf(condition("fakt_trade_name", in, textValues(tradeMethods...)...)))
+	if len(filter.TradeMethods) > 0 {
+		clauses = append(clauses, anyOf(condition("fakt_trade_name", in, textValues(filter.TradeMethods...)...)))
 	}
 	if filter.TruCode != "" {
 		clauses = append(clauses, anyOf(condition("ref_enstru_code", startsWith, textValues(filter.TruCode)...)))

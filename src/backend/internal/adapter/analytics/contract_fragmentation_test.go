@@ -59,15 +59,15 @@ func TestContractFragmentationListMapsFilterScopeAndSort(t *testing.T) {
 	reads := newTablesClient(t, fake).ContractFragmentationReads()
 
 	groups, err := reads.List(t.Context(), export.GetIndicatorFilter{
-		ExactID:         new(int64(9)),
-		Limit:           50,
-		SortCriteria:    []string{"cf.contract_count ASC"},
-		Regions:         region.Regions{region.FromInt32(4), region.FromInt32(7)},
-		Year:            2025,
-		Months:          []int32{5, 9},
-		FaktTradeMethod: "Из одного источника путем прямого заключения договора",
-		TruCode:         "1723",
-		SearchText:      export.SortOption{Customer: "акимат", SupplierBIN: "200", Supplier: "ignored", ContractID: "12", TenderID: "70"},
+		ExactID:      new(int64(9)),
+		Limit:        50,
+		SortCriteria: []string{"cf.contract_count ASC"},
+		Regions:      region.Regions{region.FromInt32(4), region.FromInt32(7)},
+		Years:        []int32{2025},
+		Months:       []int32{5, 9},
+		TradeMethods: []string{"Из одного источника путем прямого заключения договора"},
+		TruCode:      "1723",
+		SearchText:   export.SortOption{Customer: "акимат", SupplierBIN: "200", Supplier: "ignored", ContractID: "12", TenderID: "70"},
 	})
 	require.NoError(t, err)
 
@@ -247,7 +247,7 @@ func TestContractFragmentationExportBatchAndCount(t *testing.T) {
 	}
 	fake := &tablesFake{tables: map[string]tableRows{"contract_fragmentation": rows}}
 	reads := newTablesClient(t, fake).ContractFragmentationReads()
-	filter := export.GetIndicatorFilter{Regions: region.Regions{region.FromInt32(5)}, Year: 2025}
+	filter := export.GetIndicatorFilter{Regions: region.Regions{region.FromInt32(5)}, Years: []int32{2025}}
 
 	batch, err := reads.ListExportBatch(t.Context(), filter, 10, 4000)
 	require.NoError(t, err)

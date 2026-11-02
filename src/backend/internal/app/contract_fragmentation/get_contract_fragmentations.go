@@ -5,12 +5,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetContractFragmentations(
@@ -19,36 +17,26 @@ func (impl *Implementation) GetContractFragmentations(
 ) (*connect.Response[pb.GetContractFragmentationsResponse], error) {
 	const op = "contract_fragmentation.Implementation.GetContractFragmentations"
 
-	response, err := handlers.ProcessGetContracts(
-		ctx,
-		op,
-		handlers.GetContractsRequest{
-			Pagination:    req.Msg.GetPagination(),
-			Sort:          req.Msg.GetSort(),
-			CommonFilters: req.Msg.GetCommonFilters(),
-			TruCode:       req.Msg.GetTruCode(),
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
-		func(ctx context.Context, filter export.GetIndicatorFilter) ([]analysis.ContractFragmentation, int, error) {
-			filter.ExactID = req.Msg.ExactId
-			return impl.svc.GetContractFragmentations(ctx, filter)
-		},
-		toProtoContractFragmentations,
-		func(pbItems []*pb.ContractFragmentation, page *pbshared.PageDescriptor) *pb.GetContractFragmentationsResponse {
-			return &pb.GetContractFragmentationsResponse{
-				ContractFragmentations: pbItems,
-				Page:                   page,
-				LastUpdated: handlers.ResolveLastUpdated(
-					ctx,
-					impl.svc.GetLastUpdatedAt,
-					op,
-				),
-			}
-		},
-	)
+	filter, err := handlers.IndicatorFilter(ctx, handlers.FilterRequest{
+		Operation:     op,
+		Pagination:    req.Msg.GetPagination(),
+		Sort:          req.Msg.GetSort(),
+		CommonFilters: req.Msg.GetCommonFilters(),
+		Indicator:     pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_FRAGMENTATION,
+		TruCode:       req.Msg.GetTruCode(),
+	})
 	if err != nil {
 		return nil, err
 	}
+	filter.ExactID = req.Msg.ExactId
+	items, total, err := impl.svc.GetContractFragmentations(ctx, filter)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить контракты", human_error.Internal)
+	}
 
-	return connect.NewResponse(response), nil
+	return connect.NewResponse(&pb.GetContractFragmentationsResponse{
+		ContractFragmentations: toProtoContractFragmentations(items),
+		Page:                   handlers.BuildPageDescriptor(total, &filter),
+		LastUpdated:            handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
+	}), nil
 }

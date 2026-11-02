@@ -13,7 +13,6 @@ type service interface {
 	GetCurrentUser(context.Context) (modelauth.User, bool, error)
 	GetUsers(context.Context) ([]modelauth.User, error)
 	SearchUsers(context.Context, string, modelauth.UserRole) ([]modelauth.User, error)
-	SetUserRegions(context.Context, string, region.Regions) (region.Regions, error)
 	SetUserRoles(context.Context, string, modelauth.UserRoles) (modelauth.UserRoles, error)
 	UpdateUserName(context.Context, string, string) (string, error)
 	UpdateUserRegions(context.Context, string, region.Regions) (region.Regions, error)

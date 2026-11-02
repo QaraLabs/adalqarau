@@ -357,11 +357,11 @@ func exportContractClauses(filter export.GetIndicatorFilter, afterID int64, incl
 		operator = analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL
 	}
 	where := []*analyticsv1.Clause{anyOf(condition("id", operator, integerValues([]int64{afterID})...))}
-	if filter.Year != 0 {
-		where = append(where, anyOf(condition("fin_year", analyticsv1.Operator_OPERATOR_IN, integerValues([]int32{filter.Year})...)))
+	if len(filter.Years) > 0 {
+		where = append(where, anyOf(condition("fin_year", analyticsv1.Operator_OPERATOR_IN, integerValues(filter.Years)...)))
 	}
-	if filter.FaktTradeMethod != "" {
-		where = append(where, anyOf(condition("fakt_trade_name", analyticsv1.Operator_OPERATOR_IN, textValues(filter.FaktTradeMethod)...)))
+	if len(filter.TradeMethods) > 0 {
+		where = append(where, anyOf(condition("fakt_trade_name", analyticsv1.Operator_OPERATOR_IN, textValues(filter.TradeMethods...)...)))
 	}
 	return where
 }

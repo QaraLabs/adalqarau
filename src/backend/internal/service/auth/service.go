@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -50,6 +51,36 @@ func NewAuthService(dependencies Dependencies) (*Service, error) {
 		googleUsers: dependencies.GoogleUsers,
 		adminEmail:  strings.TrimSpace(dependencies.AdminEmail),
 	}, nil
+}
+
+func (s *Service) getUserByUsername(ctx context.Context, username string) (authmodel.User, error) {
+	const op = "auth.Service.getUserByUsername"
+	user, err := s.repository.GetUserByUsername(ctx, username)
+	if errors.Is(err, authmodel.ErrUserNotFound) {
+		return authmodel.User{}, apperror.Unauthorized(fmt.Errorf("%s: %w", op, err), apperror.ReasonUserNotFound)
+	}
+	if err != nil {
+		return authmodel.User{}, fmt.Errorf("%s: %w", op, err)
+	}
+	if !isSupportedAuthProvider(user.Provider) {
+		return authmodel.User{}, apperror.Unauthorized(fmt.Errorf("%s: legacy user provider %q is not supported", op, user.Provider), apperror.ReasonUserNotFound)
+	}
+	return user, nil
+}
+
+func supportedUsers(users []authmodel.User) []authmodel.User {
+	result := make([]authmodel.User, 0, len(users))
+	for _, user := range users {
+		if isSupportedAuthProvider(user.Provider) {
+			result = append(result, user)
+		}
+	}
+	return result
+}
+
+func isSupportedAuthProvider(provider string) bool {
+	provider = strings.TrimSpace(provider)
+	return provider == "" || provider == authmodel.ProviderGoogle
 }
 
 func (s *Service) ensureMutableUser(authmodel.User) error {

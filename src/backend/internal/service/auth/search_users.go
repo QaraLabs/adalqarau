@@ -34,10 +34,10 @@ func (s *Service) SearchUsers(
 		)
 	}
 
-	users, err := s.searchUsers(ctx, search, role)
+	users, err := s.repository.SearchUsers(ctx, search, role)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return users, nil
+	return supportedUsers(users), nil
 }

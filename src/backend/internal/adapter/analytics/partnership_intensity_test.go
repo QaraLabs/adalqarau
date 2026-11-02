@@ -265,7 +265,7 @@ func TestPartnershipIntensityListDefaults(t *testing.T) {
 	reads := newTablesClient(t, fake).PartnershipIntensityReads()
 
 	pairs, total, err := reads.List(t.Context(), export.GetIndicatorFilter{
-		Year: 2025, SortCriteria: []string{"csp.count ASC NULLS LAST"},
+		Years: []int32{2025}, SortCriteria: []string{"csp.count ASC NULLS LAST"},
 	})
 	require.NoError(t, err)
 
@@ -354,7 +354,7 @@ func TestPartnershipIntensityExportBatchContinuesAfterAnIdentifier(t *testing.T)
 	fake := &tablesFake{tables: map[string]tableRows{"partnership_intensity": rows}}
 	reads := newTablesClient(t, fake).PartnershipIntensityReads()
 	filter := export.GetIndicatorFilter{
-		Regions: region.Regions{region.FromInt32(5)}, Year: 2025, SortCriteria: []string{"count DESC"},
+		Regions: region.Regions{region.FromInt32(5)}, Years: []int32{2025}, SortCriteria: []string{"count DESC"},
 	}
 
 	batch, err := reads.ListExportBatch(t.Context(), filter, 100, 4000)

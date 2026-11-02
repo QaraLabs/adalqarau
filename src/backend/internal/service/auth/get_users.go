@@ -31,10 +31,10 @@ func (s *Service) GetUsers(ctx context.Context) ([]auth.User, error) {
 		)
 	}
 
-	users, err := s.getAllUsers(ctx)
+	users, err := s.repository.GetAllUsers(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	return users, nil
+	return supportedUsers(users), nil
 }

@@ -206,12 +206,8 @@ func partnershipIntensityClauses(filter export.GetIndicatorFilter) []*analyticsv
 	search := filter.SearchText
 
 	var clauses []*analyticsv1.Clause
-	years := filter.Years
-	if len(years) == 0 && filter.Year > 0 {
-		years = []int32{filter.Year}
-	}
-	if len(years) > 0 {
-		clauses = append(clauses, anyOf(condition("year", in, integerValues(years)...)))
+	if len(filter.Years) > 0 {
+		clauses = append(clauses, anyOf(condition("year", in, integerValues(filter.Years)...)))
 	}
 	// A company is matched by a part of its BIN or of its name.
 	if customer := partnershipIntensityFirst(search.CustomerBIN, search.Customer); customer != "" {

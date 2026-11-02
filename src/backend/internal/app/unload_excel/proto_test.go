@@ -18,7 +18,7 @@ func TestRequestToProtoPreservesV1Shape(t *testing.T) {
 	t.Parallel()
 
 	filter := export.GetIndicatorFilter{
-		Page: 2, Limit: 25, Year: 2024, FaktTradeMethod: "auction",
+		Page: 2, Limit: 25, Years: []int32{2024}, TradeMethods: []string{"auction"},
 		Regions:    region.Regions{region.Astana},
 		SearchText: export.SortOption{Customer: "customer", SupplierBIN: "supplier-bin"},
 		Sort: &export.SortCriteria{
@@ -37,6 +37,17 @@ func TestRequestToProtoPreservesV1Shape(t *testing.T) {
 	assert.Equal(t, "supplier-bin", got.GetCommonFilters().GetSearch().GetSupplierBin())
 	assert.Equal(t, shared.SortOrder_SORT_ORDER_DESC, got.GetSort().GetSortOrder())
 	assert.Equal(t, shared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PRICES, got.GetSort().GetIndicator())
+}
+
+func TestRequestToProtoReadsSingularKeysOfOldUnloadRows(t *testing.T) {
+	t.Parallel()
+
+	var filter export.GetIndicatorFilter
+	require.NoError(t, json.Unmarshal([]byte(`{"page":1,"limit":20,"year":2023,"faktTradeMethod":"auction"}`), &filter))
+
+	got := requestToProto(filter)
+	assert.Equal(t, []int32{2023}, got.GetCommonFilters().GetYears())
+	assert.Equal(t, []string{"auction"}, got.GetCommonFilters().GetTradeMethods())
 }
 
 func TestSuspiciousDateFiltersRoundTripThroughPersistedUnload(t *testing.T) {

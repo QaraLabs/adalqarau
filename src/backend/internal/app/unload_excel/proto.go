@@ -41,14 +41,6 @@ func requestToProto(filter export.GetIndicatorFilter) *pb.Request {
 	for _, value := range filter.Regions {
 		regions = append(regions, shared.Region(value))
 	}
-	years := append([]int32(nil), filter.Years...)
-	if len(years) == 0 && filter.Year > 0 {
-		years = []int32{filter.Year}
-	}
-	tradeMethods := append([]string(nil), filter.TradeMethods...)
-	if len(tradeMethods) == 0 && filter.FaktTradeMethod != "" {
-		tradeMethods = []string{filter.FaktTradeMethod}
-	}
 	var suspiciousUpdatedFrom, suspiciousUpdatedThrough *string
 	if filter.SuspiciousFromDate != nil {
 		date := filter.SuspiciousFromDate.Format(time.DateOnly)
@@ -65,7 +57,8 @@ func requestToProto(filter export.GetIndicatorFilter) *pb.Request {
 		Sort:       sortCriteriaToProto(filter.Sort),
 		Pagination: &shared.PaginationRequest{Page: filter.Page, Limit: filter.Limit},
 		CommonFilters: &shared.CommonFilters{
-			Years: years, Months: append([]int32(nil), filter.Months...), Regions: regions, TradeMethods: tradeMethods,
+			Years: append([]int32(nil), filter.Years...), Months: append([]int32(nil), filter.Months...),
+			Regions: regions, TradeMethods: append([]string(nil), filter.TradeMethods...),
 			Search: &shared.SearchFilter{
 				Customer: filter.SearchText.Customer, CustomerBin: filter.SearchText.CustomerBIN,
 				Supplier: filter.SearchText.Supplier, SupplierBin: filter.SearchText.SupplierBIN,

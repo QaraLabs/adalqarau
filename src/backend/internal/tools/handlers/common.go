@@ -141,55 +141,6 @@ func BuildSearchText(searchText *pbshared.SearchFilter) export.SortOption {
 	return result
 }
 
-func BuildIndicatorFilter(
-	ctx context.Context,
-	page, limit int32,
-	sortCriteria []export.SortCriteria,
-	searchText export.SortOption,
-	regions region.Regions,
-	year *int32,
-	indicator pbshared.SortIndicator,
-	faktTradeMethod *string,
-	status int32,
-	operation string,
-) (export.GetIndicatorFilter, error) {
-	const op = "handlers.BuildIndicatorFilter"
-
-	if operation == "" {
-		operation = op
-	}
-
-	yearValue := int32(0)
-	if year != nil {
-		yearValue = *year
-	}
-	faktTradeMethodValue := ""
-	if faktTradeMethod != nil {
-		faktTradeMethodValue = *faktTradeMethod
-	}
-	filter, err := filters.RepackGetIndicatorFilter(
-		ctx,
-		page,
-		limit,
-		sortCriteria,
-		searchText,
-		regions,
-		yearValue,
-		indicator,
-		faktTradeMethodValue,
-		status,
-	)
-	if err != nil {
-		return export.GetIndicatorFilter{}, human_error.GetHumanErrorOrWrap(
-			operation,
-			err,
-			"Неверные параметры запроса",
-			human_error.BadRequest,
-		)
-	}
-	return filter, nil
-}
-
 func BuildPageDescriptor(
 	totalCount int,
 	filter *export.GetIndicatorFilter,

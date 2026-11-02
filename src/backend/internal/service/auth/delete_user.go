@@ -54,7 +54,7 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	}
 
 	// Delete user
-	err = s.deleteUser(ctx, targetUser.ID)
+	err = s.repository.DeleteUser(ctx, targetUser.ID)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

@@ -9,20 +9,18 @@ import (
 )
 
 type GetIndicatorFilter struct {
-	ExactID         *int64         `json:"exactId,omitempty"`
-	Page            int32          `json:"page"`
-	Limit           int32          `json:"limit"`
-	Offset          int32          `json:"offset"`
-	SortCriteria    []string       `json:"sortCriteria"`
-	Sort            *SortCriteria  `json:"sort,omitempty"`
-	IsFetchAll      bool           `json:"isFetchAll"` // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
-	SearchText      SortOption     `json:"searchText"`
-	Regions         region.Regions `json:"regions"`
-	Year            int32          `json:"year"`
-	FaktTradeMethod string         `json:"faktTradeMethod"`
-	Years           []int32        `json:"years,omitempty"`
-	Months          []int32        `json:"months,omitempty"`
-	TradeMethods    []string       `json:"tradeMethods,omitempty"`
+	ExactID      *int64         `json:"exactId,omitempty"`
+	Page         int32          `json:"page"`
+	Limit        int32          `json:"limit"`
+	Offset       int32          `json:"offset"`
+	SortCriteria []string       `json:"sortCriteria"`
+	Sort         *SortCriteria  `json:"sort,omitempty"`
+	IsFetchAll   bool           `json:"isFetchAll"` // Fetch all data if true, otherwise use pagination with Page, Offset, Limit and SortCriteria
+	SearchText   SortOption     `json:"searchText"`
+	Regions      region.Regions `json:"regions"`
+	Years        []int32        `json:"years,omitempty"`
+	Months       []int32        `json:"months,omitempty"`
+	TradeMethods []string       `json:"tradeMethods,omitempty"`
 	// FilterBINs filters by specific participant BINs (used for FrequentCobidders).
 	FilterBINs []string `json:"filterBINs,omitempty"`
 	// ParticipantCount determines the number of participants (2, 3, or 4) for FrequentCobidders.
@@ -50,6 +48,32 @@ func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {
 	}
 
 	return data, nil
+}
+
+// UnmarshalJSON reads a filter persisted in unload_requests.request. Rows stored
+// by earlier releases may hold only the "year" and "faktTradeMethod" keys, which
+// apply when the matching plural key is absent. They are never written again.
+func (f *GetIndicatorFilter) UnmarshalJSON(data []byte) error {
+	const op = "export.GetIndicatorFilter.UnmarshalJSON"
+
+	type filter GetIndicatorFilter
+	stored := struct {
+		*filter
+		Year            int32  `json:"year"`
+		FaktTradeMethod string `json:"faktTradeMethod"`
+	}{filter: (*filter)(f)}
+	if err := json.Unmarshal(data, &stored); err != nil {
+		return fmt.Errorf("%s: unmarshal: %w", op, err)
+	}
+
+	if len(f.Years) == 0 && stored.Year > 0 {
+		f.Years = []int32{stored.Year}
+	}
+	if len(f.TradeMethods) == 0 && stored.FaktTradeMethod != "" {
+		f.TradeMethods = []string{stored.FaktTradeMethod}
+	}
+
+	return nil
 }
 
 type SortOption struct {

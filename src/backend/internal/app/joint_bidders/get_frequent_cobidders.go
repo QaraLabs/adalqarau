@@ -9,6 +9,7 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
+	human_error "github.com/QaraLabs/adalqarau/src/backend/internal/tools/human_error"
 )
 
 func (impl *Implementation) GetJointBidders(
@@ -22,35 +23,29 @@ func (impl *Implementation) GetJointBidders(
 	}
 	isAdmin := ctxInfo.Roles.IsAdmin()
 
-	response, err := handlers.ProcessGetContracts(
-		ctx,
-		op,
-		handlers.GetContractsRequest{
-			Pagination:              req.Msg.GetPagination(),
-			Sort:                    req.Msg.GetSort(),
-			CommonFilters:           req.Msg.GetCommonFilters(),
-			FilterBINs:              req.Msg.GetFilterBins(),
-			ParticipantCount:        req.Msg.GetParticipantCount(),
-			MinimumJointTenderCount: req.Msg.GetMinimumJointTenderCount(),
-		},
-		pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
-		impl.svc.GetFrequentCobidders,
-		func(items []analysis.FrequentCobidder) []*pb.JointBidder {
-			return toProtoFrequentCobidders(toPublicJointBiddersEvidence(items, isAdmin))
-		},
-		func(pbCobidders []*pb.JointBidder, page *pbshared.PageDescriptor) *pb.GetJointBiddersResponse {
-			return &pb.GetJointBiddersResponse{
-				JointBidders: pbCobidders,
-				Page:         page,
-				LastUpdated:  handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
-			}
-		},
-	)
+	filter, err := handlers.IndicatorFilter(ctx, handlers.FilterRequest{
+		Operation:               op,
+		Pagination:              req.Msg.GetPagination(),
+		Sort:                    req.Msg.GetSort(),
+		CommonFilters:           req.Msg.GetCommonFilters(),
+		Indicator:               pbshared.SortIndicator_SORT_INDICATOR_JOINT_BIDDERS,
+		FilterBINs:              req.Msg.GetFilterBins(),
+		ParticipantCount:        req.Msg.GetParticipantCount(),
+		MinimumJointTenderCount: req.Msg.GetMinimumJointTenderCount(),
+	})
 	if err != nil {
 		return nil, err
 	}
+	items, total, err := impl.svc.GetFrequentCobidders(ctx, filter)
+	if err != nil {
+		return nil, human_error.GetHumanErrorOrWrap(op, err, "Не удалось получить контракты", human_error.Internal)
+	}
 
-	return connect.NewResponse(response), nil
+	return connect.NewResponse(&pb.GetJointBiddersResponse{
+		JointBidders: toProtoFrequentCobidders(toPublicJointBiddersEvidence(items, isAdmin)),
+		Page:         handlers.BuildPageDescriptor(total, &filter),
+		LastUpdated:  handlers.ResolveLastUpdated(ctx, impl.svc.GetLastUpdatedAt, op),
+	}), nil
 }
 
 func toPublicJointBiddersEvidence(

@@ -39,7 +39,7 @@ func (s *Service) UpdateUserName(
 	}
 
 	// Update the user's name
-	err = s.updateUserName(ctx, user.ID, name)
+	err = s.repository.UpdateUserName(ctx, user.ID, name)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)
 	}

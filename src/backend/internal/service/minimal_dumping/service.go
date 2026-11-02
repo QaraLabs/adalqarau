@@ -18,7 +18,6 @@ type CustomerSupplierRepository interface {
 
 type Repository interface {
 	List(context.Context, export.GetIndicatorFilter) ([]analysis.MinimalDumpingContract, error)
-	ListExportBatch(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.MinimalDumpingContract, error)
 	Count(context.Context, export.GetIndicatorFilter) (int64, error)
 	AvailableYears(context.Context) ([]int32, error)
 	AvailableTradeMethods(context.Context) ([]string, error)

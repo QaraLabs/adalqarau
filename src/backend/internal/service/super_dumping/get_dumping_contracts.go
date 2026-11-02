@@ -27,7 +27,7 @@ func (s *Service) GetDumpingContracts(
 		return cached.Contracts, cached.Count, nil
 	}
 
-	contracts, err := s.getDumpingContracts(ctx, filter)
+	contracts, err := s.repository.List(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -37,7 +37,7 @@ func (s *Service) GetDumpingContracts(
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
 
-	totalCount, err := s.getTotalDumpingContractsCount(ctx, filter)
+	totalCount, err := s.repository.Count(ctx, filter)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s: %w", op, err)
 	}
@@ -92,7 +92,7 @@ func (s *Service) GetAvailableFaktTradeMethods(ctx context.Context) ([]string, e
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 	const op = "super_dumping.Service.GetLastUpdatedAt"
 
-	lastUpdatedAt, err := s.getLastUpdatedAt(ctx)
+	lastUpdatedAt, err := s.repository.LastUpdatedAt(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
