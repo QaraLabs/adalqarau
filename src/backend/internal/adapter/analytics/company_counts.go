@@ -11,10 +11,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // CompanyCountReads serves what the company pages read from signal counts:
@@ -76,7 +76,7 @@ func (r *CompanyCountReads) GetCompanyIndicatorsSummary(
 	bin string,
 	year int32,
 ) (*companyindicators.IndicatorSummary, error) {
-	regions, ok := contextinfo.GetRegions(ctx)
+	regions, ok := authctx.GetRegions(ctx)
 	if !ok {
 		// Without a scope nothing is visible.
 		return companyindicators.NewIndicatorSummary(companyindicators.SignalCounts{}, nil, year), nil
@@ -286,7 +286,7 @@ func (r *CompanyCountReads) SearchCompanies(
 	limit, offset uint64,
 ) (*companyindicators.SearchCompaniesResult, error) {
 	empty := &companyindicators.SearchCompaniesResult{Companies: []companyindicators.CompanyWithIndicatorCounts{}}
-	regions, ok := contextinfo.GetRegions(ctx)
+	regions, ok := authctx.GetRegions(ctx)
 	if !ok {
 		return empty, nil
 	}

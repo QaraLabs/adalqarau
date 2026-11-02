@@ -1,0 +1,177 @@
+package request
+
+import (
+	"context"
+	"testing"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestGetContextInfoSafely_Success(t *testing.T) {
+	// Create context with context info
+	ctxInfo := authctx.ContextInfo{
+		Username: "testuser",
+		Regions:  region.Regions{1, 2, 3},
+	}
+	ctx := authctx.SetContextInfo(t.Context(), ctxInfo)
+
+	result, err := GetContextInfoSafely(ctx, "test-operation")
+
+	require.NoError(t, err)
+	require.NotNil(t, result)
+	assert.Equal(t, "testuser", result.Username)
+	assert.Equal(t, region.Regions{1, 2, 3}, result.Regions)
+}
+
+func TestGetContextInfoSafely_MissingContextInfo(t *testing.T) {
+	ctx := t.Context()
+
+	result, err := GetContextInfoSafely(ctx, "test-operation")
+
+	require.Error(t, err)
+	assert.Nil(t, result)
+}
+
+func TestParseSortCriteria_Success(t *testing.T) {
+	sortCriteria := []*pbshared.SortCriteria{
+		{
+			SortField: "ID",
+			Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE,
+			SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+		},
+	}
+
+	result, err := ParseSortCriteria(sortCriteria, "test-operation")
+
+	require.NoError(t, err)
+	require.Len(t, result, 1)
+	assert.Equal(t, "ID", result[0].SortField)
+	assert.Equal(t, export.SortOrderAscending, result[0].SortOrder)
+	assert.Equal(t, export.SortIndicatorContractSumIncrease, result[0].Indicator)
+}
+
+func TestParseSortCriteria_Empty(t *testing.T) {
+	result, err := ParseSortCriteria(nil, "test-operation")
+
+	require.NoError(t, err)
+	assert.Empty(t, result)
+}
+
+func TestParseSortCriteria_EmptyField(t *testing.T) {
+	sortCriteria := []*pbshared.SortCriteria{
+		{
+			SortField: "", // Empty field
+			SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+		},
+	}
+
+	result, err := ParseSortCriteria(sortCriteria, "test-operation")
+
+	// The FromProto method should return error for empty sort field
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.Contains(t, err.Error(), "sort field cannot be empty")
+}
+
+func TestBuildSearchText_WithData(t *testing.T) {
+	searchOptions := &pbshared.SearchFilter{
+		Customer: "Test Customer",
+		Supplier: "Test Supplier",
+		Id:       "12345",
+	}
+
+	result := BuildSearchText(searchOptions)
+
+	assert.Equal(t, "Test Customer", result.Customer)
+	assert.Equal(t, "Test Supplier", result.Supplier)
+	assert.Equal(t, "12345", result.ID)
+}
+
+func TestBuildSearchText_Nil(t *testing.T) {
+	result := BuildSearchText(nil)
+
+	assert.Equal(t, "", result.Customer)
+	assert.Equal(t, "", result.Supplier)
+	assert.Equal(t, "", result.ID)
+}
+
+func TestBuildSearchText_EmptyStrings(t *testing.T) {
+	searchOptions := &pbshared.SearchFilter{
+		Customer: "",
+		Supplier: "",
+		Id:       "",
+	}
+
+	result := BuildSearchText(searchOptions)
+
+	assert.Equal(t, "", result.Customer)
+	assert.Equal(t, "", result.Supplier)
+	assert.Equal(t, "", result.ID)
+}
+
+func TestBuildPageDescriptor(t *testing.T) {
+	filter := &export.GetIndicatorFilter{
+		Page:  2,
+		Limit: 10,
+	}
+	totalCount := 45
+
+	result := BuildPageDescriptor(totalCount, filter)
+
+	assert.NotNil(t, result)
+	assert.Equal(t, int32(2), result.GetCurrentPage())
+	assert.Equal(t, int32(5), result.GetTotalPages()) // 45 / 10 = 5 pages
+	assert.Equal(t, int32(45), result.GetTotalCount())
+	assert.Equal(t, int32(10), result.GetCurrentLimit())
+}
+
+func TestBuildPageDescriptor_ZeroCount(t *testing.T) {
+	filter := &export.GetIndicatorFilter{
+		Page:  1,
+		Limit: 10,
+	}
+	totalCount := 0
+
+	result := BuildPageDescriptor(totalCount, filter)
+
+	assert.NotNil(t, result)
+	assert.Equal(t, int32(1), result.GetCurrentPage())
+	assert.Equal(t, int32(0), result.GetTotalPages())
+	assert.Equal(t, int32(0), result.GetTotalCount())
+}
+
+func TestBuildPageDescriptor_ExactMultiple(t *testing.T) {
+	filter := &export.GetIndicatorFilter{
+		Page:  1,
+		Limit: 10,
+	}
+	totalCount := 30
+
+	result := BuildPageDescriptor(totalCount, filter)
+
+	assert.NotNil(t, result)
+	assert.Equal(t, int32(3), result.GetTotalPages()) // 30 / 10 = 3 pages
+	assert.Equal(t, int32(30), result.GetTotalCount())
+}
+
+func TestHandleYearsRequest_EmptyResultAllowed(t *testing.T) {
+	ctx := t.Context()
+
+	getYearsFunc := func(_ context.Context) ([]int32, error) {
+		return []int32{}, nil
+	}
+
+	result, err := HandleYearsRequestOrEmpty(
+		ctx,
+		"test-operation",
+		getYearsFunc,
+	)
+
+	require.NoError(t, err)
+	assert.Equal(t, []int32{}, result)
+}

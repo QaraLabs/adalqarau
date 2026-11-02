@@ -3,10 +3,10 @@ package riskindicators
 import (
 	"context"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) getFilterOptions(
@@ -59,7 +59,7 @@ func (i *Implementation) getFilterOptions(
 	if err != nil {
 		return nil, apperror.Internal(err, apperror.ReasonTradeMethodsFailed)
 	}
-	options, err := handlers.BuildFilterOptions(ctx, op, years, tradeMethods)
+	options, err := request.BuildFilterOptions(ctx, op, years, tradeMethods)
 	if err != nil {
 		return nil, err
 	}

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
@@ -84,7 +84,7 @@ func (s *Service) deleteQueuedExportObjects(ctx context.Context) (int64, error) 
 }
 
 func (s *Service) ensureAdmin(ctx context.Context) error {
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return apperror.AccessDenied(err, apperror.ReasonAuthenticationRequired)
 	}

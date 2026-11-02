@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // ErrCompanyAppearancesNotServed reports an indicator whose appearances the
@@ -292,7 +292,7 @@ func (r *CompanyAppearanceReads) GetCompanyIndicators(
 	indicatorType *companyindicators.IndicatorType,
 	limit, offset uint64,
 ) ([]companyindicators.IndicatorAppearance, error) {
-	regions, ok := contextinfo.GetRegions(ctx)
+	regions, ok := authctx.GetRegions(ctx)
 	if !ok {
 		return []companyindicators.IndicatorAppearance{}, nil
 	}

@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	regionmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 var errIndicatorAccessServiceUnavailable = errors.New("indicator access service is unavailable")
@@ -19,7 +19,7 @@ type visualizationAccess struct {
 func (impl *Implementation) resolveVisualizationAccess(
 	ctx context.Context,
 ) (visualizationAccess, error) {
-	roles, ok := context_info.GetRoles(ctx)
+	roles, ok := authctx.GetRoles(ctx)
 	if !ok || !roles.IsAdmin() {
 		return visualizationAccess{}, nil
 	}
@@ -31,7 +31,7 @@ func (impl *Implementation) resolveVisualizationAccess(
 	if err != nil {
 		return visualizationAccess{}, err
 	}
-	regions, ok := context_info.GetRegions(ctx)
+	regions, ok := authctx.GetRegions(ctx)
 	regions = normalizeVisualizationRegions(regions)
 	return visualizationAccess{ViewerAccess: indicatormodel.ViewerAccess{
 		IsAdmin:            true,

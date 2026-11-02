@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 const (
@@ -99,7 +99,7 @@ func (s *Service) normalizeCompanyReportCommand(ctx context.Context, command Gen
 	if len(selectedIndicators) == 0 {
 		return companyReportPlan{}, apperror.AccessDenied(nil, apperror.ReasonReportIndicatorsUnavailable)
 	}
-	if _, ok := contextinfo.GetRegions(ctx); !ok {
+	if _, ok := authctx.GetRegions(ctx); !ok {
 		return companyReportPlan{}, apperror.AccessDenied(nil, apperror.ReasonAuthenticationRequired)
 	}
 	author, regionsScope := reportRequestContext(ctx)
@@ -227,12 +227,12 @@ func (s *Service) notifyCompanyReportGenerated(ctx context.Context, author, bin,
 func reportRequestContext(ctx context.Context) (string, string) {
 	author := "system"
 	var regionsScope string
-	if info, err := contextinfo.GetContextInfo(ctx); err == nil && info != nil {
+	if info, err := authctx.GetContextInfo(ctx); err == nil && info != nil {
 		if strings.TrimSpace(info.Username) != "" {
 			author = info.Username
 		}
 		regionsScope = regionsScopeKey(info.Regions.ToInt32s())
-	} else if regions, ok := contextinfo.GetRegions(ctx); ok {
+	} else if regions, ok := authctx.GetRegions(ctx); ok {
 		regionsScope = regionsScopeKey(regions.ToInt32s())
 	}
 	if regionsScope == "" {

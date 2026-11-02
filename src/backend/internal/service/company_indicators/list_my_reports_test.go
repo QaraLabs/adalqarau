@@ -10,12 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type listReportsCache struct {
@@ -65,7 +65,7 @@ func (s *listReportsCompanies) GetCompaniesByBINs(ctx context.Context, bins []st
 
 func listReportsContext(t *testing.T) context.Context {
 	t.Helper()
-	return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+	return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "report-user", Regions: region.Regions{},
 		Roles: auth.UserRoles{auth.UserRoleUser},
 	})
@@ -250,7 +250,7 @@ func TestListMyCompanyReportsReauthorizesSavedScope(t *testing.T) {
 			now := time.Now()
 			expires := now.Add(time.Hour)
 			service := listReportsService(now, []companyindicatorsmodel.UserReport{{BIN: "123", RegionsScope: tt.scope, ExpiresAt: &expires}}, func(context.Context, string, string, time.Duration) (string, error) { return "download", nil })
-			ctx := contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{Username: "report-user", Regions: tt.regions})
+			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{Username: "report-user", Regions: tt.regions})
 			reports, err := service.ListMyCompanyReports(ctx)
 			require.NoError(t, err)
 			storage, ok := service.reportStorage.(*listReportsStorage)

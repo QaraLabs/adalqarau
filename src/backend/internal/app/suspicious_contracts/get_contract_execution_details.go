@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func (impl *Implementation) GetContractExecutionDetails(
@@ -21,7 +21,7 @@ func (impl *Implementation) GetContractExecutionDetails(
 	if req.Msg.GetContractId() <= 0 {
 		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidContractID)
 	}
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return nil, apperror.Wrap(op, err, apperror.ReasonUserInformationFailed, apperror.Internal)
 	}

@@ -9,10 +9,10 @@ import (
 
 	"github.com/samber/lo"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 const (
@@ -299,7 +299,7 @@ func repositoryFilter(filter ListFilter, supported map[string]string) indicatorm
 }
 
 func rolesFromContext(ctx context.Context) (auth.UserRoles, error) {
-	roles, ok := context_info.GetRoles(ctx)
+	roles, ok := authctx.GetRoles(ctx)
 	if !ok {
 		return nil, apperror.AccessDenied(
 			fmt.Errorf("risk_indicators: roles not found"),

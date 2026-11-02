@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1/homev1connect"
 	homeservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 var errIndicatorAccessServiceUnavailable = errors.New("indicator access service is unavailable")
@@ -38,7 +38,7 @@ func NewHomeServiceServer(
 
 func (impl *Implementation) resolveIndicatorAccess(
 	ctx context.Context,
-	ctxInfo *context_info.ContextInfo,
+	ctxInfo *authctx.ContextInfo,
 ) (indicatormodel.ViewerAccess, error) {
 	access := indicatormodel.ViewerAccess{
 		IsAdmin:      ctxInfo.Roles.IsAdmin(),

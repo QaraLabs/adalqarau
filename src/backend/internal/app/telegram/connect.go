@@ -8,10 +8,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	telegramPb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/telegram/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func (i *Service) Connect(
@@ -27,7 +27,7 @@ func (i *Service) Connect(
 		)
 	}
 
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return nil, apperror.Unauthorized(err, apperror.ReasonUserNotAuthenticated)
 	}

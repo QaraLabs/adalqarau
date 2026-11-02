@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type CompanyReport = adminmodel.CompanyReport
@@ -25,7 +25,7 @@ func (s *Service) GetCompanyReports(ctx context.Context, filter CompanyReportsFi
 	}
 	filter.Page, filter.Limit = pagination.Page, pagination.Limit
 	filter.Offset = int64(pagination.Offset)
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return CompanyReportsResult{}, apperror.AccessDenied(err, apperror.ReasonAuthenticationRequired)
 	}

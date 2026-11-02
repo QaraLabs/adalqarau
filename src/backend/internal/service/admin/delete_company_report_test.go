@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,7 +38,7 @@ func (m *ReportStorageMock) GetBucket() string {
 }
 
 func adminContext(ctx context.Context) context.Context {
-	return context_info.SetContextInfo(ctx, context_info.ContextInfo{
+	return authctx.SetContextInfo(ctx, authctx.ContextInfo{
 		UserID:   1,
 		Username: "admin",
 		Name:     "Admin",
@@ -48,7 +48,7 @@ func adminContext(ctx context.Context) context.Context {
 }
 
 func userContext(ctx context.Context) context.Context {
-	return context_info.SetContextInfo(ctx, context_info.ContextInfo{
+	return authctx.SetContextInfo(ctx, authctx.ContextInfo{
 		UserID:   2,
 		Username: "user",
 		Name:     "User",

@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -70,7 +70,7 @@ func TestSuspiciousDateFiltersRoundTripThroughPersistedUnload(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			from, through, err := handlers.ParseInclusiveCalendarDateRange(tt.from, tt.through)
+			from, through, err := request.ParseInclusiveCalendarDateRange(tt.from, tt.through)
 			require.NoError(t, err)
 			for _, value := range []*time.Time{from, through} {
 				if value != nil {
@@ -93,7 +93,7 @@ func TestSuspiciousDateFiltersRoundTripThroughPersistedUnload(t *testing.T) {
 			assert.Equal(t, tt.through, got.GetSuspiciousUpdatedThrough())
 			assert.Equal(t, []int64{455}, got.GetSuspiciousContractStatusIds())
 
-			roundTripFrom, roundTripThrough, err := handlers.ParseInclusiveCalendarDateRange(
+			roundTripFrom, roundTripThrough, err := request.ParseInclusiveCalendarDateRange(
 				got.GetSuspiciousUpdatedFrom(), got.GetSuspiciousUpdatedThrough(),
 			)
 			require.NoError(t, err)

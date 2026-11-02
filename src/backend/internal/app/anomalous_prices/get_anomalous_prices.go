@@ -3,16 +3,17 @@ package anomalousprices
 import (
 	"context"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+
 	"connectrpc.com/connect"
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetAnomalousPrices(
@@ -21,7 +22,7 @@ func (impl *Implementation) GetAnomalousPrices(
 ) (*connect.Response[pb.GetAnomalousPricesResponse], error) {
 	const op = "anomalous_prices.Implementation.GetAnomalousPrices"
 
-	ctxInfo, err := handlers.GetContextInfoSafely(ctx, op)
+	ctxInfo, err := request.GetContextInfoSafely(ctx, op)
 	if err != nil {
 		return nil, err
 	}
@@ -31,7 +32,7 @@ func (impl *Implementation) GetAnomalousPrices(
 		return nil, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}
 	if params.Year != nil {
-		resolvedYear, resolveErr := handlers.ResolveHistoricalYear(ctx, int32(*params.Year))
+		resolvedYear, resolveErr := request.ResolveHistoricalYear(ctx, int32(*params.Year))
 		if resolveErr != nil {
 			return nil, resolveErr
 		}
@@ -77,12 +78,12 @@ func (impl *Implementation) GetAnomalousPrices(
 	return connect.NewResponse(&pb.GetAnomalousPricesResponse{
 		AnomalousPrices: pbResults,
 		Page:            page,
-		LastUpdated:     handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt, op),
+		LastUpdated:     request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt, op),
 	}), nil
 }
 
 func buildParams(req *pb.GetAnomalousPricesRequest) (anomalousprices.GetParams, error) {
-	normalized, err := filters.NormalizePagination(
+	normalized, err := export.NormalizePagination(
 		req.GetPagination().GetPage(),
 		req.GetPagination().GetLimit(),
 	)
@@ -126,11 +127,11 @@ func (impl *Implementation) GetFilterOptions(
 ) (*connect.Response[pb.AnomalousPricesServiceGetFilterOptionsResponse], error) {
 	const op = "anomalous_prices.Implementation.GetFilterOptions"
 
-	years, err := handlers.HandleYearsRequestOrEmpty(ctx, op, impl.svc.GetAvailableYears)
+	years, err := request.HandleYearsRequestOrEmpty(ctx, op, impl.svc.GetAvailableYears)
 	if err != nil {
 		return nil, err
 	}
-	options, err := handlers.BuildFilterOptions(ctx, op, years, []string{})
+	options, err := request.BuildFilterOptions(ctx, op, years, []string{})
 	if err != nil {
 		return nil, err
 	}

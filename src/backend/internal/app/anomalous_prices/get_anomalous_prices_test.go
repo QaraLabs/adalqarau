@@ -5,13 +5,13 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/require"
 )
 
@@ -98,7 +98,7 @@ func TestBuildParamsRejectsOffsetOverflow(t *testing.T) {
 func TestGetAnomalousPricesMapsOffsetOverflowToInvalidArgument(t *testing.T) {
 	t.Parallel()
 
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		Username: "viewer", Regions: region.Regions{region.Astana},
 	})
 	_, err := (&Implementation{logger: slog.New(slog.DiscardHandler)}).GetAnomalousPrices(ctx, connect.NewRequest(

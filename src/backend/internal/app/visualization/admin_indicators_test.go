@@ -8,18 +8,18 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func TestVisualizationAdminMissingAccessServiceReturnsControlledError(t *testing.T) {
 	t.Parallel()
 
 	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), nil, nil)
-	ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(context.Background(), authctx.ContextInfo{
 		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
 		Regions: region.Regions{region.Unspecified},
 	})

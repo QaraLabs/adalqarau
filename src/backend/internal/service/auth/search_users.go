@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // SearchUsers returns a filtered list of users (admin only).
@@ -19,7 +19,7 @@ func (s *Service) SearchUsers(
 	const op = "auth.Service.SearchUsers"
 
 	// Check if the current user has admin privileges
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return nil, apperror.AccessDenied(
 			err,

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/version"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/version"
 )
 
 func ShortHashHandler(w http.ResponseWriter, _ *http.Request, _ map[string]string) {

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error {
@@ -18,7 +18,7 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		return apperror.BadRequest(nil, apperror.ReasonInvalidReportID)
 	}
 
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return apperror.AccessDenied(err, apperror.ReasonAuthenticationRequired)
 	}

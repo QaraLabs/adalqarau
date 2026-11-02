@@ -15,7 +15,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/health"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

@@ -12,11 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1/analyticsv1connect"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // tableFake answers reads with a response per call, in order, and records
@@ -87,7 +87,7 @@ func newTableClient(t *testing.T, fake *tableFake) *Client {
 }
 
 func withRegions(regions ...region.Region) context.Context {
-	return contextinfo.SetContextInfo(context.Background(), contextinfo.ContextInfo{UserID: 1, Regions: regions})
+	return authctx.SetContextInfo(context.Background(), authctx.ContextInfo{UserID: 1, Regions: regions})
 }
 
 func row(cells ...*analyticsv1.Cell) *analyticsv1.Row { return &analyticsv1.Row{Cells: cells} }

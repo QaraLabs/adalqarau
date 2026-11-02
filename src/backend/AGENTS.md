@@ -15,6 +15,12 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
   and executes those handlers. `scheduled_runs` records every occurrence; see
   `ARCHITECTURE.md` before changing queues, retries, or the nightly pipeline.
 - `internal/app/<domain>` contains Connect inbound adapters and protobuf conversion.
+  `internal/app/request` holds what they share when reading a request, and
+  `internal/app/protomapping` what they share when building protobuf messages.
+- `internal/authctx` carries the authenticated principal through a context.
+- Code with one user lives in that package. Code with several users gets a
+  package named for what it owns; `internal/architecture` rejects `tools`,
+  `util`, `utils`, `common`, `helpers`, `shared`, and `misc`.
 - `internal/service/<domain>` contains application use cases and owned ports.
 - `internal/repository/<domain>` and `internal/adapter/<system>` implement outbound
   persistence and external-system adapters.

@@ -5,11 +5,11 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	"github.com/samber/lo"
 )
 
@@ -75,6 +75,6 @@ func (impl *Implementation) GetHighRiskCobidders(
 		Years:            years,
 		ParticipantCount: participantCount,
 		Threshold:        result.Threshold,
-		LastUpdated:      handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:      request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

@@ -3,14 +3,15 @@ package riskindicators
 import (
 	"context"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) listRoadmapSignals(
@@ -141,12 +142,12 @@ func buildListFilter(
 	sortCriterion *pbshared.SortCriteria,
 	sortIndicator pbshared.SortIndicator,
 ) (service.ListFilter, error) {
-	ctxInfo, err := handlers.GetContextInfoSafely(ctx, "risk_indicators.buildListFilter")
+	ctxInfo, err := request.GetContextInfoSafely(ctx, "risk_indicators.buildListFilter")
 	if err != nil {
 		return service.ListFilter{}, err
 	}
 
-	normalized, err := filters.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
+	normalized, err := export.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
 	if err != nil {
 		return service.ListFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}

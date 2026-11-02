@@ -6,11 +6,10 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 const minimumContractParticipants = 2
@@ -32,15 +31,15 @@ func (impl *Implementation) GetJointBidderContracts(
 	if req.Msg.Month != nil && (*req.Msg.Month < 0 || *req.Msg.Month > 12) {
 		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidMonth)
 	}
-	info, err := handlers.GetContextInfoSafely(ctx, op)
+	info, err := request.GetContextInfoSafely(ctx, op)
 	if err != nil {
 		return nil, err
 	}
-	year, err := handlers.ResolveHistoricalYear(ctx, req.Msg.GetYear())
+	year, err := request.ResolveHistoricalYear(ctx, req.Msg.GetYear())
 	if err != nil {
 		return nil, err
 	}
-	pagination, err := filters.NormalizePagination(
+	pagination, err := export.NormalizePagination(
 		req.Msg.GetPagination().GetPage(),
 		req.Msg.GetPagination().GetLimit(),
 	)
@@ -67,6 +66,6 @@ func (impl *Implementation) GetJointBidderContracts(
 	filter := export.GetIndicatorFilter{Page: pagination.Page, Limit: pagination.Limit}
 	return connect.NewResponse(&pb.GetJointBidderContractsResponse{
 		Contracts: protomapping.ContractsToProto(items),
-		Page:      handlers.BuildPageDescriptor(int(total), &filter),
+		Page:      request.BuildPageDescriptor(int(total), &filter),
 	}), nil
 }

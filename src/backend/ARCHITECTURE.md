@@ -64,6 +64,7 @@ cmd
      ├─ repository          PostgreSQL adapters
      ├─ adapter             external-system adapters
      ├─ infrastructure      process-independent infrastructure
+     ├─ authctx             authenticated principal on a request context
      └─ model               domain types and policy
 ```
 

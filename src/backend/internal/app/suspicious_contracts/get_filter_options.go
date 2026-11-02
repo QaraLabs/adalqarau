@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetFilterOptions(
@@ -20,7 +20,7 @@ func (impl *Implementation) GetFilterOptions(
 	if err != nil {
 		return nil, apperror.Internal(err, apperror.ReasonFilterOptionsFailed)
 	}
-	options, err := handlers.BuildFilterOptions(ctx, op, years, tradeMethods)
+	options, err := request.BuildFilterOptions(ctx, op, years, tradeMethods)
 	if err != nil {
 		return nil, err
 	}

@@ -4,10 +4,10 @@ import (
 	"context"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	"github.com/samber/lo"
 )
 
@@ -58,6 +58,6 @@ func (impl *Implementation) GetTenderDistribution(
 	return connect.NewResponse(&pb.GetTenderDistributionResponse{
 		Buckets:      buckets,
 		TotalTenders: result.TotalTenders,
-		LastUpdated:  handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:  request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
 	}), nil
 }

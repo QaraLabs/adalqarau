@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (i *Implementation) GetUnitQuantityAnomalyComparison(
@@ -16,7 +16,7 @@ func (i *Implementation) GetUnitQuantityAnomalyComparison(
 ) (*connect.Response[pb.GetUnitQuantityAnomalyComparisonResponse], error) {
 	const op = "risk_indicators.Implementation.GetUnitQuantityAnomalyComparison"
 
-	ctxInfo, err := handlers.GetContextInfoSafely(ctx, op)
+	ctxInfo, err := request.GetContextInfoSafely(ctx, op)
 	if err != nil {
 		return nil, err
 	}

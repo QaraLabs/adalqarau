@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetContractSumIncreases(
@@ -16,7 +16,7 @@ func (impl *Implementation) GetContractSumIncreases(
 ) (*connect.Response[pb.GetContractSumIncreasesResponse], error) {
 	const op = "contract_sum_increase.Implementation.GetContractSumIncreases"
 
-	list, err := handlers.ListIndicator(ctx, impl.logger, impl.svc, handlers.FilterRequest{
+	list, err := request.ListIndicator(ctx, impl.logger, impl.svc, request.FilterRequest{
 		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),

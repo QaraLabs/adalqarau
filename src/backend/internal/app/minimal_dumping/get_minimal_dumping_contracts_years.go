@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetFilterOptions(
@@ -15,7 +15,7 @@ func (impl *Implementation) GetFilterOptions(
 ) (*connect.Response[pb.MinimalDumpingServiceGetFilterOptionsResponse], error) {
 	const op = "minimal_dumping.Implementation.GetFilterOptions"
 
-	options, err := handlers.HandleFilterOptionsRequest(ctx, op, impl.svc.GetAvailableYears, impl.svc.GetAvailableFaktTradeMethods)
+	options, err := request.HandleFilterOptionsRequest(ctx, op, impl.svc.GetAvailableYears, impl.svc.GetAvailableFaktTradeMethods)
 	if err != nil {
 		return nil, err
 	}

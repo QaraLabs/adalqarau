@@ -6,9 +6,9 @@ import (
 	"encoding/hex"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type Unload = adminmodel.Unload
@@ -33,7 +33,7 @@ func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (Unloads
 	}
 	filter.Page, filter.Limit = pagination.Page, pagination.Limit
 	filter.Offset = int64(pagination.Offset)
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return UnloadsResult{}, apperror.AccessDenied(err, apperror.ReasonAuthenticationRequired)
 	}

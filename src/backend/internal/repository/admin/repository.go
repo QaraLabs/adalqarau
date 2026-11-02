@@ -10,14 +10,15 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/samber/lo"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/pgconv"
 )
 
 type Repository struct{ queries Queries }
@@ -25,10 +26,10 @@ type Repository struct{ queries Queries }
 func NewRepository(queries Queries) *Repository { return &Repository{queries: queries} }
 
 func repositoryPagination(limit int32, offset int64) (int32, error) {
-	if limit < filters.MinLimit {
-		limit = filters.DefaultLimit
-	} else if limit > filters.MaxLimit {
-		limit = filters.MaxLimit
+	if limit < export.MinLimit {
+		limit = export.DefaultLimit
+	} else if limit > export.MaxLimit {
+		limit = export.MaxLimit
 	}
 	if offset < 0 || offset > math.MaxInt32 {
 		return 0, fmt.Errorf("pagination offset outside supported range: %d", offset)
@@ -108,7 +109,7 @@ func (r *Repository) GetUnloads(ctx context.Context, filter adminmodel.UnloadsFi
 		if row.PublicationBucket != nil && row.PublicationKey != nil {
 			u.PublicationObjectID = publicationObjectID(*row.PublicationBucket, *row.PublicationKey)
 		}
-		u.PublicationNextRetryAt = sqlcutil.TimestamptzPtr(row.PublicationCleanupRetryNotBefore)
+		u.PublicationNextRetryAt = pgconv.TimestamptzPtr(row.PublicationCleanupRetryNotBefore)
 		result[i] = u
 	}
 	return result, total, nil
@@ -183,7 +184,7 @@ func (r *Repository) UpdateIndicatorAccessFlag(ctx context.Context, flag adminmo
 	return accessFlag(row), nil
 }
 func accessFlag(row db.IndicatorAccessFlag) adminmodel.IndicatorAccessFlag {
-	return adminmodel.IndicatorAccessFlag{Indicator: adminmodel.Indicator(row.Indicator), Enabled: row.Enabled, AllowedRoleIDs: row.AllowedRoleIds, UpdatedAt: sqlcutil.TimestamptzPtr(row.UpdatedAt)}
+	return adminmodel.IndicatorAccessFlag{Indicator: adminmodel.Indicator(row.Indicator), Enabled: row.Enabled, AllowedRoleIDs: row.AllowedRoleIds, UpdatedAt: pgconv.TimestamptzPtr(row.UpdatedAt)}
 }
 
 func (r *Repository) ListSyncRuns(ctx context.Context, filter adminmodel.SyncRunsFilter) ([]adminmodel.SyncRun, int64, error) {
@@ -201,7 +202,7 @@ func (r *Repository) ListSyncRuns(ctx context.Context, filter adminmodel.SyncRun
 	}
 	v := make([]adminmodel.SyncRun, len(rows))
 	for i, row := range rows {
-		v[i] = adminmodel.SyncRun{ID: row.ID, Mode: row.Mode, SyncFrom: row.SyncFrom.Time, SyncTo: row.SyncTo.Time, Status: row.Status, ErrorMessage: lo.FromPtr(row.ErrorMessage), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, CompletedAt: sqlcutil.TimestamptzPtr(row.CompletedAt), TotalTasks: row.TotalTasks, PendingTasks: row.PendingTasks, RunningTasks: row.RunningTasks, CompletedTasks: row.CompletedTasks, ErrorTasks: row.ErrorTasks}
+		v[i] = adminmodel.SyncRun{ID: row.ID, Mode: row.Mode, SyncFrom: row.SyncFrom.Time, SyncTo: row.SyncTo.Time, Status: row.Status, ErrorMessage: lo.FromPtr(row.ErrorMessage), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, CompletedAt: pgconv.TimestamptzPtr(row.CompletedAt), TotalTasks: row.TotalTasks, PendingTasks: row.PendingTasks, RunningTasks: row.RunningTasks, CompletedTasks: row.CompletedTasks, ErrorTasks: row.ErrorTasks}
 	}
 	return v, total, nil
 }
@@ -221,7 +222,7 @@ func (r *Repository) ListSyncTasks(ctx context.Context, filter adminmodel.SyncTa
 	}
 	v := make([]adminmodel.SyncTask, len(rows))
 	for i, row := range rows {
-		v[i] = adminmodel.SyncTask{ID: row.ID, RunID: row.RunID, SyncFrom: row.SyncFrom.Time, SyncTo: row.SyncTo.Time, CursorAfter: row.CursorAfter, Status: row.Status, Attempts: row.Attempts, LeaseOwner: lo.FromPtr(row.LeaseOwner), LeasedUntil: sqlcutil.TimestamptzPtr(row.LeasedUntil), ContractsSynced: row.ContractsSynced, LastError: lo.FromPtr(row.LastError), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, CompletedAt: sqlcutil.TimestamptzPtr(row.CompletedAt)}
+		v[i] = adminmodel.SyncTask{ID: row.ID, RunID: row.RunID, SyncFrom: row.SyncFrom.Time, SyncTo: row.SyncTo.Time, CursorAfter: row.CursorAfter, Status: row.Status, Attempts: row.Attempts, LeaseOwner: lo.FromPtr(row.LeaseOwner), LeasedUntil: pgconv.TimestamptzPtr(row.LeasedUntil), ContractsSynced: row.ContractsSynced, LastError: lo.FromPtr(row.LastError), CreatedAt: row.CreatedAt.Time, UpdatedAt: row.UpdatedAt.Time, CompletedAt: pgconv.TimestamptzPtr(row.CompletedAt)}
 	}
 	return v, total, nil
 }
@@ -301,7 +302,7 @@ func (r *Repository) ListCronJobs(ctx context.Context) ([]adminmodel.CronJob, er
 			JobName:   row.JobName,
 			Schedule:  lo.FromPtr(row.Schedule),
 			Enabled:   row.Enabled,
-			NextRunAt: sqlcutil.TimestamptzPtr(row.NextRunAt),
+			NextRunAt: pgconv.TimestamptzPtr(row.NextRunAt),
 		}
 		if row.LastRunID != 0 {
 			jobs[idx].LastRun = &adminmodel.ScheduledRun{
@@ -312,8 +313,8 @@ func (r *Repository) ListCronJobs(ctx context.Context) ([]adminmodel.CronJob, er
 				Attempts:    row.LastRunAttempts,
 				MaxAttempts: row.LastRunMaxAttempts,
 				LastError:   lo.FromPtr(row.LastRunError),
-				StartedAt:   sqlcutil.TimestamptzPtr(row.LastRunStartedAt),
-				FinishedAt:  sqlcutil.TimestamptzPtr(row.LastRunFinishedAt),
+				StartedAt:   pgconv.TimestamptzPtr(row.LastRunStartedAt),
+				FinishedAt:  pgconv.TimestamptzPtr(row.LastRunFinishedAt),
 			}
 		}
 	}
@@ -379,7 +380,7 @@ func (r *Repository) GetScheduledRunQueueHealth(
 	health := adminmodel.ScheduledRunQueueHealth{
 		PendingCount:         row.PendingCount,
 		TerminalFailureCount: row.TerminalFailureCount,
-		OldestPendingAt:      sqlcutil.TimestamptzPtr(row.OldestPendingAt),
+		OldestPendingAt:      pgconv.TimestamptzPtr(row.OldestPendingAt),
 		Processes:            processes,
 	}
 	if health.OldestPendingAt != nil {
@@ -402,10 +403,10 @@ func scheduledRun(row db.ScheduledRun) adminmodel.ScheduledRun {
 		MaxAttempts:    row.MaxAttempts,
 		LeaseOwner:     lo.FromPtr(row.LeaseOwner),
 		LastError:      lo.FromPtr(row.LastError),
-		LeaseExpiresAt: sqlcutil.TimestamptzPtr(row.LeaseExpiresAt),
-		HeartbeatAt:    sqlcutil.TimestamptzPtr(row.HeartbeatAt),
+		LeaseExpiresAt: pgconv.TimestamptzPtr(row.LeaseExpiresAt),
+		HeartbeatAt:    pgconv.TimestamptzPtr(row.HeartbeatAt),
 		CreatedAt:      row.CreatedAt.Time,
-		StartedAt:      sqlcutil.TimestamptzPtr(row.StartedAt),
-		FinishedAt:     sqlcutil.TimestamptzPtr(row.FinishedAt),
+		StartedAt:      pgconv.TimestamptzPtr(row.StartedAt),
+		FinishedAt:     pgconv.TimestamptzPtr(row.FinishedAt),
 	}
 }

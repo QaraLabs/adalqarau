@@ -1,7 +1,5 @@
 package contract
 
-import "github.com/QaraLabs/adalqarau/src/backend/internal/tools/sanitize"
-
 type Plan struct {
 	ID                       int64   `json:"id"                       db:"id"`
 	ContractID               int64   `json:"contractId"               db:"contract_id"`
@@ -40,14 +38,14 @@ type Plan struct {
 // Sanitize cleans all string fields by removing null bytes and invalid UTF-8 sequences.
 // This prevents PostgreSQL errors when inserting data from external APIs.
 func (p *Plan) Sanitize() {
-	p.RefUnitsCode = sanitize.UTF8String(p.RefUnitsCode)
-	p.CodeGu = sanitize.UTF8String(p.CodeGu)
-	p.RefEnstruCode = sanitize.UTF8String(p.RefEnstruCode)
-	p.DateCreate = sanitize.UTF8String(p.DateCreate)
-	p.Timestamp = sanitize.UTF8String(p.Timestamp)
-	p.DescRu = sanitize.UTF8String(p.DescRu)
-	p.ExtraDescRu = sanitize.UTF8String(p.ExtraDescRu)
-	p.DescKk = sanitize.UTF8String(p.DescKk)
-	p.ExtraDescKk = sanitize.UTF8String(p.ExtraDescKk)
-	p.SupplyDateRu = sanitize.UTF8String(p.SupplyDateRu)
+	p.RefUnitsCode = sanitizeUTF8String(p.RefUnitsCode)
+	p.CodeGu = sanitizeUTF8String(p.CodeGu)
+	p.RefEnstruCode = sanitizeUTF8String(p.RefEnstruCode)
+	p.DateCreate = sanitizeUTF8String(p.DateCreate)
+	p.Timestamp = sanitizeUTF8String(p.Timestamp)
+	p.DescRu = sanitizeUTF8String(p.DescRu)
+	p.ExtraDescRu = sanitizeUTF8String(p.ExtraDescRu)
+	p.DescKk = sanitizeUTF8String(p.DescKk)
+	p.ExtraDescKk = sanitizeUTF8String(p.ExtraDescKk)
+	p.SupplyDateRu = sanitizeUTF8String(p.SupplyDateRu)
 }

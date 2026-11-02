@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetPartnershipIntensities(
@@ -21,7 +21,7 @@ func (impl *Implementation) GetPartnershipIntensities(
 		return nil, apperror.BadRequest(err, apperror.ReasonPartnershipFiltersUnavailable)
 	}
 
-	list, err := handlers.ListIndicator(ctx, impl.logger, impl.svc, handlers.FilterRequest{
+	list, err := request.ListIndicator(ctx, impl.logger, impl.svc, request.FilterRequest{
 		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),

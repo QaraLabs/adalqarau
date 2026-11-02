@@ -192,7 +192,7 @@ func NewService(queries Queries, txSource txSource) *service { return nil }`
 	}
 
 	for _, name := range []string{
-		"internal/tools/infrastructure.go",
+		"internal/infrastructure/example/infrastructure.go",
 		"internal/service/example/service_test.go",
 	} {
 		if violations := inspectFile(name, file); len(violations) != 0 {

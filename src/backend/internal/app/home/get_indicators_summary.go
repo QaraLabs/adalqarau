@@ -6,10 +6,10 @@ import (
 	"connectrpc.com/connect"
 	"github.com/samber/lo"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -19,7 +19,7 @@ func (impl *Implementation) GetIndicatorsSummary(
 ) (*connect.Response[pb.GetIndicatorsSummaryResponse], error) {
 	const op = "home.Implementation.GetIndicatorsSummary"
 
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return nil, apperror.Wrap(
 			op,

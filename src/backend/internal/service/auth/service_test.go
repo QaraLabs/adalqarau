@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -63,7 +63,7 @@ func TestServiceCanManageUser(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
+			ctx := authctx.SetContextInfo(context.Background(), authctx.ContextInfo{
 				UserID:   tt.userID,
 				Username: "actor",
 				Roles:    tt.roles,

@@ -6,10 +6,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/require"
 )
 
@@ -34,7 +34,7 @@ func (s *executionDetailsService) GetExecutionDetails(
 func TestGetContractExecutionDetailsUsesAuthenticatedRegionScope(t *testing.T) {
 	svc := &executionDetailsService{}
 	impl := NewSuspiciousContractsServiceServer(svc)
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "viewer", Regions: region.Regions{region.Astana},
 	})
 

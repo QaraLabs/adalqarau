@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicatorsmodel.UserReportResult, error) {
@@ -18,7 +18,7 @@ func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicators
 	if s.reportCacheRepo == nil || s.reportStorage == nil || s.customerSupplierRepo == nil {
 		return []companyindicatorsmodel.UserReportResult{}, nil
 	}
-	info, err := contextinfo.GetContextInfo(ctx)
+	info, err := authctx.GetContextInfo(ctx)
 	if err != nil || strings.TrimSpace(info.Username) == "" {
 		return nil, apperror.Unauthorized(err, apperror.ReasonUserNotAuthenticated)
 	}

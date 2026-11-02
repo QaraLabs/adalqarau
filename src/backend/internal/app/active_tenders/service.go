@@ -6,12 +6,12 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1/active_tendersv1connect"
 	sharedv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	service "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type Implementation struct {
@@ -25,7 +25,7 @@ func (i *Implementation) ListActiveTenders(
 	ctx context.Context,
 	req *connect.Request[pb.ListActiveTendersRequest],
 ) (*connect.Response[pb.ListActiveTendersResponse], error) {
-	info, err := context_info.GetContextInfo(ctx)
+	info, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return nil, apperror.Unauthorized(err, apperror.ReasonUserNotAuthenticated)
 	}

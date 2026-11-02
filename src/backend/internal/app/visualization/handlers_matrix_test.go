@@ -13,13 +13,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	homemocks "github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 var _visualizationIndicatorIDs = []string{
@@ -149,7 +149,7 @@ func TestVisualizationHandlersExposePublicCatalogAcrossRolesAndRegions(t *testin
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
+			ctx := authctx.SetContextInfo(context.Background(), authctx.ContextInfo{
 				UserID: 1, Username: "visualization-test", Roles: tt.roles, Regions: tt.regions,
 			})
 			slices := runVisualizationSlices(t, ctx)
@@ -187,7 +187,7 @@ func TestVisualizationHandlersFailClosedBeforeRepositoryWhenAccessLookupFails(t 
 	repo := homemocks.NewRepositoryMock(t)
 	access := &visualizationAccessStub{err: errors.New("access unavailable")}
 	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), homesvc.NewService(repo, nil, nil), access)
-	ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(context.Background(), authctx.ContextInfo{
 		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
 		Regions: region.Regions{region.Unspecified},
 	})

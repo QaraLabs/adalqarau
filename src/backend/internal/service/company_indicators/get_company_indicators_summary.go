@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type GetCompanyIndicatorsSummaryRequest struct {
@@ -80,7 +80,7 @@ func (s *Service) GetCompanyIndicatorsSummary(
 	}
 
 	var rnuEntries []rnumodel.Entry
-	if regions, available := contextinfo.GetRegions(ctx); available && s.rnuRepo != nil {
+	if regions, available := authctx.GetRegions(ctx); available && s.rnuRepo != nil {
 		allowed, hasAll := regions.AccessFilterInt32s()
 		rnuEntries, err = s.rnuRepo.ListCompany(ctx, req.BIN, allowed, hasAll)
 		if err != nil {

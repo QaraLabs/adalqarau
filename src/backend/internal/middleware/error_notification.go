@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	errornotification "github.com/QaraLabs/adalqarau/src/backend/internal/tools/error_notification"
 )
 
 type TelegramNotifier interface {
@@ -14,7 +13,7 @@ type TelegramNotifier interface {
 }
 
 type errorNotificationManager struct {
-	limiter *errornotification.ErrorLimiter
+	limiter *errorLimiter
 	enabled bool
 }
 
@@ -33,7 +32,7 @@ func newErrorNotificationManager(cfg config.ConfigTelegramErrorNotifications) (*
 	}
 
 	return &errorNotificationManager{
-		limiter: errornotification.NewErrorLimiter(
+		limiter: newErrorLimiter(
 			rateLimitWindow,
 			cfg.MaxErrorsPerWindow,
 			deduplicationWindow,

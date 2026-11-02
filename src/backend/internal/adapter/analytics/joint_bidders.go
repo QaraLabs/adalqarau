@@ -10,7 +10,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
@@ -288,7 +287,7 @@ func (g jointBiddersGroup) order(criteria []string) []*analyticsv1.Order {
 	}
 
 	byID := order("id", false)
-	field, ascending := sqlcutil.SelectSort(criteria, sortable)
+	field, ascending := selectSort(criteria, sortable)
 	switch {
 	case field == nil:
 		return []*analyticsv1.Order{order("max_percentage", true), byID}

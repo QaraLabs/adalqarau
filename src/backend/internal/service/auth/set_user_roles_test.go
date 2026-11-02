@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )
@@ -32,7 +32,7 @@ func TestService_SetUserRoles(t *testing.T) {
 		{
 			name: "successful role assignment by admin",
 			args: args{
-				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				ctx: authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
 					Regions:  region.Regions{region.Astana},
@@ -67,7 +67,7 @@ func TestService_SetUserRoles(t *testing.T) {
 		{
 			name: "failed role assignment by non-admin user",
 			args: args{
-				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				ctx: authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "regularuser",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleUser},
 					Regions:  region.Regions{region.Astana},
@@ -84,7 +84,7 @@ func TestService_SetUserRoles(t *testing.T) {
 		{
 			name: "failed role assignment with empty username",
 			args: args{
-				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				ctx: authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
 					Regions:  region.Regions{region.Astana},
@@ -101,7 +101,7 @@ func TestService_SetUserRoles(t *testing.T) {
 		{
 			name: "successful role assignment with default user role when roles empty",
 			args: args{
-				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				ctx: authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
 					Regions:  region.Regions{region.Astana},
@@ -123,7 +123,7 @@ func TestService_SetUserRoles(t *testing.T) {
 		{
 			name: "failed role assignment when user not found",
 			args: args{
-				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				ctx: authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
 					Regions:  region.Regions{region.Astana},
@@ -143,7 +143,7 @@ func TestService_SetUserRoles(t *testing.T) {
 		{
 			name: "failed role assignment when repository fails",
 			args: args{
-				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				ctx: authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
 					Regions:  region.Regions{region.Astana},
@@ -165,7 +165,7 @@ func TestService_SetUserRoles(t *testing.T) {
 		{
 			name: "successful assignment of admin role by admin",
 			args: args{
-				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				ctx: authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
 					Regions:  region.Regions{region.Astana},
@@ -188,7 +188,7 @@ func TestService_SetUserRoles(t *testing.T) {
 			// Admin assigns both user and admin roles to target user
 			name: "successful assignment of multiple roles",
 			args: args{
-				ctx: context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				ctx: authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    authmodel.UserRoles{authmodel.UserRoleAdmin},
 					Regions:  region.Regions{region.Astana},
@@ -271,7 +271,7 @@ func TestService_SetUserRolesAllowsSelfManagement(t *testing.T) {
 				authmodel.UserRoles{authmodel.UserRoleAdmin},
 			).Return(nil)
 			service := newAuthService(t, repo, tt.adminEmail)
-			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 				UserID: userID, Username: "self", Roles: tt.roles,
 			})
 

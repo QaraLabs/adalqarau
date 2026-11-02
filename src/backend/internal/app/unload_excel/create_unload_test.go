@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -14,7 +15,6 @@ import (
 	pbanomalous "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -52,7 +52,7 @@ func TestCreateUnloadBuildsExportFilterWithExtendedLimit(t *testing.T) {
 
 	svc := &createUnloadServiceStub{}
 	impl := &Implementation{logger: slog.New(slog.DiscardHandler), svc: svc}
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "author", Regions: region.Regions{2, 4}, Roles: auth.UserRoles{auth.UserRoleUser},
 	})
 
@@ -271,14 +271,14 @@ func TestCreateUnloadAllowsViewerToExportNewIndicatorAndRejectsAuthorMismatch(t 
 
 	svc := &createUnloadServiceStub{}
 	impl := &Implementation{logger: slog.New(slog.DiscardHandler), svc: svc}
-	viewerCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	viewerCtx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "author", Roles: auth.UserRoles{auth.UserRoleViewer},
 	})
 	_, err := impl.CreateUnload(viewerCtx, validRequest())
 	require.NoError(t, err)
 	require.Len(t, svc.created, 1)
 
-	mismatchCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	mismatchCtx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "other", Roles: auth.UserRoles{auth.UserRoleUser},
 	})
 	_, err = impl.CreateUnload(mismatchCtx, validRequest())

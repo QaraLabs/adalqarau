@@ -5,8 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetFilterOptions(
@@ -15,11 +15,11 @@ func (impl *Implementation) GetFilterOptions(
 ) (*connect.Response[pb.JointBiddersServiceGetFilterOptionsResponse], error) {
 	const op = "joint_bidders.Implementation.GetFilterOptions"
 
-	years, err := handlers.HandleYearsRequestOrEmpty(ctx, op, impl.svc.GetAvailableYears)
+	years, err := request.HandleYearsRequestOrEmpty(ctx, op, impl.svc.GetAvailableYears)
 	if err != nil {
 		return nil, err
 	}
-	options, err := handlers.BuildFilterOptions(ctx, op, years, []string{})
+	options, err := request.BuildFilterOptions(ctx, op, years, []string{})
 	if err != nil {
 		return nil, err
 	}

@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth/mocks"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )
@@ -114,7 +114,7 @@ func TestService_DeleteUser(t *testing.T) {
 			repo := mocks.NewRepositoryMock(t)
 			svc := newAuthService(t, repo)
 
-			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 				UserID:   tt.contextUser.ID,
 				Username: tt.contextUser.Username,
 				Roles:    tt.contextUser.Roles,

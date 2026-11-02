@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // DeleteUser removes a user from the system.
@@ -20,7 +20,7 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	}
 
 	// Get context information to check admin privileges
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return apperror.AccessDenied(
 			err,

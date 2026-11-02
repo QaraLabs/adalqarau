@@ -2,11 +2,11 @@ package analytics
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
 )
 
 const (
@@ -206,7 +206,7 @@ func (c *Client) availableYears(ctx context.Context, table string) ([]int32, err
 // orderOf converts the API's sort criteria using the first one whose field
 // the table can sort by.
 func orderOf(criteria []string, sortable map[string]string) []*analyticsv1.Order {
-	field, ascending := sqlcutil.SelectSort(criteria, sortable)
+	field, ascending := selectSort(criteria, sortable)
 	if field == nil {
 		return nil
 	}
@@ -215,4 +215,29 @@ func orderOf(criteria []string, sortable map[string]string) []*analyticsv1.Order
 		direction = analyticsv1.SortDirection_SORT_DIRECTION_DESC
 	}
 	return []*analyticsv1.Order{{Column: *field, Direction: direction}}
+}
+
+// selectSort picks the first criterion whose field the table can sort by.
+func selectSort(criteria []string, supportedFields map[string]string) (*string, *bool) {
+	for _, criterion := range criteria {
+		parts := strings.Fields(criterion)
+		if len(parts) < 2 || strings.EqualFold(parts[0], "CASE") {
+			continue
+		}
+
+		field := parts[0]
+		if dot := strings.LastIndex(field, "."); dot >= 0 {
+			field = field[dot+1:]
+		}
+
+		mappedField, ok := supportedFields[field]
+		if !ok {
+			continue
+		}
+
+		asc := !strings.EqualFold(parts[1], "DESC")
+		return new(mappedField), new(asc)
+	}
+
+	return nil, nil
 }

@@ -8,7 +8,7 @@ description = "Synthetic bearer token used by the logger redaction test"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "line"
-paths = ['''^src/backend/internal/tools/logger/logger_test\.go$''']
+paths = ['''^src/backend/internal/infrastructure/logging/logging_test\.go$''']
 regexes = ['''input:\s+"Bearer token: abc123def456"''']
 
 [[allowlists]]

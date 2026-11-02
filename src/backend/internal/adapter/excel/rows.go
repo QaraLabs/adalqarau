@@ -9,7 +9,6 @@ import (
 	exportmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
 )
 
 func buildAnomalousPriceRow(price exportmodel.AnomalousPrice) []any {
@@ -26,10 +25,10 @@ func buildAnomalousPriceRow(price exportmodel.AnomalousPrice) []any {
 		refEnstruName,
 		price.RefUnitsCode,
 		price.ActualPrice,
-		formatters.FloatValueOrDash(price.EnstruMedianPrice),
-		formatters.FloatValueOrDash(price.EnstruDeviationPct),
-		formatters.FloatValueOrDash(price.GoszakupMedianPrice),
-		formatters.FloatValueOrDash(price.GoszakupDeviationPct),
+		floatValueOrDash(price.EnstruMedianPrice),
+		floatValueOrDash(price.EnstruDeviationPct),
+		floatValueOrDash(price.GoszakupMedianPrice),
+		floatValueOrDash(price.GoszakupDeviationPct),
 		price.CustomerBin,
 		price.SupplierBin,
 		region.FromInt32(int32(price.RegionID)).String(),
@@ -44,13 +43,13 @@ func buildContractDiffRow(diff analysis.ContractDiff) []any {
 		fmt.Sprintf("https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.FirstID),
 		diff.LastID,
 		fmt.Sprintf("https://old.goszakup.gov.kz/ru/egzcontract/cpublic/show/%d", diff.LastID),
-		formatters.FloatValueOrDash(diff.FirstContractSum),
-		formatters.FloatValueOrDash(diff.LastContractSum),
-		formatters.FloatValueOrDash(diff.ContractSumDiffPercent),
+		floatValueOrDash(diff.FirstContractSum),
+		floatValueOrDash(diff.LastContractSum),
+		floatValueOrDash(diff.ContractSumDiffPercent),
 		diff.CustomerBIN,
 		diff.SupplierBIN,
 		diff.ContractCount - 1,
-		formatters.StringValueOrDash(diff.LastContractDate),
+		stringValueOrDash(diff.LastContractDate),
 	}
 }
 
@@ -71,9 +70,9 @@ func buildContractFragmentationRow(item analysis.ContractFragmentation) []any {
 	return []any{
 		item.ID,
 		item.CustomerBIN,
-		formatters.StringValueOrDash(&item.Customer.NameRu),
+		stringValueOrDash(&item.Customer.NameRu),
 		item.SupplierBIN,
-		formatters.StringValueOrDash(&item.Supplier.NameRu),
+		stringValueOrDash(&item.Supplier.NameRu),
 		item.RefEnstruCode,
 		item.FaktTradeName,
 		region.FromInt32(item.RegionID).String(),
@@ -168,7 +167,7 @@ func buildProblematicContractRow(contract analysis.ProblematicContract) []any {
 		contract.FaktTradeName,
 		contract.CustomerBIN,
 		contract.SupplierBIN,
-		formatters.StringValueOrDash(contract.LastContractDate),
+		stringValueOrDash(contract.LastContractDate),
 	}
 }
 
@@ -201,7 +200,7 @@ func buildDumpingContractRowGeneric[T dumpingContract](contract T) []any {
 		region.FromInt32(int32(contract.GetRegionID())).String(),
 		contract.GetYear(),
 		contract.GetCreatedAt(),
-		formatters.StringValueOrDash(contract.GetLastContractDate()),
+		stringValueOrDash(contract.GetLastContractDate()),
 	}
 }
 

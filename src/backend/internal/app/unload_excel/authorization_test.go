@@ -8,11 +8,11 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type authorizationServiceStub struct {
@@ -40,7 +40,7 @@ func (*authorizationServiceStub) GetDownloadURL(context.Context, int64, export.A
 func TestGetUnloadListNeverTrustsCallerLoginForOrdinaryUser(t *testing.T) {
 	stub := &authorizationServiceStub{}
 	implementation := &Implementation{logger: slog.New(slog.DiscardHandler), svc: stub}
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 17, Username: "owner", Roles: auth.UserRoles{auth.UserRoleUser}, Regions: region.Regions{region.Astana},
 	})
 
@@ -54,7 +54,7 @@ func TestGetUnloadListNeverTrustsCallerLoginForOrdinaryUser(t *testing.T) {
 func TestGetUnloadListAllowsRegionScopedAuthenticatedAdminOverride(t *testing.T) {
 	stub := &authorizationServiceStub{}
 	implementation := &Implementation{logger: slog.New(slog.DiscardHandler), svc: stub}
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 4, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin}, Regions: region.Regions{region.Astana},
 	})
 

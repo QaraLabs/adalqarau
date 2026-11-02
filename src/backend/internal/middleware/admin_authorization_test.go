@@ -8,11 +8,11 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/middleware"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	adminv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -140,7 +140,7 @@ func TestAdminAuthorizationConnectInterceptorFailsClosedAndPreservesOtherService
 func contextRoleInterceptor(roles auth.UserRoles) connect.UnaryInterceptorFunc {
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			ctx = context_info.SetContextInfo(ctx, context_info.ContextInfo{
+			ctx = authctx.SetContextInfo(ctx, authctx.ContextInfo{
 				UserID: 1, Username: "test-user", Regions: region.Regions{}, Roles: roles,
 			})
 			return next(ctx, req)

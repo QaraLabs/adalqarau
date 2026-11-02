@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 const (
@@ -76,7 +76,7 @@ func publicVisualizationToYear() int32 {
 }
 
 func isAuthenticatedVisualizationRequest(ctx context.Context) bool {
-	_, err := context_info.GetContextInfo(ctx)
+	_, err := authctx.GetContextInfo(ctx)
 	return err == nil
 }
 

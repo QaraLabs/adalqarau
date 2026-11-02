@@ -11,7 +11,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 )
 
 const (
@@ -57,7 +56,7 @@ func (r *AnomalousPricesReads) List(
 	}
 	page := max(params.Page, 1)
 	// The largest page of the API is also the largest page of the analytics service.
-	limit := min(max(params.Limit, 1), filters.MaxLimit, maxPageSize)
+	limit := min(max(params.Limit, 1), export.MaxLimit, maxPageSize)
 
 	found, err := r.client.query(ctx, &analyticsv1.QueryRequest{
 		Table:     anomalousPricesTable,

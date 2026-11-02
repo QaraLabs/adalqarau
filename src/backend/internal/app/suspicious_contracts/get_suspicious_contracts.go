@@ -9,12 +9,12 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 const (
@@ -38,7 +38,7 @@ func (impl *Implementation) GetSuspiciousContracts(
 		)
 	}
 
-	ctxInfo, ctxErr := context_info.GetContextInfo(ctx)
+	ctxInfo, ctxErr := authctx.GetContextInfo(ctx)
 	if ctxErr != nil {
 		return nil, apperror.Wrap(
 			op,
@@ -136,7 +136,7 @@ func parseListFilter(
 		RiskLevel:    strings.ToLower(strings.TrimSpace(req.GetPriorityLevel())),
 		StatusIDs:    append([]int64(nil), req.GetContractStatusIds()...),
 	}
-	fromDate, toDate, err := handlers.ParseInclusiveCalendarDateRange(req.GetUpdatedFrom(), req.GetUpdatedThrough())
+	fromDate, toDate, err := request.ParseInclusiveCalendarDateRange(req.GetUpdatedFrom(), req.GetUpdatedThrough())
 	if err != nil {
 		return suspicious_contracts.ListFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidUpdateDateRange)
 	}

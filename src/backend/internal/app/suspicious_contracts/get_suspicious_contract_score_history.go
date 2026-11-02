@@ -6,10 +6,10 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetSuspiciousContractScoreHistory(
@@ -22,7 +22,7 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidContractID)
 	}
 
-	fromDate, toDate, err := handlers.ParseInclusiveCalendarDateRange(
+	fromDate, toDate, err := request.ParseInclusiveCalendarDateRange(
 		req.Msg.GetFromDate(),
 		req.Msg.GetToDate(),
 	)
@@ -30,7 +30,7 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 		return nil, apperror.BadRequest(err, apperror.ReasonInvalidDateRange)
 	}
 
-	ctxInfo, ctxErr := context_info.GetContextInfo(ctx)
+	ctxInfo, ctxErr := authctx.GetContextInfo(ctx)
 	if ctxErr != nil {
 		return nil, apperror.Wrap(
 			op,

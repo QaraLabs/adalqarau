@@ -16,11 +16,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1/analyticsv1connect"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // companyAppearancesBIN is the company whose appearances the tests read.
@@ -36,7 +36,7 @@ const companyAppearancesPublishedText = "2026-10-13 22:35:42.5+00"
 // regions, or to every region without any.
 func companyAppearancesContext(t *testing.T, regionIDs ...int32) context.Context {
 	t.Helper()
-	return contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{Regions: region.FromInt32s(regionIDs)})
+	return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{Regions: region.FromInt32s(regionIDs)})
 }
 
 func companyAppearancesFake(tables map[string]tableRows) *tablesFake {

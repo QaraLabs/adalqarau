@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func unloadAccessScope(ctx context.Context, adminOverride bool) (export.AccessScope, error) {
-	info, err := context_info.GetContextInfo(ctx)
+	info, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return export.AccessScope{}, fmt.Errorf("resolve authenticated unload principal: %w", err)
 	}

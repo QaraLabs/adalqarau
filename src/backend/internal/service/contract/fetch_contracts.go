@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/retry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
 )
 
 const (

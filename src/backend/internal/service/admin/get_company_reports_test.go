@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -37,7 +37,7 @@ func TestGetCompanyReports_Success(t *testing.T) {
 
 	svc := newAdminService(dbStub)
 
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID:   1,
 		Username: "admin",
 		Name:     "Admin",
@@ -69,7 +69,7 @@ func TestGetCompanyReports_Success(t *testing.T) {
 func TestGetCompanyReportsClampsLimitAndRejectsOffsetOverflow(t *testing.T) {
 	t.Parallel()
 
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
 	})
 	dbStub := &adminDBStub{}
@@ -91,7 +91,7 @@ func TestGetCompanyReports_AccessDenied(t *testing.T) {
 
 	svc := newAdminService(&adminDBStub{})
 
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID:   2,
 		Username: "user",
 		Name:     "User",

@@ -8,11 +8,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // fakeAccess grants or denies every admin-only indicator.
@@ -53,7 +53,7 @@ func (*fakeReads) LastUpdated(context.Context, string) (*time.Time, error) { ret
 
 func contextWithRoles(t *testing.T, roles auth.UserRoles) context.Context {
 	t.Helper()
-	return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "viewer", Roles: roles,
 		Regions: region.Regions{region.Unspecified},
 	})

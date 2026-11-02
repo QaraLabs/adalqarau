@@ -7,9 +7,9 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
@@ -104,7 +104,7 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 
 	return connect.NewResponse(&pb.GetContractSumIncreasesByRootContractIdsResponse{
 		Contracts:   responseItems,
-		LastUpdated: handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt, op),
+		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt, op),
 	}), nil
 }
 

@@ -12,13 +12,12 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/formatters"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 type ValidateAuthulaJWTFunc func(ctx context.Context, token string) (auth.User, error)
@@ -82,7 +81,7 @@ func AuthConnectInterceptor(
 			}
 			if token == "" {
 				if _, optional := _optionalAuthProcedures[procedure]; optional {
-					return next(handlers.MarkPublicRequest(ctx), req)
+					return next(request.MarkPublicRequest(ctx), req)
 				}
 				return nil, newReasonError(connect.CodeUnauthenticated, apperror.ReasonAuthorizationTokenMissing)
 			}
@@ -92,7 +91,7 @@ func AuthConnectInterceptor(
 				return nil, newReasonError(connect.CodeUnauthenticated, apperror.ReasonInvalidOrExpiredToken)
 			}
 
-			ctx = context_info.SetContextInfo(ctx, context_info.ContextInfo{
+			ctx = authctx.SetContextInfo(ctx, authctx.ContextInfo{
 				UserID:   user.ID,
 				Username: user.Username,
 				Name:     user.Name,
@@ -134,7 +133,7 @@ func participantProcedureAllowed(procedure string) bool {
 func ParticipantAuthorizationConnectInterceptor() connect.UnaryInterceptorFunc {
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			ctxInfo, err := context_info.GetContextInfo(ctx)
+			ctxInfo, err := authctx.GetContextInfo(ctx)
 			if err != nil || !ctxInfo.Roles.IsParticipantOnly() {
 				return next(ctx, req)
 			}
@@ -153,7 +152,7 @@ func AdminAuthorizationConnectInterceptor() connect.UnaryInterceptorFunc {
 				return next(ctx, req)
 			}
 
-			ctxInfo, err := context_info.GetContextInfo(ctx)
+			ctxInfo, err := authctx.GetContextInfo(ctx)
 			if err != nil {
 				return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authenticated administrator required"))
 			}
@@ -368,7 +367,7 @@ func ViewerAccessConnectInterceptor(logger *slog.Logger) connect.UnaryIntercepto
 
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-			ctxInfo, err := context_info.GetContextInfo(ctx)
+			ctxInfo, err := authctx.GetContextInfo(ctx)
 			if err != nil {
 				// No user info — unauthenticated request, let auth interceptor handle it.
 				return next(ctx, req)
@@ -512,7 +511,7 @@ func formatConnectErrorMessage(ctx context.Context, procedure string, err error)
 	sb.WriteString(
 		fmt.Sprintf(
 			"🕒 **Время (Астана):** %s\n\n",
-			formatters.FormatTimeInKazakhstanTZ(time.Now()),
+			formatTimeInKazakhstanTZ(time.Now()),
 		),
 	)
 
@@ -528,7 +527,7 @@ func extractConnectUsername(ctx context.Context) string {
 		return unknownUserText
 	}
 
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err == nil && contextInfo.Username != "" {
 		return contextInfo.Username
 	}

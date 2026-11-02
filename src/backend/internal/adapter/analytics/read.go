@@ -9,9 +9,9 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // calendarZone is the zone calendar dates are shown in: the portal publishes
@@ -281,7 +281,7 @@ func scopeOf(regions region.Regions) *analyticsv1.Scope {
 // callerScope is the scope of the authenticated caller. A context without
 // regions was not built by authentication, so it reads nothing.
 func callerScope(ctx context.Context) (*analyticsv1.Scope, error) {
-	regions, ok := contextinfo.GetRegions(ctx)
+	regions, ok := authctx.GetRegions(ctx)
 	if !ok {
 		return nil, errors.New("analytics: caller regions not found in context")
 	}

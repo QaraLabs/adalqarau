@@ -7,10 +7,10 @@ import (
 
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 	"github.com/samber/lo"
 )
 
@@ -27,7 +27,7 @@ func (impl *Implementation) GetCompanyGraph(
 	const op = "visualization.Implementation.GetCompanyGraph"
 
 	// Extract user context for region filtering
-	ctxInfo, err := context_info.GetContextInfo(ctx)
+	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return nil, apperror.Wrap(
 			op, err,
@@ -68,7 +68,7 @@ func (impl *Implementation) GetCompanyGraph(
 	}
 
 	resp := companyGraphResultToProto(result)
-	resp.LastUpdated = handlers.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op)
+	resp.LastUpdated = request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op)
 
 	return connect.NewResponse(resp), nil
 }

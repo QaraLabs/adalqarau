@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	modelcompanyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -114,7 +114,7 @@ func TestGenerateCompanyReport_CacheHit(t *testing.T) {
 		reportNotifier:  notifier,
 	}
 
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		Regions: region.Regions{3, 1, 3, 2},
 	})
 
@@ -218,7 +218,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 		reportRenderer:       renderer,
 	}
 
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID:   1,
 		Username: "tester",
 		Regions:  region.Regions{2, 1, 2},
@@ -263,7 +263,7 @@ func TestGenerateCompanyReport_CacheMissGenerateAndSave(t *testing.T) {
 	cache.getDailyCompanyReport = func(context.Context, string, time.Time, string, string) (string, string, time.Time, error) {
 		return storage.bucket, storage.uploadedKey, time.Now(), nil
 	}
-	secondCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	secondCtx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 2, Username: "second", Regions: region.Regions{1, 2},
 	})
 	second, err := service.GenerateCompanyReport(secondCtx, GenerateReportCommand{
@@ -307,7 +307,7 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 		},
 	}
 
-	adminCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	adminCtx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "admin", Regions: region.Regions{1},
 		Roles: auth.UserRoles{auth.UserRoleAdmin},
 	})
@@ -317,7 +317,7 @@ func TestGenerateCompanyReport_PublishedIndicatorsShareCacheAcrossRoles(t *testi
 	adminDisabled, err := service.GenerateCompanyReport(adminCtx, request)
 	require.NoError(t, err)
 
-	userCtx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	userCtx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 2, Username: "user", Regions: region.Regions{1},
 		Roles: auth.UserRoles{auth.UserRoleUser},
 	})
@@ -609,7 +609,7 @@ func TestCachedCompanyReportHistoryFailurePreventsLink(t *testing.T) {
 		return "bucket", "shared.docx", time.Now(), nil
 	}
 	service := &Service{logger: slog.New(slog.DiscardHandler), reportCacheRepo: cache, reportStorage: &stubReportStorage{}, reportNotifier: NoopCompanyReportNotifier{}}
-	result, err := service.GenerateCompanyReport(context_info.SetContextInfo(t.Context(), context_info.ContextInfo{Username: "second", Regions: region.Regions{1}}), GenerateReportCommand{BIN: "123", Year: 2024})
+	result, err := service.GenerateCompanyReport(authctx.SetContextInfo(t.Context(), authctx.ContextInfo{Username: "second", Regions: region.Regions{1}}), GenerateReportCommand{BIN: "123", Year: 2024})
 	require.ErrorContains(t, err, "history unavailable")
 	require.Nil(t, result)
 }

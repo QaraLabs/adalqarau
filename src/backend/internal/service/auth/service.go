@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -88,7 +88,7 @@ func (s *Service) ensureMutableUser(authmodel.User) error {
 }
 
 func (s *Service) ensureCanManageUser(ctx context.Context, target authmodel.User) error {
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return apperror.AccessDenied(err, apperror.ReasonAdminRightsRequired)
 	}
@@ -103,7 +103,7 @@ func (s *Service) ensureCanManageUser(ctx context.Context, target authmodel.User
 }
 
 func (s *Service) ensureCanAttemptManageUser(ctx context.Context) error {
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return apperror.AccessDenied(err, apperror.ReasonAdminRightsRequired)
 	}

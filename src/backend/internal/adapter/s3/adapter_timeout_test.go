@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	internalretry "github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
+	internalretry "github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/retry"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsretry "github.com/aws/aws-sdk-go-v2/aws/retry"
 	"github.com/aws/aws-sdk-go-v2/credentials"

@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 )
 
 type SyncRunsFilter = adminmodel.SyncRunsFilter
@@ -191,10 +192,10 @@ func validScheduledRunStatus(status string) bool {
 		return false
 	}
 }
-func normalizeAdminPagination(page, limit int32) (filters.Pagination, error) {
-	pagination, err := filters.NormalizePagination(page, limit)
+func normalizeAdminPagination(page, limit int32) (export.Pagination, error) {
+	pagination, err := export.NormalizePagination(page, limit)
 	if err != nil {
-		return filters.Pagination{}, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
+		return export.Pagination{}, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}
 	return pagination, nil
 }

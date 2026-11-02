@@ -23,7 +23,7 @@ GIT_COMMIT := `git rev-parse --short HEAD 2>/dev/null || echo "unknown"`
 BUILD_TIME := `date -u '+%Y-%m-%dT%H:%M:%SZ'`
 
 # ldflags for version injection
-VERSION_PKG := PROJECT_MODULE + "/internal/tools/version"
+VERSION_PKG := PROJECT_MODULE + "/internal/bootstrap/version"
 LDFLAGS := "-X '" + VERSION_PKG + ".Version=" + GIT_VERSION + "' -X '" + VERSION_PKG + ".Commit=" + GIT_COMMIT + "' -X '" + VERSION_PKG + ".BuildTime=" + BUILD_TIME + "'"
 
 # ==============================================================================

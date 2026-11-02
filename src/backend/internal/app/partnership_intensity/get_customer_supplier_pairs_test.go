@@ -8,11 +8,11 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/indicator"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type filterOptionsRepository struct {
@@ -30,7 +30,7 @@ func TestGetFilterOptionsReturnsAvailableYears(t *testing.T) {
 		slog.New(slog.DiscardHandler),
 		indicator.NewPartnershipIntensity(repository, nil, nil),
 	)
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "test", Regions: region.Regions{region.Astana},
 	})
 

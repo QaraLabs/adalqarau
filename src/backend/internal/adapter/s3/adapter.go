@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/retry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/retry"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/aws/aws-sdk-go-v2/aws"

@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 // GetUsers returns all users from the database.
@@ -15,7 +15,7 @@ func (s *Service) GetUsers(ctx context.Context) ([]auth.User, error) {
 	const op = "auth.Service.GetUsers"
 
 	// Get context information to check admin privileges
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		return nil, apperror.AccessDenied(
 			err,

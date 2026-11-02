@@ -10,7 +10,6 @@ import (
 	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/cron"
 	robfigcron "github.com/robfig/cron/v3"
 )
 
@@ -53,7 +52,7 @@ func newScheduler(
 	jobNames := make([]string, 0, len(jobs))
 	for _, job := range jobs {
 		jobNames = append(jobNames, job.Name)
-		maxAttempts := cron.JobMaxAttempts(job.Config)
+		maxAttempts := jobMaxAttempts(job.Config)
 
 		if job.Nightly != nil {
 			if !job.Config.IsEnabled() || pipelineSchedule == nil {

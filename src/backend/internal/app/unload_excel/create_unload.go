@@ -8,15 +8,14 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	shared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 const exportMaxLimit int32 = 4000
@@ -63,7 +62,7 @@ func validateCreateUnloadRequest(
 	ctx context.Context,
 	logger *slog.Logger,
 	req *pb.CreateUnloadRequest,
-) (*context_info.ContextInfo, error) {
+) (*authctx.ContextInfo, error) {
 	if authorLength := utf8.RuneCountInString(req.GetAuthor()); authorLength < 3 || authorLength > 50 {
 		return nil, apperror.BadRequest(
 			errors.New("author must contain between 3 and 50 characters"),
@@ -77,7 +76,7 @@ func validateCreateUnloadRequest(
 	if req.GetRequest() == nil {
 		return nil, apperror.BadRequest(nil, apperror.ReasonUnloadParamsRequired)
 	}
-	contextInfo, err := context_info.GetContextInfo(ctx)
+	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		logger.ErrorContext(ctx, "Failed to get context info", logging.WithError(err))
 		return nil, apperror.Internal(err, apperror.ReasonUserInformationFailed)
@@ -122,12 +121,12 @@ func buildCreateUnloadFilter(
 		resolvedRegions = append(resolvedRegions, region.FromInt32(int32(regionID)))
 	}
 	pagination := req.GetRequest().GetPagination()
-	normalized, err := filters.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
+	normalized, err := export.NormalizePagination(pagination.GetPage(), pagination.GetLimit())
 	if err != nil {
 		logger.ErrorContext(ctx, "Failed to normalize request pagination", logging.WithError(err))
 		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidRequest)
 	}
-	sortQueries, err := filters.IndicatorSortQueries(sortCriteria, unloadSortIndicator(req.GetIndicator()))
+	sortQueries, err := request.IndicatorSortQueries(sortCriteria, unloadSortIndicator(req.GetIndicator()))
 	if err != nil {
 		logger.ErrorContext(ctx, "Failed to render request sort", logging.WithError(err))
 		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidRequest)
@@ -137,13 +136,13 @@ func buildCreateUnloadFilter(
 		Limit:        normalized.Limit,
 		Offset:       normalized.Offset,
 		SortCriteria: sortQueries,
-		SearchText:   handlers.BuildSearchText(commonFilters.GetSearch()),
+		SearchText:   request.BuildSearchText(commonFilters.GetSearch()),
 		Regions:      resolvedRegions,
 	}
 
 	requestedLimit := pagination.GetLimit()
-	if requestedLimit > filters.MaxLimit && requestedLimit <= exportMaxLimit {
-		offset, offsetErr := filters.CalculateOffset(filter.Page, requestedLimit)
+	if requestedLimit > export.MaxLimit && requestedLimit <= exportMaxLimit {
+		offset, offsetErr := export.CalculateOffset(filter.Page, requestedLimit)
 		if offsetErr != nil {
 			return export.GetIndicatorFilter{}, apperror.BadRequest(
 				offsetErr,
@@ -167,7 +166,7 @@ func buildCreateUnloadFilter(
 	filter.MinRiskScore = req.GetRequest().MinRiskScore
 	filter.MaxRiskScore = req.GetRequest().MaxRiskScore
 	filter.Sort = sort
-	fromDate, toDate, err := handlers.ParseInclusiveCalendarDateRange(
+	fromDate, toDate, err := request.ParseInclusiveCalendarDateRange(
 		req.GetRequest().GetSuspiciousUpdatedFrom(),
 		req.GetRequest().GetSuspiciousUpdatedThrough(),
 	)

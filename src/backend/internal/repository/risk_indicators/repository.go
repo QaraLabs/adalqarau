@@ -6,7 +6,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/sqlcutil"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/pgconv"
 )
 
 // Repository holds which roles may read the admin-only risk indicators.
@@ -35,7 +35,7 @@ func (r *Repository) CheckAccessFlags(ctx context.Context, roleIDs []int32) ([]i
 	for _, row := range rows {
 		flags = append(flags, indicatormodel.AccessFlag{
 			Indicator: row.Indicator, Enabled: row.Enabled, AllowedRoleIDs: row.AllowedRoleIds,
-			Description: row.Description, UpdatedAt: sqlcutil.TimestamptzPtr(row.UpdatedAt),
+			Description: row.Description, UpdatedAt: pgconv.TimestamptzPtr(row.UpdatedAt),
 			Accessible: row.Accessible,
 		})
 	}

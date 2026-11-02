@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
@@ -16,7 +17,6 @@ import (
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	homemocks "github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 type indicatorAccessStub struct {
@@ -108,7 +108,7 @@ func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *
 			)
 			access := &indicatorAccessStub{features: tt.features}
 			implementation := NewHomeServiceServer(homesvc.NewService(repo, nil, nil), access)
-			ctx := context_info.SetContextInfo(context.Background(), context_info.ContextInfo{
+			ctx := authctx.SetContextInfo(context.Background(), authctx.ContextInfo{
 				UserID: 1, Username: "home-test", Roles: tt.roles, Regions: tt.regions,
 			})
 			year := int32(2025)

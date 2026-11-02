@@ -53,6 +53,25 @@ func TestLayerDependencyDirection(t *testing.T) {
 			},
 		},
 		{
+			// Adapters, services, and middleware all read the authenticated
+			// principal here, so it stays a leaf above the domain model.
+			root: "internal/authctx",
+			forbidden: []string{
+				internal + "analytics/",
+				backendImportPath + "cmd/",
+				internal + "adapter/",
+				internal + "app/",
+				internal + "bootstrap/",
+				internal + "db",
+				internal + "middleware",
+				internal + "pb/",
+				internal + "repository/",
+				internal + "service/",
+				"connectrpc.com/connect",
+				"google.golang.org/protobuf/",
+			},
+		},
+		{
 			root: "internal/model",
 			forbidden: []string{
 				internal + "analytics/",

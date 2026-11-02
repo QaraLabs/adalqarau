@@ -6,14 +6,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 )
 
 func TestBuildListFilterUsesCommonFilters(t *testing.T) {
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		Username: "viewer", Regions: region.Regions{region.Astana},
 	})
 	filter, err := buildListFilter(ctx, nil, &pbshared.CommonFilters{
@@ -27,7 +27,7 @@ func TestBuildListFilterUsesCommonFilters(t *testing.T) {
 }
 
 func TestBuildListFilterBoundsPagination(t *testing.T) {
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		Username: "viewer", Regions: region.Regions{region.Astana},
 	})
 	filter, err := buildListFilter(ctx, &pbshared.PaginationRequest{Page: 2, Limit: 1001}, nil, nil, pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED)
@@ -38,7 +38,7 @@ func TestBuildListFilterBoundsPagination(t *testing.T) {
 }
 
 func TestBuildListFilterRejectsOffsetOverflow(t *testing.T) {
-	ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		Username: "viewer", Regions: region.Regions{region.Astana},
 	})
 	_, err := buildListFilter(ctx, &pbshared.PaginationRequest{Page: math.MaxInt32, Limit: 2}, nil, nil, pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED)

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/version"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/version"
 )
 
 // fingerprintOf identifies the inputs of a stateless analysis step: the code

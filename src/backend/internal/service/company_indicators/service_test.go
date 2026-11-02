@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	contextinfo "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -343,7 +343,7 @@ func TestCompanySummaryScopesRNUToAuthenticatedRegions(t *testing.T) {
 		ReportNotifier: svc.NoopCompanyReportNotifier{}, RNURepository: rnuRepo,
 	})
 	require.NoError(t, err)
-	ctx := contextinfo.SetContextInfo(t.Context(), contextinfo.ContextInfo{
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 		UserID: 1, Username: "user", Regions: region.Regions{region.Astana},
 	})
 

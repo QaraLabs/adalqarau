@@ -4,12 +4,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
+
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	companyindicatorsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func firstYear(years []int32) int32 {
@@ -72,7 +73,7 @@ func toProtoSearchCompaniesResult(result *companyindicatorsmodel.SearchCompanies
 			CurrentPage: result.Page, TotalPages: result.TotalPages,
 			TotalCount: result.TotalCount, CurrentLimit: result.Limit,
 		},
-		LastUpdated: handlers.ToProtoTimestamp(result.LastUpdated),
+		LastUpdated: protomapping.ToProtoTimestamp(result.LastUpdated),
 	}
 }
 
@@ -80,9 +81,9 @@ func toProtoUserReports(items []companyindicatorsmodel.UserReportResult) *pb.Lis
 	reports := make([]*pb.MyCompanyReport, 0, len(items))
 	for _, item := range items {
 		reports = append(reports, &pb.MyCompanyReport{
-			Id: item.ID, Bin: item.BIN, ReportDate: handlers.ToProtoTimestamp(&item.ReportDate),
+			Id: item.ID, Bin: item.BIN, ReportDate: protomapping.ToProtoTimestamp(&item.ReportDate),
 			IndicatorsScope: item.IndicatorsScope, Url: item.URL,
-			CreatedAt: handlers.ToProtoTimestamp(&item.CreatedAt), CompanyName: item.CompanyName,
+			CreatedAt: protomapping.ToProtoTimestamp(&item.CreatedAt), CompanyName: item.CompanyName,
 			IndicatorCounts: toProtoIndicatorCounts(item.IndicatorCounts),
 		})
 	}
@@ -224,7 +225,7 @@ func toProtoCompanyIndicatorsResult(result *companyindicatorsservice.GetCompanyI
 			CurrentPage: result.Page.CurrentPage, TotalPages: result.Page.TotalPages,
 			TotalCount: result.Page.TotalCount, CurrentLimit: result.Page.CurrentLimit,
 		},
-		LastUpdated: handlers.ToProtoTimestamp(result.LastUpdated),
+		LastUpdated: protomapping.ToProtoTimestamp(result.LastUpdated),
 	}
 }
 
@@ -269,14 +270,14 @@ func toProtoCompanyIndicatorsSummaryResult(result *companyindicatorsservice.GetC
 		rnuEntries = append(rnuEntries, &pb.RnuEntry{
 			SourceEntryId: entry.SourceEntryID,
 			RnuId:         entry.RNUID, ReasonId: entry.ReasonID, SourceSystemId: entry.SourceSystemID,
-			StartDate: handlers.ToProtoTimestamp(entry.StartDate), EndDate: handlers.ToProtoTimestamp(entry.EndDate),
-			IndexDate: handlers.ToProtoTimestamp(entry.IndexDate), Status: status,
+			StartDate: protomapping.ToProtoTimestamp(entry.StartDate), EndDate: protomapping.ToProtoTimestamp(entry.EndDate),
+			IndexDate: protomapping.ToProtoTimestamp(entry.IndexDate), Status: status,
 		})
 	}
 	return &pb.GetCompanyIndicatorsSummaryResponse{
 		Company:     &pb.CompanyInfo{Bin: result.Company.BIN, Name: result.Company.NameRu, FullName: result.Company.FullNameRu, NameKk: result.Company.NameKk, FullNameKk: result.Company.FullNameKk, Pid: result.Company.PID, RiskScore: result.Risk.RiskScore, RiskLevel: toProtoRiskLevel(result.Risk.RiskLevel), CountryCode: result.Company.CountryCode, RegistrationYear: int32(result.Company.Year), IsCustomer: result.Company.Customer != 0, IsSupplier: result.Company.Supplier != 0},
 		Summary:     toProtoIndicatorSummary(result.Summary),
-		LastUpdated: handlers.ToProtoTimestamp(result.LastUpdated),
+		LastUpdated: protomapping.ToProtoTimestamp(result.LastUpdated),
 		Risk:        toProtoRiskSummary(result.Risk),
 		RnuEntries:  rnuEntries,
 	}

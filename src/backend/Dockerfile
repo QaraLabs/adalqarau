@@ -11,7 +11,7 @@ ENV GOOS=linux
 ENV PATH="/go/bin:${PATH}"
 
 # Version package path for ldflags
-ENV VERSION_PKG=github.com/QaraLabs/adalqarau/src/backend/internal/tools/version
+ENV VERSION_PKG=github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/version
 
 # Copy dependency files first for better caching
 COPY src/backend/go.mod src/backend/go.sum ./

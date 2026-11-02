@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/version"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/version"
 )
 
 func TestShortHashReportsBuildRevision(t *testing.T) {

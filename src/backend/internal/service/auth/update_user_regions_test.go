@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	context_info "github.com/QaraLabs/adalqarau/src/backend/internal/tools/context_info"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -37,7 +37,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -65,7 +65,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "user",
 					Roles:    auth.UserRoles{auth.UserRoleUser},
 				})
@@ -81,7 +81,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Almaty,
 			},
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "viewer@example.com",
 					Roles:    auth.UserRoles{auth.UserRoleViewer},
 				})
@@ -98,7 +98,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -111,7 +111,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			username: "testuser",
 			regions:  region.Regions{region.Region(999)}, // invalid region
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -124,7 +124,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			username: "testuser",
 			regions:  region.Regions{region.Unspecified},
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -148,7 +148,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Astana,
 			}, // duplicate region
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -161,7 +161,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			username: "testuser",
 			regions:  region.Regions{},
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -185,7 +185,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -205,7 +205,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				region.Shymkent,
 			},
 			setupContext: func() context.Context {
-				return context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
@@ -349,7 +349,7 @@ func TestValidateUserRegions(t *testing.T) {
 			}
 
 			service := newAuthService(t, repoMock)
-			ctx := context_info.SetContextInfo(t.Context(), context_info.ContextInfo{
+			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 				Username: "admin",
 				Roles:    auth.UserRoles{auth.UserRoleAdmin},
 			})

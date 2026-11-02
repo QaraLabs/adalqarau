@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/filters"
 )
 
-const defaultPageLimit = filters.DefaultLimit
+const defaultPageLimit = export.DefaultLimit
 
 type GetCompanyIndicatorsRequest struct {
 	BIN           string
@@ -113,7 +114,7 @@ func normalizeIndicatorDetailsRequest(
 	if req.Year < 0 {
 		return GetCompanyIndicatorsRequest{}, apperror.BadRequest(nil, apperror.ReasonReportYearRequired)
 	}
-	pagination, err := filters.NormalizePagination(req.Page, req.Limit)
+	pagination, err := export.NormalizePagination(req.Page, req.Limit)
 	if err != nil {
 		return GetCompanyIndicatorsRequest{}, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
 	}

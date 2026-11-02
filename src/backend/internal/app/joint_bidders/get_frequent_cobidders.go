@@ -5,10 +5,10 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/handlers"
 )
 
 func (impl *Implementation) GetJointBidders(
@@ -16,13 +16,13 @@ func (impl *Implementation) GetJointBidders(
 	req *connect.Request[pb.GetJointBiddersRequest],
 ) (*connect.Response[pb.GetJointBiddersResponse], error) {
 	const op = "joint_bidders.Implementation.GetJointBidders"
-	ctxInfo, ctxErr := handlers.GetContextInfoSafely(ctx, op)
+	ctxInfo, ctxErr := request.GetContextInfoSafely(ctx, op)
 	if ctxErr != nil {
 		return nil, ctxErr
 	}
 	isAdmin := ctxInfo.Roles.IsAdmin()
 
-	list, err := handlers.ListIndicator(ctx, impl.logger, impl.svc, handlers.FilterRequest{
+	list, err := request.ListIndicator(ctx, impl.logger, impl.svc, request.FilterRequest{
 		Operation:               op,
 		Pagination:              req.Msg.GetPagination(),
 		Sort:                    req.Msg.GetSort(),
