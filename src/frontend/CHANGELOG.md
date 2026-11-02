@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.22.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.2...frontend-v6.22.3) (2026-11-02)
+
+
+### Bug Fixes
+
+* **backend:** make exports work end to end at production scale ([#572](https://github.com/QaraLabs/adalqarau/issues/572)) ([1e3c03e](https://github.com/QaraLabs/adalqarau/commit/1e3c03e5bb72c9cfbc6513831fe2aeec6a425564))
+
+
+### Code Refactoring
+
+* **backend:** make apperror the only error type and localize errors in the frontend ([#562](https://github.com/QaraLabs/adalqarau/issues/562)) ([7eb73f8](https://github.com/QaraLabs/adalqarau/commit/7eb73f8367700c82aabe0ac61de6bf806c9ad02a))
+
 ## [6.22.2](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.1...frontend-v6.22.2) (2026-10-30)
 
 
