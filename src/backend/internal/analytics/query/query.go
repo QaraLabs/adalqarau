@@ -33,6 +33,12 @@ const exportBatchSize = 2000
 // calendarZone is the zone calendar units are evaluated in.
 const calendarZone = "Asia/Almaty"
 
+// readSettings makes WHERE and ORDER BY see the stored columns. selectList
+// casts every column under its own name, and ClickHouse otherwise resolves a
+// name to that alias first: the cast hides the primary key, so a keyset page
+// of a table scans the whole table instead of reading from the cursor.
+const readSettings = " SETTINGS prefer_column_name_to_alias = 1"
+
 // Scope is the set of regions the caller may read. The zero value grants
 // nothing and is rejected, so a query cannot run unscoped by omission.
 type Scope struct {
@@ -121,7 +127,7 @@ func (r *Reader) Query(ctx context.Context, buildID string, table module.Table, 
 	result := Result{Columns: statement.columnNames()}
 
 	if request.WithTotal {
-		countSQL := r.db.Render("SELECT count() FROM (SELECT "+statement.selectList()+statement.from(table)+")", buildID)
+		countSQL := r.db.Render("SELECT count() FROM (SELECT "+statement.selectList()+statement.from(table)+")"+readSettings, buildID)
 		if err = r.db.QueryRow(ctx, countSQL, statement.args...).Scan(&result.Total); err != nil {
 			return Result{}, fmt.Errorf("query %s: count: %w", table.Name, err)
 		}
@@ -130,8 +136,8 @@ func (r *Reader) Query(ctx context.Context, buildID string, table module.Table, 
 		return result, nil
 	}
 
-	pageSQL := r.db.Render(fmt.Sprintf("SELECT %s%s%s LIMIT %d OFFSET %d",
-		statement.selectList(), statement.from(table), statement.orderBy, request.Limit, request.Offset), buildID)
+	pageSQL := r.db.Render(fmt.Sprintf("SELECT %s%s%s LIMIT %d OFFSET %d%s",
+		statement.selectList(), statement.from(table), statement.orderBy, request.Limit, request.Offset, readSettings), buildID)
 	rows, err := r.db.Query(ctx, pageSQL, statement.args...)
 	if err != nil {
 		return Result{}, fmt.Errorf("query %s: %w", table.Name, err)
@@ -164,7 +170,7 @@ func (r *Reader) Export(
 	if err != nil {
 		return err
 	}
-	exportSQL := r.db.Render("SELECT "+statement.selectList()+statement.from(table)+statement.orderBy, buildID)
+	exportSQL := r.db.Render("SELECT "+statement.selectList()+statement.from(table)+statement.orderBy+readSettings, buildID)
 	rows, err := r.db.Query(ctx, exportSQL, statement.args...)
 	if err != nil {
 		return fmt.Errorf("export %s: %w", table.Name, err)

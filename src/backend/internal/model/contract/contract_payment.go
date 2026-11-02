@@ -14,6 +14,9 @@ type Payment struct {
 	PaySum     float64 `db:"pay_sum"     json:"paySum"`
 	Currency   string  `db:"currency"    json:"currency"`
 	Rate       float64 `db:"rate"        json:"rate"`
+	// Ordinal is the payment's position in its contract's snapshot. An export
+	// resumes from it, because payments of one contract may share a date.
+	Ordinal int64 `db:"-" json:"-"`
 }
 
 func (cp *Payment) UnmarshalJSON(data []byte) error {

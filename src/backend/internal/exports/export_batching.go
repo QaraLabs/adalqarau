@@ -5,16 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
-const (
-	unloadMaxExportRows                = 1000000
-	allIndicatorsExportBatchSize int32 = 4000
-)
+// allIndicatorsExportBatchSize is what a batch asks for. A reader may return
+// fewer, so only an empty batch ends a list: every export loop reads until one.
+const allIndicatorsExportBatchSize int32 = 4000
 
 var errExportRowLimitReached = errors.New("export row limit reached")
 
@@ -124,43 +124,15 @@ func limitBatchSourceRows[T any](maxRows int, yield func([]T) error) func([]T) e
 	}
 }
 
-func streamLimitedKeysetExportBatches[T any](
-	ctx context.Context,
-	filter export.GetIndicatorFilter,
-	fetch func(context.Context, export.GetIndicatorFilter, int64, int32) ([]T, error),
-	cursor func(T) int64,
-	yield func([]T) error,
-) error {
-	skip := int64(filter.Offset)
-	remaining := int64(filter.Limit)
+// exportWindow is the part of a list an export covers: the requested page, or
+// the whole list. A workbook that fetches all has no row limit: past Excel's
+// limit it continues on another sheet, and a list cut short would pass for
+// complete. The snapshot deadline is what bounds it, and that fails the export.
+func exportWindow(filter export.GetIndicatorFilter) (offset, rows int64) {
 	if filter.IsFetchAll {
-		skip = 0
-		remaining = unloadMaxExportRows
+		return 0, math.MaxInt64
 	}
-	if remaining <= 0 {
-		return nil
-	}
-	return streamKeysetExportBatches(ctx, filter, fetch, cursor, func(batch []T) error {
-		if skip >= int64(len(batch)) {
-			skip -= int64(len(batch))
-			return nil
-		}
-		batch = batch[skip:]
-		skip = 0
-		if int64(len(batch)) > remaining {
-			batch = batch[:remaining]
-		}
-		if len(batch) > 0 {
-			if err := yield(batch); err != nil {
-				return err
-			}
-			remaining -= int64(len(batch))
-		}
-		if remaining == 0 {
-			return errExportRowLimitReached
-		}
-		return nil
-	})
+	return int64(max(filter.Offset, 0)), int64(max(filter.Limit, 0))
 }
 
 func streamSortedOffsetExportBatches[T any](
@@ -170,15 +142,13 @@ func streamSortedOffsetExportBatches[T any](
 	yield func([]T) error,
 ) error {
 	// ponytail: offset paging preserves list sort; add composite cursors only if large exports regress.
-	remaining := int64(filter.Limit)
-	if filter.IsFetchAll {
-		filter.Offset = 0
-		remaining = unloadMaxExportRows
-	}
+	offset, remaining := exportWindow(filter)
+	filter.Offset = int32(offset)
 	if remaining <= 0 {
 		return nil
 	}
 	filter.IsFetchAll = false
+	filter.ForWorkbook = true
 	filter.Limit = allIndicatorsExportBatchSize
 	for remaining > 0 {
 		if err := ctx.Err(); err != nil {
@@ -199,9 +169,6 @@ func streamSortedOffsetExportBatches[T any](
 		}
 		remaining -= int64(len(batch))
 		filter.Offset += int32(len(batch))
-		if len(batch) < int(filter.Limit) {
-			return nil
-		}
 	}
 	return nil
 }
@@ -239,9 +206,6 @@ func streamKeysetExportBatches[T any](
 			return err
 		}
 		afterID = next
-		if len(batch) < int(allIndicatorsExportBatchSize) {
-			return nil
-		}
 	}
 }
 
@@ -275,20 +239,16 @@ func streamContractExportBatches(
 			return err
 		}
 		afterID = batch[len(batch)-1].ID
-		if len(batch) < int(allIndicatorsExportBatchSize) {
-			return nil
-		}
 	}
 }
 
 func streamContractPaymentExportBatches(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
-	fetch func(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]contract.Payment, error),
+	fetch func(context.Context, export.GetIndicatorFilter, int64, int64, int32) ([]contract.Payment, error),
 	yield func([]contract.Payment) error,
 ) error {
-	var afterContractID int64
-	afterPayDate := "-infinity"
+	var afterContractID, afterOrdinal int64
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -297,7 +257,7 @@ func streamContractPaymentExportBatches(
 			ctx,
 			filter,
 			afterContractID,
-			afterPayDate,
+			afterOrdinal,
 			allIndicatorsExportBatchSize,
 		)
 		if err != nil {
@@ -314,9 +274,6 @@ func streamContractPaymentExportBatches(
 		}
 		last := batch[len(batch)-1]
 		afterContractID = last.ContractID
-		afterPayDate = last.PayDate
-		if len(batch) < int(allIndicatorsExportBatchSize) {
-			return nil
-		}
+		afterOrdinal = last.Ordinal
 	}
 }

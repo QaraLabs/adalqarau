@@ -208,7 +208,14 @@ CREATE TABLE IF NOT EXISTS unload_requests (
     created_notification_lease_token TEXT,
     created_notification_lease_expires_at TIMESTAMPTZ,
     created_notification_locked_by TEXT,
-    created_notification_last_error TEXT
+    created_notification_last_error TEXT,
+    failure_notification_due_at TIMESTAMPTZ,
+    failure_notification_attempts INTEGER NOT NULL DEFAULT 0,
+    failure_notification_retry_not_before TIMESTAMPTZ,
+    failure_notification_lease_token TEXT,
+    failure_notification_lease_expires_at TIMESTAMPTZ,
+    failure_notification_locked_by TEXT,
+    failure_notification_last_error TEXT
 );
 
 CREATE TABLE IF NOT EXISTS company_reports (

@@ -14,6 +14,9 @@ func (c *Client) MinimalDumpingReads() *Table[analysis.MinimalDumpingContract] {
 		clauses:      contractClauses,
 		sort:         sortedBy(minimalDumpingSortable),
 		tradeMethods: tradeMethodColumn,
+		complete: completeDumpingNumbers(func(item *analysis.MinimalDumpingContract) *analysis.DumpingContractBase {
+			return &item.DumpingContractBase
+		}),
 	})
 }
 
@@ -29,8 +32,6 @@ var minimalDumpingSortable = map[string]string{
 	"region_id":          "region_id",
 }
 
-// minimalDumpingContract maps one row. CreatedAt stays zero: the table does
-// not record when a row first appeared.
 func minimalDumpingContract(row record) analysis.MinimalDumpingContract {
 	customerBIN, supplierBIN := row.text("customer_bin"), row.text("supplier_bin")
 	return analysis.MinimalDumpingContract{DumpingContractBase: analysis.DumpingContractBase{
@@ -43,6 +44,7 @@ func minimalDumpingContract(row record) analysis.MinimalDumpingContract {
 		SupplierBIN:       supplierBIN,
 		RegionID:          int(row.integer("region_id")),
 		Year:              int(row.integer("year")),
+		CreatedAt:         contractCreatedAt(row),
 		LastContractDate:  row.calendarDate("contract_date"),
 		Customer:          company.Company{BIN: customerBIN, NameRu: row.text("customer_name")},
 		Supplier:          company.Company{BIN: supplierBIN, NameRu: row.text("supplier_name")},

@@ -40,6 +40,9 @@ type tableSpec[T any] struct {
 	// tradeMethods is the column of the procurement method. Empty for a table
 	// that does not record it, which offers no methods to filter by.
 	tradeMethods string
+	// complete fills in what a workbook shows and the table does not store. Nil
+	// when it stores everything.
+	complete func(context.Context, *Client, []T) error
 }
 
 // Table serves the reads every indicator table shares: a page or a complete
@@ -99,6 +102,9 @@ func (t *Table[T]) List(ctx context.Context, filter export.GetIndicatorFilter) (
 	if err != nil {
 		return nil, err
 	}
+	if filter.ForWorkbook {
+		return t.page(ctx, rows)
+	}
 	return t.items(rows), nil
 }
 
@@ -128,7 +134,7 @@ func (t *Table[T]) ListExportBatch(
 	if err != nil {
 		return nil, err
 	}
-	return t.items(rows), nil
+	return t.page(ctx, rows)
 }
 
 // Count returns the number of rows matching the filter.
@@ -172,6 +178,17 @@ func (t *Table[T]) items(rows []record) []T {
 		items = append(items, t.spec.row(row))
 	}
 	return items
+}
+
+func (t *Table[T]) page(ctx context.Context, rows []record) ([]T, error) {
+	items := t.items(rows)
+	if t.spec.complete == nil || len(items) == 0 {
+		return items, nil
+	}
+	if err := t.spec.complete(ctx, t.client, items); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 // count returns the number of rows of a table matching the conditions.

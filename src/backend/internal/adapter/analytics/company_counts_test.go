@@ -32,6 +32,8 @@ type tableFake struct {
 	// one stays. Empty means a build named "published".
 	publishes []string
 	pins      int
+	// failure answers every query when set.
+	failure error
 }
 
 func (f *tableFake) GetPublishedBuild(
@@ -65,6 +67,9 @@ func (f *tableFake) next() *analyticsv1.QueryResponse {
 
 func (f *tableFake) Query(_ context.Context, request *connect.Request[analyticsv1.QueryRequest]) (*connect.Response[analyticsv1.QueryResponse], error) {
 	f.queries = append(f.queries, request.Msg)
+	if f.failure != nil {
+		return nil, f.failure
+	}
 	return connect.NewResponse(f.next()), nil
 }
 

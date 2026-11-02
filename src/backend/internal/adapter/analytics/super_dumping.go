@@ -1,7 +1,9 @@
 package analytics
 
 import (
+	"context"
 	"strconv"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -17,6 +19,9 @@ func (c *Client) SuperDumpingReads() *Table[analysis.DumpingContract] {
 		clauses:      contractClauses,
 		sort:         sortedBy(superDumpingSortable),
 		tradeMethods: tradeMethodColumn,
+		complete: completeDumpingNumbers(func(item *analysis.DumpingContract) *analysis.DumpingContractBase {
+			return &item.DumpingContractBase
+		}),
 	})
 }
 
@@ -43,8 +48,38 @@ func dumpingContract(row record) analysis.DumpingContract {
 		SupplierBIN:       row.text("supplier_bin"),
 		RegionID:          int(row.integer("region_id")),
 		Year:              int(row.integer("year")),
+		CreatedAt:         contractCreatedAt(row),
 		LastContractDate:  row.calendarDate("contract_date"),
 	}}
+}
+
+// contractCreatedAt is when the contract of a dumping row was created.
+func contractCreatedAt(row record) time.Time {
+	if created := row.time("contract_date"); created != nil {
+		return *created
+	}
+	return time.Time{}
+}
+
+// completeDumpingNumbers fills in the contract numbers, which the dumping
+// tables do not store, from the contracts of the same build. The rows were read
+// under the caller's scope.
+func completeDumpingNumbers[T any](base func(*T) *analysis.DumpingContractBase) func(context.Context, *Client, []T) error {
+	return func(ctx context.Context, client *Client, items []T) error {
+		ids := make([]int64, 0, len(items))
+		for i := range items {
+			ids = append(ids, base(&items[i]).ID)
+		}
+		numbers, err := client.FactReads().contractNumbers(ctx, ids)
+		if err != nil {
+			return err
+		}
+		for i := range items {
+			row := base(&items[i])
+			row.ContractNumberSys = numbers[row.ID]
+		}
+		return nil
+	}
 }
 
 // contractClauses converts the filter shared by contract-level indicator

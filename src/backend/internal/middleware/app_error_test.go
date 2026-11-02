@@ -215,6 +215,21 @@ func (r *telegramRecorder) count() int {
 	return len(r.messages)
 }
 
+func TestAppErrorConnectInterceptorNamesTheMissingBuild(t *testing.T) {
+	t.Parallel()
+	notBuilt := fmt.Errorf("read: %w", apperror.ErrAnalyticsNotBuilt)
+
+	for _, err := range []error{
+		notBuilt,
+		apperror.Internal(notBuilt, apperror.ReasonContractsFailed),
+		apperror.NotFound(notBuilt, apperror.ReasonCompanyInformationFailed),
+	} {
+		mapped := failWith(t, err)
+		assert.Equal(t, connect.CodeFailedPrecondition, mapped.Code())
+		assert.Equal(t, []string{string(apperror.ReasonAnalyticsNotBuilt)}, reasons(t, mapped))
+	}
+}
+
 func TestErrorNotificationConnectInterceptorNotifiesServerFailures(t *testing.T) {
 	t.Parallel()
 
@@ -230,6 +245,7 @@ func TestErrorNotificationConnectInterceptorNotifiesServerFailures(t *testing.T)
 		{"client application error", apperror.BadRequest(cause, apperror.ReasonInvalidRequest), false},
 		{"canceled application error", apperror.Internal(context.Canceled, apperror.ReasonContractsFailed), false},
 		{"plain error", cause, false},
+		{"no analytics build yet", apperror.Internal(apperror.ErrAnalyticsNotBuilt, apperror.ReasonContractsFailed), false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

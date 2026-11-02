@@ -2,6 +2,7 @@ package exports
 
 import (
 	"errors"
+	"io"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -64,4 +65,20 @@ func TestUnloadStagingCleanupCompletesAfterDelete(t *testing.T) {
 	_, remains := storage.object(testStagingCleanup.Bucket, testStagingCleanup.Key)
 	assert.False(t, remains)
 	assert.Nil(t, repo.row(testStagingCleanup.UnloadID).staging)
+}
+
+func TestWorkbookFailureIsNotReportedAsAFailedUpload(t *testing.T) {
+	t.Parallel()
+	repo := newFakeRepository()
+	unload := repo.seedClaimed(export.Unload{ID: 42}, "worker", 1)
+	service := newTestService(
+		repo, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		newFakeObjectStore(), config.ObjectStorage{}, &fakeTelegram{}, "secret",
+	).withWorkerID("worker")
+	reader, writer := io.Pipe()
+	require.NoError(t, writer.CloseWithError(errors.New("analytics is unavailable")))
+
+	err := service.uploadAndCompleteUnload(t.Context(), unload, reader, "report.xlsx")
+
+	require.ErrorContains(t, err, "generate workbook: analytics is unavailable")
 }

@@ -136,6 +136,8 @@ type fakeTelegram struct {
 	userCompleted []export.Unload
 	// onCreated decides how sending a creation notification ends.
 	onCreated func(context.Context) error
+	// onUserCompleted decides how sending the owner's notification ends.
+	onUserCompleted func() error
 }
 
 func (f *fakeTelegram) NotifyUnloadCreated(ctx context.Context, unload export.Unload) error {
@@ -158,6 +160,11 @@ func (f *fakeTelegram) NotifyUnloadCompleted(_ context.Context, unload export.Un
 func (f *fakeTelegram) NotifyUserUnloadCompleted(_ context.Context, unload export.Unload) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.onUserCompleted != nil {
+		if err := f.onUserCompleted(); err != nil {
+			return err
+		}
+	}
 	f.userCompleted = append(f.userCompleted, unload)
 	return nil
 }

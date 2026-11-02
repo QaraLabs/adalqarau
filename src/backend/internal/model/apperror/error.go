@@ -8,6 +8,13 @@ import (
 	"fmt"
 )
 
+// ErrAnalyticsNotBuilt means analytics has no published build yet: the window
+// after a deploy to a new database, before the first nightly build. It is not an
+// empty result: a count or a "not in the register" read through it would be
+// false. A read that can be honestly empty handles it where it knows so;
+// anything else fails with ReasonAnalyticsNotBuilt.
+var ErrAnalyticsNotBuilt = errors.New("analytics has no published build yet")
+
 type Category string
 
 const (
@@ -27,6 +34,7 @@ type Reason string
 
 const (
 	ReasonAuthenticationRequired          Reason = "authentication_required"
+	ReasonAnalyticsNotBuilt               Reason = "analytics_not_built"
 	ReasonAdminRequired                   Reason = "admin_required"
 	ReasonAdminRightsRequired             Reason = "admin_rights_required"
 	ReasonUsernameRequired                Reason = "username_required"

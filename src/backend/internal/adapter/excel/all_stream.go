@@ -149,10 +149,6 @@ func writeAllIndicatorsWorkbook(ctx context.Context, writer io.Writer, sources A
 }
 
 func newStreamingXLSX(ctx context.Context, writer io.Writer) *streamingXLSX {
-	if session, ok := spoolSessionFromContext(ctx); ok {
-		session.writer.writer = writer
-		writer = session.writer
-	}
 	return &streamingXLSX{ctx: ctx, zip: zip.NewWriter(&contextWriter{ctx: ctx, writer: writer})}
 }
 
@@ -392,10 +388,14 @@ func writeXLSXCell(writer io.Writer, reference string, style xlsxCellStyle, valu
 		_, err := fmt.Fprintf(writer, `<c r="%s" s="%d"/>`, reference, style)
 		return err
 	}
-	reflected := reflect.ValueOf(value)
-	if reflected.Kind() == reflect.Pointer && reflected.IsNil() {
-		_, err := fmt.Fprintf(writer, `<c r="%s" s="%d"/>`, reference, style)
-		return err
+	// An optional value is its pointee: printing the pointer would put a memory
+	// address in the sheet.
+	if reflected := reflect.ValueOf(value); reflected.Kind() == reflect.Pointer {
+		if reflected.IsNil() {
+			_, err := fmt.Fprintf(writer, `<c r="%s" s="%d"/>`, reference, style)
+			return err
+		}
+		value = reflected.Elem().Interface()
 	}
 	if style != xlsxStyleText {
 		if number, ok := xlsxNumber(value); ok {
@@ -500,4 +500,4 @@ func (w *contextWriter) Write(data []byte) (int, error) {
 	return w.writer.Write(data)
 }
 
-const xlsxStylesXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="# ##0.00"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
+const xlsxStylesXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`

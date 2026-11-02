@@ -11,7 +11,6 @@ import (
 	"math/rand/v2"
 	"path"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
@@ -48,22 +47,26 @@ func (s *Service) uploadAndCompleteUnload(
 	}()
 
 	bucket := s.s3.GetBucket()
-	finalKey := fileName
 	leaseHash := sha256.Sum256([]byte(unload.LeaseToken))
 	publicationToken := hex.EncodeToString(leaseHash[:])
-	stagingKey := path.Join(path.Dir(finalKey), ".staging", fmt.Sprintf("%s-%x", path.Base(finalKey), leaseHash[:16]))
+	finalKey := unloadAttemptKey(unload.LeaseToken, fileName)
+	stagingKey := path.Join(".staging", fmt.Sprintf("%s-%x", fileName, leaseHash[:16]))
 
 	if err := s.repo.RecordUnloadStagingObject(ctx, unload.ID, bucket, stagingKey, s.workerID, unload.LeaseToken); err != nil {
 		return fmt.Errorf("persist unload staging object: %w", err)
 	}
 	defer s.deleteStagingObject(ctx, unload, bucket, stagingKey)
+	workbook := &trackedWorkbook{reader: reader}
 	_, err := s.s3.UploadObject(
 		ctx,
 		bucket,
 		stagingKey,
-		reader,
+		workbook,
 		"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 	)
+	if workbook.err != nil {
+		return fmt.Errorf("generate workbook: %w", workbook.err)
+	}
 	if err != nil {
 		return fmt.Errorf("upload staging file to S3: %w", err)
 	}
@@ -80,10 +83,6 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("persist unload publication object: %w", err)
 	}
 
-	guard, _ := ctx.Value(unloadLeaseGuardKey{}).(*sync.RWMutex)
-	if guard != nil {
-		guard.Lock()
-	}
 	changed, err := s.repo.PublishUnload(
 		ctx,
 		unload.ID,
@@ -96,9 +95,6 @@ func (s *Service) uploadAndCompleteUnload(
 			return s.s3.PublishObject(publishCtx, bucket, stagingKey, finalKey)
 		},
 	)
-	if guard != nil {
-		guard.Unlock()
-	}
 	if err != nil {
 		return fmt.Errorf("publish and complete unload: %w", err)
 	}
@@ -130,6 +126,28 @@ func (s *Service) uploadAndCompleteUnload(
 	}
 
 	return nil
+}
+
+// trackedWorkbook remembers why the workbook stopped, so that a failed read of
+// the sources is not reported as a failed upload.
+type trackedWorkbook struct {
+	reader io.Reader
+	err    error
+}
+
+func (w *trackedWorkbook) Read(buffer []byte) (int, error) {
+	n, err := w.reader.Read(buffer)
+	if err != nil && !errors.Is(err, io.EOF) {
+		w.err = err
+	}
+	return n, err
+}
+
+// unloadAttemptKey is the attempt's own object. It names the attempt by a hash,
+// because a download link shows the key and a lease token fences the row.
+func unloadAttemptKey(leaseToken, fileName string) string {
+	leaseHash := sha256.Sum256([]byte(leaseToken))
+	return export.UnloadObjectKey(hex.EncodeToString(leaseHash[:16]), fileName)
 }
 
 func (s *Service) deleteStagingObject(ctx context.Context, unload export.Unload, bucket, stagingKey string) {

@@ -15,6 +15,7 @@ type CustomerSupplierRepository interface {
 
 type Repository interface {
 	List(context.Context, GetParams) ([]AnomalousPrice, int64, error)
+	ListForExport(context.Context, GetParams) ([]AnomalousPrice, error)
 	ListExportBatch(context.Context, GetParams, int64, int32) ([]AnomalousPrice, error)
 	Comparison(context.Context, int64) (PriceComparison, error)
 	AvailableYears(context.Context) ([]int32, error)
@@ -129,12 +130,12 @@ func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 func (s *Service) GetAnomalousPricesForExport(
 	ctx context.Context,
 	params GetParams,
-) ([]AnomalousPrice, int64, error) {
-	prices, total, err := s.repository.List(ctx, params)
+) ([]AnomalousPrice, error) {
+	prices, err := s.repository.ListForExport(ctx, params)
 	if err != nil {
-		return nil, 0, fmt.Errorf("list anomalous prices: %w", err)
+		return nil, fmt.Errorf("list anomalous prices: %w", err)
 	}
-	return prices, total, nil
+	return prices, nil
 }
 
 func (s *Service) ListExportBatch(

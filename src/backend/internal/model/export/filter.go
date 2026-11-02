@@ -37,6 +37,8 @@ type GetIndicatorFilter struct {
 	SuspiciousFromDate  *time.Time `json:"suspiciousFromDate,omitempty"`
 	SuspiciousToDate    *time.Time `json:"suspiciousToDate,omitempty"`
 	SuspiciousStatusIDs []int64    `json:"suspiciousStatusIds,omitempty"`
+	// ForWorkbook marks a read for an export, which shows more of a row than a page.
+	ForWorkbook bool `json:"-"`
 }
 
 func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {

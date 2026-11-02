@@ -647,3 +647,26 @@ func TestAnomalousPricesLastUpdateBeforeTheFirstBuildIsUnknown(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, updatedAt)
 }
+
+func TestAnomalousPricesExportReadIsNotCappedAtOnePage(t *testing.T) {
+	t.Parallel()
+	fullPage := make([]*analyticsv1.Row, maxPageSize)
+	for i := range fullPage {
+		fullPage[i] = &analyticsv1.Row{Cells: []*analyticsv1.Cell{integerCell(int64(i + 1))}}
+	}
+	fake := &fakeAnalytics{columns: []string{"id"}, rows: fullPage}
+	reads := newTestClient(t, fake).AnomalousPricesReads()
+
+	prices, err := reads.ListForExport(t.Context(), export.AnomalousPriceCriteria{Offset: 1500, Limit: 2500})
+
+	require.NoError(t, err)
+	assert.Len(t, prices, 2500)
+	require.Len(t, fake.queries, 3)
+	for i, want := range []struct {
+		limit  uint32
+		offset uint64
+	}{{1000, 1500}, {1000, 2500}, {500, 3500}} {
+		assert.Equal(t, want.limit, fake.queries[i].GetPage().GetLimit())
+		assert.Equal(t, want.offset, fake.queries[i].GetPage().GetOffset())
+	}
+}

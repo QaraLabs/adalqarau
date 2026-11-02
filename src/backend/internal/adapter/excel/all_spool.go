@@ -1,6 +1,7 @@
 package excel
 
 import (
+	"compress/flate"
 	"context"
 	"encoding/gob"
 	"errors"
@@ -125,7 +126,13 @@ func spoolIndicatorSource[T any](
 	}
 	spool.files = append(spool.files, file)
 	spool.writer.writer = file
-	encoder := gob.NewEncoder(spool.writer)
+	// Contract rows repeat addresses and names, so the fastest level already
+	// keeps a country-wide export a fraction of its plain size on disk.
+	compressor, compressErr := flate.NewWriter(spool.writer, flate.BestSpeed)
+	if compressErr != nil {
+		return nil, fmt.Errorf("compress %s spool: %w", name, compressErr)
+	}
+	encoder := gob.NewEncoder(compressor)
 	sourceErr := source(ctx, func(batch []T) error {
 		if contextErr := ctx.Err(); contextErr != nil {
 			return contextErr
@@ -138,12 +145,17 @@ func spoolIndicatorSource[T any](
 	if sourceErr != nil {
 		return nil, fmt.Errorf("spool %s: %w", name, sourceErr)
 	}
+	if closeErr := compressor.Close(); closeErr != nil {
+		return nil, fmt.Errorf("finish %s spool: %w", name, closeErr)
+	}
 
 	return func(ctx context.Context, yield func([]T) error) error {
 		if _, seekErr := file.Seek(0, io.SeekStart); seekErr != nil {
 			return fmt.Errorf("rewind %s spool: %w", name, seekErr)
 		}
-		decoder := gob.NewDecoder(file)
+		decompressor := flate.NewReader(file)
+		defer decompressor.Close()
+		decoder := gob.NewDecoder(decompressor)
 		for {
 			if contextErr := ctx.Err(); contextErr != nil {
 				return contextErr

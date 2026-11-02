@@ -15,6 +15,9 @@ type Queries interface {
 	CompleteUnload(ctx context.Context, arg db.CompleteUnloadParams) (int32, error)
 	FailUnload(ctx context.Context, arg db.FailUnloadParams) (int32, error)
 	FailUnloadCreationNotification(ctx context.Context, arg db.FailUnloadCreationNotificationParams) (int32, error)
+	ClaimNextUnloadFailureNotification(ctx context.Context, arg db.ClaimNextUnloadFailureNotificationParams) (db.ClaimNextUnloadFailureNotificationRow, error)
+	CompleteUnloadFailureNotification(ctx context.Context, arg db.CompleteUnloadFailureNotificationParams) (int64, error)
+	FailUnloadFailureNotification(ctx context.Context, arg db.FailUnloadFailureNotificationParams) (int32, error)
 	RenewUnloadLease(ctx context.Context, arg db.RenewUnloadLeaseParams) (int32, error)
 	RecordUnloadStagingObject(ctx context.Context, arg db.RecordUnloadStagingObjectParams) (int64, error)
 	ClearUnloadStagingObject(ctx context.Context, arg db.ClearUnloadStagingObjectParams) (int64, error)
@@ -30,7 +33,7 @@ type Queries interface {
 	GetUnloadDownloadObject(ctx context.Context, arg db.GetUnloadDownloadObjectParams) (db.GetUnloadDownloadObjectRow, error)
 	ListUnloadRequests(ctx context.Context, arg db.ListUnloadRequestsParams) ([]db.ListUnloadRequestsRow, error)
 	ListUnloadRequestsByAuthor(ctx context.Context, arg db.ListUnloadRequestsByAuthorParams) ([]db.ListUnloadRequestsByAuthorRow, error)
-	LockUnloadForPublication(ctx context.Context, arg db.LockUnloadForPublicationParams) (int64, error)
+	CheckUnloadLease(ctx context.Context, arg db.CheckUnloadLeaseParams) (int64, error)
 	NotifyUnloadCreated(ctx context.Context, arg db.NotifyUnloadCreatedParams) error
 	UpdateUnloadStatus(ctx context.Context, arg db.UpdateUnloadStatusParams) (int64, error)
 }

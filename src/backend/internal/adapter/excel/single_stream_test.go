@@ -40,7 +40,8 @@ func TestSingleIndicatorStreamingWorkbookPreservesRowsStylesAndHyperlinks(t *tes
 	require.NotZero(t, style)
 }
 
-func TestSingleIndicatorStreamingWorkbookEnforcesExportQuota(t *testing.T) {
+// The workbook goes to object storage as it is written, so it takes no spool.
+func TestSingleIndicatorWorkbookIsNotChargedToTheSpoolQuota(t *testing.T) {
 	budget, err := NewSpoolBudget(SpoolBudgetConfig{
 		Directory: t.TempDir(), PerExportMaxBytes: 1024, GlobalMaxBytes: 1024,
 		MinFreeBytes: 0, MaxConcurrent: 1,
@@ -59,8 +60,22 @@ func TestSingleIndicatorStreamingWorkbookEnforcesExportQuota(t *testing.T) {
 	}
 	reader, err := GenerateCustomerSupplierPairBatchesExcelStream(ctx, source)
 	require.NoError(t, err)
-	_, err = io.Copy(io.Discard, reader)
-	require.ErrorContains(t, err, "per-export spool byte quota exceeded")
+	written, err := io.Copy(io.Discard, reader)
+	require.NoError(t, err)
+	require.Greater(t, written, int64(1024))
+}
+
+func TestOptionalCellsShowTheirValueNotAnAddress(t *testing.T) {
+	name, price := "Бумага", 12.5
+	var missing *string
+	var cells strings.Builder
+	require.NoError(t, writeXLSXCell(&cells, "A1", xlsxStyleText, &name))
+	require.NoError(t, writeXLSXCell(&cells, "B1", xlsxStyleFloat, &price))
+	require.NoError(t, writeXLSXCell(&cells, "C1", xlsxStyleText, missing))
+	require.Equal(t,
+		`<c r="A1" s="1" t="inlineStr"><is><t xml:space="preserve">Бумага</t></is></c>`+
+			`<c r="B1" s="4"><v>12.5</v></c><c r="C1" s="1"/>`,
+		cells.String())
 }
 
 func TestConcurrentLargeSingleIndicatorExportsKeepPeakRSSBounded(t *testing.T) {

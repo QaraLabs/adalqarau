@@ -58,7 +58,8 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 			bucket := fmt.Sprintf("adalqarau-publication-%d", time.Now().UnixNano())
 			_, err = client.CreateBucket(t.Context(), &awss3.CreateBucketInput{Bucket: aws.String(bucket)})
 			require.NoError(t, err)
-			finalKey := "report.xlsx"
+			const fileName = "report.xlsx"
+			var finalKey string
 			t.Cleanup(func() {
 				_, _ = client.DeleteObject(context.Background(), &awss3.DeleteObjectInput{Bucket: aws.String(bucket), Key: aws.String(finalKey)})
 				_, _ = client.DeleteBucket(context.Background(), &awss3.DeleteBucketInput{Bucket: aws.String(bucket)})
@@ -81,13 +82,14 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 				t.Context(),
 				unload,
 				reader,
-				finalKey,
+				fileName,
 			)
 			require.ErrorContains(t, err, test.failure)
 			record := repo.row(42).publication
 			require.NotNil(t, record)
 			require.NotEmpty(t, record.token)
 			require.Equal(t, bucket, record.bucket)
+			finalKey = unloadAttemptKey(unload.LeaseToken, fileName)
 			require.Equal(t, finalKey, record.key)
 			exists, fileErr := storage.FileExists(t.Context(), bucket, finalKey)
 			require.NoError(t, fileErr)

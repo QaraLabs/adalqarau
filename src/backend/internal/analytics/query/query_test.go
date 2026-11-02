@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/ClickHouse/clickhouse-go/v2"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/chdb"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/chtest"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/module"
@@ -59,6 +61,42 @@ func queryIDs(t *testing.T, db *chdb.DB, buildID string, table module.Table, req
 		ids = append(ids, id)
 	}
 	return ids, nil
+}
+
+// Every column is selected through a cast under its own name. A keyset page
+// must still use the primary key: scanning instead makes paging through a table
+// quadratic, which at production size is hours instead of minutes.
+func TestKeysetPageReadsFromTheCursorNotTheWholeTable(t *testing.T) {
+	ctx := context.Background()
+	db := chtest.Open(t)
+	const buildID = "t"
+	for _, statement := range []string{
+		"CREATE DATABASE ${build}",
+		`CREATE TABLE ${build}.pages (id Int64, region_id UInt16) ENGINE = MergeTree ORDER BY id
+		AS SELECT toInt64(number + 1), toUInt16(number % 20) FROM numbers(500000)`,
+	} {
+		if err := db.Exec(ctx, db.Render(statement, buildID)); err != nil {
+			t.Fatalf("prepare: %v", err)
+		}
+	}
+	table := module.Table{
+		Name: "pages", Region: "region_id", Key: []string{"id"},
+		Columns: []module.Column{{Name: "id", Kind: module.Integer}, {Name: "region_id", Kind: module.Integer}},
+	}
+	// Fails the query if it reads the table: the two regions are a tenth of the
+	// rows, so a hundred of them need a few thousand from the cursor on.
+	bounded := clickhouse.Context(ctx, clickhouse.WithSettings(clickhouse.Settings{"max_rows_to_read": 200_000}))
+	result, err := query.NewReader(db).Query(bounded, buildID, table, query.Request{
+		Scope: query.Scope{Regions: []int32{1, 2}},
+		Where: []query.Clause{{{Column: "id", Op: query.Greater, Values: []any{int64(400_000)}}}},
+		Limit: 100,
+	})
+	if err != nil {
+		t.Fatalf("keyset page: %v", err)
+	}
+	if len(result.Rows) != 100 || result.Rows[0][0] != int64(400_002) {
+		t.Fatalf("rows = %d, first = %v", len(result.Rows), result.Rows[0])
+	}
 }
 
 func TestRowsSpanningRegionsAreVisibleThroughAnyOfThem(t *testing.T) {

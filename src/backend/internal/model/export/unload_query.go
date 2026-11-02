@@ -3,6 +3,7 @@ package export
 import (
 	"encoding/json"
 	"fmt"
+	"path"
 	"time"
 )
 
@@ -21,6 +22,25 @@ type Unload struct {
 	OutputBucket    string             `json:"-"`
 	OutputKey       string             `json:"-"`
 	OutputExpiresAt *time.Time         `json:"-"`
+}
+
+const (
+	// UnloadObjectPrefix holds every published workbook, each attempt under a
+	// directory of its own. See UnloadObjectKey.
+	UnloadObjectPrefix = "unloads/"
+	// UnloadObjectLifetimeDays is how long storage keeps an object under the
+	// prefix. It removes the object of an attempt that lost its lease, which can
+	// land after reconciliation has given up on it, because a store may finish a
+	// copy its client abandoned. A completed row's object must outlive the row's
+	// 24 hours, and retention deletes it first.
+	UnloadObjectLifetimeDays = 2
+)
+
+// UnloadObjectKey is where one attempt publishes. No two attempts share a key,
+// so a late copy can only write to its own abandoned object, never over the one
+// a completed row serves. The last element is what a download is named.
+func UnloadObjectKey(attempt, fileName string) string {
+	return path.Join(UnloadObjectPrefix, attempt, fileName)
 }
 
 type StorageObject struct {

@@ -11,6 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	enstrupricedata "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 	enstrupricecollector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
 )
@@ -38,6 +39,12 @@ func RunCollectEnstruPricesCron(
 	collector := enstrupricecollector.NewService(logger, analyticsClient, goszakup.NewClient(logger), queries)
 
 	codes, err := analyticsClient.EnstruCodes(ctx)
+	if errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
+		// The codes come from a build, so there is nothing to collect yet. The
+		// first run after the first build collects them.
+		logger.WarnContext(ctx, "ENSTRU registry sync skipped: analytics has no published build yet")
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("list codes: %w", err)
 	}

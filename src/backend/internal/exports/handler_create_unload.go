@@ -129,6 +129,7 @@ func buildCreateUnloadFilter(
 		Limit:        normalized.Limit,
 		Offset:       normalized.Offset,
 		SortCriteria: sortQueries,
+		IsFetchAll:   req.GetRequest().GetIsFetchAll(),
 		SearchText:   request.BuildSearchText(commonFilters.GetSearch()),
 		Regions:      resolvedRegions,
 	}

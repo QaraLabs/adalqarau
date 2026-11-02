@@ -81,6 +81,14 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 12
+      # Object storage for the export end-to-end test.
+      rustfs:
+        image: rustfs/rustfs:1.0.3@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b
+        env:
+          RUSTFS_ACCESS_KEY: rustfs-ci-access
+          RUSTFS_SECRET_KEY: rustfs-ci-secret
+        ports:
+          - 9100:9000
     defaults:
       run:
         working-directory: src/backend
@@ -147,7 +155,17 @@ jobs:
             ./internal/syncing \
             ./internal/bootstrap/jobs \
             ./internal/exports \
-            -run '^(TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase|TestRepositoryContractOnPostgres)$'
+            -run '^(TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase|TestRepositoryContractOnPostgres|TestPublishOutlivesIdleInTransactionTimeoutOnPostgres)$'
+        timeout-minutes: 15
+      - name: Export end-to-end tests
+        env:
+          ADALQARAU_EXPORTS_INTEGRATION_DSN: ${{ env.PG_DSN }}
+          ANALYTICS_TEST_CLICKHOUSE_ADDR: localhost:9000
+          RUSTFS_INTEGRATION_ENDPOINT: http://localhost:9100
+          RUSTFS_INTEGRATION_ACCESS_KEY: rustfs-ci-access
+          RUSTFS_INTEGRATION_SECRET_KEY: rustfs-ci-secret
+        # Each test makes its own database, analytics service, and bucket.
+        run: go test -count=1 -timeout=12m ./internal/bootstrap/unloadexcel -run '^(TestExport|TestLateCopy|TestRowsPublished)'
         timeout-minutes: 15
 
   frontend:

@@ -219,6 +219,11 @@ func AppErrorConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFun
 				return resp, nil
 			}
 
+			// Whatever a handler called it, this is not a missing record.
+			if errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
+				return resp, newReasonError(connect.CodeFailedPrecondition, apperror.ReasonAnalyticsNotBuilt)
+			}
+
 			if appErr, ok := errors.AsType[*apperror.Error](err); ok {
 				return resp, newReasonError(categoryCode(appErr.Category()), appErr.Reason())
 			}
@@ -384,7 +389,7 @@ func ViewerAccessConnectInterceptor(logger *slog.Logger) connect.UnaryIntercepto
 
 // shouldNotifyTelegramConnect checks if the error should trigger a Telegram notification.
 func shouldNotifyTelegramConnect(err error) bool {
-	if isContextCanceledError(err) {
+	if isContextCanceledError(err) || errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
 		return false
 	}
 

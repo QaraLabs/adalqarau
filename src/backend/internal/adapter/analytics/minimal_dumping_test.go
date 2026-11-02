@@ -158,18 +158,18 @@ func TestMinimalDumpingListMapsEveryField(t *testing.T) {
 	require.NoError(t, err)
 
 	date := "2025-07-01"
+	created := time.Date(2025, time.June, 30, 20, 0, 0, 0, time.UTC)
 	assert.Equal(t, []analysis.MinimalDumpingContract{
 		{DumpingContractBase: analysis.DumpingContractBase{
 			ID: 9, DumpingPercentage: 1.25, TotalPlannedSum: 200, TotalContractSum: 197.5,
 			FaktTradeName: "Тендер", CustomerBIN: "100", SupplierBIN: "200", RegionID: 4, Year: 2025,
-			LastContractDate: &date,
-			Customer:         company.Company{BIN: "100", NameRu: "Акимат"},
-			Supplier:         company.Company{BIN: "200", NameRu: "ТОО"},
+			CreatedAt: created, LastContractDate: &date,
+			Customer: company.Company{BIN: "100", NameRu: "Акимат"},
+			Supplier: company.Company{BIN: "200", NameRu: "ТОО"},
 		}},
 		// Missing values are zero values; a missing date stays absent.
 		{DumpingContractBase: analysis.DumpingContractBase{ID: 10}},
 	}, contracts)
-	assert.True(t, contracts[0].CreatedAt.IsZero(), "the table does not record a creation time")
 }
 
 func TestMinimalDumpingFetchAllReadsTheWholeExportStream(t *testing.T) {
@@ -259,7 +259,7 @@ func TestMinimalDumpingLargePageIsReadAsConsecutivePages(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Len(t, batch, 2500, "a batch is exactly as long as asked, so the caller knows more rows follow")
-	require.Len(t, fake.queries, 3)
+	require.Len(t, fake.queries, 6, "three pages of rows and three of their contract numbers")
 	for i, want := range []struct {
 		limit  uint32
 		offset uint64

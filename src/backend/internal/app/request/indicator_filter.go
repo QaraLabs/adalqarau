@@ -2,6 +2,7 @@ package request
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -109,7 +110,9 @@ type IndicatorPage[T any] struct {
 }
 
 // ListIndicator answers a list request: the filter, the rows, the page
-// descriptor, and the freshness.
+// descriptor, and the freshness. Before the first analytics build the list is
+// empty and has no freshness, which is how a client tells it from a list that
+// a build found empty.
 func ListIndicator[T any](
 	ctx context.Context,
 	logger *slog.Logger,
@@ -121,6 +124,9 @@ func ListIndicator[T any](
 		return IndicatorPage[T]{}, err
 	}
 	items, total, err := indicator.List(ctx, filter)
+	if errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
+		return IndicatorPage[T]{Items: []T{}, Page: BuildPageDescriptor(0, &filter)}, nil
+	}
 	if err != nil {
 		return IndicatorPage[T]{}, apperror.Wrap(err, apperror.ReasonContractsFailed, apperror.Internal)
 	}

@@ -2,8 +2,10 @@ package rnu
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 )
 
@@ -52,8 +54,10 @@ func (s *Service) Sync(ctx context.Context, source Source) (int, error) {
 			if len(entries) == 0 {
 				return 0, fmt.Errorf("RNU snapshot contained no public legal-entity entries; refusing reconciliation")
 			}
+			// Before the first build there is no published register to shrink
+			// from, and refusing here would leave that build without one.
 			previous, countErr := s.repository.Count(ctx)
-			if countErr != nil {
+			if countErr != nil && !errors.Is(countErr, apperror.ErrAnalyticsNotBuilt) {
 				return 0, fmt.Errorf("count existing RNU snapshot: %w", countErr)
 			}
 			if previous > 0 && int64(len(entries))*2 < previous {

@@ -1141,6 +1141,7 @@
   "error_reason_invalid_report_id": "Некорректный идентификатор отчета",
   "error_reason_report_not_found": "Отчет не найден",
   "error_reason_invalid_unload_id": "Некорректный идентификатор выгрузки",
+  "error_reason_analytics_not_built": "Аналитика ещё готовится. Данные появятся после первой ночной сборки.",
   "error_reason_unload_not_found": "Выгрузка не найдена",
   "error_reason_report_storage_unavailable": "Хранилище отчетов не настроено",
   "error_reason_company_bin_required": "БИН компании не может быть пустым",

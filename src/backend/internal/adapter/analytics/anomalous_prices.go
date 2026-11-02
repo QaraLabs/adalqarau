@@ -72,6 +72,30 @@ func (r *AnomalousPricesReads) List(
 	return anomalousPricesOf(found.records), int64(found.total), nil
 }
 
+// ListForExport returns the Limit anomalies from Offset on, in the order of
+// List. Unlike a page of the API it is not capped at one analytics page, so an
+// export sees exactly the rows it asked for.
+func (r *AnomalousPricesReads) ListForExport(
+	ctx context.Context,
+	params export.AnomalousPriceCriteria,
+) ([]export.AnomalousPrice, error) {
+	where, matches := anomalousPricesClauses(params)
+	if !matches {
+		return []export.AnomalousPrice{}, nil
+	}
+	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
+		Table:   anomalousPricesTable,
+		Scope:   anomalousPricesScope(params.Regions),
+		Where:   where,
+		OrderBy: []*analyticsv1.Order{anomalousPricesOrder(params)},
+		Page:    &analyticsv1.Page{Limit: uint32(max(params.Limit, 0)), Offset: uint64(max(params.Offset, 0))},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return anomalousPricesOf(rows), nil
+}
+
 // ListExportBatch returns up to limit anomalies with an identifier greater
 // than afterID, in identifier order. The filter's page and sort do not apply.
 func (r *AnomalousPricesReads) ListExportBatch(

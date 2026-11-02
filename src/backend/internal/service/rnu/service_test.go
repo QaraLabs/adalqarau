@@ -2,9 +2,12 @@ package rnu
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"strconv"
 	"testing"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 	"github.com/stretchr/testify/require"
 )
@@ -19,10 +22,11 @@ func (s sourceStub) FetchRNUPage(context.Context, int64, int) ([]rnumodel.Entry,
 
 type repositoryStub struct {
 	count    int64
+	countErr error
 	replaced bool
 }
 
-func (r *repositoryStub) Count(context.Context) (int64, error) { return r.count, nil }
+func (r *repositoryStub) Count(context.Context) (int64, error) { return r.count, r.countErr }
 func (r *repositoryStub) ReplaceAll(context.Context, []rnumodel.Entry) error {
 	r.replaced = true
 	return nil
@@ -57,6 +61,25 @@ func TestSyncRejectsSuspiciouslyIncompleteSnapshot(t *testing.T) {
 	_, err := NewService(repo, &markerStub{}).Sync(context.Background(), sourceStub{entries: entries})
 
 	require.ErrorContains(t, err, "refusing destructive reconciliation")
+	require.False(t, repo.replaced)
+}
+
+func TestSyncStoresTheRegisterBeforeTheFirstBuild(t *testing.T) {
+	repo := &repositoryStub{countErr: fmt.Errorf("count: %w", apperror.ErrAnalyticsNotBuilt)}
+
+	count, err := NewService(repo, &markerStub{}).Sync(context.Background(), sourceStub{entries: []rnumodel.Entry{{SourceEntryID: "1"}}})
+
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+	require.True(t, repo.replaced, "the first build must find the register")
+}
+
+func TestSyncFailsWhenTheRegisterCannotBeRead(t *testing.T) {
+	repo := &repositoryStub{countErr: errors.New("analytics is unavailable")}
+
+	_, err := NewService(repo, &markerStub{}).Sync(context.Background(), sourceStub{entries: []rnumodel.Entry{{SourceEntryID: "1"}}})
+
+	require.Error(t, err, "the size guard must not be skipped for an ordinary failure")
 	require.False(t, repo.replaced)
 }
 

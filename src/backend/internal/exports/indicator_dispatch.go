@@ -204,20 +204,10 @@ func (s *Service) handleAnomalousPrices(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]export.AnomalousPrice) error) error {
-		if !unload.Request.IsFetchAll {
-			prices, _, err := sources.AnomalousPrices.GetAnomalousPricesForExport(
-				ctx,
-				anomalousExportParams(unload.Request),
-			)
-			if err != nil || len(prices) == 0 {
-				return err
-			}
-			return yield(prices)
-		}
 		return streamSortedOffsetExportBatches(ctx, unload.Request,
 			func(ctx context.Context, filter export.GetIndicatorFilter) ([]export.AnomalousPrice, int64, error) {
-				params := anomalousExportParams(filter)
-				return sources.AnomalousPrices.GetAnomalousPricesForExport(ctx, params)
+				prices, err := sources.AnomalousPrices.GetAnomalousPricesForExport(ctx, anomalousExportParams(filter))
+				return prices, 0, err
 			}, yield)
 	})
 	reader, err := s.workbookRenderer.AnomalousPrices(ctx, source)
@@ -238,7 +228,7 @@ func anomalousExportParams(filter export.GetIndicatorFilter) export.AnomalousPri
 		limit = allIndicatorsExportBatchSize
 	}
 	params := export.AnomalousPriceCriteria{
-		Page:           int(filter.Offset/limit) + 1,
+		Offset:         int(filter.Offset),
 		Limit:          int(limit),
 		Years:          append([]int32(nil), filter.Years...),
 		Months:         append([]int32(nil), filter.Months...),
@@ -299,10 +289,15 @@ func (s *Service) handleSuspiciousContracts(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	filter := suspiciousExportFilter(unload.Request)
+	offset, rows := exportWindow(unload.Request)
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]suspiciouscontracts.Contract) error) error {
+		if rows == 0 {
+			return nil
+		}
 		filter.PageSize = 100
-		limitedYield := limitBatchSourceRows(unloadMaxExportRows, yield)
-		for filter.Page = 1; ; filter.Page++ {
+		skip := int(offset) % filter.PageSize
+		limitedYield := limitBatchSourceRows(int(rows), yield)
+		for filter.Page = int(offset)/filter.PageSize + 1; ; filter.Page++ {
 			items, _, _, _, err := sources.SuspiciousContracts.ListContracts(ctx, filter)
 			if err != nil {
 				return err
@@ -310,14 +305,13 @@ func (s *Service) handleSuspiciousContracts(
 			if len(items) == 0 {
 				return nil
 			}
-			if err = limitedYield(items); err != nil {
+			page := items[min(skip, len(items)):]
+			skip = 0
+			if err = limitedYield(page); err != nil {
 				if errors.Is(err, errExportRowLimitReached) {
 					return nil
 				}
 				return err
-			}
-			if len(items) < filter.PageSize {
-				return nil
 			}
 		}
 	})
@@ -394,7 +388,7 @@ func (s *Service) handleSeasonalYearEndSpikes(ctx context.Context, unload export
 	}
 	filter := riskExportFilter(unload.Request, "seasonal")
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.SeasonalYearEndSpikeRecord) error) error {
-		return streamPagedRiskExport(ctx, filter, sources.RiskIndicators.ListSeasonal, yield)
+		return streamPagedRiskExport(ctx, filter, unload.Request, sources.RiskIndicators.ListSeasonal, yield)
 	})
 	reader, err := s.workbookRenderer.SeasonalYearEndSpikes(ctx, source)
 	if err != nil {
@@ -410,7 +404,7 @@ func (s *Service) handleDuplicatePlanCosts(ctx context.Context, unload export.Un
 	}
 	filter := riskExportFilter(unload.Request, "duplicate")
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.DuplicatePlanCost) error) error {
-		return streamPagedRiskExport(ctx, filter, sources.RiskIndicators.ListDuplicate, yield)
+		return streamPagedRiskExport(ctx, filter, unload.Request, sources.RiskIndicators.ListDuplicate, yield)
 	})
 	reader, err := s.workbookRenderer.DuplicatePlanCosts(ctx, source)
 	if err != nil {
@@ -426,7 +420,7 @@ func (s *Service) handleUnitQuantityAnomalies(ctx context.Context, unload export
 	}
 	filter := riskExportFilter(unload.Request, "unit")
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.UnitQuantityAnomaly) error) error {
-		return streamPagedRiskExport(ctx, filter, sources.RiskIndicators.ListUnitQuantity, yield)
+		return streamPagedRiskExport(ctx, filter, unload.Request, sources.RiskIndicators.ListUnitQuantity, yield)
 	})
 	reader, err := s.workbookRenderer.UnitQuantityAnomalies(ctx, source)
 	if err != nil {
@@ -442,20 +436,11 @@ func (s *Service) handleRoadmapIndicator(ctx context.Context, unload export.Unlo
 	}
 	filter := riskExportFilter(unload.Request, "")
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.RoadmapExportRow) error) error {
-		filter.Limit = allIndicatorsExportBatchSize
-		for filter.Offset = 0; filter.Offset < unloadMaxExportRows; filter.Offset += filter.Limit {
-			rows, err := sources.RiskIndicators.ListRoadmapExport(ctx, indicator, filter)
-			if err != nil {
-				return err
-			}
-			if len(rows) == 0 {
-				return nil
-			}
-			if err = yield(rows); err != nil {
-				return err
-			}
-		}
-		return nil
+		return streamPagedRiskExport(ctx, filter, unload.Request,
+			func(ctx context.Context, filter indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapExportRow, int64, error) {
+				rows, err := sources.RiskIndicators.ListRoadmapExport(ctx, indicator, filter)
+				return rows, 0, err
+			}, yield)
 	})
 	reader, err := s.workbookRenderer.RoadmapIndicator(ctx, source)
 	if err != nil {
@@ -503,12 +488,15 @@ func riskExportSort(criteria []string, indicator string) (*string, *bool) {
 func streamPagedRiskExport[T any](
 	ctx context.Context,
 	filter indicatormodel.RiskListFilter,
+	request export.GetIndicatorFilter,
 	fetch func(context.Context, indicatormodel.RiskListFilter) ([]T, int64, error),
 	yield func([]T) error,
 ) error {
 	// ponytail: risk lists have no composite cursor; add one only if large sorted exports regress.
+	offset, remaining := exportWindow(request)
 	filter.Limit = allIndicatorsExportBatchSize
-	for filter.Offset = 0; filter.Offset < unloadMaxExportRows; filter.Offset += filter.Limit {
+	filter.Offset = int32(offset)
+	for remaining > 0 {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -519,15 +507,12 @@ func streamPagedRiskExport[T any](
 		if len(batch) == 0 {
 			return nil
 		}
-		if int64(filter.Offset)+int64(len(batch)) > unloadMaxExportRows {
-			batch = batch[:unloadMaxExportRows-int(filter.Offset)]
-		}
-		if err = yield(batch); err != nil {
+		page := batch[:min(int64(len(batch)), remaining)]
+		if err = yield(page); err != nil {
 			return err
 		}
-		if len(batch) < int(filter.Limit) {
-			return nil
-		}
+		remaining -= int64(len(page))
+		filter.Offset += int32(len(batch))
 	}
 	return nil
 }

@@ -46,6 +46,21 @@ func BuildWorker(
 	cfg *config.Config,
 	deps Dependencies,
 ) (*exports.Service, error) {
+	return buildWorker(ctx, cfg, deps, func(values telegramconfig.Values) telegram.Adapter {
+		return telegram.NewHTTPAdapter(deps.Logger, cfg.Telegram.Token, values.ChatID)
+	}, func(storage exports.S3) exports.S3 { return storage })
+}
+
+// buildWorker takes the outbound Telegram client and a wrapper for object
+// storage as arguments so that an end-to-end test can run everything else as
+// production does, and hold a storage call open.
+func buildWorker(
+	ctx context.Context,
+	cfg *config.Config,
+	deps Dependencies,
+	newTelegramAdapter func(telegramconfig.Values) telegram.Adapter,
+	wrapStorage func(exports.S3) exports.S3,
+) (*exports.Service, error) {
 	if deps.WorkerID == "" {
 		return nil, errors.New("worker ID is required")
 	}
@@ -83,7 +98,7 @@ func BuildWorker(
 		return nil, fmt.Errorf("create object storage client: %w", err)
 	}
 
-	telegramSvc := buildTelegramService(deps.Logger, cfg.Telegram, telegramValues, deps.Queries)
+	telegramSvc := buildTelegramService(deps.Logger, newTelegramAdapter(telegramValues), telegramValues, deps.Queries)
 
 	unloadExcelRepo := exports.NewStore(
 		deps.TxSource,
@@ -94,7 +109,7 @@ func BuildWorker(
 		Service: exports.ServiceDependencies{
 			Logger:     deps.Logger,
 			Repository: unloadExcelRepo,
-			Storage:    s3,
+			Storage:    wrapStorage(s3),
 		},
 		Indicators:     services.exportSources(),
 		RiskIndicators: analyticsClient.RiskIndicatorReads(),
@@ -165,11 +180,10 @@ func buildS3(ctx context.Context, logger *slog.Logger, cfg config.ObjectStorage)
 
 func buildTelegramService(
 	logger *slog.Logger,
-	cfg config.ConfigTelegram,
+	telegramAdapter telegram.Adapter,
 	values telegramconfig.Values,
 	queries *db.Queries,
 ) exports.TelegramService {
-	telegramAdapter := telegram.NewHTTPAdapter(logger, cfg.Token, values.ChatID)
 	kvStore := postgreskv.NewClient(queries)
 	telegramSvc := telegram.NewService(
 		logger,
@@ -257,9 +271,9 @@ func (s allIndicatorsSnapshot) ListContracts(
 }
 
 func (s allIndicatorsSnapshot) ListContractPayments(
-	_ context.Context, filter export.GetIndicatorFilter, afterContractID int64, afterPayDate string, limit int32,
+	_ context.Context, filter export.GetIndicatorFilter, afterContractID, afterOrdinal int64, limit int32,
 ) ([]contract.Payment, error) {
-	return s.indicators.FactReads().ListContractPayments(s.ctx, filter, afterContractID, afterPayDate, limit)
+	return s.indicators.FactReads().ListContractPayments(s.ctx, filter, afterContractID, afterOrdinal, limit)
 }
 
 func (s allIndicatorsSnapshot) ListContractDiffs(

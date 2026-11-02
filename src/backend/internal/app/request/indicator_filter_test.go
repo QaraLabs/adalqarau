@@ -2,6 +2,9 @@ package request
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"log/slog"
 	"math"
 	"testing"
 	"time"
@@ -297,4 +300,34 @@ func assertAppError(t *testing.T, err error, category apperror.Category, reason 
 	require.ErrorAs(t, err, &appErr)
 	assert.Equal(t, category, appErr.Category())
 	assert.Equal(t, reason, appErr.Reason())
+}
+
+type listerStub struct {
+	err     error
+	updated *time.Time
+}
+
+func (l listerStub) List(context.Context, export.GetIndicatorFilter) ([]int, int64, error) {
+	return nil, 0, l.err
+}
+
+func (l listerStub) GetLastUpdatedAt(context.Context) (*time.Time, error) { return l.updated, nil }
+
+func TestListIndicatorIsEmptyBeforeTheFirstBuild(t *testing.T) {
+	t.Parallel()
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
+		UserID: 1, Username: "user", Regions: region.Regions{region.Astana},
+	})
+
+	page, err := ListIndicator[int](ctx, slog.New(slog.DiscardHandler), listerStub{
+		err: fmt.Errorf("list: %w", apperror.ErrAnalyticsNotBuilt),
+	}, FilterRequest{})
+
+	require.NoError(t, err)
+	assert.Empty(t, page.Items)
+	assert.NotNil(t, page.Items, "an empty list, not a missing one")
+	assert.Nil(t, page.LastUpdated, "no freshness tells it from a list a build found empty")
+
+	_, err = ListIndicator[int](ctx, slog.New(slog.DiscardHandler), listerStub{err: errors.New("unavailable")}, FilterRequest{})
+	require.Error(t, err, "any other failure stays a failure")
 }

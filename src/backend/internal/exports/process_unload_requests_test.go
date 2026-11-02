@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"path"
 	"testing"
 	"time"
 
@@ -163,6 +164,51 @@ func TestProcessUnloadRequestsPrioritizesExportAndBoundsFailingNotificationBackl
 	assert.Zero(t, repo.row(int64(100+backlog-1)).notification.attempts, "the batch must leave the rest of the backlog alone")
 }
 
+func TestDeadLetteredRowTellsItsOwnerOnce(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepository()
+	repo.seedAbandoned(export.Unload{ID: 42, Author: "owner"}, UnloadMaxAttempts)
+	repo.advance(UnloadLeaseDuration + time.Second)
+	telegram := &fakeTelegram{}
+	service := newProcessService(repo, newFakeObjectStore(), telegram)
+
+	_, err := service.ProcessUnloadRequestsOnce(t.Context())
+	require.NoError(t, err)
+	_, _, told := telegram.sent()
+	require.Len(t, told, 1)
+	assert.Equal(t, export.UnloadStatusFailed, told[0].Status)
+	assert.Equal(t, "owner", told[0].Author)
+
+	repo.advance(24 * time.Hour)
+	_, err = service.ProcessUnloadRequestsOnce(t.Context())
+	require.NoError(t, err)
+	_, _, told = telegram.sent()
+	assert.Len(t, told, 1, "another sweep tells nobody again")
+}
+
+func TestDeadLetterNoticeSurvivesAFailedSend(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepository()
+	repo.seedAbandoned(export.Unload{ID: 42, Author: "owner"}, UnloadMaxAttempts)
+	repo.advance(UnloadLeaseDuration + time.Second)
+	sendErr := errors.New("telegram is down")
+	telegram := &fakeTelegram{onUserCompleted: func() error { return sendErr }}
+	service := newProcessService(repo, newFakeObjectStore(), telegram)
+
+	_, err := service.ProcessUnloadRequestsOnce(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, sendErr.Error(), repo.row(42).failureNotice.lastError)
+
+	telegram.onUserCompleted = nil
+	repo.advance(UnloadFailureNotificationRetryDelay)
+	_, err = service.ProcessUnloadRequestsOnce(t.Context())
+	require.NoError(t, err)
+	_, _, told := telegram.sent()
+	assert.Len(t, told, 1)
+}
+
 func TestCreationNotificationBatchStopsAtDeadline(t *testing.T) {
 	t.Parallel()
 
@@ -300,10 +346,14 @@ func TestUploadAndCompleteUnloadStreamsAndPropagatesReaderErrors(t *testing.T) {
 	row := repo.row(42)
 	assert.Equal(t, export.UnloadStatusCompleted, row.unload.Status)
 	assert.Equal(t, "bucket", row.unload.OutputBucket)
-	assert.Equal(t, "report.xlsx", row.unload.OutputKey)
+	finalKey := unloadAttemptKey(unload.LeaseToken, "report.xlsx")
+	assert.Equal(t, finalKey, row.unload.OutputKey)
+	assert.Equal(t, "report.xlsx", path.Base(finalKey), "a download keeps its name")
+	assert.NotContains(t, finalKey, unload.LeaseToken)
+	assert.NotEqual(t, finalKey, unloadAttemptKey("another-attempt", "report.xlsx"))
 	assert.Nil(t, row.staging, "a finished unload keeps no staging record")
 	assert.Nil(t, row.publication, "a finished unload keeps no publication record")
-	content, published := storage.object("bucket", "report.xlsx")
+	content, published := storage.object("bucket", finalKey)
 	require.True(t, published)
 	assert.Equal(t, "xlsx", content)
 	uploaded := storage.uploadedKeys()
@@ -315,7 +365,7 @@ func TestUploadAndCompleteUnloadStreamsAndPropagatesReaderErrors(t *testing.T) {
 	for _, notified := range [][]export.Unload{general, personal} {
 		require.Len(t, notified, 1)
 		assert.Equal(t, export.UnloadStatusCompleted, notified[0].Status)
-		assert.Equal(t, "report.xlsx", notified[0].OutputKey)
+		assert.Equal(t, finalKey, notified[0].OutputKey)
 	}
 
 	failedUnload := repo.seedClaimed(export.Unload{ID: 43}, testWorkerID, 1)
@@ -348,7 +398,7 @@ func TestUploadAndCompleteUnloadLeaseLossDeletesUniqueStagingWithoutPublishing(t
 	require.Len(t, uploaded, 1)
 	require.Contains(t, uploaded[0], ".staging/")
 	require.Equal(t, uploaded, storage.deletedKeys())
-	_, published := storage.object("bucket", "report.xlsx")
+	_, published := storage.object("bucket", unloadAttemptKey(unload.LeaseToken, "report.xlsx"))
 	assert.False(t, published)
 	assert.Equal(t, export.UnloadStatusInProgress, repo.row(42).unload.Status)
 	_, general, personal := telegram.sent()
@@ -369,7 +419,7 @@ func TestUploadAndCompleteUnloadPublicationFailureCleansStaging(t *testing.T) {
 
 	require.ErrorContains(t, err, "copy failed")
 	require.Equal(t, storage.uploadedKeys(), storage.deletedKeys())
-	_, published := storage.object("bucket", "report.xlsx")
+	_, published := storage.object("bucket", unloadAttemptKey(unload.LeaseToken, "report.xlsx"))
 	assert.False(t, published)
 }
 
@@ -558,7 +608,7 @@ func TestProcessUnloadRequests_ClaimPolicy(t *testing.T) {
 		count, err := service.ProcessUnloadRequestsOnce(t.Context())
 
 		require.NoError(t, err)
-		assert.Equal(t, 1, count)
+		assert.Equal(t, 2, count, "the retried export and the notice of the dead letter")
 		exhausted := repo.row(1)
 		assert.Equal(t, export.UnloadStatusFailed, exhausted.unload.Status)
 		assert.Equal(t, UnloadLeaseExpiredDiagnostic, exhausted.lastError)

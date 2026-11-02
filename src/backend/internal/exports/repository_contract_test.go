@@ -3,7 +3,9 @@ package exports
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -59,7 +61,7 @@ func TestRepositoryContractOnPostgres(t *testing.T) {
 
 // newPostgresContractRepository gives a scenario its own copy of unload_requests
 // in a private schema, because claims see every row in the table.
-func newPostgresContractRepository(t *testing.T, dsn string) contractRepository {
+func newPostgresContractRepository(t *testing.T, dsn string, settings ...map[string]string) contractRepository {
 	t.Helper()
 	ctx := context.Background()
 	schema := "exports_contract_" + strings.ReplaceAll(uuid.NewString(), "-", "")
@@ -79,6 +81,9 @@ func newPostgresContractRepository(t *testing.T, dsn string) contractRepository 
 	config, err := pgxpool.ParseConfig(dsn)
 	require.NoError(t, err)
 	config.ConnConfig.RuntimeParams["search_path"] = schema
+	for _, extra := range settings {
+		maps.Copy(config.ConnConfig.RuntimeParams, extra)
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
@@ -106,7 +111,34 @@ UPDATE unload_requests SET
 	publication_cleanup_lease_expires_at = publication_cleanup_lease_expires_at - make_interval(secs => $1),
 	output_expires_at = output_expires_at - make_interval(secs => $1),
 	created_notification_retry_not_before = created_notification_retry_not_before - make_interval(secs => $1),
-	created_notification_lease_expires_at = created_notification_lease_expires_at - make_interval(secs => $1)`
+	created_notification_lease_expires_at = created_notification_lease_expires_at - make_interval(secs => $1),
+	failure_notification_retry_not_before = failure_notification_retry_not_before - make_interval(secs => $1),
+	failure_notification_lease_expires_at = failure_notification_lease_expires_at - make_interval(secs => $1)`
+
+// TestPublishOutlivesIdleInTransactionTimeoutOnPostgres publishes on a server
+// that kills idle transactions, as infra/postgres/postgresql.conf does after five
+// minutes. A copy takes longer than that on a large workbook.
+func TestPublishOutlivesIdleInTransactionTimeoutOnPostgres(t *testing.T) {
+	dsn := os.Getenv(contractDSN)
+	if dsn == "" {
+		t.Skip(contractDSN + " is not set")
+	}
+	const idleTimeout = 100 * time.Millisecond
+	repo := newPostgresContractRepository(t, dsn, map[string]string{
+		"idle_in_transaction_session_timeout": strconv.Itoa(int(idleTimeout / time.Millisecond)),
+	})
+	id := contractCreate(t, repo)
+	unload := contractClaim(t, repo, contractWorker)
+
+	published, err := contractPublishObject(t, repo, unload, func(context.Context) error {
+		time.Sleep(5 * idleTimeout)
+		return nil
+	})
+
+	require.NoError(t, err)
+	assert.True(t, published)
+	assert.Equal(t, export.UnloadStatusCompleted, contractStatus(t, repo, id))
+}
 
 func runRepositoryContract(t *testing.T, newRepository func(*testing.T) contractRepository) {
 	t.Helper()
@@ -118,8 +150,12 @@ func runRepositoryContract(t *testing.T, newRepository func(*testing.T) contract
 		{"retries after the delay until attempts run out", contractRetries},
 		{"a stale lease cannot touch the row", contractLeaseFence},
 		{"dead-letters an abandoned exhausted row", contractDeadLetter},
+		{"a dead letter owes its owner one notice", contractDeadLetterNotice},
+		{"only a dead letter owes a notice", contractNoNoticeWithoutDeadLetter},
 		{"claims by ID under the same rules", contractClaimByID},
 		{"publishes and exposes the object", contractPublish},
+		{"a lease lost during the copy does not publish", contractPublishFence},
+		{"a copy longer than the lease completes when renewed", contractPublishRenewedDuringCopy},
 		{"keeps a row with an unresolved publication out of claims", contractFailedPublish},
 		{"reclaims stale staging objects", contractStagingCleanup},
 		{"reconciles abandoned and committed publications", contractPublicationCleanup},
@@ -281,6 +317,78 @@ func contractDeadLetter(t *testing.T, repo contractRepository) {
 	assert.Equal(t, export.UnloadStatusFailed, contractStatus(t, repo, id))
 }
 
+func contractAbandon(t *testing.T, repo contractRepository) int64 {
+	t.Helper()
+	id := contractCreate(t, repo)
+	for range UnloadMaxAttempts {
+		contractClaim(t, repo, contractWorker)
+		repo.advance(t, UnloadLeaseDuration)
+	}
+	requireNoClaim(t, repo)
+	return id
+}
+
+func contractClaimNotice(t *testing.T, repo contractRepository, workerID string) (export.UnloadCreationNotification, error) {
+	t.Helper()
+	return repo.ClaimNextUnloadFailureNotification(
+		t.Context(), workerID, UnloadCreationNotificationLeaseDuration, UnloadFailureNotificationMaxAttempts,
+	)
+}
+
+func contractDeadLetterNotice(t *testing.T, repo contractRepository) {
+	id := contractAbandon(t, repo)
+
+	notice, err := contractClaimNotice(t, repo, contractWorker)
+	require.NoError(t, err)
+	assert.Equal(t, id, notice.Unload.ID)
+	assert.Equal(t, export.UnloadStatusFailed, notice.Unload.Status)
+	assert.Equal(t, contractOwner.Login, notice.Unload.Author)
+
+	_, err = contractClaimNotice(t, repo, contractOtherWorker)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "a live lease holds the notice")
+
+	failed, err := repo.FailUnloadFailureNotification(
+		t.Context(), id, errors.New("telegram is down"), contractWorker, notice.LeaseToken, time.Minute,
+	)
+	require.NoError(t, err)
+	require.True(t, failed)
+	_, err = contractClaimNotice(t, repo, contractOtherWorker)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "a failed send waits for its retry")
+
+	repo.advance(t, time.Minute)
+	notice, err = contractClaimNotice(t, repo, contractWorker)
+	require.NoError(t, err)
+
+	repo.advance(t, UnloadCreationNotificationLeaseDuration)
+	stolen, err := contractClaimNotice(t, repo, contractOtherWorker)
+	require.NoError(t, err, "a crashed sender's lease expires")
+	completed, err := repo.CompleteUnloadFailureNotification(t.Context(), id, contractWorker, notice.LeaseToken)
+	require.NoError(t, err)
+	assert.False(t, completed, "the stale lease cannot complete it")
+
+	completed, err = repo.CompleteUnloadFailureNotification(t.Context(), id, contractOtherWorker, stolen.LeaseToken)
+	require.NoError(t, err)
+	require.True(t, completed)
+	repo.advance(t, 24*time.Hour)
+	_, err = contractClaimNotice(t, repo, contractWorker)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "told once")
+}
+
+func contractNoNoticeWithoutDeadLetter(t *testing.T, repo contractRepository) {
+	id := contractCreate(t, repo)
+	for range UnloadMaxAttempts {
+		unload := contractClaim(t, repo, contractWorker)
+		_, changed, err := repo.FailUnload(
+			t.Context(), id, errors.New("failed"), contractWorker, unload.LeaseToken, UnloadMaxAttempts, 0,
+		)
+		require.NoError(t, err)
+		require.True(t, changed)
+	}
+	assert.Equal(t, export.UnloadStatusFailed, contractStatus(t, repo, id))
+	_, err := contractClaimNotice(t, repo, contractWorker)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "the worker that failed it told the owner")
+}
+
 func contractClaimByID(t *testing.T, repo contractRepository) {
 	claim := func(id int64, workerID string) (export.Unload, error) {
 		return repo.ClaimUnloadRequestByID(
@@ -313,6 +421,62 @@ func contractClaimByID(t *testing.T, repo contractRepository) {
 	require.ErrorIs(t, err, pgx.ErrNoRows)
 }
 
+// A copy can take as long as a transfer. It must not be able to outlive the
+// fence: a lease lost while it runs leaves the row incomplete.
+func contractPublishFence(t *testing.T, repo contractRepository) {
+	for _, lost := range []struct {
+		name string
+		lose func(*testing.T, int64)
+	}{
+		{"the lease expires", func(t *testing.T, _ int64) { repo.advance(t, UnloadLeaseDuration) }},
+		{"the owner cancels", func(t *testing.T, id int64) {
+			require.NoError(t, repo.CancelUnload(t.Context(), id, contractOwner))
+		}},
+	} {
+		contractCreate(t, repo)
+		// An abandoned row of the case before may be the one claimed.
+		unload := contractClaim(t, repo, contractWorker)
+		id := unload.ID
+		published, err := contractPublishObject(t, repo, unload, func(context.Context) error {
+			lost.lose(t, id)
+			return nil
+		})
+		require.NoError(t, err, lost.name)
+		assert.False(t, published, lost.name)
+		assert.NotEqual(t, export.UnloadStatusCompleted, contractStatus(t, repo, id), lost.name)
+		_, err = repo.GetDownloadObject(t.Context(), id, contractOwner)
+		require.Error(t, err, "%s: no download without a completed row", lost.name)
+	}
+
+	contractCreate(t, repo)
+	unload := contractClaim(t, repo, contractWorker)
+	repo.advance(t, UnloadLeaseDuration)
+	published, err := contractPublishObject(t, repo, unload, func(context.Context) error {
+		t.Error("a lost lease must not copy")
+		return nil
+	})
+	require.NoError(t, err)
+	assert.False(t, published)
+}
+
+// A worker keeps renewing its lease while it copies, so a copy longer than the
+// lease still completes.
+func contractPublishRenewedDuringCopy(t *testing.T, repo contractRepository) {
+	id := contractCreate(t, repo)
+	unload := contractClaim(t, repo, contractWorker)
+	published, err := contractPublishObject(t, repo, unload, func(ctx context.Context) error {
+		repo.advance(t, UnloadLeaseDuration/2)
+		renewed, renewErr := repo.RenewUnloadLease(ctx, id, contractWorker, unload.LeaseToken, UnloadLeaseDuration)
+		require.NoError(t, renewErr)
+		require.True(t, renewed, "a copy must not hold the row against the renewal")
+		repo.advance(t, UnloadLeaseDuration/2+time.Minute)
+		return nil
+	})
+	require.NoError(t, err)
+	assert.True(t, published)
+	assert.Equal(t, export.UnloadStatusCompleted, contractStatus(t, repo, id))
+}
+
 func contractPublish(t *testing.T, repo contractRepository) {
 	ctx := t.Context()
 	id := contractCreate(t, repo)
@@ -337,6 +501,8 @@ func contractPublish(t *testing.T, repo contractRepository) {
 	require.NoError(t, err)
 	assert.Equal(t, contractBucket, object.Bucket)
 	assert.Equal(t, contractKey, object.Key)
+	assert.Less(t, time.Until(object.ExpiresAt), export.UnloadObjectLifetimeDays*24*time.Hour,
+		"storage's sweep of abandoned attempts must not reach a completed row's object")
 	assert.True(t, object.ExpiresAt.After(time.Now().Add(DownloadURLTTL-time.Hour)))
 
 	require.Error(t, repo.ClearUnloadPublicationObject(ctx, id, contractKey, "wrong-token", contractWorker, unload.LeaseToken))

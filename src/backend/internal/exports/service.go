@@ -27,14 +27,18 @@ const (
 	UnloadCreationNotificationRetryDelay    = time.Minute
 	UnloadCreationNotificationBatchSize     = 10
 	UnloadCreationNotificationBatchTimeout  = 10 * time.Second
-	UnloadStagingCleanupLeaseDuration       = time.Minute
-	UnloadStagingCleanupRetryDelay          = time.Minute
-	UnloadStagingCleanupBatchSize           = 100
-	UnloadPublicationCleanupLeaseDuration   = time.Minute
-	UnloadPublicationCleanupRetryDelay      = time.Minute
-	UnloadPublicationCleanupMaxRetryDelay   = time.Hour
-	UnloadPublicationCleanupBatchSize       = 100
-	DownloadURLTTL                          = 24 * time.Hour
+	UnloadFailureNotificationRetryDelay     = 5 * time.Minute
+	// A day of retries: an owner who cannot be reached must not hold a queue slot
+	// for ever. The row keeps the reason either way.
+	UnloadFailureNotificationMaxAttempts  = 288
+	UnloadStagingCleanupLeaseDuration     = time.Minute
+	UnloadStagingCleanupRetryDelay        = time.Minute
+	UnloadStagingCleanupBatchSize         = 100
+	UnloadPublicationCleanupLeaseDuration = time.Minute
+	UnloadPublicationCleanupRetryDelay    = time.Minute
+	UnloadPublicationCleanupMaxRetryDelay = time.Hour
+	UnloadPublicationCleanupBatchSize     = 100
+	DownloadURLTTL                        = 24 * time.Hour
 )
 
 type Service struct {
@@ -105,7 +109,7 @@ type MinimalDumpingContractExportSource = IndicatorExportSource[analysis.Minimal
 type FrequentCobidderExportSource = IndicatorExportSource[analysis.FrequentCobidder]
 
 type AnomalousPriceExportSource interface {
-	GetAnomalousPricesForExport(context.Context, export.AnomalousPriceCriteria) ([]export.AnomalousPrice, int64, error)
+	GetAnomalousPricesForExport(context.Context, export.AnomalousPriceCriteria) ([]export.AnomalousPrice, error)
 }
 
 type ContractFragmentationExportSource = IndicatorExportSource[analysis.ContractFragmentation]
@@ -132,7 +136,7 @@ type AllIndicatorsSnapshot interface {
 	ListDumpingContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.DumpingContract, error)
 	ListMinimalDumpingContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.MinimalDumpingContract, error)
 	ListContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]contract.Contract, error)
-	ListContractPayments(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]contract.Payment, error)
+	ListContractPayments(context.Context, export.GetIndicatorFilter, int64, int64, int32) ([]contract.Payment, error)
 	Close() error
 }
 
@@ -252,6 +256,25 @@ type Repository interface {
 		workerID, leaseToken string,
 	) (bool, error)
 	FailUnloadCreationNotification(
+		ctx context.Context,
+		unloadID int64,
+		err error,
+		workerID, leaseToken string,
+		retryDelay time.Duration,
+	) (bool, error)
+
+	ClaimNextUnloadFailureNotification(
+		ctx context.Context,
+		workerID string,
+		leaseDuration time.Duration,
+		maxAttempts int,
+	) (export.UnloadCreationNotification, error)
+	CompleteUnloadFailureNotification(
+		ctx context.Context,
+		unloadID int64,
+		workerID, leaseToken string,
+	) (bool, error)
+	FailUnloadFailureNotification(
 		ctx context.Context,
 		unloadID int64,
 		err error,

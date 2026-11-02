@@ -25,9 +25,30 @@ type reliabilityQueriesStub struct {
 	completeErr                error
 	renewErr                   error
 	renewParams                db.RenewUnloadLeaseParams
-	publicationLockParams      db.LockUnloadForPublicationParams
+	publicationLockParams      db.CheckUnloadLeaseParams
 	publicationLockErr         error
 	events                     *[]string
+}
+
+func (*reliabilityQueriesStub) ClaimNextUnloadFailureNotification(
+	context.Context,
+	db.ClaimNextUnloadFailureNotificationParams,
+) (db.ClaimNextUnloadFailureNotificationRow, error) {
+	return db.ClaimNextUnloadFailureNotificationRow{}, nil
+}
+
+func (*reliabilityQueriesStub) CompleteUnloadFailureNotification(
+	context.Context,
+	db.CompleteUnloadFailureNotificationParams,
+) (int64, error) {
+	return 0, nil
+}
+
+func (*reliabilityQueriesStub) FailUnloadFailureNotification(
+	context.Context,
+	db.FailUnloadFailureNotificationParams,
+) (int32, error) {
+	return 0, nil
 }
 
 func (q *reliabilityQueriesStub) ClaimNextUnloadCreationNotification(
@@ -65,7 +86,7 @@ func (q *reliabilityQueriesStub) FailUnload(_ context.Context, arg db.FailUnload
 	return int32(export.UnloadStatusCreated), nil
 }
 
-func (q *reliabilityQueriesStub) LockUnloadForPublication(_ context.Context, arg db.LockUnloadForPublicationParams) (int64, error) {
+func (q *reliabilityQueriesStub) CheckUnloadLease(_ context.Context, arg db.CheckUnloadLeaseParams) (int64, error) {
 	q.publicationLockParams = arg
 	if q.events != nil {
 		*q.events = append(*q.events, "lock")
@@ -150,47 +171,13 @@ func (q *reliabilityQueriesStub) FailUnloadPublicationCleanup(context.Context, d
 	return db.FailUnloadPublicationCleanupRow{}, errors.New("unexpected publication cleanup failure")
 }
 
-type publicationTxStub struct {
-	pgx.Tx
-	events    *[]string
-	commitErr error
-}
-
-func (tx *publicationTxStub) Commit(context.Context) error {
-	*tx.events = append(*tx.events, "commit")
-	return tx.commitErr
-}
-
-func (tx *publicationTxStub) Rollback(context.Context) error {
-	return nil
-}
-
-type publicationTxSourceStub struct {
-	tx pgx.Tx
-}
-
-func (source publicationTxSourceStub) Begin(context.Context) (pgx.Tx, error) {
-	return source.tx, nil
-}
-
-func TestPublishUnloadFencesCopyAndCompletionInOneTransaction(t *testing.T) {
+func TestPublishUnloadChecksTheLeaseAroundTheCopy(t *testing.T) {
 	events := []string{}
 	queries := &reliabilityQueriesStub{events: &events}
-	tx := &publicationTxStub{events: &events}
-	repo := NewStore(
-		publicationTxSourceStub{tx: tx},
-		queries,
-		func(pgx.Tx) Queries { return queries },
-	)
+	repo := NewStore(nil, queries, nil)
 
 	changed, err := repo.PublishUnload(
-		t.Context(),
-		42,
-		"exports",
-		"report.xlsx",
-		"worker",
-		"lease",
-		30*time.Minute,
+		t.Context(), 42, "exports", "report.xlsx", "worker", "lease", 30*time.Minute,
 		func(context.Context) error {
 			events = append(events, "copy")
 			return nil
@@ -198,30 +185,21 @@ func TestPublishUnloadFencesCopyAndCompletionInOneTransaction(t *testing.T) {
 	)
 	require.NoError(t, err)
 	require.True(t, changed)
-	require.Equal(t, []string{"lock", "copy", "complete", "commit"}, events)
+	require.Equal(t, []string{"lock", "copy", "complete"}, events)
 	require.Equal(t, int32(42), queries.publicationLockParams.ID)
 	require.Equal(t, "lease", queries.publicationLockParams.LeaseToken)
 	require.Equal(t, int32(1800), queries.publicationLockParams.LeaseDurationSeconds)
+	require.Equal(t, "lease", queries.completeParams.LeaseToken)
+	require.Equal(t, int32(1800), queries.completeParams.LeaseDurationSeconds, "an expired lease cannot complete")
 }
 
 func TestPublishUnloadDoesNotCopyAfterLeaseLoss(t *testing.T) {
 	events := []string{}
 	queries := &reliabilityQueriesStub{events: &events, publicationLockErr: pgx.ErrNoRows}
-	tx := &publicationTxStub{events: &events}
-	repo := NewStore(
-		publicationTxSourceStub{tx: tx},
-		queries,
-		func(pgx.Tx) Queries { return queries },
-	)
+	repo := NewStore(nil, queries, nil)
 
 	changed, err := repo.PublishUnload(
-		t.Context(),
-		42,
-		"exports",
-		"report.xlsx",
-		"worker",
-		"stale-lease",
-		30*time.Minute,
+		t.Context(), 42, "exports", "report.xlsx", "worker", "stale-lease", 30*time.Minute,
 		func(context.Context) error {
 			t.Fatal("stale lease published object")
 			return nil
@@ -232,15 +210,23 @@ func TestPublishUnloadDoesNotCopyAfterLeaseLoss(t *testing.T) {
 	require.Equal(t, []string{"lock"}, events)
 }
 
+func TestPublishUnloadReportsALeaseLostDuringTheCopy(t *testing.T) {
+	events := []string{}
+	queries := &reliabilityQueriesStub{events: &events, completeErr: pgx.ErrNoRows}
+	repo := NewStore(nil, queries, nil)
+
+	changed, err := repo.PublishUnload(
+		t.Context(), 42, "exports", "report.xlsx", "worker", "lease", 30*time.Minute,
+		func(context.Context) error { return nil },
+	)
+	require.NoError(t, err)
+	require.False(t, changed)
+}
+
 func TestPublishUnloadLeavesCopiedObjectForReconciliationWhenCompleteFails(t *testing.T) {
 	events := []string{}
 	queries := &reliabilityQueriesStub{events: &events, completeErr: errors.New("injected complete failure")}
-	tx := &publicationTxStub{events: &events}
-	repo := NewStore(
-		publicationTxSourceStub{tx: tx},
-		queries,
-		func(pgx.Tx) Queries { return queries },
-	)
+	repo := NewStore(nil, queries, nil)
 
 	changed, err := repo.PublishUnload(
 		t.Context(), 42, "exports", "report.xlsx", "worker", "lease", 30*time.Minute,
@@ -252,28 +238,6 @@ func TestPublishUnloadLeavesCopiedObjectForReconciliationWhenCompleteFails(t *te
 	require.ErrorContains(t, err, "injected complete failure")
 	require.False(t, changed)
 	require.Equal(t, []string{"lock", "copy", "complete"}, events)
-}
-
-func TestPublishUnloadLeavesUncertainCopiedObjectForReconciliationWhenCommitFails(t *testing.T) {
-	events := []string{}
-	queries := &reliabilityQueriesStub{events: &events}
-	tx := &publicationTxStub{events: &events, commitErr: errors.New("injected uncertain commit failure")}
-	repo := NewStore(
-		publicationTxSourceStub{tx: tx},
-		queries,
-		func(pgx.Tx) Queries { return queries },
-	)
-
-	changed, err := repo.PublishUnload(
-		t.Context(), 42, "exports", "report.xlsx", "worker", "lease", 30*time.Minute,
-		func(context.Context) error {
-			events = append(events, "copy")
-			return nil
-		},
-	)
-	require.ErrorContains(t, err, "injected uncertain commit failure")
-	require.False(t, changed)
-	require.Equal(t, []string{"lock", "copy", "complete", "commit"}, events)
 }
 
 func TestRepositoryClaimPassesLeasePolicy(t *testing.T) {
@@ -351,32 +315,6 @@ func TestRepositoryRenewPassesLeaseFence(t *testing.T) {
 	require.Equal(t, "worker-1", queries.renewParams.WorkerID)
 	require.Equal(t, "lease-token", queries.renewParams.LeaseToken)
 	require.Equal(t, int32((17*time.Minute)/time.Second), queries.renewParams.LeaseDurationSeconds)
-}
-
-func TestRepositoryCompletionPassesLeaseOwnerAndReportsChange(t *testing.T) {
-	queries := &reliabilityQueriesStub{}
-	repo := NewStore(nil, queries, nil)
-
-	changed, err := repo.CompleteUnload(t.Context(), 42, "exports", "report.xlsx", "worker-1", "lease-token")
-
-	require.NoError(t, err)
-	require.True(t, changed)
-	require.Equal(t, int32(42), queries.completeParams.ID)
-	require.Equal(t, "worker-1", queries.completeParams.WorkerID)
-	require.Equal(t, "lease-token", queries.completeParams.LeaseToken)
-	require.Equal(t, "exports", queries.completeParams.Bucket)
-	require.Equal(t, "report.xlsx", queries.completeParams.Key)
-	require.Equal(t, int32(export.UnloadStatusInProgress), queries.completeParams.StatusInProgress)
-}
-
-func TestRepositoryCompletionReportsLostLease(t *testing.T) {
-	queries := &reliabilityQueriesStub{completeErr: pgx.ErrNoRows}
-	repo := NewStore(nil, queries, nil)
-
-	changed, err := repo.CompleteUnload(t.Context(), 42, "exports", "report.xlsx", "worker-1", "lease-token")
-
-	require.NoError(t, err)
-	require.False(t, changed)
 }
 
 func TestBoundUnloadDiagnosticPreservesUTF8(t *testing.T) {

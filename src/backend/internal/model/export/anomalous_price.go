@@ -31,8 +31,10 @@ type AnomalousPrice struct {
 // AnomalousPriceCriteria describes filtering, pagination, and sorting for an
 // anomalous-price export source.
 type AnomalousPriceCriteria struct {
-	Page           int
-	Limit          int
+	Page  int
+	Limit int
+	// Offset is where an export read starts; pages do not apply to one.
+	Offset         int
 	Year           *int
 	Years          []int32
 	Months         []int32

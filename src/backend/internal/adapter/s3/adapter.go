@@ -1,6 +1,7 @@
 package s3
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/retry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -36,6 +38,7 @@ const (
 	s3UploadTimeout           = 30 * time.Minute
 	stagingLifecycleRuleID    = "adalqarau-unload-staging-prefix-expiration"
 	stagingTagLifecycleRuleID = "adalqarau-unload-staging-tag-expiration"
+	unloadLifecycleRuleID     = "adalqarau-unload-attempt-expiration"
 	stagingLifecycleTagKey    = "adalqarau-staging"
 	stagingLifecycleTagValue  = "true"
 )
@@ -241,6 +244,12 @@ func ensureStagingLifecycle(ctx context.Context, client *s3.Client, bucket strin
 			Filter:     &types.LifecycleRuleFilter{Tag: &types.Tag{Key: aws.String(stagingLifecycleTagKey), Value: aws.String(stagingLifecycleTagValue)}},
 			Expiration: &types.LifecycleExpiration{Days: aws.Int32(days)},
 		},
+		{
+			// Sweeps objects of abandoned attempts; see export.UnloadObjectLifetimeDays.
+			ID: aws.String(unloadLifecycleRuleID), Status: types.ExpirationStatusEnabled,
+			Filter:     &types.LifecycleRuleFilter{Prefix: aws.String(export.UnloadObjectPrefix)},
+			Expiration: &types.LifecycleExpiration{Days: aws.Int32(export.UnloadObjectLifetimeDays)},
+		},
 	}
 	for _, managedRule := range managedRules {
 		updated := false
@@ -277,10 +286,17 @@ func (a *Adapter) UploadObject(
 		options.PartSizeBytes = s3UploadPartSize
 		options.Concurrency = s3UploadConcurrency
 	})
+	// A streaming body may have nothing to send yet: an all-indicators workbook
+	// starts only after its sources are spooled, under their own deadline. The
+	// upload's time starts with its first byte.
+	buffered := bufio.NewReader(body)
+	if _, err := buffered.Peek(1); err != nil && !errors.Is(err, io.EOF) {
+		return "", fmt.Errorf("read upload body: %w", err)
+	}
 	input := &transfermanager.UploadObjectInput{
 		Bucket:      aws.String(bucket),
 		Key:         aws.String(key),
-		Body:        body,
+		Body:        buffered,
 		ContentType: aws.String(contentType),
 	}
 	if strings.HasPrefix(key, ".staging/") || strings.Contains(key, "/.staging/") {
@@ -297,7 +313,11 @@ func (a *Adapter) UploadObject(
 
 func (a *Adapter) PublishObject(ctx context.Context, bucket, stagingKey, finalKey string) error {
 	copySource := url.PathEscape(bucket + "/" + stagingKey)
-	err := a.retryOperation(ctx, func(operationCtx context.Context) error {
+	// The store rewrites the whole object, which for a large workbook takes
+	// as long as a transfer rather than a metadata call.
+	err := a.retrier.Do(ctx, func(retryCtx context.Context) error {
+		operationCtx, cancel := context.WithTimeout(retryCtx, a.uploadTimeout)
+		defer cancel()
 		_, copyErr := a.client.CopyObject(operationCtx, &s3.CopyObjectInput{
 			Bucket:           aws.String(bucket),
 			CopySource:       aws.String(copySource),

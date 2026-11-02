@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
@@ -95,6 +94,15 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 			ctx,
 			"Unload creation notification processing failed",
 			logging.WithError(notificationErr),
+		)
+	}
+	failureCount, failureErr := s.ProcessUnloadFailureNotificationsOnce(ctx)
+	processed += failureCount
+	if failureErr != nil {
+		s.logger.ErrorContext(
+			ctx,
+			"Unload failure notification processing failed",
+			logging.WithError(failureErr),
 		)
 	}
 	if err := ctx.Err(); err != nil {
@@ -196,8 +204,6 @@ func (s *Service) markUnloadFailed(ctx context.Context, unload export.Unload, un
 	}
 }
 
-type unloadLeaseGuardKey struct{}
-
 func (s *Service) processWithLease(
 	ctx context.Context,
 	unload export.Unload,
@@ -214,8 +220,6 @@ func (s *Service) processWithLeaseInterval(
 ) error {
 	processCtx, cancelProcess := context.WithCancel(ctx)
 	defer cancelProcess()
-	leaseGuard := &sync.RWMutex{}
-	processCtx = context.WithValue(processCtx, unloadLeaseGuardKey{}, leaseGuard)
 
 	renewalCtx, cancelRenewal := context.WithCancel(ctx)
 	defer cancelRenewal()
@@ -240,9 +244,7 @@ func (s *Service) processWithLeaseInterval(
 					renewalCtx,
 					UnloadLeaseRenewTimeout,
 				)
-				leaseGuard.RLock()
 				if renewalCtx.Err() != nil {
-					leaseGuard.RUnlock()
 					cancelRenew()
 					return
 				}
@@ -253,7 +255,6 @@ func (s *Service) processWithLeaseInterval(
 					unload.LeaseToken,
 					UnloadLeaseDuration,
 				)
-				leaseGuard.RUnlock()
 				cancelRenew()
 				if err != nil {
 					if renewalCtx.Err() != nil {

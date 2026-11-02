@@ -49,6 +49,9 @@ func TestEnsureStagingLifecyclePreservesExistingRules(t *testing.T) {
 	require.Contains(t, string(putBody), "<ID>"+stagingTagLifecycleRuleID+"</ID>")
 	require.Contains(t, string(putBody), "<Key>"+stagingLifecycleTagKey+"</Key>")
 	require.Contains(t, string(putBody), "<Days>7</Days>")
+	require.Contains(t, string(putBody), "<ID>"+unloadLifecycleRuleID+"</ID>")
+	require.Contains(t, string(putBody), "<Prefix>unloads/</Prefix>")
+	require.Contains(t, string(putBody), "<Days>2</Days>")
 }
 
 func TestPublishAndDeleteStagingObject(t *testing.T) {
@@ -159,4 +162,55 @@ func TestUploadObjectUsesManagerRetriesForNonSeekableStream(t *testing.T) {
 	require.Equal(t, payload, bodies[0])
 	require.Equal(t, payload, bodies[1])
 	require.Equal(t, stagingLifecycleTagKey+"="+stagingLifecycleTagValue, tagging)
+}
+
+// The upload timeout must not run while a streaming body waits for its first
+// byte: an all-indicators workbook starts only once its sources are spooled.
+func TestUploadTimeoutStartsWithTheFirstByte(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	client := awss3.NewFromConfig(aws.Config{
+		Region:      "us-east-1",
+		Credentials: credentials.NewStaticCredentialsProvider("access", "secret", ""),
+		HTTPClient:  server.Client(),
+	}, func(o *awss3.Options) {
+		o.BaseEndpoint = aws.String(server.URL)
+		o.UsePathStyle = true
+	})
+	adapter := NewAdapter(client, "", "bucket")
+	adapter.uploadTimeout = time.Second
+
+	reader, writer := io.Pipe()
+	go func() {
+		time.Sleep(2 * adapter.uploadTimeout)
+		_, _ = writer.Write([]byte("late workbook"))
+		_ = writer.Close()
+	}()
+
+	_, err := adapter.UploadObject(t.Context(), "bucket", "report.xlsx", reader, "application/octet-stream")
+
+	require.NoError(t, err)
+}
+
+func TestPublishIsBoundedLikeATransferNotAMetadataCall(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		time.Sleep(200 * time.Millisecond)
+		_, _ = io.WriteString(w, `<CopyObjectResult><ETag>"etag"</ETag></CopyObjectResult>`)
+	}))
+	defer server.Close()
+	client := awss3.NewFromConfig(aws.Config{
+		Region:      "us-east-1",
+		Credentials: credentials.NewStaticCredentialsProvider("access", "secret", ""),
+		HTTPClient:  server.Client(),
+	}, func(o *awss3.Options) {
+		o.BaseEndpoint = aws.String(server.URL)
+		o.UsePathStyle = true
+	})
+	adapter := NewAdapter(client, "", "bucket")
+	adapter.operationTimeout = 20 * time.Millisecond
+
+	require.NoError(t, adapter.PublishObject(t.Context(), "bucket", ".staging/report.xlsx", "report.xlsx"))
 }

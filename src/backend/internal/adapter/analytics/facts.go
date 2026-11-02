@@ -3,7 +3,6 @@ package analytics
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -229,6 +228,14 @@ func executionTime(at *time.Time) string {
 	return at.UTC().Format(executionTimeLayout)
 }
 
+// exportContractColumns are the columns of the contracts sheet; a country-wide
+// export reads and spools every one of them for every contract.
+var exportContractColumns = []string{
+	"id", "contract_number_sys", "crdate", "last_update_date", "contract_sum", "fakt_sum", "root_id", "parent_id",
+	"fin_year", "customer_bin", "supplier_bin", "customer_legal_address", "supplier_legal_address", "region_id",
+	"fakt_trade_name",
+}
+
 // ListContracts returns the contracts after an identifier, in identifier
 // order, for the all-indicators export.
 func (r *FactReads) ListContracts(
@@ -239,6 +246,7 @@ func (r *FactReads) ListContracts(
 ) ([]contract.Contract, error) {
 	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table: contractsTable, Scope: scopeOf(filter.Regions), Where: exportContractClauses(filter, afterID, false),
+		Columns: exportContractColumns,
 		OrderBy: []*analyticsv1.Order{{Column: "id", Direction: analyticsv1.SortDirection_SORT_DIRECTION_ASC}},
 		Page:    &analyticsv1.Page{Limit: uint32(limit)},
 	})
@@ -253,26 +261,23 @@ func (r *FactReads) ListContracts(
 }
 
 // ListContractPayments returns the payments after a position, in (contract,
-// payment date) order, of the contracts the filter selects. Payments have no
-// region or year of their own, so the contracts are read first, a page at a
-// time, and each page's payments follow.
+// ordinal) order, of the contracts the filter selects. The ordinal tells apart
+// payments of one contract, which may share a date. Payments have no region or
+// year of their own, so the contracts are read first, a page at a time, and
+// each page's payments follow. An afterContractID of zero starts from the top.
 func (r *FactReads) ListContractPayments(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 	afterContractID int64,
-	afterPayDate string,
+	afterOrdinal int64,
 	limit int32,
 ) ([]contract.Payment, error) {
-	after, resume, err := parsePaymentCursor(afterPayDate)
-	if err != nil {
-		return nil, err
-	}
 	reads, err := r.consistent(ctx)
 	if err != nil {
 		return nil, err
 	}
 	payments := make([]contract.Payment, 0, limit)
-	cursor := afterContractID
+	cursor, resume := afterContractID, afterContractID != 0
 	for {
 		// The cursor's own contract may have payments left.
 		ids, idsErr := reads.exportContractIDs(ctx, filter, cursor, resume)
@@ -286,16 +291,13 @@ func (r *FactReads) ListContractPayments(
 		if resume {
 			where = append(where, anyOf(
 				condition("contract_id", analyticsv1.Operator_OPERATOR_GREATER, integerValues([]int64{cursor})...),
-				condition("pay_date", analyticsv1.Operator_OPERATOR_GREATER, timeValue(after)),
+				condition("ordinal", analyticsv1.Operator_OPERATOR_GREATER, integerValues([]int64{afterOrdinal})...),
 			))
 		}
 		rows, rowsErr := reads.client.queryRows(ctx, &analyticsv1.QueryRequest{
 			Table: contractPaymentsTable, Scope: allRegions(), Where: where,
-			OrderBy: []*analyticsv1.Order{
-				{Column: "contract_id", Direction: analyticsv1.SortDirection_SORT_DIRECTION_ASC},
-				{Column: "pay_date", Direction: analyticsv1.SortDirection_SORT_DIRECTION_ASC},
-			},
-			Page: &analyticsv1.Page{Limit: uint32(limit) - uint32(len(payments))},
+			Columns: []string{"contract_id", "ordinal", "pay_date", "pay_sum"},
+			Page:    &analyticsv1.Page{Limit: uint32(limit) - uint32(len(payments))},
 		})
 		if rowsErr != nil {
 			return nil, rowsErr
@@ -303,6 +305,7 @@ func (r *FactReads) ListContractPayments(
 		for _, row := range rows {
 			payments = append(payments, contract.Payment{
 				ContractID: row.integer("contract_id"),
+				Ordinal:    row.integer("ordinal"),
 				PayDate:    contractTime(row.time("pay_date")),
 				PaySum:     row.number("pay_sum"),
 			})
@@ -312,19 +315,6 @@ func (r *FactReads) ListContractPayments(
 		}
 		cursor, resume = ids[len(ids)-1], false
 	}
-}
-
-// parsePaymentCursor reads the position an export stopped at. The first batch
-// has no position.
-func parsePaymentCursor(afterPayDate string) (time.Time, bool, error) {
-	if afterPayDate == "" || afterPayDate == "-infinity" {
-		return time.Time{}, false, nil
-	}
-	at, err := time.Parse(contractTimeLayout, afterPayDate)
-	if err != nil {
-		return time.Time{}, false, fmt.Errorf("analytics: payment cursor %q: %w", afterPayDate, err)
-	}
-	return at, true, nil
 }
 
 // exportContractIDs returns one page of the contracts the filter selects,
@@ -360,10 +350,48 @@ func exportContractClauses(filter export.GetIndicatorFilter, afterID int64, incl
 	if len(filter.Years) > 0 {
 		where = append(where, anyOf(condition("fin_year", analyticsv1.Operator_OPERATOR_IN, integerValues(filter.Years)...)))
 	}
+	if len(filter.Months) > 0 {
+		where = append(where, anyOf(condition("crdate", analyticsv1.Operator_OPERATOR_MONTH_IN, integerValues(filter.Months)...)))
+	}
 	if len(filter.TradeMethods) > 0 {
 		where = append(where, anyOf(condition("fakt_trade_name", analyticsv1.Operator_OPERATOR_IN, textValues(filter.TradeMethods...)...)))
 	}
+	search := filter.SearchText
+	for _, party := range []struct{ column, bin, text string }{
+		{"customer_bin", search.CustomerBIN, search.Customer},
+		{"supplier_bin", search.SupplierBIN, search.Supplier},
+	} {
+		if party.bin != "" {
+			where = append(where, anyOf(condition(party.column, analyticsv1.Operator_OPERATOR_CONTAINS, textValues(party.bin)...)))
+		}
+		// The free-text search also matches names, which contracts do not
+		// store: only a number can be a BIN.
+		if isDigits(party.text) {
+			where = append(where, anyOf(condition(party.column, analyticsv1.Operator_OPERATOR_CONTAINS, textValues(party.text)...)))
+		}
+	}
 	return where
+}
+
+// contractNumbers returns the numbers of the contracts that exist. It reads
+// across regions, so its callers pass contracts their caller may see.
+func (r *FactReads) contractNumbers(ctx context.Context, ids []int64) (map[int64]string, error) {
+	numbers := make(map[int64]string, len(ids))
+	for batch := range slices.Chunk(slices.Clone(ids), maxPageSize) {
+		page, err := r.client.query(ctx, &analyticsv1.QueryRequest{
+			Table: contractsTable, Scope: allRegions(),
+			Where:   []*analyticsv1.Clause{anyOf(condition("id", analyticsv1.Operator_OPERATOR_IN, integerValues(batch)...))},
+			Columns: []string{"id", "contract_number_sys"},
+			Page:    &analyticsv1.Page{Limit: uint32(len(batch))},
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range page.records {
+			numbers[row.integer("id")] = row.text("contract_number_sys")
+		}
+	}
+	return numbers, nil
 }
 
 // ContractStates returns the stored state of the contracts that exist.

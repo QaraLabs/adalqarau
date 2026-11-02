@@ -32,7 +32,7 @@ func TestAnomalousExportParamsPreserveListFiltersAndSort(t *testing.T) {
 
 	params := anomalousExportParams(filter)
 
-	assert.Equal(t, 3, params.Page)
+	assert.Equal(t, 2000, params.Offset)
 	assert.Equal(t, 1000, params.Limit)
 	assert.Equal(t, filter.Years, params.Years)
 	assert.Equal(t, filter.Months, params.Months)
@@ -61,6 +61,6 @@ func TestAnomalousExportParamsDefaultsLegacyZeroLimit(t *testing.T) {
 
 	params := anomalousExportParams(export.GetIndicatorFilter{})
 
-	assert.Equal(t, 1, params.Page)
+	assert.Zero(t, params.Offset)
 	assert.Equal(t, int(allIndicatorsExportBatchSize), params.Limit)
 }

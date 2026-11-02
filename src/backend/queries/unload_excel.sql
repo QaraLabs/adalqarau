@@ -81,6 +81,10 @@ WITH expired_exhausted AS (
         locked_by = NULL,
         lease_token = NULL,
         retry_not_before = NULL,
+        failure_notification_due_at = NOW(),
+        failure_notification_attempts = 0,
+        failure_notification_retry_not_before = NULL,
+        failure_notification_last_error = NULL,
         updated_at = NOW()
     FROM expired_exhausted
     WHERE ur.id = expired_exhausted.id
@@ -112,6 +116,7 @@ SET status = sqlc.arg('status_in_progress'),
     locked_at = NOW(),
     locked_by = sqlc.arg('worker_id')::text,
     lease_token = sqlc.arg('lease_token')::text,
+    failure_notification_due_at = NULL,
     updated_at = NOW()
 FROM next_request
 WHERE ur.id = next_request.id
@@ -377,7 +382,7 @@ WHERE id = sqlc.arg('id')
   AND publication_cleanup_lease_token = sqlc.arg('cleanup_token')::text
 RETURNING publication_cleanup_attempts, publication_cleanup_retry_not_before;
 
--- name: LockUnloadForPublication :one
+-- name: CheckUnloadLease :one
 SELECT id::bigint
 FROM unload_requests
 WHERE id = sqlc.arg('id')
@@ -385,8 +390,7 @@ WHERE id = sqlc.arg('id')
   AND locked_by = sqlc.arg('worker_id')::text
   AND lease_token = sqlc.arg('lease_token')::text
   AND locked_at IS NOT NULL
-  AND locked_at > NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int)
-FOR UPDATE;
+  AND locked_at > NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int);
 
 -- name: CompleteUnload :one
 UPDATE unload_requests
@@ -405,6 +409,8 @@ WHERE id = sqlc.arg('id')
   AND status = sqlc.arg('status_in_progress')
   AND locked_by = sqlc.arg('worker_id')::text
   AND lease_token = sqlc.arg('lease_token')::text
+  AND locked_at IS NOT NULL
+  AND locked_at > NOW() - make_interval(secs => sqlc.arg('lease_duration_seconds')::int)
 RETURNING status;
 
 -- name: IsUnloadCreationNotificationQueueIndexReady :one
@@ -482,6 +488,10 @@ WITH expired_exhausted AS (
         locked_by = NULL,
         lease_token = NULL,
         retry_not_before = NULL,
+        failure_notification_due_at = NOW(),
+        failure_notification_attempts = 0,
+        failure_notification_retry_not_before = NULL,
+        failure_notification_last_error = NULL,
         updated_at = NOW()
     FROM expired_exhausted
     WHERE ur.id = expired_exhausted.id
@@ -495,6 +505,7 @@ SET status = sqlc.arg('status_in_progress'),
     locked_at = NOW(),
     locked_by = sqlc.arg('worker_id')::text,
     lease_token = sqlc.arg('lease_token')::text,
+    failure_notification_due_at = NULL,
     updated_at = NOW()
 WHERE ur.id = sqlc.arg('id')
   AND ur.attempts < sqlc.arg('max_attempts')
@@ -578,6 +589,72 @@ WHERE id = sqlc.arg('id')
 	AND created_notification_locked_by = sqlc.arg('worker_id')::text
 	AND created_notification_lease_token = sqlc.arg('lease_token')::text
 RETURNING created_notification_attempts;
+
+-- name: ClaimNextUnloadFailureNotification :one
+WITH next_notification AS (
+	SELECT ur0.id
+	FROM unload_requests ur0
+	WHERE ur0.failure_notification_due_at IS NOT NULL
+		AND ur0.status = sqlc.arg('status_failed')
+		AND ur0.failure_notification_attempts < sqlc.arg('max_attempts')
+		AND (
+			ur0.failure_notification_retry_not_before IS NULL
+			OR ur0.failure_notification_retry_not_before <= NOW()
+		)
+		AND (
+			ur0.failure_notification_lease_token IS NULL
+			OR ur0.failure_notification_lease_expires_at IS NULL
+			OR ur0.failure_notification_lease_expires_at <= NOW()
+		)
+	ORDER BY ur0.failure_notification_due_at, ur0.id
+	FOR UPDATE SKIP LOCKED
+	LIMIT 1
+)
+UPDATE unload_requests
+SET failure_notification_attempts = unload_requests.failure_notification_attempts + 1,
+	failure_notification_retry_not_before = NULL,
+	failure_notification_lease_token = sqlc.arg('lease_token')::text,
+	failure_notification_lease_expires_at = NOW() + make_interval(secs => sqlc.arg('lease_duration_seconds')::int),
+	failure_notification_locked_by = sqlc.arg('worker_id')::text,
+	failure_notification_last_error = NULL
+FROM next_notification
+WHERE unload_requests.id = next_notification.id
+RETURNING
+	unload_requests.id::bigint AS id,
+	unload_requests.request,
+	unload_requests.status,
+	unload_requests.url,
+	unload_requests.author,
+	unload_requests.created_at,
+	unload_requests.updated_at,
+	unload_requests.indicator;
+
+-- name: CompleteUnloadFailureNotification :one
+UPDATE unload_requests
+SET failure_notification_due_at = NULL,
+	failure_notification_retry_not_before = NULL,
+	failure_notification_lease_token = NULL,
+	failure_notification_lease_expires_at = NULL,
+	failure_notification_locked_by = NULL,
+	failure_notification_last_error = NULL
+WHERE id = sqlc.arg('id')
+	AND failure_notification_due_at IS NOT NULL
+	AND failure_notification_locked_by = sqlc.arg('worker_id')::text
+	AND failure_notification_lease_token = sqlc.arg('lease_token')::text
+RETURNING id::bigint;
+
+-- name: FailUnloadFailureNotification :one
+UPDATE unload_requests
+SET failure_notification_retry_not_before = NOW() + make_interval(secs => sqlc.arg('retry_delay_seconds')::int),
+	failure_notification_lease_token = NULL,
+	failure_notification_lease_expires_at = NULL,
+	failure_notification_locked_by = NULL,
+	failure_notification_last_error = sqlc.arg('last_error')::text
+WHERE id = sqlc.arg('id')
+	AND failure_notification_due_at IS NOT NULL
+	AND failure_notification_locked_by = sqlc.arg('worker_id')::text
+	AND failure_notification_lease_token = sqlc.arg('lease_token')::text
+RETURNING failure_notification_attempts;
 
 -- name: RenewUnloadLease :one
 UPDATE unload_requests

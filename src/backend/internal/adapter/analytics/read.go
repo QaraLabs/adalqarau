@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
@@ -106,7 +107,7 @@ func (c *Client) query(ctx context.Context, request *analyticsv1.QueryRequest) (
 	request.BuildId = c.pinned.buildID
 	response, err := c.read.Query(ctx, connect.NewRequest(request))
 	if err != nil {
-		return result{}, fmt.Errorf("analytics: query %s: %w", request.GetTable(), err)
+		return result{}, fmt.Errorf("analytics: query %s: %w", request.GetTable(), readError(err))
 	}
 	index := columnIndex(response.Msg.GetColumns())
 	page := result{total: response.Msg.GetTotal(), records: make([]record, 0, len(response.Msg.GetRows()))}
@@ -149,7 +150,7 @@ func (c *Client) export(ctx context.Context, request *analyticsv1.ExportRequest,
 	request.BuildId = c.pinned.buildID
 	stream, err := c.read.Export(ctx, connect.NewRequest(request))
 	if err != nil {
-		return fmt.Errorf("analytics: export %s: %w", request.GetTable(), err)
+		return fmt.Errorf("analytics: export %s: %w", request.GetTable(), readError(err))
 	}
 	defer stream.Close()
 
@@ -165,9 +166,18 @@ func (c *Client) export(ctx context.Context, request *analyticsv1.ExportRequest,
 		}
 	}
 	if err = stream.Err(); err != nil {
-		return fmt.Errorf("analytics: export %s: %w", request.GetTable(), err)
+		return fmt.Errorf("analytics: export %s: %w", request.GetTable(), readError(err))
 	}
 	return nil
+}
+
+// readError names a read refused because nothing is published, the only
+// failed precondition a read has.
+func readError(err error) error {
+	if connect.CodeOf(err) == connect.CodeFailedPrecondition {
+		return fmt.Errorf("%w: %w", apperror.ErrAnalyticsNotBuilt, err)
+	}
+	return err
 }
 
 // publishedAt returns when the build queries read was published, or nil when
@@ -237,13 +247,14 @@ func (c *Client) consistent(ctx context.Context) (*Client, error) {
 		return nil, err
 	}
 	if pinned.pinned.buildID == "" {
-		return nil, errors.New("analytics: no build is published")
+		return nil, fmt.Errorf("analytics: consistent read: %w", apperror.ErrAnalyticsNotBuilt)
 	}
 	return pinned, nil
 }
 
 // distinct returns the distinct values of one column across all regions:
-// they describe which values exist, not which rows a user may see.
+// they describe which values exist, not which rows a user may see. Without a
+// build no value exists yet.
 func (c *Client) distinct(ctx context.Context, table, column string, descending bool) ([]record, error) {
 	direction := analyticsv1.SortDirection_SORT_DIRECTION_ASC
 	if descending {
@@ -257,6 +268,9 @@ func (c *Client) distinct(ctx context.Context, table, column string, descending 
 		OrderBy:  []*analyticsv1.Order{{Column: column, Direction: direction}},
 		Page:     &analyticsv1.Page{Limit: 1000},
 	})
+	if errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}

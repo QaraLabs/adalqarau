@@ -118,7 +118,7 @@ func GenerateAnomalousPriceBatchesExcelStream(ctx context.Context, source BatchS
 		"Медиана Госзакуп", "Отклонение Госзакуп %",
 		"БИН Заказчика", "БИН Исполнителя", "Регион", "Год",
 	}, source, buildAnomalousPriceRow, []xlsxCellStyle{
-		xlsxStyleNumber, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleText, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleText, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat,
 		xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleNumber,
@@ -131,7 +131,7 @@ func GenerateContractFragmentationBatchesExcelStream(ctx context.Context, source
 		"Код ЕНС-ТРУ", "Способ закупки", "Регион", "Год", "Месяц начала", "Месяц окончания",
 		"Количество месяцев", "Количество договоров", "Общая сумма", "Средняя сумма в месяц",
 	}, source, buildContractFragmentationRow, []xlsxCellStyle{
-		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleNumber, xlsxStyleText,
 		xlsxStyleText, xlsxStyleNumber, xlsxStyleNumber, xlsxStyleCurrency,
 		xlsxStyleCurrency,
@@ -157,7 +157,7 @@ func GenerateSeasonalYearEndSpikeBatchesExcelStream(ctx context.Context, source 
 		return []any{item.ID, item.Customer.BIN, item.Customer.Name, item.Supplier.BIN, item.Supplier.Name,
 			item.Year, item.RegionID, item.TotalSum, item.DecemberSum, item.DecemberShare, item.ContractCount}
 	}, []xlsxCellStyle{
-		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleNumber, xlsxStyleText, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleNumber,
 	}, nil)
 }
@@ -170,7 +170,7 @@ func GenerateDuplicatePlanCostBatchesExcelStream(ctx context.Context, source Bat
 		return []any{item.ID, item.Customer.BIN, item.Customer.Name, item.Supplier.BIN, item.Supplier.Name,
 			item.Year, item.RegionID, item.RefEnstruCode, item.RefEnstruName, item.RefUnitsCode, item.DuplicateSum, item.DuplicateCount}
 	}, []xlsxCellStyle{
-		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleCurrency, xlsxStyleNumber,
 	}, nil)
 }
@@ -185,7 +185,7 @@ func GenerateUnitQuantityAnomalyBatchesExcelStream(ctx context.Context, source B
 			item.Supplier.BIN, item.Supplier.Name, item.Year, item.RegionID, item.RefEnstruCode, item.RefEnstruName,
 			item.RefUnitsCode, item.Quantity, item.Amount, item.UnitPrice, item.GroupAvgUnitPrice, item.Zscore, item.GroupSize}
 	}, []xlsxCellStyle{
-		xlsxStyleNumber, xlsxStyleNumber, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleText, xlsxStyleNumber, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleText, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleFloat, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleNumber,
 	}, nil)
@@ -198,6 +198,6 @@ func GenerateRoadmapIndicatorBatchesExcelStream(ctx context.Context, source Batc
 	}, source, func(item indicator.RoadmapExportRow) []any {
 		return []any{item.ID, item.EvidenceKey, item.Evidence, item.CustomerBIN, item.SupplierBIN,
 			item.Year, item.RegionID, item.CalculatedAt}
-	}, []xlsxCellStyle{xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+	}, []xlsxCellStyle{xlsxStyleText, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleText, xlsxStyleNumber, xlsxStyleNumber, xlsxStyleText}, nil)
 }

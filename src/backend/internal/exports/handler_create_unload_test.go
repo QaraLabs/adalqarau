@@ -69,6 +69,24 @@ func TestCreateUnloadBuildsExportFilterWithExtendedLimit(t *testing.T) {
 	assert.Equal(t, region.Regions{2, 4}, svc.created[0].Request.Regions)
 }
 
+func TestCreateUnloadKeepsFetchAll(t *testing.T) {
+	t.Parallel()
+
+	svc := &createUnloadServiceStub{}
+	impl := &Handler{logger: slog.New(slog.DiscardHandler), svc: svc}
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
+		UserID: 1, Username: "author", Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+
+	_, err := impl.CreateUnload(ctx, connect.NewRequest(&pb.CreateUnloadRequest{
+		Author: "author", Indicator: pb.Indicator_INDICATOR_SUPER_DUMPING, Request: &pb.Request{IsFetchAll: true},
+	}))
+
+	require.NoError(t, err)
+	require.Len(t, svc.created, 1)
+	assert.True(t, svc.created[0].Request.IsFetchAll, "a request for everything must not shrink to the default page")
+}
+
 func TestBuildCreateUnloadFilterLimitBoundaries(t *testing.T) {
 	t.Parallel()
 

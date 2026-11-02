@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
@@ -101,20 +102,21 @@ func TestContractPaymentsResumeInsideACursorContract(t *testing.T) {
 	payDate := time.Date(2025, 3, 1, 6, 0, 0, 0, time.UTC)
 	fake := &tableFake{responses: []*analyticsv1.QueryResponse{
 		{Columns: []string{"id"}, Rows: []*analyticsv1.Row{row(integerCell(5)), row(integerCell(6))}},
-		{Columns: []string{"contract_id", "pay_date", "pay_sum"}, Rows: []*analyticsv1.Row{
-			row(integerCell(5), instantCell(payDate.Add(time.Hour)), numberCell(10)),
-			row(integerCell(6), instantCell(payDate), numberCell(20)),
+		{Columns: []string{"contract_id", "ordinal", "pay_date", "pay_sum"}, Rows: []*analyticsv1.Row{
+			row(integerCell(5), integerCell(3), instantCell(payDate), numberCell(10)),
+			row(integerCell(6), integerCell(0), instantCell(payDate), numberCell(20)),
 		}},
 	}}
 	reads := newTableClient(t, fake).FactReads()
 
 	payments, err := reads.ListContractPayments(t.Context(),
 		export.GetIndicatorFilter{Regions: region.Regions{region.Astana}, Years: []int32{2025}, TradeMethods: []string{"Конкурс"}},
-		5, "2025-03-01 06:00:00+00", 100)
+		5, 2, 100)
 
 	require.NoError(t, err)
 	require.Len(t, payments, 2)
-	assert.Equal(t, "2025-03-01 07:00:00+00", payments[0].PayDate)
+	assert.Equal(t, "2025-03-01 06:00:00+00", payments[0].PayDate)
+	assert.Equal(t, int64(3), payments[0].Ordinal, "the next batch resumes after this position")
 
 	contractsRead := fake.queries[0]
 	assert.Equal(t, analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL, contractsRead.GetWhere()[0].GetAnyOf()[0].GetOp(), "the cursor's contract may have payments left")
@@ -127,7 +129,8 @@ func TestContractPaymentsResumeInsideACursorContract(t *testing.T) {
 	resume := paymentsRead.GetWhere()[1].GetAnyOf()
 	require.Len(t, resume, 2)
 	assert.Equal(t, "contract_id", resume[0].GetColumn())
-	assert.Equal(t, "pay_date", resume[1].GetColumn())
+	assert.Equal(t, "ordinal", resume[1].GetColumn(), "a date cannot resume: payments of a contract may share one")
+	assert.Equal(t, int64(2), resume[1].GetValues()[0].GetInteger())
 }
 
 func TestExportContractClausesSelectEveryRequestedYearAndTradeMethod(t *testing.T) {
@@ -152,6 +155,22 @@ func TestExportContractClausesSelectEveryRequestedYearAndTradeMethod(t *testing.
 	assert.Equal(t, "Аукцион", tradeMethod.GetValues()[1].GetText())
 }
 
+func TestExportContractClausesApplyMonthsAndBINSearch(t *testing.T) {
+	t.Parallel()
+
+	where := exportContractClauses(export.GetIndicatorFilter{
+		Months: []int32{3}, SearchText: export.SortOption{CustomerBIN: "1000", Supplier: "2000"},
+	}, 0, false)
+
+	require.Len(t, where, 4)
+	assert.Equal(t, "crdate", where[1].GetAnyOf()[0].GetColumn())
+	assert.Equal(t, "customer_bin", where[2].GetAnyOf()[0].GetColumn())
+	assert.Equal(t, "supplier_bin", where[3].GetAnyOf()[0].GetColumn())
+
+	named := exportContractClauses(export.GetIndicatorFilter{SearchText: export.SortOption{Customer: "ТОО Ромашка"}}, 0, false)
+	assert.Len(t, named, 1, "contracts store no names, so a name selects nothing here")
+}
+
 func TestContractPaymentsMoveToTheNextPageOfContracts(t *testing.T) {
 	t.Parallel()
 	contractPage := make([]*analyticsv1.Row, maxPageSize)
@@ -166,7 +185,7 @@ func TestContractPaymentsMoveToTheNextPageOfContracts(t *testing.T) {
 	}}
 	reads := newTableClient(t, fake).FactReads()
 
-	payments, err := reads.ListContractPayments(t.Context(), export.GetIndicatorFilter{}, 0, "-infinity", 10)
+	payments, err := reads.ListContractPayments(t.Context(), export.GetIndicatorFilter{}, 0, 0, 10)
 
 	require.NoError(t, err)
 	require.Len(t, payments, 1)
@@ -247,7 +266,7 @@ func TestChildReadsKeepTheBuildAnExportPinned(t *testing.T) {
 	pinned, err := newTableClient(t, fake).Pinned(t.Context())
 	require.NoError(t, err)
 
-	_, err = pinned.FactReads().ListContractPayments(t.Context(), export.GetIndicatorFilter{}, 0, "-infinity", 10)
+	_, err = pinned.FactReads().ListContractPayments(t.Context(), export.GetIndicatorFilter{}, 0, 0, 10)
 
 	require.NoError(t, err)
 	assert.Equal(t, 1, fake.pins, "a pinned client is not pinned again")
@@ -282,7 +301,7 @@ func TestChildReadsFailWithNothingPublished(t *testing.T) {
 
 	_, err := reads.GetExecutionDetails(t.Context(), 1, nil)
 
-	require.ErrorContains(t, err, "no build is published")
+	require.ErrorIs(t, err, apperror.ErrAnalyticsNotBuilt)
 	assert.Empty(t, fake.queries)
 }
 

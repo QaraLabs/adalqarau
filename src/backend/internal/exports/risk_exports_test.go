@@ -77,19 +77,23 @@ func TestStreamPagedRiskExportPreservesRequestedSort(t *testing.T) {
 		assert.Equal(t, "ZSCORE", *filter.SortField)
 		require.NotNil(t, filter.SortAsc)
 		assert.False(t, *filter.SortAsc)
-		if filter.Offset == 0 {
+		switch filter.Offset {
+		case 0:
 			return make([]int, filter.Limit), int64(filter.Limit + 1), nil
+		case allIndicatorsExportBatchSize:
+			return []int{1}, int64(filter.Limit + 1), nil
+		default:
+			return nil, int64(filter.Limit + 1), nil
 		}
-		return []int{1}, int64(filter.Limit + 1), nil
 	}
 	var yielded int
-	err := streamPagedRiskExport(t.Context(), indicator.RiskListFilter{SortField: &sortField, SortAsc: &sortAsc}, fetch, func(batch []int) error {
+	err := streamPagedRiskExport(t.Context(), indicator.RiskListFilter{SortField: &sortField, SortAsc: &sortAsc}, export.GetIndicatorFilter{IsFetchAll: true}, fetch, func(batch []int) error {
 		yielded += len(batch)
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, []int32{0, allIndicatorsExportBatchSize}, offsets)
+	assert.Equal(t, []int32{0, allIndicatorsExportBatchSize, allIndicatorsExportBatchSize + 1}, offsets)
 	assert.Equal(t, int(allIndicatorsExportBatchSize)+1, yielded)
 }
 
@@ -112,5 +116,22 @@ func TestStreamSortedOffsetExportBatchesPreservesRequestedSort(t *testing.T) {
 	)
 
 	require.NoError(t, err)
-	assert.Equal(t, 1, calls)
+	assert.Equal(t, 2, calls, "a short batch is not the end of a list")
+}
+
+func TestRiskExportCoversOnlyTheRequestedPage(t *testing.T) {
+	t.Parallel()
+	var offsets []int32
+	fetch := func(_ context.Context, filter indicator.RiskListFilter) ([]int, int64, error) {
+		offsets = append(offsets, filter.Offset)
+		return make([]int, filter.Limit), 0, nil
+	}
+	var yielded int
+	err := streamPagedRiskExport(t.Context(), indicator.RiskListFilter{}, export.GetIndicatorFilter{Offset: 200, Limit: 100}, fetch, func(batch []int) error {
+		yielded += len(batch)
+		return nil
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 100, yielded)
+	assert.Equal(t, []int32{200}, offsets)
 }

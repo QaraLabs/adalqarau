@@ -2,13 +2,16 @@ package analytics
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -250,4 +253,19 @@ func TestIndicatorTablesServeTheirFilterValuesAndFreshness(t *testing.T) {
 			assert.True(t, publishedAt.Equal(*lastUpdatedAt))
 		})
 	}
+}
+
+func TestReadsBeforeTheFirstBuildAreNamedAndValuesAreEmpty(t *testing.T) {
+	t.Parallel()
+	client := newTableClient(t, &tableFake{
+		failure: connect.NewError(connect.CodeFailedPrecondition, errors.New("no build has been published")),
+	})
+
+	count, err := client.SuperDumpingReads().Count(t.Context(), export.GetIndicatorFilter{})
+	require.ErrorIs(t, err, apperror.ErrAnalyticsNotBuilt, "a count of zero would be false")
+	assert.Zero(t, count)
+
+	years, err := client.SuperDumpingReads().AvailableYears(t.Context())
+	require.NoError(t, err, "no year exists yet")
+	assert.Empty(t, years)
 }

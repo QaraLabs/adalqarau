@@ -437,6 +437,10 @@ func TestSuperDumpingExportBatchCountAndFilterValues(t *testing.T) {
 	assert.Equal(t, int64(10), after.GetValues()[0].GetInteger())
 	assert.Equal(t, uint32(500), fake.queries[0].GetPage().GetLimit())
 	assert.Empty(t, fake.queries[0].GetOrderBy(), "batches rely on the table's key order")
+	numbers := fake.queries[1]
+	assert.Equal(t, "contracts", numbers.GetTable(), "the table does not store contract numbers")
+	assert.Equal(t, []string{"id", "contract_number_sys"}, numbers.GetColumns())
+	fake.queries = fake.queries[:1]
 
 	count, err := reads.Count(t.Context(), filter)
 	require.NoError(t, err)

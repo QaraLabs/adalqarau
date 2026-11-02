@@ -544,7 +544,7 @@ func (c *Client) aggregate(ctx context.Context, request *analyticsv1.AggregateRe
 	request.BuildId = c.pinned.buildID
 	response, err := c.read.Aggregate(ctx, connect.NewRequest(request))
 	if err != nil {
-		return result{}, fmt.Errorf("analytics: aggregate %s: %w", request.GetTable(), err)
+		return result{}, fmt.Errorf("analytics: aggregate %s: %w", request.GetTable(), readError(err))
 	}
 	index := columnIndex(response.Msg.GetColumns())
 	page := result{total: response.Msg.GetTotal(), records: make([]record, 0, len(response.Msg.GetRows()))}

@@ -43,6 +43,9 @@ type fakeUnloadRow struct {
 	staging      *fakeObjectRecord
 	publication  *fakeObjectRecord
 	notification fakeNotification
+	// failureNotice is what a dead-lettered row owes its owner; sent means none
+	// is owed.
+	failureNotice fakeNotification
 }
 
 // fakeObjectRecord is the durable record of an object a worker wrote, with the
@@ -82,7 +85,9 @@ func (r *fakeRepository) seed(unloads ...export.Unload) {
 		if unload.Status == export.UnloadStatusUnknown {
 			unload.Status = export.UnloadStatusCreated
 		}
-		r.rows[unload.ID] = &fakeUnloadRow{unload: unload, notification: fakeNotification{sent: true}}
+		r.rows[unload.ID] = &fakeUnloadRow{
+			unload: unload, notification: fakeNotification{sent: true}, failureNotice: fakeNotification{sent: true},
+		}
 		r.nextID = max(r.nextID, unload.ID+1)
 	}
 }
@@ -232,9 +237,11 @@ func (row *fakeUnloadRow) deadLetter(diagnostic string) {
 	row.lastError = diagnostic
 	row.retryAt = time.Time{}
 	row.clearLease()
+	row.failureNotice = fakeNotification{}
 }
 
 func (r *fakeRepository) claim(row *fakeUnloadRow, workerID string) export.Unload {
+	row.failureNotice.sent = true
 	row.unload.Status = export.UnloadStatusInProgress
 	row.attempts++
 	row.lastError = ""
@@ -479,14 +486,24 @@ func (r *fakeRepository) PublishUnload(
 	}
 	defer done()
 	row, found := r.rows[id]
-	if !found || !row.held(workerID, leaseToken) || row.leaseExpired(r.now, leaseDuration) {
+	live := func() bool {
+		return found && row.held(workerID, leaseToken) && !row.leaseExpired(r.now, leaseDuration)
+	}
+	if !live() {
 		return false, nil
 	}
-	if err = publish(ctx); err != nil {
+	// Nothing is held during the copy, so the scenario may touch the row.
+	r.mu.Unlock()
+	err = publish(ctx)
+	r.mu.Lock()
+	if err != nil {
 		return false, fmt.Errorf("publish object: %w", err)
 	}
 	if r.failDone != nil {
 		return false, r.failDone
+	}
+	if !live() {
+		return false, nil
 	}
 	expiresAt := r.now.Add(24 * time.Hour)
 	row.unload.Status = export.UnloadStatusCompleted
@@ -799,6 +816,78 @@ func (r *fakeRepository) FailUnloadCreationNotification(
 	notification.retryAt = r.now.Add(retryDelay)
 	notification.lastError = notificationErr.Error()
 	notification.clearLease()
+	return true, nil
+}
+
+func (r *fakeRepository) ClaimNextUnloadFailureNotification(
+	ctx context.Context,
+	workerID string,
+	leaseDuration time.Duration,
+	maxAttempts int,
+) (export.UnloadCreationNotification, error) {
+	done, err := r.open(ctx)
+	if err != nil {
+		return export.UnloadCreationNotification{}, err
+	}
+	defer done()
+	for _, row := range r.ordered() {
+		notice := &row.failureNotice
+		if notice.sent || row.unload.Status != export.UnloadStatusFailed || notice.attempts >= maxAttempts ||
+			notice.retryAt.After(r.now) || notice.leaseToken != "" && notice.expiresAt.After(r.now) {
+			continue
+		}
+		notice.attempts++
+		notice.retryAt = time.Time{}
+		notice.leaseToken = r.token("failure-notice")
+		notice.expiresAt = r.now.Add(leaseDuration)
+		notice.workerID = workerID
+		notice.lastError = ""
+		return export.UnloadCreationNotification{Unload: row.view(), LeaseToken: notice.leaseToken}, nil
+	}
+	return export.UnloadCreationNotification{}, export.ErrNoPendingWork
+}
+
+func (r *fakeRepository) heldFailureNotice(id int64, workerID, leaseToken string) *fakeNotification {
+	row, found := r.rows[id]
+	if !found || row.failureNotice.sent || row.failureNotice.workerID != workerID || row.failureNotice.leaseToken != leaseToken {
+		return nil
+	}
+	return &row.failureNotice
+}
+
+func (r *fakeRepository) CompleteUnloadFailureNotification(ctx context.Context, id int64, workerID, leaseToken string) (bool, error) {
+	done, err := r.open(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer done()
+	notice := r.heldFailureNotice(id, workerID, leaseToken)
+	if notice == nil {
+		return false, nil
+	}
+	*notice = fakeNotification{sent: true}
+	return true, nil
+}
+
+func (r *fakeRepository) FailUnloadFailureNotification(
+	ctx context.Context,
+	id int64,
+	notificationErr error,
+	workerID, leaseToken string,
+	retryDelay time.Duration,
+) (bool, error) {
+	done, err := r.open(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer done()
+	notice := r.heldFailureNotice(id, workerID, leaseToken)
+	if notice == nil {
+		return false, nil
+	}
+	notice.retryAt = r.now.Add(retryDelay)
+	notice.lastError = notificationErr.Error()
+	notice.clearLease()
 	return true, nil
 }
 

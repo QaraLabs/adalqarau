@@ -39,10 +39,11 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 				len(rootContractIDs),
 				rootContractID,
 			))
-		if responseItem := impl.processRootContractID(
-			ctx,
-			rootContractID,
-		); responseItem != nil {
+		responseItem, err := impl.processRootContractID(ctx, rootContractID)
+		if err != nil {
+			return nil, apperror.Wrap(err, apperror.ReasonContractsFailed, apperror.Internal)
+		}
+		if responseItem != nil {
 			responseItems = append(responseItems, responseItem)
 			impl.logger.DebugContext(
 				ctx,
@@ -88,10 +89,13 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 	}), nil
 }
 
+// processRootContractID returns the chain of one original contract, nil when
+// there is none. A read that failed is an error: it says nothing about whether
+// the chain exists, and the rest of the response would pass for complete.
 func (impl *Implementation) processRootContractID(
 	ctx context.Context,
 	rootContractID int64,
-) *pb.ContractSumIncreasesByRootContractIdResponse {
+) (*pb.ContractSumIncreasesByRootContractIdResponse, error) {
 	impl.logger.DebugContext(
 		ctx,
 		fmt.Sprintf("START - Processing rootContractID=%d",
@@ -104,7 +108,7 @@ func (impl *Implementation) processRootContractID(
 			fmt.Sprintf("Invalid root_contract_id=%d (must be > 0)",
 				rootContractID,
 			))
-		return nil
+		return nil, nil
 	}
 
 	impl.logger.DebugContext(
@@ -115,13 +119,7 @@ func (impl *Implementation) processRootContractID(
 
 	contractDiff, contracts, err := impl.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
 	if err != nil {
-		impl.logger.ErrorContext(
-			ctx,
-			fmt.Sprintf("ERROR - Failed to fetch contract diffs for root_contract_id=%d, error: %v",
-				rootContractID,
-				err,
-			))
-		return nil
+		return nil, err
 	}
 
 	if contractDiff == nil {
@@ -130,7 +128,7 @@ func (impl *Implementation) processRootContractID(
 			fmt.Sprintf("No contract diff found for root_contract_id=%d (service returned nil)",
 				rootContractID,
 			))
-		return nil
+		return nil, nil
 	}
 
 	impl.logger.DebugContext(
@@ -154,7 +152,7 @@ func (impl *Implementation) processRootContractID(
 		RootContractId:       rootContractID,
 		ContractSumIncreases: []*pb.ContractSumIncrease{toProtoContractDiff(*contractDiff)},
 		Contracts:            protomapping.ContractsToProto(contracts),
-	}
+	}, nil
 }
 
 // formatFloat64Ptr formats a *float64 value for logging, returning "nil" if the pointer is nil.

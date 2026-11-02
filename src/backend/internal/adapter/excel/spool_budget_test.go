@@ -3,6 +3,7 @@ package excel
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"io"
 	"os"
 	"os/exec"
@@ -122,7 +123,10 @@ func TestAllIndicatorsQuotaAbortsBeforeWorkspaceCrossesLimit(t *testing.T) {
 	opened := allIndicatorsSourcesForTest()
 	var peak int64
 	opened.Contracts = func(_ context.Context, yield func([]contract.Contract) error) error {
-		err := yield([]contract.Contract{{ID: 1, CustomerLegalAddress: string(bytes.Repeat([]byte("x"), 32<<10))}})
+		// Random, so that compressing the spool does not shrink it below the limit.
+		address := make([]byte, 32<<10)
+		_, _ = rand.Read(address)
+		err := yield([]contract.Contract{{ID: 1, CustomerLegalAddress: string(address)}})
 		peak = workspaceUsage(t, directory)
 		return err
 	}
