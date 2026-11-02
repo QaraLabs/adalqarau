@@ -21,7 +21,6 @@ const (
 	visualizationIndicatorsSummaryCacheTTL = 2 * time.Minute
 )
 
-//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	GetIndicatorsSummary(
 		ctx context.Context,
@@ -89,8 +88,6 @@ type Repository interface {
 }
 
 // NameRepository names regions and companies from the procurement facts.
-//
-//go:generate minimock -i NameRepository -o ./mocks -s "_mock.go"
 type NameRepository interface {
 	ListRegions(ctx context.Context) ([]homemodel.RegionName, error)
 	GetCompanyNames(

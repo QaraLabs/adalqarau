@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -19,7 +20,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 )
 
 var _visualizationIndicatorIDs = []string{
@@ -64,9 +64,52 @@ type visualizationSlices struct {
 	protectedYearChecks int32
 }
 
+var visualizationUpdatedAt = time.Date(2026, time.July, 24, 12, 0, 0, 0, time.UTC)
+
+// visualizationRepository serves the fixtures behind the three visualization
+// endpoints. Repository stays nil so that any other call fails the test.
 type visualizationRepository struct {
-	*mocks.RepositoryMock
+	homesvc.Repository
 	protectedYearChecks atomic.Int32
+}
+
+func (r *visualizationRepository) GetIndicatorsByYear(context.Context, int32, int32) ([]homemodel.IndicatorYearData, error) {
+	result := make([]homemodel.IndicatorYearData, 0, len(_visualizationIndicatorIDs)+1)
+	for _, item := range fixtureIndicatorYears() {
+		if item.Indicator == "FUTURE_UNCLASSIFIED_INDICATOR" {
+			result = append(result, item)
+			continue
+		}
+		if slices.Contains(_visualizationIndicatorIDs, item.Indicator) {
+			result = append(result, item)
+		}
+	}
+	return result, nil
+}
+
+func (r *visualizationRepository) GetIndicatorsByRegion(context.Context, int32, []homemodel.RegionName) ([]homemodel.RegionIndicatorData, error) {
+	return fixtureRegionIndicators(), nil
+}
+
+func (r *visualizationRepository) GetIndicatorsByYearAndRegion(_ context.Context, regionID, _, _ int32) (*homemodel.RegionalTrendsResult, error) {
+	return &homemodel.RegionalTrendsResult{
+		RegionID: regionID, RegionName: region.NameByID(regionID),
+		Indicators: fixtureIndicatorYears(),
+	}, nil
+}
+
+func (r *visualizationRepository) GetAnalyticsLastUpdatedAt(context.Context) (*time.Time, error) {
+	updatedAt := visualizationUpdatedAt
+	return &updatedAt, nil
+}
+
+// noRegionNames makes the service fall back to its built-in region list.
+type noRegionNames struct {
+	homesvc.NameRepository
+}
+
+func (noRegionNames) ListRegions(context.Context) ([]homemodel.RegionName, error) {
+	return nil, nil
 }
 
 func (r *visualizationRepository) GetProtectedIndicatorsByYear(
@@ -184,9 +227,9 @@ func TestVisualizationHandlersAnonymousContextReceivesOnlyExplicitPublicCatalog(
 func TestVisualizationHandlersFailClosedBeforeRepositoryWhenAccessLookupFails(t *testing.T) {
 	t.Parallel()
 
-	repo := mocks.NewRepositoryMock(t)
+	// A nil repository panics on any call, so this also proves none was made.
 	access := &visualizationAccessStub{err: errors.New("access unavailable")}
-	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), homesvc.NewService(repo, nil, nil), access)
+	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), homesvc.NewService(nil, nil, nil), access)
 	ctx := authctx.SetContextInfo(context.Background(), authctx.ContextInfo{
 		UserID: 1, Username: "admin", Roles: auth.UserRoles{auth.UserRoleAdmin},
 		Regions: region.Regions{region.Unspecified},
@@ -245,44 +288,10 @@ func runVisualizationSlices(
 ) visualizationSlices {
 	t.Helper()
 
-	repoMock := mocks.NewRepositoryMock(t)
-	repo := &visualizationRepository{RepositoryMock: repoMock}
-	repo.GetIndicatorsByYearMock.Set(
-		func(context.Context, int32, int32) ([]homemodel.IndicatorYearData, error) {
-			result := make([]homemodel.IndicatorYearData, 0, len(_visualizationIndicatorIDs)+1)
-			for _, item := range fixtureIndicatorYears() {
-				if item.Indicator == "FUTURE_UNCLASSIFIED_INDICATOR" {
-					result = append(result, item)
-					continue
-				}
-				if slices.Contains(_visualizationIndicatorIDs, item.Indicator) {
-					result = append(result, item)
-				}
-			}
-			return result, nil
-		},
-	)
-	repo.GetIndicatorsByRegionMock.Set(
-		func(context.Context, int32, []homemodel.RegionName) ([]homemodel.RegionIndicatorData, error) {
-			return fixtureRegionIndicators(), nil
-		},
-	)
-	names := mocks.NewNameRepositoryMock(t)
-	names.ListRegionsMock.Optional().Return(nil, nil)
-	repo.GetIndicatorsByYearAndRegionMock.Set(
-		func(_ context.Context, regionID, _, _ int32) (*homemodel.RegionalTrendsResult, error) {
-			return &homemodel.RegionalTrendsResult{
-				RegionID: regionID, RegionName: region.NameByID(regionID),
-				Indicators: fixtureIndicatorYears(),
-			}, nil
-		},
-	)
-	repo.GetAnalyticsLastUpdatedAtMock.Set(
-		func(context.Context) (*time.Time, error) { return nil, nil },
-	)
+	repo := &visualizationRepository{}
 
 	access := &visualizationAccessStub{}
-	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), homesvc.NewService(repo, names, nil), access)
+	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), homesvc.NewService(repo, noRegionNames{}, nil), access)
 	year := int32(2025)
 
 	byYear, err := implementation.GetIndicatorsByYear(
@@ -309,6 +318,14 @@ func runVisualizationSlices(
 		}),
 	)
 	require.NoError(t, err)
+
+	for _, lastUpdated := range []*timestamppb.Timestamp{
+		byYear.Msg.GetLastUpdated(), byRegion.Msg.GetLastUpdated(),
+		astanaTrend.Msg.GetLastUpdated(), almatyTrend.Msg.GetLastUpdated(),
+	} {
+		require.NotNil(t, lastUpdated)
+		assert.Equal(t, visualizationUpdatedAt, lastUpdated.AsTime())
+	}
 
 	return visualizationSlices{
 		byYear: byYear.Msg, byRegion: byRegion.Msg,

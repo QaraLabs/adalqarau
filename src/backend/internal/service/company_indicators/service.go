@@ -12,9 +12,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 )
 
-//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
-//go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
-
 // Repository reads the indicators of a company and the company search.
 type Repository interface {
 	GetCompanyIndicators(
@@ -90,7 +87,6 @@ type cachedLastUpdated struct {
 const summarySupportCacheTTL = 2 * time.Minute
 const CompanyReportDownloadURLTTL = 24 * time.Hour
 
-//go:generate minimock -i ReportStorage -o ./mocks -s "_mock.go"
 type ReportStorage interface {
 	UploadFile(
 		ctx context.Context,

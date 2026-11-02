@@ -187,7 +187,6 @@ type WorkerDependencies struct {
 	SecretKey             string
 }
 
-//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	CreateUnload(ctx context.Context, unload export.Unload) (int64, error)
 	GetUnloadList(ctx context.Context, scope export.AccessScope) ([]export.Unload, error)
@@ -261,7 +260,6 @@ type Repository interface {
 	) (bool, error)
 }
 
-//go:generate minimock -i S3 -o ./mocks -s "_mock.go"
 type S3 interface {
 	UploadObject(
 		ctx context.Context,
@@ -275,8 +273,6 @@ type S3 interface {
 	PresignFileDownload(ctx context.Context, bucket, key string, expires time.Duration) (string, error)
 	GetBucket() string
 }
-
-//go:generate minimock -i TelegramService -o ./mocks -s "_mock.go"
 
 // TelegramService defines the interface for sending unload-related notifications via Telegram.
 type TelegramService interface {

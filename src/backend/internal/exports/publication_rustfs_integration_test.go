@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"testing"
 	"time"
@@ -14,12 +15,10 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/exports/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
@@ -36,9 +35,13 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 		awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(accessKey, secretKey, "")),
 	)
 	require.NoError(t, err)
+	// The test owns its transport so that no idle connection outlives it.
+	transport := &http.Transport{}
+	t.Cleanup(transport.CloseIdleConnections)
 	client := awss3.NewFromConfig(cfg, func(options *awss3.Options) {
 		options.BaseEndpoint = aws.String(endpoint)
 		options.UsePathStyle = true
+		options.HTTPClient = &http.Client{Transport: transport}
 	})
 
 	for _, test := range []struct {
@@ -62,35 +65,12 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 			})
 			storage := s3.NewAdapter(client, endpoint, bucket)
 
-			mc := minimock.NewController(t)
-			repo := mocks.NewRepositoryMock(mc)
-			var publicationToken string
-			repo.RecordUnloadStagingObjectMock.Return(nil)
-			repo.ClearUnloadStagingObjectMock.Return(nil)
-			repo.RecordUnloadPublicationObjectMock.Set(func(
-				_ context.Context,
-				_ int64,
-				actualBucket, actualKey, token, _, _ string,
-			) error {
-				require.Equal(t, bucket, actualBucket)
-				require.Equal(t, finalKey, actualKey)
-				publicationToken = token
-				return nil
-			})
-			repo.PublishUnloadMock.Set(func(
-				ctx context.Context,
-				_ int64,
-				_, _, _, _ string,
-				_ time.Duration,
-				publish func(context.Context) error,
-			) (bool, error) {
-				require.NoError(t, publish(ctx))
-				return false, errors.New(test.failure)
-			})
-
+			repo := newFakeRepository()
+			repo.failDone = errors.New(test.failure)
+			unload := repo.seedClaimed(export.Unload{ID: 42}, "crashed-worker", 1)
 			crashedWorker := newTestService(
 				repo, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-				storage, config.ObjectStorage{}, mocks.NewTelegramServiceMock(mc), "secret",
+				storage, config.ObjectStorage{}, &fakeTelegram{}, "secret",
 			).withWorkerID("crashed-worker")
 			reader, writer := io.Pipe()
 			go func() {
@@ -99,12 +79,16 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 			}()
 			err = crashedWorker.uploadAndCompleteUnload(
 				t.Context(),
-				export.Unload{ID: 42, LeaseToken: "publication-lease"},
+				unload,
 				reader,
 				finalKey,
 			)
 			require.ErrorContains(t, err, test.failure)
-			require.NotEmpty(t, publicationToken)
+			record := repo.row(42).publication
+			require.NotNil(t, record)
+			require.NotEmpty(t, record.token)
+			require.Equal(t, bucket, record.bucket)
+			require.Equal(t, finalKey, record.key)
 			exists, fileErr := storage.FileExists(t.Context(), bucket, finalKey)
 			require.NoError(t, fileErr)
 			require.True(t, exists)
@@ -114,29 +98,16 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 			require.NoError(t, tagErr)
 			require.Empty(t, finalTags.TagSet)
 
-			retryMC := minimock.NewController(t)
-			retryRepo := mocks.NewRepositoryMock(retryMC)
-			cleanup := export.UnloadPublicationCleanup{
-				UnloadID: 42, Status: test.reconciled, Bucket: bucket, Key: finalKey,
-				PublicationToken: publicationToken, LeaseToken: "cleanup-lease",
-			}
-			claims := 0
-			retryRepo.ClaimNextUnloadPublicationCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
-				claims++
-				if claims == 1 {
-					return cleanup, nil
-				}
-				return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
-			})
-			retryRepo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "retry-worker").Return(nil)
+			repo.setStatus(42, test.reconciled)
 			retryWorker := newTestService(
-				retryRepo, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-				storage, config.ObjectStorage{}, mocks.NewTelegramServiceMock(retryMC), "secret",
+				repo, nil, nil, nil, nil, nil, nil, nil, nil, nil,
+				storage, config.ObjectStorage{}, &fakeTelegram{}, "secret",
 			).withWorkerID("retry-worker")
 			var processed int
 			processed, err = retryWorker.ProcessUnloadPublicationCleanupOnce(t.Context())
 			require.NoError(t, err)
 			require.Equal(t, 1, processed)
+			require.Nil(t, repo.row(42).publication)
 
 			exists, fileErr = storage.FileExists(t.Context(), bucket, finalKey)
 			require.NoError(t, fileErr)

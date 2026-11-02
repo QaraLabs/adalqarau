@@ -1,66 +1,67 @@
 package exports
 
 import (
-	"context"
 	"errors"
 	"testing"
-	"time"
 
-	"github.com/gojuno/minimock/v3"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/exports/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
-func TestUnloadStagingCleanupRetriesTransientDeleteFailure(t *testing.T) {
-	mc := minimock.NewController(t)
-	repo := mocks.NewRepositoryMock(mc)
-	storage := mocks.NewS3Mock(mc)
-	cleanup := export.UnloadStagingCleanup{UnloadID: 9, Bucket: "exports", Key: ".staging/report", LeaseToken: "cleanup-token"}
-	claims := 0
-	repo.ClaimNextUnloadStagingCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadStagingCleanup, error) {
-		claims++
-		if claims == 1 {
-			return cleanup, nil
-		}
-		return export.UnloadStagingCleanup{}, export.ErrNoPendingWork
-	})
-	deleteErr := errors.New("temporary object-store failure")
-	storage.DeleteObjectMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(deleteErr)
-	repo.FailUnloadStagingCleanupMock.Set(func(_ context.Context, got export.UnloadStagingCleanup, worker string, gotErr error, delay time.Duration) error {
-		require.Equal(t, cleanup, got)
-		require.Equal(t, "worker", worker)
-		require.ErrorIs(t, gotErr, deleteErr)
-		require.Equal(t, UnloadStagingCleanupRetryDelay, delay)
-		return nil
-	})
+var testStagingCleanup = export.UnloadStagingCleanup{UnloadID: 9, Bucket: "exports", Key: ".staging/report"}
 
-	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
+func newCleanupService(repo Repository, storage S3) *Service {
+	return newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
+}
+
+func TestUnloadStagingCleanupRetriesTransientDeleteFailure(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepository()
+	repo.seedStagingCleanup(testStagingCleanup)
+	storage := newFakeObjectStore()
+	storage.put(testStagingCleanup.Bucket, testStagingCleanup.Key, "partial")
+	storage.failDelete = errors.New("temporary object-store failure")
+	service := newCleanupService(repo, storage)
+
 	processed, err := service.ProcessUnloadStagingCleanupOnce(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
+
+	record := repo.row(testStagingCleanup.UnloadID).staging
+	require.NotNil(t, record, "the record must survive until the object is gone")
+	assert.Equal(t, "temporary object-store failure", record.lastError)
+	assert.Equal(t, UnloadStagingCleanupRetryDelay, repo.retryDelay(record.retryAt))
+
+	processed, err = service.ProcessUnloadStagingCleanupOnce(t.Context())
+	require.NoError(t, err)
+	require.Zero(t, processed, "the retry must wait for its delay")
+
+	storage.failDelete = nil
+	repo.advance(UnloadStagingCleanupRetryDelay)
+	processed, err = service.ProcessUnloadStagingCleanupOnce(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, 1, processed)
+	assert.Nil(t, repo.row(testStagingCleanup.UnloadID).staging)
 }
 
 func TestUnloadStagingCleanupCompletesAfterDelete(t *testing.T) {
-	mc := minimock.NewController(t)
-	repo := mocks.NewRepositoryMock(mc)
-	storage := mocks.NewS3Mock(mc)
-	cleanup := export.UnloadStagingCleanup{UnloadID: 9, Bucket: "exports", Key: ".staging/report", LeaseToken: "cleanup-token"}
-	claims := 0
-	repo.ClaimNextUnloadStagingCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadStagingCleanup, error) {
-		claims++
-		if claims == 1 {
-			return cleanup, nil
-		}
-		return export.UnloadStagingCleanup{}, export.ErrNoPendingWork
-	})
-	storage.DeleteObjectMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(nil)
-	repo.CompleteUnloadStagingCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
+	t.Parallel()
 
-	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
+	repo := newFakeRepository()
+	repo.seedStagingCleanup(testStagingCleanup)
+	storage := newFakeObjectStore()
+	storage.put(testStagingCleanup.Bucket, testStagingCleanup.Key, "partial")
+	service := newCleanupService(repo, storage)
+
 	processed, err := service.ProcessUnloadStagingCleanupOnce(t.Context())
+
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
+	_, remains := storage.object(testStagingCleanup.Bucket, testStagingCleanup.Key)
+	assert.False(t, remains)
+	assert.Nil(t, repo.row(testStagingCleanup.UnloadID).staging)
 }

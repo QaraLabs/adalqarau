@@ -140,12 +140,14 @@ jobs:
           ADALQARAU_SCORE_TEST_DATABASE_URL: ${{ env.PG_DSN }}
           ADALQARAU_SYNC_PIPELINE_INTEGRATION_DSN: ${{ env.PG_DSN }}
           ADALQARAU_JOB_ENGINE_INTEGRATION_DSN: ${{ env.PG_DSN }}
+          ADALQARAU_EXPORTS_INTEGRATION_DSN: ${{ env.PG_DSN }}
         run: |
           go run ./cmd/migrator
           go test -p 1 -count=1 -timeout=12m \
             ./internal/syncing \
             ./internal/bootstrap/jobs \
-            -run '^(TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase)$'
+            ./internal/exports \
+            -run '^(TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase|TestRepositoryContractOnPostgres)$'
         timeout-minutes: 15
 
   frontend:

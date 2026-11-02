@@ -19,72 +19,45 @@ import (
 func TestService_GenerateConnectCode(t *testing.T) {
 	t.Parallel()
 
-	type args struct {
-		ctx        context.Context
-		telegramID int64
-	}
+	const telegramID = int64(123456789)
 
-	tests := []struct {
-		name    string
-		args    args
-		prepare func(mc *minimock.Controller) *mocks.KeyValueStoreMock
-		wantErr assert.ErrorAssertionFunc
-	}{
-		{
-			name: "successful code generation",
-			args: args{
-				ctx:        t.Context(),
-				telegramID: 123456789,
-			},
-			prepare: func(mc *minimock.Controller) *mocks.KeyValueStoreMock {
-				kvStore := mocks.NewKeyValueStoreMock(mc)
-				kvStore.GetMock.Return("", nil) // Key not found
-				kvStore.SetMock.Return(nil)
-				return kvStore
-			},
-			wantErr: assert.NoError,
-		},
-		{
-			name: "storage error on code save",
-			args: args{
-				ctx:        t.Context(),
-				telegramID: 123456789,
-			},
-			prepare: func(mc *minimock.Controller) *mocks.KeyValueStoreMock {
-				kvStore := mocks.NewKeyValueStoreMock(mc)
-				kvStore.GetMock.Return("", nil) // Key not found
-				kvStore.SetMock.Return(errors.New("storage error"))
-				return kvStore
-			},
-			wantErr: assert.Error,
-		},
-	}
+	t.Run("successful code generation", func(t *testing.T) {
+		t.Parallel()
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+		kvStore := newFakeKeyValueStore()
+		adapter := mocks.NewAdapterMock(minimock.NewController(t))
+		service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, kvStore, telegram.TopicIDs{})
 
-			mc := minimock.NewController(t)
-			adapter := mocks.NewAdapterMock(mc)
-			kvStore := tt.prepare(mc)
-			service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, kvStore, telegram.TopicIDs{})
+		code, err := service.GenerateConnectCode(t.Context(), telegramID)
 
-			code, err := service.GenerateConnectCode(tt.args.ctx, tt.args.telegramID)
+		require.NoError(t, err)
+		assert.Len(t, code, 6) // Should be 6-digit code
+		for _, key := range []string{"telegram_code_" + code, fmt.Sprintf("telegram_user_%d", telegramID)} {
+			ttl, stored := kvStore.ttl(key)
+			require.True(t, stored, key)
+			assert.Equal(t, 5*time.Minute, ttl)
+		}
+	})
 
-			tt.wantErr(t, err)
-			if err == nil {
-				assert.NotEmpty(t, code)
-				assert.Len(t, code, 6) // Should be 6-digit code
-			}
-		})
-	}
+	t.Run("storage error on code save", func(t *testing.T) {
+		t.Parallel()
+
+		kvStore := newFakeKeyValueStore()
+		kvStore.failSet = errors.New("storage error")
+		adapter := mocks.NewAdapterMock(minimock.NewController(t))
+		service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, kvStore, telegram.TopicIDs{})
+
+		code, err := service.GenerateConnectCode(t.Context(), telegramID)
+
+		require.ErrorIs(t, err, kvStore.failSet)
+		assert.Empty(t, code)
+	})
 }
 
 func TestService_ConnectUser(t *testing.T) {
 	t.Parallel()
 
 	const (
-		code       = "123456"
 		username   = "analyst@example.com"
 		telegramID = int64(123456789)
 	)
@@ -92,55 +65,39 @@ func TestService_ConnectUser(t *testing.T) {
 	t.Run("connects user and consumes code", func(t *testing.T) {
 		t.Parallel()
 
-		mc := minimock.NewController(t)
-		kvStore := mocks.NewKeyValueStoreMock(mc)
-		connectCode := fmt.Sprintf(
-			`{"code":%q,"telegram_id":%d,"expires_at":%q}`,
-			code,
-			telegramID,
-			time.Now().Add(time.Minute).Format(time.RFC3339Nano),
-		)
-		kvStore.GetMock.Expect(t.Context(), "telegram_code_"+code).Return(connectCode, nil)
-
-		deletedKeys := make(map[string]bool)
-		kvStore.DeleteMock.Set(func(_ context.Context, key string) error {
-			deletedKeys[key] = true
-			return nil
-		})
-
-		repository := mocks.NewRepositoryMock(mc)
-		repository.GetUserByUsernameMock.Expect(t.Context(), username).Return(
-			&telegrammodel.PersistedUser{Username: username},
-			nil,
-		)
-		repository.UpdateUserTelegramIDMock.Expect(t.Context(), username, telegramID).Return(nil)
-
-		service := telegram.NewService(slog.New(slog.DiscardHandler), mocks.NewAdapterMock(mc), repository, kvStore, telegram.TopicIDs{})
-
-		err := service.ConnectUser(t.Context(), code, username)
-
+		kvStore := newFakeKeyValueStore()
+		repository := newFakeRepository(telegrammodel.PersistedUser{Username: username})
+		adapter := mocks.NewAdapterMock(minimock.NewController(t))
+		service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, repository, kvStore, telegram.TopicIDs{})
+		code, err := service.GenerateConnectCode(t.Context(), telegramID)
 		require.NoError(t, err)
-		assert.True(t, deletedKeys["telegram_code_"+code])
-		assert.True(t, deletedKeys[fmt.Sprintf("telegram_user_%d", telegramID)])
+
+		require.NoError(t, service.ConnectUser(t.Context(), code, username))
+
+		user, err := repository.GetUserByUsername(t.Context(), username)
+		require.NoError(t, err)
+		require.NotNil(t, user.TelegramID)
+		assert.Equal(t, telegramID, *user.TelegramID)
+		_, codeRemains := kvStore.ttl("telegram_code_" + code)
+		assert.False(t, codeRemains)
+		_, mappingRemains := kvStore.ttl(fmt.Sprintf("telegram_user_%d", telegramID))
+		assert.False(t, mappingRemains)
+		require.ErrorContains(t, service.ConnectUser(t.Context(), code, username), "invalid or expired code")
 	})
 
 	t.Run("rejects invalid code", func(t *testing.T) {
 		t.Parallel()
 
-		mc := minimock.NewController(t)
-		kvStore := mocks.NewKeyValueStoreMock(mc)
-		kvStore.GetMock.Expect(t.Context(), "telegram_code_"+code).Return("", nil)
-		service := telegram.NewService(
-			slog.New(slog.DiscardHandler),
-			mocks.NewAdapterMock(mc),
-			mocks.NewRepositoryMock(mc),
-			kvStore,
-			telegram.TopicIDs{},
-		)
+		repository := newFakeRepository(telegrammodel.PersistedUser{Username: username})
+		adapter := mocks.NewAdapterMock(minimock.NewController(t))
+		service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, repository, newFakeKeyValueStore(), telegram.TopicIDs{})
 
-		err := service.ConnectUser(t.Context(), code, username)
+		err := service.ConnectUser(t.Context(), "123456", username)
 
 		require.ErrorContains(t, err, "invalid or expired code")
+		user, err := repository.GetUserByUsername(t.Context(), username)
+		require.NoError(t, err)
+		assert.Nil(t, user.TelegramID)
 	})
 }
 
@@ -163,16 +120,12 @@ func TestService_SendNotificationToUser(t *testing.T) {
 		require.Equal(t, message, text)
 		return nil
 	})
-	repository := mocks.NewRepositoryMock(mc)
-	repository.GetUserByUsernameMock.Expect(t.Context(), username).Return(
-		&telegrammodel.PersistedUser{Username: username, TelegramID: new(telegramID)},
-		nil,
-	)
+	repository := newFakeRepository(telegrammodel.PersistedUser{Username: username, TelegramID: new(telegramID)})
 	service := telegram.NewService(
 		slog.New(slog.DiscardHandler),
 		adapter,
 		repository,
-		mocks.NewKeyValueStoreMock(mc),
+		newFakeKeyValueStore(),
 		telegram.TopicIDs{},
 	)
 
@@ -229,8 +182,7 @@ func TestService_SendNotificationToAdminChat(t *testing.T) {
 
 			mc := minimock.NewController(t)
 			adapter := tt.prepare(mc)
-			kvStore := mocks.NewKeyValueStoreMock(mc)
-			service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, kvStore, telegram.TopicIDs{Errors: 2})
+			service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, newFakeKeyValueStore(), telegram.TopicIDs{Errors: 2})
 
 			err := service.SendNotificationToAdminChat(tt.args.ctx, tt.args.message)
 

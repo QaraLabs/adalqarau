@@ -2,139 +2,104 @@ package exports
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"testing"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/exports/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/gojuno/minimock/v3"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
+func testPublicationCleanup(status export.Status) export.UnloadPublicationCleanup {
+	return export.UnloadPublicationCleanup{
+		UnloadID: 42, Status: status, Bucket: "exports", Key: "report.xlsx", PublicationToken: "publication-token",
+	}
+}
+
 func TestPublicationCleanupDeletesUncommittedFinalObject(t *testing.T) {
 	t.Parallel()
-	mc := minimock.NewController(t)
-	repo := mocks.NewRepositoryMock(mc)
-	storage := mocks.NewS3Mock(mc)
-	cleanup := export.UnloadPublicationCleanup{
-		UnloadID: 42, Status: export.UnloadStatusFailed, Bucket: "exports", Key: "report.xlsx",
-		PublicationToken: "publication-token", LeaseToken: "cleanup-token",
-	}
-	claims := 0
-	repo.ClaimNextUnloadPublicationCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
-		claims++
-		if claims == 1 {
-			return cleanup, nil
-		}
-		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
-	})
-	storage.FileExistsMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(true, nil)
-	storage.DeleteObjectMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(nil)
-	repo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
+	cleanup := testPublicationCleanup(export.UnloadStatusFailed)
+	repo := newFakeRepository()
+	repo.seedPublicationCleanup(cleanup, 0)
+	storage := newFakeObjectStore()
+	storage.put(cleanup.Bucket, cleanup.Key, "uncommitted")
 
-	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
-	processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
+	processed, err := newCleanupService(repo, storage).ProcessUnloadPublicationCleanupOnce(t.Context())
+
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
+	_, remains := storage.object(cleanup.Bucket, cleanup.Key)
+	assert.False(t, remains)
+	assert.Nil(t, repo.row(cleanup.UnloadID).publication)
 }
 
 func TestPublicationCleanupCompletesWhenUncommittedFinalObjectIsMissing(t *testing.T) {
 	t.Parallel()
-	mc := minimock.NewController(t)
-	repo := mocks.NewRepositoryMock(mc)
-	storage := mocks.NewS3Mock(mc)
-	cleanup := export.UnloadPublicationCleanup{
-		UnloadID: 42, Status: export.UnloadStatusFailed, Bucket: "exports", Key: "report.xlsx",
-		PublicationToken: "publication-token", LeaseToken: "cleanup-token",
-	}
-	claims := 0
-	repo.ClaimNextUnloadPublicationCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
-		claims++
-		if claims == 1 {
-			return cleanup, nil
-		}
-		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
-	})
-	storage.FileExistsMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(false, nil)
-	repo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
+	cleanup := testPublicationCleanup(export.UnloadStatusFailed)
+	repo := newFakeRepository()
+	repo.seedPublicationCleanup(cleanup, 0)
+	storage := newFakeObjectStore()
 
-	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
-	processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
+	processed, err := newCleanupService(repo, storage).ProcessUnloadPublicationCleanupOnce(t.Context())
+
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
+	assert.Empty(t, storage.deletedKeys())
+	assert.Nil(t, repo.row(cleanup.UnloadID).publication)
 }
 
 func TestPublicationCleanupRetainsCommittedFinalObjectAndMarksReconciled(t *testing.T) {
 	t.Parallel()
-	mc := minimock.NewController(t)
-	repo := mocks.NewRepositoryMock(mc)
-	storage := mocks.NewS3Mock(mc)
-	cleanup := export.UnloadPublicationCleanup{
-		UnloadID: 42, Status: export.UnloadStatusCompleted, Bucket: "exports", Key: "report.xlsx",
-		PublicationToken: "publication-token", LeaseToken: "cleanup-token",
-	}
-	claims := 0
-	repo.ClaimNextUnloadPublicationCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
-		claims++
-		if claims == 1 {
-			return cleanup, nil
-		}
-		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
-	})
-	storage.FileExistsMock.Expect(t.Context(), cleanup.Bucket, cleanup.Key).Return(true, nil)
-	repo.CompleteUnloadPublicationCleanupMock.Expect(t.Context(), cleanup, "worker").Return(nil)
+	cleanup := testPublicationCleanup(export.UnloadStatusCompleted)
+	repo := newFakeRepository()
+	repo.seedPublicationCleanup(cleanup, 0)
+	storage := newFakeObjectStore()
+	storage.put(cleanup.Bucket, cleanup.Key, "committed")
 
-	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
-	processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
+	processed, err := newCleanupService(repo, storage).ProcessUnloadPublicationCleanupOnce(t.Context())
+
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
+	content, remains := storage.object(cleanup.Bucket, cleanup.Key)
+	require.True(t, remains)
+	assert.Equal(t, "committed", content)
+	assert.Nil(t, repo.row(cleanup.UnloadID).publication)
 }
 
 func TestPublicationCleanupRetriesMissingCommittedObject(t *testing.T) {
 	t.Parallel()
-	mc := minimock.NewController(t)
-	repo := mocks.NewRepositoryMock(mc)
-	storage := mocks.NewS3Mock(mc)
-	cleanup := export.UnloadPublicationCleanup{
-		UnloadID: 42, Status: export.UnloadStatusCompleted, Bucket: "exports", Key: "report.xlsx",
-		PublicationToken: "publication-token", LeaseToken: "cleanup-token", Attempts: 4,
-	}
-	claims := 0
-	repo.ClaimNextUnloadPublicationCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
-		claims++
-		if claims == 1 {
-			return cleanup, nil
-		}
-		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
-	})
+	cleanup := testPublicationCleanup(export.UnloadStatusCompleted)
+	repo := newFakeRepository()
+	repo.seedPublicationCleanup(cleanup, 3)
 	var telemetry bytes.Buffer
-	ctx := t.Context()
-	storage.FileExistsMock.Expect(ctx, cleanup.Bucket, cleanup.Key).Return(false, nil)
-	nextRetryAt := time.Date(2026, time.July, 24, 12, 0, 0, 0, time.UTC)
-	repo.FailUnloadPublicationCleanupMock.Set(func(_ context.Context, _ export.UnloadPublicationCleanup, _ string, cleanupErr error, retryDelay time.Duration) (export.UnloadPublicationFailure, error) {
-		require.ErrorContains(t, cleanupErr, "committed unload publication object is missing")
-		require.GreaterOrEqual(t, retryDelay, 4*time.Minute)
-		require.LessOrEqual(t, retryDelay, 8*time.Minute)
-		return export.UnloadPublicationFailure{Attempts: cleanup.Attempts, NextRetryAt: nextRetryAt}, nil
-	})
 
-	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
+	service := newCleanupService(repo, newFakeObjectStore())
 	service.logger = slog.New(slog.NewJSONHandler(&telemetry, nil))
-	processed, err := service.ProcessUnloadPublicationCleanupOnce(ctx)
+	processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, 1, processed)
+
+	record := repo.row(cleanup.UnloadID).publication
+	require.NotNil(t, record)
+	require.Contains(t, record.lastError, "committed unload publication object is missing")
+	retryDelay := repo.retryDelay(record.retryAt)
+	require.GreaterOrEqual(t, retryDelay, 4*time.Minute)
+	require.LessOrEqual(t, retryDelay, 8*time.Minute)
+
 	var event map[string]any
 	require.NoError(t, json.Unmarshal(telemetry.Bytes(), &event))
 	require.Equal(t, "unload_publication_reconciliation_failed", event["event"])
 	require.Equal(t, "unload_publication_reconciliation_failures_total", event["metric_name"])
 	require.Equal(t, float64(42), event["unload_id"])
-	require.Equal(t, float64(cleanup.Attempts), event["attempt_count"])
-	require.Equal(t, nextRetryAt.Format(time.RFC3339), event["next_retry_at"])
+	require.Equal(t, float64(record.attempts), event["attempt_count"])
+	loggedRetryAt, isText := event["next_retry_at"].(string)
+	require.True(t, isText)
+	nextRetryAt, err := time.Parse(time.RFC3339Nano, loggedRetryAt)
+	require.NoError(t, err)
+	require.True(t, record.retryAt.Equal(nextRetryAt))
 	require.NotEmpty(t, event["object_id"])
 	require.NotContains(t, telemetry.String(), cleanup.Bucket)
 	require.NotContains(t, telemetry.String(), cleanup.Key)
@@ -161,44 +126,37 @@ func TestPublicationCleanupRetryDelayIsExponentialJitteredAndCapped(t *testing.T
 }
 
 func TestCommittedPublicationReconciliationRetriesBeyondStagingLifecycleWindowWithoutDeleting(t *testing.T) {
-	mc := minimock.NewController(t)
-	repo := mocks.NewRepositoryMock(mc)
-	storage := mocks.NewS3Mock(mc)
-	cleanup := export.UnloadPublicationCleanup{
-		UnloadID: 42, Status: export.UnloadStatusCompleted, Bucket: "exports", Key: "report.xlsx",
-		PublicationToken: "publication-token", LeaseToken: "cleanup-token",
-	}
-	returnCleanup := true
-	repo.ClaimNextUnloadPublicationCleanupMock.Set(func(context.Context, string, time.Duration, time.Duration) (export.UnloadPublicationCleanup, error) {
-		if returnCleanup {
-			returnCleanup = false
-			return cleanup, nil
-		}
-		returnCleanup = true
-		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
-	})
+	t.Parallel()
+	cleanup := testPublicationCleanup(export.UnloadStatusCompleted)
+	repo := newFakeRepository()
+	repo.seedPublicationCleanup(cleanup, 0)
+	storage := newFakeObjectStore()
+	storage.put(cleanup.Bucket, cleanup.Key, "committed")
 	inspectionErr := errors.New("injected object store outage")
-	storage.FileExistsMock.Set(func(context.Context, string, string) (bool, error) {
-		return false, inspectionErr
-	})
-	failures := 0
-	repo.FailUnloadPublicationCleanupMock.Set(func(_ context.Context, actual export.UnloadPublicationCleanup, workerID string, cleanupErr error, retryDelay time.Duration) (export.UnloadPublicationFailure, error) {
-		require.Equal(t, cleanup, actual)
-		require.Equal(t, "worker", workerID)
-		require.ErrorIs(t, cleanupErr, inspectionErr)
-		require.GreaterOrEqual(t, retryDelay, UnloadPublicationCleanupRetryDelay/2)
-		require.LessOrEqual(t, retryDelay, UnloadPublicationCleanupRetryDelay)
-		failures++
-		return export.UnloadPublicationFailure{Attempts: cleanup.Attempts, NextRetryAt: time.Now().Add(retryDelay)}, nil
-	})
+	storage.failExists = inspectionErr
+	service := newCleanupService(repo, storage)
 
-	service := newTestService(repo, nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "").withWorkerID("worker")
 	const stagingLifecycleWindow = 24 * time.Hour
 	attempts := int(stagingLifecycleWindow/UnloadPublicationCleanupRetryDelay) + 2
-	for range attempts {
+	for attempt := range attempts {
 		processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
 		require.NoError(t, err)
 		require.Equal(t, 1, processed)
+
+		record := repo.row(cleanup.UnloadID).publication
+		require.NotNil(t, record, "a committed publication must stay tracked until it is confirmed")
+		require.Contains(t, record.lastError, inspectionErr.Error())
+		retryDelay := repo.retryDelay(record.retryAt)
+		require.LessOrEqual(t, retryDelay, UnloadPublicationCleanupMaxRetryDelay)
+		if attempt == 0 {
+			require.GreaterOrEqual(t, retryDelay, UnloadPublicationCleanupRetryDelay/2)
+			require.LessOrEqual(t, retryDelay, UnloadPublicationCleanupRetryDelay)
+		}
+		repo.advance(retryDelay)
 	}
-	require.Equal(t, attempts, failures)
+
+	require.Equal(t, int32(attempts), repo.row(cleanup.UnloadID).publication.attempts)
+	require.Empty(t, storage.deletedKeys())
+	_, remains := storage.object(cleanup.Bucket, cleanup.Key)
+	require.True(t, remains)
 }

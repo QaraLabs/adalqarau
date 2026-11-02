@@ -1,11 +1,9 @@
 package auth_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/auth/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -49,56 +47,51 @@ func TestService_SearchUsers(t *testing.T) {
 		},
 	}
 
+	// Stored next to the matches so that a dropped filter returns too much.
+	otherAdmin := auth.User{
+		ID:       5,
+		Username: "root",
+		Name:     "Root Operator",
+		Roles:    auth.UserRoles{auth.UserRoleAdmin},
+		Regions:  region.Regions{1},
+	}
+
 	tests := []struct {
 		name           string
 		search         string
 		role           auth.UserRole
 		contextUser    auth.User
-		mockSetup      func(*mocks.RepositoryMock, context.Context)
+		failSearch     error
 		expectedUsers  []auth.User
 		expectedError  string
 		expectedReason apperror.Reason
 	}{
 		{
-			name:        "successful search by name",
-			search:      "Doe",
-			role:        auth.UserRoleUnspecified,
-			contextUser: adminUser,
-			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.SearchUsersMock.When(ctx, "Doe", auth.UserRoleUnspecified).
-					Then(searchResults, nil)
-			},
+			name:          "successful search by name",
+			search:        "Doe",
+			role:          auth.UserRoleUnspecified,
+			contextUser:   adminUser,
 			expectedUsers: searchResults,
 		},
 		{
-			name:        "successful search by role",
-			search:      "",
-			role:        auth.UserRoleUser,
-			contextUser: adminUser,
-			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.SearchUsersMock.When(ctx, "", auth.UserRoleUser).Then(searchResults, nil)
-			},
+			name:          "successful search by role",
+			search:        "",
+			role:          auth.UserRoleUser,
+			contextUser:   adminUser,
 			expectedUsers: searchResults,
 		},
 		{
-			name:        "successful search with both filters",
-			search:      "john",
-			role:        auth.UserRoleAdmin,
-			contextUser: adminUser,
-			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.SearchUsersMock.When(ctx, "john", auth.UserRoleAdmin).Then([]auth.User{}, nil)
-			},
+			name:          "successful search with both filters",
+			search:        "john",
+			role:          auth.UserRoleAdmin,
+			contextUser:   adminUser,
 			expectedUsers: []auth.User{},
 		},
 		{
-			name:        "successful search - empty results",
-			search:      "nonexistent",
-			role:        auth.UserRoleUnspecified,
-			contextUser: adminUser,
-			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.SearchUsersMock.When(ctx, "nonexistent", auth.UserRoleUnspecified).
-					Then([]auth.User{}, nil)
-			},
+			name:          "successful search - empty results",
+			search:        "nonexistent",
+			role:          auth.UserRoleUnspecified,
+			contextUser:   adminUser,
 			expectedUsers: []auth.User{},
 		},
 		{
@@ -106,18 +99,14 @@ func TestService_SearchUsers(t *testing.T) {
 			search:         "test",
 			role:           auth.UserRoleUnspecified,
 			contextUser:    regularUser,
-			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
 			expectedReason: apperror.ReasonAdminRightsRequired,
 		},
 		{
-			name:        "error: repository error",
-			search:      "test",
-			role:        auth.UserRoleUnspecified,
-			contextUser: adminUser,
-			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.SearchUsersMock.When(ctx, "test", auth.UserRoleUnspecified).
-					Then(nil, errors.New("database error"))
-			},
+			name:          "error: repository error",
+			search:        "test",
+			role:          auth.UserRoleUnspecified,
+			contextUser:   adminUser,
+			failSearch:    errors.New("database error"),
 			expectedError: "database error",
 		},
 	}
@@ -126,7 +115,8 @@ func TestService_SearchUsers(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := mocks.NewRepositoryMock(t)
+			repo := newFakeRepository(searchResults[0], searchResults[1], otherAdmin)
+			repo.failSearch = tt.failSearch
 			svc := newAuthService(t, repo)
 
 			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
@@ -136,10 +126,6 @@ func TestService_SearchUsers(t *testing.T) {
 				Regions:  tt.contextUser.Regions,
 				Name:     tt.contextUser.Name,
 			})
-
-			if tt.mockSetup != nil {
-				tt.mockSetup(repo, ctx)
-			}
 
 			users, err := svc.SearchUsers(ctx, tt.search, tt.role)
 
@@ -157,7 +143,7 @@ func TestService_SearchUsers(t *testing.T) {
 
 func TestService_SearchUsers_NoContext(t *testing.T) {
 	t.Parallel()
-	repo := mocks.NewRepositoryMock(t)
+	repo := newFakeRepository()
 	svc := newAuthService(t, repo)
 
 	// Use context without user info

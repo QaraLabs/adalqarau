@@ -25,6 +25,7 @@ func (r *Store) ClaimUnloadRequestByID(
 		ID:                   int32(id),
 		StatusCreated:        int32(export.UnloadStatusCreated),
 		StatusInProgress:     int32(export.UnloadStatusInProgress),
+		StatusFailed:         int32(export.UnloadStatusFailed),
 		WorkerID:             workerID,
 		LeaseToken:           leaseToken,
 		LeaseDurationSeconds: int32(leaseDuration / time.Second),

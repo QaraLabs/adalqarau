@@ -11,25 +11,29 @@ import (
 
 	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 )
+
+// countingSummaries answers the one read the cache sits in front of. Repository
+// stays nil so that any other call fails the test.
+type countingSummaries struct {
+	Repository
+	calls atomic.Int32
+}
+
+func (r *countingSummaries) GetVisualizationIndicatorsSummary(context.Context, int32) ([]homemodel.IndicatorSummary, error) {
+	r.calls.Add(1)
+	return []homemodel.IndicatorSummary{
+		{
+			Indicator: indicator.SeasonalYearEndSpike,
+			Total:     7,
+		},
+	}, nil
+}
 
 func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *testing.T) {
 	t.Parallel()
 
-	var calls atomic.Int32
-	repo := mocks.NewRepositoryMock(t)
-	repo.GetVisualizationIndicatorsSummaryMock.Set(
-		func(context.Context, int32) ([]homemodel.IndicatorSummary, error) {
-			calls.Add(1)
-			return []homemodel.IndicatorSummary{
-				{
-					Indicator: indicator.SeasonalYearEndSpike,
-					Total:     7,
-				},
-			}, nil
-		},
-	)
+	repo := &countingSummaries{}
 	service := NewService(repo, nil, nil)
 
 	first, err := service.GetVisualizationIndicatorsSummary(context.Background(), 2025)
@@ -40,7 +44,7 @@ func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *
 	_, err = service.GetVisualizationIndicatorsSummary(context.Background(), 2024)
 	require.NoError(t, err)
 
-	assert.Equal(t, int32(2), calls.Load())
+	assert.Equal(t, int32(2), repo.calls.Load())
 	require.Len(t, second, 1)
 	assert.Equal(t, int64(7), second[0].Total)
 }

@@ -5,9 +5,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/auth/mocks"
 	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -29,7 +27,7 @@ func TestNewAuthServiceValidatesRequiredDependencies(t *testing.T) {
 	assert.Nil(t, service)
 	assert.Contains(t, err.Error(), "repository is required")
 
-	repository := mocks.NewRepositoryMock(minimock.NewController(t))
+	repository := newFakeRepository()
 	service, err = auth.NewAuthService(auth.Dependencies{Repository: repository})
 	require.Error(t, err)
 	assert.Nil(t, service)
@@ -38,7 +36,7 @@ func TestNewAuthServiceValidatesRequiredDependencies(t *testing.T) {
 
 func TestAuthServiceUsesExplicitGoogleUserRepository(t *testing.T) {
 	t.Parallel()
-	repository := mocks.NewRepositoryMock(minimock.NewController(t))
+	repository := newFakeRepository()
 	googleUsers := &recordingGoogleUsers{}
 	service, err := auth.NewAuthService(auth.Dependencies{
 		Repository: repository, GoogleUsers: googleUsers,

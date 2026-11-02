@@ -1,11 +1,9 @@
 package auth_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/auth/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
@@ -58,40 +56,34 @@ func TestService_GetUsers(t *testing.T) {
 
 	tests := []struct {
 		name           string
+		stored         []auth.User
 		contextUser    auth.User
-		mockSetup      func(*mocks.RepositoryMock, context.Context)
+		failList       error
 		expectedUsers  []auth.User
 		expectedError  string
 		expectedReason apperror.Reason
 	}{
 		{
-			name:        "successful get all users",
-			contextUser: adminUser,
-			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.GetAllUsersMock.When(ctx).Then(allUsers, nil)
-			},
+			name:          "successful get all users",
+			stored:        allUsers,
+			contextUser:   adminUser,
 			expectedUsers: allUsers,
 		},
 		{
-			name:        "successful get users - empty list",
-			contextUser: adminUser,
-			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.GetAllUsersMock.When(ctx).Then([]auth.User{}, nil)
-			},
+			name:          "successful get users - empty list",
+			contextUser:   adminUser,
 			expectedUsers: []auth.User{},
 		},
 		{
 			name:           "error: non-admin user",
+			stored:         allUsers,
 			contextUser:    regularUser,
-			mockSetup:      func(_ *mocks.RepositoryMock, _ context.Context) {},
 			expectedReason: apperror.ReasonAdminRequired,
 		},
 		{
-			name:        "error: repository error",
-			contextUser: adminUser,
-			mockSetup: func(repo *mocks.RepositoryMock, ctx context.Context) {
-				repo.GetAllUsersMock.When(ctx).Then(nil, errors.New("database error"))
-			},
+			name:          "error: repository error",
+			contextUser:   adminUser,
+			failList:      errors.New("database error"),
 			expectedError: "database error",
 		},
 	}
@@ -100,7 +92,8 @@ func TestService_GetUsers(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := mocks.NewRepositoryMock(t)
+			repo := newFakeRepository(tt.stored...)
+			repo.failList = tt.failList
 			svc := newAuthService(t, repo)
 
 			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
@@ -110,10 +103,6 @@ func TestService_GetUsers(t *testing.T) {
 				Regions:  tt.contextUser.Regions,
 				Name:     tt.contextUser.Name,
 			})
-
-			if tt.mockSetup != nil {
-				tt.mockSetup(repo, ctx)
-			}
 
 			users, err := svc.GetUsers(ctx)
 
@@ -131,7 +120,7 @@ func TestService_GetUsers(t *testing.T) {
 
 func TestService_GetUsers_NoContext(t *testing.T) {
 	t.Parallel()
-	repo := mocks.NewRepositoryMock(t)
+	repo := newFakeRepository()
 	svc := newAuthService(t, repo)
 
 	// Use context without user info

@@ -21,7 +21,6 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 
 		mc := minimock.NewController(t)
 		adapter := mocks.NewAdapterMock(mc)
-		kvStore := mocks.NewKeyValueStoreMock(mc)
 
 		unloadsTopic := 9
 		adapter.SendMessageMock.Set(func(_ context.Context, text string, topicID *int) error {
@@ -37,7 +36,7 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 			slog.New(slog.DiscardHandler),
 			adapter,
 			telegramQueriesWithUser("wsehl", nil),
-			kvStore,
+			newFakeKeyValueStore(),
 			telegram.TopicIDs{Unloads: unloadsTopic},
 		)
 
@@ -55,11 +54,10 @@ func TestService_NotifyCompanyReportGenerated(t *testing.T) {
 
 		mc := minimock.NewController(t)
 		adapter := mocks.NewAdapterMock(mc)
-		kvStore := mocks.NewKeyValueStoreMock(mc)
 
 		adapter.SendMessageMock.Return(errors.New("telegram failed"))
 
-		service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, kvStore, telegram.TopicIDs{Unloads: 9})
+		service := telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, newFakeKeyValueStore(), telegram.TopicIDs{Unloads: 9})
 
 		err := service.NotifyCompanyReportGenerated(
 			t.Context(),

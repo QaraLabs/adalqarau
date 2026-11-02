@@ -1,70 +1,80 @@
-package exports_test
+package exports
 
 import (
-	"context"
 	"errors"
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/exports/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 )
+
+// newUseCaseService wires the request-side use cases around the fakes.
+func newUseCaseService(repo Repository, storage S3, telegram TelegramService) *Service {
+	return newTestService(
+		repo,
+		nil, nil, nil, nil, nil, nil, nil, nil, nil,
+		storage,
+		config.ObjectStorage{},
+		telegram,
+		"test-secret",
+	)
+}
 
 func TestService_CancelUnload(t *testing.T) {
 	t.Parallel()
 
-	type args struct {
-		ctx      context.Context
-		unloadID int64
-	}
-
+	owner := export.AccessScope{UserID: 7, Login: "owner"}
 	tests := []struct {
-		name    string
-		args    args
-		prepare func(mc *minimock.Controller) *mocks.RepositoryMock
-		wantErr assert.ErrorAssertionFunc
+		name       string
+		unloadID   int64
+		scope      export.AccessScope
+		failAll    error
+		wantStatus map[int64]export.Status
+		wantErr    assert.ErrorAssertionFunc
 	}{
 		{
-			name: "successful cancel unload",
-			args: args{
-				ctx:      t.Context(),
-				unloadID: 123,
-			},
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				repo := mocks.NewRepositoryMock(mc)
-				repo.CancelUnloadMock.Expect(t.Context(), int64(123), export.AccessScope{}).Return(nil)
-				return repo
+			name:     "successful cancel unload",
+			unloadID: 123,
+			scope:    owner,
+			wantStatus: map[int64]export.Status{
+				123: export.UnloadStatusCanceled,
+				456: export.UnloadStatusInProgress,
 			},
 			wantErr: assert.NoError,
 		},
 		{
-			name: "repository error on cancel",
-			args: args{
-				ctx:      t.Context(),
-				unloadID: 123,
-			},
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				repo := mocks.NewRepositoryMock(mc)
-				repo.CancelUnloadMock.Expect(t.Context(), int64(123), export.AccessScope{}).
-					Return(errors.New("database error"))
-				return repo
+			name:     "repository error on cancel",
+			unloadID: 123,
+			scope:    owner,
+			failAll:  errors.New("database error"),
+			wantStatus: map[int64]export.Status{
+				123: export.UnloadStatusCreated,
+				456: export.UnloadStatusInProgress,
 			},
 			wantErr: assert.Error,
 		},
 		{
-			name: "cancel unload with different ID",
-			args: args{
-				ctx:      t.Context(),
-				unloadID: 456,
-			},
-			prepare: func(mc *minimock.Controller) *mocks.RepositoryMock {
-				repo := mocks.NewRepositoryMock(mc)
-				repo.CancelUnloadMock.Expect(t.Context(), int64(456), export.AccessScope{}).Return(nil)
-				return repo
+			name:     "cancel unload with different ID",
+			unloadID: 456,
+			scope:    owner,
+			wantStatus: map[int64]export.Status{
+				123: export.UnloadStatusCreated,
+				456: export.UnloadStatusCanceled,
 			},
 			wantErr: assert.NoError,
+		},
+		{
+			name:     "another user cannot cancel",
+			unloadID: 123,
+			scope:    export.AccessScope{UserID: 8, Login: "stranger"},
+			wantStatus: map[int64]export.Status{
+				123: export.UnloadStatusCreated,
+				456: export.UnloadStatusInProgress,
+			},
+			wantErr: func(t assert.TestingT, err error, _ ...any) bool {
+				return assert.ErrorIs(t, err, export.ErrUnloadNotFound)
+			},
 		},
 	}
 
@@ -72,33 +82,20 @@ func TestService_CancelUnload(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			mc := minimock.NewController(t)
-			repo := tt.prepare(mc)
-
-			// Create other mocks (they won't be used in this test)
-			s3Mock := mocks.NewS3Mock(mc)
-			telegramService := mocks.NewTelegramServiceMock(mc)
-
-			service := newTestService(
-				repo,
-				nil, // contractDiff
-				nil, // customerSupplierPair
-				nil, // problematicContracts
-				nil, // dumpingContracts
-				nil, // minimalDumpingContracts
-				nil, // frequentCobidders
-				nil, // anomalousPrices
-				nil, // contractFragmentation
-				nil, // suspiciousContracts
-				s3Mock,
-				config.ObjectStorage{},
-				telegramService,
-				"test-secret",
+			repo := newFakeRepository()
+			repo.seed(
+				export.Unload{ID: 123, OwnerUserID: 7},
+				export.Unload{ID: 456, OwnerUserID: 7, Status: export.UnloadStatusInProgress},
 			)
+			repo.failAll = tt.failAll
+			service := newUseCaseService(repo, newFakeObjectStore(), &fakeTelegram{})
 
-			err := service.CancelUnload(tt.args.ctx, tt.args.unloadID, export.AccessScope{})
+			err := service.CancelUnload(t.Context(), tt.unloadID, tt.scope)
 
 			tt.wantErr(t, err)
+			for id, want := range tt.wantStatus {
+				assert.Equal(t, want, repo.row(id).unload.Status, "unload %d", id)
+			}
 		})
 	}
 }

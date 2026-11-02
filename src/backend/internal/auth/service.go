@@ -12,7 +12,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
 
-//go:generate minimock -i Repository -o ./mocks -s "_mock.go"
 type Repository interface {
 	GetUserByUsername(context.Context, string) (authmodel.User, error)
 	GetAllUsers(context.Context) ([]authmodel.User, error)

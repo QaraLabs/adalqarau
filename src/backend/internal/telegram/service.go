@@ -20,10 +20,6 @@ type Adapter interface {
 	SendMessageWithFormat(ctx context.Context, text string, topicID *int, parseMode string) error
 }
 
-//go:generate minimock -i KeyValueStore -o ./mocks/ -s "_mock.go"
-
-//go:generate minimock -i Repository -o ./mocks/ -s "_mock.go"
-
 type Repository interface {
 	GetUserByUsername(context.Context, string) (*telegrammodel.PersistedUser, error)
 	UpdateUserTelegramID(context.Context, string, int64) error

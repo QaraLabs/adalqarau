@@ -57,7 +57,6 @@ func IsProcurementAuthenticationError(err error) bool {
 
 var _ error = (*ProcurementError)(nil)
 
-//go:generate minimock -i ConfigRepository -o ./mocks -s "_mock.go"
 type ConfigRepository interface {
 	GetBusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error)
 }

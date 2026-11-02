@@ -9,7 +9,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
 
-//go:generate minimock -i CustomerSupplierRepository -o ./mocks -s "_mock.go"
 type CustomerSupplierRepository interface {
 	GetCompaniesByBINs(ctx context.Context, bins []string) (map[string]*company.Company, error)
 }

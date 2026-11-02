@@ -16,7 +16,6 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 )
 
 type indicatorAccessStub struct {
@@ -28,6 +27,23 @@ type indicatorAccessStub struct {
 func (s *indicatorAccessStub) AccessibleIndicators(context.Context) (map[string]bool, error) {
 	s.calls.Add(1)
 	return s.features, s.err
+}
+
+// summaryRepository serves the home summary and records the scope it was asked
+// for. Repository stays nil so that any other call fails the test.
+type summaryRepository struct {
+	homesvc.Repository
+	regions region.Regions
+	year    int32
+}
+
+func (r *summaryRepository) GetIndicatorsSummary(_ context.Context, regions region.Regions, year int32) ([]homemodel.IndicatorSummary, error) {
+	r.regions, r.year = regions, year
+	return homeSummaryFixture(), nil
+}
+
+func (r *summaryRepository) GetAvailableYears(context.Context) ([]int32, error) {
+	return []int32{2025}, nil
 }
 
 func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *testing.T) {
@@ -92,20 +108,7 @@ func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			repo := mocks.NewRepositoryMock(t)
-			repo.GetIndicatorsSummaryMock.Set(
-				func(_ context.Context, gotRegions region.Regions, year int32) (
-					[]homemodel.IndicatorSummary,
-					error,
-				) {
-					assert.Equal(t, tt.regions, gotRegions)
-					assert.Equal(t, int32(2025), year)
-					return homeSummaryFixture(), nil
-				},
-			)
-			repo.GetAvailableYearsMock.Set(
-				func(context.Context) ([]int32, error) { return []int32{2025}, nil },
-			)
+			repo := &summaryRepository{}
 			access := &indicatorAccessStub{features: tt.features}
 			implementation := NewHomeServiceServer(homesvc.NewService(repo, nil, nil), access)
 			ctx := authctx.SetContextInfo(context.Background(), authctx.ContextInfo{
@@ -126,6 +129,9 @@ func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *
 			}
 			assert.Equal(t, tt.wantIDs, gotIDs)
 			assert.Equal(t, tt.wantAccessCalls, access.calls.Load())
+			assert.Equal(t, tt.regions, repo.regions)
+			assert.Equal(t, year, repo.year)
+			assert.Equal(t, []int32{2025}, response.Msg.GetAvailableYears())
 		})
 	}
 }
@@ -135,8 +141,8 @@ func TestGetIndicatorsSummaryFailsClosedBeforeRepository(t *testing.T) {
 
 	year := int32(2025)
 	t.Run("missing authenticated context", func(t *testing.T) {
-		repo := mocks.NewRepositoryMock(t)
-		implementation := NewHomeServiceServer(homesvc.NewService(repo, nil, nil), nil)
+		// A nil repository panics on any call, so this also proves none was made.
+		implementation := NewHomeServiceServer(homesvc.NewService(nil, nil, nil), nil)
 
 		_, err := implementation.GetIndicatorsSummary(
 			context.Background(),

@@ -24,7 +24,6 @@ func newNotificationService(
 
 	mc := minimock.NewController(t)
 	adapter := mocks.NewAdapterMock(mc)
-	kvStore := mocks.NewKeyValueStoreMock(mc)
 	captured := &capturedNotification{}
 	adapter.SendMessageMock.Set(func(_ context.Context, text string, topicID *int) error {
 		captured.text = text
@@ -35,5 +34,5 @@ func newNotificationService(
 		return sendErr
 	})
 
-	return telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, kvStore, topics), captured
+	return telegram.NewService(slog.New(slog.DiscardHandler), adapter, nil, newFakeKeyValueStore(), topics), captured
 }

@@ -1,102 +1,59 @@
-package exports_test
+package exports
 
 import (
-	"context"
 	"errors"
 	"testing"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/exports/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestService_CreateUnload(t *testing.T) {
 	t.Parallel()
 
-	type args struct {
-		ctx    context.Context
-		unload export.Unload
-	}
-
 	tests := []struct {
 		name    string
-		args    args
-		prepare func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock)
+		unload  export.Unload
+		nextID  int64
+		failAll error
 		wantID  int64
 		wantErr assert.ErrorAssertionFunc
 	}{
 		{
 			name: "successful create returns after durable repository insert",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCreated,
-				},
+			unload: export.Unload{
+				Author:      "testuser",
+				OwnerUserID: 7,
+				Indicator:   export.IndicatorContractDiff,
+				Status:      export.UnloadStatusCreated,
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				repo.CreateUnloadMock.When(t.Context(), export.Unload{
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCreated,
-				}).Then(int64(123), nil)
-				return repo, telegramService
-			},
+			nextID:  123,
 			wantID:  123,
 			wantErr: assert.NoError,
 		},
 		{
 			name: "repository error on create",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCreated,
-				},
+			unload: export.Unload{
+				Author:      "testuser",
+				OwnerUserID: 7,
+				Indicator:   export.IndicatorContractDiff,
+				Status:      export.UnloadStatusCreated,
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				repo.CreateUnloadMock.When(t.Context(), export.Unload{
-					Author:    "testuser",
-					Indicator: export.IndicatorContractDiff,
-					Status:    export.UnloadStatusCreated,
-				}).Then(int64(0), errors.New("database error"))
-
-				return repo, telegramService
-			},
+			nextID:  123,
+			failAll: errors.New("database error"),
 			wantID:  0,
 			wantErr: assert.Error,
 		},
 		{
 			name: "create unload with different indicator",
-			args: args{
-				ctx: t.Context(),
-				unload: export.Unload{
-					Author:    "adminuser",
-					Indicator: export.IndicatorDumpingContracts,
-					Status:    export.UnloadStatusCreated,
-				},
+			unload: export.Unload{
+				Author:      "adminuser",
+				OwnerUserID: 8,
+				Indicator:   export.IndicatorDumpingContracts,
+				Status:      export.UnloadStatusCreated,
 			},
-			prepare: func(mc *minimock.Controller) (*mocks.RepositoryMock, *mocks.TelegramServiceMock) {
-				repo := mocks.NewRepositoryMock(mc)
-				telegramService := mocks.NewTelegramServiceMock(mc)
-
-				repo.CreateUnloadMock.When(t.Context(), export.Unload{
-					Author:    "adminuser",
-					Indicator: export.IndicatorDumpingContracts,
-					Status:    export.UnloadStatusCreated,
-				}).Then(int64(456), nil)
-				return repo, telegramService
-			},
+			nextID:  456,
 			wantID:  456,
 			wantErr: assert.NoError,
 		},
@@ -106,33 +63,35 @@ func TestService_CreateUnload(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			mc := minimock.NewController(t)
-			repo, telegramService := tt.prepare(mc)
+			repo := newFakeRepository()
+			repo.nextID = tt.nextID
+			repo.failAll = tt.failAll
+			telegram := &fakeTelegram{}
+			service := newUseCaseService(repo, newFakeObjectStore(), telegram)
 
-			// Create other mocks (they won't be used in this test)
-			s3Mock := mocks.NewS3Mock(mc)
-
-			service := newTestService(
-				repo,
-				nil, // contractDiff
-				nil, // customerSupplierPair
-				nil, // problematicContracts
-				nil, // dumpingContracts
-				nil, // minimalDumpingContracts
-				nil, // frequentCobidders
-				nil, // anomalousPrices
-				nil, // contractFragmentation
-				nil, // suspiciousContracts
-				s3Mock,
-				config.ObjectStorage{},
-				telegramService,
-				"test-secret",
-			)
-
-			gotID, err := service.CreateUnload(tt.args.ctx, tt.args.unload)
+			gotID, err := service.CreateUnload(t.Context(), tt.unload)
 
 			tt.wantErr(t, err)
 			assert.Equal(t, tt.wantID, gotID)
+			if tt.failAll == nil {
+				stored := repo.row(gotID).unload
+				assert.Equal(t, tt.unload.Author, stored.Author)
+				assert.Equal(t, tt.unload.OwnerUserID, stored.OwnerUserID)
+				assert.Equal(t, tt.unload.Indicator, stored.Indicator)
+				assert.Equal(t, tt.unload.Status, stored.Status)
+			}
+			created, _, _ := telegram.sent()
+			assert.Empty(t, created, "the creation notification is sent by the worker, not the request")
 		})
 	}
+}
+
+func TestService_CreateUnloadRequiresOwner(t *testing.T) {
+	t.Parallel()
+
+	service := newUseCaseService(newFakeRepository(), newFakeObjectStore(), &fakeTelegram{})
+
+	_, err := service.CreateUnload(t.Context(), export.Unload{Status: export.UnloadStatusCreated})
+
+	require.ErrorContains(t, err, "owner user ID is required")
 }

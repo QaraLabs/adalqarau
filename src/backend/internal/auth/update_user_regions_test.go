@@ -7,14 +7,23 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/auth/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+// initialRegions differ from every requested set, so a skipped or partial
+// update cannot pass as a successful one.
+var initialRegions = region.Regions{region.Karaganda}
+
+func assertStoredRegions(t *testing.T, repo *fakeRepository, want region.Regions) {
+	t.Helper()
+	stored, found := repo.user("testuser")
+	require.True(t, found)
+	assert.Equal(t, want, stored.Regions)
+}
 
 func TestService_UpdateUserRegions(t *testing.T) {
 	t.Parallel()
@@ -22,7 +31,8 @@ func TestService_UpdateUserRegions(t *testing.T) {
 		name           string
 		username       string
 		regions        region.Regions
-		setupMock      func(repo *mocks.RepositoryMock)
+		failLookup     error
+		failWrite      error
 		setupContext   func() context.Context
 		expectedError  string
 		expectedReason apperror.Reason
@@ -41,14 +51,6 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
-			},
-			setupMock: func(repo *mocks.RepositoryMock) {
-				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(auth.User{
-					ID:       1,
-					Username: "testuser",
-				}, nil)
-				repo.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(1), region.Regions{region.Astana, region.Almaty, region.Shymkent}).
-					Return(nil)
 			},
 			expectedResult: region.Regions{
 				region.Astana,
@@ -70,7 +72,6 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleUser},
 				})
 			},
-			setupMock:      func(_ *mocks.RepositoryMock) {},
 			expectedReason: apperror.ReasonAdminRightsRequired,
 		},
 		{
@@ -86,7 +87,6 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleViewer},
 				})
 			},
-			setupMock:      func(_ *mocks.RepositoryMock) {},
 			expectedReason: apperror.ReasonAdminRightsRequired,
 		},
 		{
@@ -103,7 +103,6 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock:      func(_ *mocks.RepositoryMock) {},
 			expectedReason: apperror.ReasonUsernameRequired,
 		},
 		{
@@ -116,7 +115,6 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock:      func(_ *mocks.RepositoryMock) {},
 			expectedReason: apperror.ReasonInvalidUserRegions,
 		},
 		{
@@ -128,14 +126,6 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
-			},
-			setupMock: func(repo *mocks.RepositoryMock) {
-				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(auth.User{
-					ID:       1,
-					Username: "testuser",
-				}, nil)
-				repo.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(1), region.Regions{region.Unspecified}).
-					Return(nil)
 			},
 			expectedResult: region.Regions{region.Unspecified},
 		},
@@ -153,7 +143,6 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock:      func(_ *mocks.RepositoryMock) {},
 			expectedReason: apperror.ReasonInvalidUserRegions,
 		},
 		{
@@ -165,14 +154,6 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Username: "admin",
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
-			},
-			setupMock: func(repo *mocks.RepositoryMock) {
-				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(auth.User{
-					ID:       1,
-					Username: "testuser",
-				}, nil)
-				repo.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(1), region.Regions{}).
-					Return(nil)
 			},
 			expectedResult: region.Regions{},
 		},
@@ -190,10 +171,19 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock: func(repo *mocks.RepositoryMock) {
-				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "nonexistent").
-					Return(auth.User{}, errors.New("user not found"))
+			expectedReason: apperror.ReasonUserNotFound,
+		},
+		{
+			name:     "error_lookup_fails",
+			username: "testuser",
+			regions:  region.Regions{region.Astana},
+			setupContext: func() context.Context {
+				return authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
+					Username: "admin",
+					Roles:    auth.UserRoles{auth.UserRoleAdmin},
+				})
 			},
+			failLookup:    errors.New("user not found"),
 			expectedError: "user not found",
 		},
 		{
@@ -210,14 +200,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			setupMock: func(repo *mocks.RepositoryMock) {
-				repo.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").Return(auth.User{
-					ID:       1,
-					Username: "testuser",
-				}, nil)
-				repo.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(1), region.Regions{region.Astana, region.Almaty, region.Shymkent}).
-					Return(errors.New("database error"))
-			},
+			failWrite:     errors.New("database error"),
 			expectedError: "database error",
 		},
 	}
@@ -225,12 +208,11 @@ func TestService_UpdateUserRegions(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			mc := minimock.NewController(t)
 
-			repoMock := mocks.NewRepositoryMock(mc)
-			tt.setupMock(repoMock)
+			repo := newFakeRepository(auth.User{ID: 1, Username: "testuser", Regions: initialRegions})
+			repo.failLookup, repo.failWrite = tt.failLookup, tt.failWrite
 
-			service := newAuthService(t, repoMock)
+			service := newAuthService(t, repo)
 			ctx := tt.setupContext()
 
 			result, err := service.UpdateUserRegions(ctx, tt.username, tt.regions)
@@ -239,9 +221,11 @@ func TestService_UpdateUserRegions(t *testing.T) {
 				require.Error(t, err)
 				assertFailure(t, err, tt.expectedReason, tt.expectedError)
 				assert.Nil(t, result)
+				assertStoredRegions(t, repo, initialRegions)
 			} else {
 				require.NoError(t, err)
 				assert.Equal(t, tt.expectedResult, result)
+				assertStoredRegions(t, repo, tt.expectedResult)
 			}
 		})
 	}
@@ -335,20 +319,9 @@ func TestValidateUserRegions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			// Test validation indirectly through UpdateUserRegions with admin context
-			mc := minimock.NewController(t)
-			repoMock := mocks.NewRepositoryMock(mc)
+			repo := newFakeRepository(auth.User{ID: 1, Username: "testuser", Regions: initialRegions})
 
-			if tt.expectedError == "" {
-				repoMock.GetUserByUsernameMock.Expect(minimock.AnyContext, "testuser").
-					Return(auth.User{
-						ID:       1,
-						Username: "testuser",
-					}, nil)
-				repoMock.UpdateUserRegionsMock.Expect(minimock.AnyContext, int32(1), tt.regions).
-					Return(nil)
-			}
-
-			service := newAuthService(t, repoMock)
+			service := newAuthService(t, repo)
 			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
 				Username: "admin",
 				Roles:    auth.UserRoles{auth.UserRoleAdmin},
@@ -359,8 +332,10 @@ func TestValidateUserRegions(t *testing.T) {
 			if tt.expectedError != "" {
 				require.Error(t, err)
 				assert.Contains(t, err.Error(), tt.expectedError)
+				assertStoredRegions(t, repo, initialRegions)
 			} else {
 				require.NoError(t, err)
+				assertStoredRegions(t, repo, tt.regions)
 			}
 		})
 	}

@@ -90,6 +90,10 @@ go test ./internal/<package>/...
   `logging.Required`, one that validates dependencies rejects a nil logger. A
   helper without a struct takes the logger as a parameter or returns an error
   for its caller to log. Tests pass `slog.New(slog.DiscardHandler)`.
+- Test against a port's behaviour: use a small in-memory fake or a real database
+  for repositories and stores, and keep generated mocks for narrow outbound ports.
+  A fake of behaviour that lives in SQL needs a contract test against PostgreSQL,
+  as in `internal/exports/repository_contract_test.go`.
 - Keep generated mocks in the `mocks` directory of the package that owns the
   interface, regenerate them instead of editing manually, and never add their
   ignored `*_mock.go` outputs to Git.

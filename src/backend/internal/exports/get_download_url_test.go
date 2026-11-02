@@ -1,4 +1,4 @@
-package exports_test
+package exports
 
 import (
 	"context"
@@ -6,11 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QaraLabs/adalqarau/src/backend/config"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/exports"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/exports/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -18,37 +14,90 @@ import (
 func TestService_GetDownloadURL(t *testing.T) {
 	t.Parallel()
 
-	t.Run("forwards the exact context and unload ID and returns the URL", func(t *testing.T) {
+	owner := export.AccessScope{UserID: 7, Login: "owner"}
+	completed := func(id int64, key string, expiresIn time.Duration) export.Unload {
+		expiresAt := time.Now().Add(expiresIn)
+		return export.Unload{
+			ID: id, OwnerUserID: 7, Status: export.UnloadStatusCompleted,
+			OutputBucket: "bucket", OutputKey: key, OutputExpiresAt: &expiresAt,
+		}
+	}
+
+	t.Run("presigns the requested object for its remaining lifetime", func(t *testing.T) {
 		t.Parallel()
 
-		ctx := t.Context()
-		const unloadID int64 = 123
 		const expectedURL = "https://s3.example.com/bucket/file123.xlsx"
+		repo := newFakeRepository()
+		repo.seed(completed(123, "file123.xlsx", time.Hour), completed(124, "other.xlsx", time.Hour))
+		storage := newFakeObjectStore()
+		service := newUseCaseService(repo, storage, nil)
 
-		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64, _ export.AccessScope) (export.StorageObject, error) {
-			assert.Same(t, ctx, gotCtx)
-			assert.Equal(t, unloadID, gotID)
-			return export.StorageObject{Bucket: "bucket", Key: "file123.xlsx", ExpiresAt: time.Now().Add(time.Hour)}, nil
-		})
-
-		url, err := service.GetDownloadURL(ctx, unloadID, export.AccessScope{})
+		url, err := service.GetDownloadURL(t.Context(), 123, owner)
 
 		require.NoError(t, err)
 		assert.Equal(t, expectedURL, url)
+		require.Len(t, storage.presigned, 1)
+		assert.Equal(t, "bucket", storage.presigned[0].bucket)
+		assert.Equal(t, "file123.xlsx", storage.presigned[0].key)
+		assert.Positive(t, storage.presigned[0].expires)
+		assert.LessOrEqual(t, storage.presigned[0].expires, time.Hour)
+	})
+
+	t.Run("caps the URL lifetime", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newFakeRepository()
+		repo.seed(completed(123, "file123.xlsx", 2*DownloadURLTTL))
+		storage := newFakeObjectStore()
+		service := newUseCaseService(repo, storage, nil)
+
+		_, err := service.GetDownloadURL(t.Context(), 123, owner)
+
+		require.NoError(t, err)
+		require.Len(t, storage.presigned, 1)
+		assert.Equal(t, DownloadURLTTL, storage.presigned[0].expires)
 	})
 
 	t.Run("returns repository errors and an empty URL", func(t *testing.T) {
 		t.Parallel()
 
 		repositoryErr := errors.New("repository unavailable")
-		service := newDownloadURLService(t, func(context.Context, int64, export.AccessScope) (export.StorageObject, error) {
-			return export.StorageObject{}, repositoryErr
-		})
+		repo := newFakeRepository()
+		repo.failAll = repositoryErr
+		service := newUseCaseService(repo, newFakeObjectStore(), nil)
 
-		url, err := service.GetDownloadURL(t.Context(), 456, export.AccessScope{})
+		url, err := service.GetDownloadURL(t.Context(), 456, owner)
 
 		require.Error(t, err)
 		assert.ErrorIs(t, err, repositoryErr)
+		assert.Empty(t, url)
+	})
+
+	t.Run("returns presign errors and an empty URL", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newFakeRepository()
+		repo.seed(completed(123, "file123.xlsx", time.Hour))
+		storage := newFakeObjectStore()
+		storage.failPresign = errors.New("presign failed")
+		service := newUseCaseService(repo, storage, nil)
+
+		url, err := service.GetDownloadURL(t.Context(), 123, owner)
+
+		require.ErrorIs(t, err, storage.failPresign)
+		assert.Empty(t, url)
+	})
+
+	t.Run("hides unloads outside the caller's scope", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newFakeRepository()
+		repo.seed(completed(123, "file123.xlsx", time.Hour))
+		service := newUseCaseService(repo, newFakeObjectStore(), nil)
+
+		url, err := service.GetDownloadURL(t.Context(), 123, export.AccessScope{UserID: 8, Login: "stranger"})
+
+		require.ErrorIs(t, err, export.ErrUnloadNotFound)
 		assert.Empty(t, url)
 	})
 
@@ -57,42 +106,14 @@ func TestService_GetDownloadURL(t *testing.T) {
 
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
+		repo := newFakeRepository()
+		repo.seed(completed(789, "file789.xlsx", time.Hour))
+		service := newUseCaseService(repo, newFakeObjectStore(), nil)
 
-		service := newDownloadURLService(t, func(gotCtx context.Context, gotID int64, _ export.AccessScope) (export.StorageObject, error) {
-			assert.Same(t, ctx, gotCtx)
-			assert.Equal(t, int64(789), gotID)
-			assert.ErrorIs(t, gotCtx.Err(), context.Canceled)
-			return export.StorageObject{}, gotCtx.Err()
-		})
-
-		url, err := service.GetDownloadURL(ctx, 789, export.AccessScope{})
+		url, err := service.GetDownloadURL(ctx, 789, owner)
 
 		require.Error(t, err)
 		assert.ErrorIs(t, err, context.Canceled)
 		assert.Empty(t, url)
 	})
-}
-
-func newDownloadURLService(
-	t *testing.T,
-	getDownloadObject func(context.Context, int64, export.AccessScope) (export.StorageObject, error),
-) *exports.Service {
-	t.Helper()
-
-	repo := mocks.NewRepositoryMock(minimock.NewController(t))
-	repo.GetDownloadObjectMock.Set(getDownloadObject)
-	storage := mocks.NewS3Mock(minimock.NewController(t))
-	storage.PresignFileDownloadMock.Set(func(_ context.Context, bucket, key string, expires time.Duration) (string, error) {
-		assert.Equal(t, "bucket", bucket)
-		assert.Equal(t, "file123.xlsx", key)
-		assert.Positive(t, expires)
-		assert.LessOrEqual(t, expires, time.Hour)
-		return "https://s3.example.com/bucket/file123.xlsx", nil
-	})
-	storage.PresignFileDownloadMock.Optional()
-
-	return newTestService(
-		repo,
-		nil, nil, nil, nil, nil, nil, nil, nil, nil, storage, config.ObjectStorage{}, nil, "",
-	)
 }
