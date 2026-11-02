@@ -360,12 +360,11 @@ func handlerDependencies(
 ) func(queue string) cronjobs.Dependencies {
 	build := func(source *pgxpool.Pool) cronjobs.Dependencies {
 		return cronjobs.Dependencies{
-			TxSource:     source,
-			Queries:      db.New(source),
-			QueriesForTx: func(tx pgx.Tx) cronjobs.Queries { return db.New(tx) },
-			WorkerID:     instanceID,
-			Pool:         source,
-			Notifier:     notifier,
+			TxSource: source,
+			Queries:  db.New(source),
+			WorkerID: instanceID,
+			Pool:     source,
+			Notifier: notifier,
 		}
 	}
 	local, ingest := build(pool), build(ingestPool)
@@ -409,10 +408,9 @@ func buildDrains(
 		ingestion,
 	)
 	unloads, err := unloadexcelbootstrap.BuildWorker(ctx, cfg, unloadexcelbootstrap.Dependencies{
-		TxSource:     pool,
-		Queries:      queries,
-		QueriesForTx: func(tx pgx.Tx) unloadexcelbootstrap.Queries { return db.New(tx) },
-		WorkerID:     instanceID,
+		TxSource: pool,
+		Queries:  queries,
+		WorkerID: instanceID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create unload excel service: %w", err)

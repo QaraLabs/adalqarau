@@ -31,7 +31,6 @@ func TestSetupDependenciesRejectsTelegramConfigurationBeforeDatabaseReadiness(t 
 				config.Config{Telegram: tt.config},
 				nil,
 				nil,
-				nil,
 			)
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Fatalf("SetupDependencies() error = %v, want error containing %q", err, tt.wantErr)

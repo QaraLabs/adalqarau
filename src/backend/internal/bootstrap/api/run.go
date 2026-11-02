@@ -6,7 +6,6 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5"
 )
 
 // Run composes and serves the API until the context is canceled.
@@ -23,9 +22,7 @@ func Run(ctx context.Context) error {
 	}
 	defer pool.Close()
 
-	queries := db.New(pool)
-	queriesForTx := func(tx pgx.Tx) Queries { return db.New(tx) }
-	deps, err := SetupDependencies(ctx, *cfg, pool, queries, queriesForTx)
+	deps, err := SetupDependencies(ctx, *cfg, pool, db.New(pool))
 	if err != nil {
 		return fmt.Errorf("setup dependencies: %w", err)
 	}

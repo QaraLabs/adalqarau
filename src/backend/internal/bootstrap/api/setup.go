@@ -6,59 +6,15 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	analyticsadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
-	docxadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/docx"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
-	tgAdapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/telegram"
-	problematicimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/accelerated_payments"
-	activetendersimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/active_tenders"
-	adminimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/admin"
-	anomalouspricesimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/anomalous_prices"
-	authimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/auth"
-	companyindicatorsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/company_indicators"
-	contractfragmentationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/contract_fragmentation"
-	contractdiffimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/contract_sum_increase"
-	homeimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/home"
-	frequentcobiddersimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/joint_bidders"
-	minimaldumpingimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/minimal_dumping"
-	pairimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/partnership_intensity"
-	riskindicatorsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/risk_indicators"
-	dumpingimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/super_dumping"
-	suspiciouscontractsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/suspicious_contracts"
-	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
-	unloadexcelimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/unload_excel"
-	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
-	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
-	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	adminrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/admin"
-	authrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/auth"
-	companyindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
-	homerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/home"
-	riskindicatorsrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/risk_indicators"
-	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	telegramrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/telegram"
-	unloadexcelrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/unload_excel"
-	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
-	adminsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/admin"
-	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/auth"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
-	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/service/indicator"
-	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
-	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
-	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/telegram"
-	unload_excel "github.com/QaraLabs/adalqarau/src/backend/internal/service/unload_excel"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/health"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -75,29 +31,14 @@ const (
 	DatabaseReadinessTimeout = 10 * time.Second
 )
 
-type TxSource interface {
-	Begin(context.Context) (pgx.Tx, error)
-	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
-}
-
-type Queries interface {
-	health.BackgroundWorkerQueries
-	postgreskv.Queries
-	homerepo.Queries
-	BumpIngestionGeneration(context.Context) error
-	unloadexcelrepo.Queries
-	adminrepo.Queries
-	authrepo.Queries
-	companyindicatorsrepo.Queries
-	riskindicatorsrepo.Queries
-	serviceconfigrepo.Queries
-	telegramrepo.Queries
+// notificationQueueReadiness is the query the startup check runs. It stays an
+// interface so tests can answer it without a database.
+type notificationQueueReadiness interface {
 	IsUnloadCreationNotificationQueueIndexReady(context.Context) (bool, error)
 }
 
 type Dependencies struct {
-	Services        *Services
-	Servers         *Servers
+	RPCMounts       []mountRPC
 	AuthSvc         *auth.Service
 	TelegramSvc     *telegram.Service
 	Config          *config.Config
@@ -105,60 +46,7 @@ type Dependencies struct {
 	Cancel          context.CancelFunc
 	ShutdownManager *GracefulShutdownManager
 	Pool            *pgxpool.Pool
-	Queries         Queries
-	QueriesForTx    func(pgx.Tx) Queries
-	HealthChecker   *health.Checker
 	HealthHandler   *health.Handler
-}
-
-type Services struct {
-	ActiveTenders         *activetenders.Service
-	Admin                 *adminsvc.Service
-	AnomalousPrices       *anomalousprices.Service
-	ContractFragmentation *indicator.Service[analysis.ContractFragmentation]
-	ContractDiff          *indicator.ContractSumIncrease
-	Pair                  *indicator.PartnershipIntensity
-	Problematic           *indicator.Service[analysis.ProblematicContract]
-	Auth                  *auth.Service
-	UnloadExcel           *unload_excel.Service
-	Dumping               *indicator.Service[analysis.DumpingContract]
-	MinimalDumping        *indicator.Service[analysis.MinimalDumpingContract]
-	FrequentCobidders     *indicator.JointBidders
-	Home                  *homesvc.Service
-	Telegram              *telegramimpl.Service
-	TelegramSvc           *telegram.Service
-	CompanyIndicators     *companyindicators.Service
-	SuspiciousContracts   *suspiciouscontracts.Service
-	RiskIndicators        *riskindicators.Service
-}
-
-type Servers struct {
-	ActiveTenders              *activetendersimpl.Implementation
-	Admin                      *adminimpl.Implementation
-	AnomalousPrices            *anomalouspricesimpl.Implementation
-	ContractFragmentation      *contractfragmentationimpl.Implementation
-	ContractDiff               *contractdiffimpl.Implementation
-	Pair                       *pairimpl.Implementation
-	Problematic                *problematicimpl.Implementation
-	Auth                       *authimpl.Implementation
-	UnloadExcel                *unloadexcelimpl.Implementation
-	Dumping                    *dumpingimpl.Implementation
-	MinimalDumping             *minimaldumpingimpl.Implementation
-	FrequentCobidders          *frequentcobiddersimpl.Implementation
-	Home                       *homeimpl.Implementation
-	SuspiciousContracts        *suspiciouscontractsimpl.Implementation
-	Telegram                   *telegramimpl.Service
-	CompanyIndicators          *companyindicatorsimpl.Implementation
-	Visualization              *visualizationimpl.Implementation
-	SeasonalYearEndSpike       *riskindicatorsimpl.SeasonalYearEndSpikeImplementation
-	DuplicatePlanCosts         *riskindicatorsimpl.DuplicatePlanCostsImplementation
-	UnitQuantityAnomalies      *riskindicatorsimpl.UnitQuantityAnomaliesImplementation
-	DirectAwardConcentration   *riskindicatorsimpl.DirectAwardConcentrationImplementation
-	RepeatedNeed               *riskindicatorsimpl.RepeatedNeedImplementation
-	MultiSupplierFragmentation *riskindicatorsimpl.MultiSupplierFragmentationImplementation
-	PaymentWithoutAct          *riskindicatorsimpl.PaymentWithoutActImplementation
-	SharedSupplierContacts     *riskindicatorsimpl.SharedSupplierContactsImplementation
-	AnomalousPrepayment        *riskindicatorsimpl.AnomalousPrepaymentImplementation
 }
 
 func InitializeApp() (*config.Config, error) {
@@ -193,8 +81,7 @@ func SetupDependencies(
 	ctx context.Context,
 	cfg config.Config,
 	pool *pgxpool.Pool,
-	queries Queries,
-	queriesForTx func(pgx.Tx) Queries,
+	queries *db.Queries,
 ) (*Dependencies, error) {
 	const op = "internal.SetupDependencies"
 	telegramValues, err := telegramconfig.Parse(cfg.Telegram)
@@ -220,23 +107,14 @@ func SetupDependencies(
 	s3 := adapter.NewAdapter(storageClient, cfg.ObjectStorage.PublicUrl, cfg.ObjectStorage.Bucket)
 	kvStore := postgreskv.NewClient(queries)
 
-	repos := setupRepositories(pool, queries, queriesForTx)
-	services, err := setupServices(
-		ctx,
-		cfg,
-		pool,
-		pool,
-		queries,
-		queriesForTx,
-		repos,
-		s3,
-		kvStore,
-		telegramValues,
-	)
+	wired, err := newWiring(&cfg, pool, queries, s3, kvStore, telegramValues)
 	if err != nil {
 		return nil, fmt.Errorf("%s: setup services: %w", op, err)
 	}
-	servers := setupServiceServers(services)
+	rpcMounts, err := wireRPCServices(wired)
+	if err != nil {
+		return nil, fmt.Errorf("%s: setup services: %w", op, err)
+	}
 
 	// Setup health checker and handler
 	healthChecker := health.NewCheckerWithQueries(pool, queries, s3)
@@ -245,25 +123,21 @@ func SetupDependencies(
 	ctx, cancel := context.WithCancel(ctx)
 
 	return &Dependencies{
-		Services:        services,
-		Servers:         servers,
-		AuthSvc:         services.Auth,
-		TelegramSvc:     services.TelegramSvc,
+		RPCMounts:       rpcMounts,
+		AuthSvc:         wired.auth,
+		TelegramSvc:     wired.telegram,
 		Config:          &cfg,
 		CTX:             ctx,
 		Cancel:          cancel,
 		ShutdownManager: shutdownManager,
 		Pool:            pool,
-		Queries:         queries,
-		QueriesForTx:    queriesForTx,
-		HealthChecker:   healthChecker,
 		HealthHandler:   healthHandler,
 	}, nil
 }
 
 func ensureDatabaseReadiness(
 	ctx context.Context,
-	queries Queries,
+	queries notificationQueueReadiness,
 	timeout time.Duration,
 ) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
@@ -272,7 +146,10 @@ func ensureDatabaseReadiness(
 	return ensureUnloadCreationNotificationQueueReady(ctx, queries)
 }
 
-func ensureUnloadCreationNotificationQueueReady(ctx context.Context, queries Queries) error {
+func ensureUnloadCreationNotificationQueueReady(
+	ctx context.Context,
+	queries notificationQueueReadiness,
+) error {
 	ready, err := queries.IsUnloadCreationNotificationQueueIndexReady(ctx)
 	if err != nil {
 		return fmt.Errorf("check unload creation-notification queue index: %w", err)
@@ -283,199 +160,4 @@ func ensureUnloadCreationNotificationQueueReady(ctx context.Context, queries Que
 		)
 	}
 	return nil
-}
-
-type repositories struct {
-	UnloadExcel       *unloadexcelrepo.Repository
-	Home              *homerepo.Repository
-	CompanyIndicators *companyindicatorsrepo.Repository
-	ServiceConfig     *serviceconfigsvc.Service
-}
-
-// homeNames names regions from reference data and companies from the facts.
-type homeNames struct {
-	*homerepo.Repository
-	*analyticsadapter.FactReads
-}
-
-func setupRepositories(
-	txSource TxSource,
-	queries Queries,
-	queriesForTx func(pgx.Tx) Queries,
-) repositories {
-	return repositories{
-		UnloadExcel: unloadexcelrepo.NewUnloadExcelRepository(
-			txSource,
-			queries,
-			func(tx pgx.Tx) unloadexcelrepo.Queries { return queriesForTx(tx) },
-		),
-		Home:              homerepo.NewRepository(queries),
-		CompanyIndicators: companyindicatorsrepo.NewCompanyIndicatorsRepository(queries),
-		ServiceConfig:     serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries)),
-	}
-}
-
-func setupServices(
-	ctx context.Context,
-	cfg config.Config,
-	txSource TxSource,
-	pool *pgxpool.Pool,
-	queries Queries,
-	queriesForTx func(pgx.Tx) Queries,
-	repos repositories,
-	s3 *adapter.Adapter,
-	kvStore *postgreskv.Client,
-	telegramValues telegramconfig.Values,
-) (*Services, error) {
-	telegramAdapter := tgAdapter.New(cfg.Telegram.Token, telegramValues.ChatID)
-	telegramSvc := telegram.New(
-		telegramAdapter,
-		telegramrepo.NewRepository(queries),
-		kvStore,
-		telegramValues.TopicIDs,
-	)
-	telegramAppSvc := telegramimpl.New(telegramSvc)
-
-	// Create cache service
-	cacheSvc := cache.New(kvStore)
-
-	analyticsClient, err := analyticsbootstrap.Connect(&cfg)
-	if err != nil {
-		return nil, err
-	}
-	customerSupplier := customersuppliersvc.NewService(analyticsClient.FactReads())
-	contractDiffSvc := indicator.NewContractSumIncrease(analyticsClient.ContractSumIncreaseReads(), customerSupplier, cacheSvc)
-	contractFragmentationSvc := indicator.NewContractFragmentation(analyticsClient.ContractFragmentationReads(), customerSupplier)
-	pairSvc := indicator.NewPartnershipIntensity(analyticsClient.PartnershipIntensityReads(), customerSupplier, cacheSvc)
-	problematicSvc := indicator.NewAcceleratedPayments(analyticsClient.AcceleratedPaymentsReads(), customerSupplier, cacheSvc)
-
-	authRepository := authrepo.NewRepository(queries)
-	authSvc, err := auth.NewAuthService(auth.Dependencies{
-		Repository: authRepository, GoogleUsers: authRepository, AdminEmail: cfg.AdminEmail,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("setup auth service: %w", err)
-	}
-	dumpingSvc := indicator.NewSuperDumping(analyticsClient.SuperDumpingReads(), customerSupplier, cacheSvc)
-	minimalDumpingSvc := indicator.NewMinimalDumping(analyticsClient.MinimalDumpingReads(), customerSupplier, cacheSvc)
-
-	companyIndicatorsSvc, err := companyindicators.NewCompanyIndicatorsService(
-		companyindicators.ServiceDependencies{
-			Repository:                 analyticsClient.CompanyReads(),
-			CustomerSupplierRepository: customerSupplier,
-			ReportStorage:              s3, ReportCacheRepository: repos.CompanyIndicators,
-			ReportRenderer: docxadapter.NewCompanyReportRenderer(), ReportNotifier: telegramAppSvc,
-			RNURepository: analyticsClient.RegisterReads(),
-		},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("company indicators service: %w", err)
-	}
-
-	frequentCobiddersSvc := indicator.NewJointBidders(
-		analyticsClient.JointBiddersReads(),
-		analyticsClient.FactReads(),
-		customerSupplier,
-		cacheSvc,
-	)
-	anomalousPricesSvc := anomalousprices.NewService(analyticsClient.AnomalousPricesReads(), customerSupplier, cacheSvc)
-	suspiciousContractsSvc := suspiciouscontracts.NewService(
-		analyticsClient.SuspiciousContractReads(),
-		analyticsClient.FactReads(),
-		cfg.SuspiciousContracts,
-	)
-	homeService := homesvc.NewService(analyticsClient.HomeReads(), homeNames{repos.Home, analyticsClient.FactReads()}, cacheSvc)
-	riskIndicatorsSvc := riskindicators.NewService(riskindicatorsrepo.NewRepository(queries), analyticsClient.RiskIndicatorReads())
-	activeTendersSvc := activetenders.NewService(
-		analyticsClient.RegisterReads(),
-		repos.ServiceConfig,
-		queries,
-	)
-
-	adminSvc, err := adminsvc.NewService(adminsvc.Dependencies{
-		Repository: adminrepo.NewRepository(queries), ReportStorage: s3,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("setup admin service: %w", err)
-	}
-
-	unloadQueue, err := jobsbootstrap.NewWaker(pool)
-	if err != nil {
-		return nil, fmt.Errorf("setup unload queue: %w", err)
-	}
-	unloadExcelSvc, err := unload_excel.NewService(unload_excel.ServiceDependencies{
-		Repository: repos.UnloadExcel,
-		Storage:    s3,
-		Queue:      unloadQueue,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("setup unload excel service: %w", err)
-	}
-
-	return &Services{
-		ActiveTenders:         activeTendersSvc,
-		Admin:                 adminSvc,
-		AnomalousPrices:       anomalousPricesSvc,
-		ContractFragmentation: contractFragmentationSvc,
-		ContractDiff:          contractDiffSvc,
-		Pair:                  pairSvc,
-		Problematic:           problematicSvc,
-		Auth:                  authSvc,
-		UnloadExcel:           unloadExcelSvc,
-		Dumping:               dumpingSvc,
-		MinimalDumping:        minimalDumpingSvc,
-		FrequentCobidders:     frequentCobiddersSvc,
-		Home:                  homeService,
-		Telegram:              telegramAppSvc,
-		TelegramSvc:           telegramSvc,
-		CompanyIndicators:     companyIndicatorsSvc,
-		SuspiciousContracts:   suspiciousContractsSvc,
-		RiskIndicators:        riskIndicatorsSvc,
-	}, nil
-}
-
-func setupServiceServers(services *Services) *Servers {
-	return &Servers{
-		ActiveTenders: activetendersimpl.New(services.ActiveTenders),
-		Admin:         adminimpl.NewAdminServiceServer(services.Admin),
-		AnomalousPrices: anomalouspricesimpl.NewAnomalousPricesServiceServer(
-			services.AnomalousPrices,
-		),
-		ContractFragmentation: contractfragmentationimpl.NewContractFragmentationServiceServer(
-			services.ContractFragmentation,
-		),
-		ContractDiff: contractdiffimpl.NewContractDiffServiceServer(services.ContractDiff),
-		Pair:         pairimpl.NewCustomerSupplierPairServiceServer(services.Pair),
-		Problematic:  problematicimpl.NewProblematicContractServiceServer(services.Problematic),
-		Auth:         authimpl.NewAuthServiceServer(services.Auth),
-		UnloadExcel:  unloadexcelimpl.NewUnloadExcelServiceServer(services.UnloadExcel),
-		Dumping:      dumpingimpl.NewDumpingContractServiceServer(services.Dumping),
-		MinimalDumping: minimaldumpingimpl.NewMinimalDumpingContractServiceServer(
-			services.MinimalDumping,
-		),
-		FrequentCobidders: frequentcobiddersimpl.NewFrequentCobiddersServiceServer(
-			services.FrequentCobidders,
-		),
-		Home: homeimpl.NewHomeServiceServer(services.Home, services.RiskIndicators),
-		SuspiciousContracts: suspiciouscontractsimpl.NewSuspiciousContractsServiceServer(
-			services.SuspiciousContracts,
-		),
-		Telegram: services.Telegram,
-		CompanyIndicators: companyindicatorsimpl.NewCompanyIndicatorsServiceServer(
-			services.CompanyIndicators,
-		),
-		Visualization: visualizationimpl.NewVisualizationServiceServer(
-			services.Home,
-			services.RiskIndicators,
-		),
-		SeasonalYearEndSpike:       riskindicatorsimpl.NewSeasonalYearEndSpikeServiceServer(services.RiskIndicators),
-		DuplicatePlanCosts:         riskindicatorsimpl.NewDuplicatePlanCostsServiceServer(services.RiskIndicators),
-		UnitQuantityAnomalies:      riskindicatorsimpl.NewUnitQuantityAnomaliesServiceServer(services.RiskIndicators),
-		DirectAwardConcentration:   riskindicatorsimpl.NewDirectAwardConcentrationServiceServer(services.RiskIndicators),
-		RepeatedNeed:               riskindicatorsimpl.NewRepeatedNeedServiceServer(services.RiskIndicators),
-		MultiSupplierFragmentation: riskindicatorsimpl.NewMultiSupplierFragmentationServiceServer(services.RiskIndicators),
-		PaymentWithoutAct:          riskindicatorsimpl.NewPaymentWithoutActServiceServer(services.RiskIndicators),
-		SharedSupplierContacts:     riskindicatorsimpl.NewSharedSupplierContactsServiceServer(services.RiskIndicators),
-		AnomalousPrepayment:        riskindicatorsimpl.NewAnomalousPrepaymentServiceServer(services.RiskIndicators),
-	}
 }

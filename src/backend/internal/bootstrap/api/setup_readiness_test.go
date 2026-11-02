@@ -8,7 +8,6 @@ import (
 )
 
 type readinessQueries struct {
-	Queries
 	notificationIndexReady          bool
 	notificationIndexWaitForContext bool
 }

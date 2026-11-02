@@ -16,6 +16,7 @@ import (
 	telegramimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/telegram"
 	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -35,17 +36,10 @@ type TxSource interface {
 	Begin(context.Context) (pgx.Tx, error)
 }
 
-type Queries interface {
-	postgreskv.Queries
-	unloadexcelrepo.Queries
-	telegramrepo.Queries
-}
-
 type Dependencies struct {
-	TxSource     TxSource
-	Queries      Queries
-	QueriesForTx func(pgx.Tx) Queries
-	WorkerID     string
+	TxSource TxSource
+	Queries  *db.Queries
+	WorkerID string
 }
 
 // BuildWorker constructs the unload export worker with its complete runtime graph.
@@ -97,7 +91,7 @@ func BuildWorker(
 	unloadExcelRepo := unloadexcelrepo.NewUnloadExcelRepository(
 		deps.TxSource,
 		deps.Queries,
-		func(tx pgx.Tx) unloadexcelrepo.Queries { return deps.QueriesForTx(tx) },
+		func(tx pgx.Tx) unloadexcelrepo.Queries { return deps.Queries.WithTx(tx) },
 	)
 	worker, err := unload_excel.NewWorker(unload_excel.WorkerDependencies{
 		Service: unload_excel.ServiceDependencies{
@@ -174,7 +168,7 @@ func buildS3(ctx context.Context, cfg config.ObjectStorage) (unload_excel.S3, er
 func buildTelegramService(
 	cfg config.ConfigTelegram,
 	values telegramconfig.Values,
-	queries Queries,
+	queries *db.Queries,
 ) unload_excel.TelegramService {
 	telegramAdapter := tgAdapter.New(cfg.Token, values.ChatID)
 	kvStore := postgreskv.NewClient(queries)

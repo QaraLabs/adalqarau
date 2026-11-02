@@ -12,7 +12,6 @@ import (
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/tools/logger"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
@@ -24,11 +23,6 @@ const (
 	// An unresolved condition is reported again after this long.
 	alertRepeatInterval = 6 * time.Hour
 )
-
-type operationsQueries interface {
-	postgreskv.Queries
-	GetLastCompletedIncrementalContractSyncTime(context.Context) (pgtype.Timestamptz, error)
-}
 
 func operationsJobs(cfg *config.Config) []Job {
 	return []Job{
@@ -97,7 +91,7 @@ func startNightlyAnalysis(ctx context.Context, cfg *config.Config, deps Dependen
 		return fmt.Errorf("%s: begin: %w", op, err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	created, err := scheduledrunrepo.New(deps.QueriesForTx(tx)).StartAnalysisRun(ctx, deps.ScheduledAt, steps)
+	created, err := scheduledrunrepo.New(deps.Queries.WithTx(tx)).StartAnalysisRun(ctx, deps.ScheduledAt, steps)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

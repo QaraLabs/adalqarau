@@ -7,12 +7,8 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	cleanupexportobjects "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/cleanup_export_objects"
-	collectenstruprices "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/collect_enstru_prices"
-	compareowsjournalshadow "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/compare_ows_journal_shadow"
-	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	contractrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/contract"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	syncpipelinerepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/syncpipeline"
 	contractservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/contract"
@@ -41,31 +37,17 @@ type TxSource interface {
 	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
 }
 
-type Queries interface {
-	collectenstruprices.Queries
-	compareowsjournalshadow.Queries
-	contractrepo.Queries
-	serviceconfigrepo.Queries
-	syncpipelinerepo.Queries
-	unloadexcelbootstrap.Queries
-	cleanupexportobjects.Queries
-	scheduledrunrepo.Queries
-	operationsQueries
-	DeleteExpiredCacheBatch(context.Context, int32) (int64, error)
-}
-
 // Notifier delivers operational alerts to the people running the system.
 type Notifier interface {
 	Notify(ctx context.Context, text string) error
 }
 
 type Dependencies struct {
-	TxSource     TxSource
-	Queries      Queries
-	QueriesForTx func(pgx.Tx) Queries
-	WorkerID     string
-	Pool         *pgxpool.Pool
-	Notifier     Notifier
+	TxSource TxSource
+	Queries  *db.Queries
+	WorkerID string
+	Pool     *pgxpool.Pool
+	Notifier Notifier
 	// ScheduledAt is the occurrence the handler is running for.
 	ScheduledAt time.Time
 }
@@ -159,7 +141,7 @@ func enqueueIncrementalContractSync(
 		syncpipelinerepo.NewRepository(
 			deps.TxSource,
 			deps.Queries,
-			func(tx pgx.Tx) syncpipelinerepo.Queries { return deps.QueriesForTx(tx) },
+			func(tx pgx.Tx) syncpipelinerepo.Queries { return deps.Queries.WithTx(tx) },
 		),
 		contractService,
 	)
