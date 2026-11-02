@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.21.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.20.0...backend-v2.21.0) (2026-11-02)
+
+
+### Features
+
+* **backend:** keep procurement facts in ClickHouse only ([#550](https://github.com/QaraLabs/adalqarau/issues/550)) ([340c36d](https://github.com/QaraLabs/adalqarau/commit/340c36d4ce20f2125c641298809ddd9e296ebb10))
+
+
+### Bug Fixes
+
+* **backend:** scope contract chains to the caller's regions ([#553](https://github.com/QaraLabs/adalqarau/issues/553)) ([009687c](https://github.com/QaraLabs/adalqarau/commit/009687c92426a7d2fc2b9336f7ae518775155187))
+
 ## [2.20.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.19.0...backend-v2.20.0) (2026-10-30)
 
 
