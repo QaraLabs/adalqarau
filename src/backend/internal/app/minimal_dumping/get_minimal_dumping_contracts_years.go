@@ -13,9 +13,7 @@ func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
 	_ *connect.Request[pb.MinimalDumpingServiceGetFilterOptionsRequest],
 ) (*connect.Response[pb.MinimalDumpingServiceGetFilterOptionsResponse], error) {
-	const op = "minimal_dumping.Implementation.GetFilterOptions"
-
-	options, err := request.HandleFilterOptionsRequest(ctx, op, impl.svc.GetAvailableYears, impl.svc.GetAvailableFaktTradeMethods)
+	options, err := request.HandleFilterOptionsRequest(ctx, impl.svc.GetAvailableYears, impl.svc.GetAvailableFaktTradeMethods)
 	if err != nil {
 		return nil, err
 	}

@@ -17,8 +17,6 @@ func (impl *Implementation) SearchCompanies(
 	ctx context.Context,
 	req *connect.Request[pb.SearchCompaniesRequest],
 ) (*connect.Response[pb.SearchCompaniesResponse], error) {
-	const op = "company_indicators.Implementation.SearchCompanies"
-
 	query := req.Msg.GetCommonFilters().GetSearch().GetCustomer()
 	if query == "" {
 		query = req.Msg.GetCommonFilters().GetSearch().GetCustomerBin()
@@ -34,9 +32,9 @@ func (impl *Implementation) SearchCompanies(
 	})
 	if err != nil {
 		if errors.Is(err, companyindicatorsservice.ErrCompanySearchQueryTooShort) {
-			return nil, apperror.Wrap(op, err, apperror.ReasonCompanySearchQueryTooShort, apperror.BadRequest)
+			return nil, apperror.Wrap(err, apperror.ReasonCompanySearchQueryTooShort, apperror.BadRequest)
 		}
-		return nil, apperror.Wrap(op, err, apperror.ReasonCompanySearchFailed, apperror.Internal)
+		return nil, apperror.Wrap(err, apperror.ReasonCompanySearchFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(toProtoSearchCompaniesResult(resp)), nil

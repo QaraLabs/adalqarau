@@ -14,8 +14,6 @@ func (s *Service) NotifyCompanyReportGenerated(
 	bin string,
 	url string,
 ) error {
-	const op = "telegram.Service.NotifyCompanyReportGenerated"
-
 	login := strings.TrimSpace(username)
 	if login == "" {
 		login = "system"
@@ -32,7 +30,7 @@ func (s *Service) NotifyCompanyReportGenerated(
 	)
 
 	if err := s.telegram.SendMessage(ctx, adminMessage, s.getUnloadTopicID()); err != nil {
-		return fmt.Errorf("%s: send admin notification: %w", op, err)
+		return fmt.Errorf("send admin notification: %w", err)
 	}
 
 	userMessage := fmt.Sprintf(

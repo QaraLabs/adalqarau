@@ -17,8 +17,6 @@ func (r *Store) RenewUnloadLease(
 	workerID, leaseToken string,
 	leaseDuration time.Duration,
 ) (bool, error) {
-	const op = "repository.Repository.RenewUnloadLease"
-
 	_, err := r.queries.RenewUnloadLease(ctx, db.RenewUnloadLeaseParams{
 		ID:                   int32(id),
 		StatusInProgress:     int32(export.UnloadStatusInProgress),
@@ -30,7 +28,7 @@ func (r *Store) RenewUnloadLease(
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", op, err)
+		return false, fmt.Errorf("renew unload lease: %w", err)
 	}
 	return true, nil
 }

@@ -225,7 +225,6 @@ func cleanupOAuthSession(
 			"OAuth session cleanup failed",
 			logging.WithError(err),
 			logging.WithSafeString("reason", reason),
-			logging.WithOperation("api.oauthHandoff.cleanupSession"),
 		)
 	}
 }

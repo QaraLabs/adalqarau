@@ -17,8 +17,6 @@ func (r *Store) ClaimNextUnloadCreationNotification(
 	workerID string,
 	leaseDuration time.Duration,
 ) (export.UnloadCreationNotification, error) {
-	const op = "repository.Repository.ClaimNextUnloadCreationNotification"
-
 	leaseToken := uuid.NewString()
 	row, err := r.queries.ClaimNextUnloadCreationNotification(
 		ctx,
@@ -29,7 +27,7 @@ func (r *Store) ClaimNextUnloadCreationNotification(
 		},
 	)
 	if err != nil {
-		return export.UnloadCreationNotification{}, noPendingWork(op, err)
+		return export.UnloadCreationNotification{}, noPendingWork("claim creation notification", err)
 	}
 
 	unload, err := unloadFromDB(
@@ -46,7 +44,7 @@ func (r *Store) ClaimNextUnloadCreationNotification(
 		pgtype.Timestamptz{},
 	)
 	if err != nil {
-		return export.UnloadCreationNotification{}, fmt.Errorf("%s: decode unload: %w", op, err)
+		return export.UnloadCreationNotification{}, fmt.Errorf("decode unload: %w", err)
 	}
 
 	return export.UnloadCreationNotification{

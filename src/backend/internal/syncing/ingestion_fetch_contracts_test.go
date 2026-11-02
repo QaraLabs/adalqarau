@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -69,8 +69,8 @@ func TestFetchContractsCancellationDoesNotAdvanceCheckpoint(t *testing.T) {
 		onSave:       cancel,
 	}
 	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, procurementClientStub{
-		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
-			return []contractmodel.Contract{{ID: 1}}, nil
+		fetchContracts: func(context.Context, ProcurementFilter) ([]contract.Contract, error) {
+			return []contract.Contract{{ID: 1}}, nil
 		},
 	}, &factStoreStub{})
 
@@ -87,8 +87,8 @@ func TestFetchAndSaveContractsPageReturnsContextErrorAfterSaveCancellation(t *te
 	ctx, cancel := context.WithCancel(t.Context())
 	repository := &checkpointRepositoryStub{onSave: cancel}
 	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, procurementClientStub{
-		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
-			return []contractmodel.Contract{{ID: 1}}, nil
+		fetchContracts: func(context.Context, ProcurementFilter) ([]contract.Contract, error) {
+			return []contract.Contract{{ID: 1}}, nil
 		},
 	}, &factStoreStub{})
 
@@ -107,7 +107,7 @@ func TestFetchContractsPageDoesNotRetryPermanentProcurementError(t *testing.T) {
 
 	attempts := 0
 	service := NewIngestionService(slog.New(slog.DiscardHandler), &checkpointRepositoryStub{}, businessConfigRepositoryStub{}, procurementClientStub{
-		fetchContracts: func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error) {
+		fetchContracts: func(context.Context, ProcurementFilter) ([]contract.Contract, error) {
 			attempts++
 			return nil, NewProcurementError(errors.New("bad request"), false, 0, false)
 		},
@@ -183,8 +183,8 @@ func (r *checkpointRepositoryStub) GetLastSyncTime(context.Context, string) (tim
 
 func (r *checkpointRepositoryStub) Resolve(
 	_ context.Context,
-	contracts []contractmodel.Contract,
-) ([]contractmodel.Contract, error) {
+	contracts []contract.Contract,
+) ([]contract.Contract, error) {
 	r.saveCalls++
 	if r.onSave != nil {
 		r.onSave()
@@ -208,21 +208,21 @@ func (businessConfigRepositoryStub) GetBusinessConfig(
 }
 
 type procurementClientStub struct {
-	fetchContracts          func(context.Context, ProcurementFilter) ([]contractmodel.Contract, error)
-	fetchTenderParticipants func(context.Context, int64, int) ([]contractmodel.TenderParticipant, error)
+	fetchContracts          func(context.Context, ProcurementFilter) ([]contract.Contract, error)
+	fetchTenderParticipants func(context.Context, int64, int) ([]contract.TenderParticipant, error)
 }
 
 func (s procurementClientStub) FetchContracts(
 	ctx context.Context,
 	filter ProcurementFilter,
-) ([]contractmodel.Contract, error) {
+) ([]contract.Contract, error) {
 	return s.fetchContracts(ctx, filter)
 }
 
 func (procurementClientStub) FetchArchivalContracts(
 	context.Context,
 	ProcurementFilter,
-) ([]contractmodel.Contract, error) {
+) ([]contract.Contract, error) {
 	return nil, nil
 }
 
@@ -230,7 +230,7 @@ func (s procurementClientStub) FetchTenderParticipants(
 	ctx context.Context,
 	trdBuyID int64,
 	limit int,
-) ([]contractmodel.TenderParticipant, error) {
+) ([]contract.TenderParticipant, error) {
 	if s.fetchTenderParticipants != nil {
 		return s.fetchTenderParticipants(ctx, trdBuyID, limit)
 	}

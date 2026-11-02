@@ -12,8 +12,6 @@ import (
 // GetUsers returns all users from the database.
 // Requires administrator privileges.
 func (s *Service) GetUsers(ctx context.Context) ([]auth.User, error) {
-	const op = "auth.Service.GetUsers"
-
 	// Get context information to check admin privileges
 	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
@@ -33,7 +31,7 @@ func (s *Service) GetUsers(ctx context.Context) ([]auth.User, error) {
 
 	users, err := s.repository.GetAllUsers(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get all users: %w", err)
 	}
 
 	return supportedUsers(users), nil

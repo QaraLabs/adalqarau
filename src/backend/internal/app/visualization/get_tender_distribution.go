@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/samber/lo"
 )
 
@@ -17,8 +17,6 @@ func (impl *Implementation) GetTenderDistribution(
 	ctx context.Context,
 	req *connect.Request[pb.GetTenderDistributionRequest],
 ) (*connect.Response[pb.GetTenderDistributionResponse], error) {
-	const op = "visualization.Implementation.GetTenderDistribution"
-
 	year, err := resolveVisualizationOptionalYear(ctx, req.Msg.Year != nil, req.Msg.GetYear())
 	if err != nil {
 		return nil, err
@@ -36,17 +34,12 @@ func (impl *Implementation) GetTenderDistribution(
 		req.Msg.GetExcludeDirectProcurement(),
 	)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonTenderDistributionFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonTenderDistributionFailed, apperror.Internal)
 	}
 
 	buckets := lo.Map(
 		result.Buckets,
-		func(b homesvc.ParticipantCountBucket, _ int) *pb.ParticipantCountBucket {
+		func(b home.ParticipantCountBucket, _ int) *pb.ParticipantCountBucket {
 			return &pb.ParticipantCountBucket{
 				ParticipantCount: b.ParticipantCount,
 				TenderCount:      b.TenderCount,
@@ -58,6 +51,6 @@ func (impl *Implementation) GetTenderDistribution(
 	return connect.NewResponse(&pb.GetTenderDistributionResponse{
 		Buckets:      buckets,
 		TotalTenders: result.TotalTenders,
-		LastUpdated:  request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:  request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt),
 	}), nil
 }

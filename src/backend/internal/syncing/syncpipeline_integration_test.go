@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -120,7 +120,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			go func() {
 				runID, chunks, err := repository.EnqueueRange(
 					ctx,
-					syncmodel.RunModeIncremental,
+					syncpipeline.RunModeIncremental,
 					time.Date(2026, 1, 1, 18, 0, 0, 0, time.UTC),
 					time.Date(2026, 1, 3, 9, 0, 0, 0, time.UTC),
 					2,
@@ -170,7 +170,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		t.Cleanup(func() { _, _ = pool.Exec(context.Background(), "TRUNCATE tender_participant_sync_queue") })
 		oldObservation := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 		newObservation := oldObservation.AddDate(0, 0, 1)
-		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{
+		if err := repository.EnqueueTenderParticipants(ctx, []syncpipeline.TenderObservation{
 			{TrdBuyID: 10, ObservedAt: oldObservation},
 			{TrdBuyID: 10, ObservedAt: newObservation},
 		}); err != nil {
@@ -184,7 +184,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 				WHERE trd_buy_id = 10`, status); err != nil {
 				t.Fatal(err)
 			}
-			if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: ignoredObservation}}); err != nil {
+			if err := repository.EnqueueTenderParticipants(ctx, []syncpipeline.TenderObservation{{TrdBuyID: 10, ObservedAt: ignoredObservation}}); err != nil {
 				t.Fatal(err)
 			}
 			var gotStatus, lastError string
@@ -208,13 +208,13 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			WHERE trd_buy_id = 10`); err != nil {
 			t.Fatal(err)
 		}
-		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: oldObservation}}); err != nil {
+		if err := repository.EnqueueTenderParticipants(ctx, []syncpipeline.TenderObservation{{TrdBuyID: 10, ObservedAt: oldObservation}}); err != nil {
 			t.Fatal(err)
 		}
 		assertTenderQueueState(t, ctx, pool, 10, statusCompleted, 3, newObservation)
 
 		newerObservation := ignoredObservation
-		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: newerObservation}}); err != nil {
+		if err := repository.EnqueueTenderParticipants(ctx, []syncpipeline.TenderObservation{{TrdBuyID: 10, ObservedAt: newerObservation}}); err != nil {
 			t.Fatal(err)
 		}
 		assertTenderQueueState(t, ctx, pool, 10, statusPending, 0, newerObservation)
@@ -225,10 +225,10 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			WHERE trd_buy_id = 10`); err != nil {
 			t.Fatal(err)
 		}
-		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10}}); err != nil {
+		if err := repository.EnqueueTenderParticipants(ctx, []syncpipeline.TenderObservation{{TrdBuyID: 10}}); err != nil {
 			t.Fatal(err)
 		}
-		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: newerObservation}}); err != nil {
+		if err := repository.EnqueueTenderParticipants(ctx, []syncpipeline.TenderObservation{{TrdBuyID: 10, ObservedAt: newerObservation}}); err != nil {
 			t.Fatal(err)
 		}
 		var status, lastError string
@@ -246,7 +246,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		}
 
 		terminalRecovery := newerObservation.AddDate(0, 0, 1)
-		if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 10, ObservedAt: terminalRecovery}}); err != nil {
+		if err := repository.EnqueueTenderParticipants(ctx, []syncpipeline.TenderObservation{{TrdBuyID: 10, ObservedAt: terminalRecovery}}); err != nil {
 			t.Fatal(err)
 		}
 		assertTenderQueueState(t, ctx, pool, 10, statusPending, 0, terminalRecovery)
@@ -286,7 +286,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 				if err := pool.QueryRow(ctx, snapshot).Scan(&before); err != nil {
 					t.Fatal(err)
 				}
-				if err := repository.EnqueueTenderParticipants(ctx, []syncmodel.TenderObservation{{TrdBuyID: 11, ObservedAt: tc.incomingAt}}); err != nil {
+				if err := repository.EnqueueTenderParticipants(ctx, []syncpipeline.TenderObservation{{TrdBuyID: 11, ObservedAt: tc.incomingAt}}); err != nil {
 					t.Fatal(err)
 				}
 				if tc.recover {
@@ -324,7 +324,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		before := time.Now()
 		if err := repository.FailChunk(
 			ctx,
-			syncmodel.Chunk{ID: 700, LeaseOwner: "worker"},
+			syncpipeline.Chunk{ID: 700, LeaseOwner: "worker"},
 			integrationRetryAfterError{delay: 25 * time.Minute},
 		); err != nil {
 			t.Fatal(err)
@@ -344,7 +344,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			t.Fatal(err)
 		}
 		before = time.Now()
-		if err := repository.FailChunk(ctx, syncmodel.Chunk{ID: 700, LeaseOwner: "worker"}, errors.New("temporary again")); err != nil {
+		if err := repository.FailChunk(ctx, syncpipeline.Chunk{ID: 700, LeaseOwner: "worker"}, errors.New("temporary again")); err != nil {
 			t.Fatal(err)
 		}
 		if err := pool.QueryRow(ctx, `SELECT leased_until FROM contract_sync_chunks WHERE id = 700`).Scan(&retryAt); err != nil {
@@ -359,7 +359,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 			WHERE id = 700`); err != nil {
 			t.Fatal(err)
 		}
-		if err := repository.FailChunk(ctx, syncmodel.Chunk{ID: 700, LeaseOwner: "worker"}, integrationPermanentError{}); err != nil {
+		if err := repository.FailChunk(ctx, syncpipeline.Chunk{ID: 700, LeaseOwner: "worker"}, integrationPermanentError{}); err != nil {
 			t.Fatal(err)
 		}
 		if err := queries.CompleteReadyContractSyncRuns(ctx, db.CompleteReadyContractSyncRunsParams{
@@ -410,7 +410,7 @@ func TestSyncPipelineConcurrentClaimsAndArchivalEnsure(t *testing.T) {
 		syncTo := time.Now().UTC()
 		runID, chunks, err := repository.EnqueueRange(
 			ctx,
-			syncmodel.RunModeIncremental,
+			syncpipeline.RunModeIncremental,
 			syncTo.AddDate(0, 0, -2),
 			syncTo,
 			1,

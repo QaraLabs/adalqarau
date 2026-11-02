@@ -2,6 +2,7 @@ package compareowsjournalshadow
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -10,7 +11,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	shadowrepository "github.com/QaraLabs/adalqarau/src/backend/internal/repository/owsjournalshadow"
 	shadowservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/owsjournalshadow"
@@ -26,18 +27,17 @@ type Queries interface {
 }
 
 func Run(ctx context.Context, logger *slog.Logger, cfg *config.Config, queries Queries) error {
-	const op = "compare_ows_journal_shadow.Run"
 	job := cfg.Cron.Jobs.CompareOwsJournalShadow
 	if !job.Enabled {
-		return fmt.Errorf("%s: cron job disabled", op)
+		return errors.New("cron job disabled")
 	}
 	location, err := time.LoadLocation(cfg.Cron.Scheduler.Timezone)
 	if err != nil {
-		return fmt.Errorf("%s: load scheduler timezone: %w", op, err)
+		return fmt.Errorf("load scheduler timezone: %w", err)
 	}
 	now := time.Now().In(location)
 	if err = checkTokenExpiry(ctx, logger, cfg.Api.TokenExpiresAt, now, location); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("check token expiry: %w", err)
 	}
 	client, err := goszakup.NewJournalClient(
 		logger,
@@ -46,11 +46,11 @@ func Run(ctx context.Context, logger *slog.Logger, cfg *config.Config, queries Q
 		&http.Client{Timeout: requestTimeout},
 	)
 	if err != nil {
-		return fmt.Errorf("%s: create journal client: %w", op, err)
+		return fmt.Errorf("create journal client: %w", err)
 	}
-	analyticsClient, err := analyticsbootstrap.Connect(cfg)
+	analyticsClient, err := analytics.Connect(cfg)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("connect to analytics: %w", err)
 	}
 	day := now.AddDate(0, 0, -1)
 	summary, err := shadowservice.New(client, analyticsClient.FactReads(), shadowrepository.New(queries), location).CompareDay(
@@ -70,7 +70,7 @@ func Run(ctx context.Context, logger *slog.Logger, cfg *config.Config, queries Q
 			slog.Int("decode_retries", summary.DecodeRetries),
 			logging.WithError(err),
 		)
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("compare journal day: %w", err)
 	}
 	logger.InfoContext(ctx, "OWS journal shadow comparison completed",
 		slog.String("observed_date", summary.ObservedDate.Format(time.DateOnly)),

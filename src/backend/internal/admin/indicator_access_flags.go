@@ -11,15 +11,13 @@ import (
 )
 
 func (s *Service) ListIndicatorAccessFlags(ctx context.Context) ([]adminmodel.IndicatorAccessFlag, error) {
-	const op = "admin.Service.ListIndicatorAccessFlags"
-
 	if err := ensureAdmin(ctx); err != nil {
 		return nil, err
 	}
 
 	rows, err := s.repository.ListIndicatorAccessFlags(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	return rows, nil
@@ -31,8 +29,6 @@ func (s *Service) UpdateIndicatorAccessFlag(
 	enabled bool,
 	allowedRoles auth.UserRoles,
 ) (adminmodel.IndicatorAccessFlag, error) {
-	const op = "admin.Service.UpdateIndicatorAccessFlag"
-
 	if err := ensureAdmin(ctx); err != nil {
 		return adminmodel.IndicatorAccessFlag{}, err
 	}
@@ -40,7 +36,7 @@ func (s *Service) UpdateIndicatorAccessFlag(
 	description := indicatorDescription(indicator)
 	if description == "" {
 		return adminmodel.IndicatorAccessFlag{}, apperror.BadRequest(
-			fmt.Errorf("%s: unsupported indicator %v", op, indicator),
+			fmt.Errorf("unsupported indicator %v", indicator),
 			apperror.ReasonUnknownIndicator,
 		)
 	}
@@ -49,7 +45,7 @@ func (s *Service) UpdateIndicatorAccessFlag(
 		Enabled: enabled, AllowedRoleIDs: roleIDs(allowedRoles), Indicator: indicator,
 	}, description)
 	if err != nil {
-		return adminmodel.IndicatorAccessFlag{}, fmt.Errorf("%s: %w", op, err)
+		return adminmodel.IndicatorAccessFlag{}, err
 	}
 
 	return row, nil

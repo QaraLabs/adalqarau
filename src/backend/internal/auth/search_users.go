@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
@@ -16,8 +15,6 @@ func (s *Service) SearchUsers(
 	search string,
 	role auth.UserRole,
 ) ([]auth.User, error) {
-	const op = "auth.Service.SearchUsers"
-
 	// Check if the current user has admin privileges
 	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
@@ -36,7 +33,7 @@ func (s *Service) SearchUsers(
 
 	users, err := s.repository.SearchUsers(ctx, search, role)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	return supportedUsers(users), nil

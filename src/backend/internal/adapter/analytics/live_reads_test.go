@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
@@ -297,7 +297,7 @@ func TestReadsAgainstLiveAnalytics(t *testing.T) {
 		byYear, err := reads.GetIndicatorsByYear(ctx, 2016, 2026)
 		require.NoError(t, err)
 		assert.NotEmpty(t, byYear)
-		regions := []homemodel.RegionName{{ID: 1, Name: "Астана"}, {ID: 2, Name: "Алматы"}}
+		regions := []home.RegionName{{ID: 1, Name: "Астана"}, {ID: 2, Name: "Алматы"}}
 		byRegion, err := reads.GetIndicatorsByRegion(ctx, 2025, regions)
 		require.NoError(t, err)
 		assert.NotEmpty(t, byRegion)

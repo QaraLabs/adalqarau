@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 )
 
@@ -378,11 +378,11 @@ func (p *graphQLPageInfo) confirmsEnd() bool {
 }
 
 type contractsResponse struct {
-	Contract []contractmodel.Contract
+	Contract []contract.Contract
 }
 
 type archivalContractsResponse struct {
-	ObContract []contractmodel.Contract
+	ObContract []contract.Contract
 }
 
 func NewProcurementClient(logger *slog.Logger, baseURL, token string, httpClient *http.Client) *ProcurementClient {
@@ -397,7 +397,7 @@ func NewProcurementClient(logger *slog.Logger, baseURL, token string, httpClient
 func (c *ProcurementClient) FetchContracts(
 	ctx context.Context,
 	filter syncing.ProcurementFilter,
-) ([]contractmodel.Contract, error) {
+) ([]contract.Contract, error) {
 	variables := make(map[string]any, 5)
 	if len(filter.IDs) > 0 {
 		variables["ids"] = filter.IDs
@@ -422,7 +422,7 @@ func (c *ProcurementClient) FetchContracts(
 	}
 	if response.Contract == nil {
 		if page.confirmsEnd() {
-			return []contractmodel.Contract{}, nil
+			return []contract.Contract{}, nil
 		}
 		return nil, syncing.NewProcurementError(fmt.Errorf("fetch data: missing Contract collection"), true, 0, false)
 	}
@@ -432,7 +432,7 @@ func (c *ProcurementClient) FetchContracts(
 func (c *ProcurementClient) FetchArchivalContracts(
 	ctx context.Context,
 	filter syncing.ProcurementFilter,
-) ([]contractmodel.Contract, error) {
+) ([]contract.Contract, error) {
 	variables := make(map[string]any, 3)
 	if filter.Limit > 0 {
 		variables["limit"] = filter.Limit
@@ -451,7 +451,7 @@ func (c *ProcurementClient) FetchArchivalContracts(
 	}
 	if response.ObContract == nil {
 		if page.confirmsEnd() {
-			return []contractmodel.Contract{}, nil
+			return []contract.Contract{}, nil
 		}
 		return nil, syncing.NewProcurementError(fmt.Errorf("fetch archival contracts: missing ObContract collection"), true, 0, false)
 	}
@@ -462,7 +462,7 @@ func (c *ProcurementClient) FetchTenderParticipants(
 	ctx context.Context,
 	trdBuyID int64,
 	limit int,
-) ([]contractmodel.TenderParticipant, error) {
+) ([]contract.TenderParticipant, error) {
 	if trdBuyID <= 0 {
 		return nil, nil
 	}
@@ -471,11 +471,11 @@ func (c *ProcurementClient) FetchTenderParticipants(
 		limit = 200
 	}
 
-	var participants []contractmodel.TenderParticipant
+	var participants []contract.TenderParticipant
 	var after int64
 	seen := map[int64]struct{}{0: {}}
 	for {
-		var response contractmodel.TrdAppResponse
+		var response contract.TrdAppResponse
 		page, err := c.runGraphQL(ctx, trdAppQuery, map[string]any{
 			"buyId": trdBuyID,
 			"limit": limit,

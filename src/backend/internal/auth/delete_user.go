@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
@@ -12,8 +11,6 @@ import (
 // DeleteUser removes a user from the system.
 // Requires administrator privileges. Cannot delete own account.
 func (s *Service) DeleteUser(ctx context.Context, username string) error {
-	const op = "auth.Service.DeleteUser"
-
 	// Validate username
 	if strings.TrimSpace(username) == "" {
 		return apperror.BadRequest(nil, apperror.ReasonUsernameRequired)
@@ -47,16 +44,16 @@ func (s *Service) DeleteUser(ctx context.Context, username string) error {
 	// Get target user to verify it exists
 	targetUser, err := s.getUserByUsername(ctx, username)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 	if err = s.ensureMutableUser(targetUser); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 
 	// Delete user
 	err = s.repository.DeleteUser(ctx, targetUser.ID)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 
 	return nil

@@ -13,16 +13,9 @@ func (impl *Handler) DeleteUnload(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteUnloadRequest],
 ) (*connect.Response[pb.DeleteUnloadResponse], error) {
-	const op = "admin.Implementation.DeleteUnload"
-
 	err := impl.svc.DeleteUnload(ctx, req.Msg.GetId())
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUnloadDeleteFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUnloadDeleteFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.DeleteUnloadResponse{

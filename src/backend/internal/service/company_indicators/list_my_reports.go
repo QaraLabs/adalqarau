@@ -14,7 +14,6 @@ import (
 )
 
 func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicatorsmodel.UserReportResult, error) {
-	const op = "company_indicators.Service.ListMyCompanyReports"
 	if s.reportCacheRepo == nil || s.reportStorage == nil || s.customerSupplierRepo == nil {
 		return []companyindicatorsmodel.UserReportResult{}, nil
 	}
@@ -24,7 +23,7 @@ func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicators
 	}
 	rows, err := s.reportCacheRepo.ListUserReports(ctx, info.Username)
 	if err != nil {
-		return nil, apperror.Internal(fmt.Errorf("%s: %w", op, err), apperror.ReasonReportListFailed)
+		return nil, apperror.Internal(fmt.Errorf("list my company reports: %w", err), apperror.ReasonReportListFailed)
 	}
 	rows = slices.DeleteFunc(rows, func(row companyindicatorsmodel.UserReport) bool {
 		return !row.CanAccessRegions(info.Regions)
@@ -36,14 +35,14 @@ func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicators
 	bins := uniqueReportBINs(rows)
 	companies, err := s.customerSupplierRepo.GetCompaniesByBINs(ctx, bins)
 	if err != nil {
-		return nil, apperror.Internal(fmt.Errorf("%s: load companies: %w", op, err), apperror.ReasonReportListFailed)
+		return nil, apperror.Internal(fmt.Errorf("load companies: %w", err), apperror.ReasonReportListFailed)
 	}
 
 	countsByBIN := make(map[string]companyindicatorsmodel.IndicatorCounts, len(bins))
 	for _, bin := range bins {
 		summary, summaryErr := s.repo.GetCompanyIndicatorsSummary(ctx, bin, 0)
 		if summaryErr != nil {
-			return nil, apperror.Internal(fmt.Errorf("%s: load indicator summary for %s: %w", op, bin, summaryErr), apperror.ReasonReportListFailed)
+			return nil, apperror.Internal(fmt.Errorf("load indicator summary: %w", summaryErr), apperror.ReasonReportListFailed)
 		}
 		countsByBIN[bin] = reportIndicatorCounts(summary)
 	}
@@ -60,7 +59,7 @@ func (s *Service) ListMyCompanyReports(ctx context.Context) ([]companyindicators
 			if expires > 0 {
 				url, err = s.reportStorage.PresignFileDownload(ctx, row.Bucket, row.ObjectKey, expires)
 				if err != nil {
-					s.logger.WarnContext(ctx, "Failed to generate URL for user report", logging.WithError(err), logging.WithSafeString("bin", row.BIN), logging.WithOperation(op))
+					s.logger.WarnContext(ctx, "Failed to generate URL for user report", logging.WithError(err), logging.WithSafeString("bin", row.BIN))
 					url = ""
 				}
 			}

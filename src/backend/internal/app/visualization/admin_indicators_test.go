@@ -10,9 +10,9 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 )
 
 func TestVisualizationAdminMissingAccessServiceReturnsControlledError(t *testing.T) {
@@ -29,7 +29,7 @@ func TestVisualizationAdminMissingAccessServiceReturnsControlledError(t *testing
 }
 
 func testVisualizationAccess(regions region.Regions) visualizationAccess {
-	return visualizationAccess{ViewerAccess: indicatormodel.ViewerAccess{
+	return visualizationAccess{ViewerAccess: indicator.ViewerAccess{
 		IsAdmin:      true,
 		Regions:      regions,
 		RegionsKnown: true,
@@ -37,7 +37,7 @@ func testVisualizationAccess(regions region.Regions) visualizationAccess {
 }
 
 func TestFilterIndicatorYearsIncludesAllPublicIndicators(t *testing.T) {
-	values := []homesvc.IndicatorYearData{
+	values := []home.IndicatorYearData{
 		{Indicator: "CONTRACT_SUM_INCREASE"},
 		{Indicator: "SEASONAL_YEAR_END_SPIKE"},
 		{Indicator: "DUPLICATE_PLAN_COSTS"},
@@ -55,7 +55,7 @@ func TestFilterIndicatorYearsIncludesAllPublicIndicators(t *testing.T) {
 }
 
 func TestScopedAdminCanViewNationalPublicCounts(t *testing.T) {
-	values := []homesvc.IndicatorYearData{
+	values := []home.IndicatorYearData{
 		{Indicator: "CONTRACT_SUM_INCREASE"},
 		{Indicator: "SEASONAL_YEAR_END_SPIKE"},
 	}
@@ -69,17 +69,17 @@ func TestScopedAdminCanViewNationalPublicCounts(t *testing.T) {
 }
 
 func TestFilterRegionIndicatorsIncludesPublicCountsOutsideAssignedRegions(t *testing.T) {
-	values := []homesvc.RegionIndicatorData{
+	values := []home.RegionIndicatorData{
 		{
 			RegionID: int32(region.Astana),
-			Indicators: []homesvc.IndicatorCount{
+			Indicators: []home.IndicatorCount{
 				{Indicator: "CONTRACT_SUM_INCREASE"},
 				{Indicator: "SEASONAL_YEAR_END_SPIKE"},
 			},
 		},
 		{
 			RegionID: int32(region.Almaty),
-			Indicators: []homesvc.IndicatorCount{
+			Indicators: []home.IndicatorCount{
 				{Indicator: "CONTRACT_SUM_INCREASE"},
 				{Indicator: "SEASONAL_YEAR_END_SPIKE"},
 			},

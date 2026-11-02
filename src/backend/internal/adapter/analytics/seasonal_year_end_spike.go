@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
@@ -48,11 +48,11 @@ var seasonalYearEndSpikeSortable = map[string]string{
 // filter. Each group carries its contracts and their payments as evidence.
 func (r *SeasonalYearEndSpikeReads) ListSeasonal(
 	ctx context.Context,
-	filter indicatormodel.RiskListFilter,
-) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error) {
+	filter indicator.RiskListFilter,
+) ([]indicator.SeasonalYearEndSpikeRecord, int64, error) {
 	where, matches := seasonalYearEndSpikeClauses(filter)
 	if !matches {
-		return []indicatormodel.SeasonalYearEndSpikeRecord{}, 0, nil
+		return []indicator.SeasonalYearEndSpikeRecord{}, 0, nil
 	}
 	rows, total, err := r.client.seasonalRiskPage(ctx, seasonalYearEndSpikeTable, filter, where,
 		seasonalRiskOrder(filter, seasonalYearEndSpikeSortable,
@@ -70,14 +70,14 @@ func (r *SeasonalYearEndSpikeReads) ListSeasonal(
 		return nil, 0, err
 	}
 
-	records := make([]indicatormodel.SeasonalYearEndSpikeRecord, 0, len(rows))
+	records := make([]indicator.SeasonalYearEndSpikeRecord, 0, len(rows))
 	for _, row := range rows {
 		key := row.text("evidence_key")
 		evidence, marshalErr := seasonalRiskJSON(contracts[key])
 		if marshalErr != nil {
 			return nil, 0, fmt.Errorf("analytics: seasonal year-end spike %s evidence: %w", key, marshalErr)
 		}
-		records = append(records, indicatormodel.SeasonalYearEndSpikeRecord{
+		records = append(records, indicator.SeasonalYearEndSpikeRecord{
 			ID:            row.integer("id"),
 			Evidence:      evidence,
 			Customer:      seasonalRiskCompany(row, "customer_bin", "customer_name"),
@@ -113,7 +113,7 @@ func (r *SeasonalYearEndSpikeReads) LastUpdated(ctx context.Context, _ string) (
 
 // seasonalYearEndSpikeClauses converts the filter. It reports false when the
 // filter cannot match any group, so that no query is needed.
-func seasonalYearEndSpikeClauses(filter indicatormodel.RiskListFilter) ([]*analyticsv1.Clause, bool) {
+func seasonalYearEndSpikeClauses(filter indicator.RiskListFilter) ([]*analyticsv1.Clause, bool) {
 	// Every group is a December spike, so a month filter keeps all groups or
 	// none.
 	if len(filter.Months) > 0 && !slices.Contains(filter.Months, 12) {
@@ -236,7 +236,7 @@ func seasonalRiskInteger(text string) (int64, bool) {
 // The table must have the columns year, fakt_trade_name, customer_bin,
 // customer_name, supplier_bin, and supplier_name. Regions are not conditions:
 // they travel in the scope.
-func seasonalRiskClauses(filter indicatormodel.RiskListFilter) []*analyticsv1.Clause {
+func seasonalRiskClauses(filter indicator.RiskListFilter) []*analyticsv1.Clause {
 	in, contains := analyticsv1.Operator_OPERATOR_IN, analyticsv1.Operator_OPERATOR_CONTAINS
 	var clauses []*analyticsv1.Clause
 
@@ -276,7 +276,7 @@ func seasonalRiskClauses(filter indicatormodel.RiskListFilter) []*analyticsv1.Cl
 // The table must also have the columns contract_date, ref_enstru_code,
 // contract_id, trd_buy_id, and trd_buy_number_anno. It reports false when the
 // filter cannot match any row.
-func seasonalRiskItemClauses(filter indicatormodel.RiskListFilter) ([]*analyticsv1.Clause, bool) {
+func seasonalRiskItemClauses(filter indicator.RiskListFilter) ([]*analyticsv1.Clause, bool) {
 	clauses := seasonalRiskClauses(filter)
 	if len(filter.Months) > 0 {
 		clauses = append(clauses,
@@ -329,7 +329,7 @@ func seasonalRiskIDPrefix(text string, columns ...string) *analyticsv1.Clause {
 // filter's sort field, when the table can sort by it, and then the default
 // order, which ends with the identifier so that pages are stable.
 func seasonalRiskOrder(
-	filter indicatormodel.RiskListFilter,
+	filter indicator.RiskListFilter,
 	sortable map[string]string,
 	defaults ...*analyticsv1.Order,
 ) []*analyticsv1.Order {
@@ -354,7 +354,7 @@ func seasonalRiskOrder(
 func (c *Client) seasonalRiskPage(
 	ctx context.Context,
 	table string,
-	filter indicatormodel.RiskListFilter,
+	filter indicator.RiskListFilter,
 	where []*analyticsv1.Clause,
 	orderBy []*analyticsv1.Order,
 ) ([]record, int64, error) {
@@ -394,8 +394,8 @@ func (c *Client) seasonalRiskTradeMethods(ctx context.Context, table string) ([]
 
 // seasonalRiskCompany maps a party of a row. The analytics service stores the Russian short
 // name only; the other names stay empty.
-func seasonalRiskCompany(row record, binColumn, nameColumn string) indicatormodel.CompanyIdentity {
-	return indicatormodel.CompanyIdentity{BIN: row.text(binColumn), Name: row.text(nameColumn)}
+func seasonalRiskCompany(row record, binColumn, nameColumn string) indicator.CompanyIdentity {
+	return indicator.CompanyIdentity{BIN: row.text(binColumn), Name: row.text(nameColumn)}
 }
 
 // seasonalRiskName returns a catalogue name column as the optional text the

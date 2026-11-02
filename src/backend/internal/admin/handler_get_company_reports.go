@@ -5,17 +5,15 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	sharedpb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 func (impl *Handler) GetCompanyReports(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyReportsRequest],
 ) (*connect.Response[pb.GetCompanyReportsResponse], error) {
-	const op = "admin.Implementation.GetCompanyReports"
-
 	filter := CompanyReportsFilter{
 		Bin: req.Msg.GetBin(),
 	}
@@ -31,12 +29,7 @@ func (impl *Handler) GetCompanyReports(
 
 	result, err := impl.svc.GetCompanyReports(ctx, filter)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonReportListFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonReportListFailed, apperror.Internal)
 	}
 
 	reports := make([]*pb.CompanyReport, len(result.Reports))
@@ -58,11 +51,6 @@ func (impl *Handler) GetCompanyReports(
 
 	return connect.NewResponse(&pb.GetCompanyReportsResponse{
 		Reports: reports,
-		Page: &sharedpb.PageDescriptor{
-			CurrentPage:  result.CurrentPage,
-			TotalPages:   result.TotalPages,
-			TotalCount:   int32(result.TotalCount),
-			CurrentLimit: result.CurrentLimit,
-		},
+		Page:    protomapping.PageDescriptor(result.CurrentPage, result.CurrentLimit, result.TotalCount),
 	}), nil
 }

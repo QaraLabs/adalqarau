@@ -13,16 +13,9 @@ func (impl *Handler) GetCurrentUser(
 	ctx context.Context,
 	_ *connect.Request[pb.GetCurrentUserRequest],
 ) (*connect.Response[pb.GetCurrentUserResponse], error) {
-	const op = "auth.Implementation.GetCurrentUser"
-
 	user, canManageSelf, err := impl.svc.GetCurrentUser(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonCurrentUserFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonCurrentUserFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.GetCurrentUserResponse{

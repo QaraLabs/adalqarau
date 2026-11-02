@@ -16,14 +16,12 @@ func (impl *Implementation) GetContractExecutionDetails(
 	ctx context.Context,
 	req *connect.Request[pb.GetContractExecutionDetailsRequest],
 ) (*connect.Response[pb.GetContractExecutionDetailsResponse], error) {
-	const op = "suspicious_contracts.Implementation.GetContractExecutionDetails"
-
 	if req.Msg.GetContractId() <= 0 {
 		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidContractID)
 	}
 	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(op, err, apperror.ReasonUserInformationFailed, apperror.Internal)
+		return nil, apperror.Wrap(err, apperror.ReasonUserInformationFailed, apperror.Internal)
 	}
 	allowedRegionIDs, _ := ctxInfo.Regions.AccessFilterInt64s()
 	details, err := impl.svc.GetExecutionDetails(ctx, req.Msg.GetContractId(), allowedRegionIDs)
@@ -31,7 +29,7 @@ func (impl *Implementation) GetContractExecutionDetails(
 		return nil, apperror.NotFound(err, apperror.ReasonContractNotFound)
 	}
 	if err != nil {
-		return nil, apperror.Wrap(op, err, apperror.ReasonContractExecutionFailed, apperror.Internal)
+		return nil, apperror.Wrap(err, apperror.ReasonContractExecutionFailed, apperror.Internal)
 	}
 	return connect.NewResponse(&pb.GetContractExecutionDetailsResponse{Details: executionDetailsToProto(details)}), nil
 }

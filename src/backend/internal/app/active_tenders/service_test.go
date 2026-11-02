@@ -10,7 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/active_tenders"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
-	modelauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	serviceconfig "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/active_tenders/v1"
@@ -18,11 +18,11 @@ import (
 )
 
 func TestListActiveTendersAllowsAuthenticatedRolesWithinRegions(t *testing.T) {
-	for _, role := range []modelauth.UserRole{modelauth.UserRoleUser, modelauth.UserRoleAdmin, modelauth.UserRoleViewer, modelauth.UserRoleParticipant} {
+	for _, role := range []auth.UserRole{auth.UserRoleUser, auth.UserRoleAdmin, auth.UserRoleViewer, auth.UserRoleParticipant} {
 		t.Run(role.String(), func(t *testing.T) {
 			repo := &listRepository{}
 			ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
-				UserID: 1, Username: "test", Regions: region.Regions{region.Astana}, Roles: modelauth.UserRoles{role},
+				UserID: 1, Username: "test", Regions: region.Regions{region.Astana}, Roles: auth.UserRoles{role},
 			})
 			response, err := New(service.NewService(repo, listConfig{}, nil)).ListActiveTenders(ctx, connect.NewRequest(&pb.ListActiveTendersRequest{}))
 			if err != nil || len(response.Msg.Tenders) != 1 {

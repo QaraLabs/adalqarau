@@ -7,12 +7,12 @@ import (
 	"os/signal"
 	"syscall"
 
-	bootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/runtime"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/runtime"
 )
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := bootstrap.Run(ctx)
+	err := runtime.Run(ctx)
 	stop()
 	if err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "adalqarau-runtime: %v\n", err)

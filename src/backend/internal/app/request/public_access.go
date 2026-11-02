@@ -2,6 +2,7 @@ package request
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -31,11 +32,9 @@ func IsAuthenticatedRequest(ctx context.Context) bool {
 }
 
 func ResolveHistoricalYear(ctx context.Context, year int32) (int32, error) {
-	const op = "request.ResolveHistoricalYear"
-
 	if year <= 0 {
 		return 0, apperror.BadRequest(
-			fmt.Errorf("%s: year is required", op),
+			errors.New("year is required"),
 			apperror.ReasonReportYearRequired,
 		)
 	}
@@ -47,7 +46,7 @@ func ResolveHistoricalYear(ctx context.Context, year int32) (int32, error) {
 	currentYear := publicHistoricalToYear()
 	if year < _publicHistoricalFromYear || year > currentYear {
 		return 0, apperror.AccessDenied(
-			fmt.Errorf("%s: public historical year %d is not allowed", op, year),
+			fmt.Errorf("public historical year %d is not allowed", year),
 			apperror.ReasonPublicYearsRestricted,
 		)
 	}

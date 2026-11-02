@@ -26,26 +26,14 @@ func (impl *Implementation) GetSuspiciousContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetSuspiciousContractsRequest],
 ) (*connect.Response[pb.GetSuspiciousContractsResponse], error) {
-	const op = "suspicious_contracts.Implementation.GetSuspiciousContracts"
-
 	filter, err := parseListFilter(req.Msg)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonInvalidFilter,
-			apperror.BadRequest,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonInvalidFilter, apperror.BadRequest)
 	}
 
 	ctxInfo, ctxErr := authctx.GetContextInfo(ctx)
 	if ctxErr != nil {
-		return nil, apperror.Wrap(
-			op,
-			ctxErr,
-			apperror.ReasonUserInformationFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(ctxErr, apperror.ReasonUserInformationFailed, apperror.Internal)
 	}
 
 	requestedRegions, regionErr := ctxInfo.Regions.ResolveRequestedInt32s(filter.RegionIDs)
@@ -62,18 +50,11 @@ func (impl *Implementation) GetSuspiciousContracts(
 		if errors.Is(err, suspicious_contracts.ErrUnknownStatusID) {
 			return nil, apperror.BadRequest(err, apperror.ReasonUnknownContractStatus)
 		}
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonSuspiciousContractsFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonSuspiciousContractsFailed, apperror.Internal)
 	}
 	backfillInProgress, err := impl.svc.ScoringBackfillInProgress(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op, err, apperror.ReasonRecalculationStatusFailed, apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonRecalculationStatusFailed, apperror.Internal)
 	}
 
 	respItems := make([]*pb.SuspiciousContract, 0, len(items))

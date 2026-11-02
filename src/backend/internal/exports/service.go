@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
@@ -76,10 +76,10 @@ type WorkbookRenderer interface {
 	AnomalousPrices(context.Context, BatchSource[export.AnomalousPrice]) (*io.PipeReader, error)
 	ContractFragmentations(context.Context, BatchSource[analysis.ContractFragmentation]) (*io.PipeReader, error)
 	SuspiciousContracts(context.Context, BatchSource[suspiciouscontracts.Contract]) (*io.PipeReader, error)
-	SeasonalYearEndSpikes(context.Context, BatchSource[indicatormodel.SeasonalYearEndSpikeRecord]) (*io.PipeReader, error)
-	DuplicatePlanCosts(context.Context, BatchSource[indicatormodel.DuplicatePlanCost]) (*io.PipeReader, error)
-	UnitQuantityAnomalies(context.Context, BatchSource[indicatormodel.UnitQuantityAnomaly]) (*io.PipeReader, error)
-	RoadmapIndicator(context.Context, BatchSource[indicatormodel.RoadmapExportRow]) (*io.PipeReader, error)
+	SeasonalYearEndSpikes(context.Context, BatchSource[indicator.SeasonalYearEndSpikeRecord]) (*io.PipeReader, error)
+	DuplicatePlanCosts(context.Context, BatchSource[indicator.DuplicatePlanCost]) (*io.PipeReader, error)
+	UnitQuantityAnomalies(context.Context, BatchSource[indicator.UnitQuantityAnomaly]) (*io.PipeReader, error)
+	RoadmapIndicator(context.Context, BatchSource[indicator.RoadmapExportRow]) (*io.PipeReader, error)
 }
 
 type SpoolBudget interface {
@@ -89,7 +89,7 @@ type SpoolBudget interface {
 // IndicatorExportSource pages through one indicator's list. Enriched rows and
 // the list's sort are what an export of that indicator shows.
 type IndicatorExportSource[T any] interface {
-	List(context.Context, export.GetIndicatorFilter) ([]T, int, error)
+	List(context.Context, export.GetIndicatorFilter) ([]T, int64, error)
 }
 
 type ContractDiffExportSource = IndicatorExportSource[analysis.ContractDiff]
@@ -105,7 +105,7 @@ type MinimalDumpingContractExportSource = IndicatorExportSource[analysis.Minimal
 type FrequentCobidderExportSource = IndicatorExportSource[analysis.FrequentCobidder]
 
 type AnomalousPriceExportSource interface {
-	GetAnomalousPricesForExport(context.Context, export.AnomalousPriceCriteria) ([]export.AnomalousPrice, int, error)
+	GetAnomalousPricesForExport(context.Context, export.AnomalousPriceCriteria) ([]export.AnomalousPrice, int64, error)
 }
 
 type ContractFragmentationExportSource = IndicatorExportSource[analysis.ContractFragmentation]
@@ -121,8 +121,8 @@ type AllIndicatorsSources struct {
 	ProblematicContracts    BatchSource[analysis.ProblematicContract]
 	DumpingContracts        BatchSource[analysis.DumpingContract]
 	MinimalDumpingContracts BatchSource[analysis.MinimalDumpingContract]
-	Contracts               BatchSource[modelcontract.Contract]
-	ContractPayments        BatchSource[modelcontract.Payment]
+	Contracts               BatchSource[contract.Contract]
+	ContractPayments        BatchSource[contract.Payment]
 }
 
 type AllIndicatorsSnapshot interface {
@@ -131,16 +131,16 @@ type AllIndicatorsSnapshot interface {
 	ListProblematicContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.ProblematicContract, error)
 	ListDumpingContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.DumpingContract, error)
 	ListMinimalDumpingContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]analysis.MinimalDumpingContract, error)
-	ListContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]modelcontract.Contract, error)
-	ListContractPayments(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]modelcontract.Payment, error)
+	ListContracts(context.Context, export.GetIndicatorFilter, int64, int32) ([]contract.Contract, error)
+	ListContractPayments(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]contract.Payment, error)
 	Close() error
 }
 
 type RiskIndicatorExportSource interface {
-	ListSeasonal(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.SeasonalYearEndSpikeRecord, int64, error)
-	ListDuplicate(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.DuplicatePlanCost, int64, error)
-	ListUnitQuantity(context.Context, indicatormodel.RiskListFilter) ([]indicatormodel.UnitQuantityAnomaly, int64, error)
-	ListRoadmapExport(context.Context, string, indicatormodel.RiskListFilter) ([]indicatormodel.RoadmapExportRow, error)
+	ListSeasonal(context.Context, indicator.RiskListFilter) ([]indicator.SeasonalYearEndSpikeRecord, int64, error)
+	ListDuplicate(context.Context, indicator.RiskListFilter) ([]indicator.DuplicatePlanCost, int64, error)
+	ListUnitQuantity(context.Context, indicator.RiskListFilter) ([]indicator.UnitQuantityAnomaly, int64, error)
+	ListRoadmapExport(context.Context, string, indicator.RiskListFilter) ([]indicator.RoadmapExportRow, error)
 }
 
 // WorkQueue starts processing of pending unload requests.

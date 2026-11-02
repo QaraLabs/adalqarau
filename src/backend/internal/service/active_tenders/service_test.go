@@ -10,17 +10,17 @@ import (
 
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/active_tenders"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	serviceconfigmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
 
 type testConfig map[string]string
 
-func (c testConfig) GetByKey(_ context.Context, key string) (*serviceconfigmodel.ServiceConfig, error) {
+func (c testConfig) GetByKey(_ context.Context, key string) (*serviceconfig.ServiceConfig, error) {
 	value, ok := c[key]
 	if !ok {
 		return nil, fmt.Errorf("missing %s", key)
 	}
-	return &serviceconfigmodel.ServiceConfig{Key: key, Value: value}, nil
+	return &serviceconfig.ServiceConfig{Key: key, Value: value}, nil
 }
 
 type testRepository struct {

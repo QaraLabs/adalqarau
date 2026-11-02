@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	s3adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/exports/mocks"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
@@ -60,7 +60,7 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 				_, _ = client.DeleteObject(context.Background(), &awss3.DeleteObjectInput{Bucket: aws.String(bucket), Key: aws.String(finalKey)})
 				_, _ = client.DeleteBucket(context.Background(), &awss3.DeleteBucketInput{Bucket: aws.String(bucket)})
 			})
-			storage := s3adapter.NewAdapter(client, endpoint, bucket)
+			storage := s3.NewAdapter(client, endpoint, bucket)
 
 			mc := minimock.NewController(t)
 			repo := mocks.NewRepositoryMock(mc)

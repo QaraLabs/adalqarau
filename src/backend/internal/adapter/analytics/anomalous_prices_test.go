@@ -17,7 +17,7 @@ import (
 // The adapter serves every method of the service's repository port except
 // Process, which computes the indicator.
 var _ interface {
-	List(context.Context, anomalousprices.GetParams) ([]anomalousprices.AnomalousPrice, int, error)
+	List(context.Context, anomalousprices.GetParams) ([]anomalousprices.AnomalousPrice, int64, error)
 	ListExportBatch(context.Context, anomalousprices.GetParams, int64, int32) ([]anomalousprices.AnomalousPrice, error)
 	Comparison(context.Context, int64) (anomalousprices.PriceComparison, error)
 	AvailableYears(context.Context) ([]int32, error)
@@ -340,7 +340,7 @@ func TestAnomalousPricesListMapsEveryField(t *testing.T) {
 	prices, total, err := reads.List(t.Context(), export.AnomalousPriceCriteria{Limit: 10})
 	require.NoError(t, err)
 
-	assert.Equal(t, 3, total)
+	assert.Equal(t, int64(3), total)
 	require.Len(t, prices, 3)
 	assert.Equal(t, export.AnomalousPrice{
 		ID:                   9007199254740991,

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
@@ -48,14 +48,14 @@ func TestCompanyGraphEdges(t *testing.T) {
 		},
 	})
 	reads := newTablesClient(t, fake).HomeReads()
-	filter := homemodel.CompanyGraphFilter{
+	filter := home.CompanyGraphFilter{
 		Year: &year, Regions: region.FromInt32s([]int32{7}), MinEdgeWeight: 15, MinPercentage: 70,
 		MaxEdges: 1000, FocusBIN: "A",
 	}
 
 	partnership, err := reads.GetPartnershipGraphEdges(t.Context(), filter)
 	require.NoError(t, err)
-	assert.Equal(t, []homemodel.CompanyGraphEdge{
+	assert.Equal(t, []home.CompanyGraphEdge{
 		{SourceBIN: "A", TargetBIN: "B", Count: 20, CustomerPercentage: 80, SupplierPercentage: 10, RegionID: 7, IndicatorID: 1},
 		{SourceBIN: "A", TargetBIN: "C", Count: 20, CustomerPercentage: 10, SupplierPercentage: 75, RegionID: 7, IndicatorID: 2},
 	}, partnership)
@@ -67,7 +67,7 @@ func TestCompanyGraphEdges(t *testing.T) {
 
 	cobidders, err := reads.GetJointBiddersGraphEdges(t.Context(), filter)
 	require.NoError(t, err)
-	assert.Equal(t, []homemodel.CompanyGraphEdge{
+	assert.Equal(t, []home.CompanyGraphEdge{
 		{SourceBIN: "B", TargetBIN: "A", Count: 15, CustomerPercentage: 70, SupplierPercentage: 70, RegionID: 7, IndicatorID: 8},
 	}, cobidders)
 	assert.Equal(t, jointBiddersPairsTable, fake.queries[1].GetTable())

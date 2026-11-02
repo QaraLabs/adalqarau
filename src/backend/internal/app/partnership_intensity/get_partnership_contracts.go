@@ -16,17 +16,10 @@ func (impl *Implementation) GetPartnershipContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetPartnershipContractsRequest],
 ) (*connect.Response[pb.GetPartnershipContractsResponse], error) {
-	const op = "partnership_intensity.Implementation.GetPartnershipContracts"
-
 	if req.Msg.GetCustomerBin() == "" || req.Msg.GetSupplierBin() == "" {
-		return nil, apperror.Wrap(
-			op,
-			nil,
-			apperror.ReasonPartnershipBINsRequired,
-			apperror.BadRequest,
-		)
+		return nil, apperror.Wrap(nil, apperror.ReasonPartnershipBINsRequired, apperror.BadRequest)
 	}
-	info, err := request.GetContextInfoSafely(ctx, op)
+	info, err := request.GetContextInfoSafely(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -51,16 +44,11 @@ func (impl *Implementation) GetPartnershipContracts(
 		pagination.Offset,
 	)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonContractsFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonContractsFailed, apperror.Internal)
 	}
 	filter := export.GetIndicatorFilter{Page: pagination.Page, Limit: pagination.Limit}
 	return connect.NewResponse(&pb.GetPartnershipContractsResponse{
 		Contracts: protomapping.ContractsToProto(items),
-		Page:      request.BuildPageDescriptor(int(total), &filter),
+		Page:      request.BuildPageDescriptor(total, &filter),
 	}), nil
 }

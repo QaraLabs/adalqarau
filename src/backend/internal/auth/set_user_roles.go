@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 
@@ -15,25 +14,23 @@ func (s *Service) SetUserRoles(
 	username string,
 	roles auth.UserRoles,
 ) (auth.UserRoles, error) {
-	const op = "auth.Service.SetUserRoles"
-
 	if username == "" {
 		return nil, apperror.BadRequest(nil, apperror.ReasonUsernameRequired)
 	}
 	if err := s.ensureCanAttemptManageUser(ctx); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	// Get user by username to find their ID
 	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 	if err = s.ensureMutableUser(user); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 	if err = s.ensureCanManageUser(ctx, user); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	// If no roles specified, default to user role
@@ -44,7 +41,7 @@ func (s *Service) SetUserRoles(
 	// Set the user's roles
 	err = s.repository.SetUserRoles(ctx, user.ID, roles)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	return roles, nil

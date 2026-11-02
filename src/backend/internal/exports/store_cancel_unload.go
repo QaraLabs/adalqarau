@@ -11,8 +11,6 @@ import (
 )
 
 func (r *Store) CancelUnload(ctx context.Context, id int64, scope export.AccessScope) error {
-	const op = "repository.Repository.CancelUnload"
-
 	_, err := r.queries.UpdateUnloadStatus(ctx, db.UpdateUnloadStatusParams{
 		ID:               int32(id),
 		Status:           int32(export.UnloadStatusCanceled),
@@ -28,7 +26,7 @@ func (r *Store) CancelUnload(ctx context.Context, id int64, scope export.AccessS
 		if errors.Is(err, pgx.ErrNoRows) {
 			return export.ErrUnloadNotFound
 		}
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("cancel unload: %w", err)
 	}
 
 	return nil

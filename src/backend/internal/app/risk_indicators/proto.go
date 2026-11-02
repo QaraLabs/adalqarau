@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -45,7 +45,7 @@ type planEvidence struct {
 	Count                 float64  `json:"count"`
 }
 
-func roadmapSignalsToProto(items []indicatormodel.RoadmapSignal) []*pbshared.RoadmapSignal {
+func roadmapSignalsToProto(items []indicator.RoadmapSignal) []*pbshared.RoadmapSignal {
 	result := make([]*pbshared.RoadmapSignal, 0, len(items))
 	for _, item := range items {
 		result = append(result, roadmapSignalToProto(item))
@@ -53,7 +53,7 @@ func roadmapSignalsToProto(items []indicatormodel.RoadmapSignal) []*pbshared.Roa
 	return result
 }
 
-func roadmapSignalToProto(value indicatormodel.RoadmapSignal) *pbshared.RoadmapSignal {
+func roadmapSignalToProto(value indicator.RoadmapSignal) *pbshared.RoadmapSignal {
 	suppliers := make([]*pbshared.Supplier, 0, len(value.Suppliers))
 	for _, item := range value.Suppliers {
 		suppliers = append(suppliers, companyIdentityToSupplier(item))
@@ -73,26 +73,26 @@ func roadmapSignalToProto(value indicatormodel.RoadmapSignal) *pbshared.RoadmapS
 	return result
 }
 
-func roadmapEvidence(value indicatormodel.RoadmapSignal) string {
+func roadmapEvidence(value indicator.RoadmapSignal) string {
 	switch value.Indicator {
-	case indicatormodel.KeyDirectAwardConcentration:
+	case indicator.KeyDirectAwardConcentration:
 		return fmt.Sprintf("Доля поставщика %.1f%%; его договоров: %d; прямых договоров категории: %d", value.ShareMetrics["supplier_share"]*100, value.CountMetrics["supplier_contract_count"], value.CountMetrics["direct_contract_count"])
-	case indicatormodel.KeyRepeatedNeed:
+	case indicator.KeyRepeatedNeed:
 		return fmt.Sprintf("Точное повторение оплаченной потребности: %d договоров у %d поставщиков", value.CountMetrics["contract_count"], value.CountMetrics["supplier_count"])
-	case indicatormodel.KeyMultiSupplierFragmentation:
+	case indicator.KeyMultiSupplierFragmentation:
 		return fmt.Sprintf("Закупка раздроблена на %d договоров между %d поставщиками", value.CountMetrics["contract_count"], value.CountMetrics["supplier_count"])
-	case indicatormodel.KeyPaymentWithoutAct:
+	case indicator.KeyPaymentWithoutAct:
 		return fmt.Sprintf("Оплачено %.1f%% суммы договора при покрытии актами %.1f%%", value.ShareMetrics["paid_share"]*100, value.ShareMetrics["act_coverage"]*100)
-	case indicatormodel.KeySharedSupplierContacts:
+	case indicator.KeySharedSupplierContacts:
 		return fmt.Sprintf("Общий контакт обнаружен у %d поставщиков", value.CountMetrics["supplier_count"])
-	case indicatormodel.KeyAnomalousPrepayment:
+	case indicator.KeyAnomalousPrepayment:
 		return fmt.Sprintf("Предоплата %.1f%% при медиане группы %.1f%%", value.ShareMetrics["prepayment_percentage"], value.ShareMetrics["group_median_prepayment"])
 	default:
 		return "Обнаружен риск-индикатор"
 	}
 }
 
-func seasonalYearEndSpikesToProto(items []indicatormodel.SeasonalYearEndSpikeRecord) []*pb.SeasonalYearEndSpike {
+func seasonalYearEndSpikesToProto(items []indicator.SeasonalYearEndSpikeRecord) []*pb.SeasonalYearEndSpike {
 	result := make([]*pb.SeasonalYearEndSpike, 0, len(items))
 	for _, item := range items {
 		result = append(result, seasonalYearEndSpikeToProto(item))
@@ -100,7 +100,7 @@ func seasonalYearEndSpikesToProto(items []indicatormodel.SeasonalYearEndSpikeRec
 	return result
 }
 
-func seasonalYearEndSpikeToProto(row indicatormodel.SeasonalYearEndSpikeRecord) *pb.SeasonalYearEndSpike {
+func seasonalYearEndSpikeToProto(row indicator.SeasonalYearEndSpikeRecord) *pb.SeasonalYearEndSpike {
 	return &pb.SeasonalYearEndSpike{
 		Id: row.ID, Customer: companyIdentityToCustomer(row.Customer), Supplier: companyIdentityToSupplier(row.Supplier),
 		RegionId: row.RegionID, Year: row.Year, SpikeMonth: 12, SpikeMonthSum: row.DecemberSum,
@@ -109,7 +109,7 @@ func seasonalYearEndSpikeToProto(row indicatormodel.SeasonalYearEndSpikeRecord) 
 	}
 }
 
-func duplicatePlanCostsToProto(items []indicatormodel.DuplicatePlanCost) []*pb.DuplicatePlanCost {
+func duplicatePlanCostsToProto(items []indicator.DuplicatePlanCost) []*pb.DuplicatePlanCost {
 	result := make([]*pb.DuplicatePlanCost, 0, len(items))
 	for _, item := range items {
 		result = append(result, duplicatePlanCostToProto(item))
@@ -117,7 +117,7 @@ func duplicatePlanCostsToProto(items []indicatormodel.DuplicatePlanCost) []*pb.D
 	return result
 }
 
-func duplicatePlanCostToProto(row indicatormodel.DuplicatePlanCost) *pb.DuplicatePlanCost {
+func duplicatePlanCostToProto(row indicator.DuplicatePlanCost) *pb.DuplicatePlanCost {
 	return &pb.DuplicatePlanCost{
 		Id: row.ID, Customer: companyIdentityToCustomer(row.Customer), Supplier: companyIdentityToSupplier(row.Supplier),
 		RegionId: row.RegionID, Year: row.Year, RefEnstruCode: row.RefEnstruCode,
@@ -127,7 +127,7 @@ func duplicatePlanCostToProto(row indicatormodel.DuplicatePlanCost) *pb.Duplicat
 	}
 }
 
-func unitQuantityAnomaliesToProto(items []indicatormodel.UnitQuantityAnomaly) []*pb.UnitQuantityAnomaly {
+func unitQuantityAnomaliesToProto(items []indicator.UnitQuantityAnomaly) []*pb.UnitQuantityAnomaly {
 	result := make([]*pb.UnitQuantityAnomaly, 0, len(items))
 	for _, item := range items {
 		result = append(result, unitQuantityAnomalyToProto(item))
@@ -135,7 +135,7 @@ func unitQuantityAnomaliesToProto(items []indicatormodel.UnitQuantityAnomaly) []
 	return result
 }
 
-func unitQuantityAnomalyToProto(row indicatormodel.UnitQuantityAnomaly) *pb.UnitQuantityAnomaly {
+func unitQuantityAnomalyToProto(row indicator.UnitQuantityAnomaly) *pb.UnitQuantityAnomaly {
 	return &pb.UnitQuantityAnomaly{
 		Id: row.ID, Customer: companyIdentityToCustomer(row.Customer), Supplier: companyIdentityToSupplier(row.Supplier),
 		RegionId: row.RegionID, Year: row.Year, RefEnstruCode: row.RefEnstruCode,
@@ -146,7 +146,7 @@ func unitQuantityAnomalyToProto(row indicatormodel.UnitQuantityAnomaly) *pb.Unit
 	}
 }
 
-func comparisonPositionsToProto(items []indicatormodel.UnitQuantityComparisonPosition) []*pb.UnitQuantityComparisonPosition {
+func comparisonPositionsToProto(items []indicator.UnitQuantityComparisonPosition) []*pb.UnitQuantityComparisonPosition {
 	result := make([]*pb.UnitQuantityComparisonPosition, 0, len(items))
 	for _, item := range items {
 		name := item.RefEnstruName
@@ -161,11 +161,11 @@ func comparisonPositionsToProto(items []indicatormodel.UnitQuantityComparisonPos
 	return result
 }
 
-func companyIdentityToCustomer(value indicatormodel.CompanyIdentity) *pbshared.Customer {
+func companyIdentityToCustomer(value indicator.CompanyIdentity) *pbshared.Customer {
 	return &pbshared.Customer{Bin: value.BIN, Name: value.Name, FullName: value.FullName, NameKk: value.NameKK, FullNameKk: value.FullNameKK}
 }
 
-func companyIdentityToSupplier(value indicatormodel.CompanyIdentity) *pbshared.Supplier {
+func companyIdentityToSupplier(value indicator.CompanyIdentity) *pbshared.Supplier {
 	return &pbshared.Supplier{Bin: value.BIN, Name: value.Name, FullName: value.FullName, NameKk: value.NameKK, FullNameKk: value.FullNameKK}
 }
 

@@ -2,7 +2,6 @@ package logging
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,7 +36,6 @@ func TestNewLoggerSelectsFormatAndLevel(t *testing.T) {
 
 			assert.Equal(t, tt.wantDebug, strings.Contains(output.String(), "debug line"))
 			assert.Contains(t, output.String(), tt.wantLine)
-			assert.Contains(t, output.String(), "logger.Info")
 		})
 	}
 }
@@ -50,70 +48,6 @@ func logFixture(t *testing.T, write func(*slog.Logger)) map[string]any {
 	var record map[string]any
 	require.NoError(t, json.Unmarshal(output.Bytes(), &record), output.String())
 	return record
-}
-
-func TestDefaultOperationMatchesLevel(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name  string
-		level slog.Level
-		want  string
-	}{
-		{name: "info", level: slog.LevelInfo, want: "logger.Info"},
-		{name: "warn", level: slog.LevelWarn, want: "logger.Warn"},
-		{name: "error", level: slog.LevelError, want: "logger.Error"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			record := logFixture(t, func(logger *slog.Logger) {
-				logger.Log(t.Context(), tt.level, "message")
-			})
-			assert.Equal(t, tt.want, record[operationKey])
-		})
-	}
-}
-
-func TestExplicitOperationIsKept(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name  string
-		write func(context.Context, *slog.Logger)
-	}{
-		{name: "attribute", write: func(ctx context.Context, logger *slog.Logger) {
-			logger.InfoContext(ctx, "message", slog.String(operationKey, "custom"))
-		}},
-		{name: "key and value", write: func(ctx context.Context, logger *slog.Logger) {
-			logger.InfoContext(ctx, "message", operationKey, "custom")
-		}},
-		{name: "derived logger", write: func(ctx context.Context, logger *slog.Logger) {
-			logger.With(operationKey, "custom").InfoContext(ctx, "message")
-		}},
-		{name: "helper", write: func(ctx context.Context, logger *slog.Logger) {
-			logger.InfoContext(ctx, "message", WithOperation("custom"))
-		}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			var output bytes.Buffer
-			tt.write(t.Context(), newLogger(&output, false))
-			assert.Equal(t, 1, strings.Count(output.String(), `"operation":`), output.String())
-			assert.Contains(t, output.String(), `"operation":"custom"`)
-		})
-	}
-}
-
-func TestWithGroupDoesNotNestDefaultOperation(t *testing.T) {
-	t.Parallel()
-
-	record := logFixture(t, func(logger *slog.Logger) {
-		logger.WithGroup("group").InfoContext(t.Context(), "message", slog.String("key", "value"))
-	})
-	assert.NotContains(t, record, operationKey)
-	assert.Equal(t, map[string]any{"key": "value"}, record["group"])
 }
 
 func TestWithErrorWritesTheErrorText(t *testing.T) {
@@ -194,10 +128,6 @@ func TestScrubPII(t *testing.T) {
 
 func TestLoggerHelpers(t *testing.T) {
 	t.Parallel()
-
-	opAttr := WithOperation("user_login")
-	assert.Equal(t, "operation", opAttr.Key)
-	assert.Equal(t, "user_login", opAttr.Value.String())
 
 	userAttr := WithUserID("user-456")
 	assert.Equal(t, "user_id", userAttr.Key)

@@ -1,7 +1,7 @@
 package region
 
 import (
-	"fmt"
+	"errors"
 
 	"github.com/samber/lo"
 )
@@ -190,8 +190,6 @@ func (regions Regions) AccessFilterInt32s() ([]int32, bool) {
 }
 
 func (regions Regions) ResolveRequestedInt32s(requested []int32) ([]int, error) {
-	const op = "region.Regions.ResolveRequestedInt32s"
-
 	assigned, hasAllAccess := regions.AccessFilterInt32s()
 	if len(requested) == 0 {
 		return lo.Map(assigned, func(id int32, _ int) int { return int(id) }), nil
@@ -204,10 +202,10 @@ func (regions Regions) ResolveRequestedInt32s(requested []int32) ([]int, error) 
 			if requestedValue == Unspecified && hasAllAccess && len(requested) == 1 {
 				return []int{}, nil
 			}
-			return nil, fmt.Errorf("%s: region access denied", op)
+			return nil, errors.New("region access denied")
 		}
 		if !hasAllAccess && !regions.HasRegion(requestedValue) {
-			return nil, fmt.Errorf("%s: region access denied", op)
+			return nil, errors.New("region access denied")
 		}
 		resolved = append(resolved, int(requestedRegion))
 	}

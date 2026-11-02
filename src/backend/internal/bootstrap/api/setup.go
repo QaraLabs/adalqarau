@@ -10,7 +10,7 @@ import (
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
-	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
@@ -47,18 +47,16 @@ type Dependencies struct {
 }
 
 func InitializeApp() (*config.Config, error) {
-	const op = "internal.InitializeApp"
-
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		return nil, fmt.Errorf("%s: load configuration: %w", op, err)
+		return nil, fmt.Errorf("load configuration: %w", err)
 	}
 
 	return cfg, nil
 }
 
 func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error) {
-	pool, err := bootstrappostgres.Open(ctx, &cfg, bootstrappostgres.Profile{
+	pool, err := postgres.Open(ctx, &cfg, postgres.Profile{
 		EnvironmentPrefix: "API",
 		MaxConns:          8,
 		MaxConnLifetime:   MaxConnectionLifetime,
@@ -69,7 +67,7 @@ func SetupDatabase(ctx context.Context, cfg config.Config) (*pgxpool.Pool, error
 		PingTimeout:       DatabasePingTimeout,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("internal.SetupDatabase: %w", err)
+		return nil, fmt.Errorf("setup database: %w", err)
 	}
 	return pool, nil
 }
@@ -81,31 +79,30 @@ func SetupDependencies(
 	pool *pgxpool.Pool,
 	queries *db.Queries,
 ) (*Dependencies, error) {
-	const op = "internal.SetupDependencies"
 	telegramValues, err := telegramconfig.Parse(cfg.Telegram)
 	if err != nil {
-		return nil, fmt.Errorf("%s: telegram configuration: %w", op, err)
+		return nil, fmt.Errorf("telegram configuration: %w", err)
 	}
 
 	err = ensureDatabaseReadiness(ctx, queries, DatabaseReadinessTimeout)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("ensure database readiness: %w", err)
 	}
 
 	storageClient, err := adapter.NewClient(ctx, logger, &cfg.ObjectStorage)
 	if err != nil {
-		return nil, fmt.Errorf("%s: create object storage client: %w", op, err)
+		return nil, fmt.Errorf("create object storage client: %w", err)
 	}
 	s3 := adapter.NewAdapter(storageClient, cfg.ObjectStorage.PublicUrl, cfg.ObjectStorage.Bucket)
 	kvStore := postgreskv.NewClient(queries)
 
 	wired, err := newWiring(logger, &cfg, pool, queries, s3, kvStore, telegramValues)
 	if err != nil {
-		return nil, fmt.Errorf("%s: setup services: %w", op, err)
+		return nil, fmt.Errorf("setup services: %w", err)
 	}
 	rpcMounts, err := wireRPCServices(wired)
 	if err != nil {
-		return nil, fmt.Errorf("%s: setup services: %w", op, err)
+		return nil, fmt.Errorf("setup services: %w", err)
 	}
 
 	// Setup health checker and handler

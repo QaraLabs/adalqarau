@@ -102,7 +102,7 @@ func TestListCachesTheEnrichedPage(t *testing.T) {
 		rows, total, err := service.List(t.Context(), export.GetIndicatorFilter{Page: 1})
 		require.NoError(t, err)
 		assert.Equal(t, []int{100, 200}, rows, "a cached page is not enriched twice")
-		assert.Equal(t, 7, total)
+		assert.Equal(t, int64(7), total)
 	}
 
 	assert.Equal(t, 1, repository.calls["list"])
@@ -134,7 +134,7 @@ func TestReadsWithoutAKeyOrCacheReadThrough(t *testing.T) {
 				rows, total, err := service.List(t.Context(), export.GetIndicatorFilter{})
 				require.NoError(t, err)
 				assert.Equal(t, []int{1}, rows)
-				assert.Equal(t, 1, total)
+				assert.Equal(t, int64(1), total)
 				years, err := service.GetAvailableYears(t.Context())
 				require.NoError(t, err)
 				assert.Equal(t, []int32{2025}, years)
@@ -271,24 +271,24 @@ func TestListDoesNotReadEntriesOfTheOlderShape(t *testing.T) {
 		name  string
 		key   string
 		field string
-		list  func(*testing.T, cache.Store) (int, int)
+		list  func(*testing.T, cache.Store) (int, int64)
 	}{
-		{"minimal dumping", "minimal_dumping:get", "Contracts", func(t *testing.T, store cache.Store) (int, int) {
+		{"minimal dumping", "minimal_dumping:get", "Contracts", func(t *testing.T, store cache.Store) (int, int64) {
 			return listed(t, NewMinimalDumping(&fakeRepository[analysis.MinimalDumpingContract]{rows: make([]analysis.MinimalDumpingContract, 2), total: 2}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)))
 		}},
-		{"super dumping", "super_dumping:get", "Contracts", func(t *testing.T, store cache.Store) (int, int) {
+		{"super dumping", "super_dumping:get", "Contracts", func(t *testing.T, store cache.Store) (int, int64) {
 			return listed(t, NewSuperDumping(&fakeRepository[analysis.DumpingContract]{rows: make([]analysis.DumpingContract, 2), total: 2}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)))
 		}},
-		{"accelerated payments", "accelerated_payments:get", "Contracts", func(t *testing.T, store cache.Store) (int, int) {
+		{"accelerated payments", "accelerated_payments:get", "Contracts", func(t *testing.T, store cache.Store) (int, int64) {
 			return listed(t, NewAcceleratedPayments(&fakeRepository[analysis.ProblematicContract]{rows: make([]analysis.ProblematicContract, 2), total: 2}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)))
 		}},
-		{"contract sum increase", "contract_sum_increase:get_diffs", "Diffs", func(t *testing.T, store cache.Store) (int, int) {
+		{"contract sum increase", "contract_sum_increase:get_diffs", "Diffs", func(t *testing.T, store cache.Store) (int, int64) {
 			return listed(t, NewContractSumIncrease(chainRepository{fakeRepository: &fakeRepository[analysis.ContractDiff]{rows: make([]analysis.ContractDiff, 2), total: 2}}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)).Service)
 		}},
-		{"partnership intensity", "partnership_intensity:get", "Pairs", func(t *testing.T, store cache.Store) (int, int) {
-			return listed(t, NewPartnershipIntensity(pairRepository{fakeRepository: &fakeRepository[analysis.CustomerSupplierPair]{rows: make([]analysis.CustomerSupplierPair, 2), total: 2}}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)).Service)
+		{"partnership intensity", "partnership_intensity:get", "Pairs", func(t *testing.T, store cache.Store) (int, int64) {
+			return listed(t, NewPartnershipIntensity(partnershipIntensityRepository{fakeRepository: &fakeRepository[analysis.CustomerSupplierPair]{rows: make([]analysis.CustomerSupplierPair, 2), total: 2}}, companies{}, cache.New(slog.New(slog.DiscardHandler), store)).Service)
 		}},
-		{"joint bidders", "joint_bidders:get:v2", "Cobidders", func(t *testing.T, store cache.Store) (int, int) {
+		{"joint bidders", "joint_bidders:get:v2", "Cobidders", func(t *testing.T, store cache.Store) (int, int64) {
 			return listed(t, NewJointBidders(&fakeRepository[analysis.FrequentCobidder]{rows: make([]analysis.FrequentCobidder, 2), total: 2}, nil, companies{}, cache.New(slog.New(slog.DiscardHandler), store)).Service)
 		}},
 	}
@@ -300,12 +300,12 @@ func TestListDoesNotReadEntriesOfTheOlderShape(t *testing.T) {
 			rows, total := test.list(t, store)
 
 			assert.Equal(t, 2, rows)
-			assert.Equal(t, 2, total)
+			assert.Equal(t, int64(2), total)
 		})
 	}
 }
 
-func listed[T any](t *testing.T, service *Service[T]) (int, int) {
+func listed[T any](t *testing.T, service *Service[T]) (int, int64) {
 	t.Helper()
 	rows, total, err := service.List(t.Context(), export.GetIndicatorFilter{})
 	require.NoError(t, err)
@@ -344,10 +344,10 @@ func (r chainRepository) ContractsByRootID(context.Context, int64) ([]contract.C
 	return r.contracts, nil
 }
 
-type pairRepository struct {
+type partnershipIntensityRepository struct {
 	*fakeRepository[analysis.CustomerSupplierPair]
 }
 
-func (pairRepository) GetPartnershipContracts(context.Context, string, string, int32, []int32, int32, int32) ([]contract.Contract, int64, error) {
+func (partnershipIntensityRepository) GetPartnershipContracts(context.Context, string, string, int32, []int32, int32, int32) ([]contract.Contract, int64, error) {
 	return nil, 0, nil
 }

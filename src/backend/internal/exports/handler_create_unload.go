@@ -24,8 +24,6 @@ func (impl *Handler) CreateUnload(
 	ctx context.Context,
 	req *connect.Request[pb.CreateUnloadRequest],
 ) (*connect.Response[pb.CreateUnloadResponse], error) {
-	const op = "unload_excel.Implementation.CreateUnload"
-
 	contextInfo, err := validateCreateUnloadRequest(ctx, impl.logger, req.Msg)
 	if err != nil {
 		return nil, err
@@ -47,12 +45,7 @@ func (impl *Handler) CreateUnload(
 	unloadID, err := impl.svc.CreateUnload(ctx, unload)
 	if err != nil {
 		impl.logger.ErrorContext(ctx, "Failed to create unload", logging.WithError(err))
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUnloadCreateFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUnloadCreateFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.CreateUnloadResponse{UnloadId: unloadID}), nil

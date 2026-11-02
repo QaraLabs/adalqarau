@@ -2,7 +2,7 @@ package admin
 
 import (
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
-	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
@@ -56,18 +56,18 @@ func indicatorToProto(indicator adminmodel.Indicator) pbshared.SortIndicator {
 	}[indicator]
 }
 
-func userRolesFromProto(roles []pbshared.UserRole) authmodel.UserRoles {
-	result := make(authmodel.UserRoles, 0, len(roles))
+func userRolesFromProto(roles []pbshared.UserRole) auth.UserRoles {
+	result := make(auth.UserRoles, 0, len(roles))
 	for _, role := range roles {
 		switch role {
 		case pbshared.UserRole_USER_ROLE_ADMIN:
-			result = append(result, authmodel.UserRoleAdmin)
+			result = append(result, auth.UserRoleAdmin)
 		case pbshared.UserRole_USER_ROLE_VIEWER:
-			result = append(result, authmodel.UserRoleViewer)
+			result = append(result, auth.UserRoleViewer)
 		case pbshared.UserRole_USER_ROLE_PARTICIPANT:
-			result = append(result, authmodel.UserRoleParticipant)
+			result = append(result, auth.UserRoleParticipant)
 		default:
-			result = append(result, authmodel.UserRoleUser)
+			result = append(result, auth.UserRoleUser)
 		}
 	}
 	return result
@@ -76,14 +76,14 @@ func userRolesFromProto(roles []pbshared.UserRole) authmodel.UserRoles {
 func userRolesToProto(roleIDs []int32) []pbshared.UserRole {
 	roles := make([]pbshared.UserRole, 0, len(roleIDs))
 	for _, roleID := range roleIDs {
-		switch authmodel.UserRole(roleID) {
-		case authmodel.UserRoleUser:
+		switch auth.UserRole(roleID) {
+		case auth.UserRoleUser:
 			roles = append(roles, pbshared.UserRole_USER_ROLE_USER)
-		case authmodel.UserRoleAdmin:
+		case auth.UserRoleAdmin:
 			roles = append(roles, pbshared.UserRole_USER_ROLE_ADMIN)
-		case authmodel.UserRoleViewer:
+		case auth.UserRoleViewer:
 			roles = append(roles, pbshared.UserRole_USER_ROLE_VIEWER)
-		case authmodel.UserRoleParticipant:
+		case auth.UserRoleParticipant:
 			roles = append(roles, pbshared.UserRole_USER_ROLE_PARTICIPANT)
 		default:
 			roles = append(roles, pbshared.UserRole_USER_ROLE_UNSPECIFIED)

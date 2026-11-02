@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -67,32 +68,28 @@ func NewService(
 }
 
 func (s *Service) GenerateConnectCode(ctx context.Context, telegramID int64) (string, error) {
-	const op = "telegram.Service.GenerateConnectCode"
-
 	code, err := s.codeStore.GenerateCode(ctx, telegramID)
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", fmt.Errorf("generate connect code: %w", err)
 	}
 
 	return code, nil
 }
 
 func (s *Service) ConnectUser(ctx context.Context, code string, username string) error {
-	const op = "telegram.Service.ConnectUser"
-
 	telegramID, valid := s.codeStore.ValidateAndConsume(ctx, code)
 	if !valid {
-		return fmt.Errorf("%s: invalid or expired code", op)
+		return errors.New("invalid or expired code")
 	}
 
 	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
-		return fmt.Errorf("%s: user not found: %w", op, err)
+		return fmt.Errorf("user not found: %w", err)
 	}
 
 	err = s.updateUserTelegramID(ctx, user.Username, telegramID)
 	if err != nil {
-		return fmt.Errorf("%s: update user telegram ID: %w", op, err)
+		return fmt.Errorf("update user telegram ID: %w", err)
 	}
 
 	return nil
@@ -103,20 +100,18 @@ func (s *Service) SendNotificationToUser(
 	username string,
 	message string,
 ) error {
-	const op = "telegram.Service.SendNotificationToUser"
-
 	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
-		return fmt.Errorf("%s: user not found: %w", op, err)
+		return fmt.Errorf("user not found: %w", err)
 	}
 
 	if user.TelegramID == nil {
-		return fmt.Errorf("%s: user has no telegram ID connected", op)
+		return errors.New("user has no telegram ID connected")
 	}
 
 	err = s.telegram.SendMessageToChat(ctx, *user.TelegramID, message)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("send message to chat: %w", err)
 	}
 
 	return nil
@@ -124,8 +119,6 @@ func (s *Service) SendNotificationToUser(
 
 // SendNotificationToAdminChat sends a notification to the configured admin chat.
 func (s *Service) SendNotificationToAdminChat(ctx context.Context, message string) error {
-	const op = "telegram.Service.SendNotificationToAdminChat"
-
 	// Send the message with Markdown parsing
 	var topicID *int
 	if s.topics.Errors > 0 {
@@ -134,10 +127,10 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 
 	err := s.telegram.SendMessageWithFormat(ctx, message, topicID, "Markdown")
 	if err != nil {
-		return fmt.Errorf("%s: send admin notification: %w", op, err)
+		return fmt.Errorf("send admin notification: %w", err)
 	}
 
-	s.logger.InfoContext(ctx, "Admin notification sent successfully", slog.String("operation", op))
+	s.logger.InfoContext(ctx, "Admin notification sent successfully")
 
 	return nil
 }
@@ -145,14 +138,14 @@ func (s *Service) SendNotificationToAdminChat(ctx context.Context, message strin
 func (s *Service) getUserByUsername(ctx context.Context, username string) (*telegrammodel.PersistedUser, error) {
 	user, err := s.repository.GetUserByUsername(ctx, username)
 	if err != nil {
-		return nil, fmt.Errorf("telegram.Service.getUserByUsername: %w", err)
+		return nil, fmt.Errorf("get user by username: %w", err)
 	}
 	return user, nil
 }
 
 func (s *Service) updateUserTelegramID(ctx context.Context, username string, telegramID int64) error {
 	if err := s.repository.UpdateUserTelegramID(ctx, username, telegramID); err != nil {
-		return fmt.Errorf("telegram.Service.updateUserTelegramID: %w", err)
+		return fmt.Errorf("update user telegram ID: %w", err)
 	}
 	return nil
 }

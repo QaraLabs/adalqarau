@@ -34,8 +34,6 @@ func generateID() string {
 
 // RequestIDHTTPMiddleware adds request ID and correlation ID to HTTP requests.
 func RequestIDHTTPMiddleware(logger *slog.Logger, next http.Handler) http.Handler {
-	const op = "middleware.RequestIDHTTPMiddleware"
-
 	logging.Required(logger)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,7 +56,6 @@ func RequestIDHTTPMiddleware(logger *slog.Logger, next http.Handler) http.Handle
 		w.Header().Set(CorrelationIDHeader, correlationID)
 
 		logger.DebugContext(ctx, "Request IDs assigned",
-			slog.String("operation", op),
 			slog.String("request_id", requestID),
 			slog.String("correlation_id", correlationID))
 

@@ -3,7 +3,7 @@ package authctx
 
 import (
 	"context"
-	"fmt"
+	"errors"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
@@ -24,16 +24,14 @@ type ContextInfo struct {
 }
 
 func GetContextInfo(ctx context.Context) (*ContextInfo, error) {
-	const op = "authctx.GetContextInfo"
-
 	userID, ok := ctx.Value(userIDKey{}).(int32)
 	if !ok {
-		return nil, fmt.Errorf("%s: user ID not found in context", op)
+		return nil, errors.New("user ID not found in context")
 	}
 
 	username, ok := ctx.Value(usernameKey{}).(string)
 	if !ok || username == "" {
-		return nil, fmt.Errorf("%s: username not found in context", op)
+		return nil, errors.New("username not found in context")
 	}
 
 	name, ok := ctx.Value(nameKey{}).(string)
@@ -43,14 +41,14 @@ func GetContextInfo(ctx context.Context) (*ContextInfo, error) {
 
 	regions, ok := ctx.Value(regionsKey{}).(region.Regions)
 	if !ok {
-		return nil, fmt.Errorf("%s: regions not found in context", op)
+		return nil, errors.New("regions not found in context")
 	}
 
 	// A context without roles was not built by authentication, so it grants
 	// nothing rather than the default role.
 	roles, ok := ctx.Value(rolesKey{}).(auth.UserRoles)
 	if !ok {
-		return nil, fmt.Errorf("%s: roles not found in context", op)
+		return nil, errors.New("roles not found in context")
 	}
 
 	return &ContextInfo{

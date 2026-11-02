@@ -16,13 +16,11 @@ func (impl *Implementation) GetPartnershipIntensities(
 	ctx context.Context,
 	req *connect.Request[pb.GetPartnershipIntensitiesRequest],
 ) (*connect.Response[pb.GetPartnershipIntensitiesResponse], error) {
-	const op = "partnership_intensity.Implementation.GetPartnershipIntensities"
 	if err := validatePartnershipFilters(req.Msg.GetCommonFilters()); err != nil {
 		return nil, apperror.BadRequest(err, apperror.ReasonPartnershipFiltersUnavailable)
 	}
 
 	list, err := request.ListIndicator(ctx, impl.logger, impl.svc, request.FilterRequest{
-		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),
 		CommonFilters: req.Msg.GetCommonFilters(),

@@ -39,34 +39,34 @@ func TestWrap(t *testing.T) {
 			err:          cause,
 			wantCategory: apperror.CategoryInvalidArgument,
 			wantReason:   apperror.ReasonInvalidRequest,
-			wantText:     "op: database unavailable",
+			wantText:     "database unavailable",
 		},
 		{
 			name:         "nil takes the fallback",
 			wantCategory: apperror.CategoryInvalidArgument,
 			wantReason:   apperror.ReasonInvalidRequest,
-			wantText:     "op",
+			wantText:     "application error: invalid_argument: invalid_request",
 		},
 		{
 			name:         "application error keeps its category and reason",
 			err:          apperror.NotFound(cause, apperror.ReasonReportNotFound),
 			wantCategory: apperror.CategoryNotFound,
 			wantReason:   apperror.ReasonReportNotFound,
-			wantText:     "op: database unavailable",
+			wantText:     "database unavailable",
 		},
 		{
 			name:         "wrapped application error keeps its category and reason",
 			err:          fmt.Errorf("inner: %w", apperror.NotFound(cause, apperror.ReasonReportNotFound)),
 			wantCategory: apperror.CategoryNotFound,
 			wantReason:   apperror.ReasonReportNotFound,
-			wantText:     "op: inner: database unavailable",
+			wantText:     "inner: database unavailable",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := apperror.Wrap("op", tt.err, apperror.ReasonInvalidRequest, apperror.BadRequest)
+			err := apperror.Wrap(tt.err, apperror.ReasonInvalidRequest, apperror.BadRequest)
 
 			var applicationError *apperror.Error
 			require.ErrorAs(t, err, &applicationError)

@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 
 	companyindicatorsmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/company_indicators/v1"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	companyindicatorsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
@@ -264,7 +264,7 @@ func toProtoCompanyIndicatorsSummaryResult(result *companyindicatorsservice.GetC
 	rnuEntries := make([]*pb.RnuEntry, 0, len(result.RNUEntries))
 	for _, entry := range result.RNUEntries {
 		status := pb.RnuStatus_RNU_STATUS_ACTIVE
-		if entry.Status(time.Now()) == rnumodel.StatusExpired {
+		if entry.Status(time.Now()) == rnu.StatusExpired {
 			status = pb.RnuStatus_RNU_STATUS_EXPIRED
 		}
 		rnuEntries = append(rnuEntries, &pb.RnuEntry{

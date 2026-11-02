@@ -2,16 +2,17 @@ package collectenstruprices
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
-	enstru_price_collector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
+	enstrupricedata "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
+	enstrupricecollector "github.com/QaraLabs/adalqarau/src/backend/internal/service/enstru_price_collector"
 )
 
 const minRemainingTime = 10 * time.Minute
@@ -24,33 +25,31 @@ func RunCollectEnstruPricesCron(
 	cfg *config.Config,
 	queries Queries,
 ) error {
-	const op = "collect_enstru_prices.RunCollectEnstruPricesCron"
-
 	if !cfg.Cron.Jobs.CollectEnstruPrices.Enabled {
-		return fmt.Errorf("%s: cron job disabled: collecting ENSTRU prices", op)
+		return errors.New("cron job disabled: collecting ENSTRU prices")
 	}
 
-	logger.InfoContext(ctx, "Cron job started: syncing ENSTRU registry from the published build", "op", op)
+	logger.InfoContext(ctx, "Cron job started: syncing ENSTRU registry from the published build")
 
-	analyticsClient, err := analyticsbootstrap.Connect(cfg)
+	analyticsClient, err := analytics.Connect(cfg)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("connect to analytics: %w", err)
 	}
-	collector := enstru_price_collector.NewService(logger, analyticsClient, goszakup.NewClient(logger), queries)
+	collector := enstrupricecollector.NewService(logger, analyticsClient, goszakup.NewClient(logger), queries)
 
 	codes, err := analyticsClient.EnstruCodes(ctx)
 	if err != nil {
-		return fmt.Errorf("%s: list codes: %w", op, err)
+		return fmt.Errorf("list codes: %w", err)
 	}
 	registered, err := queries.ListRefEnstruCodes(ctx)
 	if err != nil {
-		return fmt.Errorf("%s: list registry: %w", op, err)
+		return fmt.Errorf("list registry: %w", err)
 	}
 
 	collected := 0
 	for _, code := range newEnstruCodes(codes, registered) {
 		if !hasEnoughTime(ctx) {
-			logger.InfoContext(ctx, "Stopping ENSTRU collection before job timeout", "op", op, "new_enstru_codes", collected)
+			logger.InfoContext(ctx, "Stopping ENSTRU collection before job timeout", "new_enstru_codes", collected)
 			return nil
 		}
 		// A code stays registered whatever its prices did: a year that cannot
@@ -68,17 +67,17 @@ func RunCollectEnstruPricesCron(
 	}
 
 	logger.InfoContext(ctx, "Cron job completed: syncing ENSTRU registry from the published build",
-		"op", op, "new_enstru_codes", collected)
+		"new_enstru_codes", collected)
 	return nil
 }
 
 // newEnstruCodes returns the codes the registry does not hold yet.
-func newEnstruCodes(codes []enstru_price_data.EnstruWithUnit, registered []string) []enstru_price_data.EnstruWithUnit {
+func newEnstruCodes(codes []enstrupricedata.EnstruWithUnit, registered []string) []enstrupricedata.EnstruWithUnit {
 	known := make(map[string]struct{}, len(registered))
 	for _, code := range registered {
 		known[code] = struct{}{}
 	}
-	result := make([]enstru_price_data.EnstruWithUnit, 0)
+	result := make([]enstrupricedata.EnstruWithUnit, 0)
 	for _, code := range codes {
 		if _, ok := known[code.RefEnstruCode]; !ok {
 			result = append(result, code)

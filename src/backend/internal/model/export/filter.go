@@ -40,11 +40,9 @@ type GetIndicatorFilter struct {
 }
 
 func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {
-	const op = "export.GetIndicatorFilter.ToJSONB"
-
 	data, err := json.Marshal(f)
 	if err != nil {
-		return nil, fmt.Errorf("%s: marshal: %w", op, err)
+		return nil, fmt.Errorf("marshal: %w", err)
 	}
 
 	return data, nil
@@ -54,8 +52,6 @@ func (f *GetIndicatorFilter) ToJSONB() ([]byte, error) {
 // by earlier releases may hold only the "year" and "faktTradeMethod" keys, which
 // apply when the matching plural key is absent. They are never written again.
 func (f *GetIndicatorFilter) UnmarshalJSON(data []byte) error {
-	const op = "export.GetIndicatorFilter.UnmarshalJSON"
-
 	type filter GetIndicatorFilter
 	stored := struct {
 		*filter
@@ -63,7 +59,7 @@ func (f *GetIndicatorFilter) UnmarshalJSON(data []byte) error {
 		FaktTradeMethod string `json:"faktTradeMethod"`
 	}{filter: (*filter)(f)}
 	if err := json.Unmarshal(data, &stored); err != nil {
-		return fmt.Errorf("%s: unmarshal: %w", op, err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	if len(f.Years) == 0 && stored.Year > 0 {

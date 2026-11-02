@@ -20,7 +20,7 @@ func TestGetContextInfoSafely_Success(t *testing.T) {
 	}
 	ctx := authctx.SetContextInfo(t.Context(), ctxInfo)
 
-	result, err := GetContextInfoSafely(ctx, "test-operation")
+	result, err := GetContextInfoSafely(ctx)
 
 	require.NoError(t, err)
 	require.NotNil(t, result)
@@ -31,7 +31,7 @@ func TestGetContextInfoSafely_Success(t *testing.T) {
 func TestGetContextInfoSafely_MissingContextInfo(t *testing.T) {
 	ctx := t.Context()
 
-	result, err := GetContextInfoSafely(ctx, "test-operation")
+	result, err := GetContextInfoSafely(ctx)
 
 	require.Error(t, err)
 	assert.Nil(t, result)
@@ -46,7 +46,7 @@ func TestParseSortCriteria_Success(t *testing.T) {
 		},
 	}
 
-	result, err := ParseSortCriteria(sortCriteria, "test-operation")
+	result, err := ParseSortCriteria(sortCriteria)
 
 	require.NoError(t, err)
 	require.Len(t, result, 1)
@@ -56,7 +56,7 @@ func TestParseSortCriteria_Success(t *testing.T) {
 }
 
 func TestParseSortCriteria_Empty(t *testing.T) {
-	result, err := ParseSortCriteria(nil, "test-operation")
+	result, err := ParseSortCriteria(nil)
 
 	require.NoError(t, err)
 	assert.Empty(t, result)
@@ -70,7 +70,7 @@ func TestParseSortCriteria_EmptyField(t *testing.T) {
 		},
 	}
 
-	result, err := ParseSortCriteria(sortCriteria, "test-operation")
+	result, err := ParseSortCriteria(sortCriteria)
 
 	// The FromProto method should return error for empty sort field
 	require.Error(t, err)
@@ -119,7 +119,7 @@ func TestBuildPageDescriptor(t *testing.T) {
 		Page:  2,
 		Limit: 10,
 	}
-	totalCount := 45
+	totalCount := int64(45)
 
 	result := BuildPageDescriptor(totalCount, filter)
 
@@ -135,7 +135,7 @@ func TestBuildPageDescriptor_ZeroCount(t *testing.T) {
 		Page:  1,
 		Limit: 10,
 	}
-	totalCount := 0
+	totalCount := int64(0)
 
 	result := BuildPageDescriptor(totalCount, filter)
 
@@ -150,7 +150,7 @@ func TestBuildPageDescriptor_ExactMultiple(t *testing.T) {
 		Page:  1,
 		Limit: 10,
 	}
-	totalCount := 30
+	totalCount := int64(30)
 
 	result := BuildPageDescriptor(totalCount, filter)
 
@@ -168,7 +168,6 @@ func TestHandleYearsRequest_EmptyResultAllowed(t *testing.T) {
 
 	result, err := HandleYearsRequestOrEmpty(
 		ctx,
-		"test-operation",
 		getYearsFunc,
 	)
 

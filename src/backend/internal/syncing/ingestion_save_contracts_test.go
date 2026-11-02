@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,12 +22,12 @@ type resolvingRepositoryStub struct {
 
 func (r *resolvingRepositoryStub) Resolve(
 	_ context.Context,
-	contracts []contractmodel.Contract,
-) ([]contractmodel.Contract, error) {
+	contracts []contract.Contract,
+) ([]contract.Contract, error) {
 	if r.resolveErr != nil {
 		return nil, r.resolveErr
 	}
-	resolved := make([]contractmodel.Contract, len(contracts))
+	resolved := make([]contract.Contract, len(contracts))
 	for i, c := range contracts {
 		c.RegionID = 7
 		resolved[i] = c
@@ -42,12 +42,12 @@ func (r *resolvingRepositoryStub) MarkIngestion(context.Context) error {
 
 type factStoreStub struct {
 	err          error
-	contracts    []contractmodel.Contract
+	contracts    []contract.Contract
 	tenders      []int64
-	participants [][]contractmodel.TenderParticipant
+	participants [][]contract.TenderParticipant
 }
 
-func (m *factStoreStub) IngestContracts(_ context.Context, contracts []contractmodel.Contract) error {
+func (m *factStoreStub) IngestContracts(_ context.Context, contracts []contract.Contract) error {
 	if m.err != nil {
 		return m.err
 	}
@@ -58,7 +58,7 @@ func (m *factStoreStub) IngestContracts(_ context.Context, contracts []contractm
 func (m *factStoreStub) IngestTenderParticipants(
 	_ context.Context,
 	trdBuyID int64,
-	participants []contractmodel.TenderParticipant,
+	participants []contract.TenderParticipant,
 ) error {
 	if m.err != nil {
 		return m.err
@@ -75,7 +75,7 @@ func TestSaveContractsStoresWhatWasResolved(t *testing.T) {
 	facts := &factStoreStub{}
 	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, procurementClientStub{}, facts)
 
-	err := service.SaveContracts(t.Context(), []contractmodel.Contract{
+	err := service.SaveContracts(t.Context(), []contract.Contract{
 		{ID: 1},
 		// National companies are not stored.
 		{ID: 2, Supplier: company.Company{MarkNationalCompany: 1}},
@@ -95,7 +95,7 @@ func TestSaveContractsFailsWhenTheStoreFails(t *testing.T) {
 	repository := &resolvingRepositoryStub{}
 	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, procurementClientStub{}, &factStoreStub{err: storeErr})
 
-	err := service.SaveContracts(t.Context(), []contractmodel.Contract{{ID: 1}})
+	err := service.SaveContracts(t.Context(), []contract.Contract{{ID: 1}})
 	require.ErrorIs(t, err, storeErr)
 	assert.Equal(t, 1, repository.marks, "the mark before the write stands")
 }
@@ -110,7 +110,7 @@ func TestSaveContractsDoesNotStoreWhatCouldNotBeResolved(t *testing.T) {
 		&resolvingRepositoryStub{resolveErr: resolveErr}, businessConfigRepositoryStub{}, procurementClientStub{}, facts,
 	)
 
-	err := service.SaveContracts(t.Context(), []contractmodel.Contract{{ID: 1}})
+	err := service.SaveContracts(t.Context(), []contract.Contract{{ID: 1}})
 	require.ErrorIs(t, err, resolveErr)
 	assert.Empty(t, facts.contracts)
 }
@@ -122,11 +122,11 @@ func TestTenderParticipantsAreStoredIncludingEmptyLists(t *testing.T) {
 	facts := &factStoreStub{}
 	client := procurementClientStub{fetchTenderParticipants: func(
 		_ context.Context, trdBuyID int64, _ int,
-	) ([]contractmodel.TenderParticipant, error) {
+	) ([]contract.TenderParticipant, error) {
 		if trdBuyID == 42 {
 			return nil, nil
 		}
-		return []contractmodel.TenderParticipant{{ID: 1, SupplierBIN: " 200 "}}, nil
+		return []contract.TenderParticipant{{ID: 1, SupplierBIN: " 200 "}}, nil
 	}}
 	service := NewIngestionService(slog.New(slog.DiscardHandler), repository, businessConfigRepositoryStub{}, client, facts)
 
@@ -145,7 +145,7 @@ func TestTenderParticipantsFailWhenTheStoreFails(t *testing.T) {
 	storeErr := errors.New("analytics unavailable")
 	client := procurementClientStub{fetchTenderParticipants: func(
 		context.Context, int64, int,
-	) ([]contractmodel.TenderParticipant, error) {
+	) ([]contract.TenderParticipant, error) {
 		return nil, nil
 	}}
 	service := NewIngestionService(

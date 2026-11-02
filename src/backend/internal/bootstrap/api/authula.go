@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -36,8 +37,6 @@ func setupAuthulaHandler(
 	cfg config.Config,
 	authSvc *auth.Service,
 ) (http.Handler, *authula.Auth, error) {
-	const op = "internal.setupAuthulaHandler"
-
 	baseURL := envOrDefault("AUTHULA_BASE_URL", authulaDefaultBaseURL)
 	frontendURL := envOrDefault("AUTHULA_FRONTEND_URL", authulaDefaultFrontendURL)
 	if cfg.IsLocal() {
@@ -46,7 +45,7 @@ func setupAuthulaHandler(
 	googleClientID := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID"))
 	googleClientSecret := strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET"))
 	if googleClientID == "" || googleClientSecret == "" {
-		return nil, nil, fmt.Errorf("%s: google OAuth client is not configured", op)
+		return nil, nil, errors.New("google OAuth client is not configured")
 	}
 	pluginsConfig := authulamodels.PluginsConfig{
 		"bearer": map[string]any{"enabled": true},
@@ -110,7 +109,7 @@ func setupAuthulaHandler(
 		Plugins: plugins,
 	})
 	if err := registerOAuthHandoff(logger, auth, oauth2Plugin, authSvc, frontendURL); err != nil {
-		return nil, nil, fmt.Errorf("%s: register OAuth handoff: %w", op, err)
+		return nil, nil, fmt.Errorf("register OAuth handoff: %w", err)
 	}
 	return auth.Handler(), auth, nil
 }

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -48,11 +48,11 @@ type duplicatePlanCostsGroup struct {
 // matching the filter. Each group carries its items as evidence.
 func (r *DuplicatePlanCostsReads) ListDuplicate(
 	ctx context.Context,
-	filter indicatormodel.RiskListFilter,
-) ([]indicatormodel.DuplicatePlanCost, int64, error) {
+	filter indicator.RiskListFilter,
+) ([]indicator.DuplicatePlanCost, int64, error) {
 	where, matches := duplicatePlanCostsClauses(filter)
 	if !matches {
-		return []indicatormodel.DuplicatePlanCost{}, 0, nil
+		return []indicator.DuplicatePlanCost{}, 0, nil
 	}
 	rows, total, err := r.client.seasonalRiskPage(ctx, duplicatePlanCostsTable, filter, where,
 		seasonalRiskOrder(filter, duplicatePlanCostsSortable,
@@ -70,14 +70,14 @@ func (r *DuplicatePlanCostsReads) ListDuplicate(
 		return nil, 0, err
 	}
 
-	costs := make([]indicatormodel.DuplicatePlanCost, 0, len(rows))
+	costs := make([]indicator.DuplicatePlanCost, 0, len(rows))
 	for position, row := range rows {
 		group := groups[position]
 		evidence, marshalErr := seasonalRiskJSON(items[group])
 		if marshalErr != nil {
 			return nil, 0, fmt.Errorf("analytics: duplicate plan costs of contract %d evidence: %w", group.contractID, marshalErr)
 		}
-		costs = append(costs, indicatormodel.DuplicatePlanCost{
+		costs = append(costs, indicator.DuplicatePlanCost{
 			ID:             row.integer("id"),
 			Evidence:       evidence,
 			Customer:       seasonalRiskCompany(row, "customer_bin", "customer_name"),
@@ -114,7 +114,7 @@ func (r *DuplicatePlanCostsReads) LastUpdated(ctx context.Context, _ string) (*t
 
 // duplicatePlanCostsClauses converts the filter. It reports false when the
 // filter cannot match any group, so that no query is needed.
-func duplicatePlanCostsClauses(filter indicatormodel.RiskListFilter) ([]*analyticsv1.Clause, bool) {
+func duplicatePlanCostsClauses(filter indicator.RiskListFilter) ([]*analyticsv1.Clause, bool) {
 	clauses, matches := seasonalRiskItemClauses(filter)
 	if !matches {
 		return nil, false

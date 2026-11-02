@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
@@ -12,13 +11,12 @@ import (
 type CompanyReport = adminmodel.CompanyReport
 type CompanyReportsFilter = adminmodel.CompanyReportsFilter
 type CompanyReportsResult struct {
-	Reports                               []CompanyReport
-	TotalCount                            int64
-	CurrentPage, TotalPages, CurrentLimit int32
+	Reports                   []CompanyReport
+	TotalCount                int64
+	CurrentPage, CurrentLimit int32
 }
 
 func (s *Service) GetCompanyReports(ctx context.Context, filter CompanyReportsFilter) (CompanyReportsResult, error) {
-	const op = "admin.Service.GetCompanyReports"
 	pagination, err := normalizeAdminPagination(filter.Page, filter.Limit)
 	if err != nil {
 		return CompanyReportsResult{}, err
@@ -34,14 +32,7 @@ func (s *Service) GetCompanyReports(ctx context.Context, filter CompanyReportsFi
 	}
 	reports, total, err := s.repository.GetCompanyReports(ctx, filter)
 	if err != nil {
-		return CompanyReportsResult{}, fmt.Errorf("%s: %w", op, err)
+		return CompanyReportsResult{}, err
 	}
-	return CompanyReportsResult{Reports: reports, TotalCount: total, CurrentPage: filter.Page, TotalPages: totalPages(total, filter.Limit), CurrentLimit: filter.Limit}, nil
-}
-
-func totalPages(total int64, limit int32) int32 {
-	if total <= 0 || limit <= 0 {
-		return 0
-	}
-	return int32((total + int64(limit) - 1) / int64(limit))
+	return CompanyReportsResult{Reports: reports, TotalCount: total, CurrentPage: filter.Page, CurrentLimit: filter.Limit}, nil
 }

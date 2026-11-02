@@ -8,7 +8,7 @@ import (
 
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/active_tenders"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	serviceconfigmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 )
 
 const (
@@ -30,7 +30,7 @@ type Source interface {
 }
 
 type Config interface {
-	GetByKey(context.Context, string) (*serviceconfigmodel.ServiceConfig, error)
+	GetByKey(context.Context, string) (*serviceconfig.ServiceConfig, error)
 }
 
 // IngestionMarker records that facts are changing, so the nightly build runs.

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
@@ -38,10 +38,10 @@ func TestPartnershipByTradeMethodGroupsRowsByMethod(t *testing.T) {
 	assert.Equal(t, []analyticsv1.Operator{analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL, analyticsv1.Operator_OPERATOR_LESS_OR_EQUAL},
 		[]analyticsv1.Operator{fake.queries[0].GetWhere()[0].GetAnyOf()[0].GetOp(), fake.queries[0].GetWhere()[1].GetAnyOf()[0].GetOp()})
 	assert.Equal(t, []string{"A", "B", "C"}, result.AvailableTradeMethods)
-	assert.Equal(t, []homemodel.TradeMethodPartnershipData{
-		{TradeMethod: "A", TradeMethodKk: "a", Years: []homemodel.PartnershipYearData{{Year: 2024, Count: 1}, {Year: 2025, Count: 2}}},
-		{TradeMethod: "B", TradeMethodKk: "b", Years: []homemodel.PartnershipYearData{{Year: 2025, Count: 3}}},
-		{TradeMethod: "C", TradeMethodKk: "c", Years: []homemodel.PartnershipYearData{{Year: 2024, Count: 4}, {Year: 2025, Count: 5}}},
+	assert.Equal(t, []home.TradeMethodPartnershipData{
+		{TradeMethod: "A", TradeMethodKk: "a", Years: []home.PartnershipYearData{{Year: 2024, Count: 1}, {Year: 2025, Count: 2}}},
+		{TradeMethod: "B", TradeMethodKk: "b", Years: []home.PartnershipYearData{{Year: 2025, Count: 3}}},
+		{TradeMethod: "C", TradeMethodKk: "c", Years: []home.PartnershipYearData{{Year: 2024, Count: 4}, {Year: 2025, Count: 5}}},
 	}, result.TradeMethods)
 }
 
@@ -56,7 +56,7 @@ func TestTenderCompetitionFiltersDirectProcurement(t *testing.T) {
 
 	flag := clause(t, fake.queries[0].GetWhere(), "exclude_direct_procurement").GetAnyOf()[0]
 	assert.True(t, flag.GetValues()[0].GetFlag())
-	assert.Equal(t, []homemodel.TenderCompetitionYearStats{{Year: 2025, AvgParticipants: 2.5, TotalTenders: 10}}, result)
+	assert.Equal(t, []home.TenderCompetitionYearStats{{Year: 2025, AvgParticipants: 2.5, TotalTenders: 10}}, result)
 }
 
 // matching keeps the rows that meet every clause of a request, for the
@@ -161,7 +161,7 @@ func TestIndicatorsSummaryCountsCountryOrCallerRegions(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Equal(t, test.table, fake.queries[0].GetTable())
-			definitions := homemodel.DashboardIndicators()
+			definitions := home.DashboardIndicators()
 			require.Len(t, summaries, len(definitions))
 			for position, summary := range summaries {
 				assert.Equal(t, definitions[position].Indicator, summary.Indicator, "catalog order")
@@ -195,11 +195,11 @@ func TestYearlyIndicatorReads(t *testing.T) {
 
 	byYear, err := reads.GetIndicatorsByYear(t.Context(), 2021, 2025)
 	require.NoError(t, err)
-	assert.Equal(t, []homemodel.IndicatorYearData{
+	assert.Equal(t, []home.IndicatorYearData{
 		{Indicator: indicatormodel.AcceleratedPayments, Label: indicatorLabel(indicatormodel.AcceleratedPayments),
-			Years: []homemodel.YearCount{{Year: 2025, Count: 1}}},
+			Years: []home.YearCount{{Year: 2025, Count: 1}}},
 		{Indicator: indicatormodel.ContractSumIncrease, Label: indicatorLabel(indicatormodel.ContractSumIncrease),
-			Years: []homemodel.YearCount{{Year: 2023, Count: 2}, {Year: 2025, Count: 3}}},
+			Years: []home.YearCount{{Year: 2023, Count: 2}, {Year: 2025, Count: 3}}},
 	}, byYear)
 	assert.NotEmpty(t, byYear[0].Label)
 
@@ -216,7 +216,7 @@ func TestYearlyIndicatorReads(t *testing.T) {
 	queries := len(fake.queries)
 	protected, err := reads.GetProtectedIndicatorsByYear(t.Context(), 2016, 2026, []string{indicatormodel.ContractSumIncrease})
 	require.NoError(t, err)
-	assert.Equal(t, []homemodel.IndicatorYearData{}, protected)
+	assert.Equal(t, []home.IndicatorYearData{}, protected)
 	assert.Len(t, fake.queries, queries)
 }
 
@@ -233,7 +233,7 @@ func TestIndicatorsByRegionFollowsPostgresShape(t *testing.T) {
 		},
 		regionalTrendsTable: {trendRow(1, 2025, 100), trendRow(2, 2024, 50)},
 	}
-	regions := []homemodel.RegionName{{ID: 1, Name: "г.Астана"}, {ID: 2, Name: "г.Алматы"}}
+	regions := []home.RegionName{{ID: 1, Name: "г.Астана"}, {ID: 2, Name: "г.Алматы"}}
 	reads := newTablesClient(t, filteringFake(tables)).HomeReads()
 
 	result, err := reads.GetIndicatorsByRegion(t.Context(), 2025, regions)
@@ -243,7 +243,7 @@ func TestIndicatorsByRegionFollowsPostgresShape(t *testing.T) {
 	assert.Equal(t, int32(0), result[0].RegionID)
 	assert.Equal(t, unknownRegionName, result[0].RegionName)
 	assert.Zero(t, result[0].TotalContracts)
-	assert.Equal(t, []homemodel.IndicatorCount{
+	assert.Equal(t, []home.IndicatorCount{
 		{Indicator: indicatormodel.RepeatedNeed, Label: indicatorLabel(indicatormodel.RepeatedNeed), Count: 5},
 	}, result[0].Indicators)
 
@@ -253,13 +253,13 @@ func TestIndicatorsByRegionFollowsPostgresShape(t *testing.T) {
 	assert.Equal(t, int64(50), astana.Contracts10MCount)
 	assert.Equal(t, int64(3), astana.UniquePairsCount)
 	var tasks int
-	for _, definition := range homemodel.IndicatorCatalog() {
+	for _, definition := range home.IndicatorCatalog() {
 		if definition.Task {
 			tasks++
 		}
 	}
 	require.Len(t, astana.Indicators, tasks+1, "every task indicator and the roadmap signal present")
-	assert.True(t, slices.IsSortedFunc(astana.Indicators, func(a, b homemodel.IndicatorCount) int {
+	assert.True(t, slices.IsSortedFunc(astana.Indicators, func(a, b home.IndicatorCount) int {
 		return strings.Compare(a.Indicator, b.Indicator)
 	}), "identifier order")
 	counts := make(map[string]int64)
@@ -275,7 +275,7 @@ func TestIndicatorsByRegionFollowsPostgresShape(t *testing.T) {
 	outside, err := reads.GetIndicatorsByRegion(t.Context(), 2010, regions)
 	require.NoError(t, err)
 	require.Len(t, outside, 2, "every region of the table, without region 0")
-	catalog := homemodel.IndicatorCatalog()
+	catalog := home.IndicatorCatalog()
 	require.Len(t, outside[0].Indicators, len(catalog))
 	for position, indicator := range outside[0].Indicators {
 		assert.Equal(t, catalog[position].Indicator, indicator.Indicator, "catalog order")
@@ -311,14 +311,14 @@ func TestHighRiskCobiddersCountsGroupsPerYear(t *testing.T) {
 		name             string
 		threshold        float64
 		participantCount int32
-		want             []homemodel.HighRiskCobiddersYearStats
+		want             []home.HighRiskCobiddersYearStats
 	}{
 		{name: "pairs at the default threshold", participantCount: 2,
-			want: []homemodel.HighRiskCobiddersYearStats{{Year: 2024, PairCount: 2}, {Year: 2025, PairCount: 1}}},
+			want: []home.HighRiskCobiddersYearStats{{Year: 2024, PairCount: 2}, {Year: 2025, PairCount: 1}}},
 		{name: "pairs at a set threshold", threshold: 90, participantCount: 0,
-			want: []homemodel.HighRiskCobiddersYearStats{{Year: 2025, PairCount: 1}}},
+			want: []home.HighRiskCobiddersYearStats{{Year: 2025, PairCount: 1}}},
 		{name: "triples", threshold: 40, participantCount: 3,
-			want: []homemodel.HighRiskCobiddersYearStats{{Year: 2025, PairCount: 1}}},
+			want: []home.HighRiskCobiddersYearStats{{Year: 2025, PairCount: 1}}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -353,17 +353,17 @@ func TestIndicatorsByYearAndRegion(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, region.NameByID(5), result.RegionName)
-	assert.Equal(t, []homemodel.IndicatorYearData{
+	assert.Equal(t, []home.IndicatorYearData{
 		{Indicator: indicatormodel.ContractSumIncrease, Label: indicatorLabel(indicatormodel.ContractSumIncrease),
-			Years: []homemodel.YearCount{{Year: 2024, Count: 2}, {Year: 2025, Count: 3}}},
+			Years: []home.YearCount{{Year: 2024, Count: 2}, {Year: 2025, Count: 3}}},
 		{Indicator: indicatormodel.AnomalousPrepayment, Label: indicatorLabel(indicatormodel.AnomalousPrepayment),
-			Years: []homemodel.YearCount{{Year: 2025, Count: 1}}},
+			Years: []home.YearCount{{Year: 2025, Count: 1}}},
 	}, result.Indicators, "catalog order")
-	assert.Equal(t, []homemodel.YearCount{{Year: 2024, Count: 10}, {Year: 2025, Count: 20}}, result.ContractsByYear)
-	assert.Equal(t, []homemodel.YearCount{{Year: 2024, Count: 5}, {Year: 2025, Count: 10}}, result.Contracts10MByYears)
+	assert.Equal(t, []home.YearCount{{Year: 2024, Count: 10}, {Year: 2025, Count: 20}}, result.ContractsByYear)
+	assert.Equal(t, []home.YearCount{{Year: 2024, Count: 5}, {Year: 2025, Count: 10}}, result.Contracts10MByYears)
 
 	empty, err := newTablesClient(t, &tablesFake{}).HomeReads().GetIndicatorsByYearAndRegion(t.Context(), 5, 2016, 2025)
 	require.NoError(t, err)
-	assert.Equal(t, []homemodel.YearCount{}, empty.ContractsByYear, "empty, not nil, as PostgreSQL")
-	assert.Equal(t, []homemodel.IndicatorYearData{}, empty.Indicators)
+	assert.Equal(t, []home.YearCount{}, empty.ContractsByYear, "empty, not nil, as PostgreSQL")
+	assert.Equal(t, []home.IndicatorYearData{}, empty.Indicators)
 }

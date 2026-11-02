@@ -9,7 +9,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	company_indicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
-	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 )
 
 //go:generate minimock -i Repository -o ./mocks -s "_mock.go"
@@ -55,7 +55,7 @@ type CustomerSupplierRepository interface {
 }
 
 type RNURepository interface {
-	ListCompany(context.Context, string, []int32, bool) ([]rnumodel.Entry, error)
+	ListCompany(context.Context, string, []int32, bool) ([]rnu.Entry, error)
 }
 
 type Service struct {

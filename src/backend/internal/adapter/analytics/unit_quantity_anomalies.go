@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -44,18 +44,18 @@ var unitQuantityAnomaliesSortable = map[string]string{
 // anomalies matching the filter.
 func (r *UnitQuantityAnomaliesReads) ListUnitQuantity(
 	ctx context.Context,
-	filter indicatormodel.RiskListFilter,
-) ([]indicatormodel.UnitQuantityAnomaly, int64, error) {
+	filter indicator.RiskListFilter,
+) ([]indicator.UnitQuantityAnomaly, int64, error) {
 	where, matches := unitQuantityAnomaliesClauses(filter)
 	if !matches {
-		return []indicatormodel.UnitQuantityAnomaly{}, 0, nil
+		return []indicator.UnitQuantityAnomaly{}, 0, nil
 	}
 	rows, total, err := r.client.seasonalRiskPage(ctx, unitQuantityAnomaliesTable, filter, where,
 		seasonalRiskOrder(filter, unitQuantityAnomaliesSortable, order("zscore_abs", true), order("id", false)))
 	if err != nil {
 		return nil, 0, err
 	}
-	anomalies := make([]indicatormodel.UnitQuantityAnomaly, 0, len(rows))
+	anomalies := make([]indicator.UnitQuantityAnomaly, 0, len(rows))
 	for _, row := range rows {
 		anomaly, mapErr := unitQuantityAnomaliesAnomaly(row)
 		if mapErr != nil {
@@ -79,13 +79,13 @@ func (r *UnitQuantityAnomaliesReads) GetUnitQuantityComparison(
 	anomalyID int64,
 	page, limit int32,
 	regionIDs []int32,
-) (indicatormodel.UnitQuantityAnomaly, []indicatormodel.UnitQuantityComparisonPosition, int64, error) {
+) (indicator.UnitQuantityAnomaly, []indicator.UnitQuantityComparisonPosition, int64, error) {
 	fail := func(err error) (
-		indicatormodel.UnitQuantityAnomaly, []indicatormodel.UnitQuantityComparisonPosition, int64, error,
+		indicator.UnitQuantityAnomaly, []indicator.UnitQuantityComparisonPosition, int64, error,
 	) {
-		return indicatormodel.UnitQuantityAnomaly{}, nil, 0, err
+		return indicator.UnitQuantityAnomaly{}, nil, 0, err
 	}
-	notFound := fmt.Errorf("analytics: unit quantity anomaly %d: %w", anomalyID, indicatormodel.ErrRiskIndicatorNotFound)
+	notFound := fmt.Errorf("analytics: unit quantity anomaly %d: %w", anomalyID, indicator.ErrRiskIndicatorNotFound)
 
 	// An empty list that is not nil allows no region at all, unlike the empty
 	// list of a filter.
@@ -152,12 +152,12 @@ func (r *UnitQuantityAnomaliesReads) comparisonPage(
 	ctx context.Context,
 	scope *analyticsv1.Scope,
 	group []*analyticsv1.Clause,
-	target indicatormodel.UnitQuantityComparisonPosition,
+	target indicator.UnitQuantityComparisonPosition,
 	offset, limit int64,
-) ([]indicatormodel.UnitQuantityComparisonPosition, error) {
+) ([]indicator.UnitQuantityComparisonPosition, error) {
 	offset = max(offset, 0)
 	if limit <= 0 {
-		return []indicatormodel.UnitQuantityComparisonPosition{}, nil
+		return []indicator.UnitQuantityComparisonPosition{}, nil
 	}
 	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table: unitQuantityAnomaliesItemsTable,
@@ -172,7 +172,7 @@ func (r *UnitQuantityAnomaliesReads) comparisonPage(
 		return nil, err
 	}
 
-	positions := make([]indicatormodel.UnitQuantityComparisonPosition, 0, len(rows)+1)
+	positions := make([]indicator.UnitQuantityComparisonPosition, 0, len(rows)+1)
 	if offset == 0 {
 		positions = append(positions, target)
 	}
@@ -195,7 +195,7 @@ func (r *UnitQuantityAnomaliesReads) comparisonPage(
 
 // unitQuantityAnomaliesPrecedes reports whether a comes before b in the order
 // of a comparison: the highest unit price first, then by item and contract.
-func unitQuantityAnomaliesPrecedes(a, b indicatormodel.UnitQuantityComparisonPosition) bool {
+func unitQuantityAnomaliesPrecedes(a, b indicator.UnitQuantityComparisonPosition) bool {
 	if a.UnitPrice != b.UnitPrice {
 		return a.UnitPrice > b.UnitPrice
 	}
@@ -226,7 +226,7 @@ func (r *UnitQuantityAnomaliesReads) LastUpdated(ctx context.Context, _ string) 
 
 // unitQuantityAnomaliesClauses converts the filter. It reports false when the
 // filter cannot match any anomaly, so that no query is needed.
-func unitQuantityAnomaliesClauses(filter indicatormodel.RiskListFilter) ([]*analyticsv1.Clause, bool) {
+func unitQuantityAnomaliesClauses(filter indicator.RiskListFilter) ([]*analyticsv1.Clause, bool) {
 	clauses, matches := seasonalRiskItemClauses(filter)
 	if !matches {
 		return nil, false
@@ -248,7 +248,7 @@ func unitQuantityAnomaliesClauses(filter indicatormodel.RiskListFilter) ([]*anal
 
 // unitQuantityAnomaliesAnomaly maps one row. Its evidence is the anomalous
 // item itself, as PostgreSQL stored it.
-func unitQuantityAnomaliesAnomaly(row record) (indicatormodel.UnitQuantityAnomaly, error) {
+func unitQuantityAnomaliesAnomaly(row record) (indicator.UnitQuantityAnomaly, error) {
 	contractID, contractPlanID := row.integer("contract_id"), row.integer("contract_plan_id")
 	evidence, err := json.Marshal(seasonalRiskPlanEvidence{
 		ContractID:     contractID,
@@ -261,10 +261,10 @@ func unitQuantityAnomaliesAnomaly(row record) (indicatormodel.UnitQuantityAnomal
 		PlanSum:        row.number("amount"),
 	})
 	if err != nil {
-		return indicatormodel.UnitQuantityAnomaly{},
+		return indicator.UnitQuantityAnomaly{},
 			fmt.Errorf("analytics: unit quantity anomaly of contract %d evidence: %w", contractID, err)
 	}
-	return indicatormodel.UnitQuantityAnomaly{
+	return indicator.UnitQuantityAnomaly{
 		ID:                   row.integer("id"),
 		Evidence:             evidence,
 		ContractID:           contractID,
@@ -288,8 +288,8 @@ func unitQuantityAnomaliesAnomaly(row record) (indicatormodel.UnitQuantityAnomal
 
 // unitQuantityAnomaliesPosition maps one compared item. Both tables of the
 // indicator have its columns.
-func unitQuantityAnomaliesPosition(row record) indicatormodel.UnitQuantityComparisonPosition {
-	return indicatormodel.UnitQuantityComparisonPosition{
+func unitQuantityAnomaliesPosition(row record) indicator.UnitQuantityComparisonPosition {
+	return indicator.UnitQuantityComparisonPosition{
 		ContractID:     row.integer("contract_id"),
 		ContractPlanID: row.integer("contract_plan_id"),
 		Customer:       seasonalRiskCompany(row, "customer_bin", "customer_name"),

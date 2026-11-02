@@ -6,8 +6,8 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
-	regionmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 )
 
 var errIndicatorAccessServiceUnavailable = errors.New("indicator access service is unavailable")
@@ -60,14 +60,14 @@ func (access visualizationAccess) nationalProtectedIndicatorIDs() []string {
 	return result
 }
 
-func normalizeVisualizationRegions(regions regionmodel.Regions) regionmodel.Regions {
-	concrete := regionmodel.AllConcreteRegions()
+func normalizeVisualizationRegions(regions region.Regions) region.Regions {
+	concrete := region.AllConcreteRegions()
 	if len(regions) != len(concrete) {
 		return regions
 	}
-	seen := make(map[regionmodel.Region]struct{}, len(regions))
+	seen := make(map[region.Region]struct{}, len(regions))
 	for _, assigned := range regions {
-		if assigned == regionmodel.Unspecified || !assigned.IsValid() {
+		if assigned == region.Unspecified || !assigned.IsValid() {
 			return regions
 		}
 		seen[assigned] = struct{}{}
@@ -80,13 +80,13 @@ func normalizeVisualizationRegions(regions regionmodel.Regions) regionmodel.Regi
 			return regions
 		}
 	}
-	return regionmodel.Regions{regionmodel.Unspecified}
+	return region.Regions{region.Unspecified}
 }
 
 func replaceProtectedIndicatorYears(
-	cached, live []homesvc.IndicatorYearData,
-) []homesvc.IndicatorYearData {
-	result := make([]homesvc.IndicatorYearData, 0, len(cached)+len(live))
+	cached, live []home.IndicatorYearData,
+) []home.IndicatorYearData {
+	result := make([]home.IndicatorYearData, 0, len(cached)+len(live))
 	for _, value := range cached {
 		definition, ok := indicatormodel.Lookup(value.Indicator)
 		if ok && definition.Access == indicatormodel.AccessAdminFeature {
@@ -98,10 +98,10 @@ func replaceProtectedIndicatorYears(
 }
 
 func filterIndicatorYears(
-	values []homesvc.IndicatorYearData,
+	values []home.IndicatorYearData,
 	canView func(string) bool,
-) []homesvc.IndicatorYearData {
-	result := make([]homesvc.IndicatorYearData, 0, len(values))
+) []home.IndicatorYearData {
+	result := make([]home.IndicatorYearData, 0, len(values))
 	for _, value := range values {
 		if canView(value.Indicator) {
 			result = append(result, value)
@@ -111,11 +111,11 @@ func filterIndicatorYears(
 }
 
 func filterRegionIndicators(
-	values []homesvc.RegionIndicatorData,
+	values []home.RegionIndicatorData,
 	access visualizationAccess,
-) []homesvc.RegionIndicatorData {
+) []home.RegionIndicatorData {
 	for index := range values {
-		filtered := make([]homesvc.IndicatorCount, 0, len(values[index].Indicators))
+		filtered := make([]home.IndicatorCount, 0, len(values[index].Indicators))
 		for _, value := range values[index].Indicators {
 			if access.canViewInRegion(value.Indicator, values[index].RegionID) {
 				filtered = append(filtered, value)

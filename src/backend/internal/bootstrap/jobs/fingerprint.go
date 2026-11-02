@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/version"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 )
 
 // fingerprintOf identifies the inputs of a stateless analysis step: the code
@@ -19,7 +19,7 @@ import (
 // depend on the current date.
 func fingerprintOf(
 	jobName string,
-	state scheduledrunrepo.InputState,
+	state scheduledrun.InputState,
 	upstreamRunID int64,
 	scheduledAt time.Time,
 ) string {

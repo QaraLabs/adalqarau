@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	analyticsadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
-	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
@@ -66,7 +66,7 @@ func loadKeyed(ctx context.Context, configRepo ConfigRepository) (map[string]flo
 
 // Builder is the part of the analytics client the job needs.
 type Builder interface {
-	RunBuild(ctx context.Context, buildID string, params analyticsadapter.StepParams) error
+	RunBuild(ctx context.Context, buildID string, params analytics.StepParams) error
 }
 
 // Run computes and publishes the build of one scheduled occurrence. Retries
@@ -80,22 +80,20 @@ func Run(
 	configRepo ConfigRepository,
 	scheduledAt time.Time,
 ) error {
-	const op = "build_analytics.Run"
-
 	if !cfg.Cron.Jobs.BuildAnalytics.Enabled {
-		return fmt.Errorf("%s: cron job disabled: analytics build", op)
+		return errors.New("cron job disabled: analytics build")
 	}
 	businessCfg, err := configRepo.GetBusinessConfig(ctx)
 	if err != nil {
 		// Never fall back to defaults: a build is published as a whole, and
 		// publishing one computed with thresholds nobody configured would
 		// replace a correct build with a wrong one.
-		return fmt.Errorf("%s: load business config: %w", op, err)
+		return fmt.Errorf("load business config: %w", err)
 	}
 
 	keyed, err := loadKeyed(ctx, configRepo)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("load keyed settings: %w", err)
 	}
 	inputs := StepInputs{
 		Business:   businessCfg,
@@ -105,12 +103,12 @@ func Run(
 	}
 	params, err := StepParams(inputs)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("build step params: %w", err)
 	}
 
 	err = builder.RunBuild(ctx, BuildID(scheduledAt), params)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("run build: %w", err)
 	}
 	return nil
 }
@@ -131,7 +129,7 @@ type StepInputs struct {
 // StepParams maps the configuration to the parameters of each analytics build
 // step. A step the analytics service has that is missing here fails the build, so a new step
 // needs its line here before it can run.
-func StepParams(in StepInputs) (analyticsadapter.StepParams, error) {
+func StepParams(in StepInputs) (analytics.StepParams, error) {
 	cfg, keyed := in.Business, in.Keyed
 	paymentsBefore, err := paymentsAsOf(in.Occurrence)
 	if err != nil {
@@ -147,9 +145,9 @@ func StepParams(in StepInputs) (analyticsadapter.StepParams, error) {
 	}
 	// The projections cover every financial year from the first one the
 	// product loads through the year of the run.
-	minYear, maxYear := float64(contractmodel.MinFinYear), float64(year)
+	minYear, maxYear := float64(contract.MinFinYear), float64(year)
 	weights := in.Score.Weights
-	return analyticsadapter.StepParams{
+	return analytics.StepParams{
 		"facts": {},
 		"market_stats": {
 			"indicator_sum_threshold":   cfg.IndicatorSumThreshold,

@@ -5,18 +5,16 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
-	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 func (i *Implementation) GetUnitQuantityAnomalyComparison(
 	ctx context.Context,
 	req *connect.Request[pb.GetUnitQuantityAnomalyComparisonRequest],
 ) (*connect.Response[pb.GetUnitQuantityAnomalyComparisonResponse], error) {
-	const op = "risk_indicators.Implementation.GetUnitQuantityAnomalyComparison"
-
-	ctxInfo, err := request.GetContextInfoSafely(ctx, op)
+	ctxInfo, err := request.GetContextInfoSafely(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -45,16 +43,11 @@ func (i *Implementation) GetUnitQuantityAnomalyComparison(
 		regionIDs,
 	)
 	if err != nil {
-		return nil, listError(op, err)
+		return nil, listError(err)
 	}
 	return connect.NewResponse(&pb.GetUnitQuantityAnomalyComparisonResponse{
 		Anomaly:   unitQuantityAnomalyToProto(anomaly),
 		Positions: comparisonPositionsToProto(positions),
-		Page: &pbshared.PageDescriptor{
-			CurrentPage:  page,
-			CurrentLimit: limit,
-			TotalCount:   int32(total),
-			TotalPages:   int32((total + int(limit) - 1) / int(limit)),
-		},
+		Page:      protomapping.PageDescriptor(page, limit, total),
 	}), nil
 }

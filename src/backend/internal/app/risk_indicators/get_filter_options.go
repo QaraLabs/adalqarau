@@ -13,8 +13,6 @@ func (i *Implementation) getFilterOptions(
 	ctx context.Context,
 	requested pbshared.SortIndicator,
 ) (*pbshared.FilterOptions, error) {
-	const op = "risk_indicators.Implementation.GetFilterOptions"
-
 	var getYears func(context.Context) ([]int32, error)
 	var indicator string
 	var months []int32
@@ -59,7 +57,7 @@ func (i *Implementation) getFilterOptions(
 	if err != nil {
 		return nil, apperror.Internal(err, apperror.ReasonTradeMethodsFailed)
 	}
-	options, err := request.BuildFilterOptions(ctx, op, years, tradeMethods)
+	options, err := request.BuildFilterOptions(ctx, years, tradeMethods)
 	if err != nil {
 		return nil, err
 	}

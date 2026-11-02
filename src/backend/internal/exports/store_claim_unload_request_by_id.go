@@ -20,8 +20,6 @@ func (r *Store) ClaimUnloadRequestByID(
 	maxAttempts int,
 	leaseExpiredDiagnostic string,
 ) (export.Unload, error) {
-	const op = "repository.Repository.ClaimUnloadRequestByID"
-
 	leaseToken := uuid.NewString()
 	row, err := r.queries.ClaimUnloadRequestByID(ctx, db.ClaimUnloadRequestByIDParams{
 		ID:                   int32(id),
@@ -34,7 +32,7 @@ func (r *Store) ClaimUnloadRequestByID(
 		LeaseExpiredError:    boundUnloadDiagnostic(leaseExpiredDiagnostic),
 	})
 	if err != nil {
-		return export.Unload{}, fmt.Errorf("%s: claim unload request: %w", op, err)
+		return export.Unload{}, fmt.Errorf("claim unload request: %w", err)
 	}
 
 	unload, err := unloadFromDB(
@@ -51,7 +49,7 @@ func (r *Store) ClaimUnloadRequestByID(
 		pgtype.Timestamptz{},
 	)
 	if err != nil {
-		return export.Unload{}, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)
+		return export.Unload{}, fmt.Errorf("map unload request %d: %w", row.ID, err)
 	}
 
 	unload.LeaseToken = leaseToken

@@ -19,17 +19,14 @@ import (
 var errUnloadLeaseLost = errors.New("unload lease was lost")
 
 func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
-	const op = "unload_excel.Service.ProcessUnloadRequests"
-
 	processed, err := s.ProcessUnloadRequestsOnce(ctx)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 	if processed > 0 {
 		s.logger.InfoContext(
 			ctx,
 			"Completed unload request processing cycle",
-			slog.String("operation", op),
 			slog.Int("processed", processed),
 		)
 	}
@@ -38,8 +35,6 @@ func (s *Service) ProcessUnloadRequests(ctx context.Context) error {
 }
 
 func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
-	const op = "unload_excel.Service.ProcessUnloadRequestsOnce"
-
 	processed, publicationCleanupErr := s.ProcessUnloadPublicationCleanupOnce(ctx)
 	if publicationCleanupErr != nil {
 		s.logger.ErrorContext(ctx, "Unload publication reconciliation failed", logging.WithError(publicationCleanupErr))
@@ -53,7 +48,7 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 		// Check if context is cancelled
 		select {
 		case <-ctx.Done():
-			return processed, fmt.Errorf("%s: %w", op, ctx.Err())
+			return processed, fmt.Errorf("process unload requests: %w", ctx.Err())
 		default:
 		}
 
@@ -67,17 +62,16 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 		)
 		if err != nil {
 			if errors.Is(err, export.ErrNoPendingWork) {
-				s.logger.InfoContext(ctx, "No more unload requests to process", slog.String("operation", op))
+				s.logger.InfoContext(ctx, "No more unload requests to process")
 				break
 			}
-			return processed, fmt.Errorf("%s: claim next unload request: %w", op, err)
+			return processed, fmt.Errorf("claim next unload request: %w", err)
 		}
 
 		if err = s.ProcessSingleUnloadRequest(ctx, unload); err != nil {
 			s.logger.ErrorContext(
 				ctx,
 				"Process unload request",
-				slog.String("operation", op),
 				logging.WithError(err),
 				"unload_id",
 				unload.ID,
@@ -89,7 +83,6 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 		s.logger.InfoContext(
 			ctx,
 			"Successfully processed unload request",
-			slog.String("operation", op),
 			slog.Int64("unload_id", unload.ID),
 		)
 		processed++
@@ -101,25 +94,22 @@ func (s *Service) ProcessUnloadRequestsOnce(ctx context.Context) (int, error) {
 		s.logger.ErrorContext(
 			ctx,
 			"Unload creation notification processing failed",
-			slog.String("operation", op),
 			logging.WithError(notificationErr),
 		)
 	}
 	if err := ctx.Err(); err != nil {
-		return processed, fmt.Errorf("%s: %w", op, err)
+		return processed, fmt.Errorf("process unload requests once: %w", err)
 	}
 	if cleanupErr := errors.Join(publicationCleanupErr, stagingCleanupErr); cleanupErr != nil {
-		return processed, fmt.Errorf("%s: reconcile unload objects: %w", op, cleanupErr)
+		return processed, fmt.Errorf("reconcile unload objects: %w", cleanupErr)
 	}
 
 	return processed, nil
 }
 
 func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.Unload) error {
-	const op = "unload_excel.Service.ProcessSingleUnloadRequest"
-
 	if unload.LeaseToken == "" {
-		return fmt.Errorf("%s: lease token is required", op)
+		return errors.New("lease token is required")
 	}
 
 	err := s.processWithLease(ctx, unload, func(processCtx context.Context) error {
@@ -147,21 +137,18 @@ func (s *Service) ProcessSingleUnloadRequest(ctx context.Context, unload export.
 	})
 	if err != nil {
 		s.markUnloadFailed(ctx, unload, err)
-		return fmt.Errorf("%s: process unload %d: %w", op, unload.ID, err)
+		return fmt.Errorf("process unload %d: %w", unload.ID, err)
 	}
 
 	s.logger.InfoContext(
 		ctx,
 		"Successfully processed unload request",
-		slog.String("operation", op),
 		slog.Int64("unload_id", unload.ID),
 	)
 	return nil
 }
 
 func (s *Service) ProcessSingleUnloadRequestByID(ctx context.Context, unloadID int64) error {
-	const op = "unload_excel.Service.ProcessSingleUnloadRequestByID"
-
 	unload, err := s.repo.ClaimUnloadRequestByID(
 		ctx,
 		unloadID,
@@ -171,11 +158,11 @@ func (s *Service) ProcessSingleUnloadRequestByID(ctx context.Context, unloadID i
 		UnloadLeaseExpiredDiagnostic,
 	)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("claim unload request: %w", err)
 	}
 
 	if err = s.ProcessSingleUnloadRequest(ctx, unload); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("process unload request: %w", err)
 	}
 
 	return nil

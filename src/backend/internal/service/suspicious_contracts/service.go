@@ -76,7 +76,7 @@ func (s *Service) ListExportBatch(
 	}
 	items, err := s.repo.ListExportBatch(ctx, filter, allowedRegionIDs, afterID, limit, preventiveStatusIDs, finalStatusIDs)
 	if err != nil {
-		return nil, fmt.Errorf("suspicious_contracts.Service.ListExportBatch: %w", err)
+		return nil, fmt.Errorf("list export batch: %w", err)
 	}
 	return items, nil
 }
@@ -85,8 +85,6 @@ func (s *Service) ListContracts(
 	ctx context.Context,
 	filter suspicious_contracts.ListFilter,
 ) ([]suspicious_contracts.Contract, int64, *time.Time, bool, error) {
-	const op = "suspicious_contracts.Service.ListContracts"
-
 	preventiveStatusIDs := make([]int64, 0, len(s.cfg.PreventiveStatusIds))
 	for _, id := range s.cfg.PreventiveStatusIds {
 		preventiveStatusIDs = append(preventiveStatusIDs, int64(id))
@@ -124,7 +122,7 @@ func (s *Service) ListContracts(
 		finalStatusIDs,
 	)
 	if err != nil {
-		return nil, 0, nil, false, fmt.Errorf("%s: %w", op, err)
+		return nil, 0, nil, false, fmt.Errorf("list contracts: %w", err)
 	}
 	if freshness == nil {
 		return items, total, nil, true, nil
@@ -141,8 +139,6 @@ func (s *Service) GetScoreHistory(
 	limit int,
 	allowedRegionIDs []int64,
 ) ([]suspicious_contracts.ScoreHistoryPoint, error) {
-	const op = "suspicious_contracts.Service.GetScoreHistory"
-
 	history, err := s.repo.GetScoreHistory(
 		ctx,
 		contractID,
@@ -152,7 +148,7 @@ func (s *Service) GetScoreHistory(
 		allowedRegionIDs,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get score history: %w", err)
 	}
 
 	return history, nil
@@ -165,7 +161,7 @@ func (s *Service) GetExecutionDetails(
 ) (suspicious_contracts.ExecutionDetails, error) {
 	details, err := s.execution.GetExecutionDetails(ctx, contractID, allowedRegionIDs)
 	if err != nil {
-		return suspicious_contracts.ExecutionDetails{}, fmt.Errorf("suspicious_contracts.Service.GetExecutionDetails: %w", err)
+		return suspicious_contracts.ExecutionDetails{}, fmt.Errorf("get execution details: %w", err)
 	}
 	return details, nil
 }
@@ -176,11 +172,9 @@ func (s *Service) GetExecutionDetails(
 func (s *Service) GetIndicatorWeights(
 	ctx context.Context,
 ) ([]suspicious_contracts.IndicatorWeightInfo, error) {
-	const op = "suspicious_contracts.Service.GetIndicatorWeights"
-
 	computedAt, err := s.repo.LastUpdatedAt(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get last updated at: %w", err)
 	}
 	var updatedAt time.Time
 	if computedAt != nil {

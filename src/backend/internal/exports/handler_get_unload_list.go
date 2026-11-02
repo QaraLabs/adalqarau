@@ -15,8 +15,6 @@ func (impl *Handler) GetUnloadList(
 	ctx context.Context,
 	req *connect.Request[pb.GetUnloadListRequest],
 ) (*connect.Response[pb.GetUnloadListResponse], error) {
-	const op = "unload_excel.Implementation.GetUnloadList"
-
 	scope, err := unloadAccessScope(ctx, false)
 	if err != nil {
 		return nil, apperror.Unauthorized(err, apperror.ReasonUserUnresolved)
@@ -36,12 +34,7 @@ func (impl *Handler) GetUnloadList(
 	unloads, err := impl.svc.GetUnloadListByLogin(ctx, targetLogin, scope)
 	if err != nil {
 		impl.logger.ErrorContext(ctx, "Failed to retrieve unload list", logging.WithError(err))
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUnloadListFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUnloadListFailed, apperror.Internal)
 	}
 
 	var unloadInfos []*pb.UnloadInfo

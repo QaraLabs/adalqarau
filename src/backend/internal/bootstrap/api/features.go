@@ -9,27 +9,27 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	analyticsadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
-	docxadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/docx"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/docx"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
-	adapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/s3"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/admin"
-	problematicimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/accelerated_payments"
+	acceleratedpayments "github.com/QaraLabs/adalqarau/src/backend/internal/app/accelerated_payments"
 	activetendersimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/active_tenders"
 	anomalouspricesimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/anomalous_prices"
 	companyindicatorsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/company_indicators"
-	contractfragmentationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/contract_fragmentation"
-	contractdiffimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/contract_sum_increase"
+	contractfragmentation "github.com/QaraLabs/adalqarau/src/backend/internal/app/contract_fragmentation"
+	contractsumincrease "github.com/QaraLabs/adalqarau/src/backend/internal/app/contract_sum_increase"
 	homeimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/home"
-	frequentcobiddersimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/joint_bidders"
-	minimaldumpingimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/minimal_dumping"
-	pairimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/partnership_intensity"
+	jointbidders "github.com/QaraLabs/adalqarau/src/backend/internal/app/joint_bidders"
+	minimaldumping "github.com/QaraLabs/adalqarau/src/backend/internal/app/minimal_dumping"
+	partnershipintensity "github.com/QaraLabs/adalqarau/src/backend/internal/app/partnership_intensity"
 	riskindicatorsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/risk_indicators"
-	dumpingimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/super_dumping"
+	superdumping "github.com/QaraLabs/adalqarau/src/backend/internal/app/super_dumping"
 	suspiciouscontractsimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/suspicious_contracts"
-	visualizationimpl "github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/visualization"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
 	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
-	jobsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/jobs"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/exports"
@@ -51,7 +51,7 @@ import (
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
-	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
+	customersupplier "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/indicator"
 	riskindicators "github.com/QaraLabs/adalqarau/src/backend/internal/service/risk_indicators"
@@ -135,10 +135,10 @@ type wiring struct {
 	cfg              *config.Config
 	pool             *pgxpool.Pool
 	queries          *db.Queries
-	storage          *adapter.Adapter
+	storage          *s3.Adapter
 	cache            *cache.Cache
 	analytics        *analyticsadapter.Client
-	customerSupplier *customersuppliersvc.Service
+	customerSupplier *customersupplier.Service
 	auth             *auth.Service
 	telegram         *telegram.Service
 	telegramApp      *telegram.Handler
@@ -157,7 +157,7 @@ func newWiring(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 	queries *db.Queries,
-	storage *adapter.Adapter,
+	storage *s3.Adapter,
 	kvStore *postgreskv.Client,
 	telegramValues telegramconfig.Values,
 ) (*wiring, error) {
@@ -191,7 +191,7 @@ func newWiring(
 		storage:          storage,
 		cache:            cacheSvc,
 		analytics:        analyticsClient,
-		customerSupplier: customersuppliersvc.NewService(analyticsClient.FactReads()),
+		customerSupplier: customersupplier.NewService(analyticsClient.FactReads()),
 		auth:             authSvc,
 		telegram:         telegramSvc,
 		telegramApp:      telegram.NewHandler(logger, telegramSvc),
@@ -237,32 +237,32 @@ func anomalousPricesRPC(w *wiring) (mountRPC, error) {
 
 func acceleratedPaymentsRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewAcceleratedPayments(w.analytics.AcceleratedPaymentsReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewAcceleratedPaymentsServiceHandler)(problematicimpl.NewProblematicContractServiceServer(w.logger, service)), nil
+	return rpcMount(indicatorsv1connect.NewAcceleratedPaymentsServiceHandler)(acceleratedpayments.NewProblematicContractServiceServer(w.logger, service)), nil
 }
 
 func contractFragmentationRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewContractFragmentation(w.analytics.ContractFragmentationReads(), w.customerSupplier)
-	return rpcMount(indicatorsv1connect.NewContractFragmentationServiceHandler)(contractfragmentationimpl.NewContractFragmentationServiceServer(w.logger, service)), nil
+	return rpcMount(indicatorsv1connect.NewContractFragmentationServiceHandler)(contractfragmentation.NewContractFragmentationServiceServer(w.logger, service)), nil
 }
 
 func contractSumIncreaseRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewContractSumIncrease(w.analytics.ContractSumIncreaseReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewContractSumIncreaseServiceHandler)(contractdiffimpl.NewContractDiffServiceServer(w.logger, service)), nil
+	return rpcMount(indicatorsv1connect.NewContractSumIncreaseServiceHandler)(contractsumincrease.NewContractDiffServiceServer(w.logger, service)), nil
 }
 
 func partnershipIntensityRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewPartnershipIntensity(w.analytics.PartnershipIntensityReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewPartnershipIntensityServiceHandler)(pairimpl.NewCustomerSupplierPairServiceServer(w.logger, service)), nil
+	return rpcMount(indicatorsv1connect.NewPartnershipIntensityServiceHandler)(partnershipintensity.NewCustomerSupplierPairServiceServer(w.logger, service)), nil
 }
 
 func superDumpingRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewSuperDumping(w.analytics.SuperDumpingReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewSuperDumpingServiceHandler)(dumpingimpl.NewDumpingContractServiceServer(w.logger, service)), nil
+	return rpcMount(indicatorsv1connect.NewSuperDumpingServiceHandler)(superdumping.NewDumpingContractServiceServer(w.logger, service)), nil
 }
 
 func minimalDumpingRPC(w *wiring) (mountRPC, error) {
 	service := indicator.NewMinimalDumping(w.analytics.MinimalDumpingReads(), w.customerSupplier, w.cache)
-	return rpcMount(indicatorsv1connect.NewMinimalDumpingServiceHandler)(minimaldumpingimpl.NewMinimalDumpingContractServiceServer(w.logger, service)), nil
+	return rpcMount(indicatorsv1connect.NewMinimalDumpingServiceHandler)(minimaldumping.NewMinimalDumpingContractServiceServer(w.logger, service)), nil
 }
 
 func jointBiddersRPC(w *wiring) (mountRPC, error) {
@@ -272,7 +272,7 @@ func jointBiddersRPC(w *wiring) (mountRPC, error) {
 		w.customerSupplier,
 		w.cache,
 	)
-	return rpcMount(indicatorsv1connect.NewJointBiddersServiceHandler)(frequentcobiddersimpl.NewFrequentCobiddersServiceServer(w.logger, service)), nil
+	return rpcMount(indicatorsv1connect.NewJointBiddersServiceHandler)(jointbidders.NewFrequentCobiddersServiceServer(w.logger, service)), nil
 }
 
 func suspiciousContractsRPC(w *wiring) (mountRPC, error) {
@@ -296,7 +296,7 @@ func companyIndicatorsRPC(w *wiring) (mountRPC, error) {
 			CustomerSupplierRepository: w.customerSupplier,
 			ReportStorage:              w.storage,
 			ReportCacheRepository:      companyindicatorsrepo.NewCompanyIndicatorsRepository(w.queries),
-			ReportRenderer:             docxadapter.NewCompanyReportRenderer(),
+			ReportRenderer:             docx.NewCompanyReportRenderer(),
 			ReportNotifier:             w.telegramApp,
 			RNURepository:              w.analytics.RegisterReads(),
 		},
@@ -308,7 +308,7 @@ func companyIndicatorsRPC(w *wiring) (mountRPC, error) {
 }
 
 func visualizationRPC(w *wiring) (mountRPC, error) {
-	return rpcMount(visualizationv1connect.NewVisualizationServiceHandler)(visualizationimpl.NewVisualizationServiceServer(w.logger, w.home, w.riskIndicators)), nil
+	return rpcMount(visualizationv1connect.NewVisualizationServiceHandler)(visualization.NewVisualizationServiceServer(w.logger, w.home, w.riskIndicators)), nil
 }
 
 func homeRPC(w *wiring) (mountRPC, error) {
@@ -316,7 +316,7 @@ func homeRPC(w *wiring) (mountRPC, error) {
 }
 
 func unloadExcelRPC(w *wiring) (mountRPC, error) {
-	queue, err := jobsbootstrap.NewWaker(w.pool)
+	queue, err := jobs.NewWaker(w.pool)
 	if err != nil {
 		return nil, fmt.Errorf("setup unload queue: %w", err)
 	}

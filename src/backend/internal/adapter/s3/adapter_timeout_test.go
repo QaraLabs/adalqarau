@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	internalretry "github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/retry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/retry"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsretry "github.com/aws/aws-sdk-go-v2/aws/retry"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -39,7 +39,7 @@ func TestFileExistsBoundsEachAttemptAndRetriesWithCappedJitter(t *testing.T) {
 	})
 	adapter := NewAdapter(client, "", "bucket")
 	adapter.operationTimeout = 200 * time.Millisecond
-	adapter.retrier = internalretry.New(internalretry.Config{
+	adapter.retrier = retry.New(retry.Config{
 		MaxRetries: 2, BaseDelay: time.Millisecond, MaxDelay: 2 * time.Millisecond,
 		BackoffFactor: 2, Jitter: true,
 	})

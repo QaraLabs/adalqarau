@@ -26,8 +26,6 @@ const unknownUserText = "Неизвестно"
 
 // RequestIDConnectInterceptor adds request ID and correlation ID to Connect requests.
 func RequestIDConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFunc {
-	const op = "middleware.RequestIDConnectInterceptor"
-
 	logging.Required(logger)
 
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
@@ -46,7 +44,6 @@ func RequestIDConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFu
 			ctx = context.WithValue(ctx, correlationIDKey, correlationID)
 
 			logger.DebugContext(ctx, "Request IDs assigned",
-				slog.String("operation", op),
 				slog.String("request_id", requestID),
 				slog.String("correlation_id", correlationID),
 				slog.String("procedure", req.Spec().Procedure))
@@ -166,8 +163,6 @@ func AdminAuthorizationConnectInterceptor() connect.UnaryInterceptorFunc {
 
 // LoggingConnectInterceptor logs all Connect requests.
 func LoggingConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFunc {
-	const op = "middleware.LoggingConnectInterceptor"
-
 	logging.Required(logger)
 
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
@@ -175,7 +170,6 @@ func LoggingConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFunc
 			start := time.Now()
 
 			logger.InfoContext(ctx, "Connect request started",
-				slog.String("operation", op),
 				slog.String("procedure", req.Spec().Procedure),
 				slog.String("type", "connect"))
 
@@ -190,7 +184,6 @@ func LoggingConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFunc
 					codeStr = connectErr.Code().String()
 				}
 				logger.ErrorContext(ctx, "Connect request completed with error",
-					slog.String("operation", op),
 					slog.String("procedure", req.Spec().Procedure),
 					slog.String("type", "connect"),
 					slog.String("duration", duration.String()),
@@ -199,7 +192,6 @@ func LoggingConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFunc
 					logging.WithError(err))
 			} else {
 				logger.InfoContext(ctx, "Connect request completed successfully",
-					slog.String("operation", op),
 					slog.String("procedure", req.Spec().Procedure),
 					slog.String("type", "connect"),
 					slog.String("duration", duration.String()),
@@ -217,8 +209,6 @@ func LoggingConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFunc
 // as a detail, and *connect.Error values pass through. Anything else becomes a
 // generic internal error, so internal text stays in the server logs.
 func AppErrorConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFunc {
-	const op = "middleware.AppErrorConnectInterceptor"
-
 	logging.Required(logger)
 
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
@@ -244,7 +234,6 @@ func AppErrorConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFun
 
 			logger.ErrorContext(ctx, "Unmapped error caught by interceptor",
 				logging.WithError(err),
-				slog.String("operation", op),
 				slog.String("procedure", req.Spec().Procedure))
 
 			return resp, newReasonError(connect.CodeInternal, apperror.ReasonUnexpectedError)
@@ -288,15 +277,12 @@ func ErrorNotificationConnectInterceptor(
 	telegramSvc TelegramNotifier,
 	cfg config.ConfigTelegramErrorNotifications,
 ) connect.UnaryInterceptorFunc {
-	const op = "middleware.ErrorNotificationConnectInterceptor"
-
 	logging.Required(logger)
 
 	notificationManager, managerErr := newErrorNotificationManager(cfg)
 	if managerErr != nil {
 		logger.ErrorContext(ctx, "Failed to initialize error notification manager",
-			logging.WithError(managerErr),
-			slog.String("operation", op))
+			logging.WithError(managerErr))
 		notificationManager = &errorNotificationManager{enabled: false}
 	}
 
@@ -307,7 +293,6 @@ func ErrorNotificationConnectInterceptor(
 			if err != nil {
 				logger.ErrorContext(ctx, "Connect error occurred",
 					logging.WithError(err),
-					slog.String("operation", op),
 					slog.String("procedure", req.Spec().Procedure))
 
 				if shouldNotifyTelegramConnect(err) {
@@ -316,7 +301,6 @@ func ErrorNotificationConnectInterceptor(
 						logger,
 						req.Spec().Procedure,
 						err,
-						op,
 						telegramSvc,
 						notificationManager,
 					)
@@ -330,8 +314,6 @@ func ErrorNotificationConnectInterceptor(
 
 // ViewerAccessConnectInterceptor restricts viewer users to read-only operations.
 func ViewerAccessConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFunc {
-	const op = "middleware.ViewerAccessConnectInterceptor"
-
 	logging.Required(logger)
 
 	viewerAllowedProcedures := map[string]bool{
@@ -390,11 +372,10 @@ func ViewerAccessConnectInterceptor(logger *slog.Logger) connect.UnaryIntercepto
 			}
 
 			logger.WarnContext(ctx, "Viewer attempted write operation",
-				slog.String("operation", op),
 				slog.String("procedure", procedure))
 
 			return nil, apperror.AccessDenied(
-				fmt.Errorf("%s: viewer access denied for procedure %s", op, procedure),
+				fmt.Errorf("viewer access denied for procedure %s", procedure),
 				apperror.ReasonViewerWriteDenied,
 			)
 		}
@@ -463,7 +444,6 @@ func sendConnectErrorNotification(
 	logger *slog.Logger,
 	procedure string,
 	err error,
-	operation string,
 	telegramSvc TelegramNotifier,
 	notificationManager *errorNotificationManager,
 ) {
@@ -479,18 +459,15 @@ func sendConnectErrorNotification(
 		); notifyErr != nil {
 			logger.ErrorContext(notifyCtx, "Failed to send error notification to Telegram",
 				logging.WithError(notifyErr),
-				slog.String("operation", operation),
 				slog.String("procedure", procedure))
 		} else {
 			logger.InfoContext(notifyCtx, "5xx error notification sent to Telegram",
-				slog.String("operation", operation),
 				slog.String("procedure", procedure))
 		}
 	} else {
 		logger.DebugContext(
 			notifyCtx,
 			"5xx error notification suppressed due to rate limiting or deduplication",
-			slog.String("operation", operation),
 			slog.String("procedure", procedure),
 		)
 	}

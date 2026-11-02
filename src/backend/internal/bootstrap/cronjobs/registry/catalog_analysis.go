@@ -5,7 +5,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
-	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	buildanalytics "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/build_analytics"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
@@ -29,7 +29,7 @@ func analysisJobs(cfg *config.Config) []Job {
 		// ingestion generation, so unchanged inputs mean an unchanged build.
 		Nightly: &NightlyStep{After: []string{collectEnstruPricesJob}, SkipUnchanged: true},
 		Handler: func(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-			client, err := analyticsbootstrap.Connect(cfg)
+			client, err := analytics.Connect(cfg)
 			if err != nil {
 				return err
 			}

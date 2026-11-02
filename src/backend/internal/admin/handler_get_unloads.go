@@ -6,9 +6,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	sharedpb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	unloadpb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/unload_excel/v1"
 )
 
@@ -16,8 +16,6 @@ func (impl *Handler) GetUnloads(
 	ctx context.Context,
 	req *connect.Request[pb.GetUnloadsRequest],
 ) (*connect.Response[pb.GetUnloadsResponse], error) {
-	const op = "admin.Implementation.GetUnloads"
-
 	filter := UnloadsFilter{
 		Author: req.Msg.GetAuthor(),
 	}
@@ -28,12 +26,7 @@ func (impl *Handler) GetUnloads(
 
 	result, err := impl.svc.GetUnloads(ctx, filter)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUnloadListFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUnloadListFailed, apperror.Internal)
 	}
 
 	unloads := make([]*pb.AdminUnload, len(result.Unloads))
@@ -57,11 +50,6 @@ func (impl *Handler) GetUnloads(
 
 	return connect.NewResponse(&pb.GetUnloadsResponse{
 		Unloads: unloads,
-		Page: &sharedpb.PageDescriptor{
-			CurrentPage:  result.CurrentPage,
-			TotalPages:   result.TotalPages,
-			TotalCount:   int32(result.TotalCount),
-			CurrentLimit: result.CurrentLimit,
-		},
+		Page:    protomapping.PageDescriptor(result.CurrentPage, result.CurrentLimit, result.TotalCount),
 	}), nil
 }

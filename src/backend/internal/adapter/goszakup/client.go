@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	enstru_price_data "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
+	enstrupricedata "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 	"golang.org/x/net/html"
 )
 
@@ -61,22 +61,19 @@ func (c *Client) FetchPriceReport(
 	ctx context.Context,
 	enstru, unitCode, unitName string,
 	year int,
-) (*enstru_price_data.PriceReport, error) {
-	const op = "goszakup.Client.FetchPriceReport"
-
+) (*enstrupricedata.PriceReport, error) {
 	var lastErr error
 
 	for attempt := range c.maxRetries {
 		if attempt > 0 {
 			c.logger.WarnContext(ctx, "Retrying fetch price report",
-				"operation", op,
 				"attempt", attempt+1,
 				"max_attempts", c.maxRetries,
 				"enstru", enstru,
 				"year", year,
 			)
 			if err := waitForContext(ctx, c.retryDelay*time.Duration(attempt)); err != nil {
-				return nil, fmt.Errorf("%s: %w", op, err)
+				return nil, fmt.Errorf("wait before retry: %w", err)
 			}
 		}
 
@@ -85,9 +82,9 @@ func (c *Client) FetchPriceReport(
 			elapsed := time.Since(c.lastRequestTime)
 			if elapsed < c.rateLimit {
 				waitTime := c.rateLimit - elapsed
-				c.logger.DebugContext(ctx, "Rate limiting", "operation", op, "wait_time", waitTime)
+				c.logger.DebugContext(ctx, "Rate limiting", "wait_time", waitTime)
 				if err := waitForContext(ctx, waitTime); err != nil {
-					return nil, fmt.Errorf("%s: %w", op, err)
+					return nil, fmt.Errorf("wait for rate limit: %w", err)
 				}
 			}
 		}
@@ -103,23 +100,23 @@ func (c *Client) FetchPriceReport(
 
 		// Don't retry on context cancellation
 		if ctx.Err() != nil {
-			return nil, fmt.Errorf("%s: %w", op, ctx.Err())
+			return nil, fmt.Errorf("fetch price report: %w", ctx.Err())
 		}
 
 		// Check if error is retryable (5xx or timeout)
 		if !isRetryableError(err) {
-			return nil, fmt.Errorf("%s: %w", op, err)
+			return nil, fmt.Errorf("fetch price report: %w", err)
 		}
 	}
 
-	return nil, fmt.Errorf("%s: failed after %d attempts: %w", op, c.maxRetries, lastErr)
+	return nil, fmt.Errorf("failed after %d attempts: %w", c.maxRetries, lastErr)
 }
 
 func (c *Client) fetchPriceReportOnce(
 	ctx context.Context,
 	enstru, unitCode, unitName string,
 	year int,
-) (*enstru_price_data.PriceReport, error) {
+) (*enstrupricedata.PriceReport, error) {
 	formData := c.buildFormData(enstru, unitCode, unitName, year)
 
 	reqURL := c.baseURL + reportEndpoint
@@ -163,7 +160,7 @@ func (c *Client) fetchPriceReportOnce(
 		return nil, fmt.Errorf("parsing HTML: %w", err)
 	}
 
-	return &enstru_price_data.PriceReport{
+	return &enstrupricedata.PriceReport{
 		Year:     year,
 		Enstru:   enstru,
 		UnitCode: unitCode,
@@ -199,7 +196,7 @@ func (c *Client) buildFormData(enstru, unitCode, unitName string, year int) url.
 	return data
 }
 
-func parseHTMLReport(htmlContent string) ([]enstru_price_data.PriceRecord, error) {
+func parseHTMLReport(htmlContent string) ([]enstrupricedata.PriceRecord, error) {
 	doc, err := html.Parse(strings.NewReader(htmlContent))
 	if err != nil {
 		return nil, err
@@ -209,7 +206,7 @@ func parseHTMLReport(htmlContent string) ([]enstru_price_data.PriceRecord, error
 		return nil, errors.New("table with id='RepData' not found")
 	}
 
-	var records []enstru_price_data.PriceRecord
+	var records []enstrupricedata.PriceRecord
 	for _, row := range tableDataRows(table) {
 		if record, ok := priceRecordFromCells(getCells(row)); ok {
 			records = append(records, record)
@@ -258,11 +255,11 @@ func rowHasHeader(row *html.Node) bool {
 	return false
 }
 
-func priceRecordFromCells(cells []string) (enstru_price_data.PriceRecord, bool) {
+func priceRecordFromCells(cells []string) (enstrupricedata.PriceRecord, bool) {
 	if len(cells) < expectedCellCount {
-		return enstru_price_data.PriceRecord{}, false
+		return enstrupricedata.PriceRecord{}, false
 	}
-	record := enstru_price_data.PriceRecord{
+	record := enstrupricedata.PriceRecord{
 		KtruCode:         strings.TrimSpace(cells[0]),
 		Name:             strings.TrimSpace(cells[1]),
 		Description:      strings.TrimSpace(cells[2]),

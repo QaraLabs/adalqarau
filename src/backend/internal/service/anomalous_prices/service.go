@@ -15,7 +15,7 @@ type CustomerSupplierRepository interface {
 }
 
 type Repository interface {
-	List(context.Context, GetParams) ([]AnomalousPrice, int, error)
+	List(context.Context, GetParams) ([]AnomalousPrice, int64, error)
 	ListExportBatch(context.Context, GetParams, int64, int32) ([]AnomalousPrice, error)
 	Comparison(context.Context, int64) (PriceComparison, error)
 	AvailableYears(context.Context) ([]int32, error)
@@ -45,16 +45,14 @@ func NewService(
 func (s *Service) GetAnomalousPrices(
 	ctx context.Context,
 	params GetParams,
-) ([]AnomalousPrice, int, error) {
-	const op = "anomalous_prices.Service.GetAnomalousPrices"
-
+) ([]AnomalousPrice, int64, error) {
 	results, total, err := s.repository.List(ctx, params)
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, 0, fmt.Errorf("list anomalous prices: %w", err)
 	}
 	results, err = s.enrichAnomalousPrices(ctx, results)
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, 0, fmt.Errorf("enrich anomalous prices: %w", err)
 	}
 	return results, total, nil
 }
@@ -63,11 +61,9 @@ func (s *Service) GetAnomalousPriceComparison(
 	ctx context.Context,
 	id int64,
 ) (PriceComparison, error) {
-	const op = "anomalous_prices.Service.GetAnomalousPriceComparison"
-
 	result, err := s.repository.Comparison(ctx, id)
 	if err != nil {
-		return PriceComparison{}, fmt.Errorf("%s: %w", op, err)
+		return PriceComparison{}, fmt.Errorf("get price comparison: %w", err)
 	}
 	return result, nil
 }
@@ -76,8 +72,6 @@ func (s *Service) enrichAnomalousPrices(
 	ctx context.Context,
 	prices []AnomalousPrice,
 ) ([]AnomalousPrice, error) {
-	const op = "anomalous_prices.Service.enrichAnomalousPrices"
-
 	if len(prices) == 0 || s.customerSupplierRepository == nil {
 		return prices, nil
 	}
@@ -102,7 +96,7 @@ func (s *Service) enrichAnomalousPrices(
 		var err error
 		companies, err = s.customerSupplierRepository.GetCompaniesByBINs(ctx, bins)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
+			return nil, fmt.Errorf("get companies by BINs: %w", err)
 		}
 	}
 
@@ -118,21 +112,17 @@ func (s *Service) enrichAnomalousPrices(
 }
 
 func (s *Service) GetAvailableYears(ctx context.Context) ([]int32, error) {
-	const op = "anomalous_prices.Service.GetAvailableYears"
-
 	years, err := s.repository.AvailableYears(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("list available years: %w", err)
 	}
 	return years, nil
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	const op = "anomalous_prices.Service.GetLastUpdatedAt"
-
 	lastUpdatedAt, err := s.repository.LastUpdatedAt(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get last updated at: %w", err)
 	}
 	return lastUpdatedAt, nil
 }
@@ -140,12 +130,10 @@ func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
 func (s *Service) GetAnomalousPricesForExport(
 	ctx context.Context,
 	params GetParams,
-) ([]AnomalousPrice, int, error) {
-	const op = "anomalous_prices.Service.GetAnomalousPricesForExport"
-
+) ([]AnomalousPrice, int64, error) {
 	prices, total, err := s.repository.List(ctx, params)
 	if err != nil {
-		return nil, 0, fmt.Errorf("%s: %w", op, err)
+		return nil, 0, fmt.Errorf("list anomalous prices: %w", err)
 	}
 	return prices, total, nil
 }

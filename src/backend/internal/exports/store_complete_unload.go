@@ -11,8 +11,6 @@ import (
 )
 
 func (r *Store) CompleteUnload(ctx context.Context, id int64, bucket, key, workerID, leaseToken string) (bool, error) {
-	const op = "repository.Repository.CompleteUnload"
-
 	_, err := r.queries.CompleteUnload(ctx, db.CompleteUnloadParams{
 		ID:               int32(id),
 		Status:           int32(export.UnloadStatusCompleted),
@@ -26,7 +24,7 @@ func (r *Store) CompleteUnload(ctx context.Context, id int64, bucket, key, worke
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", op, err)
+		return false, fmt.Errorf("complete unload: %w", err)
 	}
 
 	return true, nil

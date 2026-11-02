@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
+	enstrupricedata "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 )
 
 // fakeReferencePrices records the prices it is sent and how many marks had
 // been made at that moment.
 type fakeReferencePrices struct {
 	existingYears []int
-	saved         []model.EnstruPriceData
+	saved         []enstrupricedata.EnstruPriceData
 	marksBefore   []int
 	marks         int
 	err           error
@@ -26,7 +26,7 @@ func (r *fakeReferencePrices) ExistingYears(context.Context, string, string) ([]
 	return r.existingYears, nil
 }
 
-func (r *fakeReferencePrices) IngestReferencePrices(_ context.Context, prices []model.EnstruPriceData) error {
+func (r *fakeReferencePrices) IngestReferencePrices(_ context.Context, prices []enstrupricedata.EnstruPriceData) error {
 	r.marksBefore = append(r.marksBefore, r.marks)
 	if r.err != nil {
 		return r.err
@@ -59,24 +59,24 @@ func reportClient(prices ...*float64) *fakePriceReportClient {
 		_ context.Context,
 		enstru, _, unitName string,
 		year int,
-	) (*model.PriceReport, error) {
-		report := &model.PriceReport{Year: year, Enstru: enstru, Unit: unitName}
+	) (*enstrupricedata.PriceReport, error) {
+		report := &enstrupricedata.PriceReport{Year: year, Enstru: enstru, Unit: unitName}
 		for _, price := range prices {
-			report.Records = append(report.Records, model.PriceRecord{KtruCode: enstru, AvgPriceContract: price})
+			report.Records = append(report.Records, enstrupricedata.PriceRecord{KtruCode: enstru, AvgPriceContract: price})
 		}
 		return report, nil
 	}}
 }
 
 type fakePriceReportClient struct {
-	fetch func(ctx context.Context, enstru, unitCode, unitName string, year int) (*model.PriceReport, error)
+	fetch func(ctx context.Context, enstru, unitCode, unitName string, year int) (*enstrupricedata.PriceReport, error)
 }
 
 func (c *fakePriceReportClient) FetchPriceReport(
 	ctx context.Context,
 	enstru, unitCode, unitName string,
 	year int,
-) (*model.PriceReport, error) {
+) (*enstrupricedata.PriceReport, error) {
 	return c.fetch(ctx, enstru, unitCode, unitName, year)
 }
 
@@ -94,16 +94,16 @@ func TestCollectForSingleEnstruReturnsFailuresAfterContinuingOtherYears(t *testi
 		_ context.Context,
 		enstru, _ string, unitName string,
 		year int,
-	) (*model.PriceReport, error) {
+	) (*enstrupricedata.PriceReport, error) {
 		fetchedYears = append(fetchedYears, year)
 		if year == minYear {
 			return nil, errors.New("upstream unavailable")
 		}
-		return &model.PriceReport{
+		return &enstrupricedata.PriceReport{
 			Year:    year,
 			Enstru:  enstru,
 			Unit:    unitName,
-			Records: []model.PriceRecord{{KtruCode: enstru}},
+			Records: []enstrupricedata.PriceRecord{{KtruCode: enstru}},
 		}, nil
 	}}
 
@@ -191,7 +191,7 @@ func TestCollectForSingleEnstruStopsAfterContextCancellation(t *testing.T) {
 		_ context.Context,
 		_, _, _ string,
 		_ int,
-	) (*model.PriceReport, error) {
+	) (*enstrupricedata.PriceReport, error) {
 		calls++
 		cancel()
 		return nil, context.Canceled

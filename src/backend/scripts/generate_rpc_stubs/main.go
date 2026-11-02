@@ -480,17 +480,10 @@ func (i *{{.Receiver}}) {{.MethodName}}(
 	ctx context.Context,
 	req *pb.{{.RequestType}},
 ) (*pb.{{.ResponseType}}, error) {
-	const op = "{{.DirName}}.{{.Receiver}}.{{.MethodName}}"
-
 	// TODO: Implement {{.MethodName}} logic
 	// Replace this placeholder with actual implementation
 
-	return nil, apperror.Wrap(
-		op,
-		nil,
-		apperror.ReasonUnexpectedError,
-		apperror.Internal,
-	)
+	return nil, apperror.Wrap(nil, apperror.ReasonUnexpectedError, apperror.Internal)
 }
 `
 

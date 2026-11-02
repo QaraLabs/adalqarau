@@ -7,7 +7,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1/visualizationv1connect"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 )
 
 type riskIndicatorAccessService interface {
@@ -16,16 +16,16 @@ type riskIndicatorAccessService interface {
 
 type visualizationService interface {
 	GetAnalyticsLastUpdatedAt(context.Context) (*time.Time, error)
-	GetCompanyGraph(context.Context, homesvc.CompanyGraphParams) (*homesvc.CompanyGraphResult, error)
-	GetHighRiskCobiddersByYear(context.Context, int32, int32, float64, int32) (*homesvc.HighRiskCobiddersResult, error)
-	GetIndicatorsByRegion(context.Context, *int32) ([]homesvc.RegionIndicatorData, error)
-	GetIndicatorsByYear(context.Context, int32, int32, bool) ([]homesvc.IndicatorYearData, error)
-	GetProtectedIndicatorsByYear(context.Context, int32, int32, []string) ([]homesvc.IndicatorYearData, error)
-	GetMarketStatsByYear(context.Context, int32, int32) (*homesvc.MarketStatsResult, error)
-	GetPartnershipByTradeMethod(context.Context, int32, int32) (*homesvc.PartnershipByTradeMethodResult, error)
-	GetIndicatorsByYearAndRegion(context.Context, int32, int32, int32) (*homesvc.RegionalTrendsResult, error)
-	GetTenderCompetitionByYear(context.Context, int32, int32, bool) ([]homesvc.TenderCompetitionYearStats, error)
-	GetTenderParticipantDistribution(context.Context, *int32, int32, bool) (*homesvc.TenderParticipantDistributionResult, error)
+	GetCompanyGraph(context.Context, home.CompanyGraphParams) (*home.CompanyGraphResult, error)
+	GetHighRiskCobiddersByYear(context.Context, int32, int32, float64, int32) (*home.HighRiskCobiddersResult, error)
+	GetIndicatorsByRegion(context.Context, *int32) ([]home.RegionIndicatorData, error)
+	GetIndicatorsByYear(context.Context, int32, int32, bool) ([]home.IndicatorYearData, error)
+	GetProtectedIndicatorsByYear(context.Context, int32, int32, []string) ([]home.IndicatorYearData, error)
+	GetMarketStatsByYear(context.Context, int32, int32) (*home.MarketStatsResult, error)
+	GetPartnershipByTradeMethod(context.Context, int32, int32) (*home.PartnershipByTradeMethodResult, error)
+	GetIndicatorsByYearAndRegion(context.Context, int32, int32, int32) (*home.RegionalTrendsResult, error)
+	GetTenderCompetitionByYear(context.Context, int32, int32, bool) ([]home.TenderCompetitionYearStats, error)
+	GetTenderParticipantDistribution(context.Context, *int32, int32, bool) (*home.TenderParticipantDistributionResult, error)
 }
 
 // Implementation provides the VisualizationService gRPC handlers.

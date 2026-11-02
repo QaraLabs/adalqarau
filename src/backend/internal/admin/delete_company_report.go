@@ -12,8 +12,6 @@ import (
 )
 
 func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error {
-	const op = "admin.Service.DeleteCompanyReport"
-
 	if reportID <= 0 {
 		return apperror.BadRequest(nil, apperror.ReasonInvalidReportID)
 	}
@@ -35,7 +33,7 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		if errors.Is(err, adminmodel.ErrNotFound) {
 			return apperror.NotFound(err, apperror.ReasonReportNotFound)
 		}
-		return fmt.Errorf("%s: get report metadata: %w", op, err)
+		return fmt.Errorf("get report metadata: %w", err)
 	}
 
 	if report.IsDeleted {
@@ -46,7 +44,7 @@ func (s *Service) DeleteCompanyReport(ctx context.Context, reportID int64) error
 		if errors.Is(err, adminmodel.ErrNotFound) {
 			return apperror.NotFound(err, apperror.ReasonReportNotFound)
 		}
-		return fmt.Errorf("%s: delete report row: %w", op, err)
+		return fmt.Errorf("delete report row: %w", err)
 	}
 
 	_, err = s.deleteQueuedExportObjects(ctx)

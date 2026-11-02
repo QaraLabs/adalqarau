@@ -9,7 +9,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/samber/lo"
 )
 
@@ -19,8 +19,6 @@ func (impl *Implementation) GetHighRiskCobidders(
 	ctx context.Context,
 	req *connect.Request[pb.GetHighRiskCobiddersRequest],
 ) (*connect.Response[pb.GetHighRiskCobiddersResponse], error) {
-	const op = "visualization.Implementation.GetHighRiskCobidders"
-
 	fromYear := req.Msg.GetFromYear()
 	if fromYear == 0 {
 		fromYear = contract.MinFinYear
@@ -53,17 +51,12 @@ func (impl *Implementation) GetHighRiskCobidders(
 		participantCount,
 	)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonHighRiskCobiddersFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonHighRiskCobiddersFailed, apperror.Internal)
 	}
 
 	years := lo.Map(
 		result.Years,
-		func(y homesvc.HighRiskCobiddersYearStats, _ int) *pb.HighRiskYearStats {
+		func(y home.HighRiskCobiddersYearStats, _ int) *pb.HighRiskYearStats {
 			return &pb.HighRiskYearStats{
 				Year:      y.Year,
 				PairCount: y.PairCount,
@@ -75,6 +68,6 @@ func (impl *Implementation) GetHighRiskCobidders(
 		Years:            years,
 		ParticipantCount: participantCount,
 		Threshold:        result.Threshold,
-		LastUpdated:      request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:      request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt),
 	}), nil
 }

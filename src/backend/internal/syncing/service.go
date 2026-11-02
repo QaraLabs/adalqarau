@@ -12,7 +12,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
-	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 )
 
 const (
@@ -30,33 +30,33 @@ type ContractRepository interface {
 // Bootstrap passes it an IngestionService; the pipeline does not depend on the
 // concrete implementation.
 type ContractIngestion interface {
-	FetchAndSaveContractsPage(context.Context, time.Time, time.Time, int64) (syncmodel.SyncPageResult, error)
-	FetchAndSaveArchivalContractsPage(context.Context, int, int64) (syncmodel.SyncPageResult, error)
+	FetchAndSaveContractsPage(context.Context, time.Time, time.Time, int64) (syncpipeline.SyncPageResult, error)
+	FetchAndSaveArchivalContractsPage(context.Context, int, int64) (syncpipeline.SyncPageResult, error)
 	FetchAndSaveTenderParticipantsByTrdBuyID(context.Context, int64) error
 }
 
-type chunk = syncmodel.Chunk
-type archivalTask = syncmodel.ArchivalTask
-type tenderJob = syncmodel.TenderJob
+type chunk = syncpipeline.Chunk
+type archivalTask = syncpipeline.ArchivalTask
+type tenderJob = syncpipeline.TenderJob
 
 type Repository interface {
-	EnqueueRange(context.Context, syncmodel.RunMode, time.Time, time.Time, int) (int64, int, error)
+	EnqueueRange(context.Context, syncpipeline.RunMode, time.Time, time.Time, int) (int64, int, error)
 	EnsureArchivalTasks(context.Context, int, int) error
-	ClaimArchivalTasks(context.Context, string, int) ([]syncmodel.ArchivalTask, error)
-	CheckpointArchivalTask(context.Context, syncmodel.ArchivalTask, int64, int) error
-	ReleaseArchivalTask(context.Context, syncmodel.ArchivalTask) error
-	CompleteArchivalTask(context.Context, syncmodel.ArchivalTask) error
-	FailArchivalTask(context.Context, syncmodel.ArchivalTask, error) error
-	ClaimChunks(context.Context, string, int) ([]syncmodel.Chunk, error)
-	CheckpointChunk(context.Context, syncmodel.Chunk, int64, int) error
-	CompleteChunk(context.Context, syncmodel.Chunk) error
-	ReleaseChunk(context.Context, syncmodel.Chunk) error
-	FailChunk(context.Context, syncmodel.Chunk, error) error
+	ClaimArchivalTasks(context.Context, string, int) ([]syncpipeline.ArchivalTask, error)
+	CheckpointArchivalTask(context.Context, syncpipeline.ArchivalTask, int64, int) error
+	ReleaseArchivalTask(context.Context, syncpipeline.ArchivalTask) error
+	CompleteArchivalTask(context.Context, syncpipeline.ArchivalTask) error
+	FailArchivalTask(context.Context, syncpipeline.ArchivalTask, error) error
+	ClaimChunks(context.Context, string, int) ([]syncpipeline.Chunk, error)
+	CheckpointChunk(context.Context, syncpipeline.Chunk, int64, int) error
+	CompleteChunk(context.Context, syncpipeline.Chunk) error
+	ReleaseChunk(context.Context, syncpipeline.Chunk) error
+	FailChunk(context.Context, syncpipeline.Chunk, error) error
 	CompleteReadyRuns(context.Context) error
-	EnqueueTenderParticipants(context.Context, []syncmodel.TenderObservation) error
-	ClaimTenderJobs(context.Context, string, int) ([]syncmodel.TenderJob, error)
-	CompleteTenderJob(context.Context, syncmodel.TenderJob) error
-	FailTenderJob(context.Context, syncmodel.TenderJob, error) error
+	EnqueueTenderParticipants(context.Context, []syncpipeline.TenderObservation) error
+	ClaimTenderJobs(context.Context, string, int) ([]syncpipeline.TenderJob, error)
+	CompleteTenderJob(context.Context, syncpipeline.TenderJob) error
+	FailTenderJob(context.Context, syncpipeline.TenderJob, error) error
 }
 
 type Service struct {
@@ -84,22 +84,18 @@ func NewService(
 }
 
 func (s *Service) BusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error) {
-	const op = "syncpipeline.Service.BusinessConfig"
-
 	cfg, err := s.cfgRepo.GetBusinessConfig(ctx)
 	if err != nil {
-		return serviceconfig.DefaultBusinessConfig(), fmt.Errorf("%s: %w", op, err)
+		return serviceconfig.DefaultBusinessConfig(), fmt.Errorf("get business config: %w", err)
 	}
 	normalizeBusinessConfig(&cfg)
 	return cfg, nil
 }
 
 func (s *Service) EnqueueIncremental(ctx context.Context) (int, error) {
-	const op = "syncpipeline.Service.EnqueueIncremental"
-
 	cfg, err := s.BusinessConfig(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, err
 	}
 	if !cfg.ContractSyncPipelineEnabled {
 		return 0, nil
@@ -108,7 +104,7 @@ func (s *Service) EnqueueIncremental(ctx context.Context) (int, error) {
 	syncTo := time.Now().UTC()
 	lastSync, err := s.contractRepo.GetLastSyncTime(ctx, contractEntityType)
 	if err != nil {
-		return 0, fmt.Errorf("%s: get last sync time: %w", op, err)
+		return 0, fmt.Errorf("get last sync time: %w", err)
 	}
 	syncFrom := lastSync.UTC().AddDate(0, 0, -syncBufferDays)
 
@@ -141,11 +137,9 @@ func (s *Service) ProcessContractChunksOnce(
 	ctx context.Context,
 	workerID string,
 ) (int, error) {
-	const op = "syncpipeline.Service.ProcessContractChunksOnce"
-
 	businessCfg, err := s.BusinessConfig(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, err
 	}
 	if !businessCfg.ContractSyncPipelineEnabled {
 		return 0, nil
@@ -153,16 +147,16 @@ func (s *Service) ProcessContractChunksOnce(
 
 	chunks, err := s.claimChunks(ctx, workerID, businessCfg.ContractSyncWorkerCount)
 	if err != nil {
-		return 0, fmt.Errorf("%s: claim chunks: %w", op, err)
+		return 0, fmt.Errorf("claim chunks: %w", err)
 	}
 
 	processed, err := s.processClaimedChunks(ctx, chunks)
 	if err != nil {
-		return processed, fmt.Errorf("%s: %w", op, err)
+		return processed, fmt.Errorf("process chunks: %w", err)
 	}
 
 	if err = s.advanceCompletedIncrementalRuns(ctx); err != nil {
-		return processed, fmt.Errorf("%s: advance completed runs: %w", op, err)
+		return processed, fmt.Errorf("advance completed runs: %w", err)
 	}
 
 	return processed, nil
@@ -172,11 +166,9 @@ func (s *Service) ProcessArchivalContractSyncTasksOnce(
 	ctx context.Context,
 	workerID string,
 ) (int, error) {
-	const op = "syncpipeline.Service.ProcessArchivalContractSyncTasksOnce"
-
 	businessCfg, err := s.BusinessConfig(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, err
 	}
 	if !businessCfg.ContractSyncPipelineEnabled {
 		return 0, nil
@@ -188,7 +180,7 @@ func (s *Service) ProcessArchivalContractSyncTasksOnce(
 		archivalSyncStartYear,
 		currentYear,
 	); err != nil {
-		return 0, fmt.Errorf("%s: ensure tasks: %w", op, err)
+		return 0, fmt.Errorf("ensure tasks: %w", err)
 	}
 
 	limit := businessCfg.ContractSyncWorkerCount
@@ -198,7 +190,7 @@ func (s *Service) ProcessArchivalContractSyncTasksOnce(
 
 	tasks, err := s.claimArchivalContractSyncTasks(ctx, workerID, limit)
 	if err != nil {
-		return 0, fmt.Errorf("%s: claim tasks: %w", op, err)
+		return 0, fmt.Errorf("claim tasks: %w", err)
 	}
 	if len(tasks) == 0 {
 		return 0, nil
@@ -211,11 +203,9 @@ func (s *Service) ProcessTenderParticipantsOnce(
 	ctx context.Context,
 	workerID string,
 ) (int, error) {
-	const op = "syncpipeline.Service.ProcessTenderParticipantsOnce"
-
 	businessCfg, err := s.BusinessConfig(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, err
 	}
 	if !businessCfg.ContractSyncPipelineEnabled {
 		return 0, nil
@@ -223,7 +213,7 @@ func (s *Service) ProcessTenderParticipantsOnce(
 
 	jobs, err := s.claimTenderJobs(ctx, workerID, businessCfg.ContractSyncTenderWorkerCount)
 	if err != nil {
-		return 0, fmt.Errorf("%s: claim tender jobs: %w", op, err)
+		return 0, fmt.Errorf("claim tender jobs: %w", err)
 	}
 
 	processed := 0
@@ -253,7 +243,7 @@ func (s *Service) ProcessTenderParticipantsOnce(
 	}
 
 	if groupErr := group.Wait(); groupErr != nil {
-		return processed, fmt.Errorf("%s: %w", op, groupErr)
+		return processed, fmt.Errorf("process tender jobs: %w", groupErr)
 	}
 	return processed, nil
 }
@@ -265,11 +255,9 @@ func (s *Service) enqueueRange(
 	syncTo time.Time,
 	chunkDays int,
 ) (int, error) {
-	const op = "syncpipeline.Service.enqueueRange"
-
-	runID, chunks, err := s.repository.EnqueueRange(ctx, syncmodel.RunMode(mode), syncFrom.UTC(), syncTo.UTC(), chunkDays)
+	runID, chunks, err := s.repository.EnqueueRange(ctx, syncpipeline.RunMode(mode), syncFrom.UTC(), syncTo.UTC(), chunkDays)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, fmt.Errorf("enqueue range: %w", err)
 	}
 
 	s.logger.InfoContext(ctx, "Contract sync chunks enqueued",
@@ -286,13 +274,11 @@ func (s *Service) processChunk(
 	ctx context.Context,
 	chunk chunk,
 ) error {
-	const op = "syncpipeline.Service.processChunk"
-
 	cursorAfter := chunk.CursorAfter
 	for {
 		cfg, err := s.BusinessConfig(ctx)
 		if err != nil {
-			return fmt.Errorf("%s: check pause status: %w", op, err)
+			return fmt.Errorf("check pause status: %w", err)
 		}
 		if !cfg.ContractSyncPipelineEnabled {
 			return s.repository.ReleaseChunk(ctx, chunk)
@@ -304,17 +290,17 @@ func (s *Service) processChunk(
 			cursorAfter,
 		)
 		if err != nil {
-			return fmt.Errorf("%s: chunk %d: %w", op, chunk.ID, err)
+			return fmt.Errorf("chunk %d: %w", chunk.ID, err)
 		}
 		if result.Done {
 			if err = s.completeChunk(ctx, chunk.ID, chunk.LeaseOwner); err != nil {
-				return fmt.Errorf("%s: complete chunk: %w", op, err)
+				return fmt.Errorf("complete chunk: %w", err)
 			}
 			return nil
 		}
 
 		if err = s.enqueueTenderParticipants(ctx, tenderObservations(result)); err != nil {
-			return fmt.Errorf("%s: enqueue tender participants: %w", op, err)
+			return fmt.Errorf("enqueue tender participants: %w", err)
 		}
 		if err = s.checkpointChunk(
 			ctx,
@@ -323,7 +309,7 @@ func (s *Service) processChunk(
 			result.NextCursor,
 			result.Synced,
 		); err != nil {
-			return fmt.Errorf("%s: checkpoint chunk: %w", op, err)
+			return fmt.Errorf("checkpoint chunk: %w", err)
 		}
 
 		cursorAfter = result.NextCursor
@@ -376,16 +362,16 @@ func (s *Service) processArchivalContractTask(
 		ctx context.Context,
 		finYear int,
 		cursorAfter int64,
-	) (syncmodel.SyncPageResult, error) {
+	) (syncpipeline.SyncPageResult, error) {
 		cfg, err := s.BusinessConfig(ctx)
 		if err != nil {
-			return syncmodel.SyncPageResult{}, err
+			return syncpipeline.SyncPageResult{}, err
 		}
 		if !cfg.ContractSyncPipelineEnabled {
 			if err = s.releaseArchivalContractSyncTask(ctx, task.ID, task.LeaseOwner); err != nil {
-				return syncmodel.SyncPageResult{}, err
+				return syncpipeline.SyncPageResult{}, err
 			}
-			return syncmodel.SyncPageResult{}, errPaused
+			return syncpipeline.SyncPageResult{}, errPaused
 		}
 		return s.ingestion.FetchAndSaveArchivalContractsPage(ctx, finYear, cursorAfter)
 	}
@@ -480,8 +466,6 @@ func (s *Service) processTenderJob(
 	ctx context.Context,
 	job tenderJob,
 ) (bool, error) {
-	const op = "syncpipeline.Service.processTenderJob"
-
 	if err := s.ingestion.FetchAndSaveTenderParticipantsByTrdBuyID(
 		ctx,
 		job.TrdBuyID,
@@ -490,12 +474,12 @@ func (s *Service) processTenderJob(
 			slog.Int64("trd_buy_id", job.TrdBuyID),
 			logging.WithError(err))
 		if failErr := s.failTenderJob(ctx, job.TrdBuyID, job.LeaseOwner, err); failErr != nil {
-			return false, fmt.Errorf("%s: fail tender job: %w", op, failErr)
+			return false, fmt.Errorf("fail tender job: %w", failErr)
 		}
 		return false, nil
 	}
 	if err := s.completeTenderJob(ctx, job.TrdBuyID, job.LeaseOwner); err != nil {
-		return false, fmt.Errorf("%s: complete tender job: %w", op, err)
+		return false, fmt.Errorf("complete tender job: %w", err)
 	}
 	return true, nil
 }
@@ -504,8 +488,8 @@ func processArchivalContractTaskPages(
 	ctx context.Context,
 	task archivalTask,
 	maxPages int,
-	fetchPageFn func(context.Context, int, int64) (syncmodel.SyncPageResult, error),
-	enqueueTenderParticipantsFn func(context.Context, []syncmodel.TenderObservation) error,
+	fetchPageFn func(context.Context, int, int64) (syncpipeline.SyncPageResult, error),
+	enqueueTenderParticipantsFn func(context.Context, []syncpipeline.TenderObservation) error,
 	checkpointFn func(context.Context, int64, int64, int) error,
 	releaseFn func(context.Context, int64) error,
 	completeFn func(context.Context, int64) error,
@@ -572,9 +556,8 @@ func (s *Service) failArchivalContractSyncTask(ctx context.Context, taskID int64
 }
 
 func (s *Service) advanceCompletedIncrementalRuns(ctx context.Context) error {
-	const op = "syncpipeline.Service.advanceCompletedIncrementalRuns"
 	if err := s.repository.CompleteReadyRuns(ctx); err != nil {
-		return fmt.Errorf("%s: complete ready runs: %w", op, err)
+		return fmt.Errorf("complete ready runs: %w", err)
 	}
 	return nil
 }
@@ -595,12 +578,12 @@ func (s *Service) failChunk(ctx context.Context, chunkID int64, leaseOwner strin
 	return s.repository.FailChunk(ctx, chunk{ID: chunkID, LeaseOwner: leaseOwner}, runErr)
 }
 
-func (s *Service) enqueueTenderParticipants(ctx context.Context, observations []syncmodel.TenderObservation) error {
+func (s *Service) enqueueTenderParticipants(ctx context.Context, observations []syncpipeline.TenderObservation) error {
 	return s.repository.EnqueueTenderParticipants(ctx, observations)
 }
 
-func tenderObservations(result syncmodel.SyncPageResult) []syncmodel.TenderObservation {
-	observations := append([]syncmodel.TenderObservation(nil), result.TenderObservations...)
+func tenderObservations(result syncpipeline.SyncPageResult) []syncpipeline.TenderObservation {
+	observations := append([]syncpipeline.TenderObservation(nil), result.TenderObservations...)
 	seen := make(map[int64]struct{}, len(observations))
 	for _, observation := range observations {
 		seen[observation.TrdBuyID] = struct{}{}
@@ -609,7 +592,7 @@ func tenderObservations(result syncmodel.SyncPageResult) []syncmodel.TenderObser
 		if _, exists := seen[id]; exists {
 			continue
 		}
-		observations = append(observations, syncmodel.TenderObservation{TrdBuyID: id})
+		observations = append(observations, syncpipeline.TenderObservation{TrdBuyID: id})
 	}
 	return observations
 }

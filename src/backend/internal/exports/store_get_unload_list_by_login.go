@@ -13,8 +13,6 @@ func (r *Store) GetUnloadListByLogin(
 	login string,
 	scope export.AccessScope,
 ) ([]export.Unload, error) {
-	const op = "repository.Repository.GetUnloadListByLogin"
-
 	rows, err := r.queries.ListUnloadRequestsByAuthor(ctx, db.ListUnloadRequestsByAuthorParams{
 		UserID:        &scope.UserID,
 		ContextLogin:  scope.Login,
@@ -24,7 +22,7 @@ func (r *Store) GetUnloadListByLogin(
 		RegionIds:     scope.RegionIDs,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("%s: list unload requests by author: %w", op, err)
+		return nil, fmt.Errorf("list unload requests by author: %w", err)
 	}
 
 	unloads := make([]export.Unload, 0, len(rows))
@@ -44,7 +42,7 @@ func (r *Store) GetUnloadListByLogin(
 			row.OutputExpiresAt,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)
+			return nil, fmt.Errorf("map unload request %d: %w", row.ID, err)
 		}
 		unloads = append(unloads, unload)
 	}

@@ -14,10 +14,7 @@ func (impl *Implementation) GetSuperDumpingContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetSuperDumpingContractsRequest],
 ) (*connect.Response[pb.GetSuperDumpingContractsResponse], error) {
-	const op = "super_dumping.Implementation.GetSuperDumpingContracts"
-
 	list, err := request.ListIndicator(ctx, impl.logger, impl.svc, request.FilterRequest{
-		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),
 		CommonFilters: req.Msg.GetCommonFilters(),

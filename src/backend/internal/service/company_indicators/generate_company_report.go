@@ -54,7 +54,6 @@ type companyReportPlan struct {
 }
 
 func (s *Service) GenerateCompanyReport(ctx context.Context, command GenerateReportCommand) (*GenerateReportResult, error) {
-	const op = "company_indicators.Service.GenerateCompanyReport"
 	plan, err := s.normalizeCompanyReportCommand(ctx, command)
 	if err != nil {
 		return nil, err
@@ -63,7 +62,7 @@ func (s *Service) GenerateCompanyReport(ctx context.Context, command GenerateRep
 		ctx, plan.bin, plan.author, plan.reportDate, plan.regionsScope, plan.indicatorsScope, plan.bucket,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("read cached company report: %w", err)
 	}
 	if found {
 		return &GenerateReportResult{URL: cachedURL}, nil
@@ -77,7 +76,6 @@ func (s *Service) GenerateCompanyReport(ctx context.Context, command GenerateRep
 }
 
 func (s *Service) normalizeCompanyReportCommand(ctx context.Context, command GenerateReportCommand) (companyReportPlan, error) {
-	const op = "company_indicators.Service.GenerateCompanyReport"
 	if s.reportStorage == nil {
 		return companyReportPlan{}, apperror.Internal(nil, apperror.ReasonReportStorageUnavailable)
 	}
@@ -94,7 +92,7 @@ func (s *Service) normalizeCompanyReportCommand(ctx context.Context, command Gen
 	}
 	selectedIndicators, accessScope, err := s.effectiveReportIndicators(ctx, normalizedIndicators)
 	if err != nil {
-		return companyReportPlan{}, fmt.Errorf("%s: indicator access: %w", op, err)
+		return companyReportPlan{}, fmt.Errorf("indicator access: %w", err)
 	}
 	if len(selectedIndicators) == 0 {
 		return companyReportPlan{}, apperror.AccessDenied(nil, apperror.ReasonReportIndicatorsUnavailable)
@@ -112,17 +110,16 @@ func (s *Service) normalizeCompanyReportCommand(ctx context.Context, command Gen
 }
 
 func (s *Service) generateAndStoreCompanyReport(ctx context.Context, plan companyReportPlan) (string, error) {
-	const op = "company_indicators.Service.GenerateCompanyReport"
 	if s.reportRenderer == nil {
 		return "", apperror.Internal(nil, apperror.ReasonReportRendererUnavailable)
 	}
 	summaryResp, err := s.GetCompanyIndicatorsSummary(ctx, GetCompanyIndicatorsSummaryRequest{BIN: plan.bin, Year: plan.year})
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", fmt.Errorf("get company indicators summary: %w", err)
 	}
 	appearances, err := s.getAllAppearancesForReport(ctx, plan.bin, plan.year, plan.selectedIndicators)
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", fmt.Errorf("get report appearances: %w", err)
 	}
 	createdAt := time.Now().UTC()
 	reportBytes, err := s.reportRenderer.RenderCompanyReport(CompanyReportDocument{
@@ -145,7 +142,7 @@ func (s *Service) generateAndStoreCompanyReport(ctx context.Context, plan compan
 		ctx, plan.bin, plan.reportDate, plan.regionsScope, plan.indicatorsScope,
 		plan.bucket, key, plan.author,
 	); err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", err
 	}
 	reportURL, err := s.reportStorage.PresignFileDownload(ctx, plan.bucket, key, CompanyReportDownloadURLTTL)
 	if err != nil {

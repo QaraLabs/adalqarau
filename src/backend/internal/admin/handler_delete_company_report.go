@@ -13,16 +13,9 @@ func (impl *Handler) DeleteCompanyReport(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteCompanyReportRequest],
 ) (*connect.Response[pb.DeleteCompanyReportResponse], error) {
-	const op = "admin.Implementation.DeleteCompanyReport"
-
 	err := impl.svc.DeleteCompanyReport(ctx, req.Msg.GetId())
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonCompanyReportDeleteFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonCompanyReportDeleteFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.DeleteCompanyReportResponse{

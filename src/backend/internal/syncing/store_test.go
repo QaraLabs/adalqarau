@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -47,7 +47,7 @@ func TestRepositoryPopulatesLeaseRetryAndStatusParameters(t *testing.T) {
 	if err := repository.EnsureArchivalTasks(ctx, 2020, 2022); err != nil {
 		t.Fatal(err)
 	}
-	archival := model.ArchivalTask{ID: 7, LeaseOwner: "lease-a"}
+	archival := syncpipeline.ArchivalTask{ID: 7, LeaseOwner: "lease-a"}
 	if err := repository.CheckpointArchivalTask(ctx, archival, 11, 3); err != nil {
 		t.Fatal(err)
 	}
@@ -55,10 +55,10 @@ func TestRepositoryPopulatesLeaseRetryAndStatusParameters(t *testing.T) {
 	if err := repository.FailArchivalTask(ctx, archival, errors.New("failed")); err != nil {
 		t.Fatal(err)
 	}
-	if err := repository.CheckpointChunk(ctx, model.Chunk{ID: 8, LeaseOwner: "lease-c"}, 12, 4); err != nil {
+	if err := repository.CheckpointChunk(ctx, syncpipeline.Chunk{ID: 8, LeaseOwner: "lease-c"}, 12, 4); err != nil {
 		t.Fatal(err)
 	}
-	if err := repository.FailTenderJob(ctx, model.TenderJob{TrdBuyID: 9, LeaseOwner: "lease-d"}, errors.New("failed")); err != nil {
+	if err := repository.FailTenderJob(ctx, syncpipeline.TenderJob{TrdBuyID: 9, LeaseOwner: "lease-d"}, errors.New("failed")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -86,9 +86,9 @@ func TestRepositoryPopulatesLeaseRetryAndStatusParameters(t *testing.T) {
 func TestRepositoryRejectsStaleLeaseOwner(t *testing.T) {
 	t.Parallel()
 	repository := &Store{queries: db.New(&queryDBStub{forceZeroRows: true})}
-	err := repository.CompleteTenderJob(t.Context(), model.TenderJob{TrdBuyID: 9, LeaseOwner: "stale"})
-	if !errors.Is(err, model.ErrLeaseLost) {
-		t.Fatalf("error = %v, want %v", err, model.ErrLeaseLost)
+	err := repository.CompleteTenderJob(t.Context(), syncpipeline.TenderJob{TrdBuyID: 9, LeaseOwner: "stale"})
+	if !errors.Is(err, syncpipeline.ErrLeaseLost) {
+		t.Fatalf("error = %v, want %v", err, syncpipeline.ErrLeaseLost)
 	}
 }
 

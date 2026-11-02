@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
@@ -48,7 +48,7 @@ func (r *HomeReads) GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, 
 	return r.client.publishedAt(ctx)
 }
 
-func (r *HomeReads) GetMarketStatsByYear(ctx context.Context, fromYear, toYear int32) (*homemodel.MarketStatsResult, error) {
+func (r *HomeReads) GetMarketStatsByYear(ctx context.Context, fromYear, toYear int32) (*home.MarketStatsResult, error) {
 	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table:   marketStatsTable,
 		Scope:   allRegions(),
@@ -59,9 +59,9 @@ func (r *HomeReads) GetMarketStatsByYear(ctx context.Context, fromYear, toYear i
 	if err != nil {
 		return nil, err
 	}
-	result := &homemodel.MarketStatsResult{Years: make([]homemodel.MarketYearStats, 0, len(rows))}
+	result := &home.MarketStatsResult{Years: make([]home.MarketYearStats, 0, len(rows))}
 	for _, row := range rows {
-		year := homemodel.MarketYearStats{
+		year := home.MarketYearStats{
 			Year:                 int32(row.integer("fin_year")),
 			ContractCount:        row.integer("contract_count"),
 			UniqueSuppliers:      row.integer("unique_suppliers"),
@@ -85,7 +85,7 @@ func (r *HomeReads) GetTenderCompetitionByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 	excludeDirectProcurement bool,
-) ([]homemodel.TenderCompetitionYearStats, error) {
+) ([]home.TenderCompetitionYearStats, error) {
 	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table: tenderCompetitionTable,
 		Scope: allRegions(),
@@ -97,9 +97,9 @@ func (r *HomeReads) GetTenderCompetitionByYear(
 	if err != nil {
 		return nil, err
 	}
-	result := make([]homemodel.TenderCompetitionYearStats, 0, len(rows))
+	result := make([]home.TenderCompetitionYearStats, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, homemodel.TenderCompetitionYearStats{
+		result = append(result, home.TenderCompetitionYearStats{
 			Year:            int32(row.integer("fin_year")),
 			AvgParticipants: row.number("avg_participants"),
 			TotalTenders:    row.integer("total_tenders"),
@@ -116,7 +116,7 @@ func (r *HomeReads) GetTenderParticipantDistribution(
 	_ *int32,
 	_ int32,
 	excludeDirectProcurement bool,
-) (*homemodel.TenderParticipantDistributionResult, error) {
+) (*home.TenderParticipantDistributionResult, error) {
 	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table: participantDistributionTable,
 		Scope: allRegions(),
@@ -129,11 +129,11 @@ func (r *HomeReads) GetTenderParticipantDistribution(
 	if err != nil {
 		return nil, err
 	}
-	result := &homemodel.TenderParticipantDistributionResult{
-		Buckets: make([]homemodel.ParticipantCountBucket, 0, len(rows)),
+	result := &home.TenderParticipantDistributionResult{
+		Buckets: make([]home.ParticipantCountBucket, 0, len(rows)),
 	}
 	for _, row := range rows {
-		result.Buckets = append(result.Buckets, homemodel.ParticipantCountBucket{
+		result.Buckets = append(result.Buckets, home.ParticipantCountBucket{
 			ParticipantCount: int32(row.integer("participant_count")),
 			TenderCount:      row.integer("tender_count"),
 			Label:            row.text("label"),
@@ -146,7 +146,7 @@ func (r *HomeReads) GetTenderParticipantDistribution(
 func (r *HomeReads) GetPartnershipByTradeMethod(
 	ctx context.Context,
 	fromYear, toYear int32,
-) (*homemodel.PartnershipByTradeMethodResult, error) {
+) (*home.PartnershipByTradeMethodResult, error) {
 	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table:   partnershipByTradeMethodTable,
 		Scope:   allRegions(),
@@ -158,21 +158,21 @@ func (r *HomeReads) GetPartnershipByTradeMethod(
 		return nil, err
 	}
 	positions := make(map[string]int)
-	result := &homemodel.PartnershipByTradeMethodResult{}
+	result := &home.PartnershipByTradeMethodResult{}
 	for _, row := range rows {
 		method := row.text("trade_method")
 		position, seen := positions[method]
 		if !seen {
 			position = len(result.TradeMethods)
 			positions[method] = position
-			result.TradeMethods = append(result.TradeMethods, homemodel.TradeMethodPartnershipData{TradeMethod: method})
+			result.TradeMethods = append(result.TradeMethods, home.TradeMethodPartnershipData{TradeMethod: method})
 			result.AvailableTradeMethods = append(result.AvailableTradeMethods, method)
 		}
 		data := &result.TradeMethods[position]
 		if kk := row.text("trade_method_kk"); kk != "" {
 			data.TradeMethodKk = kk
 		}
-		data.Years = append(data.Years, homemodel.PartnershipYearData{
+		data.Years = append(data.Years, home.PartnershipYearData{
 			Year:  int32(row.integer("fin_year")),
 			Count: row.integer("pair_count"),
 		})
@@ -249,7 +249,7 @@ func (r *HomeReads) GetIndicatorsSummary(
 	ctx context.Context,
 	regions region.Regions,
 	year int32,
-) ([]homemodel.IndicatorSummary, error) {
+) ([]home.IndicatorSummary, error) {
 	regionIDs, _ := regions.AccessFilterInt32s()
 	counts, err := r.signalCounts(ctx, year, regionIDs)
 	if err != nil {
@@ -270,10 +270,10 @@ func (r *HomeReads) GetIndicatorsSummary(
 		hasSignals[row.text("indicator")] = true
 	}
 
-	definitions := homemodel.DashboardIndicators()
-	result := make([]homemodel.IndicatorSummary, 0, len(definitions))
+	definitions := home.DashboardIndicators()
+	result := make([]home.IndicatorSummary, 0, len(definitions))
 	for _, definition := range definitions {
-		summary := homemodel.IndicatorSummary{
+		summary := home.IndicatorSummary{
 			Indicator: definition.Indicator, Label: definition.Label,
 			Route: definition.Route, Total: counts[definition.Indicator],
 		}
@@ -290,15 +290,15 @@ func (r *HomeReads) GetIndicatorsSummary(
 func (r *HomeReads) GetVisualizationIndicatorsSummary(
 	ctx context.Context,
 	year int32,
-) ([]homemodel.IndicatorSummary, error) {
+) ([]home.IndicatorSummary, error) {
 	counts, err := r.signalCounts(ctx, year, nil)
 	if err != nil {
 		return nil, err
 	}
-	definitions := homemodel.IndicatorCatalog()
-	result := make([]homemodel.IndicatorSummary, 0, len(definitions))
+	definitions := home.IndicatorCatalog()
+	result := make([]home.IndicatorSummary, 0, len(definitions))
 	for _, definition := range definitions {
-		result = append(result, homemodel.IndicatorSummary{
+		result = append(result, home.IndicatorSummary{
 			Indicator: definition.Indicator, Label: definition.Label, Total: counts[definition.Indicator],
 		})
 	}
@@ -312,7 +312,7 @@ func (r *HomeReads) GetAvailableYears(ctx context.Context) ([]int32, error) {
 		Table: indicatorCountsByYearTable,
 		Scope: allRegions(),
 		Where: []*analyticsv1.Clause{
-			anyOf(condition("indicator", analyticsv1.Operator_OPERATOR_IN, textValues(homemodel.IndicatorContractSumIncrease)...)),
+			anyOf(condition("indicator", analyticsv1.Operator_OPERATOR_IN, textValues(home.IndicatorContractSumIncrease)...)),
 			anyOf(condition("year", analyticsv1.Operator_OPERATOR_GREATER, integerValues([]int32{0})...)),
 		},
 		Columns: []string{"year"},
@@ -332,7 +332,7 @@ func (r *HomeReads) GetAvailableYears(ctx context.Context) ([]int32, error) {
 // yearlyIndicators reads the country's signals per indicator and year and
 // groups them by indicator. Indicators come in identifier order, as
 // PostgreSQL sorts them, and only years with signals appear.
-func (r *HomeReads) yearlyIndicators(ctx context.Context, where []*analyticsv1.Clause) ([]homemodel.IndicatorYearData, error) {
+func (r *HomeReads) yearlyIndicators(ctx context.Context, where []*analyticsv1.Clause) ([]home.IndicatorYearData, error) {
 	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table:   indicatorCountsByYearTable,
 		Scope:   allRegions(),
@@ -343,21 +343,21 @@ func (r *HomeReads) yearlyIndicators(ctx context.Context, where []*analyticsv1.C
 	if err != nil {
 		return nil, err
 	}
-	var result []homemodel.IndicatorYearData
+	var result []home.IndicatorYearData
 	for _, row := range rows {
 		indicator := row.text("indicator")
 		if len(result) == 0 || result[len(result)-1].Indicator != indicator {
-			result = append(result, homemodel.IndicatorYearData{Indicator: indicator, Label: indicatorLabel(indicator)})
+			result = append(result, home.IndicatorYearData{Indicator: indicator, Label: indicatorLabel(indicator)})
 		}
 		last := &result[len(result)-1]
-		last.Years = append(last.Years, homemodel.YearCount{Year: int32(row.integer("year")), Count: row.integer("signal_count")})
+		last.Years = append(last.Years, home.YearCount{Year: int32(row.integer("year")), Count: row.integer("signal_count")})
 	}
 	return result, nil
 }
 
 // GetIndicatorsByYear returns the country's signals of every indicator per
 // year from fromYear through toYear, or nil when there are none.
-func (r *HomeReads) GetIndicatorsByYear(ctx context.Context, fromYear, toYear int32) ([]homemodel.IndicatorYearData, error) {
+func (r *HomeReads) GetIndicatorsByYear(ctx context.Context, fromYear, toYear int32) ([]home.IndicatorYearData, error) {
 	return r.yearlyIndicators(ctx, columnBetween("year", fromYear, toYear))
 }
 
@@ -367,14 +367,14 @@ func (r *HomeReads) GetProtectedIndicatorsByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 	allowedIndicatorIDs []string,
-) ([]homemodel.IndicatorYearData, error) {
+) ([]home.IndicatorYearData, error) {
 	var protected []string
 	for _, definition := range indicatormodel.Catalog() {
 		if definition.Access == indicatormodel.AccessAdminFeature && slices.Contains(allowedIndicatorIDs, definition.Indicator) {
 			protected = append(protected, definition.Indicator)
 		}
 	}
-	result := make([]homemodel.IndicatorYearData, 0, len(protected))
+	result := make([]home.IndicatorYearData, 0, len(protected))
 	if len(protected) == 0 {
 		return result, nil
 	}
@@ -385,7 +385,7 @@ func (r *HomeReads) GetProtectedIndicatorsByYear(
 		return nil, err
 	}
 	for _, indicator := range protected {
-		position := slices.IndexFunc(byIndicator, func(data homemodel.IndicatorYearData) bool { return data.Indicator == indicator })
+		position := slices.IndexFunc(byIndicator, func(data home.IndicatorYearData) bool { return data.Indicator == indicator })
 		if position >= 0 {
 			result = append(result, byIndicator[position])
 		}
@@ -428,8 +428,8 @@ func regionalTrendOf(row record) regionalTrend {
 func (r *HomeReads) GetIndicatorsByRegion(
 	ctx context.Context,
 	year int32,
-	regions []homemodel.RegionName,
-) ([]homemodel.RegionIndicatorData, error) {
+	regions []home.RegionName,
+) ([]home.RegionIndicatorData, error) {
 	countRows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table:   indicatorCountsByRegionTable,
 		Scope:   allRegions(),
@@ -463,17 +463,17 @@ func (r *HomeReads) GetIndicatorsByRegion(
 	}
 
 	currentYear := int32(time.Now().In(calendarZone).Year())
-	if year < contractmodel.MinFinYear || year > currentYear {
+	if year < contract.MinFinYear || year > currentYear {
 		return regionsOutsideProjection(regions, counts, trends), nil
 	}
 	return regionsInProjection(regions, counts, trends), nil
 }
 
 func regionsInProjection(
-	regions []homemodel.RegionName,
+	regions []home.RegionName,
 	counts map[int32]map[string]int64,
 	trends map[int32]regionalTrend,
-) []homemodel.RegionIndicatorData {
+) []home.RegionIndicatorData {
 	names := make(map[int32]string, len(regions))
 	for _, named := range regions {
 		if named.Name != "" {
@@ -491,7 +491,7 @@ func regionsInProjection(
 	}
 	slices.Sort(regionIDs)
 
-	definitions := homemodel.IndicatorCatalog()
+	definitions := home.IndicatorCatalog()
 	slices.SortFunc(definitions, func(a, b indicatormodel.Definition) int {
 		switch {
 		case a.Indicator < b.Indicator:
@@ -501,10 +501,10 @@ func regionsInProjection(
 		}
 		return 0
 	})
-	result := make([]homemodel.RegionIndicatorData, 0, len(regionIDs))
+	result := make([]home.RegionIndicatorData, 0, len(regionIDs))
 	for _, regionID := range regionIDs {
 		name, named := names[regionID]
-		data := homemodel.RegionIndicatorData{RegionID: regionID, RegionName: name}
+		data := home.RegionIndicatorData{RegionID: regionID, RegionName: name}
 		if named {
 			trend := trends[regionID]
 			data.TotalContracts, data.Contracts10MCount = trend.contracts, trend.contracts10M
@@ -519,7 +519,7 @@ func regionsInProjection(
 			// named region, zeros included; the roadmap signals are stored
 			// where they occur, in any region.
 			if definition.Task && named || !definition.Task && count > 0 {
-				data.Indicators = append(data.Indicators, homemodel.IndicatorCount{
+				data.Indicators = append(data.Indicators, home.IndicatorCount{
 					Indicator: definition.Indicator, Label: definition.Label, Count: count,
 				})
 			}
@@ -532,20 +532,20 @@ func regionsInProjection(
 }
 
 func regionsOutsideProjection(
-	regions []homemodel.RegionName,
+	regions []home.RegionName,
 	counts map[int32]map[string]int64,
 	trends map[int32]regionalTrend,
-) []homemodel.RegionIndicatorData {
-	definitions := homemodel.IndicatorCatalog()
-	result := make([]homemodel.RegionIndicatorData, 0, len(regions))
+) []home.RegionIndicatorData {
+	definitions := home.IndicatorCatalog()
+	result := make([]home.RegionIndicatorData, 0, len(regions))
 	for _, named := range regions {
-		data := homemodel.RegionIndicatorData{
+		data := home.RegionIndicatorData{
 			RegionID: named.ID, RegionName: named.Name,
-			Indicators:     make([]homemodel.IndicatorCount, 0, len(definitions)),
+			Indicators:     make([]home.IndicatorCount, 0, len(definitions)),
 			TotalContracts: trends[named.ID].contracts,
 		}
 		for _, definition := range definitions {
-			data.Indicators = append(data.Indicators, homemodel.IndicatorCount{
+			data.Indicators = append(data.Indicators, home.IndicatorCount{
 				Indicator: definition.Indicator, Label: definition.Label, Count: counts[named.ID][definition.Indicator],
 			})
 		}
@@ -567,7 +567,7 @@ func (r *HomeReads) GetHighRiskCobiddersByYear(
 	fromYear, toYear int32,
 	threshold float64,
 	participantCount int32,
-) ([]homemodel.HighRiskCobiddersYearStats, error) {
+) ([]home.HighRiskCobiddersYearStats, error) {
 	if participantCount == analysis.ParticipantCountQuadruples {
 		return nil, ErrQuadruplesNotServed
 	}
@@ -592,7 +592,7 @@ func (r *HomeReads) GetHighRiskCobiddersByYear(
 	if err != nil {
 		return nil, err
 	}
-	result := make([]homemodel.HighRiskCobiddersYearStats, 0, len(years))
+	result := make([]home.HighRiskCobiddersYearStats, 0, len(years))
 	for _, row := range years {
 		year := int32(row.integer("year"))
 		counted, countErr := r.client.query(ctx, &analyticsv1.QueryRequest{
@@ -604,7 +604,7 @@ func (r *HomeReads) GetHighRiskCobiddersByYear(
 		if countErr != nil {
 			return nil, countErr
 		}
-		result = append(result, homemodel.HighRiskCobiddersYearStats{Year: year, PairCount: int64(counted.total)})
+		result = append(result, home.HighRiskCobiddersYearStats{Year: year, PairCount: int64(counted.total)})
 	}
 	return result, nil
 }
@@ -617,7 +617,7 @@ func (r *HomeReads) GetIndicatorsByYearAndRegion(
 	ctx context.Context,
 	regionID int32,
 	fromYear, toYear int32,
-) (*homemodel.RegionalTrendsResult, error) {
+) (*home.RegionalTrendsResult, error) {
 	inRegion := anyOf(condition("region_id", analyticsv1.Operator_OPERATOR_IN, integerValues([]int32{regionID})...))
 	countRows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
 		Table:   indicatorCountsByRegionTable,
@@ -629,23 +629,23 @@ func (r *HomeReads) GetIndicatorsByYearAndRegion(
 	if err != nil {
 		return nil, err
 	}
-	years := make(map[string][]homemodel.YearCount)
+	years := make(map[string][]home.YearCount)
 	for _, row := range countRows {
 		indicator := row.text("indicator")
 		years[indicator] = append(years[indicator],
-			homemodel.YearCount{Year: int32(row.integer("year")), Count: row.integer("signal_count")})
+			home.YearCount{Year: int32(row.integer("year")), Count: row.integer("signal_count")})
 	}
-	result := &homemodel.RegionalTrendsResult{
+	result := &home.RegionalTrendsResult{
 		RegionID: regionID, RegionName: region.NameByID(regionID),
-		Indicators:      []homemodel.IndicatorYearData{},
-		ContractsByYear: []homemodel.YearCount{}, Contracts10MByYears: []homemodel.YearCount{},
-		DirectContractsByYears: []homemodel.YearCount{}, Items100KByYears: []homemodel.YearCount{},
-		UniquePairsByYears: []homemodel.YearCount{},
+		Indicators:      []home.IndicatorYearData{},
+		ContractsByYear: []home.YearCount{}, Contracts10MByYears: []home.YearCount{},
+		DirectContractsByYears: []home.YearCount{}, Items100KByYears: []home.YearCount{},
+		UniquePairsByYears: []home.YearCount{},
 	}
-	for _, definition := range homemodel.IndicatorCatalog() {
+	for _, definition := range home.IndicatorCatalog() {
 		if counted, ok := years[definition.Indicator]; ok {
 			result.Indicators = append(result.Indicators,
-				homemodel.IndicatorYearData{Indicator: definition.Indicator, Label: definition.Label, Years: counted})
+				home.IndicatorYearData{Indicator: definition.Indicator, Label: definition.Label, Years: counted})
 		}
 	}
 
@@ -661,11 +661,11 @@ func (r *HomeReads) GetIndicatorsByYearAndRegion(
 	}
 	for _, row := range trendRows {
 		year, trend := int32(row.integer("fin_year")), regionalTrendOf(row)
-		result.ContractsByYear = append(result.ContractsByYear, homemodel.YearCount{Year: year, Count: trend.contracts})
-		result.Contracts10MByYears = append(result.Contracts10MByYears, homemodel.YearCount{Year: year, Count: trend.contracts10M})
-		result.DirectContractsByYears = append(result.DirectContractsByYears, homemodel.YearCount{Year: year, Count: trend.directContracts})
-		result.Items100KByYears = append(result.Items100KByYears, homemodel.YearCount{Year: year, Count: trend.items100K})
-		result.UniquePairsByYears = append(result.UniquePairsByYears, homemodel.YearCount{Year: year, Count: trend.uniquePairs})
+		result.ContractsByYear = append(result.ContractsByYear, home.YearCount{Year: year, Count: trend.contracts})
+		result.Contracts10MByYears = append(result.Contracts10MByYears, home.YearCount{Year: year, Count: trend.contracts10M})
+		result.DirectContractsByYears = append(result.DirectContractsByYears, home.YearCount{Year: year, Count: trend.directContracts})
+		result.Items100KByYears = append(result.Items100KByYears, home.YearCount{Year: year, Count: trend.items100K})
+		result.UniquePairsByYears = append(result.UniquePairsByYears, home.YearCount{Year: year, Count: trend.uniquePairs})
 	}
 	return result, nil
 }

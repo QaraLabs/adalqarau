@@ -32,15 +32,15 @@ func (r *Store) UpsertGoogleUser(ctx context.Context, user authmodel.User) (auth
 		Name: &user.Name, RoleIds: roleIDs,
 	})
 	if err != nil {
-		return authmodel.User{}, fmt.Errorf("auth.Repository.UpsertGoogleUser: %w", err)
+		return authmodel.User{}, fmt.Errorf("upsert google user: %w", err)
 	}
-	return userFromUpsertGoogleUserRow(row), nil
+	return userFromRow(db.ListUsersRow(row)), nil
 }
 
 func (r *Store) DeleteUser(ctx context.Context, userID int32) error {
 	rowsAffected, err := r.queries.DeleteUser(ctx, userID)
 	if err != nil {
-		return fmt.Errorf("auth.Repository.DeleteUser: %w", err)
+		return fmt.Errorf("delete user: %w", err)
 	}
 	if rowsAffected == 0 {
 		return authmodel.ErrUserNotFound
@@ -51,11 +51,11 @@ func (r *Store) DeleteUser(ctx context.Context, userID int32) error {
 func (r *Store) GetAllUsers(ctx context.Context) ([]authmodel.User, error) {
 	rows, err := r.queries.ListUsers(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("auth.Repository.GetAllUsers: %w", err)
+		return nil, fmt.Errorf("get all users: %w", err)
 	}
 	users := make([]authmodel.User, 0, len(rows))
 	for _, row := range rows {
-		users = append(users, userFromListUsersRow(row))
+		users = append(users, userFromRow(row))
 	}
 	return users, nil
 }
@@ -66,33 +66,33 @@ func (r *Store) GetUserByUsername(ctx context.Context, username string) (authmod
 		return authmodel.User{}, authmodel.ErrUserNotFound
 	}
 	if err != nil {
-		return authmodel.User{}, fmt.Errorf("auth.Repository.GetUserByUsername: %w", err)
+		return authmodel.User{}, fmt.Errorf("get user by username: %w", err)
 	}
-	return userFromAuthUserRow(row), nil
+	return userFromRow(db.ListUsersRow(row)), nil
 }
 
 func (r *Store) SearchUsers(ctx context.Context, search string, role authmodel.UserRole) ([]authmodel.User, error) {
 	rows, err := r.queries.SearchUsers(ctx, db.SearchUsersParams{Search: search, RoleID: int32(role)})
 	if err != nil {
-		return nil, fmt.Errorf("auth.Repository.SearchUsers: %w", err)
+		return nil, fmt.Errorf("search users: %w", err)
 	}
 	users := make([]authmodel.User, 0, len(rows))
 	for _, row := range rows {
-		users = append(users, userFromSearchUsersRow(row))
+		users = append(users, userFromRow(db.ListUsersRow(row)))
 	}
 	return users, nil
 }
 
 func (r *Store) UpdateUserName(ctx context.Context, userID int32, name string) error {
 	if err := r.queries.UpdateUserName(ctx, db.UpdateUserNameParams{ID: userID, Name: &name}); err != nil {
-		return fmt.Errorf("auth.Repository.UpdateUserName: %w", err)
+		return fmt.Errorf("update user name: %w", err)
 	}
 	return nil
 }
 
 func (r *Store) UpdateUserRegions(ctx context.Context, userID int32, regions region.Regions) error {
 	if err := r.queries.UpdateUserRegions(ctx, db.UpdateUserRegionsParams{ID: userID, RegionID: regions.ToInt32s()}); err != nil {
-		return fmt.Errorf("auth.Repository.UpdateUserRegions: %w", err)
+		return fmt.Errorf("update user regions: %w", err)
 	}
 	return nil
 }
@@ -103,28 +103,18 @@ func (r *Store) SetUserRoles(ctx context.Context, userID int32, roles authmodel.
 		roleIDs = []int32{int32(authmodel.UserRoleUser)}
 	}
 	if err := r.queries.SetUserRoles(ctx, db.SetUserRolesParams{ID: userID, RoleIds: roleIDs}); err != nil {
-		return fmt.Errorf("auth.Repository.SetUserRoles: %w", err)
+		return fmt.Errorf("set user roles: %w", err)
 	}
 	return nil
 }
 
-func userFromAuthUserRow(row db.GetAuthUserByUsernameRow) authmodel.User {
-	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
-}
-func userFromListUsersRow(row db.ListUsersRow) authmodel.User {
-	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
-}
-func userFromSearchUsersRow(row db.SearchUsersRow) authmodel.User {
-	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
-}
-func userFromUpsertGoogleUserRow(row db.UpsertGoogleUserRow) authmodel.User {
-	return newUser(row.ID, row.Username, row.Provider, row.GoogleSub, row.GoogleEmail, row.RegionID, row.Name, row.RoleIds, row.TelegramID)
-}
-
-func newUser(id int32, username, provider string, googleSub, googleEmail *string, regionIDs []int32, name *string, roleIDs []int32, telegramID *int64) authmodel.User {
-	return authmodel.User{ID: id, Username: username, Provider: strings.TrimSpace(provider),
-		GoogleSub: lo.FromPtr(googleSub), GoogleEmail: lo.FromPtr(googleEmail), Regions: region.FromInt32s(regionIDs),
-		Name: lo.FromPtr(name), Roles: rolesFromInt32s(roleIDs), TelegramConnected: telegramID != nil}
+// userFromRow maps the column list every users query selects. sqlc emits a row
+// type per query, so the others convert to this one, which stops compiling if a
+// query's columns drift.
+func userFromRow(row db.ListUsersRow) authmodel.User {
+	return authmodel.User{ID: row.ID, Username: row.Username, Provider: strings.TrimSpace(row.Provider),
+		GoogleSub: lo.FromPtr(row.GoogleSub), GoogleEmail: lo.FromPtr(row.GoogleEmail), Regions: region.FromInt32s(row.RegionID),
+		Name: lo.FromPtr(row.Name), Roles: rolesFromInt32s(row.RoleIds), TelegramConnected: row.TelegramID != nil}
 }
 func rolesFromInt32s(ids []int32) authmodel.UserRoles {
 	roles := lo.Map(ids, func(id int32, _ int) authmodel.UserRole { return authmodel.UserRole(id) })

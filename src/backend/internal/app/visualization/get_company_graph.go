@@ -5,7 +5,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
@@ -24,16 +24,10 @@ func (impl *Implementation) GetCompanyGraph(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyGraphRequest],
 ) (*connect.Response[pb.GetCompanyGraphResponse], error) {
-	const op = "visualization.Implementation.GetCompanyGraph"
-
 	// Extract user context for region filtering
 	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op, err,
-			apperror.ReasonUserInformationFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUserInformationFailed, apperror.Internal)
 	}
 
 	// Determine graph type
@@ -47,7 +41,7 @@ func (impl *Implementation) GetCompanyGraph(
 	}
 	year := req.Msg.GetYear()
 
-	params := homesvc.CompanyGraphParams{
+	params := home.CompanyGraphParams{
 		GraphType:     graphType,
 		Year:          &year,
 		Regions:       ctxInfo.Regions,
@@ -60,21 +54,17 @@ func (impl *Implementation) GetCompanyGraph(
 
 	result, err := impl.svc.GetCompanyGraph(ctx, params)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op, err,
-			apperror.ReasonCompanyGraphFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonCompanyGraphFailed, apperror.Internal)
 	}
 
 	resp := companyGraphResultToProto(result)
-	resp.LastUpdated = request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op)
+	resp.LastUpdated = request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt)
 
 	return connect.NewResponse(resp), nil
 }
 
-func companyGraphResultToProto(result *homesvc.CompanyGraphResult) *pb.GetCompanyGraphResponse {
-	nodes := lo.Map(result.Nodes, func(n homesvc.GraphNode, _ int) *pb.GraphNode {
+func companyGraphResultToProto(result *home.CompanyGraphResult) *pb.GetCompanyGraphResponse {
+	nodes := lo.Map(result.Nodes, func(n home.GraphNode, _ int) *pb.GraphNode {
 		return &pb.GraphNode{
 			Id:       n.ID,
 			Name:     n.Name,
@@ -89,7 +79,7 @@ func companyGraphResultToProto(result *homesvc.CompanyGraphResult) *pb.GetCompan
 		}
 	})
 
-	edges := lo.Map(result.Edges, func(e homesvc.GraphEdge, _ int) *pb.GraphEdge {
+	edges := lo.Map(result.Edges, func(e home.GraphEdge, _ int) *pb.GraphEdge {
 		return &pb.GraphEdge{
 			Source:     e.Source,
 			Target:     e.Target,

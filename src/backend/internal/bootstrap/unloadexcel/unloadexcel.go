@@ -18,12 +18,12 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/exports"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	anomalouspricesservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
-	customersuppliersvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
+	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
+	customersupplier "github.com/QaraLabs/adalqarau/src/backend/internal/service/customer_supplier"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/indicator"
-	suspiciouscontractsservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
+	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/service/suspicious_contracts"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
 
 	"github.com/jackc/pgx/v5"
@@ -46,27 +46,26 @@ func BuildWorker(
 	cfg *config.Config,
 	deps Dependencies,
 ) (*exports.Service, error) {
-	const op = "unloadexcelwiring.BuildWorker"
 	if deps.WorkerID == "" {
-		return nil, fmt.Errorf("%s: worker ID is required", op)
+		return nil, errors.New("worker ID is required")
 	}
 	telegramValues, err := telegramconfig.Parse(cfg.Telegram)
 	if err != nil {
-		return nil, fmt.Errorf("%s: telegram configuration: %w", op, err)
+		return nil, fmt.Errorf("telegram configuration: %w", err)
 	}
 	// Exports read every indicator from the analytics service, as the pages do.
 	analyticsClient, err := analyticsbootstrap.Connect(cfg)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("connect to analytics: %w", err)
 	}
 	services := buildAnalysisServices(cfg, analyticsClient)
 	spoolSettings, err := cfg.ExportSpoolSettings()
 	if err != nil {
-		return nil, fmt.Errorf("%s: export spool settings: %w", op, err)
+		return nil, fmt.Errorf("export spool settings: %w", err)
 	}
 	snapshotDeadline, err := cfg.AllIndicatorsSnapshotDeadline()
 	if err != nil {
-		return nil, fmt.Errorf("%s: all-indicators snapshot deadline: %w", op, err)
+		return nil, fmt.Errorf("all-indicators snapshot deadline: %w", err)
 	}
 	spoolBudget, err := excel.NewSpoolBudget(excel.SpoolBudgetConfig{
 		Directory:         spoolSettings.Directory,
@@ -76,12 +75,12 @@ func BuildWorker(
 		MaxConcurrent:     spoolSettings.MaxConcurrent,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("%s: export spool budget: %w", op, err)
+		return nil, fmt.Errorf("export spool budget: %w", err)
 	}
 
 	s3, err := buildS3(ctx, deps.Logger, cfg.ObjectStorage)
 	if err != nil {
-		return nil, fmt.Errorf("%s: create object storage client: %w", op, err)
+		return nil, fmt.Errorf("create object storage client: %w", err)
 	}
 
 	telegramSvc := buildTelegramService(deps.Logger, cfg.Telegram, telegramValues, deps.Queries)
@@ -115,21 +114,21 @@ func BuildWorker(
 		SecretKey:             cfg.AuthSecretKey,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("%s: construct worker: %w", op, err)
+		return nil, fmt.Errorf("construct worker: %w", err)
 	}
 	return worker, nil
 }
 
 type analysisServices struct {
 	contractDiff          *indicator.ContractSumIncrease
-	pair                  *indicator.PartnershipIntensity
+	partnershipIntensity  *indicator.PartnershipIntensity
 	problematicContracts  *indicator.Service[analysis.ProblematicContract]
-	dumping               *indicator.Service[analysis.DumpingContract]
+	superDumping          *indicator.Service[analysis.DumpingContract]
 	minimalDumping        *indicator.Service[analysis.MinimalDumpingContract]
 	frequentCobidders     *indicator.JointBidders
-	anomalousPrices       *anomalouspricesservice.Service
+	anomalousPrices       *anomalousprices.Service
 	contractFragmentation *indicator.Service[analysis.ContractFragmentation]
-	suspiciousContracts   *suspiciouscontractsservice.Service
+	suspiciousContracts   *suspiciouscontracts.Service
 }
 
 // buildAnalysisServices builds the export sources from client, indicators and
@@ -138,17 +137,17 @@ func buildAnalysisServices(
 	cfg *config.Config,
 	client *analyticsadapter.Client,
 ) analysisServices {
-	customerSupplierRepo := customersuppliersvc.NewService(client.FactReads())
+	customerSupplierRepo := customersupplier.NewService(client.FactReads())
 	return analysisServices{
 		contractDiff:          indicator.NewContractSumIncrease(client.ContractSumIncreaseReads(), customerSupplierRepo, nil),
-		pair:                  indicator.NewPartnershipIntensity(client.PartnershipIntensityReads(), customerSupplierRepo, nil),
+		partnershipIntensity:  indicator.NewPartnershipIntensity(client.PartnershipIntensityReads(), customerSupplierRepo, nil),
 		problematicContracts:  indicator.NewAcceleratedPayments(client.AcceleratedPaymentsReads(), customerSupplierRepo, nil),
-		dumping:               indicator.NewSuperDumping(client.SuperDumpingReads(), customerSupplierRepo, nil),
+		superDumping:          indicator.NewSuperDumping(client.SuperDumpingReads(), customerSupplierRepo, nil),
 		minimalDumping:        indicator.NewMinimalDumping(client.MinimalDumpingReads(), customerSupplierRepo, nil),
 		frequentCobidders:     indicator.NewJointBidders(client.JointBiddersReads(), client.FactReads(), customerSupplierRepo, nil),
-		anomalousPrices:       anomalouspricesservice.NewService(client.AnomalousPricesReads(), customerSupplierRepo, nil),
+		anomalousPrices:       anomalousprices.NewService(client.AnomalousPricesReads(), customerSupplierRepo, nil),
 		contractFragmentation: indicator.NewContractFragmentation(client.ContractFragmentationReads(), customerSupplierRepo),
-		suspiciousContracts: suspiciouscontractsservice.NewService(
+		suspiciousContracts: suspiciouscontracts.NewService(
 			client.SuspiciousContractReads(),
 			client.FactReads(),
 			cfg.SuspiciousContracts,
@@ -184,8 +183,8 @@ func buildTelegramService(
 
 func (s analysisServices) exportSources() exports.IndicatorExportSources {
 	return exports.IndicatorExportSources{
-		ContractDiff: s.contractDiff, CustomerSupplierPair: s.pair,
-		ProblematicContracts: s.problematicContracts, DumpingContracts: s.dumping,
+		ContractDiff: s.contractDiff, CustomerSupplierPair: s.partnershipIntensity,
+		ProblematicContracts: s.problematicContracts, DumpingContracts: s.superDumping,
 		MinimalDumping: s.minimalDumping, FrequentCobidders: s.frequentCobidders,
 		AnomalousPrices: s.anomalousPrices, ContractFragmentation: s.contractFragmentation,
 		SuspiciousContracts: s.suspiciousContracts,
@@ -253,13 +252,13 @@ func (s allIndicatorsSnapshot) Close() error {
 
 func (s allIndicatorsSnapshot) ListContracts(
 	_ context.Context, filter export.GetIndicatorFilter, afterID int64, limit int32,
-) ([]modelcontract.Contract, error) {
+) ([]contract.Contract, error) {
 	return s.indicators.FactReads().ListContracts(s.ctx, filter, afterID, limit)
 }
 
 func (s allIndicatorsSnapshot) ListContractPayments(
 	_ context.Context, filter export.GetIndicatorFilter, afterContractID int64, afterPayDate string, limit int32,
-) ([]modelcontract.Payment, error) {
+) ([]contract.Payment, error) {
 	return s.indicators.FactReads().ListContractPayments(s.ctx, filter, afterContractID, afterPayDate, limit)
 }
 

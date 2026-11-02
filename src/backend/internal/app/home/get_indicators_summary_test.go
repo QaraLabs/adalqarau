@@ -12,11 +12,11 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	homemocks "github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 )
 
 type indicatorAccessStub struct {
@@ -34,23 +34,23 @@ func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *
 	t.Parallel()
 
 	publicIDs := []string{
-		indicatormodel.ContractSumIncrease,
-		indicatormodel.SuperDumping,
-		indicatormodel.MinimalDumping,
-		indicatormodel.AcceleratedPayments,
-		indicatormodel.AnomalousPrices,
-		indicatormodel.ContractFragmentation,
-		indicatormodel.PartnershipIntensity,
-		indicatormodel.JointBidders,
-		indicatormodel.SeasonalYearEndSpike,
-		indicatormodel.DuplicatePlanCosts,
-		indicatormodel.UnitQuantityAnomalies,
-		indicatormodel.DirectAwardConcentration,
-		indicatormodel.RepeatedNeed,
-		indicatormodel.MultiSupplierFragmentation,
-		indicatormodel.PaymentWithoutAct,
-		indicatormodel.SharedSupplierContacts,
-		indicatormodel.AnomalousPrepayment,
+		indicator.ContractSumIncrease,
+		indicator.SuperDumping,
+		indicator.MinimalDumping,
+		indicator.AcceleratedPayments,
+		indicator.AnomalousPrices,
+		indicator.ContractFragmentation,
+		indicator.PartnershipIntensity,
+		indicator.JointBidders,
+		indicator.SeasonalYearEndSpike,
+		indicator.DuplicatePlanCosts,
+		indicator.UnitQuantityAnomalies,
+		indicator.DirectAwardConcentration,
+		indicator.RepeatedNeed,
+		indicator.MultiSupplierFragmentation,
+		indicator.PaymentWithoutAct,
+		indicator.SharedSupplierContacts,
+		indicator.AnomalousPrepayment,
 	}
 	tests := []struct {
 		name            string
@@ -92,7 +92,7 @@ func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			repo := homemocks.NewRepositoryMock(t)
+			repo := mocks.NewRepositoryMock(t)
 			repo.GetIndicatorsSummaryMock.Set(
 				func(_ context.Context, gotRegions region.Regions, year int32) (
 					[]homemodel.IndicatorSummary,
@@ -135,7 +135,7 @@ func TestGetIndicatorsSummaryFailsClosedBeforeRepository(t *testing.T) {
 
 	year := int32(2025)
 	t.Run("missing authenticated context", func(t *testing.T) {
-		repo := homemocks.NewRepositoryMock(t)
+		repo := mocks.NewRepositoryMock(t)
 		implementation := NewHomeServiceServer(homesvc.NewService(repo, nil, nil), nil)
 
 		_, err := implementation.GetIndicatorsSummary(
@@ -150,23 +150,23 @@ func TestGetIndicatorsSummaryFailsClosedBeforeRepository(t *testing.T) {
 
 func homeSummaryFixture() []homemodel.IndicatorSummary {
 	ids := []string{
-		indicatormodel.ContractSumIncrease,
-		indicatormodel.SuperDumping,
-		indicatormodel.MinimalDumping,
-		indicatormodel.AcceleratedPayments,
-		indicatormodel.AnomalousPrices,
-		indicatormodel.ContractFragmentation,
-		indicatormodel.PartnershipIntensity,
-		indicatormodel.JointBidders,
-		indicatormodel.SeasonalYearEndSpike,
-		indicatormodel.DuplicatePlanCosts,
-		indicatormodel.UnitQuantityAnomalies,
-		indicatormodel.DirectAwardConcentration,
-		indicatormodel.RepeatedNeed,
-		indicatormodel.MultiSupplierFragmentation,
-		indicatormodel.PaymentWithoutAct,
-		indicatormodel.SharedSupplierContacts,
-		indicatormodel.AnomalousPrepayment,
+		indicator.ContractSumIncrease,
+		indicator.SuperDumping,
+		indicator.MinimalDumping,
+		indicator.AcceleratedPayments,
+		indicator.AnomalousPrices,
+		indicator.ContractFragmentation,
+		indicator.PartnershipIntensity,
+		indicator.JointBidders,
+		indicator.SeasonalYearEndSpike,
+		indicator.DuplicatePlanCosts,
+		indicator.UnitQuantityAnomalies,
+		indicator.DirectAwardConcentration,
+		indicator.RepeatedNeed,
+		indicator.MultiSupplierFragmentation,
+		indicator.PaymentWithoutAct,
+		indicator.SharedSupplierContacts,
+		indicator.AnomalousPrepayment,
 		"FUTURE_UNCLASSIFIED_INDICATOR",
 	}
 	result := make([]homemodel.IndicatorSummary, 0, len(ids))

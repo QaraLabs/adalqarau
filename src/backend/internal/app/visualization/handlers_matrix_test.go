@@ -19,7 +19,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
 	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
-	homemocks "github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 )
 
 var _visualizationIndicatorIDs = []string{
@@ -65,7 +65,7 @@ type visualizationSlices struct {
 }
 
 type visualizationRepository struct {
-	*homemocks.RepositoryMock
+	*mocks.RepositoryMock
 	protectedYearChecks atomic.Int32
 }
 
@@ -184,7 +184,7 @@ func TestVisualizationHandlersAnonymousContextReceivesOnlyExplicitPublicCatalog(
 func TestVisualizationHandlersFailClosedBeforeRepositoryWhenAccessLookupFails(t *testing.T) {
 	t.Parallel()
 
-	repo := homemocks.NewRepositoryMock(t)
+	repo := mocks.NewRepositoryMock(t)
 	access := &visualizationAccessStub{err: errors.New("access unavailable")}
 	implementation := NewVisualizationServiceServer(slog.New(slog.DiscardHandler), homesvc.NewService(repo, nil, nil), access)
 	ctx := authctx.SetContextInfo(context.Background(), authctx.ContextInfo{
@@ -245,7 +245,7 @@ func runVisualizationSlices(
 ) visualizationSlices {
 	t.Helper()
 
-	repoMock := homemocks.NewRepositoryMock(t)
+	repoMock := mocks.NewRepositoryMock(t)
 	repo := &visualizationRepository{RepositoryMock: repoMock}
 	repo.GetIndicatorsByYearMock.Set(
 		func(context.Context, int32, int32) ([]homemodel.IndicatorYearData, error) {
@@ -267,7 +267,7 @@ func runVisualizationSlices(
 			return fixtureRegionIndicators(), nil
 		},
 	)
-	names := homemocks.NewNameRepositoryMock(t)
+	names := mocks.NewNameRepositoryMock(t)
 	names.ListRegionsMock.Optional().Return(nil, nil)
 	repo.GetIndicatorsByYearAndRegionMock.Set(
 		func(_ context.Context, regionID, _, _ int32) (*homemodel.RegionalTrendsResult, error) {

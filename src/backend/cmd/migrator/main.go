@@ -7,12 +7,12 @@ import (
 	"os/signal"
 	"syscall"
 
-	bootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/migrator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/migrator"
 )
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := bootstrap.Run(ctx)
+	err := migrator.Run(ctx)
 	stop()
 	if err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "adalqarau-migrator: %v\n", err)

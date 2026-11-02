@@ -19,24 +19,23 @@ type ScheduledRunsFilter = adminmodel.ScheduledRunsFilter
 type ScheduledRun = adminmodel.ScheduledRun
 type ScheduledRunQueueHealth = adminmodel.ScheduledRunQueueHealth
 type SyncRunsResult struct {
-	Runs                                  []SyncRun
-	TotalCount                            int64
-	CurrentPage, TotalPages, CurrentLimit int32
-	Paused                                bool
+	Runs                      []SyncRun
+	TotalCount                int64
+	CurrentPage, CurrentLimit int32
+	Paused                    bool
 }
 type SyncTasksResult struct {
-	Tasks                                 []SyncTask
-	TotalCount                            int64
-	CurrentPage, TotalPages, CurrentLimit int32
+	Tasks                     []SyncTask
+	TotalCount                int64
+	CurrentPage, CurrentLimit int32
 }
 type ScheduledRunsResult struct {
-	Runs                                  []ScheduledRun
-	TotalCount                            int64
-	CurrentPage, TotalPages, CurrentLimit int32
+	Runs                      []ScheduledRun
+	TotalCount                int64
+	CurrentPage, CurrentLimit int32
 }
 
 func (s *Service) ListSyncRuns(ctx context.Context, filter SyncRunsFilter) (SyncRunsResult, error) {
-	const op = "admin.Service.ListSyncRuns"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return SyncRunsResult{}, err
 	}
@@ -48,16 +47,15 @@ func (s *Service) ListSyncRuns(ctx context.Context, filter SyncRunsFilter) (Sync
 	filter.Offset = int64(pagination.Offset)
 	runs, total, err := s.repository.ListSyncRuns(ctx, filter)
 	if err != nil {
-		return SyncRunsResult{}, fmt.Errorf("%s: %w", op, err)
+		return SyncRunsResult{}, err
 	}
 	paused, err := s.repository.IsSyncPipelinePaused(ctx)
 	if err != nil {
-		return SyncRunsResult{}, fmt.Errorf("%s: pause status: %w", op, err)
+		return SyncRunsResult{}, fmt.Errorf("pause status: %w", err)
 	}
-	return SyncRunsResult{Runs: runs, TotalCount: total, CurrentPage: pagination.Page, TotalPages: syncTotalPages(total, pagination.Limit), CurrentLimit: pagination.Limit, Paused: paused}, nil
+	return SyncRunsResult{Runs: runs, TotalCount: total, CurrentPage: pagination.Page, CurrentLimit: pagination.Limit, Paused: paused}, nil
 }
 func (s *Service) ListSyncTasks(ctx context.Context, filter SyncTasksFilter) (SyncTasksResult, error) {
-	const op = "admin.Service.ListSyncTasks"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return SyncTasksResult{}, err
 	}
@@ -69,12 +67,11 @@ func (s *Service) ListSyncTasks(ctx context.Context, filter SyncTasksFilter) (Sy
 	filter.Offset = int64(pagination.Offset)
 	tasks, total, err := s.repository.ListSyncTasks(ctx, filter)
 	if err != nil {
-		return SyncTasksResult{}, fmt.Errorf("%s: %w", op, err)
+		return SyncTasksResult{}, err
 	}
-	return SyncTasksResult{Tasks: tasks, TotalCount: total, CurrentPage: pagination.Page, TotalPages: syncTotalPages(total, pagination.Limit), CurrentLimit: pagination.Limit}, nil
+	return SyncTasksResult{Tasks: tasks, TotalCount: total, CurrentPage: pagination.Page, CurrentLimit: pagination.Limit}, nil
 }
 func (s *Service) RetryDeadLetterSyncTasks(ctx context.Context, taskIDs []int64) (int64, error) {
-	const op = "admin.Service.RetryDeadLetterSyncTasks"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return 0, err
 	}
@@ -84,17 +81,16 @@ func (s *Service) RetryDeadLetterSyncTasks(ctx context.Context, taskIDs []int64)
 	}
 	count, err := s.repository.RetryDeadLetterSyncTasks(ctx, taskIDs)
 	if err != nil {
-		return 0, fmt.Errorf("%s: %w", op, err)
+		return 0, err
 	}
 	return count, nil
 }
 func (s *Service) SetSyncPipelinePaused(ctx context.Context, paused bool) error {
-	const op = "admin.Service.SetSyncPipelinePaused"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return err
 	}
 	if err := s.repository.SetSyncPipelinePaused(ctx, paused); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 	return nil
 }
@@ -103,7 +99,6 @@ func (s *Service) ListScheduledRuns(
 	ctx context.Context,
 	filter ScheduledRunsFilter,
 ) (ScheduledRunsResult, ScheduledRunQueueHealth, error) {
-	const op = "admin.Service.ListScheduledRuns"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, err
 	}
@@ -121,23 +116,21 @@ func (s *Service) ListScheduledRuns(
 	filter.Offset = int64(pagination.Offset)
 	runs, total, err := s.repository.ListScheduledRuns(ctx, filter)
 	if err != nil {
-		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, fmt.Errorf("%s: %w", op, err)
+		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, err
 	}
 	health, err := s.repository.GetScheduledRunQueueHealth(ctx)
 	if err != nil {
-		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, fmt.Errorf("%s: health: %w", op, err)
+		return ScheduledRunsResult{}, ScheduledRunQueueHealth{}, fmt.Errorf("health: %w", err)
 	}
 	return ScheduledRunsResult{
 		Runs:         runs,
 		TotalCount:   total,
 		CurrentPage:  pagination.Page,
-		TotalPages:   syncTotalPages(total, pagination.Limit),
 		CurrentLimit: pagination.Limit,
 	}, health, nil
 }
 
 func (s *Service) RetryScheduledRun(ctx context.Context, id int64) (ScheduledRun, error) {
-	const op = "admin.Service.RetryScheduledRun"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return ScheduledRun{}, err
 	}
@@ -149,25 +142,23 @@ func (s *Service) RetryScheduledRun(ctx context.Context, id int64) (ScheduledRun
 		return ScheduledRun{}, apperror.NotFound(err, apperror.ReasonFailedScheduledRunNotFound)
 	}
 	if err != nil {
-		return ScheduledRun{}, fmt.Errorf("%s: %w", op, err)
+		return ScheduledRun{}, err
 	}
 	return run, nil
 }
 
 func (s *Service) ListCronJobs(ctx context.Context) ([]adminmodel.CronJob, error) {
-	const op = "admin.Service.ListCronJobs"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return nil, err
 	}
 	jobs, err := s.repository.ListCronJobs(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 	return jobs, nil
 }
 
 func (s *Service) RunCronJob(ctx context.Context, jobName string) (ScheduledRun, error) {
-	const op = "admin.Service.RunCronJob"
 	if err := s.ensureAdmin(ctx); err != nil {
 		return ScheduledRun{}, err
 	}
@@ -179,7 +170,7 @@ func (s *Service) RunCronJob(ctx context.Context, jobName string) (ScheduledRun,
 		return ScheduledRun{}, apperror.NotFound(err, apperror.ReasonEnabledCronJobNotFound)
 	}
 	if err != nil {
-		return ScheduledRun{}, fmt.Errorf("%s: %w", op, err)
+		return ScheduledRun{}, err
 	}
 	return run, nil
 }
@@ -199,7 +190,6 @@ func normalizeAdminPagination(page, limit int32) (export.Pagination, error) {
 	}
 	return pagination, nil
 }
-func syncTotalPages(total int64, limit int32) int32 { return totalPages(total, limit) }
 func positiveUniqueIDs(ids []int64) []int64 {
 	seen := make(map[int64]struct{}, len(ids))
 	result := make([]int64, 0, len(ids))

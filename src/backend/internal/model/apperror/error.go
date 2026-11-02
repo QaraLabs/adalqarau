@@ -202,18 +202,14 @@ func (e *Error) Cause() error       { return e.cause }
 // Constructor builds an application error of one category.
 type Constructor func(cause error, reason Reason) error
 
-// Wrap adds operation context to err. An err that already carries an application
+// Wrap classifies err for the client. An err that already carries an application
 // error keeps its category and reason; any other err, including nil, becomes a
 // new application error built by fallback.
-func Wrap(operation string, err error, reason Reason, fallback Constructor) error {
-	if err == nil {
-		return fallback(errors.New(operation), reason)
-	}
-	wrapped := fmt.Errorf("%s: %w", operation, err)
+func Wrap(err error, reason Reason, fallback Constructor) error {
 	if _, ok := errors.AsType[*Error](err); ok {
-		return wrapped
+		return err
 	}
-	return fallback(wrapped, reason)
+	return fallback(err, reason)
 }
 
 func Unauthorized(cause error, reason Reason) error {

@@ -7,6 +7,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1"
@@ -19,8 +20,6 @@ func (i *Implementation) listRoadmapSignals(
 	req *pbshared.RoadmapSignalsRequest,
 	indicator string,
 ) (*pbshared.RoadmapSignalsResponse, error) {
-	const op = "risk_indicators.Implementation.ListRoadmapSignals"
-
 	filter, err := buildListFilter(
 		ctx,
 		req.GetPagination(),
@@ -41,7 +40,7 @@ func (i *Implementation) listRoadmapSignals(
 	}
 	items, total, err := i.svc.ListRoadmapSignals(ctx, indicator, filter)
 	if err != nil {
-		return nil, listError(op, err)
+		return nil, listError(err)
 	}
 
 	return &pbshared.RoadmapSignalsResponse{
@@ -54,8 +53,6 @@ func (i *Implementation) ListSeasonalYearEndSpikes(
 	ctx context.Context,
 	req *connect.Request[pb.ListSeasonalYearEndSpikesRequest],
 ) (*connect.Response[pb.ListSeasonalYearEndSpikesResponse], error) {
-	const op = "risk_indicators.Implementation.ListSeasonalYearEndSpikes"
-
 	filter, err := buildListFilter(
 		ctx,
 		req.Msg.GetPagination(),
@@ -68,7 +65,7 @@ func (i *Implementation) ListSeasonalYearEndSpikes(
 	}
 	items, total, lastUpdated, err := i.svc.ListSeasonalYearEndSpikes(ctx, filter)
 	if err != nil {
-		return nil, listError(op, err)
+		return nil, listError(err)
 	}
 
 	return connect.NewResponse(&pb.ListSeasonalYearEndSpikesResponse{
@@ -82,8 +79,6 @@ func (i *Implementation) ListDuplicatePlanCosts(
 	ctx context.Context,
 	req *connect.Request[pb.ListDuplicatePlanCostsRequest],
 ) (*connect.Response[pb.ListDuplicatePlanCostsResponse], error) {
-	const op = "risk_indicators.Implementation.ListDuplicatePlanCosts"
-
 	filter, err := buildListFilter(
 		ctx,
 		req.Msg.GetPagination(),
@@ -97,7 +92,7 @@ func (i *Implementation) ListDuplicatePlanCosts(
 	filter.TruCode = req.Msg.GetTruCode()
 	items, total, lastUpdated, err := i.svc.ListDuplicatePlanCosts(ctx, filter)
 	if err != nil {
-		return nil, listError(op, err)
+		return nil, listError(err)
 	}
 
 	return connect.NewResponse(&pb.ListDuplicatePlanCostsResponse{
@@ -111,8 +106,6 @@ func (i *Implementation) ListUnitQuantityAnomalies(
 	ctx context.Context,
 	req *connect.Request[pb.ListUnitQuantityAnomaliesRequest],
 ) (*connect.Response[pb.ListUnitQuantityAnomaliesResponse], error) {
-	const op = "risk_indicators.Implementation.ListUnitQuantityAnomalies"
-
 	filter, err := buildListFilter(
 		ctx,
 		req.Msg.GetPagination(),
@@ -125,7 +118,7 @@ func (i *Implementation) ListUnitQuantityAnomalies(
 	}
 	items, total, lastUpdated, err := i.svc.ListUnitQuantityAnomalies(ctx, filter)
 	if err != nil {
-		return nil, listError(op, err)
+		return nil, listError(err)
 	}
 
 	return connect.NewResponse(&pb.ListUnitQuantityAnomaliesResponse{
@@ -142,7 +135,7 @@ func buildListFilter(
 	sortCriterion *pbshared.SortCriteria,
 	sortIndicator pbshared.SortIndicator,
 ) (service.ListFilter, error) {
-	ctxInfo, err := request.GetContextInfoSafely(ctx, "risk_indicators.buildListFilter")
+	ctxInfo, err := request.GetContextInfoSafely(ctx)
 	if err != nil {
 		return service.ListFilter{}, err
 	}
@@ -196,24 +189,10 @@ func buildListFilter(
 	return filter, nil
 }
 
-func pageDescriptor(total int, filter service.ListFilter) *pbshared.PageDescriptor {
-	totalPages := int32(0)
-	if total > 0 {
-		totalPages = int32((total + int(filter.Limit) - 1) / int(filter.Limit))
-	}
-	return &pbshared.PageDescriptor{
-		CurrentPage:  filter.Page,
-		TotalPages:   totalPages,
-		TotalCount:   int32(total),
-		CurrentLimit: filter.Limit,
-	}
+func pageDescriptor(total int64, filter service.ListFilter) *pbshared.PageDescriptor {
+	return protomapping.PageDescriptor(filter.Page, filter.Limit, total)
 }
 
-func listError(operation string, err error) error {
-	return apperror.Wrap(
-		operation,
-		err,
-		apperror.ReasonRiskIndicatorsFailed,
-		apperror.Internal,
-	)
+func listError(err error) error {
+	return apperror.Wrap(err, apperror.ReasonRiskIndicatorsFailed, apperror.Internal)
 }

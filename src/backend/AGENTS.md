@@ -78,8 +78,9 @@ go test ./internal/<package>/...
 - Handlers should validate request shape, resolve context access, and return
   `apperror` values. A new reason needs messages in every frontend locale; the
   API sends the reason, never user-facing text.
-- Business services should wrap internal errors with operation context using
-  `%w`.
+- Wrap internal errors with `%w` and a short static message that says what
+  failed, not a package path; return `err` when a message would only repeat the
+  callee's. `internal/architecture` rejects `const op`.
 - Repository methods should accept `context.Context`, wrap query errors, and map
   database rows into domain models.
 - Take a `*slog.Logger` in the constructor and log with

@@ -17,8 +17,6 @@ import (
 // FilterRequest is what a list request asks of an indicator. Region access and
 // public-request limits come from the context, never from these fields.
 type FilterRequest struct {
-	// Operation names the calling handler in wrapped errors.
-	Operation               string
 	Pagination              *pbshared.PaginationRequest
 	Sort                    *pbshared.SortCriteria
 	CommonFilters           *pbshared.CommonFilters
@@ -34,7 +32,7 @@ type FilterRequest struct {
 // read: it validates the sort against the allow-list, checks every requested
 // year, narrows the regions to the caller's access, and normalizes pagination.
 func IndicatorFilter(ctx context.Context, req FilterRequest) (export.GetIndicatorFilter, error) {
-	contextInfo, err := GetContextInfoSafely(ctx, req.Operation)
+	contextInfo, err := GetContextInfoSafely(ctx)
 	if err != nil {
 		return export.GetIndicatorFilter{}, err
 	}
@@ -43,7 +41,7 @@ func IndicatorFilter(ctx context.Context, req FilterRequest) (export.GetIndicato
 	if req.Sort != nil {
 		sortRequest = []*pbshared.SortCriteria{req.Sort}
 	}
-	sortCriteria, err := ParseSortCriteria(sortRequest, req.Operation)
+	sortCriteria, err := ParseSortCriteria(sortRequest)
 	if err != nil {
 		return export.GetIndicatorFilter{}, err
 	}
@@ -60,22 +58,16 @@ func IndicatorFilter(ctx context.Context, req FilterRequest) (export.GetIndicato
 
 	regions, err := resolveRequestedRegions(contextInfo.Regions, commonFilters.GetRegions())
 	if err != nil {
-		return export.GetIndicatorFilter{}, apperror.Wrap(
-			req.Operation, err, apperror.ReasonRegionAccessDenied, apperror.BadRequest,
-		)
+		return export.GetIndicatorFilter{}, apperror.Wrap(err, apperror.ReasonRegionAccessDenied, apperror.BadRequest)
 	}
 
 	pagination, err := export.NormalizePagination(req.Pagination.GetPage(), req.Pagination.GetLimit())
 	if err != nil {
-		return export.GetIndicatorFilter{}, apperror.Wrap(
-			req.Operation, err, apperror.ReasonInvalidRequest, apperror.BadRequest,
-		)
+		return export.GetIndicatorFilter{}, apperror.Wrap(err, apperror.ReasonInvalidRequest, apperror.BadRequest)
 	}
 	sortQueries, err := IndicatorSortQueries(sortCriteria, req.Indicator)
 	if err != nil {
-		return export.GetIndicatorFilter{}, apperror.Wrap(
-			req.Operation, err, apperror.ReasonInvalidRequest, apperror.BadRequest,
-		)
+		return export.GetIndicatorFilter{}, apperror.Wrap(err, apperror.ReasonInvalidRequest, apperror.BadRequest)
 	}
 
 	filter := export.GetIndicatorFilter{
@@ -105,7 +97,7 @@ func IndicatorFilter(ctx context.Context, req FilterRequest) (export.GetIndicato
 
 // IndicatorLister is what a list handler reads of an indicator.
 type IndicatorLister[T any] interface {
-	List(context.Context, export.GetIndicatorFilter) ([]T, int, error)
+	List(context.Context, export.GetIndicatorFilter) ([]T, int64, error)
 	GetLastUpdatedAt(context.Context) (*time.Time, error)
 }
 
@@ -130,14 +122,12 @@ func ListIndicator[T any](
 	}
 	items, total, err := indicator.List(ctx, filter)
 	if err != nil {
-		return IndicatorPage[T]{}, apperror.Wrap(
-			req.Operation, err, apperror.ReasonContractsFailed, apperror.Internal,
-		)
+		return IndicatorPage[T]{}, apperror.Wrap(err, apperror.ReasonContractsFailed, apperror.Internal)
 	}
 	return IndicatorPage[T]{
 		Items:       items,
 		Page:        BuildPageDescriptor(total, &filter),
-		LastUpdated: ResolveLastUpdated(ctx, logger, indicator.GetLastUpdatedAt, req.Operation),
+		LastUpdated: ResolveLastUpdated(ctx, logger, indicator.GetLastUpdatedAt),
 	}, nil
 }
 

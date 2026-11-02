@@ -15,8 +15,6 @@ func (r *Store) CompleteUnloadCreationNotification(
 	unloadID int64,
 	workerID, leaseToken string,
 ) (bool, error) {
-	const op = "repository.Repository.CompleteUnloadCreationNotification"
-
 	_, err := r.queries.CompleteUnloadCreationNotification(
 		ctx,
 		db.CompleteUnloadCreationNotificationParams{
@@ -29,7 +27,7 @@ func (r *Store) CompleteUnloadCreationNotification(
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", op, err)
+		return false, fmt.Errorf("complete unload creation notification: %w", err)
 	}
 
 	return true, nil

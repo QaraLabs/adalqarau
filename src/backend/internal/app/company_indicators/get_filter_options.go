@@ -14,13 +14,11 @@ func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
 	_ *connect.Request[pb.GetFilterOptionsRequest],
 ) (*connect.Response[pb.GetFilterOptionsResponse], error) {
-	const op = "company_indicators.Implementation.GetFilterOptions"
-
 	years, err := impl.svc.ListFilterYears(ctx)
 	if err != nil {
 		return nil, apperror.Internal(err, apperror.ReasonAvailableYearsFailed)
 	}
-	options, err := request.BuildFilterOptions(ctx, op, years, []string{})
+	options, err := request.BuildFilterOptions(ctx, years, []string{})
 	if err != nil {
 		return nil, err
 	}

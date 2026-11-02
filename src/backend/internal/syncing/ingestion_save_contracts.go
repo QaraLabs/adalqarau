@@ -4,13 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 )
 
-func (s *IngestionService) SaveContracts(ctx context.Context, contracts []contractmodel.Contract) error {
-	const op = "contract.Service.SaveContracts"
-
-	filteredContracts := make([]contractmodel.Contract, 0, len(contracts))
+func (s *IngestionService) SaveContracts(ctx context.Context, contracts []contract.Contract) error {
+	filteredContracts := make([]contract.Contract, 0, len(contracts))
 	for _, item := range contracts {
 		if item.Supplier.MarkNationalCompany == 0 && item.Supplier.Qvazi == 0 && item.Supplier.Organizer == 0 {
 			filteredContracts = append(filteredContracts, item)
@@ -19,10 +17,10 @@ func (s *IngestionService) SaveContracts(ctx context.Context, contracts []contra
 
 	resolved, err := s.repository.Resolve(ctx, filteredContracts)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("resolve contracts: %w", err)
 	}
 	if err = s.markedIngestion(ctx, func() error { return s.facts.IngestContracts(ctx, resolved) }); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("save contracts: %w", err)
 	}
 	return nil
 }

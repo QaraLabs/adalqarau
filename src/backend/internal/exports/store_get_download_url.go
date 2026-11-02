@@ -11,8 +11,6 @@ import (
 )
 
 func (r *Store) GetDownloadObject(ctx context.Context, id int64, scope export.AccessScope) (export.StorageObject, error) {
-	const op = "repository.Repository.GetDownloadObject"
-
 	object, err := r.queries.GetUnloadDownloadObject(ctx, db.GetUnloadDownloadObjectParams{
 		ID:              int32(id),
 		StatusCompleted: int32(export.UnloadStatusCompleted),
@@ -26,7 +24,7 @@ func (r *Store) GetDownloadObject(ctx context.Context, id int64, scope export.Ac
 		if errors.Is(err, pgx.ErrNoRows) {
 			return export.StorageObject{}, export.ErrUnloadNotFound
 		}
-		return export.StorageObject{}, fmt.Errorf("%s: %w", op, err)
+		return export.StorageObject{}, fmt.Errorf("get download object: %w", err)
 	}
 
 	return export.StorageObject{

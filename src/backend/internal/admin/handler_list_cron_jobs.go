@@ -13,12 +13,9 @@ func (impl *Handler) ListCronJobs(
 	ctx context.Context,
 	_ *connect.Request[pb.ListCronJobsRequest],
 ) (*connect.Response[pb.ListCronJobsResponse], error) {
-	const op = "admin.Implementation.ListCronJobs"
 	jobs, err := impl.svc.ListCronJobs(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op, err, apperror.ReasonCronJobsListFailed, apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonCronJobsListFailed, apperror.Internal)
 	}
 	result := make([]*pb.CronJob, len(jobs))
 	for idx, job := range jobs {

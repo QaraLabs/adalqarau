@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -63,22 +64,20 @@ func NewBotService(
 
 // SetWebhook registers the public update endpoint with Telegram.
 func (s *BotService) SetWebhook(ctx context.Context, webhookURL, secret string) error {
-	const op = "telegram_bot.Service.SetWebhook"
-
 	parsedURL, err := url.ParseRequestURI(webhookURL)
 	if err != nil || parsedURL.Scheme != "https" || parsedURL.Host == "" ||
 		parsedURL.Path != WebhookPath || parsedURL.RawQuery != "" || parsedURL.Fragment != "" {
-		return fmt.Errorf("%s: webhook URL must be an absolute HTTPS URL ending in %s", op, WebhookPath)
+		return fmt.Errorf("webhook URL must be an absolute HTTPS URL ending in %s", WebhookPath)
 	}
 	if !_telegramSecretPattern.MatchString(secret) {
-		return fmt.Errorf("%s: invalid webhook secret", op)
+		return errors.New("invalid webhook secret")
 	}
 
 	if s.botAPI == nil {
-		return fmt.Errorf("%s: Telegram API is unavailable", op)
+		return errors.New("telegram API is unavailable")
 	}
 	if err = s.botAPI.SetWebhook(ctx, webhookURL, secret); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 	return nil
 }
@@ -230,7 +229,7 @@ func (s *BotService) sendMessageWithKeyboard(
 	keyboard telegram.InlineKeyboardMarkup,
 ) {
 	if s.botAPI == nil {
-		s.logger.ErrorContext(ctx, "Telegram API is unavailable")
+		s.logger.ErrorContext(ctx, "telegram API is unavailable")
 		return
 	}
 	if err := s.botAPI.SendMessage(ctx, chatID, text, keyboard); err != nil {
@@ -240,7 +239,7 @@ func (s *BotService) sendMessageWithKeyboard(
 
 func (s *BotService) answerCallbackQuery(ctx context.Context, queryID string) {
 	if s.botAPI == nil {
-		s.logger.ErrorContext(ctx, "Telegram API is unavailable")
+		s.logger.ErrorContext(ctx, "telegram API is unavailable")
 		return
 	}
 	if err := s.botAPI.AnswerCallbackQuery(ctx, queryID); err != nil {
@@ -255,7 +254,7 @@ func (s *BotService) editMessageReplyMarkup(
 	keyboard telegram.InlineKeyboardMarkup,
 ) {
 	if s.botAPI == nil {
-		s.logger.ErrorContext(ctx, "Telegram API is unavailable")
+		s.logger.ErrorContext(ctx, "telegram API is unavailable")
 		return
 	}
 	if err := s.botAPI.EditMessageReplyMarkup(ctx, chatID, messageID, keyboard); err != nil {

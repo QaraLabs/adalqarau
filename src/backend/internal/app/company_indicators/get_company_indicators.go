@@ -15,8 +15,6 @@ func (impl *Implementation) GetCompanyIndicators(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyIndicatorsRequest],
 ) (*connect.Response[pb.GetCompanyIndicatorsResponse], error) {
-	const op = "company_indicators.Implementation.GetCompanyIndicators"
-
 	indicatorType, supported := toDomainIndicatorType(req.Msg.GetIndicatorType())
 	if !supported {
 		return nil, apperror.BadRequest(nil, apperror.ReasonUnsupportedIndicator)
@@ -32,12 +30,7 @@ func (impl *Implementation) GetCompanyIndicators(
 		Page:          req.Msg.GetPagination().GetPage(), Limit: req.Msg.GetPagination().GetLimit(),
 	})
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonCompanyIndicatorsFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonCompanyIndicatorsFailed, apperror.Internal)
 	}
 	return connect.NewResponse(toProtoCompanyIndicatorsResult(resp)), nil
 }

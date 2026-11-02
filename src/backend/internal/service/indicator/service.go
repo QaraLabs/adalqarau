@@ -59,11 +59,11 @@ func New[T any](repository Repository[T], cache *cache.Cache, spec Spec[T]) *Ser
 // page is a list's cache entry.
 type page[T any] struct {
 	Items []T
-	Count int
+	Count int64
 }
 
 // List returns the rows the filter asks for and the number of rows matching it.
-func (s *Service[T]) List(ctx context.Context, filter export.GetIndicatorFilter) ([]T, int, error) {
+func (s *Service[T]) List(ctx context.Context, filter export.GetIndicatorFilter) ([]T, int64, error) {
 	key := s.key(s.spec.Keys.List, filter)
 	var cached page[T]
 	if key != "" && s.cache.Get(ctx, key, &cached) {
@@ -85,9 +85,9 @@ func (s *Service[T]) List(ctx context.Context, filter export.GetIndicatorFilter)
 	}
 
 	if key != "" {
-		s.cache.Set(ctx, key, page[T]{Items: items, Count: int(total)})
+		s.cache.Set(ctx, key, page[T]{Items: items, Count: total})
 	}
-	return items, int(total), nil
+	return items, total, nil
 }
 
 // GetAvailableYears returns the years present in the indicator, newest first.

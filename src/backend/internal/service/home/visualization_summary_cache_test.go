@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home/mocks"
 )
 
@@ -24,7 +24,7 @@ func TestGetVisualizationIndicatorsSummaryCachesRawRoleIndependentRowsByYear(t *
 			calls.Add(1)
 			return []homemodel.IndicatorSummary{
 				{
-					Indicator: indicatormodel.SeasonalYearEndSpike,
+					Indicator: indicator.SeasonalYearEndSpike,
 					Total:     7,
 				},
 			}, nil
@@ -54,7 +54,7 @@ func TestInvalidateIndicatorSummariesClearsScopedV2AndRawVisualizationCaches(t *
 		expiresAt: time.Now().Add(time.Minute),
 	}
 	service.visualizationSummaryCache[2025] = cachedVisualizationSummary{
-		result:    []IndicatorSummary{{Indicator: indicatormodel.SeasonalYearEndSpike}},
+		result:    []IndicatorSummary{{Indicator: indicator.SeasonalYearEndSpike}},
 		expiresAt: time.Now().Add(time.Minute),
 	}
 

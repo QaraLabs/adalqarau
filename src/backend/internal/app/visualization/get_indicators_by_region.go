@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/samber/lo"
 )
 
@@ -15,40 +15,28 @@ func (impl *Implementation) GetIndicatorsByRegion(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsByRegionRequest],
 ) (*connect.Response[pb.GetIndicatorsByRegionResponse], error) {
-	const op = "visualization.Implementation.GetIndicatorsByRegion"
-
 	year, err := resolveVisualizationOptionalYear(ctx, req.Msg.Year != nil, req.Msg.GetYear())
 	if err != nil {
 		return nil, err
 	}
 	access, err := impl.resolveVisualizationAccess(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorAccessCheckFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorAccessCheckFailed, apperror.Internal)
 	}
 
 	result, err := impl.svc.GetIndicatorsByRegion(ctx, year)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorsByRegionFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorsByRegionFailed, apperror.Internal)
 	}
 
 	result = filterRegionIndicators(result, access)
-	regions := lo.Map(result, func(r homesvc.RegionIndicatorData, _ int) *pb.RegionIndicatorData {
+	regions := lo.Map(result, func(r home.RegionIndicatorData, _ int) *pb.RegionIndicatorData {
 		return &pb.RegionIndicatorData{
 			RegionId:   r.RegionID,
 			RegionName: r.RegionName,
 			Indicators: lo.Map(
 				r.Indicators,
-				func(ind homesvc.IndicatorCount, _ int) *pb.IndicatorCount {
+				func(ind home.IndicatorCount, _ int) *pb.IndicatorCount {
 					return &pb.IndicatorCount{
 						Indicator: ind.Indicator,
 						Label:     ind.Label,
@@ -66,6 +54,6 @@ func (impl *Implementation) GetIndicatorsByRegion(
 
 	return connect.NewResponse(&pb.GetIndicatorsByRegionResponse{
 		Regions:     regions,
-		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt),
 	}), nil
 }

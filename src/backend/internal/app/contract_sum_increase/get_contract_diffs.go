@@ -14,10 +14,7 @@ func (impl *Implementation) GetContractSumIncreases(
 	ctx context.Context,
 	req *connect.Request[pb.GetContractSumIncreasesRequest],
 ) (*connect.Response[pb.GetContractSumIncreasesResponse], error) {
-	const op = "contract_sum_increase.Implementation.GetContractSumIncreases"
-
 	list, err := request.ListIndicator(ctx, impl.logger, impl.svc, request.FilterRequest{
-		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),
 		CommonFilters: req.Msg.GetCommonFilters(),

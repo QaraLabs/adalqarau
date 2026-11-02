@@ -41,10 +41,10 @@ type Service struct {
 
 func NewAuthService(dependencies Dependencies) (*Service, error) {
 	if dependencies.Repository == nil {
-		return nil, fmt.Errorf("auth.NewAuthService: repository is required")
+		return nil, errors.New("new auth service: repository is required")
 	}
 	if dependencies.GoogleUsers == nil {
-		return nil, fmt.Errorf("auth.NewAuthService: google user repository is required")
+		return nil, errors.New("new auth service: google user repository is required")
 	}
 	return &Service{
 		repository:  dependencies.Repository,
@@ -54,16 +54,15 @@ func NewAuthService(dependencies Dependencies) (*Service, error) {
 }
 
 func (s *Service) getUserByUsername(ctx context.Context, username string) (authmodel.User, error) {
-	const op = "auth.Service.getUserByUsername"
 	user, err := s.repository.GetUserByUsername(ctx, username)
 	if errors.Is(err, authmodel.ErrUserNotFound) {
-		return authmodel.User{}, apperror.Unauthorized(fmt.Errorf("%s: %w", op, err), apperror.ReasonUserNotFound)
+		return authmodel.User{}, apperror.Unauthorized(fmt.Errorf("get user by username: %w", err), apperror.ReasonUserNotFound)
 	}
 	if err != nil {
-		return authmodel.User{}, fmt.Errorf("%s: %w", op, err)
+		return authmodel.User{}, fmt.Errorf("get user by username: %w", err)
 	}
 	if !isSupportedAuthProvider(user.Provider) {
-		return authmodel.User{}, apperror.Unauthorized(fmt.Errorf("%s: legacy user provider %q is not supported", op, user.Provider), apperror.ReasonUserNotFound)
+		return authmodel.User{}, apperror.Unauthorized(fmt.Errorf("legacy user provider %q is not supported", user.Provider), apperror.ReasonUserNotFound)
 	}
 	return user, nil
 }

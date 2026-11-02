@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -22,8 +22,8 @@ var errCompanyGraphYearRequired = errors.New("analytics: company graph: year is 
 // 100.
 func (r *HomeReads) GetPartnershipGraphEdges(
 	ctx context.Context,
-	filter homemodel.CompanyGraphFilter,
-) ([]homemodel.CompanyGraphEdge, error) {
+	filter home.CompanyGraphFilter,
+) ([]home.CompanyGraphEdge, error) {
 	if filter.Year == nil {
 		return nil, errCompanyGraphYearRequired
 	}
@@ -47,8 +47,8 @@ func (r *HomeReads) GetPartnershipGraphEdges(
 	}
 	return r.companyGraphEdges(ctx, filter, partnershipIntensityTable, where, "count", []string{
 		"id", "customer_bin", "supplier_bin", "count", "customer_percentage", "supplier_percentage", "region_id",
-	}, func(row record) homemodel.CompanyGraphEdge {
-		return homemodel.CompanyGraphEdge{
+	}, func(row record) home.CompanyGraphEdge {
+		return home.CompanyGraphEdge{
 			SourceBIN: row.text("customer_bin"), TargetBIN: row.text("supplier_bin"), Count: row.integer("count"),
 			CustomerPercentage: row.number("customer_percentage") * companyGraphPercent,
 			SupplierPercentage: row.number("supplier_percentage") * companyGraphPercent,
@@ -63,8 +63,8 @@ func (r *HomeReads) GetPartnershipGraphEdges(
 // both ends.
 func (r *HomeReads) GetJointBiddersGraphEdges(
 	ctx context.Context,
-	filter homemodel.CompanyGraphFilter,
-) ([]homemodel.CompanyGraphEdge, error) {
+	filter home.CompanyGraphFilter,
+) ([]home.CompanyGraphEdge, error) {
 	if filter.Year == nil {
 		return nil, errCompanyGraphYearRequired
 	}
@@ -84,9 +84,9 @@ func (r *HomeReads) GetJointBiddersGraphEdges(
 	}
 	return r.companyGraphEdges(ctx, filter, jointBiddersPairsTable, where, "joint_tender_count", []string{
 		"id", "participant_bin_1", "participant_bin_2", "joint_tender_count", "max_percentage", "region_id",
-	}, func(row record) homemodel.CompanyGraphEdge {
+	}, func(row record) home.CompanyGraphEdge {
 		share := row.number("max_percentage")
-		return homemodel.CompanyGraphEdge{
+		return home.CompanyGraphEdge{
 			SourceBIN: row.text("participant_bin_1"), TargetBIN: row.text("participant_bin_2"),
 			Count: row.integer("joint_tender_count"), CustomerPercentage: share, SupplierPercentage: share,
 			RegionID: int32(row.integer("region_id")), IndicatorID: row.integer("id"),
@@ -100,15 +100,15 @@ func (r *HomeReads) GetJointBiddersGraphEdges(
 // every region, as in PostgreSQL.
 func (r *HomeReads) companyGraphEdges(
 	ctx context.Context,
-	filter homemodel.CompanyGraphFilter,
+	filter home.CompanyGraphFilter,
 	table string,
 	where []*analyticsv1.Clause,
 	weight string,
 	columns []string,
-	edge func(record) homemodel.CompanyGraphEdge,
-) ([]homemodel.CompanyGraphEdge, error) {
+	edge func(record) home.CompanyGraphEdge,
+) ([]home.CompanyGraphEdge, error) {
 	scope, orderBy := scopeOf(filter.Regions), []*analyticsv1.Order{order(weight, true)}
-	edges := []homemodel.CompanyGraphEdge{}
+	edges := []home.CompanyGraphEdge{}
 	if filter.MaxEdges <= 0 {
 		err := r.client.export(ctx, &analyticsv1.ExportRequest{Table: table, Scope: scope, Where: where, OrderBy: orderBy, Columns: columns},
 			func(row record) error {

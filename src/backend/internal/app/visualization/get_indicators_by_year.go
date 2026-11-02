@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/samber/lo"
 )
 
@@ -15,8 +15,6 @@ func (impl *Implementation) GetIndicatorsByYear(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsByYearRequest],
 ) (*connect.Response[pb.GetIndicatorsByYearResponse], error) {
-	const op = "visualization.Implementation.GetIndicatorsByYear"
-
 	fromYear, toYear, err := resolveVisualizationYearRange(
 		ctx,
 		req.Msg.GetFromYear(),
@@ -28,23 +26,13 @@ func (impl *Implementation) GetIndicatorsByYear(
 
 	access, err := impl.resolveVisualizationAccess(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorAccessCheckFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorAccessCheckFailed, apperror.Internal)
 	}
 
 	// includeEarlyYearData = false for visualization (we want exact year range)
 	result, err := impl.svc.GetIndicatorsByYear(ctx, fromYear, toYear, false)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorsByYearFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorsByYearFailed, apperror.Internal)
 	}
 
 	protectedIndicatorIDs := access.nationalProtectedIndicatorIDs()
@@ -56,22 +44,17 @@ func (impl *Implementation) GetIndicatorsByYear(
 			protectedIndicatorIDs,
 		)
 		if protectedErr != nil {
-			return nil, apperror.Wrap(
-				op,
-				protectedErr,
-				apperror.ReasonProtectedIndicatorsByYearFailed,
-				apperror.Internal,
-			)
+			return nil, apperror.Wrap(protectedErr, apperror.ReasonProtectedIndicatorsByYearFailed, apperror.Internal)
 		}
 		result = replaceProtectedIndicatorYears(result, protected)
 	}
 
 	result = filterIndicatorYears(result, access.canViewNational)
-	indicators := lo.Map(result, func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {
+	indicators := lo.Map(result, func(ind home.IndicatorYearData, _ int) *pb.IndicatorYearData {
 		return &pb.IndicatorYearData{
 			Indicator: ind.Indicator,
 			Label:     ind.Label,
-			Years: lo.Map(ind.Years, func(y homesvc.YearCount, _ int) *pb.YearCount {
+			Years: lo.Map(ind.Years, func(y home.YearCount, _ int) *pb.YearCount {
 				return &pb.YearCount{
 					Year:  y.Year,
 					Count: y.Count,
@@ -82,6 +65,6 @@ func (impl *Implementation) GetIndicatorsByYear(
 
 	return connect.NewResponse(&pb.GetIndicatorsByYearResponse{
 		Indicators:  indicators,
-		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt),
 	}), nil
 }

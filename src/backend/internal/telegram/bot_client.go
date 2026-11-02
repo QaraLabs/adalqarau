@@ -38,7 +38,6 @@ func NewBotClient(token string) *BotClient {
 }
 
 func (c *BotClient) SetWebhook(ctx context.Context, webhookURL, secret string) error {
-	const op = "telegrambot.Client.SetWebhook"
 	var response telegramResponse
 	err := c.postJSON(ctx, "setWebhook", map[string]any{
 		"url":             webhookURL,
@@ -46,10 +45,10 @@ func (c *BotClient) SetWebhook(ctx context.Context, webhookURL, secret string) e
 		"allowed_updates": []string{"message", "callback_query"},
 	}, &response)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("set webhook: %w", err)
 	}
 	if !response.OK {
-		return fmt.Errorf("%s: Telegram API rejected webhook: %s", op, response.Description)
+		return fmt.Errorf("telegram API rejected webhook: %s", response.Description)
 	}
 	return nil
 }
@@ -65,7 +64,7 @@ func (c *BotClient) SendMessage(
 		payload["reply_markup"] = keyboard
 	}
 	if err := c.postJSON(ctx, "sendMessage", payload, nil); err != nil {
-		return fmt.Errorf("telegrambot.Client.SendMessage: %w", err)
+		return fmt.Errorf("send message: %w", err)
 	}
 	return nil
 }
@@ -74,7 +73,7 @@ func (c *BotClient) AnswerCallbackQuery(ctx context.Context, queryID string) err
 	if err := c.postJSON(ctx, "answerCallbackQuery", map[string]any{
 		"callback_query_id": queryID,
 	}, nil); err != nil {
-		return fmt.Errorf("telegrambot.Client.AnswerCallbackQuery: %w", err)
+		return fmt.Errorf("answer callback query: %w", err)
 	}
 	return nil
 }
@@ -90,7 +89,7 @@ func (c *BotClient) EditMessageReplyMarkup(
 		"message_id":   messageID,
 		"reply_markup": keyboard,
 	}, nil); err != nil {
-		return fmt.Errorf("telegrambot.Client.EditMessageReplyMarkup: %w", err)
+		return fmt.Errorf("edit message reply markup: %w", err)
 	}
 	return nil
 }

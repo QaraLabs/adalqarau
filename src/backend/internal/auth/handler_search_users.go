@@ -14,18 +14,11 @@ func (impl *Handler) SearchUsers(
 	ctx context.Context,
 	req *connect.Request[pb.SearchUsersRequest],
 ) (*connect.Response[pb.SearchUsersResponse], error) {
-	const op = "auth.Implementation.SearchUsers"
-
 	role := auth.UserRole(req.Msg.GetRole())
 
 	users, err := impl.svc.SearchUsers(ctx, req.Msg.GetSearch(), role)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUserSearchFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUserSearchFailed, apperror.Internal)
 	}
 
 	pbUsers := make([]*pb.User, len(users))

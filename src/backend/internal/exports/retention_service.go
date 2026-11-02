@@ -36,19 +36,18 @@ func NewRetentionService(repository RetentionRepository, storage RetentionStorag
 }
 
 func (s *RetentionService) DeleteExpired(ctx context.Context) (int64, error) {
-	const op = "export_retention.Service.DeleteExpired"
 	queued, err := s.deleteQueued(ctx)
 	if err != nil {
-		return queued, fmt.Errorf("%s: %w", op, err)
+		return queued, fmt.Errorf("delete queued objects: %w", err)
 	}
 
 	unloads, err := s.deleteExpiredUnloads(ctx)
 	if err != nil {
-		return queued, fmt.Errorf("%s: %w", op, err)
+		return queued, fmt.Errorf("delete expired unloads: %w", err)
 	}
 	reports, err := s.deleteExpiredCompanyReports(ctx)
 	if err != nil {
-		return queued + unloads, fmt.Errorf("%s: %w", op, err)
+		return queued + unloads, fmt.Errorf("delete expired company reports: %w", err)
 	}
 	return queued + unloads + reports, nil
 }

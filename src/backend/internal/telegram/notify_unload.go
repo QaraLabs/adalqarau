@@ -17,8 +17,6 @@ func (s *Service) getUnloadTopicID() *int {
 }
 
 func (s *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload) error {
-	const op = "telegram.Service.NotifyUnloadCreated"
-
 	indicatorName := unload.Indicator.GetIndicatorName()
 	statusName := s.getStatusName(unload.Status)
 
@@ -31,15 +29,13 @@ func (s *Service) NotifyUnloadCreated(ctx context.Context, unload export.Unload)
 
 	err := s.telegram.SendMessage(ctx, message, s.getUnloadTopicID())
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("notify unload created: %w", err)
 	}
 
 	return nil
 }
 
 func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unload) error {
-	const op = "telegram.Service.NotifyUnloadCompleted"
-
 	indicatorName := unload.Indicator.GetIndicatorName()
 	statusName := s.getStatusName(unload.Status)
 
@@ -52,15 +48,13 @@ func (s *Service) NotifyUnloadCompleted(ctx context.Context, unload export.Unloa
 
 	err := s.telegram.SendMessage(ctx, message, s.getUnloadTopicID())
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("notify unload completed: %w", err)
 	}
 
 	return nil
 }
 
 func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload export.Unload) error {
-	const op = "telegram.Service.NotifyUserUnloadCompleted"
-
 	indicatorName := unload.Indicator.GetIndicatorName()
 	statusName := s.getStatusName(unload.Status)
 
@@ -104,7 +98,7 @@ func (s *Service) NotifyUserUnloadCompleted(ctx context.Context, unload export.U
 
 	err := s.SendNotificationToUser(ctx, unload.Author, message)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("notify user unload completed: %w", err)
 	}
 
 	return nil

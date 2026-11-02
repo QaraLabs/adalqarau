@@ -18,8 +18,6 @@ func (r *Store) FailUnloadCreationNotification(
 	workerID, leaseToken string,
 	retryDelay time.Duration,
 ) (bool, error) {
-	const op = "repository.Repository.FailUnloadCreationNotification"
-
 	_, err := r.queries.FailUnloadCreationNotification(
 		ctx,
 		db.FailUnloadCreationNotificationParams{
@@ -34,7 +32,7 @@ func (r *Store) FailUnloadCreationNotification(
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s: %w", op, err)
+		return false, fmt.Errorf("fail unload creation notification: %w", err)
 	}
 
 	return true, nil

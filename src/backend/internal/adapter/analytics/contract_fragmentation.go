@@ -7,7 +7,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -108,7 +108,7 @@ func (r *ContractFragmentationReads) Contracts(
 // AvailableTradeMethods returns the direct-award trade methods the indicator
 // is defined over. It is the indicator's definition, not a read.
 func (r *ContractFragmentationReads) AvailableTradeMethods(context.Context) ([]string, error) {
-	return indicatormodel.DirectAwardTradeMethods(), nil
+	return indicator.DirectAwardTradeMethods(), nil
 }
 
 // contractFragmentationClauses converts the filter. Regions are not

@@ -126,7 +126,6 @@ func TestCleanupOAuthSessionLogsFailureWithoutExposingSession(t *testing.T) {
 	require.Contains(t, logEntry, "OAuth session cleanup failed")
 	require.Contains(t, logEntry, "session store unavailable")
 	require.Contains(t, logEntry, "user_lookup_failed")
-	require.Contains(t, logEntry, "api.oauthHandoff.cleanupSession")
 	require.False(t, strings.Contains(logEntry, "sensitive-session-id"))
 }
 

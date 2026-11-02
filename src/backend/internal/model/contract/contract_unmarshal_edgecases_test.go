@@ -23,7 +23,7 @@ func TestContract_UnmarshalJSON_UnsupportedNumberTypes(t *testing.T) {
 	var c contract.Contract
 	err := json.Unmarshal([]byte(jsonData), &c)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to parse contractSum")
+	assert.Contains(t, err.Error(), "parse contractSum")
 	assert.Contains(t, err.Error(), "unsupported type bool")
 }
 
@@ -41,6 +41,6 @@ func TestContract_UnmarshalJSON_UnsupportedFaktSumType(t *testing.T) {
 	var c contract.Contract
 	err := json.Unmarshal([]byte(jsonData), &c)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to parse faktSum")
+	assert.Contains(t, err.Error(), "parse faktSum")
 	assert.Contains(t, err.Error(), "unsupported type")
 }

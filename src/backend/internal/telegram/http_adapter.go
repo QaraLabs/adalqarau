@@ -61,17 +61,15 @@ func NewHTTPAdapter(logger *slog.Logger, token string, chatID int64) *HTTPAdapte
 }
 
 func (a *HTTPAdapter) SendMessage(ctx context.Context, text string, topicID *int) error {
-	const op = "telegram.Adapter.SendMessage"
 	if err := a.sendMessage(ctx, a.chatID, text, topicID, ""); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 	return nil
 }
 
 func (a *HTTPAdapter) SendMessageToChat(ctx context.Context, chatID int64, text string) error {
-	const op = "telegram.Adapter.SendMessageToChat"
 	if err := a.sendMessage(ctx, chatID, text, nil, ""); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 	return nil
 }
@@ -82,9 +80,8 @@ func (a *HTTPAdapter) SendMessageWithFormat(
 	topicID *int,
 	parseMode string,
 ) error {
-	const op = "telegram.Adapter.SendMessageWithFormat"
 	if err := a.sendMessage(ctx, a.chatID, text, topicID, parseMode); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return err
 	}
 	return nil
 }
@@ -96,10 +93,8 @@ func (a *HTTPAdapter) sendMessage(
 	topicID *int,
 	parseMode string,
 ) error {
-	const op = "telegram.Adapter.sendMessage"
 	if os.Getenv("TELEGRAM_DISABLED") == "1" {
-		a.logger.InfoContext(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1",
-			slog.String("operation", op))
+		a.logger.InfoContext(ctx, "Telegram message skipped because TELEGRAM_DISABLED=1")
 		return nil
 	}
 
@@ -113,7 +108,7 @@ func (a *HTTPAdapter) sendMessage(
 
 		jsonData, err := json.Marshal(msg)
 		if err != nil {
-			return fmt.Errorf("%s: failed to marshal message: %w", op, err)
+			return fmt.Errorf("marshal message: %w", err)
 		}
 
 		url := fmt.Sprintf("https://api.telegram.org/bot%s/sendMessage", a.token)
@@ -124,29 +119,28 @@ func (a *HTTPAdapter) sendMessage(
 			bytes.NewBuffer(jsonData),
 		)
 		if err != nil {
-			return fmt.Errorf("%s: failed to create request: %w", op, err)
+			return fmt.Errorf("create request: %w", err)
 		}
 
 		req.Header.Set("Content-Type", "application/json")
 
 		resp, err := a.client.Do(req)
 		if err != nil {
-			return fmt.Errorf("%s: failed to send message: %w", op, err)
+			return fmt.Errorf("post message: %w", err)
 		}
 		defer resp.Body.Close()
 
 		if resp.StatusCode != http.StatusOK {
-			return fmt.Errorf("%s: telegram API returned status %d", op, resp.StatusCode)
+			return fmt.Errorf("telegram API returned status %d", resp.StatusCode)
 		}
 
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("send message: %w", err)
 	}
 
 	a.logger.InfoContext(ctx, "Telegram message sent successfully",
-		slog.String("operation", op),
 		slog.String("chat_id", strconv.FormatInt(chatID, 10)))
 
 	return nil

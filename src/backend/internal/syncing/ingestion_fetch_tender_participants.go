@@ -2,12 +2,13 @@ package syncing
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 	"github.com/samber/lo"
 )
 
@@ -20,13 +21,11 @@ func (s *IngestionService) FetchAndSaveTenderParticipantsByTrdBuyID(
 	ctx context.Context,
 	trdBuyID int64,
 ) error {
-	const op = "contract.Service.FetchAndSaveTenderParticipantsByTrdBuyID"
-
 	if trdBuyID <= 0 {
 		return nil
 	}
 	if s.procurementClient == nil {
-		return fmt.Errorf("%s: procurement client is not configured", op)
+		return errors.New("procurement client is not configured")
 	}
 
 	participants, err := s.procurementClient.FetchTenderParticipants(
@@ -35,13 +34,13 @@ func (s *IngestionService) FetchAndSaveTenderParticipantsByTrdBuyID(
 		trdAppQueryLimit,
 	)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("fetch tender participants: %w", err)
 	}
 	enrichedParticipants := s.enrichTenderParticipants(participants)
 	if err = s.markedIngestion(ctx, func() error {
 		return s.facts.IngestTenderParticipants(ctx, trdBuyID, enrichedParticipants)
 	}); err != nil {
-		return fmt.Errorf("%s: save tender participants: %w", op, err)
+		return fmt.Errorf("save tender participants: %w", err)
 	}
 
 	return nil
@@ -60,7 +59,7 @@ func (s *IngestionService) collectUniqueTrdBuyIDs(contracts []contract.Contract)
 	})
 }
 
-func collectTenderObservations(contracts []contract.Contract) []syncmodel.TenderObservation {
+func collectTenderObservations(contracts []contract.Contract) []syncpipeline.TenderObservation {
 	observed := make(map[int64]time.Time)
 	order := make([]int64, 0)
 	for _, item := range contracts {
@@ -77,9 +76,9 @@ func collectTenderObservations(contracts []contract.Contract) []syncmodel.Tender
 		}
 	}
 
-	result := make([]syncmodel.TenderObservation, 0, len(order))
+	result := make([]syncpipeline.TenderObservation, 0, len(order))
 	for _, trdBuyID := range order {
-		result = append(result, syncmodel.TenderObservation{
+		result = append(result, syncpipeline.TenderObservation{
 			TrdBuyID: trdBuyID, ObservedAt: observed[trdBuyID],
 		})
 	}

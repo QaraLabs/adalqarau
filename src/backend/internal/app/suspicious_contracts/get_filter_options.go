@@ -14,13 +14,11 @@ func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
 	_ *connect.Request[pb.GetFilterOptionsRequest],
 ) (*connect.Response[pb.GetFilterOptionsResponse], error) {
-	const op = "suspicious_contracts.Implementation.GetFilterOptions"
-
 	years, tradeMethods, err := impl.svc.ListFilterOptions(ctx)
 	if err != nil {
 		return nil, apperror.Internal(err, apperror.ReasonFilterOptionsFailed)
 	}
-	options, err := request.BuildFilterOptions(ctx, op, years, tradeMethods)
+	options, err := request.BuildFilterOptions(ctx, years, tradeMethods)
 	if err != nil {
 		return nil, err
 	}

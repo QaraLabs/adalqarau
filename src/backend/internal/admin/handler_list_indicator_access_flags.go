@@ -13,16 +13,9 @@ func (impl *Handler) ListIndicatorAccessFlags(
 	ctx context.Context,
 	_ *connect.Request[pb.ListIndicatorAccessFlagsRequest],
 ) (*connect.Response[pb.ListIndicatorAccessFlagsResponse], error) {
-	const op = "admin.Implementation.ListIndicatorAccessFlags"
-
 	flags, err := impl.svc.ListIndicatorAccessFlags(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorAccessFlagsListFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorAccessFlagsListFailed, apperror.Internal)
 	}
 
 	protoFlags := make([]*pb.IndicatorAccessFlag, 0, len(flags))

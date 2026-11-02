@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 )
 
 func TestSeasonalContractsAggregatesLegacyPaymentsByContract(t *testing.T) {
@@ -32,8 +32,8 @@ func TestSeasonalContractsReadsTypedEvidence(t *testing.T) {
 
 func TestRoadmapEvidenceDoesNotExposeContactValue(t *testing.T) {
 	t.Parallel()
-	evidence := roadmapEvidence(indicatormodel.RoadmapSignal{
-		Indicator:    indicatormodel.KeySharedSupplierContacts,
+	evidence := roadmapEvidence(indicator.RoadmapSignal{
+		Indicator:    indicator.KeySharedSupplierContacts,
 		CountMetrics: map[string]int64{"supplier_count": 3},
 	})
 	assert.Equal(t, "Общий контакт обнаружен у 3 поставщиков", evidence)
@@ -42,8 +42,8 @@ func TestRoadmapEvidenceDoesNotExposeContactValue(t *testing.T) {
 
 func TestRoadmapEvidenceUsesSupplierContractCount(t *testing.T) {
 	t.Parallel()
-	evidence := roadmapEvidence(indicatormodel.RoadmapSignal{
-		Indicator:    indicatormodel.KeyDirectAwardConcentration,
+	evidence := roadmapEvidence(indicator.RoadmapSignal{
+		Indicator:    indicator.KeyDirectAwardConcentration,
 		ShareMetrics: map[string]float64{"supplier_share": 0.75},
 		CountMetrics: map[string]int64{"supplier_contract_count": 3, "direct_contract_count": 8},
 	})

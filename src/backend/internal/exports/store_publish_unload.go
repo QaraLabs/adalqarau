@@ -18,10 +18,9 @@ func (r *Store) PublishUnload(
 	leaseDuration time.Duration,
 	publish func(context.Context) error,
 ) (bool, error) {
-	const op = "repository.Repository.PublishUnload"
 	tx, err := r.txSource.Begin(ctx)
 	if err != nil {
-		return false, fmt.Errorf("%s: begin: %w", op, err)
+		return false, fmt.Errorf("begin: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	queries := r.queriesForTx(tx)
@@ -36,10 +35,10 @@ func (r *Store) PublishUnload(
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("%s: lock lease: %w", op, err)
+		return false, fmt.Errorf("lock lease: %w", err)
 	}
 	if err = publish(ctx); err != nil {
-		return false, fmt.Errorf("%s: publish object: %w", op, err)
+		return false, fmt.Errorf("publish object: %w", err)
 	}
 	_, err = queries.CompleteUnload(ctx, db.CompleteUnloadParams{
 		ID:               int32(id),
@@ -51,10 +50,10 @@ func (r *Store) PublishUnload(
 		LeaseToken:       leaseToken,
 	})
 	if err != nil {
-		return false, fmt.Errorf("%s: complete unload: %w", op, err)
+		return false, fmt.Errorf("complete unload: %w", err)
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return false, fmt.Errorf("%s: commit: %w", op, err)
+		return false, fmt.Errorf("commit: %w", err)
 	}
 	return true, nil
 }

@@ -16,8 +16,6 @@ func (impl *Handler) DownloadUnload(
 	ctx context.Context,
 	req *connect.Request[pb.DownloadUnloadRequest],
 ) (*connect.Response[pb.DownloadUnloadResponse], error) {
-	const op = "unload_excel.Implementation.DownloadUnload"
-
 	if req.Msg.GetUnloadId() == 0 {
 		impl.logger.ErrorContext(ctx, "Missing unload ID in DownloadUnloadRequest")
 		return nil, apperror.BadRequest(nil, apperror.ReasonUnloadIDRequired)
@@ -34,12 +32,7 @@ func (impl *Handler) DownloadUnload(
 			return nil, apperror.NotFound(err, apperror.ReasonUnloadNotFound)
 		}
 		impl.logger.ErrorContext(ctx, "Failed to generate download URL", logging.WithError(err))
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUnloadDownloadFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUnloadDownloadFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.DownloadUnloadResponse{

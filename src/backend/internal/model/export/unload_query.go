@@ -57,21 +57,17 @@ type UnloadPublicationFailure struct {
 }
 
 func (u *Unload) ToRequestJSONB() (json.RawMessage, error) {
-	const op = "export.Unload.ToRequestJSONB"
-
 	data, err := json.Marshal(u.Request)
 	if err != nil {
-		return nil, fmt.Errorf("%s: marshal request: %w", op, err)
+		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
 	return json.RawMessage(data), nil
 }
 
 func (u *Unload) FromRequestJSONB(data []byte) error {
-	const op = "export.Unload.FromRequestJSONB"
-
 	if err := json.Unmarshal(data, &u.Request); err != nil {
-		return fmt.Errorf("%s: unmarshal request: %w", op, err)
+		return fmt.Errorf("unmarshal request: %w", err)
 	}
 
 	return nil

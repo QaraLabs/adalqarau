@@ -19,8 +19,6 @@ func (r *Store) FailUnload(
 	maxAttempts int,
 	retryDelay time.Duration,
 ) (export.Status, bool, error) {
-	const op = "repository.Repository.FailUnload"
-
 	lastError := boundUnloadDiagnostic(unloadErr.Error())
 	status, err := r.queries.FailUnload(ctx, db.FailUnloadParams{
 		ID:                int32(id),
@@ -37,7 +35,7 @@ func (r *Store) FailUnload(
 		return export.UnloadStatusUnknown, false, nil
 	}
 	if err != nil {
-		return export.UnloadStatusUnknown, false, fmt.Errorf("%s: %w", op, err)
+		return export.UnloadStatusUnknown, false, fmt.Errorf("fail unload: %w", err)
 	}
 
 	return export.Status(status), true, nil

@@ -6,17 +6,15 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/admin/v1"
-	sharedpb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
 func (impl *Handler) ListSyncRuns(
 	ctx context.Context,
 	req *connect.Request[pb.ListSyncRunsRequest],
 ) (*connect.Response[pb.ListSyncRunsResponse], error) {
-	const op = "admin.Implementation.ListSyncRuns"
-
 	filter := SyncRunsFilter{Status: req.Msg.GetStatus()}
 	if req.Msg.GetPagination() != nil {
 		filter.Page = req.Msg.GetPagination().GetPage()
@@ -25,12 +23,7 @@ func (impl *Handler) ListSyncRuns(
 
 	result, err := impl.svc.ListSyncRuns(ctx, filter)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonSyncRunsListFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonSyncRunsListFailed, apperror.Internal)
 	}
 
 	runs := make([]*pb.SyncRun, len(result.Runs))
@@ -56,12 +49,7 @@ func (impl *Handler) ListSyncRuns(
 	return connect.NewResponse(&pb.ListSyncRunsResponse{
 		Runs:   runs,
 		Paused: result.Paused,
-		Page: syncPageDescriptor(
-			result.CurrentPage,
-			result.TotalPages,
-			result.TotalCount,
-			result.CurrentLimit,
-		),
+		Page:   protomapping.PageDescriptor(result.CurrentPage, result.CurrentLimit, result.TotalCount),
 	}), nil
 }
 
@@ -69,8 +57,6 @@ func (impl *Handler) ListSyncTasks(
 	ctx context.Context,
 	req *connect.Request[pb.ListSyncTasksRequest],
 ) (*connect.Response[pb.ListSyncTasksResponse], error) {
-	const op = "admin.Implementation.ListSyncTasks"
-
 	filter := SyncTasksFilter{Status: req.Msg.GetStatus()}
 	if req.Msg.GetPagination() != nil {
 		filter.Page = req.Msg.GetPagination().GetPage()
@@ -84,12 +70,7 @@ func (impl *Handler) ListSyncTasks(
 
 	result, err := impl.svc.ListSyncTasks(ctx, filter)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonSyncTasksListFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonSyncTasksListFailed, apperror.Internal)
 	}
 
 	tasks := make([]*pb.SyncTask, len(result.Tasks))
@@ -114,12 +95,7 @@ func (impl *Handler) ListSyncTasks(
 
 	return connect.NewResponse(&pb.ListSyncTasksResponse{
 		Tasks: tasks,
-		Page: syncPageDescriptor(
-			result.CurrentPage,
-			result.TotalPages,
-			result.TotalCount,
-			result.CurrentLimit,
-		),
+		Page:  protomapping.PageDescriptor(result.CurrentPage, result.CurrentLimit, result.TotalCount),
 	}), nil
 }
 
@@ -127,16 +103,9 @@ func (impl *Handler) RetryDeadLetterSyncTasks(
 	ctx context.Context,
 	req *connect.Request[pb.RetryDeadLetterSyncTasksRequest],
 ) (*connect.Response[pb.RetryDeadLetterSyncTasksResponse], error) {
-	const op = "admin.Implementation.RetryDeadLetterSyncTasks"
-
 	count, err := impl.svc.RetryDeadLetterSyncTasks(ctx, req.Msg.GetTaskIds())
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonSyncTasksRetryFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonSyncTasksRetryFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.RetryDeadLetterSyncTasksResponse{
@@ -148,16 +117,9 @@ func (impl *Handler) SetSyncPipelinePaused(
 	ctx context.Context,
 	req *connect.Request[pb.SetSyncPipelinePausedRequest],
 ) (*connect.Response[pb.SetSyncPipelinePausedResponse], error) {
-	const op = "admin.Implementation.SetSyncPipelinePaused"
-
 	paused := req.Msg.GetPaused()
 	if err := impl.svc.SetSyncPipelinePaused(ctx, paused); err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonSyncPipelineUpdateFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonSyncPipelineUpdateFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.SetSyncPipelinePausedResponse{Paused: paused}), nil
@@ -167,7 +129,6 @@ func (impl *Handler) ListScheduledRuns(
 	ctx context.Context,
 	req *connect.Request[pb.ListScheduledRunsRequest],
 ) (*connect.Response[pb.ListScheduledRunsResponse], error) {
-	const op = "admin.Implementation.ListScheduledRuns"
 	filter := ScheduledRunsFilter{
 		JobName: req.Msg.GetJobName(),
 		Status:  req.Msg.GetStatus(),
@@ -178,12 +139,7 @@ func (impl *Handler) ListScheduledRuns(
 	}
 	result, health, err := impl.svc.ListScheduledRuns(ctx, filter)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonScheduledRunsListFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonScheduledRunsListFailed, apperror.Internal)
 	}
 	runs := make([]*pb.ScheduledRun, len(result.Runs))
 	for idx, run := range result.Runs {
@@ -199,12 +155,7 @@ func (impl *Handler) ListScheduledRuns(
 	}
 	return connect.NewResponse(&pb.ListScheduledRunsResponse{
 		Runs: runs,
-		Page: syncPageDescriptor(
-			result.CurrentPage,
-			result.TotalPages,
-			result.TotalCount,
-			result.CurrentLimit,
-		),
+		Page: protomapping.PageDescriptor(result.CurrentPage, result.CurrentLimit, result.TotalCount),
 		Health: &pb.ScheduledRunQueueHealth{
 			PendingCount:            health.PendingCount,
 			TerminalFailureCount:    health.TerminalFailureCount,
@@ -219,15 +170,9 @@ func (impl *Handler) RetryScheduledRun(
 	ctx context.Context,
 	req *connect.Request[pb.RetryScheduledRunRequest],
 ) (*connect.Response[pb.RetryScheduledRunResponse], error) {
-	const op = "admin.Implementation.RetryScheduledRun"
 	run, err := impl.svc.RetryScheduledRun(ctx, req.Msg.GetId())
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonScheduledRunRetryFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonScheduledRunRetryFailed, apperror.Internal)
 	}
 	return connect.NewResponse(&pb.RetryScheduledRunResponse{
 		Run: scheduledRunProto(run),
@@ -250,20 +195,6 @@ func scheduledRunProto(run ScheduledRun) *pb.ScheduledRun {
 		CreatedAt:      formatSyncTime(run.CreatedAt),
 		StartedAt:      formatOptionalSyncTime(run.StartedAt),
 		FinishedAt:     formatOptionalSyncTime(run.FinishedAt),
-	}
-}
-
-func syncPageDescriptor(
-	currentPage int32,
-	totalPages int32,
-	totalCount int64,
-	currentLimit int32,
-) *sharedpb.PageDescriptor {
-	return &sharedpb.PageDescriptor{
-		CurrentPage:  currentPage,
-		TotalPages:   totalPages,
-		TotalCount:   int32(totalCount),
-		CurrentLimit: currentLimit,
 	}
 }
 

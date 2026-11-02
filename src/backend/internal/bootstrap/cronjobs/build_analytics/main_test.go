@@ -10,17 +10,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	analyticsadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 )
 
 type builderStub struct {
 	buildIDs []string
-	params   analyticsadapter.StepParams
+	params   analytics.StepParams
 }
 
-func (b *builderStub) RunBuild(_ context.Context, buildID string, params analyticsadapter.StepParams) error {
+func (b *builderStub) RunBuild(_ context.Context, buildID string, params analytics.StepParams) error {
 	b.buildIDs = append(b.buildIDs, buildID)
 	b.params = params
 	return nil

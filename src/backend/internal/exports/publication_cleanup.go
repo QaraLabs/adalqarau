@@ -256,7 +256,6 @@ func logUnloadPublicationReconciliationFailure(
 	logger.ErrorContext(
 		ctx,
 		"Unload publication reconciliation failed",
-		slog.String("operation", "unload_excel.Service.ProcessUnloadPublicationCleanupOnce"),
 		slog.String("event", "unload_publication_reconciliation_failed"),
 		slog.String("metric_name", "unload_publication_reconciliation_failures_total"),
 		slog.Int("metric_value", 1),

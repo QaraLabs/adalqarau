@@ -2,7 +2,6 @@ package retry
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"math/rand/v2"
 	"time"
@@ -46,12 +45,7 @@ func New(config Config) *Retrier {
 }
 
 func (r *Retrier) Do(ctx context.Context, operation func(context.Context) error) error {
-	const op = "retry.Retrier.Do"
-
-	if err := r.run(ctx, operation); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
-	}
-	return nil
+	return r.run(ctx, operation)
 }
 
 func DoWithResult[T any](
@@ -59,18 +53,13 @@ func DoWithResult[T any](
 	retrier *Retrier,
 	operation func(context.Context) (T, error),
 ) (T, error) {
-	const op = "retry.DoWithResult"
-
 	var result T
 	err := retrier.run(ctx, func(runCtx context.Context) error {
 		var err error
 		result, err = operation(runCtx)
 		return err
 	})
-	if err != nil {
-		return result, fmt.Errorf("%s: %w", op, err)
-	}
-	return result, nil
+	return result, err
 }
 
 func (r *Retrier) run(ctx context.Context, operation func(context.Context) error) error {

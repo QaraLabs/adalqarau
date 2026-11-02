@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
-	suspicious_contracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
 func (s *Service) generateExcelFile(
@@ -215,7 +215,7 @@ func (s *Service) handleAnomalousPrices(
 			return yield(prices)
 		}
 		return streamSortedOffsetExportBatches(ctx, unload.Request,
-			func(ctx context.Context, filter export.GetIndicatorFilter) ([]export.AnomalousPrice, int, error) {
+			func(ctx context.Context, filter export.GetIndicatorFilter) ([]export.AnomalousPrice, int64, error) {
 				params := anomalousExportParams(filter)
 				return sources.AnomalousPrices.GetAnomalousPricesForExport(ctx, params)
 			}, yield)
@@ -299,7 +299,7 @@ func (s *Service) handleSuspiciousContracts(
 	unload export.Unload,
 ) (*io.PipeReader, string, error) {
 	filter := suspiciousExportFilter(unload.Request)
-	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]suspicious_contracts.Contract) error) error {
+	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]suspiciouscontracts.Contract) error) error {
 		filter.PageSize = 100
 		limitedYield := limitBatchSourceRows(unloadMaxExportRows, yield)
 		for filter.Page = 1; ; filter.Page++ {
@@ -333,8 +333,8 @@ func (s *Service) handleSuspiciousContracts(
 	return reader, fileName, nil
 }
 
-func suspiciousExportFilter(request export.GetIndicatorFilter) suspicious_contracts.ListFilter {
-	filter := suspicious_contracts.ListFilter{
+func suspiciousExportFilter(request export.GetIndicatorFilter) suspiciouscontracts.ListFilter {
+	filter := suspiciouscontracts.ListFilter{
 		Years: request.Years, Months: request.Months,
 		RegionIDs: request.Regions.ToInt32s(), TradeMethods: request.TradeMethods,
 		CustomerName: request.SearchText.Customer, CustomerBIN: request.SearchText.CustomerBIN,

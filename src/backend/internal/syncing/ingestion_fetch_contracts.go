@@ -10,7 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/retry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
-	syncmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 )
 
 const (
@@ -28,7 +28,7 @@ type ProcurementFilter struct {
 	FinYear        int
 }
 
-type SyncPageResult = syncmodel.SyncPageResult
+type SyncPageResult = syncpipeline.SyncPageResult
 
 const (
 	// contractEntityType is the entity type for contracts in cron_info table.
@@ -40,8 +40,6 @@ const (
 )
 
 func (s *IngestionService) FetchContracts(ctx context.Context) error {
-	const op = "contract.Service.FetchContracts"
-
 	s.logger.InfoContext(ctx, "Fetching contracts by lastUpdateDate...")
 
 	// Get last sync time
@@ -55,7 +53,6 @@ func (s *IngestionService) FetchContracts(ctx context.Context) error {
 	syncTo := time.Now()
 
 	s.logger.InfoContext(ctx, "Sync date range",
-		slog.String("operation", op),
 		slog.String("from", syncFrom.Format("2006-01-02")),
 		slog.String("to", syncTo.Format("2006-01-02")))
 
@@ -69,10 +66,10 @@ func (s *IngestionService) FetchContracts(ctx context.Context) error {
 	}
 
 	if err = s.fetchContractsByDateLoop(ctx, dateFilter, progress); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("fetch contracts: %w", err)
 	}
 	if err = ctx.Err(); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("fetch contracts: %w", err)
 	}
 
 	// Update last sync time on success
@@ -81,7 +78,6 @@ func (s *IngestionService) FetchContracts(ctx context.Context) error {
 	}
 
 	s.logger.InfoContext(ctx, "Sync completed successfully",
-		slog.String("operation", op),
 		slog.Int("total_synced", progress.total()))
 
 	return nil
@@ -249,10 +245,7 @@ func (s *IngestionService) FetchContractsForDateRange(
 	syncFrom time.Time,
 	syncTo time.Time,
 ) error {
-	const op = "contract.Service.FetchContractsForDateRange"
-
 	s.logger.InfoContext(ctx, "Fetching contracts for date range",
-		slog.String("operation", op),
 		slog.String("from", syncFrom.Format("2006-01-02")),
 		slog.String("to", syncTo.Format("2006-01-02")))
 
@@ -265,11 +258,10 @@ func (s *IngestionService) FetchContractsForDateRange(
 	}
 
 	if err := s.fetchContractsByDateLoop(ctx, dateFilter, progress); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("fetch contracts: %w", err)
 	}
 
 	s.logger.InfoContext(ctx, "Date range sync completed",
-		slog.String("operation", op),
 		slog.Int("total_synced", progress.total()))
 
 	return nil
@@ -279,21 +271,17 @@ func (s *IngestionService) FetchContractsForFinYear(
 	ctx context.Context,
 	finYear int,
 ) error {
-	const op = "contract.Service.FetchContractsForFinYear"
-
 	s.logger.InfoContext(ctx, "Fetching contracts for fin year",
-		slog.String("operation", op),
 		slog.Int("fin_year", finYear))
 
 	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
 
 	if err := s.fetchContractsByFinYearLoop(ctx, finYear, progress); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("fetch contracts: %w", err)
 	}
 
 	s.logger.InfoContext(ctx, "Fin year sync completed",
-		slog.String("operation", op),
 		slog.Int("fin_year", finYear),
 		slog.Int("total_synced", progress.total()))
 
@@ -304,21 +292,17 @@ func (s *IngestionService) FetchArchivalContractsForFinYear(
 	ctx context.Context,
 	finYear int,
 ) error {
-	const op = "contract.Service.FetchArchivalContractsForFinYear"
-
 	s.logger.InfoContext(ctx, "Fetching archival contracts for fin year",
-		slog.String("operation", op),
 		slog.Int("fin_year", finYear))
 
 	progress := s.initProgressTracker(ctx)
 	defer close(progress.done)
 
 	if err := s.fetchArchivalContractsByFinYearLoop(ctx, finYear, progress); err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("fetch archival contracts: %w", err)
 	}
 
 	s.logger.InfoContext(ctx, "Archival fin year sync completed",
-		slog.String("operation", op),
 		slog.Int("fin_year", finYear),
 		slog.Int("total_synced", progress.total()))
 
@@ -501,8 +485,6 @@ func (s *IngestionService) FetchAndSaveContractsPage(
 	syncTo time.Time,
 	cursorAfter int64,
 ) (SyncPageResult, error) {
-	const op = "contract.Service.FetchAndSaveContractsPage"
-
 	dateFilter := []string{
 		syncFrom.Format("2006-01-02"),
 		syncTo.Format("2006-01-02"),
@@ -510,29 +492,25 @@ func (s *IngestionService) FetchAndSaveContractsPage(
 
 	contracts, err := s.fetchBatchByDate(ctx, dateFilter, cursorAfter)
 	if err != nil {
-		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
+		return SyncPageResult{}, fmt.Errorf("fetch batch: %w", err)
 	}
 	if err = ctx.Err(); err != nil {
-		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
+		return SyncPageResult{}, fmt.Errorf("fetch batch: %w", err)
 	}
 	if len(contracts) == 0 {
 		return SyncPageResult{Done: true}, nil
 	}
 
 	if err = s.SaveContracts(ctx, contracts); err != nil {
-		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
+		return SyncPageResult{}, fmt.Errorf("save contracts: %w", err)
 	}
 	if err = ctx.Err(); err != nil {
-		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
+		return SyncPageResult{}, fmt.Errorf("save contracts: %w", err)
 	}
 
 	nextCursor := contracts[len(contracts)-1].ID
 	if nextCursor == cursorAfter {
-		return SyncPageResult{}, fmt.Errorf(
-			"%s: pagination cursor did not advance: cursor_after=%d",
-			op,
-			cursorAfter,
-		)
+		return SyncPageResult{}, fmt.Errorf("pagination cursor did not advance: cursor_after=%d", cursorAfter)
 	}
 
 	return SyncPageResult{
@@ -548,33 +526,27 @@ func (s *IngestionService) FetchAndSaveArchivalContractsPage(
 	finYear int,
 	cursorAfter int64,
 ) (SyncPageResult, error) {
-	const op = "contract.Service.FetchAndSaveArchivalContractsPage"
-
 	contracts, err := s.fetchArchivalBatchByFinYear(ctx, finYear, cursorAfter)
 	if err != nil {
-		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
+		return SyncPageResult{}, fmt.Errorf("fetch batch: %w", err)
 	}
 	if err = ctx.Err(); err != nil {
-		return SyncPageResult{}, fmt.Errorf("%s: fetch batch: %w", op, err)
+		return SyncPageResult{}, fmt.Errorf("fetch batch: %w", err)
 	}
 	if len(contracts) == 0 {
 		return SyncPageResult{Done: true}, nil
 	}
 
 	if err = s.SaveContracts(ctx, contracts); err != nil {
-		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
+		return SyncPageResult{}, fmt.Errorf("save contracts: %w", err)
 	}
 	if err = ctx.Err(); err != nil {
-		return SyncPageResult{}, fmt.Errorf("%s: save contracts: %w", op, err)
+		return SyncPageResult{}, fmt.Errorf("save contracts: %w", err)
 	}
 
 	nextCursor := contracts[len(contracts)-1].ID
 	if nextCursor == cursorAfter {
-		return SyncPageResult{}, fmt.Errorf(
-			"%s: pagination cursor did not advance: cursor_after=%d",
-			op,
-			cursorAfter,
-		)
+		return SyncPageResult{}, fmt.Errorf("pagination cursor did not advance: cursor_after=%d", cursorAfter)
 	}
 
 	return SyncPageResult{

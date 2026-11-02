@@ -2,6 +2,7 @@ package exports
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -10,19 +11,18 @@ import (
 )
 
 func (r *Store) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
-	const op = "repository.Repository.CreateUnload"
 	if unload.OwnerUserID <= 0 {
-		return 0, fmt.Errorf("%s: owner user ID is required", op)
+		return 0, errors.New("owner user ID is required")
 	}
 
 	requestJSON, err := unload.ToRequestJSONB()
 	if err != nil {
-		return 0, fmt.Errorf("%s: convert to JSONB: %w", op, err)
+		return 0, fmt.Errorf("convert to JSONB: %w", err)
 	}
 
 	tx, err := r.txSource.Begin(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("%s: begin transaction: %w", op, err)
+		return 0, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
@@ -39,18 +39,18 @@ func (r *Store) CreateUnload(ctx context.Context, unload export.Unload) (int64, 
 		OwnerUserID: &unload.OwnerUserID,
 	})
 	if err != nil {
-		return 0, fmt.Errorf("%s: insert unload request: %w", op, err)
+		return 0, fmt.Errorf("insert unload request: %w", err)
 	}
 
 	if err = queries.NotifyUnloadCreated(ctx, db.NotifyUnloadCreatedParams{
 		Channel: UnloadCreatedNotifyChannel,
 		Payload: strconv.FormatInt(id, 10),
 	}); err != nil {
-		return 0, fmt.Errorf("%s: notify unload request: %w", op, err)
+		return 0, fmt.Errorf("notify unload request: %w", err)
 	}
 
 	if err = tx.Commit(ctx); err != nil {
-		return 0, fmt.Errorf("%s: commit transaction: %w", op, err)
+		return 0, fmt.Errorf("commit transaction: %w", err)
 	}
 
 	return id, nil

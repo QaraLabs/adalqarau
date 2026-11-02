@@ -16,20 +16,13 @@ func (impl *Implementation) GenerateCompanyReport(
 	ctx context.Context,
 	req *connect.Request[pb.GenerateCompanyReportRequest],
 ) (*connect.Response[pb.GenerateCompanyReportResponse], error) {
-	const op = "company_indicators.Implementation.GenerateCompanyReport"
-
 	command, err := toGenerateReportCommand(req.Msg)
 	if err != nil {
 		return nil, apperror.BadRequest(err, apperror.ReasonUnsupportedIndicator)
 	}
 	resp, err := impl.svc.GenerateCompanyReport(ctx, command)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonCompanyReportFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonCompanyReportFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.GenerateCompanyReportResponse{Url: resp.URL}), nil

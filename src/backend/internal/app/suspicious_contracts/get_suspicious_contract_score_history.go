@@ -16,8 +16,6 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 	ctx context.Context,
 	req *connect.Request[pb.GetSuspiciousContractScoreHistoryRequest],
 ) (*connect.Response[pb.GetSuspiciousContractScoreHistoryResponse], error) {
-	const op = "suspicious_contracts.Implementation.GetSuspiciousContractScoreHistory"
-
 	if req.Msg.GetContractId() <= 0 {
 		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidContractID)
 	}
@@ -32,12 +30,7 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 
 	ctxInfo, ctxErr := authctx.GetContextInfo(ctx)
 	if ctxErr != nil {
-		return nil, apperror.Wrap(
-			op,
-			ctxErr,
-			apperror.ReasonUserInformationFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(ctxErr, apperror.ReasonUserInformationFailed, apperror.Internal)
 	}
 
 	allowedRegionIDs, _ := ctxInfo.Regions.AccessFilterInt64s()
@@ -51,12 +44,7 @@ func (impl *Implementation) GetSuspiciousContractScoreHistory(
 		allowedRegionIDs,
 	)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonSuspiciousScoreHistoryFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonSuspiciousScoreHistoryFailed, apperror.Internal)
 	}
 
 	respItems := make([]*pb.SuspiciousContractScoreHistoryItem, 0, len(items))

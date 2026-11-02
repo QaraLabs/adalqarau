@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -119,7 +119,7 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 			`SELECT COUNT(*), COUNT(*) FILTER (WHERE enabled) FROM cron_jobs`).Scan(&total, &enabled); err != nil {
 			t.Fatal(err)
 		}
-		if want := len(cronjobs.All(cfg)); total != want || enabled != want {
+		if want := len(registry.All(cfg)); total != want || enabled != want {
 			t.Fatalf("stored jobs = %d (%d enabled), want %d enabled", total, enabled, want)
 		}
 		var stepsOffSchedule int
@@ -128,7 +128,7 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 			JOIN cron_jobs pipeline ON pipeline.job_name = $1
 			WHERE step.job_name = ANY($2::text[])
 				AND (step.schedule, step.next_run_at) IS DISTINCT FROM (pipeline.schedule, pipeline.next_run_at)`,
-			cronjobs.NightlyAnalysisJob,
+			registry.NightlyAnalysisJob,
 			[]string{"build_analytics", "collect_enstru_prices"},
 		).Scan(&stepsOffSchedule); err != nil {
 			t.Fatal(err)
@@ -163,7 +163,7 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 	})
 
 	t.Run("the nightly pipeline runs every step in dependency order", func(t *testing.T) {
-		trigger, triggerErr := queries.RunAdminCronJob(ctx, cronjobs.NightlyAnalysisJob)
+		trigger, triggerErr := queries.RunAdminCronJob(ctx, registry.NightlyAnalysisJob)
 		if triggerErr != nil {
 			t.Fatal(triggerErr)
 		}
@@ -200,7 +200,7 @@ func TestJobEngineServesMigratedDatabase(t *testing.T) {
 		if locationErr != nil {
 			t.Fatal(locationErr)
 		}
-		if want := len(cronjobs.NightlySteps(cfg, trigger.ScheduledAt.Time.In(location).Weekday())); steps != want {
+		if want := len(registry.NightlySteps(cfg, trigger.ScheduledAt.Time.In(location).Weekday())); steps != want {
 			t.Fatalf("pipeline ran %d steps, want %d", steps, want)
 		}
 

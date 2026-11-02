@@ -62,13 +62,7 @@ linters:
       - linters:
           - staticcheck
         text: Package comment should be of the form
-      - linters:
-          - revive
-        text: don't use an underscore in package name
-      - linters:
-          - revive
-        path: internal/app
-        text: method GetContractDiffsByRootContractIds should be GetContractDiffsByRootContractIDs
+      # The generated handler of a public RPC, whose name cannot change.
       - linters:
           - revive
         path: internal/app

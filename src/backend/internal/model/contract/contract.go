@@ -2,6 +2,7 @@ package contract
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -104,21 +105,19 @@ type Unit struct {
 }
 
 func (c *Contract) UnmarshalJSON(data []byte) error {
-	const op = "contract.Contract.UnmarshalJSON"
-
 	var aux contractJSON
 	if err := json.Unmarshal(data, &aux); err != nil {
-		return fmt.Errorf("%s: unmarshal: %w", op, err)
+		return fmt.Errorf("unmarshal: %w", err)
 	}
 
 	contractSum, err := parseFloat("contractSum", aux.ContractSum)
 	if err != nil {
-		return fmt.Errorf("%s: failed to parse contractSum: %w", op, err)
+		return fmt.Errorf("parse contractSum: %w", err)
 	}
 
 	faktSum, err := parseFloat("faktSum", aux.FaktSum)
 	if err != nil {
-		return fmt.Errorf("%s: failed to parse faktSum: %w", op, err)
+		return fmt.Errorf("parse faktSum: %w", err)
 	}
 
 	c.assignFromJSON(aux, contractSum, faktSum)
@@ -252,10 +251,8 @@ func firstNonEmpty(values ...string) string {
 
 // ValidateInvariants validates contract model invariants before persistence or usage.
 func (c *Contract) ValidateInvariants() error {
-	const op = "contract.Contract.ValidateInvariants"
-
 	badRequest := func(reason apperror.Reason) error {
-		return apperror.BadRequest(fmt.Errorf("%s: %s", op, reason), reason)
+		return apperror.BadRequest(errors.New(string(reason)), reason)
 	}
 
 	// Validate contract sum is not negative

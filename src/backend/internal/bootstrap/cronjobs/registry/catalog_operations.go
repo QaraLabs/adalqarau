@@ -10,7 +10,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 )
 
 const (
@@ -45,7 +45,7 @@ func operationsJobs(cfg *config.Config) []Job {
 // NightlySteps returns the enabled pipeline steps for a night that starts on
 // the given weekday. A dependency on a step that is not part of the night is
 // dropped, so the dependent step simply does not wait for it.
-func NightlySteps(cfg *config.Config, weekday time.Weekday) []scheduledrunrepo.AnalysisStep {
+func NightlySteps(cfg *config.Config, weekday time.Weekday) []scheduledrun.AnalysisStep {
 	included := make(map[string]Job)
 	order := make([]string, 0)
 	for _, job := range All(cfg) {
@@ -58,7 +58,7 @@ func NightlySteps(cfg *config.Config, weekday time.Weekday) []scheduledrunrepo.A
 		included[job.Name] = job
 		order = append(order, job.Name)
 	}
-	steps := make([]scheduledrunrepo.AnalysisStep, 0, len(order))
+	steps := make([]scheduledrun.AnalysisStep, 0, len(order))
 	for _, name := range order {
 		job := included[name]
 		dependsOn := make([]string, 0, len(job.Nightly.After))
@@ -67,7 +67,7 @@ func NightlySteps(cfg *config.Config, weekday time.Weekday) []scheduledrunrepo.A
 				dependsOn = append(dependsOn, dependency)
 			}
 		}
-		steps = append(steps, scheduledrunrepo.AnalysisStep{
+		steps = append(steps, scheduledrun.AnalysisStep{
 			JobName:     name,
 			MaxAttempts: max(job.Config.GetRetryAttempts(), 1),
 			DependsOn:   dependsOn,
@@ -77,25 +77,23 @@ func NightlySteps(cfg *config.Config, weekday time.Weekday) []scheduledrunrepo.A
 }
 
 func startNightlyAnalysis(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-	const op = "registry.startNightlyAnalysis"
-
 	location, err := time.LoadLocation(cfg.Cron.Scheduler.Timezone)
 	if err != nil {
-		return fmt.Errorf("%s: load scheduler timezone: %w", op, err)
+		return fmt.Errorf("load scheduler timezone: %w", err)
 	}
 	steps := NightlySteps(cfg, deps.ScheduledAt.In(location).Weekday())
 
 	tx, err := deps.TxSource.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("%s: begin: %w", op, err)
+		return fmt.Errorf("begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	created, err := scheduledrunrepo.New(deps.Queries.WithTx(tx)).StartAnalysisRun(ctx, deps.ScheduledAt, steps)
+	created, err := scheduledrun.New(deps.Queries.WithTx(tx)).StartAnalysisRun(ctx, deps.ScheduledAt, steps)
 	if err != nil {
-		return fmt.Errorf("%s: %w", op, err)
+		return fmt.Errorf("start analysis run: %w", err)
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("%s: commit: %w", op, err)
+		return fmt.Errorf("commit: %w", err)
 	}
 	deps.Logger.InfoContext(ctx, "Nightly analysis started",
 		slog.Bool("created", created),
@@ -124,7 +122,7 @@ func monitorOperations(ctx context.Context, cfg *config.Config, deps Dependencie
 	}
 
 	deadline := positiveDuration(job.AnalysisDeadline, defaultAnalysisDeadline)
-	run, overdue, err := scheduledrunrepo.New(deps.Queries).OverdueAnalysisRun(ctx, deadline)
+	run, overdue, err := scheduledrun.New(deps.Queries).OverdueAnalysisRun(ctx, deadline)
 	switch {
 	case err != nil:
 		failures = append(failures, err)

@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -38,25 +38,25 @@ func (c testJobConfig) GetRetryAttempts() int { return c.attempts }
 // testCatalog is a mutable job catalog; each subtest registers its handlers.
 type testCatalog struct {
 	mu   sync.Mutex
-	jobs map[string]cronjobs.Job
+	jobs map[string]registry.Job
 }
 
-func (c *testCatalog) set(job cronjobs.Job) {
+func (c *testCatalog) set(job registry.Job) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if job.Queue == "" {
-		job.Queue = cronjobs.QueueMaintenance
+		job.Queue = registry.QueueMaintenance
 	}
 	job.Config = testJobConfig{attempts: 3}
 	c.jobs[job.Name] = job
 }
 
-func (c *testCatalog) find(name string) (cronjobs.Job, error) {
+func (c *testCatalog) find(name string) (registry.Job, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	job, ok := c.jobs[name]
 	if !ok {
-		return cronjobs.Job{}, errors.New("unknown job " + name)
+		return registry.Job{}, errors.New("unknown job " + name)
 	}
 	return job, nil
 }
@@ -66,7 +66,7 @@ type engineFixture struct {
 	client      *river.Client[pgx.Tx]
 	stopping    atomic.Bool
 	pool        *pgxpool.Pool
-	runs        *scheduledrunrepo.Repository
+	runs        *scheduledrun.Repository
 	dispatcher  *dispatcher
 	catalog     *testCatalog
 	settled     chan string
@@ -84,7 +84,7 @@ func TestJobEngineOnPostgres(t *testing.T) {
 	t.Run("a pending run is dispatched, executed, and completed", func(t *testing.T) {
 		var calls atomic.Int32
 		var occurrence atomic.Value
-		fixture.catalog.set(cronjobs.Job{Name: "simple", Handler: func(_ context.Context, _ *config.Config, deps cronjobs.Dependencies) error {
+		fixture.catalog.set(registry.Job{Name: "simple", Handler: func(_ context.Context, _ *config.Config, deps registry.Dependencies) error {
 			calls.Add(1)
 			occurrence.Store(deps.ScheduledAt)
 			return nil
@@ -107,7 +107,7 @@ func TestJobEngineOnPostgres(t *testing.T) {
 
 	t.Run("a failing run retries and then fails terminally", func(t *testing.T) {
 		var calls atomic.Int32
-		fixture.catalog.set(cronjobs.Job{Name: "flaky", Handler: func(context.Context, *config.Config, cronjobs.Dependencies) error {
+		fixture.catalog.set(registry.Job{Name: "flaky", Handler: func(context.Context, *config.Config, registry.Dependencies) error {
 			calls.Add(1)
 			return errors.New("boom")
 		}})
@@ -127,7 +127,7 @@ func TestJobEngineOnPostgres(t *testing.T) {
 
 	t.Run("a request the source rejects is not retried", func(t *testing.T) {
 		var calls atomic.Int32
-		fixture.catalog.set(cronjobs.Job{Name: "rejected", Handler: func(context.Context, *config.Config, cronjobs.Dependencies) error {
+		fixture.catalog.set(registry.Job{Name: "rejected", Handler: func(context.Context, *config.Config, registry.Dependencies) error {
 			calls.Add(1)
 			return syncing.NewProcurementError(errors.New("graphql validation"), false, 0, false)
 		}})
@@ -142,7 +142,7 @@ func TestJobEngineOnPostgres(t *testing.T) {
 	t.Run("a job runs one occurrence at a time", func(t *testing.T) {
 		var running, peak atomic.Int32
 		release := make(chan struct{})
-		fixture.catalog.set(cronjobs.Job{Name: "exclusive", Queue: cronjobs.QueueAnalysis, Handler: func(context.Context, *config.Config, cronjobs.Dependencies) error {
+		fixture.catalog.set(registry.Job{Name: "exclusive", Queue: registry.QueueAnalysis, Handler: func(context.Context, *config.Config, registry.Dependencies) error {
 			now := running.Add(1)
 			for {
 				seen := peak.Load()
@@ -170,7 +170,7 @@ func TestJobEngineOnPostgres(t *testing.T) {
 
 	t.Run("a run whose worker died is handed to a new job", func(t *testing.T) {
 		var calls atomic.Int32
-		fixture.catalog.set(cronjobs.Job{Name: "orphan", Handler: func(context.Context, *config.Config, cronjobs.Dependencies) error {
+		fixture.catalog.set(registry.Job{Name: "orphan", Handler: func(context.Context, *config.Config, registry.Dependencies) error {
 			calls.Add(1)
 			return nil
 		}})
@@ -194,19 +194,19 @@ func TestJobEngineOnPostgres(t *testing.T) {
 	t.Run("pipeline steps wait for their dependencies and skip unchanged inputs", func(t *testing.T) {
 		var order []string
 		var orderMu sync.Mutex
-		record := func(name string) cronjobs.Handler {
-			return func(context.Context, *config.Config, cronjobs.Dependencies) error {
+		record := func(name string) registry.Handler {
+			return func(context.Context, *config.Config, registry.Dependencies) error {
 				orderMu.Lock()
 				order = append(order, name)
 				orderMu.Unlock()
 				return nil
 			}
 		}
-		fixture.catalog.set(cronjobs.Job{Name: "indicator", Queue: cronjobs.QueueAnalysis,
-			Nightly: &cronjobs.NightlyStep{SkipUnchanged: true}, Handler: record("indicator")})
-		fixture.catalog.set(cronjobs.Job{Name: "scoring", Queue: cronjobs.QueueAnalysis,
-			Nightly: &cronjobs.NightlyStep{After: []string{"indicator"}}, Handler: record("scoring")})
-		steps := []scheduledrunrepo.AnalysisStep{
+		fixture.catalog.set(registry.Job{Name: "indicator", Queue: registry.QueueAnalysis,
+			Nightly: &registry.NightlyStep{SkipUnchanged: true}, Handler: record("indicator")})
+		fixture.catalog.set(registry.Job{Name: "scoring", Queue: registry.QueueAnalysis,
+			Nightly: &registry.NightlyStep{After: []string{"indicator"}}, Handler: record("scoring")})
+		steps := []scheduledrun.AnalysisStep{
 			{JobName: "scoring", MaxAttempts: 1, DependsOn: []string{"indicator"}},
 			{JobName: "indicator", MaxAttempts: 1},
 		}
@@ -301,7 +301,7 @@ func TestJobEngineOnPostgres(t *testing.T) {
 	t.Run("a job that only just started is not mistaken for a dead binding", func(t *testing.T) {
 		started, release := make(chan struct{}), make(chan struct{})
 		var cancelled atomic.Bool
-		fixture.catalog.set(cronjobs.Job{Name: "starting", Handler: func(ctx context.Context, _ *config.Config, _ cronjobs.Dependencies) error {
+		fixture.catalog.set(registry.Job{Name: "starting", Handler: func(ctx context.Context, _ *config.Config, _ registry.Dependencies) error {
 			close(started)
 			select {
 			case <-release:
@@ -394,7 +394,7 @@ func TestJobEngineOnPostgres(t *testing.T) {
 // The shutdown case stops the River client, so it must stay the last subtest.
 func testShutdownKeepsTheAttempt(ctx context.Context, t *testing.T, fixture *engineFixture) {
 	started := make(chan struct{})
-	fixture.catalog.set(cronjobs.Job{Name: "interrupted", Handler: func(ctx context.Context, _ *config.Config, _ cronjobs.Dependencies) error {
+	fixture.catalog.set(registry.Job{Name: "interrupted", Handler: func(ctx context.Context, _ *config.Config, _ registry.Dependencies) error {
 		close(started)
 		<-ctx.Done()
 		return ctx.Err()
@@ -487,8 +487,8 @@ func newEngineFixture(ctx context.Context, t *testing.T, dsn string) *engineFixt
 
 	fixture := &engineFixture{
 		pool:    pool,
-		runs:    scheduledrunrepo.New(db.New(pool)),
-		catalog: &testCatalog{jobs: make(map[string]cronjobs.Job)},
+		runs:    scheduledrun.New(db.New(pool)),
+		catalog: &testCatalog{jobs: make(map[string]registry.Job)},
 		settled: make(chan string, 64),
 	}
 	var analysisMu sync.Mutex
@@ -499,14 +499,14 @@ func newEngineFixture(ctx context.Context, t *testing.T, dsn string) *engineFixt
 		find:       fixture.catalog.find,
 		runs:       fixture.runs,
 		instanceID: "test-worker",
-		dependencies: func(string) cronjobs.Dependencies {
-			return cronjobs.Dependencies{Logger: slog.New(slog.DiscardHandler), Queries: db.New(pool), TxSource: pool, Pool: pool}
+		dependencies: func(string) registry.Dependencies {
+			return registry.Dependencies{Logger: slog.New(slog.DiscardHandler), Queries: db.New(pool), TxSource: pool, Pool: pool}
 		},
 		backoff:        func(string, int) time.Duration { return 50 * time.Millisecond },
 		busyDelay:      200 * time.Millisecond,
 		heartbeatEvery: time.Second,
 		stopping:       fixture.stopping.Load,
-		settled: func(ctx context.Context, run scheduledrunrepo.Run, _ string, _ error) {
+		settled: func(ctx context.Context, run scheduledrun.Run, _ string, _ error) {
 			if run.AnalysisRunID == 0 {
 				return
 			}
@@ -520,8 +520,8 @@ func newEngineFixture(ctx context.Context, t *testing.T, dsn string) *engineFixt
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Schema: riverSchema,
 		Queues: map[string]river.QueueConfig{
-			cronjobs.QueueAnalysis:    {MaxWorkers: 2},
-			cronjobs.QueueMaintenance: {MaxWorkers: 2},
+			registry.QueueAnalysis:    {MaxWorkers: 2},
+			registry.QueueMaintenance: {MaxWorkers: 2},
 		},
 		Workers:    workers,
 		JobTimeout: time.Minute,
@@ -545,10 +545,10 @@ func newEngineFixture(ctx context.Context, t *testing.T, dsn string) *engineFixt
 		find:      fixture.catalog.find,
 		pool:      pool,
 		runs:      fixture.runs,
-		runsForTx: func(tx pgx.Tx) *scheduledrunrepo.Repository { return scheduledrunrepo.New(db.New(tx)) },
+		runsForTx: func(tx pgx.Tx) *scheduledrun.Repository { return scheduledrun.New(db.New(tx)) },
 		jobs:      client,
 		wake:      make(chan struct{}, 1),
-		orphaned:  func(context.Context, scheduledrunrepo.Orphan) {},
+		orphaned:  func(context.Context, scheduledrun.Orphan) {},
 		closeAnalysisRun: func(ctx context.Context, id int64) {
 			if _, _, finishErr := fixture.runs.FinishAnalysisRunIfDone(ctx, id); finishErr != nil {
 				t.Errorf("close analysis run: %v", finishErr)

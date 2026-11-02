@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	robfigcron "github.com/robfig/cron/v3"
 )
 
@@ -32,14 +32,14 @@ func newScheduler(
 	ctx context.Context,
 	logger *slog.Logger,
 	cfg *config.Config,
-	runs *scheduledrunrepo.Repository,
+	runs *scheduledrun.Repository,
 	wake func(),
 	now time.Time,
 ) (*robfigcron.Cron, error) {
 	scheduler := robfigcron.New(robfigcron.WithLocation(now.Location()))
-	jobs := cronjobs.All(cfg)
+	jobs := registry.All(cfg)
 
-	pipeline, err := cronjobs.Find(cfg, cronjobs.NightlyAnalysisJob)
+	pipeline, err := registry.Find(cfg, registry.NightlyAnalysisJob)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +94,7 @@ func newScheduler(
 			}
 			wake()
 			follows := []string{job.Name}
-			if job.Name == cronjobs.NightlyAnalysisJob {
+			if job.Name == registry.NightlyAnalysisJob {
 				// The steps share the pipeline's next occurrence.
 				follows = append(follows, pipelineJobs...)
 			}
@@ -114,7 +114,7 @@ func newScheduler(
 
 // enabledSchedule returns the parsed expression of an enabled, scheduled job,
 // or nil when the job does not fire on its own.
-func enabledSchedule(job cronjobs.Job, now time.Time) (robfigcron.Schedule, error) {
+func enabledSchedule(job registry.Job, now time.Time) (robfigcron.Schedule, error) {
 	expression := job.Config.GetSchedule()
 	if !job.Config.IsEnabled() || expression == "" {
 		return nil, nil

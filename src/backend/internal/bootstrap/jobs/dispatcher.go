@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"time"
 
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
@@ -44,13 +44,13 @@ type dispatcher struct {
 	logger    *slog.Logger
 	find      jobFinder
 	pool      txBeginner
-	runs      *scheduledrunrepo.Repository
-	runsForTx func(pgx.Tx) *scheduledrunrepo.Repository
+	runs      *scheduledrun.Repository
+	runsForTx func(pgx.Tx) *scheduledrun.Repository
 	jobs      jobInserter
 	wake      chan struct{}
 	// orphaned is called for a run whose worker stopped and that has no
 	// attempts left.
-	orphaned func(ctx context.Context, orphan scheduledrunrepo.Orphan)
+	orphaned func(ctx context.Context, orphan scheduledrun.Orphan)
 	// closeAnalysisRun closes an analysis run whose steps are all terminal.
 	closeAnalysisRun func(ctx context.Context, analysisRunID int64)
 }
@@ -158,7 +158,7 @@ func (d *dispatcher) recoverOrphans(ctx context.Context) error {
 			slog.String("job", orphan.JobName),
 			slog.String("status", orphan.Status))
 		d.cancelJob(ctx, orphan.RiverJobID)
-		if orphan.Status == scheduledrunrepo.StatusFailed {
+		if orphan.Status == scheduledrun.StatusFailed {
 			d.orphaned(ctx, orphan)
 		}
 	}
@@ -231,7 +231,7 @@ func (d *dispatcher) queueOf(jobName string) string {
 	definition, err := d.find(jobName)
 	if err != nil {
 		// The worker fails an unknown job permanently; it still needs a lane.
-		return cronjobs.QueueMaintenance
+		return registry.QueueMaintenance
 	}
 	return definition.Queue
 }

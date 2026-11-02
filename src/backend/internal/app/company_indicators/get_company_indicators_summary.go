@@ -14,8 +14,6 @@ func (impl *Implementation) GetCompanyIndicatorsSummary(
 	ctx context.Context,
 	req *connect.Request[pb.GetCompanyIndicatorsSummaryRequest],
 ) (*connect.Response[pb.GetCompanyIndicatorsSummaryResponse], error) {
-	const op = "company_indicators.Implementation.GetCompanyIndicatorsSummary"
-
 	resp, err := impl.svc.GetCompanyIndicatorsSummary(
 		ctx,
 		companyindicatorsservice.GetCompanyIndicatorsSummaryRequest{
@@ -24,12 +22,7 @@ func (impl *Implementation) GetCompanyIndicatorsSummary(
 		},
 	)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonCompanySummaryFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonCompanySummaryFailed, apperror.Internal)
 	}
 	return connect.NewResponse(toProtoCompanyIndicatorsSummaryResult(resp)), nil
 }

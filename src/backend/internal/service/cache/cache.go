@@ -44,8 +44,6 @@ func New(logger *slog.Logger, store Store) *Cache {
 // It reports whether a value was found. A cache failure is logged and
 // reported as a miss: the cache only ever saves work.
 func (c *Cache) Get(ctx context.Context, key string, dest any) bool {
-	const op = "cache.Cache.Get"
-
 	if c == nil || c.store == nil {
 		return false
 	}
@@ -53,7 +51,6 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) bool {
 	data, err := c.store.Get(ctx, key)
 	if err != nil {
 		c.logger.WarnContext(ctx, "Cache get error",
-			slog.String("operation", op),
 			slog.String("key", key),
 			logging.WithError(err))
 		return false // Cache errors are non-fatal
@@ -65,21 +62,18 @@ func (c *Cache) Get(ctx context.Context, key string, dest any) bool {
 
 	if unmarshalErr := json.Unmarshal([]byte(data), dest); unmarshalErr != nil {
 		c.logger.WarnContext(ctx, "Cache unmarshal error",
-			slog.String("operation", op),
 			slog.String("key", key),
 			logging.WithError(unmarshalErr))
 		return false // Unmarshal errors are non-fatal
 	}
 
 	c.logger.DebugContext(ctx, "Cache hit",
-		slog.String("operation", op), slog.String("key", key))
+		slog.String("key", key))
 	return true
 }
 
 // Set stores a value in cache after marshaling it to JSON.
 func (c *Cache) Set(ctx context.Context, key string, value any) {
-	const op = "cache.Cache.Set"
-
 	if c == nil || c.store == nil {
 		return
 	}
@@ -87,7 +81,6 @@ func (c *Cache) Set(ctx context.Context, key string, value any) {
 	data, err := json.Marshal(value)
 	if err != nil {
 		c.logger.WarnContext(ctx, "Cache marshal error",
-			slog.String("operation", op),
 			slog.String("key", key),
 			logging.WithError(err))
 		return
@@ -95,34 +88,30 @@ func (c *Cache) Set(ctx context.Context, key string, value any) {
 
 	if setErr := c.store.Set(ctx, key, string(data), c.ttl); setErr != nil {
 		c.logger.WarnContext(ctx, "Cache set error",
-			slog.String("operation", op),
 			slog.String("key", key),
 			logging.WithError(setErr))
 		return
 	}
 
 	c.logger.DebugContext(ctx, "Cache set",
-		slog.String("operation", op), slog.String("key", key))
+		slog.String("key", key))
 }
 
 // Invalidate deletes all keys matching the given pattern.
 func (c *Cache) Invalidate(ctx context.Context, pattern string) {
-	const op = "cache.Cache.Invalidate"
-
 	if c == nil || c.store == nil {
 		return
 	}
 
 	if err := c.store.DeletePattern(ctx, pattern); err != nil {
 		c.logger.WarnContext(ctx, "Cache invalidation error",
-			slog.String("operation", op),
 			slog.String("pattern", pattern),
 			logging.WithError(err))
 		return
 	}
 
 	c.logger.DebugContext(ctx, "Cache invalidated",
-		slog.String("operation", op), slog.String("pattern", pattern))
+		slog.String("pattern", pattern))
 }
 
 // IndicatorNamespaces are the cache namespaces of indicator reads. A new

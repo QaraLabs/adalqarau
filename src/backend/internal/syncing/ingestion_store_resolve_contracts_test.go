@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	contractmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -24,7 +24,7 @@ func TestResolveFillsRegionAndBinsOfTheNewestSnapshot(t *testing.T) {
 	t.Parallel()
 
 	repository := NewIngestionStore(resolveQueriesStub{})
-	resolved, err := repository.Resolve(t.Context(), []contractmodel.Contract{
+	resolved, err := repository.Resolve(t.Context(), []contract.Contract{
 		{ID: 1, LastUpdateDate: "2025-01-01 10:00:00", CustomerLegalAddress: "Тестоград", CustomerBIN: "old"},
 		{ID: 1, LastUpdateDate: "2025-01-02 10:00:00", CustomerLegalAddress: "Тестоград", CustomerBIN: " new "},
 	})
@@ -39,14 +39,14 @@ func TestResolveFailsWithoutRegions(t *testing.T) {
 	t.Parallel()
 
 	repository := NewIngestionStore(resolveQueriesStub{err: errors.New("database is down")})
-	_, err := repository.Resolve(t.Context(), []contractmodel.Contract{{ID: 1}})
+	_, err := repository.Resolve(t.Context(), []contract.Contract{{ID: 1}})
 
 	require.ErrorContains(t, err, "list regions")
 }
 
 func TestNewestContractSnapshots(t *testing.T) {
 	t.Parallel()
-	contracts := []contractmodel.Contract{
+	contracts := []contract.Contract{
 		{ID: 3, LastUpdateDate: "2026-09-05T05:00:00Z", ContractSum: 300},
 		{ID: 2, LastUpdateDate: "invalid", ContractSum: 100},
 		{ID: 1, LastUpdateDate: "2026-09-05 10:00:00", ContractSum: 100},
@@ -55,7 +55,7 @@ func TestNewestContractSnapshots(t *testing.T) {
 		{ID: 2, ContractSum: 200},
 		{ID: 3, ContractSum: 100},
 	}
-	before := append([]contractmodel.Contract(nil), contracts...)
+	before := append([]contract.Contract(nil), contracts...)
 	got := newestContractSnapshots(contracts)
 	require.Len(t, got, 3)
 	assert.Equal(t, []int64{1, 2, 3}, []int64{got[0].ID, got[1].ID, got[2].ID})

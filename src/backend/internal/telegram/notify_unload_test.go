@@ -45,7 +45,7 @@ func TestService_NotifyUnloadCreated(t *testing.T) {
 
 		require.Error(t, err)
 		assert.ErrorIs(t, err, adapterErr)
-		assert.ErrorContains(t, err, "telegram.Service.NotifyUnloadCreated")
+		assert.ErrorContains(t, err, "notify unload created")
 	})
 }
 
@@ -86,6 +86,6 @@ func TestService_NotifyUnloadCompleted(t *testing.T) {
 
 		require.Error(t, err)
 		assert.ErrorIs(t, err, adapterErr)
-		assert.ErrorContains(t, err, "telegram.Service.NotifyUnloadCompleted")
+		assert.ErrorContains(t, err, "notify unload completed")
 	})
 }

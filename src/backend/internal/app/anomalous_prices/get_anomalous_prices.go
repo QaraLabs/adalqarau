@@ -20,9 +20,7 @@ func (impl *Implementation) GetAnomalousPrices(
 	ctx context.Context,
 	req *connect.Request[pb.GetAnomalousPricesRequest],
 ) (*connect.Response[pb.GetAnomalousPricesResponse], error) {
-	const op = "anomalous_prices.Implementation.GetAnomalousPrices"
-
-	ctxInfo, err := request.GetContextInfoSafely(ctx, op)
+	ctxInfo, err := request.GetContextInfoSafely(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -46,20 +44,12 @@ func (impl *Implementation) GetAnomalousPrices(
 	}
 	params.Regions, err = ctxInfo.Regions.ResolveRequestedInt32s(requestedRegions)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op, err,
-			apperror.ReasonRegionsAccessDenied,
-			apperror.AccessDenied,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonRegionsAccessDenied, apperror.AccessDenied)
 	}
 
 	results, total, err := impl.svc.GetAnomalousPrices(ctx, params)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op, err,
-			apperror.ReasonAnomalousPricesFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonAnomalousPricesFailed, apperror.Internal)
 	}
 
 	pbResults := make([]*pb.AnomalousPrice, 0, len(results))
@@ -67,18 +57,10 @@ func (impl *Implementation) GetAnomalousPrices(
 		pbResults = append(pbResults, toProto(r))
 	}
 
-	totalPages := (total + params.Limit - 1) / params.Limit
-	page := &pbshared.PageDescriptor{
-		CurrentPage:  int32(params.Page),
-		TotalPages:   int32(totalPages),
-		TotalCount:   int32(total),
-		CurrentLimit: int32(params.Limit),
-	}
-
 	return connect.NewResponse(&pb.GetAnomalousPricesResponse{
 		AnomalousPrices: pbResults,
-		Page:            page,
-		LastUpdated:     request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt, op),
+		Page:            protomapping.PageDescriptor(int32(params.Page), int32(params.Limit), total),
+		LastUpdated:     request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt),
 	}), nil
 }
 
@@ -125,13 +107,11 @@ func (impl *Implementation) GetFilterOptions(
 	ctx context.Context,
 	_ *connect.Request[pb.AnomalousPricesServiceGetFilterOptionsRequest],
 ) (*connect.Response[pb.AnomalousPricesServiceGetFilterOptionsResponse], error) {
-	const op = "anomalous_prices.Implementation.GetFilterOptions"
-
-	years, err := request.HandleYearsRequestOrEmpty(ctx, op, impl.svc.GetAvailableYears)
+	years, err := request.HandleYearsRequestOrEmpty(ctx, impl.svc.GetAvailableYears)
 	if err != nil {
 		return nil, err
 	}
-	options, err := request.BuildFilterOptions(ctx, op, years, []string{})
+	options, err := request.BuildFilterOptions(ctx, years, []string{})
 	if err != nil {
 		return nil, err
 	}
@@ -143,15 +123,9 @@ func (impl *Implementation) GetAnomalousPriceComparison(
 	ctx context.Context,
 	req *connect.Request[pb.GetAnomalousPriceComparisonRequest],
 ) (*connect.Response[pb.GetAnomalousPriceComparisonResponse], error) {
-	const op = "anomalous_prices.Implementation.GetAnomalousPriceComparison"
-
 	result, err := impl.svc.GetAnomalousPriceComparison(ctx, req.Msg.GetId())
 	if err != nil {
-		return nil, apperror.Wrap(
-			op, err,
-			apperror.ReasonAnomalousPriceComparisonFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonAnomalousPriceComparisonFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.GetAnomalousPriceComparisonResponse{

@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/samber/lo"
 )
 
@@ -15,8 +15,6 @@ func (impl *Implementation) GetMarketStats(
 	ctx context.Context,
 	req *connect.Request[pb.GetMarketStatsRequest],
 ) (*connect.Response[pb.GetMarketStatsResponse], error) {
-	const op = "visualization.Implementation.GetMarketStats"
-
 	fromYear, toYear, err := resolveVisualizationYearRange(
 		ctx,
 		req.Msg.GetFromYear(),
@@ -28,15 +26,10 @@ func (impl *Implementation) GetMarketStats(
 
 	result, err := impl.svc.GetMarketStatsByYear(ctx, fromYear, toYear)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonMarketStatsFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonMarketStatsFailed, apperror.Internal)
 	}
 
-	years := lo.Map(result.Years, func(y homesvc.MarketYearStats, _ int) *pb.MarketYearStats {
+	years := lo.Map(result.Years, func(y home.MarketYearStats, _ int) *pb.MarketYearStats {
 		return &pb.MarketYearStats{
 			Year:                 y.Year,
 			ContractCount:        y.ContractCount,
@@ -54,6 +47,6 @@ func (impl *Implementation) GetMarketStats(
 		TotalContracts: result.TotalContracts,
 		TotalCustomers: result.TotalCustomers,
 		TotalSuppliers: result.TotalSuppliers,
-		LastUpdated:    request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated:    request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt),
 	}), nil
 }

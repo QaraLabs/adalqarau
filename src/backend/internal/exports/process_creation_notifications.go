@@ -25,15 +25,13 @@ func (s *Service) processUnloadCreationNotifications(
 	limit int,
 	timeout time.Duration,
 ) (int, error) {
-	const op = "unload_excel.Service.ProcessUnloadCreationNotificationsOnce"
-
 	batchCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	processed := 0
 	for processed < limit {
 		if err := ctx.Err(); err != nil {
-			return processed, fmt.Errorf("%s: %w", op, err)
+			return processed, fmt.Errorf("process unload creation notifications: %w", err)
 		}
 		if errors.Is(batchCtx.Err(), context.DeadlineExceeded) {
 			return processed, nil
@@ -51,7 +49,7 @@ func (s *Service) processUnloadCreationNotifications(
 			return processed, nil
 		}
 		if err != nil {
-			return processed, fmt.Errorf("%s: claim notification: %w", op, err)
+			return processed, fmt.Errorf("claim notification: %w", err)
 		}
 
 		processed++
@@ -59,7 +57,6 @@ func (s *Service) processUnloadCreationNotifications(
 			s.logger.ErrorContext(
 				ctx,
 				"Process unload creation notification",
-				slog.String("operation", op),
 				slog.Int64("unload_id", notification.Unload.ID),
 				logging.WithError(err),
 			)

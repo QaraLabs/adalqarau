@@ -14,13 +14,11 @@ func (s *Service) UpdateUserRegions(
 	username string,
 	regions region.Regions,
 ) (region.Regions, error) {
-	const op = "auth.Service.UpdateUserRegions"
-
 	if username == "" {
 		return nil, apperror.BadRequest(nil, apperror.ReasonUsernameRequired)
 	}
 	if err := s.ensureCanAttemptManageUser(ctx); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	// Validate regions array
@@ -34,19 +32,19 @@ func (s *Service) UpdateUserRegions(
 	// Get user by username to find their ID
 	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 	if err = s.ensureMutableUser(user); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 	if err = s.ensureCanManageUser(ctx, user); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	// Update the user's regions
 	err = s.repository.UpdateUserRegions(ctx, user.ID, regions)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, err
 	}
 
 	return regions, nil

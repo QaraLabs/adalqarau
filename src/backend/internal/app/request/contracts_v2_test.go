@@ -28,6 +28,6 @@ func TestParseSortCriteriaRejectsMultipleSorts(t *testing.T) {
 	_, err := ParseSortCriteria([]*pbshared.SortCriteria{
 		{SortField: "ID", Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
 		{SortField: "FIRST_ID", Indicator: pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE},
-	}, "test")
+	})
 	require.Error(t, err)
 }

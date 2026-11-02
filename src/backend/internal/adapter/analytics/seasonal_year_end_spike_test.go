@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -83,7 +83,7 @@ func TestSeasonalYearEndSpikeListSendsFilterScopeOrderAndPage(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).SeasonalYearEndSpikeReads()
 
-	spikes, total, err := reads.ListSeasonal(t.Context(), indicatormodel.RiskListFilter{
+	spikes, total, err := reads.ListSeasonal(t.Context(), indicator.RiskListFilter{
 		Years:          []int32{2024, 2025},
 		Months:         []int32{3, 12},
 		TradeMethods:   []string{"Аукцион", "Конкурс"},
@@ -197,16 +197,16 @@ func TestSeasonalYearEndSpikeListMapsEveryFieldAndItsPayments(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).SeasonalYearEndSpikeReads()
 
-	spikes, total, err := reads.ListSeasonal(t.Context(), indicatormodel.RiskListFilter{Limit: 10})
+	spikes, total, err := reads.ListSeasonal(t.Context(), indicator.RiskListFilter{Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, int64(3), total)
 	require.Len(t, spikes, 3)
 
 	full := spikes[0]
 	assert.Equal(t, seasonalTestID, full.ID)
-	assert.Equal(t, indicatormodel.CompanyIdentity{BIN: "100000000001", Name: "Акимат"}, full.Customer,
+	assert.Equal(t, indicator.CompanyIdentity{BIN: "100000000001", Name: "Акимат"}, full.Customer,
 		"only the Russian short name is stored")
-	assert.Equal(t, indicatormodel.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"}, full.Supplier)
+	assert.Equal(t, indicator.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"}, full.Supplier)
 	assert.Equal(t, int32(2025), full.Year)
 	assert.Equal(t, int32(4), full.RegionID)
 	assert.InDelta(t, 1000.5, full.TotalSum, 0)
@@ -228,7 +228,7 @@ func TestSeasonalYearEndSpikeListMapsEveryFieldAndItsPayments(t *testing.T) {
 
 	missing := spikes[2]
 	assert.JSONEq(t, `[]`, string(missing.Evidence), "a group without payments has an empty list, not null")
-	assert.Equal(t, indicatormodel.SeasonalYearEndSpikeRecord{Evidence: missing.Evidence}, missing)
+	assert.Equal(t, indicator.SeasonalYearEndSpikeRecord{Evidence: missing.Evidence}, missing)
 
 	require.Len(t, fake.exports, 1)
 	keys := fake.exports[0].GetWhere()[0].GetAnyOf()[0].GetValues()
@@ -241,7 +241,7 @@ func TestSeasonalYearEndSpikeListReadsEveryRegionForAnUnrestrictedUser(t *testin
 	fake := &tablesFake{}
 	reads := newTablesClient(t, fake).SeasonalYearEndSpikeReads()
 
-	spikes, total, err := reads.ListSeasonal(t.Context(), indicatormodel.RiskListFilter{Limit: 10})
+	spikes, total, err := reads.ListSeasonal(t.Context(), indicator.RiskListFilter{Limit: 10})
 	require.NoError(t, err)
 	assert.Zero(t, total)
 	assert.NotNil(t, spikes)
@@ -259,7 +259,7 @@ func TestSeasonalYearEndSpikeListReadsEveryRegionForAnUnrestrictedUser(t *testin
 
 func TestSeasonalYearEndSpikeListAsksNothingWhenTheFilterCannotMatch(t *testing.T) {
 	t.Parallel()
-	cases := map[string]indicatormodel.RiskListFilter{
+	cases := map[string]indicator.RiskListFilter{
 		"months without December":       {Months: []int32{1, 11}},
 		"contract that is not a number": {ContractID: new("77a")},
 		"contract with a leading zero":  {ContractID: new("077")},
@@ -284,7 +284,7 @@ func TestSeasonalYearEndSpikeListAsksNothingWhenTheFilterCannotMatch(t *testing.
 
 func TestSeasonalYearEndSpikeTenderSearchThatIsNotANumberMatchesTheAnnouncementOnly(t *testing.T) {
 	t.Parallel()
-	clauses, matches := seasonalYearEndSpikeClauses(indicatormodel.RiskListFilter{TenderID: new("70-ОК")})
+	clauses, matches := seasonalYearEndSpikeClauses(indicator.RiskListFilter{TenderID: new("70-ОК")})
 	require.True(t, matches)
 	tender := clause(t, clauses, "trd_buy_number_annos").GetAnyOf()
 	require.Len(t, tender, 1)
@@ -311,13 +311,13 @@ func TestSeasonalYearEndSpikeSortFields(t *testing.T) {
 		{"UNKNOWN", true, defaults},
 	}
 	for _, test := range cases {
-		filter := indicatormodel.RiskListFilter{SortField: &test.field, SortAsc: &test.ascending}
+		filter := indicator.RiskListFilter{SortField: &test.field, SortAsc: &test.ascending}
 		orders := seasonalRiskOrder(filter, seasonalYearEndSpikeSortable,
 			order("december_share", true), order("december_sum", true), order("id", false))
 		assert.Equal(t, test.want, seasonalOrder(orders), "%s ascending=%t", test.field, test.ascending)
 	}
 
-	withoutDirection := indicatormodel.RiskListFilter{SortField: new("YEAR")}
+	withoutDirection := indicator.RiskListFilter{SortField: new("YEAR")}
 	assert.Equal(t, defaults, seasonalOrder(seasonalRiskOrder(withoutDirection, seasonalYearEndSpikeSortable,
 		order("december_share", true), order("december_sum", true), order("id", false))), "a sort field without a direction is no sort")
 }
@@ -331,7 +331,7 @@ func TestSeasonalYearEndSpikeListReadsAPageLargerThanAnalyticsAllows(t *testing.
 	fake := &tablesFake{tables: map[string]tableRows{seasonalYearEndSpikeTable: rows}}
 
 	spikes, total, err := newTablesClient(t, fake).SeasonalYearEndSpikeReads().ListSeasonal(
-		t.Context(), indicatormodel.RiskListFilter{Offset: 100, Limit: 2200})
+		t.Context(), indicator.RiskListFilter{Offset: 100, Limit: 2200})
 	require.NoError(t, err)
 	assert.Equal(t, int64(2500), total)
 	require.Len(t, spikes, 2200)
@@ -363,10 +363,10 @@ func TestSeasonalYearEndSpikeYearsTradeMethodsAndLastUpdated(t *testing.T) {
 	}
 	reads := newTablesClient(t, fake).SeasonalYearEndSpikeReads()
 
-	years, err := reads.ListYears(t.Context(), indicatormodel.KeySeasonalYearEndSpike)
+	years, err := reads.ListYears(t.Context(), indicator.KeySeasonalYearEndSpike)
 	require.NoError(t, err)
 	assert.Equal(t, []int32{2025, 2024}, years)
-	methods, err := reads.ListTradeMethods(t.Context(), indicatormodel.KeySeasonalYearEndSpike)
+	methods, err := reads.ListTradeMethods(t.Context(), indicator.KeySeasonalYearEndSpike)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Аукцион", "Конкурс"}, methods, "blank names are left out")
 
@@ -385,13 +385,13 @@ func TestSeasonalYearEndSpikeYearsTradeMethodsAndLastUpdated(t *testing.T) {
 		assert.Equal(t, wantDirections[position], request.GetOrderBy()[0].GetDirection())
 	}
 
-	updatedAt, err := reads.LastUpdated(t.Context(), indicatormodel.KeySeasonalYearEndSpike)
+	updatedAt, err := reads.LastUpdated(t.Context(), indicator.KeySeasonalYearEndSpike)
 	require.NoError(t, err)
 	require.NotNil(t, updatedAt)
 	assert.True(t, publishedAt.Equal(*updatedAt))
 
 	unpublished := newTablesClient(t, &tablesFake{}).SeasonalYearEndSpikeReads()
-	updatedAt, err = unpublished.LastUpdated(t.Context(), indicatormodel.KeySeasonalYearEndSpike)
+	updatedAt, err = unpublished.LastUpdated(t.Context(), indicator.KeySeasonalYearEndSpike)
 	require.NoError(t, err)
 	assert.Nil(t, updatedAt)
 }

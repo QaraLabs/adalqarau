@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -62,7 +62,7 @@ func TestUnitQuantityAnomaliesListSendsFilterScopeOrderAndPage(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).UnitQuantityAnomaliesReads()
 
-	anomalies, total, err := reads.ListUnitQuantity(t.Context(), indicatormodel.RiskListFilter{
+	anomalies, total, err := reads.ListUnitQuantity(t.Context(), indicator.RiskListFilter{
 		Years:          []int32{2025},
 		Months:         []int32{6, 7},
 		TradeMethods:   []string{"Аукцион"},
@@ -159,7 +159,7 @@ func TestUnitQuantityAnomaliesIdentifierSearch(t *testing.T) {
 
 	t.Run("text that is not a number is searched as a prefix only", func(t *testing.T) {
 		t.Parallel()
-		clauses, matches := unitQuantityAnomaliesClauses(indicatormodel.RiskListFilter{IDSearch: new("21a")})
+		clauses, matches := unitQuantityAnomaliesClauses(indicator.RiskListFilter{IDSearch: new("21a")})
 		require.True(t, matches)
 		require.Len(t, clauses, 1)
 		prefix := clauses[0].GetAnyOf()
@@ -172,7 +172,7 @@ func TestUnitQuantityAnomaliesIdentifierSearch(t *testing.T) {
 
 	t.Run("a number alone is an exact identifier of an anomaly or a contract", func(t *testing.T) {
 		t.Parallel()
-		clauses, matches := unitQuantityAnomaliesClauses(indicatormodel.RiskListFilter{IDSearchID: new(int64(24130550))})
+		clauses, matches := unitQuantityAnomaliesClauses(indicator.RiskListFilter{IDSearchID: new(int64(24130550))})
 		require.True(t, matches)
 		require.Len(t, clauses, 1)
 		exact := clauses[0].GetAnyOf()
@@ -189,7 +189,7 @@ func TestUnitQuantityAnomaliesIdentifierSearch(t *testing.T) {
 		t.Parallel()
 		fake := &tablesFake{tables: map[string]tableRows{unitQuantityAnomaliesTable: {unitAnomalyRow(21, 5, 2300)}}}
 		anomalies, total, err := newTablesClient(t, fake).UnitQuantityAnomaliesReads().ListUnitQuantity(
-			t.Context(), indicatormodel.RiskListFilter{ContractID: new("21a"), Limit: 10})
+			t.Context(), indicator.RiskListFilter{ContractID: new("21a"), Limit: 10})
 		require.NoError(t, err)
 		assert.NotNil(t, anomalies)
 		assert.Empty(t, anomalies)
@@ -205,7 +205,7 @@ func TestUnitQuantityAnomaliesListMapsEveryField(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).UnitQuantityAnomaliesReads()
 
-	anomalies, total, err := reads.ListUnitQuantity(t.Context(), indicatormodel.RiskListFilter{Limit: 10})
+	anomalies, total, err := reads.ListUnitQuantity(t.Context(), indicator.RiskListFilter{Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, int64(2), total)
 	require.Len(t, anomalies, 2)
@@ -214,9 +214,9 @@ func TestUnitQuantityAnomaliesListMapsEveryField(t *testing.T) {
 	assert.Equal(t, unitAnomalyID(21, 5), full.ID)
 	assert.Equal(t, int64(21), full.ContractID)
 	assert.Equal(t, int64(5), full.ContractPlanID)
-	assert.Equal(t, indicatormodel.CompanyIdentity{BIN: "100000000021", Name: "Акимат"}, full.Customer,
+	assert.Equal(t, indicator.CompanyIdentity{BIN: "100000000021", Name: "Акимат"}, full.Customer,
 		"only the Russian short name is stored")
-	assert.Equal(t, indicatormodel.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"}, full.Supplier)
+	assert.Equal(t, indicator.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"}, full.Supplier)
 	assert.Equal(t, int32(2025), full.Year)
 	assert.Equal(t, int32(4), full.RegionID)
 	assert.Equal(t, "222925.900.000002", full.RefEnstruCode)
@@ -239,7 +239,7 @@ func TestUnitQuantityAnomaliesListMapsEveryField(t *testing.T) {
 	assert.Nil(t, missing.RefEnstruName)
 	assert.JSONEq(t, `{"contract_id": 0, "contract_plan_id": 0, "ref_enstru_code": "", "ref_enstru_name": "",
 		"ref_units_code": "", "plan_quantity": 0, "plan_price": 0, "plan_sum": 0}`, string(missing.Evidence))
-	assert.Equal(t, indicatormodel.UnitQuantityAnomaly{Evidence: missing.Evidence}, missing)
+	assert.Equal(t, indicator.UnitQuantityAnomaly{Evidence: missing.Evidence}, missing)
 
 	require.Len(t, fake.queries, 2)
 	for _, request := range fake.queries {
@@ -271,7 +271,7 @@ func TestUnitQuantityAnomaliesSortFields(t *testing.T) {
 		{"UNKNOWN", true, defaults},
 	}
 	for _, test := range cases {
-		filter := indicatormodel.RiskListFilter{SortField: &test.field, SortAsc: &test.ascending}
+		filter := indicator.RiskListFilter{SortField: &test.field, SortAsc: &test.ascending}
 		orders := seasonalRiskOrder(filter, unitQuantityAnomaliesSortable, order("zscore_abs", true), order("id", false))
 		assert.Equal(t, test.want, seasonalOrder(orders), "%s ascending=%t", test.field, test.ascending)
 	}
@@ -384,21 +384,21 @@ func TestUnitQuantityComparisonMapsTheAnomalyAndEveryPosition(t *testing.T) {
 	assert.NotEmpty(t, anomaly.Evidence)
 
 	require.Len(t, positions, 3)
-	assert.Equal(t, indicatormodel.UnitQuantityComparisonPosition{
+	assert.Equal(t, indicator.UnitQuantityComparisonPosition{
 		ContractID: 21, ContractPlanID: 5,
-		Customer: indicatormodel.CompanyIdentity{BIN: "100000000021", Name: "Акимат"},
-		Supplier: indicatormodel.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"},
+		Customer: indicator.CompanyIdentity{BIN: "100000000021", Name: "Акимат"},
+		Supplier: indicator.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"},
 		RegionID: 4, Year: 2025, RefEnstruCode: "222925.900.000002", RefEnstruName: "формат А4 — Файл-уголок",
 		RefUnitsCode: "796", Quantity: 35, Amount: 17.5, UnitPrice: 0.5, Suspicious: true,
 	}, positions[0], "the anomalous item comes first, marked")
-	assert.Equal(t, indicatormodel.UnitQuantityComparisonPosition{
+	assert.Equal(t, indicator.UnitQuantityComparisonPosition{
 		ContractID: 30, ContractPlanID: 1,
-		Customer: indicatormodel.CompanyIdentity{BIN: "100000000030", Name: "Акимат"},
-		Supplier: indicatormodel.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"},
+		Customer: indicator.CompanyIdentity{BIN: "100000000030", Name: "Акимат"},
+		Supplier: indicator.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"},
 		RegionID: 4, Year: 2025, RefEnstruCode: "222925.900.000002", RefEnstruName: "формат А4 — Файл-уголок",
 		RefUnitsCode: "796", Quantity: 35, Amount: 3500, UnitPrice: 100,
 	}, positions[1])
-	assert.Equal(t, indicatormodel.UnitQuantityComparisonPosition{}, positions[2], "missing values are empty")
+	assert.Equal(t, indicator.UnitQuantityComparisonPosition{}, positions[2], "missing values are empty")
 }
 
 func TestUnitQuantityComparisonPagesLikeTheAnomalyFirstThenTheOthers(t *testing.T) {
@@ -491,8 +491,8 @@ func TestUnitQuantityComparisonOfAnUnknownAnomalyIsNotFound(t *testing.T) {
 
 			anomaly, positions, total, err := reads.GetUnitQuantityComparison(
 				t.Context(), test.anomalyID, 1, 100, test.regionIDs)
-			require.ErrorIs(t, err, indicatormodel.ErrRiskIndicatorNotFound)
-			assert.Equal(t, indicatormodel.UnitQuantityAnomaly{}, anomaly)
+			require.ErrorIs(t, err, indicator.ErrRiskIndicatorNotFound)
+			assert.Equal(t, indicator.UnitQuantityAnomaly{}, anomaly)
 			assert.Nil(t, positions)
 			assert.Zero(t, total)
 			assert.Len(t, fake.queries, test.wantQueries)
@@ -528,10 +528,10 @@ func TestUnitQuantityAnomaliesYearsTradeMethodsAndLastUpdated(t *testing.T) {
 	}
 	reads := newTablesClient(t, fake).UnitQuantityAnomaliesReads()
 
-	years, err := reads.ListYears(t.Context(), indicatormodel.KeyUnitQuantityAnomalies)
+	years, err := reads.ListYears(t.Context(), indicator.KeyUnitQuantityAnomalies)
 	require.NoError(t, err)
 	assert.Equal(t, []int32{2025, 2024}, years)
-	methods, err := reads.ListTradeMethods(t.Context(), indicatormodel.KeyUnitQuantityAnomalies)
+	methods, err := reads.ListTradeMethods(t.Context(), indicator.KeyUnitQuantityAnomalies)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Аукцион"}, methods, "blank names are left out")
 
@@ -546,13 +546,13 @@ func TestUnitQuantityAnomaliesYearsTradeMethodsAndLastUpdated(t *testing.T) {
 	assert.Equal(t, []string{"year desc"}, seasonalOrder(fake.queries[0].GetOrderBy()))
 	assert.Equal(t, []string{"fakt_trade_name asc"}, seasonalOrder(fake.queries[1].GetOrderBy()))
 
-	updatedAt, err := reads.LastUpdated(t.Context(), indicatormodel.KeyUnitQuantityAnomalies)
+	updatedAt, err := reads.LastUpdated(t.Context(), indicator.KeyUnitQuantityAnomalies)
 	require.NoError(t, err)
 	require.NotNil(t, updatedAt)
 	assert.True(t, publishedAt.Equal(*updatedAt))
 
 	unpublished := newTablesClient(t, &tablesFake{}).UnitQuantityAnomaliesReads()
-	updatedAt, err = unpublished.LastUpdated(t.Context(), indicatormodel.KeyUnitQuantityAnomalies)
+	updatedAt, err = unpublished.LastUpdated(t.Context(), indicator.KeyUnitQuantityAnomalies)
 	require.NoError(t, err)
 	assert.Nil(t, updatedAt)
 }

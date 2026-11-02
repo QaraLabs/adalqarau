@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
@@ -20,13 +19,12 @@ func publicationObjectID(bucket, key string) string {
 }
 
 type UnloadsResult struct {
-	Unloads                               []Unload
-	TotalCount                            int64
-	CurrentPage, TotalPages, CurrentLimit int32
+	Unloads                   []Unload
+	TotalCount                int64
+	CurrentPage, CurrentLimit int32
 }
 
 func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (UnloadsResult, error) {
-	const op = "admin.Service.GetUnloads"
 	pagination, err := normalizeAdminPagination(filter.Page, filter.Limit)
 	if err != nil {
 		return UnloadsResult{}, err
@@ -42,7 +40,7 @@ func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (Unloads
 	}
 	unloads, total, err := s.repository.GetUnloads(ctx, filter)
 	if err != nil {
-		return UnloadsResult{}, fmt.Errorf("%s: %w", op, err)
+		return UnloadsResult{}, err
 	}
-	return UnloadsResult{Unloads: unloads, TotalCount: total, CurrentPage: filter.Page, TotalPages: totalPages(total, filter.Limit), CurrentLimit: filter.Limit}, nil
+	return UnloadsResult{Unloads: unloads, TotalCount: total, CurrentPage: filter.Page, CurrentLimit: filter.Limit}, nil
 }

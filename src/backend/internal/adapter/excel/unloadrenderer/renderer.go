@@ -7,9 +7,9 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/excel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/exports"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
@@ -66,20 +66,20 @@ func (r *Renderer) SuspiciousContracts(ctx context.Context, source exports.Batch
 	return excel.GenerateSuspiciousContractBatchesExcelStream(ctx, excel.BatchSource[suspiciouscontracts.Contract](source))
 }
 
-func (r *Renderer) SeasonalYearEndSpikes(ctx context.Context, source exports.BatchSource[indicatormodel.SeasonalYearEndSpikeRecord]) (*io.PipeReader, error) {
-	return excel.GenerateSeasonalYearEndSpikeBatchesExcelStream(ctx, excel.BatchSource[indicatormodel.SeasonalYearEndSpikeRecord](source))
+func (r *Renderer) SeasonalYearEndSpikes(ctx context.Context, source exports.BatchSource[indicator.SeasonalYearEndSpikeRecord]) (*io.PipeReader, error) {
+	return excel.GenerateSeasonalYearEndSpikeBatchesExcelStream(ctx, excel.BatchSource[indicator.SeasonalYearEndSpikeRecord](source))
 }
 
-func (r *Renderer) DuplicatePlanCosts(ctx context.Context, source exports.BatchSource[indicatormodel.DuplicatePlanCost]) (*io.PipeReader, error) {
-	return excel.GenerateDuplicatePlanCostBatchesExcelStream(ctx, excel.BatchSource[indicatormodel.DuplicatePlanCost](source))
+func (r *Renderer) DuplicatePlanCosts(ctx context.Context, source exports.BatchSource[indicator.DuplicatePlanCost]) (*io.PipeReader, error) {
+	return excel.GenerateDuplicatePlanCostBatchesExcelStream(ctx, excel.BatchSource[indicator.DuplicatePlanCost](source))
 }
 
-func (r *Renderer) UnitQuantityAnomalies(ctx context.Context, source exports.BatchSource[indicatormodel.UnitQuantityAnomaly]) (*io.PipeReader, error) {
-	return excel.GenerateUnitQuantityAnomalyBatchesExcelStream(ctx, excel.BatchSource[indicatormodel.UnitQuantityAnomaly](source))
+func (r *Renderer) UnitQuantityAnomalies(ctx context.Context, source exports.BatchSource[indicator.UnitQuantityAnomaly]) (*io.PipeReader, error) {
+	return excel.GenerateUnitQuantityAnomalyBatchesExcelStream(ctx, excel.BatchSource[indicator.UnitQuantityAnomaly](source))
 }
 
-func (r *Renderer) RoadmapIndicator(ctx context.Context, source exports.BatchSource[indicatormodel.RoadmapExportRow]) (*io.PipeReader, error) {
-	return excel.GenerateRoadmapIndicatorBatchesExcelStream(ctx, excel.BatchSource[indicatormodel.RoadmapExportRow](source))
+func (r *Renderer) RoadmapIndicator(ctx context.Context, source exports.BatchSource[indicator.RoadmapExportRow]) (*io.PipeReader, error) {
+	return excel.GenerateRoadmapIndicatorBatchesExcelStream(ctx, excel.BatchSource[indicator.RoadmapExportRow](source))
 }
 
 func toExcelAllIndicatorsSources(sources exports.AllIndicatorsSources, spoolBudget *excel.SpoolBudget) excel.AllIndicatorsSources {
@@ -90,8 +90,8 @@ func toExcelAllIndicatorsSources(sources exports.AllIndicatorsSources, spoolBudg
 		ProblematicContracts:    excel.BatchSource[analysis.ProblematicContract](sources.ProblematicContracts),
 		DumpingContracts:        excel.BatchSource[analysis.DumpingContract](sources.DumpingContracts),
 		MinimalDumpingContracts: excel.BatchSource[analysis.MinimalDumpingContract](sources.MinimalDumpingContracts),
-		Contracts:               excel.BatchSource[modelcontract.Contract](sources.Contracts),
-		ContractPayments:        excel.BatchSource[modelcontract.Payment](sources.ContractPayments),
+		Contracts:               excel.BatchSource[contract.Contract](sources.Contracts),
+		ContractPayments:        excel.BatchSource[contract.Payment](sources.ContractPayments),
 	}
 	if sources.Open != nil {
 		converted.Open = func(ctx context.Context) (excel.AllIndicatorsSources, func() error, error) {

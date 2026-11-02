@@ -29,8 +29,6 @@ func (s *Service) SearchCompanies(
 	ctx context.Context,
 	req companyindicatorsmodel.SearchCompaniesRequest,
 ) (*companyindicatorsmodel.SearchCompaniesResult, error) {
-	const op = "company_indicators.Service.SearchCompanies"
-
 	normalized, err := normalizeCompanySearch(req)
 	if err != nil {
 		return nil, err
@@ -51,14 +49,14 @@ func (s *Service) SearchCompanies(
 		normalized.offset,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: search: %w", op, err)
+		return nil, fmt.Errorf("search: %w", err)
 	}
 
 	lastUpdated, ok := s.cachedLastUpdated()
 	if !ok {
 		lastUpdated, err = s.repo.GetLastUpdatedAt(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("%s: get last updated: %w", op, err)
+			return nil, fmt.Errorf("get last updated: %w", err)
 		}
 		s.cacheLastUpdated(lastUpdated)
 	}

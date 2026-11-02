@@ -35,14 +35,7 @@ func (r *Repository) GetAll(ctx context.Context) (model.ConfigMap, error) {
 
 	result := make(model.ConfigMap, len(rows))
 	for _, row := range rows {
-		cfg := model.ServiceConfig{
-			Key:         row.Key,
-			Value:       row.Value,
-			ValueType:   row.ValueType,
-			Description: lo.FromPtr(row.Description),
-			UpdatedAt:   row.UpdatedAt.Time,
-		}
-		result[cfg.Key] = &cfg
+		result[row.Key] = serviceConfigFromRow(row)
 	}
 	return result, nil
 }
@@ -56,13 +49,17 @@ func (r *Repository) GetByKey(ctx context.Context, key string) (*model.ServiceCo
 		return nil, fmt.Errorf("get service config %q: %w", key, err)
 	}
 
+	return serviceConfigFromRow(row), nil
+}
+
+func serviceConfigFromRow(row db.ServiceConfig) *model.ServiceConfig {
 	return &model.ServiceConfig{
 		Key:         row.Key,
 		Value:       row.Value,
 		ValueType:   row.ValueType,
 		Description: lo.FromPtr(row.Description),
 		UpdatedAt:   row.UpdatedAt.Time,
-	}, nil
+	}
 }
 
 func (r *Repository) Upsert(ctx context.Context, cfg *model.ServiceConfig) error {

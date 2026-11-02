@@ -7,7 +7,7 @@ import (
 	"io"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	modelcontract "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
@@ -82,10 +82,10 @@ func allIndicatorsSources(snapshot AllIndicatorsSnapshot, requests allIndicators
 		MinimalDumpingContracts: func(ctx context.Context, yield func([]analysis.MinimalDumpingContract) error) error {
 			return streamKeysetExportBatches(ctx, requests.minimalDumping, snapshot.ListMinimalDumpingContracts, func(item analysis.MinimalDumpingContract) int64 { return item.ID }, yield)
 		},
-		Contracts: func(ctx context.Context, yield func([]modelcontract.Contract) error) error {
+		Contracts: func(ctx context.Context, yield func([]contract.Contract) error) error {
 			return streamContractExportBatches(ctx, requests.base, snapshot.ListContracts, yield)
 		},
-		ContractPayments: func(ctx context.Context, yield func([]modelcontract.Payment) error) error {
+		ContractPayments: func(ctx context.Context, yield func([]contract.Payment) error) error {
 			return streamContractPaymentExportBatches(ctx, requests.base, snapshot.ListContractPayments, yield)
 		},
 	}
@@ -166,7 +166,7 @@ func streamLimitedKeysetExportBatches[T any](
 func streamSortedOffsetExportBatches[T any](
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
-	fetch func(context.Context, export.GetIndicatorFilter) ([]T, int, error),
+	fetch func(context.Context, export.GetIndicatorFilter) ([]T, int64, error),
 	yield func([]T) error,
 ) error {
 	// ponytail: offset paging preserves list sort; add composite cursors only if large exports regress.
@@ -248,8 +248,8 @@ func streamKeysetExportBatches[T any](
 func streamContractExportBatches(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
-	fetch func(context.Context, export.GetIndicatorFilter, int64, int32) ([]modelcontract.Contract, error),
-	yield func([]modelcontract.Contract) error,
+	fetch func(context.Context, export.GetIndicatorFilter, int64, int32) ([]contract.Contract, error),
+	yield func([]contract.Contract) error,
 ) error {
 	var afterID int64
 	for {
@@ -284,8 +284,8 @@ func streamContractExportBatches(
 func streamContractPaymentExportBatches(
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
-	fetch func(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]modelcontract.Payment, error),
-	yield func([]modelcontract.Payment) error,
+	fetch func(context.Context, export.GetIndicatorFilter, int64, string, int32) ([]contract.Payment, error),
+	yield func([]contract.Payment) error,
 ) error {
 	var afterContractID int64
 	afterPayDate := "-infinity"

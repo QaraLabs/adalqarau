@@ -5,7 +5,7 @@ import (
 	"time"
 
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
-	authmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 )
 
@@ -16,11 +16,11 @@ func TestUserRolesFromProtoNormalizesUnsupportedRoles(t *testing.T) {
 		pbshared.UserRole_USER_ROLE_UNSPECIFIED,
 		pbshared.UserRole(99),
 	})
-	want := authmodel.UserRoles{
-		authmodel.UserRoleAdmin,
-		authmodel.UserRoleViewer,
-		authmodel.UserRoleUser,
-		authmodel.UserRoleUser,
+	want := auth.UserRoles{
+		auth.UserRoleAdmin,
+		auth.UserRoleViewer,
+		auth.UserRoleUser,
+		auth.UserRoleUser,
 	}
 	for index := range want {
 		if got[index] != want[index] {
@@ -34,7 +34,7 @@ func TestIndicatorAccessFlagToProtoPreservesContract(t *testing.T) {
 	got := indicatorAccessFlagToProto(adminmodel.IndicatorAccessFlag{
 		Indicator: adminmodel.IndicatorContractFragmentation,
 		Enabled:   true, AllowedRoleIDs: []int32{
-			int32(authmodel.UserRoleAdmin), int32(authmodel.UserRoleViewer), 99,
+			int32(auth.UserRoleAdmin), int32(auth.UserRoleViewer), 99,
 		},
 		UpdatedAt: &updatedAt,
 	})

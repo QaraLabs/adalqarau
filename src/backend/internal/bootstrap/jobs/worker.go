@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 	"github.com/riverqueue/river"
 )
@@ -36,18 +36,18 @@ type RunArgs struct {
 func (RunArgs) Kind() string { return "scheduled_run" }
 
 type runLedger interface {
-	Start(context.Context, int64, int64, string) (scheduledrunrepo.Run, bool, error)
-	ExtendHeartbeat(context.Context, scheduledrunrepo.Run) error
-	Finish(context.Context, scheduledrunrepo.Run, string, string, string) error
-	RetryLater(context.Context, scheduledrunrepo.Run, error, time.Time) error
-	Defer(context.Context, scheduledrunrepo.Run, time.Duration) error
+	Start(context.Context, int64, int64, string) (scheduledrun.Run, bool, error)
+	ExtendHeartbeat(context.Context, scheduledrun.Run) error
+	Finish(context.Context, scheduledrun.Run, string, string, string) error
+	RetryLater(context.Context, scheduledrun.Run, error, time.Time) error
+	Defer(context.Context, scheduledrun.Run, time.Duration) error
 	LastFingerprint(context.Context, string) (string, error)
 	LastCompletedRunID(context.Context, []string) (int64, error)
-	InputState(context.Context) (scheduledrunrepo.InputState, error)
+	InputState(context.Context) (scheduledrun.InputState, error)
 }
 
 // jobFinder resolves a job definition by name.
-type jobFinder func(name string) (cronjobs.Job, error)
+type jobFinder func(name string) (registry.Job, error)
 
 // runWorker executes one scheduled run and keeps its ledger row in step with
 // what River does to the job.
@@ -60,7 +60,7 @@ type runWorker struct {
 	runs       runLedger
 	instanceID string
 	// dependencies returns the handler dependencies for a queue.
-	dependencies func(queue string) cronjobs.Dependencies
+	dependencies func(queue string) registry.Dependencies
 	// backoff spaces the attempts of a failing run.
 	backoff func(queue string, attempt int) time.Duration
 	// busyDelay is how long a second occurrence of a running job waits.
@@ -70,7 +70,7 @@ type runWorker struct {
 	// stopping reports that the process is shutting down.
 	stopping func() bool
 	// settled is called after a run reaches a terminal status.
-	settled func(ctx context.Context, run scheduledrunrepo.Run, status string, runErr error)
+	settled func(ctx context.Context, run scheduledrun.Run, status string, runErr error)
 }
 
 func (w *runWorker) Timeout(job *river.Job[RunArgs]) time.Duration {
@@ -87,7 +87,7 @@ func (w *runWorker) NextRetry(job *river.Job[RunArgs]) time.Time {
 
 func (w *runWorker) Work(ctx context.Context, job *river.Job[RunArgs]) error {
 	run, started, err := w.runs.Start(ctx, job.Args.RunID, job.ID, w.instanceID)
-	if errors.Is(err, scheduledrunrepo.ErrJobBusy) {
+	if errors.Is(err, scheduledrun.ErrJobBusy) {
 		return river.JobSnooze(w.busyDelay)
 	}
 	if err != nil {
@@ -113,7 +113,7 @@ func (w *runWorker) Work(ctx context.Context, job *river.Job[RunArgs]) error {
 		last, lastErr := w.runs.LastFingerprint(ctx, run.JobName)
 		if lastErr == nil && last == fingerprint {
 			w.logger.InfoContext(ctx, "Scheduled run skipped: inputs unchanged", slog.String("job", run.JobName))
-			return w.finish(ctx, run, scheduledrunrepo.StatusSkipped, fingerprint)
+			return w.finish(ctx, run, scheduledrun.StatusSkipped, fingerprint)
 		}
 	}
 
@@ -128,7 +128,7 @@ func (w *runWorker) Work(ctx context.Context, job *river.Job[RunArgs]) error {
 
 	switch {
 	case runErr == nil:
-		return w.finish(ctx, run, scheduledrunrepo.StatusCompleted, fingerprint)
+		return w.finish(ctx, run, scheduledrun.StatusCompleted, fingerprint)
 	case w.stopping():
 		// Shutdown interrupted the handler; the attempt did not fail.
 		if deferErr := w.persist(ctx, func(persistCtx context.Context) error {
@@ -153,7 +153,7 @@ func (w *runWorker) Work(ctx context.Context, job *river.Job[RunArgs]) error {
 	}
 }
 
-func (w *runWorker) finish(ctx context.Context, run scheduledrunrepo.Run, status, fingerprint string) error {
+func (w *runWorker) finish(ctx context.Context, run scheduledrun.Run, status, fingerprint string) error {
 	if err := w.persist(ctx, func(persistCtx context.Context) error {
 		return w.runs.Finish(persistCtx, run, status, "", fingerprint)
 	}); err != nil {
@@ -164,13 +164,13 @@ func (w *runWorker) finish(ctx context.Context, run scheduledrunrepo.Run, status
 }
 
 // fail records a terminal failure and returns result, the outcome River sees.
-func (w *runWorker) fail(ctx context.Context, run scheduledrunrepo.Run, runErr, result error) error {
+func (w *runWorker) fail(ctx context.Context, run scheduledrun.Run, runErr, result error) error {
 	if err := w.persist(ctx, func(persistCtx context.Context) error {
-		return w.runs.Finish(persistCtx, run, scheduledrunrepo.StatusFailed, runErr.Error(), "")
+		return w.runs.Finish(persistCtx, run, scheduledrun.StatusFailed, runErr.Error(), "")
 	}); err != nil {
 		return errors.Join(runErr, err)
 	}
-	w.settled(context.WithoutCancel(ctx), run, scheduledrunrepo.StatusFailed, runErr)
+	w.settled(context.WithoutCancel(ctx), run, scheduledrun.StatusFailed, runErr)
 	return result
 }
 
@@ -184,7 +184,7 @@ func (w *runWorker) persist(ctx context.Context, write func(context.Context) err
 func (w *runWorker) heartbeat(
 	ctx context.Context,
 	cancelHandler context.CancelFunc,
-	run scheduledrunrepo.Run,
+	run scheduledrun.Run,
 	done chan<- struct{},
 ) {
 	defer close(done)
@@ -200,7 +200,7 @@ func (w *runWorker) heartbeat(
 			cancelBeat()
 			switch {
 			case err == nil || ctx.Err() != nil:
-			case errors.Is(err, scheduledrunrepo.ErrRunNotBound):
+			case errors.Is(err, scheduledrun.ErrRunNotBound):
 				// The dispatcher gave the run to another job; continuing
 				// would duplicate its work.
 				w.logger.ErrorContext(ctx, "Scheduled run lost its binding; stopping handler",
@@ -221,8 +221,8 @@ func (w *runWorker) heartbeat(
 // returns an empty string when the step must run regardless.
 func (w *runWorker) inputFingerprint(
 	ctx context.Context,
-	run scheduledrunrepo.Run,
-	definition cronjobs.Job,
+	run scheduledrun.Run,
+	definition registry.Job,
 ) string {
 	if run.AnalysisRunID == 0 || definition.Nightly == nil || !definition.Nightly.SkipUnchanged {
 		return ""
@@ -245,7 +245,7 @@ func (w *runWorker) inputFingerprint(
 func (w *runWorker) queueOf(jobName string) string {
 	definition, err := w.find(jobName)
 	if err != nil {
-		return cronjobs.QueueMaintenance
+		return registry.QueueMaintenance
 	}
 	return definition.Queue
 }
@@ -263,7 +263,7 @@ func jobTimeout(jobConfig config.JobConfig) time.Duration {
 // apart than a failed local computation.
 func retryBackoff(queue string, attempt int) time.Duration {
 	attempt = max(attempt, 1)
-	if queue == cronjobs.QueueIngest {
+	if queue == registry.QueueIngest {
 		switch attempt {
 		case 1:
 			return 5 * time.Minute

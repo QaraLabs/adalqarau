@@ -12,16 +12,16 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	goszakupadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
-	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
-	bootstrappostgres "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
-	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
@@ -128,7 +128,7 @@ func openPool(
 	maxConns int32,
 	statementTimeout string,
 ) (*pgxpool.Pool, error) {
-	return bootstrappostgres.Open(ctx, cfg, bootstrappostgres.Profile{
+	return postgres.Open(ctx, cfg, postgres.Profile{
 		EnvironmentPrefix: prefix,
 		MaxConns:          maxConns,
 		MaxConnLifetime:   maxConnectionLifetime,
@@ -145,8 +145,8 @@ type engine struct {
 	logger     *slog.Logger
 	cfg        *config.Config
 	queries    *db.Queries
-	runs       *scheduledrunrepo.Repository
-	notifier   cronjobs.Notifier
+	runs       *scheduledrun.Repository
+	notifier   registry.Notifier
 	dispatcher *dispatcher
 	client     *river.Client[pgx.Tx]
 }
@@ -159,7 +159,7 @@ func serve(
 	cfg *config.Config,
 	pool, ingestPool *pgxpool.Pool,
 	instanceID string,
-	notifier cronjobs.Notifier,
+	notifier registry.Notifier,
 	drains map[string]drainFunc,
 ) error {
 	location, err := time.LoadLocation(cfg.Cron.Scheduler.Timezone)
@@ -171,12 +171,12 @@ func serve(
 		logger:   logger,
 		cfg:      cfg,
 		queries:  queries,
-		runs:     scheduledrunrepo.New(queries),
+		runs:     scheduledrun.New(queries),
 		notifier: notifier,
 	}
 
 	workers := river.NewWorkers()
-	find := func(name string) (cronjobs.Job, error) { return cronjobs.Find(cfg, name) }
+	find := func(name string) (registry.Job, error) { return registry.Find(cfg, name) }
 	river.AddWorker(workers, &runWorker{
 		logger:         logger,
 		cfg:            cfg,
@@ -196,9 +196,9 @@ func serve(
 		Schema: RiverSchema,
 		Logger: slog.Default(),
 		Queues: map[string]river.QueueConfig{
-			cronjobs.QueueAnalysis:    {MaxWorkers: max(cfg.Cron.Scheduler.AnalysisWorkers, 1)},
-			cronjobs.QueueIngest:      {MaxWorkers: max(cfg.Cron.Scheduler.IngestWorkers, 1)},
-			cronjobs.QueueMaintenance: {MaxWorkers: maintenanceWorkers},
+			registry.QueueAnalysis:    {MaxWorkers: max(cfg.Cron.Scheduler.AnalysisWorkers, 1)},
+			registry.QueueIngest:      {MaxWorkers: max(cfg.Cron.Scheduler.IngestWorkers, 1)},
+			registry.QueueMaintenance: {MaxWorkers: maintenanceWorkers},
 			QueueSync:                 {MaxWorkers: syncWorkers},
 			QueueExport:               {MaxWorkers: exportWorkers},
 		},
@@ -219,7 +219,7 @@ func serve(
 		find:             find,
 		pool:             pool,
 		runs:             eng.runs,
-		runsForTx:        func(tx pgx.Tx) *scheduledrunrepo.Repository { return scheduledrunrepo.New(db.New(tx)) },
+		runsForTx:        func(tx pgx.Tx) *scheduledrun.Repository { return scheduledrun.New(db.New(tx)) },
 		jobs:             eng.client,
 		wake:             make(chan struct{}, 1),
 		orphaned:         eng.runOrphaned,
@@ -242,7 +242,7 @@ func serve(
 	background.Go(func() { eng.dispatcher.loop(ctx) })
 
 	logger.InfoContext(ctx, "Job engine started",
-		slog.Int("registered_jobs", len(cronjobs.All(cfg))),
+		slog.Int("registered_jobs", len(registry.All(cfg))),
 		slog.Int("scheduled_jobs", len(scheduler.Entries())))
 	scheduler.Start()
 
@@ -284,8 +284,8 @@ func (e *engine) heartbeatLoop(ctx context.Context, instanceID string) {
 // runSettled reacts to a run reaching a terminal status: it reports a final
 // failure, closes the analysis run when its last step finished, and wakes the
 // dispatcher so steps waiting on this one start without delay.
-func (e *engine) runSettled(ctx context.Context, run scheduledrunrepo.Run, status string, runErr error) {
-	if status == scheduledrunrepo.StatusFailed {
+func (e *engine) runSettled(ctx context.Context, run scheduledrun.Run, status string, runErr error) {
+	if status == scheduledrun.StatusFailed {
 		e.alert(ctx, "job_failed:"+run.JobName, describeFailure(run.JobName, runErr))
 	}
 	if run.AnalysisRunID != 0 {
@@ -294,7 +294,7 @@ func (e *engine) runSettled(ctx context.Context, run scheduledrunrepo.Run, statu
 	e.dispatcher.Wake()
 }
 
-func (e *engine) runOrphaned(ctx context.Context, orphan scheduledrunrepo.Orphan) {
+func (e *engine) runOrphaned(ctx context.Context, orphan scheduledrun.Orphan) {
 	e.alert(ctx, "job_failed:"+orphan.JobName, describeFailure(orphan.JobName,
 		errors.New("worker stopped while the run was in progress")))
 	if orphan.AnalysisRunID != 0 {
@@ -317,7 +317,7 @@ func (e *engine) closeAnalysisRun(ctx context.Context, analysisRunID int64) {
 		slog.Int64("analysis_run_id", finished.ID),
 		slog.String("status", finished.Status),
 		slog.Duration("duration", duration))
-	if finished.Status != scheduledrunrepo.StatusPartial {
+	if finished.Status != scheduledrun.StatusPartial {
 		return
 	}
 	steps, err := e.runs.AnalysisRunSteps(ctx, finished.ID)
@@ -326,7 +326,7 @@ func (e *engine) closeAnalysisRun(ctx context.Context, analysisRunID int64) {
 	}
 	var failed []string
 	for _, step := range steps {
-		if step.Status == scheduledrunrepo.StatusFailed {
+		if step.Status == scheduledrun.StatusFailed {
 			failed = append(failed, step.JobName)
 		}
 	}
@@ -347,7 +347,7 @@ func (e *engine) drained(ctx context.Context, queue string) {
 }
 
 func (e *engine) alert(ctx context.Context, key, text string) {
-	if err := cronjobs.RaiseAlert(ctx, e.logger, e.notifier, postgreskv.NewClient(e.queries), key, text); err != nil {
+	if err := registry.RaiseAlert(ctx, e.logger, e.notifier, postgreskv.NewClient(e.queries), key, text); err != nil {
 		e.logger.ErrorContext(ctx, "Operational alert failed", slog.String("alert", key), logging.WithError(err))
 	}
 }
@@ -358,10 +358,10 @@ func handlerDependencies(
 	logger *slog.Logger,
 	pool, ingestPool *pgxpool.Pool,
 	instanceID string,
-	notifier cronjobs.Notifier,
-) func(queue string) cronjobs.Dependencies {
-	build := func(source *pgxpool.Pool) cronjobs.Dependencies {
-		return cronjobs.Dependencies{
+	notifier registry.Notifier,
+) func(queue string) registry.Dependencies {
+	build := func(source *pgxpool.Pool) registry.Dependencies {
+		return registry.Dependencies{
 			Logger:   logger,
 			TxSource: source,
 			Queries:  db.New(source),
@@ -371,8 +371,8 @@ func handlerDependencies(
 		}
 	}
 	local, ingest := build(pool), build(ingestPool)
-	return func(queue string) cronjobs.Dependencies {
-		if queue == cronjobs.QueueIngest {
+	return func(queue string) registry.Dependencies {
+		if queue == registry.QueueIngest {
 			return ingest
 		}
 		return local
@@ -389,13 +389,13 @@ func buildDrains(
 	queries := db.New(pool)
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	contractRepository := syncing.NewIngestionStore(queries)
-	procurementClient := goszakupadapter.NewProcurementClient(
+	procurementClient := goszakup.NewProcurementClient(
 		logger,
 		cfg.Api.BaseUrl,
 		cfg.Api.Token,
 		&http.Client{Timeout: goszakupRequestTimeout},
 	)
-	analyticsClient, err := analyticsbootstrap.Connect(cfg)
+	analyticsClient, err := analytics.Connect(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -413,7 +413,7 @@ func buildDrains(
 		),
 		ingestion,
 	)
-	unloads, err := unloadexcelbootstrap.BuildWorker(ctx, cfg, unloadexcelbootstrap.Dependencies{
+	unloads, err := unloadexcel.BuildWorker(ctx, cfg, unloadexcel.Dependencies{
 		Logger:   logger,
 		TxSource: pool,
 		Queries:  queries,
@@ -445,7 +445,7 @@ func (n telegramNotifier) Notify(ctx context.Context, text string) error {
 	return n.adapter.SendMessage(ctx, text, n.topicID)
 }
 
-func newNotifier(logger *slog.Logger, cfg *config.Config) (cronjobs.Notifier, error) {
+func newNotifier(logger *slog.Logger, cfg *config.Config) (registry.Notifier, error) {
 	values, err := telegramconfig.Parse(cfg.Telegram)
 	if err != nil {
 		return nil, fmt.Errorf("telegram configuration: %w", err)

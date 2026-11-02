@@ -21,8 +21,6 @@ const ConnectPort = 7000
 
 // SetupConnectServer creates and configures the Connect server.
 func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependencies) (*http.Server, <-chan error, error) {
-	const op = "internal.SetupConnectServer"
-
 	mux := http.NewServeMux()
 	var bot *telegram.BotService
 	if deps.Config.Telegram.WebhookUrl != "" || deps.Config.Telegram.WebhookSecret != "" {
@@ -35,16 +33,16 @@ func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependen
 	}
 	latencyPolicies, err := rpcLatencyInventory()
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s: validate RPC latency inventory: %w", op, err)
+		return nil, nil, fmt.Errorf("validate RPC latency inventory: %w", err)
 	}
 
 	authulaHandler, authulaAuth, err := setupAuthulaHandler(logger, *deps.Config, deps.AuthSvc)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s: setup authula: %w", op, err)
+		return nil, nil, fmt.Errorf("setup authula: %w", err)
 	}
 	authulaJWTValidator, err := NewAuthulaJWTValidator(authulaAuth, deps.AuthSvc)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s: setup JWT validation: %w", op, err)
+		return nil, nil, fmt.Errorf("setup JWT validation: %w", err)
 	}
 	// Create interceptors chain
 	interceptors := connect.WithInterceptors(
@@ -70,7 +68,7 @@ func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependen
 	// Create transcoder for REST support (reads google.api.http annotations)
 	transcoder, err := vanguard.NewTranscoder(services)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s: create vanguard transcoder: %w", op, err)
+		return nil, nil, fmt.Errorf("create vanguard transcoder: %w", err)
 	}
 
 	mux.Handle(authulaBasePath+"/", authulaHandler)
@@ -119,7 +117,7 @@ func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependen
 
 	listener, serveErrors, err := startHTTPServer(server)
 	if err != nil {
-		return nil, nil, fmt.Errorf("%s: bind listener: %w", op, err)
+		return nil, nil, fmt.Errorf("bind listener: %w", err)
 	}
 	if bot != nil {
 		webhookErr := bot.SetWebhook(
@@ -129,15 +127,11 @@ func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependen
 		)
 		if webhookErr != nil {
 			_ = server.Close()
-			return nil, nil, fmt.Errorf(
-				"%s: configure Telegram webhook: %w",
-				op,
-				webhookErr,
-			)
+			return nil, nil, fmt.Errorf("configure Telegram webhook: %w", webhookErr)
 		}
-		logger.InfoContext(ctx, "Telegram webhook configured", "op", op)
+		logger.InfoContext(ctx, "Telegram webhook configured")
 	}
-	logger.InfoContext(ctx, "Starting Connect server", "op", op, "port", listener.Addr().String())
+	logger.InfoContext(ctx, "Starting Connect server", "port", listener.Addr().String())
 	return server, serveErrors, nil
 }
 

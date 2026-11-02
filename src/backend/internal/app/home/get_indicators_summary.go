@@ -17,16 +17,9 @@ func (impl *Implementation) GetIndicatorsSummary(
 	ctx context.Context,
 	req *connect.Request[pb.GetIndicatorsSummaryRequest],
 ) (*connect.Response[pb.GetIndicatorsSummaryResponse], error) {
-	const op = "home.Implementation.GetIndicatorsSummary"
-
 	ctxInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUserInformationFailed,
-			apperror.Unauthorized,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUserInformationFailed, apperror.Unauthorized)
 	}
 
 	year := req.Msg.GetYear()
@@ -35,22 +28,12 @@ func (impl *Implementation) GetIndicatorsSummary(
 	}
 	access, err := impl.resolveIndicatorAccess(ctx, ctxInfo)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorAccessCheckFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorAccessCheckFailed, apperror.Internal)
 	}
 
 	result, err := impl.svc.GetIndicatorsSummary(ctx, ctxInfo.Regions, year)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorStatsFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorStatsFailed, apperror.Internal)
 	}
 
 	indicators := lo.Map(

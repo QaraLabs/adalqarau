@@ -148,7 +148,7 @@ func TestAppErrorConnectInterceptorPrefersApplicationError(t *testing.T) {
 
 	downstream := connect.NewError(connect.CodeUnavailable, errors.New("analytics secret"))
 
-	got := failWith(t, apperror.Wrap("op", downstream, apperror.ReasonContractsFailed, apperror.Internal))
+	got := failWith(t, apperror.Wrap(downstream, apperror.ReasonContractsFailed, apperror.Internal))
 
 	assert.Equal(t, connect.CodeInternal, got.Code())
 	assert.Equal(t, []string{"contracts_failed"}, reasons(t, got))

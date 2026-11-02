@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
@@ -22,25 +21,13 @@ import (
 
 func GetContextInfoSafely(
 	ctx context.Context,
-	operation string,
 ) (*authctx.ContextInfo, error) {
-	const op = "request.GetContextInfoSafely"
-
-	if operation == "" {
-		operation = op
-	}
-
 	contextInfo, err := authctx.GetContextInfo(ctx)
 	if err != nil {
 		if IsPublicRequest(ctx) {
 			return PublicContextInfo(), nil
 		}
-		return nil, apperror.Wrap(
-			operation,
-			err,
-			apperror.ReasonRequestContextFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonRequestContextFailed, apperror.Internal)
 	}
 	return contextInfo, nil
 }
@@ -84,36 +71,18 @@ func ParseInclusiveCalendarDateRange(fromRaw, throughRaw string) (*time.Time, *t
 
 func ParseSortCriteria(
 	sortCriteria []*pbshared.SortCriteria,
-	operation string,
 ) ([]export.SortCriteria, error) {
-	const op = "request.ParseSortCriteria"
-
-	if operation == "" {
-		operation = op
-	}
 	if len(sortCriteria) > 1 {
-		return nil, apperror.Wrap(
-			operation,
-			nil,
-			apperror.ReasonSingleSortFieldRequired,
-			apperror.BadRequest,
-		)
+		return nil, apperror.Wrap(nil, apperror.ReasonSingleSortFieldRequired, apperror.BadRequest)
 	}
 	if len(sortCriteria) == 1 && sortCriteria[0].GetSortField() != "" && !IsAllowedClientSortField(
 		sortCriteria[0].GetSortField(), sortCriteria[0].GetIndicator(),
 	) {
-		return nil, apperror.Wrap(
-			operation, nil, apperror.ReasonUnsupportedSortField, apperror.BadRequest,
-		)
+		return nil, apperror.Wrap(nil, apperror.ReasonUnsupportedSortField, apperror.BadRequest)
 	}
 
 	if len(sortCriteria) == 1 && sortCriteria[0].GetSortField() == "" {
-		return nil, apperror.Wrap(
-			operation,
-			errors.New("sort field cannot be empty"),
-			apperror.ReasonInvalidSort,
-			apperror.BadRequest,
-		)
+		return nil, apperror.Wrap(errors.New("sort field cannot be empty"), apperror.ReasonInvalidSort, apperror.BadRequest)
 	}
 	if len(sortCriteria) == 0 {
 		return nil, nil
@@ -142,37 +111,19 @@ func BuildSearchText(searchText *pbshared.SearchFilter) export.SortOption {
 }
 
 func BuildPageDescriptor(
-	totalCount int,
+	totalCount int64,
 	filter *export.GetIndicatorFilter,
 ) *pbshared.PageDescriptor {
-	totalPages := int(math.Ceil(float64(totalCount) / float64(filter.Limit)))
-	return &pbshared.PageDescriptor{
-		CurrentPage:  filter.Page,
-		TotalPages:   int32(totalPages),
-		TotalCount:   int32(totalCount),
-		CurrentLimit: filter.Limit,
-	}
+	return protomapping.PageDescriptor(filter.Page, filter.Limit, totalCount)
 }
 
 func HandleYearsRequestOrEmpty(
 	ctx context.Context,
-	operation string,
 	getYearsFunc func(context.Context) ([]int32, error),
 ) ([]int32, error) {
-	const op = "request.HandleYearsRequestOrEmpty"
-
-	if operation == "" {
-		operation = op
-	}
-
 	years, err := getYearsFunc(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			operation,
-			err,
-			apperror.ReasonAvailableYearsFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonAvailableYearsFailed, apperror.Internal)
 	}
 	if years == nil {
 		years = []int32{}
@@ -183,22 +134,17 @@ func HandleYearsRequestOrEmpty(
 
 func HandleFilterOptionsRequest(
 	ctx context.Context,
-	operation string,
 	getYears func(context.Context) ([]int32, error),
 	getTradeMethods func(context.Context) ([]string, error),
 ) (*pbshared.FilterOptions, error) {
 
 	years, err := getYears(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			operation, err, apperror.ReasonAvailableYearsFailed, apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonAvailableYearsFailed, apperror.Internal)
 	}
 	tradeMethods, err := getTradeMethods(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			operation, err, apperror.ReasonTradeMethodsFailed, apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonTradeMethodsFailed, apperror.Internal)
 	}
 	if years == nil {
 		years = []int32{}
@@ -207,7 +153,7 @@ func HandleFilterOptionsRequest(
 		tradeMethods = []string{}
 	}
 
-	options, err := BuildFilterOptions(ctx, operation, years, tradeMethods)
+	options, err := BuildFilterOptions(ctx, years, tradeMethods)
 	if err != nil {
 		return nil, err
 	}
@@ -216,11 +162,10 @@ func HandleFilterOptionsRequest(
 
 func BuildFilterOptions(
 	ctx context.Context,
-	operation string,
 	years []int32,
 	tradeMethods []string,
 ) (*pbshared.FilterOptions, error) {
-	contextInfo, err := GetContextInfoSafely(ctx, operation)
+	contextInfo, err := GetContextInfoSafely(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -243,18 +188,10 @@ func ResolveLastUpdated(
 	ctx context.Context,
 	logger *slog.Logger,
 	fetch func(context.Context) (*time.Time, error),
-	operation string,
 ) *timestamppb.Timestamp {
-	const op = "request.ResolveLastUpdated"
-
-	if operation == "" {
-		operation = op
-	}
-
 	updatedAt, err := fetch(ctx)
 	if err != nil {
 		logger.WarnContext(ctx, "Failed to load last updated timestamp",
-			slog.String("operation", operation),
 			logging.WithError(err))
 		return nil
 	}

@@ -37,7 +37,7 @@ func TestService_GetDownloadURL(t *testing.T) {
 		assert.Equal(t, expectedURL, url)
 	})
 
-	t.Run("wraps repository errors and returns an empty URL", func(t *testing.T) {
+	t.Run("returns repository errors and an empty URL", func(t *testing.T) {
 		t.Parallel()
 
 		repositoryErr := errors.New("repository unavailable")
@@ -49,7 +49,6 @@ func TestService_GetDownloadURL(t *testing.T) {
 
 		require.Error(t, err)
 		assert.ErrorIs(t, err, repositoryErr)
-		assert.ErrorContains(t, err, "unload_excel.Service.GetDownloadURL")
 		assert.Empty(t, url)
 	})
 

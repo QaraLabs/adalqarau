@@ -78,8 +78,6 @@ func NewAdapter(client *s3.Client, publicURL, bucket string) *Adapter {
 }
 
 func NewClient(ctx context.Context, logger *slog.Logger, cfg *config.ObjectStorage) (*s3.Client, error) {
-	const op = "s3.NewClient"
-
 	logging.Required(logger)
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(
@@ -90,7 +88,7 @@ func NewClient(ctx context.Context, logger *slog.Logger, cfg *config.ObjectStora
 		),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: failed to load aws config: %w", op, err)
+		return nil, fmt.Errorf("load aws config: %w", err)
 	}
 
 	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
@@ -99,21 +97,20 @@ func NewClient(ctx context.Context, logger *slog.Logger, cfg *config.ObjectStora
 	})
 
 	logger.InfoContext(ctx, "S3-compatible storage client created",
-		slog.String("operation", op),
 		slog.String("endpoint", cfg.Endpoint),
 		slog.String("bucket", cfg.Bucket))
 
 	// Check if bucket exists, create if it doesn't
 	err = ensureBucketExists(ctx, logger, client, cfg.Bucket)
 	if err != nil {
-		return nil, fmt.Errorf("%s: failed to ensure bucket exists: %w", op, err)
+		return nil, fmt.Errorf("ensure bucket exists: %w", err)
 	}
 	lifecycleDays, err := strconv.ParseInt(cfg.StagingLifecycleDays, 10, 32)
 	if err != nil || lifecycleDays <= 0 {
-		return nil, fmt.Errorf("%s: invalid staging lifecycle days", op)
+		return nil, errors.New("invalid staging lifecycle days")
 	}
 	if err = ensureStagingLifecycle(ctx, client, cfg.Bucket, int32(lifecycleDays)); err != nil {
-		return nil, fmt.Errorf("%s: configure staging lifecycle: %w", op, err)
+		return nil, fmt.Errorf("configure staging lifecycle: %w", err)
 	}
 
 	return client, nil
@@ -276,8 +273,6 @@ func (a *Adapter) UploadObject(
 	body io.Reader,
 	contentType string,
 ) (string, error) {
-	const op = "s3.Adapter.UploadObject"
-
 	uploader := transfermanager.New(a.client, func(options *transfermanager.Options) {
 		options.PartSizeBytes = s3UploadPartSize
 		options.Concurrency = s3UploadConcurrency
@@ -295,13 +290,12 @@ func (a *Adapter) UploadObject(
 	defer cancel()
 	_, err := uploader.UploadObject(uploadCtx, input)
 	if err != nil {
-		return "", fmt.Errorf("%s: failed to upload object: %w", op, err)
+		return "", fmt.Errorf("upload object: %w", err)
 	}
 	return key, nil
 }
 
 func (a *Adapter) PublishObject(ctx context.Context, bucket, stagingKey, finalKey string) error {
-	const op = "s3.Adapter.PublishObject"
 	copySource := url.PathEscape(bucket + "/" + stagingKey)
 	err := a.retryOperation(ctx, func(operationCtx context.Context) error {
 		_, copyErr := a.client.CopyObject(operationCtx, &s3.CopyObjectInput{
@@ -314,7 +308,7 @@ func (a *Adapter) PublishObject(ctx context.Context, bucket, stagingKey, finalKe
 		return copyErr
 	})
 	if err != nil {
-		return fmt.Errorf("%s: copy staging object: %w", op, err)
+		return fmt.Errorf("copy staging object: %w", err)
 	}
 	return nil
 }
@@ -329,8 +323,6 @@ func (a *Adapter) UploadFile(
 	data []byte,
 	contentType string,
 ) (string, error) {
-	const op = "s3.Adapter.UploadFile"
-
 	err := a.retryOperation(ctx, func(operationCtx context.Context) error {
 		r := bytes.NewReader(data)
 		_, err := a.client.PutObject(operationCtx, &s3.PutObjectInput{
@@ -342,14 +334,12 @@ func (a *Adapter) UploadFile(
 		return err
 	})
 	if err != nil {
-		return "", fmt.Errorf("%s: failed to upload file: %w", op, err)
+		return "", fmt.Errorf("upload file: %w", err)
 	}
 	return key, nil
 }
 
 func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, error) {
-	const op = "s3.Adapter.GetFile"
-
 	var result []byte
 	err := a.retryOperation(ctx, func(operationCtx context.Context) error {
 		output, err := a.client.GetObject(operationCtx, &s3.GetObjectInput{
@@ -369,14 +359,12 @@ func (a *Adapter) GetFile(ctx context.Context, bucket, key string) ([]byte, erro
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("%s: failed to get file: %w", op, err)
+		return nil, fmt.Errorf("get file: %w", err)
 	}
 	return result, nil
 }
 
 func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
-	const op = "s3.Adapter.DeleteFile"
-
 	err := a.retryOperation(ctx, func(operationCtx context.Context) error {
 		_, err := a.client.DeleteObject(operationCtx, &s3.DeleteObjectInput{
 			Bucket: aws.String(bucket),
@@ -385,7 +373,7 @@ func (a *Adapter) DeleteFile(ctx context.Context, bucket, key string) error {
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("%s: failed to delete file: %w", op, err)
+		return fmt.Errorf("delete file: %w", err)
 	}
 	return nil
 }
@@ -395,16 +383,14 @@ func (a *Adapter) PresignFileDownload(
 	bucket, key string,
 	expires time.Duration,
 ) (string, error) {
-	const op = "s3.Adapter.PresignFileDownload"
-
 	if a.presigner == nil {
-		return "", fmt.Errorf("%s: public URL for S3 adapter is not configured", op)
+		return "", errors.New("public URL for S3 adapter is not configured")
 	}
 	if strings.TrimSpace(bucket) == "" || strings.TrimSpace(key) == "" {
-		return "", fmt.Errorf("%s: bucket and key must not be empty", op)
+		return "", errors.New("bucket and key must not be empty")
 	}
 	if expires <= 0 {
-		return "", fmt.Errorf("%s: expiry must be positive", op)
+		return "", errors.New("expiry must be positive")
 	}
 
 	presignCtx, cancel := context.WithTimeout(ctx, a.operationTimeout)
@@ -415,7 +401,7 @@ func (a *Adapter) PresignFileDownload(
 		func(options *s3.PresignOptions) { options.Expires = expires },
 	)
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", fmt.Errorf("presign download: %w", err)
 	}
 
 	return result.URL, nil
@@ -435,8 +421,6 @@ func isObjectNotFound(err error) bool {
 }
 
 func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, error) {
-	const op = "s3.Adapter.FileExists"
-
 	err := a.retryOperation(ctx, func(operationCtx context.Context) error {
 		_, headErr := a.client.HeadObject(operationCtx, &s3.HeadObjectInput{
 			Bucket: aws.String(bucket),
@@ -449,7 +433,7 @@ func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, err
 		if isObjectNotFound(err) {
 			return false, nil
 		}
-		return false, fmt.Errorf("%s: failed to check file existence: %w", op, err)
+		return false, fmt.Errorf("check file existence: %w", err)
 	}
 
 	return true, nil
@@ -457,10 +441,8 @@ func (a *Adapter) FileExists(ctx context.Context, bucket, key string) (bool, err
 
 // HealthCheck verifies the S3-compatible storage connection.
 func (a *Adapter) HealthCheck(ctx context.Context) error {
-	const op = "s3.Adapter.HealthCheck"
-
 	if a.client == nil {
-		return fmt.Errorf("%s: s3 client not initialized", op)
+		return errors.New("s3 client not initialized")
 	}
 
 	err := a.retryOperation(ctx, func(operationCtx context.Context) error {
@@ -469,7 +451,7 @@ func (a *Adapter) HealthCheck(ctx context.Context) error {
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("%s: s3 health check failed: %w", op, err)
+		return fmt.Errorf("s3 health check failed: %w", err)
 	}
 
 	return nil

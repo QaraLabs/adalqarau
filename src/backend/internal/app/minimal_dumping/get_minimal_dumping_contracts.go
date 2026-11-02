@@ -14,10 +14,7 @@ func (impl *Implementation) GetMinimalDumpingContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetMinimalDumpingContractsRequest],
 ) (*connect.Response[pb.GetMinimalDumpingContractsResponse], error) {
-	const op = "minimal_dumping.Implementation.GetMinimalDumpingContracts"
-
 	list, err := request.ListIndicator(ctx, impl.logger, impl.svc, request.FilterRequest{
-		Operation:     op,
 		Pagination:    req.Msg.GetPagination(),
 		Sort:          req.Msg.GetSort(),
 		CommonFilters: req.Msg.GetCommonFilters(),

@@ -18,8 +18,6 @@ func (i *Handler) Connect(
 	ctx context.Context,
 	req *connect.Request[telegramPb.ConnectRequest],
 ) (*connect.Response[telegramPb.ConnectResponse], error) {
-	const op = "telegram.Service.Connect"
-
 	if utf8.RuneCountInString(req.Msg.GetCode()) != 6 {
 		return nil, apperror.BadRequest(
 			errors.New("connection code must contain 6 characters"),
@@ -42,12 +40,7 @@ func (i *Handler) Connect(
 	err = i.ConnectUser(ctx, req.Msg.GetCode(), contextInfo.Username)
 	if err != nil {
 		i.logger.ErrorContext(ctx, "Failed to connect user", logging.WithError(err))
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonTelegramConnectFailed,
-			apperror.BadRequest,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonTelegramConnectFailed, apperror.BadRequest)
 	}
 
 	i.logger.InfoContext(ctx, "Successfully connected user to telegram",

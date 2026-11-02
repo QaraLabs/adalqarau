@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/samber/lo"
 )
 
@@ -15,8 +15,6 @@ func (impl *Implementation) GetTenderCompetition(
 	ctx context.Context,
 	req *connect.Request[pb.GetTenderCompetitionRequest],
 ) (*connect.Response[pb.GetTenderCompetitionResponse], error) {
-	const op = "visualization.Implementation.GetTenderCompetition"
-
 	fromYear, toYear, err := resolveVisualizationYearRange(
 		ctx,
 		req.Msg.GetFromYear(),
@@ -33,17 +31,12 @@ func (impl *Implementation) GetTenderCompetition(
 		req.Msg.GetExcludeDirectProcurement(),
 	)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonTenderCompetitionFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonTenderCompetitionFailed, apperror.Internal)
 	}
 
 	years := lo.Map(
 		result,
-		func(y homesvc.TenderCompetitionYearStats, _ int) *pb.TenderCompetitionYearStats {
+		func(y home.TenderCompetitionYearStats, _ int) *pb.TenderCompetitionYearStats {
 			return &pb.TenderCompetitionYearStats{
 				Year:            y.Year,
 				AvgParticipants: y.AvgParticipants,
@@ -54,6 +47,6 @@ func (impl *Implementation) GetTenderCompetition(
 
 	return connect.NewResponse(&pb.GetTenderCompetitionResponse{
 		Years:       years,
-		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt, op),
+		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt),
 	}), nil
 }

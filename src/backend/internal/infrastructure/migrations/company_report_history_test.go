@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
-	companyrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
+	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/repository/company_indicators"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -30,7 +30,7 @@ func TestCompanyReportRequesterHistory(t *testing.T) {
 	require.NoError(t, err)
 	defer pool.Close()
 	queries := db.New(pool)
-	repo := companyrepo.NewCompanyIndicatorsRepository(queries)
+	repo := companyindicators.NewCompanyIndicatorsRepository(queries)
 	var count int
 	require.NoError(t, database.QueryRowContext(ctx, `SELECT count(*) FROM company_report_requesters WHERE requested_by = 'author'`).Scan(&count))
 	require.Equal(t, 1, count)

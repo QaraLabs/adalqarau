@@ -78,7 +78,7 @@ func TestDumpingKeepsTheRowForAnUnregisteredCompany(t *testing.T) {
 	)
 	rows, total, err := minimal.List(t.Context(), export.GetIndicatorFilter{})
 	require.NoError(t, err)
-	assert.Equal(t, 1, total)
+	assert.Equal(t, int64(1), total)
 	assert.Equal(t, stored, rows[0].Customer)
 	assert.Equal(t, "Registered", rows[0].Supplier.NameRu)
 
@@ -92,7 +92,7 @@ func TestDumpingKeepsTheRowForAnUnregisteredCompany(t *testing.T) {
 
 func TestPartnershipPercentagesAreScaledOncePerPage(t *testing.T) {
 	t.Parallel()
-	repository := pairRepository{&fakeRepository[analysis.CustomerSupplierPair]{
+	repository := partnershipIntensityRepository{&fakeRepository[analysis.CustomerSupplierPair]{
 		rows:  []analysis.CustomerSupplierPair{{CustomerBIN: "1", CustomerPercentage: 0.5, SupplierPercentage: 0.25}},
 		total: 1,
 	}}
@@ -141,7 +141,7 @@ func TestJointBiddersCacheDoesNotReuseRowsWithoutMonth(t *testing.T) {
 		for range 2 {
 			rows, count, err := service.List(t.Context(), filter)
 			require.NoError(t, err)
-			require.Equal(t, 1, count)
+			require.Equal(t, int64(1), count)
 			require.Len(t, rows, 1)
 			require.Equal(t, month, rows[0].Month)
 		}
@@ -185,7 +185,7 @@ func TestContractFragmentationGroupsCarryCompaniesAndContracts(t *testing.T) {
 	for range 2 {
 		rows, total, err := service.List(t.Context(), export.GetIndicatorFilter{})
 		require.NoError(t, err)
-		assert.Equal(t, 2, total)
+		assert.Equal(t, int64(2), total)
 		require.Len(t, rows, 2)
 		assert.Equal(t, "Supplier 1", rows[0].Supplier.NameRu)
 		assert.Equal(t, "Customer 1", rows[0].Customer.NameRu)

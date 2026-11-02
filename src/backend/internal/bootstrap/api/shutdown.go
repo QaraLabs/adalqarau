@@ -35,38 +35,36 @@ func ShutdownConnectServer(
 	serveErrors <-chan error,
 	connections connectionCloser,
 ) error {
-	const op = "internal.ShutdownConnectServer"
-
 	var serveErr error
 	select {
 	case <-ctx.Done():
 	case serveErr = <-serveErrors:
 		if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
-			logger.ErrorContext(ctx, "Connect server failed", "op", op, logging.WithError(serveErr))
+			logger.ErrorContext(ctx, "Connect server failed", logging.WithError(serveErr))
 		}
 	}
 
-	logger.InfoContext(ctx, "Starting graceful shutdown...", "op", op)
+	logger.InfoContext(ctx, "Starting graceful shutdown...")
 	time.Sleep(gracefulShutdownDelay)
 
 	// ctx is already canceled on the normal path; the drain needs its own budget.
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), serverShutdownTimeout)
 	defer cancel()
 
-	logger.InfoContext(ctx, "Shutting down Connect server...", "op", op)
+	logger.InfoContext(ctx, "Shutting down Connect server...")
 	if err := connectServer.Shutdown(shutdownCtx); err != nil {
-		logger.ErrorContext(ctx, "Error during shutdown", slog.String("op", op), logging.WithError(err))
+		logger.ErrorContext(ctx, "Error during shutdown", logging.WithError(err))
 	}
 
 	if shutdownCtx.Err() != nil {
-		logger.WarnContext(ctx, "Shutdown timeout reached, forcing exit", "op", op)
+		logger.WarnContext(ctx, "Shutdown timeout reached, forcing exit")
 	} else {
-		logger.InfoContext(ctx, "Closing database connection pool...", "op", op)
+		logger.InfoContext(ctx, "Closing database connection pool...")
 		connections.Close()
-		logger.InfoContext(ctx, "All services shut down gracefully", "op", op)
+		logger.InfoContext(ctx, "All services shut down gracefully")
 	}
 
-	logger.InfoContext(ctx, "All services exited properly", "op", op)
+	logger.InfoContext(ctx, "All services exited properly")
 	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
 		return fmt.Errorf("connect server: %w", serveErr)
 	}

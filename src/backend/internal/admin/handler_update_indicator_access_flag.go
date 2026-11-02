@@ -13,8 +13,6 @@ func (impl *Handler) UpdateIndicatorAccessFlag(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateIndicatorAccessFlagRequest],
 ) (*connect.Response[pb.UpdateIndicatorAccessFlagResponse], error) {
-	const op = "admin.Implementation.UpdateIndicatorAccessFlag"
-
 	flag, err := impl.svc.UpdateIndicatorAccessFlag(
 		ctx,
 		indicatorFromProto(req.Msg.GetIndicator()),
@@ -22,12 +20,7 @@ func (impl *Handler) UpdateIndicatorAccessFlag(
 		userRolesFromProto(req.Msg.GetAllowedRoles()),
 	)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorAccessFlagUpdateFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorAccessFlagUpdateFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.UpdateIndicatorAccessFlagResponse{

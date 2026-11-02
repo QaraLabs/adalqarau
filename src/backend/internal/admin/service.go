@@ -2,7 +2,7 @@ package admin
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"log/slog"
 )
 
@@ -25,13 +25,13 @@ type Dependencies struct {
 
 func NewService(dependencies Dependencies) (*Service, error) {
 	if dependencies.Repository == nil {
-		return nil, fmt.Errorf("admin.NewService: repository is required")
+		return nil, errors.New("new service: repository is required")
 	}
 	if dependencies.ReportStorage == nil {
-		return nil, fmt.Errorf("admin.NewService: report storage is required")
+		return nil, errors.New("new service: report storage is required")
 	}
 	if dependencies.Logger == nil {
-		return nil, fmt.Errorf("admin.NewService: logger is required")
+		return nil, errors.New("new service: logger is required")
 	}
 	return &Service{
 		logger:        dependencies.Logger,

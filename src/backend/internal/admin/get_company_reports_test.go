@@ -61,7 +61,6 @@ func TestGetCompanyReports_Success(t *testing.T) {
 	assert.Equal(t, int32(10), dbStub.companyReportsArgs[3])
 	assert.Equal(t, int64(11), result.TotalCount)
 	assert.Equal(t, int32(2), result.CurrentPage)
-	assert.Equal(t, int32(2), result.TotalPages)
 	assert.Equal(t, int32(10), result.CurrentLimit)
 	assert.Equal(t, int64(10), result.Reports[0].ID)
 }

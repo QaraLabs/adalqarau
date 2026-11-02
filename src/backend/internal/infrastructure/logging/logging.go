@@ -4,14 +4,11 @@
 package logging
 
 import (
-	"context"
 	"io"
 	"log/slog"
 	"os"
 	"regexp"
 )
-
-const operationKey = "operation"
 
 // New returns the process logger on stderr: text at debug level for local
 // development, JSON at info level everywhere else.
@@ -26,7 +23,7 @@ func newLogger(output io.Writer, isLocal bool) *slog.Logger {
 	} else {
 		handler = slog.NewJSONHandler(output, &slog.HandlerOptions{Level: slog.LevelInfo})
 	}
-	return slog.New(operationHandler{next: handler})
+	return slog.New(handler)
 }
 
 // Required returns logger, or panics if it is nil. Constructors use it so a
@@ -37,62 +34,6 @@ func Required(logger *slog.Logger) *slog.Logger {
 		panic("logging: nil logger")
 	}
 	return logger
-}
-
-// operationHandler gives every record an "operation" attribute, so log queries
-// can rely on the field. A record that names no operation gets one derived from
-// its level, spelled as the logger package this one replaced spelled it.
-type operationHandler struct {
-	next         slog.Handler
-	hasOperation bool
-}
-
-func (h operationHandler) Enabled(ctx context.Context, level slog.Level) bool {
-	return h.next.Enabled(ctx, level)
-}
-
-func (h operationHandler) Handle(ctx context.Context, record slog.Record) error {
-	if h.hasOperation || recordHasOperation(record) {
-		return h.next.Handle(ctx, record)
-	}
-	record = record.Clone()
-	record.AddAttrs(slog.String(operationKey, defaultOperation(record.Level)))
-	return h.next.Handle(ctx, record)
-}
-
-func (h operationHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	hasOperation := h.hasOperation
-	for _, attr := range attrs {
-		hasOperation = hasOperation || attr.Key == operationKey
-	}
-	return operationHandler{next: h.next.WithAttrs(attrs), hasOperation: hasOperation}
-}
-
-// WithGroup stops adding the default: inside a group it would not be top-level.
-func (h operationHandler) WithGroup(name string) slog.Handler {
-	return operationHandler{next: h.next.WithGroup(name), hasOperation: true}
-}
-
-func recordHasOperation(record slog.Record) bool {
-	found := false
-	record.Attrs(func(attr slog.Attr) bool {
-		found = attr.Key == operationKey
-		return !found
-	})
-	return found
-}
-
-func defaultOperation(level slog.Level) string {
-	switch {
-	case level < slog.LevelInfo:
-		return "logger.Debug"
-	case level < slog.LevelWarn:
-		return "logger.Info"
-	case level < slog.LevelError:
-		return "logger.Warn"
-	default:
-		return "logger.Error"
-	}
 }
 
 // WithError adds error to structured logging arguments.
@@ -141,11 +82,6 @@ func ScrubPII(input string) string {
 // WithSafeString adds a string field after scrubbing PII.
 func WithSafeString(key, value string) slog.Attr {
 	return slog.String(key, ScrubPII(value))
-}
-
-// WithOperation adds operation field for consistent logging.
-func WithOperation(operation string) slog.Attr {
-	return slog.String(operationKey, operation)
 }
 
 // WithUserID adds user_id field for user context (safely handles empty values).

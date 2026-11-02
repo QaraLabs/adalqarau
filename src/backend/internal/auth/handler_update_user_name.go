@@ -14,16 +14,9 @@ func (impl *Handler) UpdateUserName(
 	ctx context.Context,
 	req *connect.Request[pb.UpdateUserNameRequest],
 ) (*connect.Response[pb.UpdateUserNameResponse], error) {
-	const op = "auth.Implementation.UpdateUserName"
-
 	updatedName, err := impl.svc.UpdateUserName(ctx, req.Msg.GetUsername(), req.Msg.GetName())
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUserNameUpdateFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUserNameUpdateFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.UpdateUserNameResponse{

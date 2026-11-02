@@ -7,7 +7,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/visualization/v1"
-	homesvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
 	"github.com/samber/lo"
 )
 
@@ -15,16 +15,9 @@ func (impl *Implementation) GetRegionalTrends(
 	ctx context.Context,
 	req *connect.Request[pb.GetRegionalTrendsRequest],
 ) (*connect.Response[pb.GetRegionalTrendsResponse], error) {
-	const op = "visualization.Implementation.GetRegionalTrends"
-
 	regionID := req.Msg.GetRegionId()
 	if regionID == 0 {
-		return nil, apperror.Wrap(
-			op,
-			nil,
-			apperror.ReasonRegionRequired,
-			apperror.BadRequest,
-		)
+		return nil, apperror.Wrap(nil, apperror.ReasonRegionRequired, apperror.BadRequest)
 	}
 
 	fromYear, toYear, err := resolveVisualizationYearRange(
@@ -37,25 +30,15 @@ func (impl *Implementation) GetRegionalTrends(
 	}
 	access, err := impl.resolveVisualizationAccess(ctx)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonIndicatorAccessCheckFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonIndicatorAccessCheckFailed, apperror.Internal)
 	}
 
 	result, err := impl.svc.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonRegionalTrendsFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonRegionalTrendsFailed, apperror.Internal)
 	}
 
-	toYearCount := func(c homesvc.YearCount, _ int) *pb.YearCount {
+	toYearCount := func(c home.YearCount, _ int) *pb.YearCount {
 		return &pb.YearCount{Year: c.Year, Count: c.Count}
 	}
 
@@ -64,7 +47,7 @@ func (impl *Implementation) GetRegionalTrends(
 	})
 	indicators := lo.Map(
 		result.Indicators,
-		func(ind homesvc.IndicatorYearData, _ int) *pb.IndicatorYearData {
+		func(ind home.IndicatorYearData, _ int) *pb.IndicatorYearData {
 			return &pb.IndicatorYearData{
 				Indicator: ind.Indicator,
 				Label:     ind.Label,
@@ -92,11 +75,6 @@ func (impl *Implementation) GetRegionalTrends(
 		DirectContractsByYears: directContractsByYears,
 		Items_100KByYears:      items100KByYears,
 		UniquePairsByYears:     uniquePairsByYears,
-		LastUpdated: request.ResolveLastUpdated(
-			ctx,
-			impl.logger,
-			impl.svc.GetAnalyticsLastUpdatedAt,
-			op,
-		),
+		LastUpdated:            request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetAnalyticsLastUpdatedAt),
 	}), nil
 }

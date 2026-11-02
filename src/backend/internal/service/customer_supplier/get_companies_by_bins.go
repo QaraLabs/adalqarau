@@ -13,8 +13,6 @@ func (s *Service) GetCompaniesByBINs(
 	ctx context.Context,
 	bins []string,
 ) (map[string]*company.Company, error) {
-	const op = "customer_supplier.Service.GetCompaniesByBINs"
-
 	if len(bins) == 0 {
 		return make(map[string]*company.Company), nil
 	}
@@ -58,13 +56,7 @@ func (s *Service) GetCompaniesByBINs(
 		batch := missingBINs[i:end]
 		batchResult, err := s.getCompaniesBatch(ctx, batch)
 		if err != nil {
-			return nil, fmt.Errorf(
-				"%s: batch processing failed for range %d-%d: %w",
-				op,
-				i,
-				end-1,
-				err,
-			)
+			return nil, fmt.Errorf("batch processing failed for range %d-%d: %w", i, end-1, err)
 		}
 
 		maps.Copy(companies, batchResult)

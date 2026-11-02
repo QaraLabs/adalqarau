@@ -49,7 +49,7 @@ var anomalousPricesSortable = map[string]string{
 func (r *AnomalousPricesReads) List(
 	ctx context.Context,
 	params export.AnomalousPriceCriteria,
-) ([]export.AnomalousPrice, int, error) {
+) ([]export.AnomalousPrice, int64, error) {
 	where, matches := anomalousPricesClauses(params)
 	if !matches {
 		return []export.AnomalousPrice{}, 0, nil
@@ -69,7 +69,7 @@ func (r *AnomalousPricesReads) List(
 	if err != nil {
 		return nil, 0, err
 	}
-	return anomalousPricesOf(found.records), int(found.total), nil
+	return anomalousPricesOf(found.records), int64(found.total), nil
 }
 
 // ListExportBatch returns up to limit anomalies with an identifier greater

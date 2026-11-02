@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
 
@@ -71,7 +71,7 @@ func TestSuspiciousExportFilterCarriesDateAndStatusFilters(t *testing.T) {
 func TestStreamPagedRiskExportPreservesRequestedSort(t *testing.T) {
 	var offsets []int32
 	sortField, sortAsc := "ZSCORE", false
-	fetch := func(_ context.Context, filter indicatormodel.RiskListFilter) ([]int, int64, error) {
+	fetch := func(_ context.Context, filter indicator.RiskListFilter) ([]int, int64, error) {
 		offsets = append(offsets, filter.Offset)
 		require.NotNil(t, filter.SortField)
 		assert.Equal(t, "ZSCORE", *filter.SortField)
@@ -83,7 +83,7 @@ func TestStreamPagedRiskExportPreservesRequestedSort(t *testing.T) {
 		return []int{1}, int64(filter.Limit + 1), nil
 	}
 	var yielded int
-	err := streamPagedRiskExport(t.Context(), indicatormodel.RiskListFilter{SortField: &sortField, SortAsc: &sortAsc}, fetch, func(batch []int) error {
+	err := streamPagedRiskExport(t.Context(), indicator.RiskListFilter{SortField: &sortField, SortAsc: &sortAsc}, fetch, func(batch []int) error {
 		yielded += len(batch)
 		return nil
 	})
@@ -100,7 +100,7 @@ func TestStreamSortedOffsetExportBatchesPreservesRequestedSort(t *testing.T) {
 	}
 	var calls int
 	err := streamSortedOffsetExportBatches(t.Context(), request,
-		func(_ context.Context, filter export.GetIndicatorFilter) ([]int, int, error) {
+		func(_ context.Context, filter export.GetIndicatorFilter) ([]int, int64, error) {
 			calls++
 			assert.Equal(t, request.SortCriteria, filter.SortCriteria)
 			if calls == 1 {

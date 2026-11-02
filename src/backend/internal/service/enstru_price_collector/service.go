@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
+	enstrupricedata "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 )
 
 const (
@@ -27,7 +27,7 @@ type Service struct {
 // repeat: a year that failed is collected again.
 type ReferencePrices interface {
 	ExistingYears(ctx context.Context, enstru, unit string) ([]int, error)
-	IngestReferencePrices(context.Context, []model.EnstruPriceData) error
+	IngestReferencePrices(context.Context, []enstrupricedata.EnstruPriceData) error
 }
 
 // IngestionMarker records that facts are changing, so the nightly build runs.
@@ -40,7 +40,7 @@ type PriceReportClient interface {
 		ctx context.Context,
 		enstru, unitCode, unitName string,
 		year int,
-	) (*model.PriceReport, error)
+	) (*enstrupricedata.PriceReport, error)
 }
 
 func NewService(logger *slog.Logger, prices ReferencePrices, client PriceReportClient, marker IngestionMarker) *Service {
@@ -91,11 +91,11 @@ func (s *Service) fetchAndSaveYear(
 	return nil
 }
 
-func (s *Service) save(ctx context.Context, data model.EnstruPriceData) error {
+func (s *Service) save(ctx context.Context, data enstrupricedata.EnstruPriceData) error {
 	if err := s.marker.BumpIngestionGeneration(ctx); err != nil {
 		return fmt.Errorf("mark ingestion: %w", err)
 	}
-	if err := s.prices.IngestReferencePrices(ctx, []model.EnstruPriceData{data}); err != nil {
+	if err := s.prices.IngestReferencePrices(ctx, []enstrupricedata.EnstruPriceData{data}); err != nil {
 		return err
 	}
 	if err := s.marker.BumpIngestionGeneration(ctx); err != nil {
@@ -106,17 +106,17 @@ func (s *Service) save(ctx context.Context, data model.EnstruPriceData) error {
 
 // priceData summarizes a report: the number of its records, and the median of
 // their average contract prices as the reference price.
-func priceData(report *model.PriceReport) model.EnstruPriceData {
+func priceData(report *enstrupricedata.PriceReport) enstrupricedata.EnstruPriceData {
 	prices := make([]*float64, len(report.Records))
 	for i, record := range report.Records {
 		prices[i] = record.AvgPriceContract
 	}
-	return model.EnstruPriceData{
+	return enstrupricedata.EnstruPriceData{
 		RefEnstruCode: report.Enstru,
 		RefUnitsCode:  report.UnitCode,
 		Year:          report.Year,
 		RecordCount:   len(report.Records),
-		MedianPrice:   model.CalculateMedian(prices),
+		MedianPrice:   enstrupricedata.CalculateMedian(prices),
 	}
 }
 

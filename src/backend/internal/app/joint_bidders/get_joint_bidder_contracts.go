@@ -18,20 +18,13 @@ func (impl *Implementation) GetJointBidderContracts(
 	ctx context.Context,
 	req *connect.Request[pb.GetJointBidderContractsRequest],
 ) (*connect.Response[pb.GetJointBidderContractsResponse], error) {
-	const op = "joint_bidders.Implementation.GetJointBidderContracts"
-
 	if len(req.Msg.GetParticipantBins()) < minimumContractParticipants {
-		return nil, apperror.Wrap(
-			op,
-			nil,
-			apperror.ReasonTooFewParticipants,
-			apperror.BadRequest,
-		)
+		return nil, apperror.Wrap(nil, apperror.ReasonTooFewParticipants, apperror.BadRequest)
 	}
 	if req.Msg.Month != nil && (*req.Msg.Month < 0 || *req.Msg.Month > 12) {
 		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidMonth)
 	}
-	info, err := request.GetContextInfoSafely(ctx, op)
+	info, err := request.GetContextInfoSafely(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -56,16 +49,11 @@ func (impl *Implementation) GetJointBidderContracts(
 		pagination.Offset,
 	)
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonContractsFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonContractsFailed, apperror.Internal)
 	}
 	filter := export.GetIndicatorFilter{Page: pagination.Page, Limit: pagination.Limit}
 	return connect.NewResponse(&pb.GetJointBidderContractsResponse{
 		Contracts: protomapping.ContractsToProto(items),
-		Page:      request.BuildPageDescriptor(int(total), &filter),
+		Page:      request.BuildPageDescriptor(total, &filter),
 	}), nil
 }

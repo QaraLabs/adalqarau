@@ -2,7 +2,6 @@ package auth
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 )
@@ -13,13 +12,11 @@ func (s *Service) UpdateUserName(
 	username string,
 	name string,
 ) (string, error) {
-	const op = "auth.Service.UpdateUserName"
-
 	if username == "" {
 		return "", apperror.BadRequest(nil, apperror.ReasonUsernameRequired)
 	}
 	if err := s.ensureCanAttemptManageUser(ctx); err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", err
 	}
 
 	if name == "" {
@@ -29,19 +26,19 @@ func (s *Service) UpdateUserName(
 	// Get user by username to find their ID
 	user, err := s.getUserByUsername(ctx, username)
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", err
 	}
 	if err = s.ensureMutableUser(user); err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", err
 	}
 	if err = s.ensureCanManageUser(ctx, user); err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", err
 	}
 
 	// Update the user's name
 	err = s.repository.UpdateUserName(ctx, user.ID, name)
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", op, err)
+		return "", err
 	}
 
 	return name, nil

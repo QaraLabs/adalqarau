@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -71,7 +71,7 @@ func TestDuplicatePlanCostsListSendsFilterScopeOrderAndPage(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).DuplicatePlanCostsReads()
 
-	costs, total, err := reads.ListDuplicate(t.Context(), indicatormodel.RiskListFilter{
+	costs, total, err := reads.ListDuplicate(t.Context(), indicator.RiskListFilter{
 		Years:          []int32{2025},
 		Months:         []int32{6, 7},
 		TradeMethods:   []string{"Аукцион"},
@@ -170,16 +170,16 @@ func TestDuplicatePlanCostsListMapsEveryFieldAndItsItems(t *testing.T) {
 	}}
 	reads := newTablesClient(t, fake).DuplicatePlanCostsReads()
 
-	costs, total, err := reads.ListDuplicate(t.Context(), indicatormodel.RiskListFilter{Limit: 10})
+	costs, total, err := reads.ListDuplicate(t.Context(), indicator.RiskListFilter{Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, int64(3), total)
 	require.Len(t, costs, 3)
 
 	full := costs[0]
 	assert.Equal(t, int64(2105), full.ID)
-	assert.Equal(t, indicatormodel.CompanyIdentity{BIN: "100000000001", Name: "Акимат"}, full.Customer,
+	assert.Equal(t, indicator.CompanyIdentity{BIN: "100000000001", Name: "Акимат"}, full.Customer,
 		"only the Russian short name is stored")
-	assert.Equal(t, indicatormodel.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"}, full.Supplier)
+	assert.Equal(t, indicator.CompanyIdentity{BIN: "200000000001", Name: "ТОО Ромашка"}, full.Supplier)
 	assert.Equal(t, int32(2025), full.Year)
 	assert.Equal(t, int32(4), full.RegionID)
 	assert.Equal(t, "331319.100.000001", full.RefEnstruCode)
@@ -202,7 +202,7 @@ func TestDuplicatePlanCostsListMapsEveryFieldAndItsItems(t *testing.T) {
 	missing := costs[2]
 	assert.Nil(t, missing.RefEnstruName)
 	assert.JSONEq(t, `[]`, string(missing.Evidence), "a group without items has an empty list, not null")
-	assert.Equal(t, indicatormodel.DuplicatePlanCost{Evidence: missing.Evidence}, missing)
+	assert.Equal(t, indicator.DuplicatePlanCost{Evidence: missing.Evidence}, missing)
 
 	require.Len(t, fake.exports, 1)
 	assert.Equal(t, []int64{21, 22, 0}, duplicateIntegers(clause(t, fake.exports[0].GetWhere(), "contract_id").GetAnyOf()[0]))
@@ -216,7 +216,7 @@ func TestDuplicatePlanCostsListKeepsAnEmptyNameApartFromAMissingOne(t *testing.T
 	fake := &tablesFake{tables: map[string]tableRows{duplicatePlanCostsTable: {row}}}
 
 	costs, _, err := newTablesClient(t, fake).DuplicatePlanCostsReads().ListDuplicate(
-		t.Context(), indicatormodel.RiskListFilter{Limit: 10})
+		t.Context(), indicator.RiskListFilter{Limit: 10})
 	require.NoError(t, err)
 	require.Len(t, costs, 1)
 	require.NotNil(t, costs[0].RefEnstruName, "PostgreSQL stored an empty name, not a missing one")
@@ -227,7 +227,7 @@ func TestDuplicatePlanCostsListReadsEveryRegionForAnUnrestrictedUser(t *testing.
 	t.Parallel()
 	fake := &tablesFake{}
 	costs, total, err := newTablesClient(t, fake).DuplicatePlanCostsReads().ListDuplicate(
-		t.Context(), indicatormodel.RiskListFilter{Limit: 10})
+		t.Context(), indicator.RiskListFilter{Limit: 10})
 	require.NoError(t, err)
 	assert.Zero(t, total)
 	assert.NotNil(t, costs)
@@ -245,7 +245,7 @@ func TestDuplicatePlanCostsListReadsEveryRegionForAnUnrestrictedUser(t *testing.
 
 func TestDuplicatePlanCostsListAsksNothingWhenTheFilterCannotMatch(t *testing.T) {
 	t.Parallel()
-	cases := map[string]indicatormodel.RiskListFilter{
+	cases := map[string]indicator.RiskListFilter{
 		"contract that is not a number":    {ContractID: new("abc")},
 		"contract with a leading zero":     {ContractID: new("021")},
 		"contract number beyond any range": {ContractID: new("99999999999999999999")},
@@ -268,7 +268,7 @@ func TestDuplicatePlanCostsListAsksNothingWhenTheFilterCannotMatch(t *testing.T)
 
 func TestDuplicatePlanCostsTenderSearchThatIsNotANumberMatchesTheAnnouncementOnly(t *testing.T) {
 	t.Parallel()
-	clauses, matches := duplicatePlanCostsClauses(indicatormodel.RiskListFilter{TenderID: new("70-ОК")})
+	clauses, matches := duplicatePlanCostsClauses(indicator.RiskListFilter{TenderID: new("70-ОК")})
 	require.True(t, matches)
 	require.Len(t, clauses, 1)
 	tender := clauses[0].GetAnyOf()
@@ -296,7 +296,7 @@ func TestDuplicatePlanCostsSortFields(t *testing.T) {
 		{"UNKNOWN", true, defaults},
 	}
 	for _, test := range cases {
-		filter := indicatormodel.RiskListFilter{SortField: &test.field, SortAsc: &test.ascending}
+		filter := indicator.RiskListFilter{SortField: &test.field, SortAsc: &test.ascending}
 		orders := seasonalRiskOrder(filter, duplicatePlanCostsSortable,
 			order("duplicate_count", true), order("duplicate_sum", true), order("id", false))
 		assert.Equal(t, test.want, seasonalOrder(orders), "%s ascending=%t", test.field, test.ascending)
@@ -317,10 +317,10 @@ func TestDuplicatePlanCostsYearsTradeMethodsAndLastUpdated(t *testing.T) {
 	}
 	reads := newTablesClient(t, fake).DuplicatePlanCostsReads()
 
-	years, err := reads.ListYears(t.Context(), indicatormodel.KeyDuplicatePlanCosts)
+	years, err := reads.ListYears(t.Context(), indicator.KeyDuplicatePlanCosts)
 	require.NoError(t, err)
 	assert.Equal(t, []int32{2025, 2024}, years)
-	methods, err := reads.ListTradeMethods(t.Context(), indicatormodel.KeyDuplicatePlanCosts)
+	methods, err := reads.ListTradeMethods(t.Context(), indicator.KeyDuplicatePlanCosts)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Аукцион"}, methods, "blank names are left out")
 
@@ -335,13 +335,13 @@ func TestDuplicatePlanCostsYearsTradeMethodsAndLastUpdated(t *testing.T) {
 	assert.Equal(t, []string{"year desc"}, seasonalOrder(fake.queries[0].GetOrderBy()))
 	assert.Equal(t, []string{"fakt_trade_name asc"}, seasonalOrder(fake.queries[1].GetOrderBy()))
 
-	updatedAt, err := reads.LastUpdated(t.Context(), indicatormodel.KeyDuplicatePlanCosts)
+	updatedAt, err := reads.LastUpdated(t.Context(), indicator.KeyDuplicatePlanCosts)
 	require.NoError(t, err)
 	require.NotNil(t, updatedAt)
 	assert.True(t, publishedAt.Equal(*updatedAt))
 
 	unpublished := newTablesClient(t, &tablesFake{}).DuplicatePlanCostsReads()
-	updatedAt, err = unpublished.LastUpdated(t.Context(), indicatormodel.KeyDuplicatePlanCosts)
+	updatedAt, err = unpublished.LastUpdated(t.Context(), indicator.KeyDuplicatePlanCosts)
 	require.NoError(t, err)
 	assert.Nil(t, updatedAt)
 }

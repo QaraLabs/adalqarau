@@ -11,7 +11,7 @@ import (
 )
 
 type anomalousPricesService interface {
-	GetAnomalousPrices(context.Context, anomalousprices.GetParams) ([]anomalousprices.AnomalousPrice, int, error)
+	GetAnomalousPrices(context.Context, anomalousprices.GetParams) ([]anomalousprices.AnomalousPrice, int64, error)
 	GetAnomalousPriceComparison(context.Context, int64) (anomalousprices.PriceComparison, error)
 	GetAvailableYears(context.Context) ([]int32, error)
 	GetLastUpdatedAt(context.Context) (*time.Time, error)

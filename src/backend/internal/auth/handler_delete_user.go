@@ -13,16 +13,9 @@ func (impl *Handler) DeleteUser(
 	ctx context.Context,
 	req *connect.Request[pb.DeleteUserRequest],
 ) (*connect.Response[pb.DeleteUserResponse], error) {
-	const op = "auth.Implementation.DeleteUser"
-
 	err := impl.svc.DeleteUser(ctx, req.Msg.GetUsername())
 	if err != nil {
-		return nil, apperror.Wrap(
-			op,
-			err,
-			apperror.ReasonUserDeleteFailed,
-			apperror.Internal,
-		)
+		return nil, apperror.Wrap(err, apperror.ReasonUserDeleteFailed, apperror.Internal)
 	}
 
 	return connect.NewResponse(&pb.DeleteUserResponse{

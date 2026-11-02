@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 
 	"fmt"
 	"sync"
@@ -58,16 +59,14 @@ func (v *AuthulaJWTValidator) ValidateToken(
 	ctx context.Context,
 	token string,
 ) (appauth.User, error) {
-	const op = "internal.AuthulaJWTValidator.ValidateToken"
-
 	actor, err := v.jwtService.ValidateToken(ctx, token)
 	if err != nil || actor == nil || actor.Type != authulamodels.ActorUser || actor.ID == "" {
-		return appauth.User{}, invalidAuthulaJWT(op, "token validation failed")
+		return appauth.User{}, invalidAuthulaJWT("token validation failed")
 	}
 	authulaUserID := actor.ID
 	sessionID, sessionClaimOK := actor.GetClaimString("session_id")
 	if !sessionClaimOK || sessionID == "" {
-		return appauth.User{}, invalidAuthulaJWT(op, "session claim is invalid")
+		return appauth.User{}, invalidAuthulaJWT("session claim is invalid")
 	}
 
 	tokenHash := hashJWT(token)
@@ -78,7 +77,7 @@ func (v *AuthulaJWTValidator) ValidateToken(
 
 	authulaUser, err := v.auth.CoreServices().UserService.GetByID(ctx, authulaUserID)
 	if err != nil || authulaUser == nil {
-		return appauth.User{}, invalidAuthulaJWT(op, "authula user not found")
+		return appauth.User{}, invalidAuthulaJWT("authula user not found")
 	}
 
 	user, err := v.authSvc.UpsertGoogleUser(
@@ -88,18 +87,15 @@ func (v *AuthulaJWTValidator) ValidateToken(
 		authulaUser.Name,
 	)
 	if err != nil {
-		return appauth.User{}, fmt.Errorf("%s: sync app user: %w", op, err)
+		return appauth.User{}, fmt.Errorf("sync app user: %w", err)
 	}
 
 	v.setCachedUser(tokenHash, user, now.Add(authulaJWTCacheTTL))
 	return user, nil
 }
 
-func invalidAuthulaJWT(operation, reason string) error {
-	return apperror.Unauthorized(
-		fmt.Errorf("%s: %s", operation, reason),
-		apperror.ReasonInvalidOrExpiredToken,
-	)
+func invalidAuthulaJWT(reason string) error {
+	return apperror.Unauthorized(errors.New(reason), apperror.ReasonInvalidOrExpiredToken)
 }
 
 func hashJWT(token string) string {

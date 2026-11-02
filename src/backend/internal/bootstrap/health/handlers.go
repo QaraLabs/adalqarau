@@ -25,10 +25,8 @@ func NewHandler(logger *slog.Logger, healthChecker *Checker) *Handler {
 
 // HealthHandler handles GET /health requests.
 func (h *Handler) HealthHandler(w http.ResponseWriter, r *http.Request) {
-	const op = "health.Handler.HealthHandler"
-
 	ctx := r.Context()
-	h.logger.DebugContext(ctx, "Health check requested", slog.String("operation", op))
+	h.logger.DebugContext(ctx, "Health check requested")
 
 	health := h.healthChecker.CheckHealth(ctx)
 	h.writeHealthResponse(ctx, w, health)

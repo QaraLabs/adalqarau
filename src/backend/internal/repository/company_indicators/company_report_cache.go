@@ -20,8 +20,6 @@ func (r *Repository) GetDailyCompanyReport(
 	regionsScope string,
 	indicatorsScope string,
 ) (string, string, time.Time, error) {
-	const op = "company_indicators.Repository.GetDailyCompanyReport"
-
 	report, err := r.queries.GetDailyCompanyReport(ctx, db.GetDailyCompanyReportParams{
 		Bin:             bin,
 		ReportDate:      pgtype.Date{Time: reportDate, Valid: true},
@@ -32,7 +30,7 @@ func (r *Repository) GetDailyCompanyReport(
 		return "", "", time.Time{}, nil
 	}
 	if err != nil {
-		return "", "", time.Time{}, fmt.Errorf("%s: query daily company report: %w", op, err)
+		return "", "", time.Time{}, fmt.Errorf("query daily company report: %w", err)
 	}
 
 	return report.Bucket, report.ObjectKey, report.CreatedAt.Time, nil
@@ -42,11 +40,9 @@ func (r *Repository) ListUserReports(
 	ctx context.Context,
 	createdBy string,
 ) ([]company_indicators.UserReport, error) {
-	const op = "company_indicators.Repository.ListUserReports"
-
 	rows, err := r.queries.ListUserCompanyReports(ctx, createdBy)
 	if err != nil {
-		return nil, fmt.Errorf("%s: query user reports: %w", op, err)
+		return nil, fmt.Errorf("query user reports: %w", err)
 	}
 
 	reports := make([]company_indicators.UserReport, 0, len(rows))
@@ -82,8 +78,6 @@ func (r *Repository) UpsertDailyCompanyReport(
 	objectKey string,
 	createdBy string,
 ) error {
-	const op = "company_indicators.Repository.UpsertDailyCompanyReport"
-
 	err := r.queries.UpsertDailyCompanyReport(
 		ctx,
 		db.UpsertDailyCompanyReportParams{
@@ -97,7 +91,7 @@ func (r *Repository) UpsertDailyCompanyReport(
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("%s: upsert daily company report: %w", op, err)
+		return fmt.Errorf("upsert daily company report: %w", err)
 	}
 
 	return nil

@@ -66,8 +66,6 @@ func (s *Service) GetCompanyGraph(
 	ctx context.Context,
 	params CompanyGraphParams,
 ) (*CompanyGraphResult, error) {
-	const op = "home.Service.GetCompanyGraph"
-
 	filter := homemodel.CompanyGraphFilter{
 		Year:          params.Year,
 		Regions:       params.Regions,
@@ -87,7 +85,7 @@ func (s *Service) GetCompanyGraph(
 		edges, err = s.repo.GetPartnershipGraphEdges(ctx, filter)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get partnership graph edges: %w", err)
 	}
 
 	result := buildGraphResult(edges, params)

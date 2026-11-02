@@ -16,25 +16,17 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 	ctx context.Context,
 	req *connect.Request[pb.GetContractSumIncreasesByRootContractIdsRequest],
 ) (*connect.Response[pb.GetContractSumIncreasesByRootContractIdsResponse], error) {
-	const op = "contract_sum_increase.Implementation.GetContractSumIncreasesByRootContractIds"
-
 	rootContractIDs := req.Msg.GetRootContractIds()
 	impl.logger.DebugContext(
 		ctx,
-		fmt.Sprintf("%s: START - Received request with %d root_contract_ids: %v",
-			op,
+		fmt.Sprintf("START - Received request with %d root_contract_ids: %v",
 			len(rootContractIDs),
 			rootContractIDs,
 		))
 
 	if len(rootContractIDs) == 0 {
-		impl.logger.WarnContext(ctx, fmt.Sprintf("%s: Empty root_contract_ids list received", op))
-		return nil, apperror.Wrap(
-			op,
-			nil,
-			apperror.ReasonRootContractIDsRequired,
-			apperror.BadRequest,
-		)
+		impl.logger.WarnContext(ctx, "Empty root_contract_ids list received")
+		return nil, apperror.Wrap(nil, apperror.ReasonRootContractIDsRequired, apperror.BadRequest)
 	}
 
 	var responseItems []*pb.ContractSumIncreasesByRootContractIdResponse
@@ -42,8 +34,7 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 	for idx, rootContractID := range rootContractIDs {
 		impl.logger.DebugContext(
 			ctx,
-			fmt.Sprintf("%s: Processing root_contract_id[%d/%d]: %d",
-				op,
+			fmt.Sprintf("Processing root_contract_id[%d/%d]: %d",
 				idx+1,
 				len(rootContractIDs),
 				rootContractID,
@@ -51,21 +42,18 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 		if responseItem := impl.processRootContractID(
 			ctx,
 			rootContractID,
-			op,
 		); responseItem != nil {
 			responseItems = append(responseItems, responseItem)
 			impl.logger.DebugContext(
 				ctx,
-				fmt.Sprintf("%s: Successfully processed root_contract_id=%d, total responses so far: %d",
-					op,
+				fmt.Sprintf("Successfully processed root_contract_id=%d, total responses so far: %d",
 					rootContractID,
 					len(responseItems),
 				))
 		} else {
 			impl.logger.DebugContext(
 				ctx,
-				fmt.Sprintf("%s: No response item returned for root_contract_id=%d",
-					op,
+				fmt.Sprintf("No response item returned for root_contract_id=%d",
 					rootContractID,
 				))
 		}
@@ -73,8 +61,7 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 
 	impl.logger.DebugContext(
 		ctx,
-		fmt.Sprintf("%s: Finished processing all root_contract_ids. Total successful responses: %d out of %d",
-			op,
+		fmt.Sprintf("Finished processing all root_contract_ids. Total successful responses: %d out of %d",
 			len(responseItems),
 			len(rootContractIDs),
 		))
@@ -82,49 +69,39 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 	if len(responseItems) == 0 {
 		impl.logger.WarnContext(
 			ctx,
-			fmt.Sprintf("%s: No contracts found for any of the %d root_contract_ids: %v",
-				op,
+			fmt.Sprintf("No contracts found for any of the %d root_contract_ids: %v",
 				len(rootContractIDs),
 				rootContractIDs,
 			))
-		return nil, apperror.Wrap(
-			op,
-			nil,
-			apperror.ReasonRootContractsNotFound,
-			apperror.NotFound,
-		)
+		return nil, apperror.Wrap(nil, apperror.ReasonRootContractsNotFound, apperror.NotFound)
 	}
 
 	impl.logger.DebugContext(
 		ctx,
-		fmt.Sprintf("%s: COMPLETE - Returning response with %d contract items",
-			op,
+		fmt.Sprintf("COMPLETE - Returning response with %d contract items",
 			len(responseItems),
 		))
 
 	return connect.NewResponse(&pb.GetContractSumIncreasesByRootContractIdsResponse{
 		Contracts:   responseItems,
-		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt, op),
+		LastUpdated: request.ResolveLastUpdated(ctx, impl.logger, impl.svc.GetLastUpdatedAt),
 	}), nil
 }
 
 func (impl *Implementation) processRootContractID(
 	ctx context.Context,
 	rootContractID int64,
-	op string,
 ) *pb.ContractSumIncreasesByRootContractIdResponse {
 	impl.logger.DebugContext(
 		ctx,
-		fmt.Sprintf("%s.processRootContractID: START - Processing rootContractID=%d",
-			op,
+		fmt.Sprintf("START - Processing rootContractID=%d",
 			rootContractID,
 		))
 
 	if rootContractID <= 0 {
 		impl.logger.ErrorContext(
 			ctx,
-			fmt.Sprintf("%s.processRootContractID: Invalid root_contract_id=%d (must be > 0)",
-				op,
+			fmt.Sprintf("Invalid root_contract_id=%d (must be > 0)",
 				rootContractID,
 			))
 		return nil
@@ -132,8 +109,7 @@ func (impl *Implementation) processRootContractID(
 
 	impl.logger.DebugContext(
 		ctx,
-		fmt.Sprintf("%s.processRootContractID: Calling service GetContractDiffsByRootContractID for rootContractID=%d",
-			op,
+		fmt.Sprintf("Calling service GetContractDiffsByRootContractID for rootContractID=%d",
 			rootContractID,
 		))
 
@@ -141,8 +117,7 @@ func (impl *Implementation) processRootContractID(
 	if err != nil {
 		impl.logger.ErrorContext(
 			ctx,
-			fmt.Sprintf("%s.processRootContractID: ERROR - Failed to fetch contract diffs for root_contract_id=%d, error: %v",
-				op,
+			fmt.Sprintf("ERROR - Failed to fetch contract diffs for root_contract_id=%d, error: %v",
 				rootContractID,
 				err,
 			))
@@ -152,8 +127,7 @@ func (impl *Implementation) processRootContractID(
 	if contractDiff == nil {
 		impl.logger.WarnContext(
 			ctx,
-			fmt.Sprintf("%s.processRootContractID: No contract diff found for root_contract_id=%d (service returned nil)",
-				op,
+			fmt.Sprintf("No contract diff found for root_contract_id=%d (service returned nil)",
 				rootContractID,
 			))
 		return nil
@@ -161,8 +135,7 @@ func (impl *Implementation) processRootContractID(
 
 	impl.logger.DebugContext(
 		ctx,
-		fmt.Sprintf("%s.processRootContractID: SUCCESS - Found contractDiff ID=%d with %d contracts for rootContractID=%d",
-			op,
+		fmt.Sprintf("SUCCESS - Found contractDiff ID=%d with %d contracts for rootContractID=%d",
 			contractDiff.ID,
 			len(contracts),
 			rootContractID,
@@ -171,12 +144,9 @@ func (impl *Implementation) processRootContractID(
 	// Log contract diff details
 	impl.logger.DebugContext(
 		ctx,
-		fmt.Sprintf("%s.processRootContractID: ContractDiff details - FirstID=%d, LastID=%d, CustomerBIN=%s, SupplierBIN=%s, ContractSumDiffPercent=%v",
-			op,
+		fmt.Sprintf("ContractDiff details - FirstID=%d, LastID=%d, ContractSumDiffPercent=%v",
 			contractDiff.FirstID,
 			contractDiff.LastID,
-			contractDiff.CustomerBIN,
-			contractDiff.SupplierBIN,
 			formatFloat64Ptr(contractDiff.ContractSumDiffPercent),
 		))
 

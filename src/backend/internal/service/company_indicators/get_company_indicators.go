@@ -40,8 +40,6 @@ func (s *Service) GetCompanyIndicators(
 	ctx context.Context,
 	req GetCompanyIndicatorsRequest,
 ) (*GetCompanyIndicatorsResult, error) {
-	const op = "company_indicators.Service.GetCompanyIndicators"
-
 	if req.BIN == "" {
 		return nil, apperror.BadRequest(nil, apperror.ReasonCompanyBINRequired)
 	}
@@ -75,7 +73,7 @@ func (s *Service) GetCompanyIndicators(
 
 	appearances, err = s.enrichAppearancesWithCounterparties(ctx, appearances)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("enrich appearances: %w", err)
 	}
 
 	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, normalized.BIN, normalized.Year)
@@ -87,7 +85,7 @@ func (s *Service) GetCompanyIndicators(
 	if !ok {
 		lastUpdated, err = s.repo.GetLastUpdatedAt(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("%s: freshness: %w", op, apperror.Internal(err, apperror.ReasonCompanySummaryFailed))
+			return nil, fmt.Errorf("freshness: %w", apperror.Internal(err, apperror.ReasonCompanySummaryFailed))
 		}
 		s.cacheLastUpdated(lastUpdated)
 	}
@@ -206,11 +204,9 @@ func (*Service) calculateTotalCount(
 }
 
 func (s *Service) GetLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	const op = "company_indicators.Service.GetLastUpdatedAt"
-
 	lastUpdatedAt, err := s.repo.GetLastUpdatedAt(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get last updated at: %w", err)
 	}
 
 	return lastUpdatedAt, nil

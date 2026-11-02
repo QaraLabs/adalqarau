@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
-	contractModel "github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -18,17 +18,17 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		contracts []contractModel.Contract
+		contracts []contract.Contract
 		expected  []int64
 	}{
 		{
 			name:      "empty contracts",
-			contracts: []contractModel.Contract{},
+			contracts: []contract.Contract{},
 			expected:  []int64{},
 		},
 		{
 			name: "contracts with no trd_buy_id",
-			contracts: []contractModel.Contract{
+			contracts: []contract.Contract{
 				{ID: 1, TrdBuyID: 0},
 				{ID: 2, TrdBuyID: 0},
 			},
@@ -36,7 +36,7 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 		},
 		{
 			name: "contracts with unique trd_buy_ids",
-			contracts: []contractModel.Contract{
+			contracts: []contract.Contract{
 				{ID: 1, TrdBuyID: 100},
 				{ID: 2, TrdBuyID: 200},
 				{ID: 3, TrdBuyID: 300},
@@ -45,7 +45,7 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 		},
 		{
 			name: "contracts with duplicate trd_buy_ids",
-			contracts: []contractModel.Contract{
+			contracts: []contract.Contract{
 				{ID: 1, TrdBuyID: 100},
 				{ID: 2, TrdBuyID: 100},
 				{ID: 3, TrdBuyID: 200},
@@ -55,7 +55,7 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 		},
 		{
 			name: "contracts with mixed zero and non-zero trd_buy_ids",
-			contracts: []contractModel.Contract{
+			contracts: []contract.Contract{
 				{ID: 1, TrdBuyID: 0},
 				{ID: 2, TrdBuyID: 100},
 				{ID: 3, TrdBuyID: 0},
@@ -65,7 +65,7 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 		},
 		{
 			name: "contracts with negative trd_buy_id",
-			contracts: []contractModel.Contract{
+			contracts: []contract.Contract{
 				{ID: 1, TrdBuyID: -1},
 				{ID: 2, TrdBuyID: 100},
 			},
@@ -86,7 +86,7 @@ func TestCollectUniqueTrdBuyIDs(t *testing.T) {
 func TestCollectTenderObservationsKeepsFallbackAndNewestSourceTime(t *testing.T) {
 	t.Parallel()
 
-	observations := collectTenderObservations([]contractModel.Contract{
+	observations := collectTenderObservations([]contract.Contract{
 		{TrdBuyID: 10, LastUpdateDate: "bad"},
 		{TrdBuyID: 20},
 		{TrdBuyID: 10, LastUpdateDate: "2026-09-04T10:00:00Z"},
@@ -111,26 +111,26 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		participant contractModel.TenderParticipant
+		participant contract.TenderParticipant
 		expected    string
 	}{
 		{
 			name: "supplier_bin set directly",
-			participant: contractModel.TenderParticipant{
+			participant: contract.TenderParticipant{
 				SupplierBIN: "123456789012",
 			},
 			expected: "123456789012",
 		},
 		{
 			name: "supplier_bin with whitespace",
-			participant: contractModel.TenderParticipant{
+			participant: contract.TenderParticipant{
 				SupplierBIN: "  123456789012  ",
 			},
 			expected: "123456789012",
 		},
 		{
 			name: "bin from supplier object",
-			participant: contractModel.TenderParticipant{
+			participant: contract.TenderParticipant{
 				SupplierBIN: "",
 				Supplier: company.Company{
 					BIN: "987654321098",
@@ -140,7 +140,7 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 		},
 		{
 			name: "iin from supplier object",
-			participant: contractModel.TenderParticipant{
+			participant: contract.TenderParticipant{
 				SupplierBIN: "",
 				Supplier: company.Company{
 					BIN: "",
@@ -151,7 +151,7 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 		},
 		{
 			name: "supplier_bin takes precedence over supplier.bin",
-			participant: contractModel.TenderParticipant{
+			participant: contract.TenderParticipant{
 				SupplierBIN: "direct_bin",
 				Supplier: company.Company{
 					BIN: "object_bin",
@@ -162,7 +162,7 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 		},
 		{
 			name: "supplier.bin takes precedence over supplier.iin",
-			participant: contractModel.TenderParticipant{
+			participant: contract.TenderParticipant{
 				SupplierBIN: "",
 				Supplier: company.Company{
 					BIN: "object_bin",
@@ -173,7 +173,7 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 		},
 		{
 			name: "all empty returns empty",
-			participant: contractModel.TenderParticipant{
+			participant: contract.TenderParticipant{
 				SupplierBIN: "",
 				Supplier: company.Company{
 					BIN: "",
@@ -184,7 +184,7 @@ func TestResolveTenderParticipantBIN(t *testing.T) {
 		},
 		{
 			name: "whitespace only is treated as empty",
-			participant: contractModel.TenderParticipant{
+			participant: contract.TenderParticipant{
 				SupplierBIN: "   ",
 				Supplier: company.Company{
 					BIN: "   ",
@@ -213,7 +213,7 @@ func TestEnrichTenderParticipants(t *testing.T) {
 	t.Run("enriches bin and names", func(t *testing.T) {
 		t.Parallel()
 
-		participants := []contractModel.TenderParticipant{
+		participants := []contract.TenderParticipant{
 			{
 				SupplierBIN: "",
 				Supplier: company.Company{
@@ -235,7 +235,7 @@ func TestEnrichTenderParticipants(t *testing.T) {
 	t.Run("does not override existing names", func(t *testing.T) {
 		t.Parallel()
 
-		participants := []contractModel.TenderParticipant{
+		participants := []contract.TenderParticipant{
 			{
 				SupplierBIN:      "direct_bin",
 				SupplierName:     "Direct Name",
@@ -259,7 +259,7 @@ func TestEnrichTenderParticipants(t *testing.T) {
 	t.Run("empty participants", func(t *testing.T) {
 		t.Parallel()
 
-		participants := []contractModel.TenderParticipant{}
+		participants := []contract.TenderParticipant{}
 
 		result := s.enrichTenderParticipants(participants)
 
@@ -269,7 +269,7 @@ func TestEnrichTenderParticipants(t *testing.T) {
 	t.Run("multiple participants", func(t *testing.T) {
 		t.Parallel()
 
-		participants := []contractModel.TenderParticipant{
+		participants := []contract.TenderParticipant{
 			{
 				SupplierBIN: "bin1",
 				Supplier: company.Company{

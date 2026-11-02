@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
-	goszakupadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
-	analyticsbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
-	activetenderssvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
-	rnusvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/rnu"
+	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/service/active_tenders"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/service/rnu"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 )
 
@@ -25,12 +25,12 @@ func workflowJobs(cfg *config.Config) []Job {
 }
 
 func syncRNURegistry(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-	client, err := analyticsbootstrap.Connect(cfg)
+	client, err := analytics.Connect(cfg)
 	if err != nil {
 		return fmt.Errorf("sync RNU registry: %w", err)
 	}
-	service := rnusvc.NewService(client.RegisterReads(), deps.Queries)
-	source := goszakupadapter.NewProcurementClient(deps.Logger, cfg.Api.BaseUrl, cfg.Api.Token, &http.Client{Timeout: 45 * time.Second})
+	service := rnu.NewService(client.RegisterReads(), deps.Queries)
+	source := goszakup.NewProcurementClient(deps.Logger, cfg.Api.BaseUrl, cfg.Api.Token, &http.Client{Timeout: 45 * time.Second})
 	count, err := service.Sync(ctx, source)
 	if err != nil {
 		return fmt.Errorf("sync RNU registry: %w", err)
@@ -40,13 +40,13 @@ func syncRNURegistry(ctx context.Context, cfg *config.Config, deps Dependencies)
 }
 
 func syncActiveTenders(ctx context.Context, cfg *config.Config, deps Dependencies) error {
-	client, err := analyticsbootstrap.Connect(cfg)
+	client, err := analytics.Connect(cfg)
 	if err != nil {
 		return fmt.Errorf("sync active tenders: %w", err)
 	}
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(deps.Queries))
-	service := activetenderssvc.NewService(client.RegisterReads(), configService, deps.Queries)
-	source := goszakupadapter.NewProcurementClient(deps.Logger, cfg.Api.BaseUrl, cfg.Api.Token, &http.Client{Timeout: 45 * time.Second})
+	service := activetenders.NewService(client.RegisterReads(), configService, deps.Queries)
+	source := goszakup.NewProcurementClient(deps.Logger, cfg.Api.BaseUrl, cfg.Api.Token, &http.Client{Timeout: 45 * time.Second})
 	count, err := service.Sync(ctx, source, time.Now())
 	if err != nil {
 		return fmt.Errorf("sync active tenders: %w", err)

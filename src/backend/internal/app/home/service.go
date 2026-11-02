@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/pb/home/v1/homev1connect"
 	homeservice "github.com/QaraLabs/adalqarau/src/backend/internal/service/home"
@@ -39,8 +39,8 @@ func NewHomeServiceServer(
 func (impl *Implementation) resolveIndicatorAccess(
 	ctx context.Context,
 	ctxInfo *authctx.ContextInfo,
-) (indicatormodel.ViewerAccess, error) {
-	access := indicatormodel.ViewerAccess{
+) (indicator.ViewerAccess, error) {
+	access := indicator.ViewerAccess{
 		IsAdmin:      ctxInfo.Roles.IsAdmin(),
 		Regions:      ctxInfo.Regions,
 		RegionsKnown: true,
@@ -49,12 +49,12 @@ func (impl *Implementation) resolveIndicatorAccess(
 		return access, nil
 	}
 	if impl.indicatorAccess == nil {
-		return indicatormodel.ViewerAccess{}, errIndicatorAccessServiceUnavailable
+		return indicator.ViewerAccess{}, errIndicatorAccessServiceUnavailable
 	}
 
 	features, err := impl.indicatorAccess.AccessibleIndicators(ctx)
 	if err != nil {
-		return indicatormodel.ViewerAccess{}, err
+		return indicator.ViewerAccess{}, err
 	}
 	access.AccessibleFeatures = features
 	return access, nil

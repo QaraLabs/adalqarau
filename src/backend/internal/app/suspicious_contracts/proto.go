@@ -3,18 +3,18 @@ package suspiciouscontracts
 import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	indicatormodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	model "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	pb "github.com/QaraLabs/adalqarau/src/backend/internal/pb/suspicious_contracts/v1"
 )
 
 var futureAdminOnlySuspiciousFactors = map[string]string{
-	"direct_award_concentration":   indicatormodel.DirectAwardConcentration,
-	"repeated_need":                indicatormodel.RepeatedNeed,
-	"multi_supplier_fragmentation": indicatormodel.MultiSupplierFragmentation,
-	"payment_without_act":          indicatormodel.PaymentWithoutAct,
-	"shared_supplier_contacts":     indicatormodel.SharedSupplierContacts,
-	"anomalous_prepayment":         indicatormodel.AnomalousPrepayment,
+	"direct_award_concentration":   indicator.DirectAwardConcentration,
+	"repeated_need":                indicator.RepeatedNeed,
+	"multi_supplier_fragmentation": indicator.MultiSupplierFragmentation,
+	"payment_without_act":          indicator.PaymentWithoutAct,
+	"shared_supplier_contacts":     indicator.SharedSupplierContacts,
+	"anomalous_prepayment":         indicator.AnomalousPrepayment,
 }
 
 func toProtoContract(item model.Contract, isAdmin bool) *pb.SuspiciousContract {
@@ -69,6 +69,6 @@ func isAdminOnlyFutureWorkFactor(factor string) bool {
 		return false
 	}
 
-	definition, exists := indicatormodel.Lookup(indicatorID)
-	return exists && definition.Access == indicatormodel.AccessAdminFeature
+	definition, exists := indicator.Lookup(indicatorID)
+	return exists && definition.Access == indicator.AccessAdminFeature
 }

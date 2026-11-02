@@ -15,15 +15,13 @@ func (impl *Implementation) GetJointBidders(
 	ctx context.Context,
 	req *connect.Request[pb.GetJointBiddersRequest],
 ) (*connect.Response[pb.GetJointBiddersResponse], error) {
-	const op = "joint_bidders.Implementation.GetJointBidders"
-	ctxInfo, ctxErr := request.GetContextInfoSafely(ctx, op)
+	ctxInfo, ctxErr := request.GetContextInfoSafely(ctx)
 	if ctxErr != nil {
 		return nil, ctxErr
 	}
 	isAdmin := ctxInfo.Roles.IsAdmin()
 
 	list, err := request.ListIndicator(ctx, impl.logger, impl.svc, request.FilterRequest{
-		Operation:               op,
 		Pagination:              req.Msg.GetPagination(),
 		Sort:                    req.Msg.GetSort(),
 		CommonFilters:           req.Msg.GetCommonFilters(),

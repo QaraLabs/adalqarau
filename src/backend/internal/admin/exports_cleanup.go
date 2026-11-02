@@ -12,8 +12,6 @@ import (
 )
 
 func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
-	const op = "admin.Service.DeleteUnload"
-
 	if unloadID <= 0 {
 		return apperror.BadRequest(nil, apperror.ReasonInvalidUnloadID)
 	}
@@ -27,14 +25,14 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 		if errors.Is(err, adminmodel.ErrNotFound) {
 			return apperror.NotFound(err, apperror.ReasonUnloadNotFound)
 		}
-		return fmt.Errorf("%s: get unload: %w", op, err)
+		return fmt.Errorf("get unload: %w", err)
 	}
 
 	if err = s.repository.DeleteUnloadByID(ctx, unloadID, s.reportStorage.GetBucket()); err != nil {
 		if errors.Is(err, adminmodel.ErrNotFound) {
 			return apperror.NotFound(err, apperror.ReasonUnloadNotFound)
 		}
-		return fmt.Errorf("%s: delete unload row: %w", op, err)
+		return fmt.Errorf("delete unload row: %w", err)
 	}
 
 	_, err = s.deleteQueuedExportObjects(ctx)
@@ -45,14 +43,12 @@ func (s *Service) DeleteUnload(ctx context.Context, unloadID int64) error {
 }
 
 func (s *Service) ClearAllExports(ctx context.Context) (int64, error) {
-	const op = "admin.Service.ClearAllExports"
-
 	if err := s.ensureAdmin(ctx); err != nil {
 		return 0, err
 	}
 
 	if err := s.repository.DeleteAllExportsAndQueue(ctx, s.reportStorage.GetBucket()); err != nil {
-		return 0, fmt.Errorf("%s: delete export rows: %w", op, err)
+		return 0, fmt.Errorf("delete export rows: %w", err)
 	}
 	deleted, err := s.deleteQueuedExportObjects(ctx)
 	if err != nil {
@@ -66,14 +62,14 @@ func (s *Service) deleteQueuedExportObjects(ctx context.Context) (int64, error) 
 	for {
 		objects, err := s.repository.ListQueuedExportObjects(ctx, 100)
 		if err != nil {
-			return deleted, fmt.Errorf("admin.Service.deleteQueuedExportObjects: list: %w", err)
+			return deleted, fmt.Errorf("delete queued export objects: list: %w", err)
 		}
 		for _, object := range objects {
 			if err = s.reportStorage.DeleteFile(ctx, object.Bucket, object.Key); err != nil {
-				return deleted, fmt.Errorf("admin.Service.deleteQueuedExportObjects: delete file: %w", err)
+				return deleted, fmt.Errorf("delete queued export objects: delete file: %w", err)
 			}
 			if err = s.repository.ClearQueuedExportObject(ctx, object.ID); err != nil {
-				return deleted, fmt.Errorf("admin.Service.deleteQueuedExportObjects: clear queue: %w", err)
+				return deleted, fmt.Errorf("delete queued export objects: clear queue: %w", err)
 			}
 			deleted++
 		}

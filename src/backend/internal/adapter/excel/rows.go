@@ -6,12 +6,12 @@ import (
 	"strings"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
-	exportmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 )
 
-func buildAnomalousPriceRow(price exportmodel.AnomalousPrice) []any {
+func buildAnomalousPriceRow(price export.AnomalousPrice) []any {
 	refEnstruName := ""
 	if price.RefEnstruName != nil {
 		refEnstruName = *price.RefEnstruName

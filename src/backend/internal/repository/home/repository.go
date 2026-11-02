@@ -19,7 +19,7 @@ func NewRepository(queries Queries) *Repository {
 func (r *Repository) ListRegions(ctx context.Context) ([]homemodel.RegionName, error) {
 	rows, err := r.queries.ListHomeRegions(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("home.Repository.ListRegions: %w", err)
+		return nil, fmt.Errorf("list regions: %w", err)
 	}
 	regions := make([]homemodel.RegionName, 0, len(rows))
 	for _, row := range rows {

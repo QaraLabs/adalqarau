@@ -11,7 +11,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
-	rnumodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
 	svc "github.com/QaraLabs/adalqarau/src/backend/internal/service/company_indicators"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -32,9 +32,9 @@ type rnuRepositoryStub struct {
 	all     bool
 }
 
-func (r *rnuRepositoryStub) ListCompany(_ context.Context, _ string, regions []int32, all bool) ([]rnumodel.Entry, error) {
+func (r *rnuRepositoryStub) ListCompany(_ context.Context, _ string, regions []int32, all bool) ([]rnu.Entry, error) {
 	r.regions, r.all = regions, all
-	return []rnumodel.Entry{{SourceEntryID: "rnu-1"}}, nil
+	return []rnu.Entry{{SourceEntryID: "rnu-1"}}, nil
 }
 
 func (*testReportDependencies) UploadFile(context.Context, string, string, []byte, string) (string, error) {
@@ -266,7 +266,7 @@ func TestSearchCompaniesReturnsLastUpdatedRepositoryFailure(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, response)
 	assert.ErrorIs(t, err, repositoryErr)
-	assert.ErrorContains(t, err, "company_indicators.Service.SearchCompanies: get last updated")
+	assert.ErrorContains(t, err, "get last updated")
 }
 
 func TestServiceGetCompanyIndicatorsValidationAndErrors(t *testing.T) {
@@ -376,7 +376,7 @@ func TestGetCompanyIndicatorsFailsClosedWhenFreshnessUnavailable(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, result)
 	assert.ErrorIs(t, err, freshnessErr)
-	assert.ErrorContains(t, err, "company_indicators.Service.GetCompanyIndicators: freshness")
+	assert.ErrorContains(t, err, "freshness")
 }
 
 func TestGetCompanyIndicatorsSummaryFailsClosedWhenFreshnessUnavailable(t *testing.T) {
@@ -400,7 +400,7 @@ func TestGetCompanyIndicatorsSummaryFailsClosedWhenFreshnessUnavailable(t *testi
 	require.Error(t, err)
 	assert.Nil(t, result)
 	assert.ErrorIs(t, err, freshnessErr)
-	assert.ErrorContains(t, err, "company_indicators.Service.GetCompanyIndicatorsSummary: freshness")
+	assert.ErrorContains(t, err, "freshness")
 }
 
 func successfulCompanyRepository() *mockCompanyRepository {

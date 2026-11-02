@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	cronjobs "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
-	scheduledrunrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 )
@@ -22,15 +22,15 @@ func TestRetryBackoffSpreadsIngestAttemptsAcrossAnOutage(t *testing.T) {
 		attempt int
 		want    time.Duration
 	}{
-		{cronjobs.QueueIngest, 1, 5 * time.Minute},
-		{cronjobs.QueueIngest, 2, 15 * time.Minute},
-		{cronjobs.QueueIngest, 3, 30 * time.Minute},
-		{cronjobs.QueueIngest, 9, 30 * time.Minute},
-		{cronjobs.QueueAnalysis, 0, time.Minute},
-		{cronjobs.QueueAnalysis, 1, time.Minute},
-		{cronjobs.QueueAnalysis, 3, 4 * time.Minute},
-		{cronjobs.QueueAnalysis, 5, 15 * time.Minute},
-		{cronjobs.QueueMaintenance, 40, 15 * time.Minute},
+		{registry.QueueIngest, 1, 5 * time.Minute},
+		{registry.QueueIngest, 2, 15 * time.Minute},
+		{registry.QueueIngest, 3, 30 * time.Minute},
+		{registry.QueueIngest, 9, 30 * time.Minute},
+		{registry.QueueAnalysis, 0, time.Minute},
+		{registry.QueueAnalysis, 1, time.Minute},
+		{registry.QueueAnalysis, 3, 4 * time.Minute},
+		{registry.QueueAnalysis, 5, 15 * time.Minute},
+		{registry.QueueMaintenance, 40, 15 * time.Minute},
 	}
 	for _, tt := range tests {
 		if got := retryBackoff(tt.queue, tt.attempt); got != tt.want {
@@ -42,7 +42,7 @@ func TestRetryBackoffSpreadsIngestAttemptsAcrossAnOutage(t *testing.T) {
 func TestFingerprintChangesWithEveryInput(t *testing.T) {
 	t.Parallel()
 
-	state := scheduledrunrepo.InputState{Generation: 7, ConfigHash: "abc"}
+	state := scheduledrun.InputState{Generation: 7, ConfigHash: "abc"}
 	monday := time.Date(2026, 10, 5, 18, 0, 0, 0, time.UTC)
 	base := fingerprintOf("indicator", state, 11, monday)
 
@@ -51,8 +51,8 @@ func TestFingerprintChangesWithEveryInput(t *testing.T) {
 	}
 	changed := map[string]string{
 		"another job":             fingerprintOf("other", state, 11, monday),
-		"new ingested data":       fingerprintOf("indicator", scheduledrunrepo.InputState{Generation: 8, ConfigHash: "abc"}, 11, monday),
-		"changed business config": fingerprintOf("indicator", scheduledrunrepo.InputState{Generation: 7, ConfigHash: "abd"}, 11, monday),
+		"new ingested data":       fingerprintOf("indicator", scheduledrun.InputState{Generation: 8, ConfigHash: "abc"}, 11, monday),
+		"changed business config": fingerprintOf("indicator", scheduledrun.InputState{Generation: 7, ConfigHash: "abd"}, 11, monday),
 		"recomputed dependency":   fingerprintOf("indicator", state, 12, monday),
 		"next ISO week":           fingerprintOf("indicator", state, 11, monday.Add(7*24*time.Hour)),
 	}
@@ -84,7 +84,7 @@ type heartbeatLedger struct {
 	beats atomic.Int32
 }
 
-func (l *heartbeatLedger) ExtendHeartbeat(context.Context, scheduledrunrepo.Run) error {
+func (l *heartbeatLedger) ExtendHeartbeat(context.Context, scheduledrun.Run) error {
 	l.beats.Add(1)
 	select {
 	case err := <-l.errs:
@@ -103,7 +103,7 @@ func TestHeartbeatStopsTheHandlerOnlyWhenTheRunIsLost(t *testing.T) {
 		wantCancel bool
 	}{
 		{name: "a failed write is tolerated", err: errors.New("connection reset")},
-		{name: "a lost binding stops the handler", err: scheduledrunrepo.ErrRunNotBound, wantCancel: true},
+		{name: "a lost binding stops the handler", err: scheduledrun.ErrRunNotBound, wantCancel: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -115,7 +115,7 @@ func TestHeartbeatStopsTheHandlerOnlyWhenTheRunIsLost(t *testing.T) {
 			defer cancel()
 			var cancelled atomic.Bool
 			done := make(chan struct{})
-			go worker.heartbeat(ctx, func() { cancelled.Store(true); cancel() }, scheduledrunrepo.Run{ID: 1}, done)
+			go worker.heartbeat(ctx, func() { cancelled.Store(true); cancel() }, scheduledrun.Run{ID: 1}, done)
 
 			deadline := time.Now().Add(2 * time.Second)
 			for ledger.beats.Load() < 3 && !cancelled.Load() && time.Now().Before(deadline) {
@@ -132,8 +132,8 @@ func TestHeartbeatStopsTheHandlerOnlyWhenTheRunIsLost(t *testing.T) {
 
 type failingStartLedger struct{ runLedger }
 
-func (failingStartLedger) Start(context.Context, int64, int64, string) (scheduledrunrepo.Run, bool, error) {
-	return scheduledrunrepo.Run{}, false, errors.New("connection refused")
+func (failingStartLedger) Start(context.Context, int64, int64, string) (scheduledrun.Run, bool, error) {
+	return scheduledrun.Run{}, false, errors.New("connection refused")
 }
 
 func TestRunThatCannotStartDoesNotSpendAnAttempt(t *testing.T) {

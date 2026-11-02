@@ -9,15 +9,13 @@ import (
 )
 
 func (r *Store) GetUnloadList(ctx context.Context, scope export.AccessScope) ([]export.Unload, error) {
-	const op = "repository.Repository.GetUnloadList"
-
 	rows, err := r.queries.ListUnloadRequests(ctx, db.ListUnloadRequestsParams{
 		AdminOverride: scope.AdminOverride,
 		AllRegions:    scope.AllRegions,
 		RegionIds:     scope.RegionIDs,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("%s: list unload requests: %w", op, err)
+		return nil, fmt.Errorf("list unload requests: %w", err)
 	}
 
 	unloads := make([]export.Unload, 0, len(rows))
@@ -37,7 +35,7 @@ func (r *Store) GetUnloadList(ctx context.Context, scope export.AccessScope) ([]
 			row.OutputExpiresAt,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("%s: map unload request %d: %w", op, row.ID, err)
+			return nil, fmt.Errorf("map unload request %d: %w", row.ID, err)
 		}
 		unloads = append(unloads, unload)
 	}

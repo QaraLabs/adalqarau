@@ -39,11 +39,11 @@ func boundUnloadDiagnostic(diagnostic string) string {
 	return diagnostic[:length]
 }
 
-func noPendingWork(op string, err error) error {
+func noPendingWork(action string, err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("%s: %w", op, export.ErrNoPendingWork)
+		return fmt.Errorf("%s: %w", action, export.ErrNoPendingWork)
 	}
-	return fmt.Errorf("%s: %w", op, err)
+	return fmt.Errorf("%s: %w", action, err)
 }
 
 func NewStore(

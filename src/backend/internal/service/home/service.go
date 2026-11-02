@@ -132,11 +132,9 @@ func NewService(repo Repository, names NameRepository, cache *cache.Cache) *Serv
 }
 
 func (s *Service) GetAnalyticsLastUpdatedAt(ctx context.Context) (*time.Time, error) {
-	const op = "home.Service.GetAnalyticsLastUpdatedAt"
-
 	lastUpdatedAt, err := s.repo.GetAnalyticsLastUpdatedAt(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get analytics last updated at: %w", err)
 	}
 
 	return lastUpdatedAt, nil
@@ -162,8 +160,6 @@ func (s *Service) GetIndicatorsSummary(
 	regions region.Regions,
 	year int32,
 ) (*GetIndicatorsSummaryResult, error) {
-	const op = "home.Service.GetIndicatorsSummary"
-
 	cacheKey := indicatorsSummaryCacheKey(regions, year)
 	if result := s.getCachedIndicatorsSummary(cacheKey); result != nil {
 		return result, nil
@@ -193,7 +189,7 @@ func (s *Service) GetIndicatorsSummary(
 	wg.Wait()
 
 	if summaryErr != nil {
-		return nil, fmt.Errorf("%s: %w", op, summaryErr)
+		return nil, fmt.Errorf("get indicators summary: %w", summaryErr)
 	}
 
 	if yearsErr != nil {
@@ -225,14 +221,13 @@ func (s *Service) GetVisualizationIndicatorsSummary(
 	ctx context.Context,
 	year int32,
 ) ([]IndicatorSummary, error) {
-	const op = "home.Service.GetVisualizationIndicatorsSummary"
 	if result := s.getCachedVisualizationSummary(year); result != nil {
 		return result, nil
 	}
 
 	summaries, err := s.repo.GetVisualizationIndicatorsSummary(ctx, year)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get visualization indicators summary: %w", err)
 	}
 
 	result := lo.Map(
@@ -396,8 +391,6 @@ func (s *Service) GetIndicatorsByYear(
 	fromYear, toYear int32,
 	includeEarlyYearData bool,
 ) ([]IndicatorYearData, error) {
-	const op = "home.Service.GetIndicatorsByYear"
-
 	if includeEarlyYearData {
 		currentMonth := time.Now().Month()
 		if currentMonth >= time.January && currentMonth <= time.March {
@@ -407,7 +400,7 @@ func (s *Service) GetIndicatorsByYear(
 
 	data, err := s.repo.GetIndicatorsByYear(ctx, fromYear, toYear)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get indicators by year: %w", err)
 	}
 
 	result := lo.Map(data, func(item homemodel.IndicatorYearData, _ int) IndicatorYearData {
@@ -428,9 +421,8 @@ func (s *Service) GetProtectedIndicatorsByYear(
 	fromYear, toYear int32,
 	allowedIndicatorIDs []string,
 ) ([]IndicatorYearData, error) {
-	const op = "home.Service.GetProtectedIndicatorsByYear"
 	if s.repo == nil {
-		return nil, fmt.Errorf("%s: repository is unavailable", op)
+		return nil, errors.New("repository is unavailable")
 	}
 
 	data, err := s.repo.GetProtectedIndicatorsByYear(
@@ -440,7 +432,7 @@ func (s *Service) GetProtectedIndicatorsByYear(
 		allowedIndicatorIDs,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get protected indicators by year: %w", err)
 	}
 
 	return lo.Map(data, func(item homemodel.IndicatorYearData, _ int) IndicatorYearData {
@@ -462,8 +454,6 @@ func (s *Service) GetIndicatorsByRegion(
 	ctx context.Context,
 	year *int32,
 ) ([]RegionIndicatorData, error) {
-	const op = "home.Service.GetIndicatorsByRegion"
-
 	cacheKey := cache.GenerateKey("visualization:indicators_by_region", year)
 	var cached []RegionIndicatorData
 	if s.cache.Get(ctx, cacheKey, &cached) {
@@ -472,15 +462,15 @@ func (s *Service) GetIndicatorsByRegion(
 
 	// Counts are stored per financial year; there is no total across years.
 	if year == nil || *year <= 0 {
-		return nil, fmt.Errorf("%s: %w", op, errRegionalYearRequired)
+		return nil, fmt.Errorf("get indicators by region: %w", errRegionalYearRequired)
 	}
 	regions, err := s.names.ListRegions(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("list regions: %w", err)
 	}
 	data, err := s.repo.GetIndicatorsByRegion(ctx, *year, regions)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get indicators by region: %w", err)
 	}
 
 	result := lo.Map(data, func(item homemodel.RegionIndicatorData, _ int) RegionIndicatorData {
@@ -534,11 +524,9 @@ func (s *Service) GetMarketStatsByYear(
 	ctx context.Context,
 	fromYear, toYear int32,
 ) (*MarketStatsResult, error) {
-	const op = "home.Service.GetMarketStatsByYear"
-
 	data, err := s.repo.GetMarketStatsByYear(ctx, fromYear, toYear)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get market stats by year: %w", err)
 	}
 
 	result := &MarketStatsResult{
@@ -576,11 +564,9 @@ func (s *Service) GetTenderCompetitionByYear(
 	fromYear, toYear int32,
 	excludeDirectProcurement bool,
 ) ([]TenderCompetitionYearStats, error) {
-	const op = "home.Service.GetTenderCompetitionByYear"
-
 	data, err := s.repo.GetTenderCompetitionByYear(ctx, fromYear, toYear, excludeDirectProcurement)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get tender competition by year: %w", err)
 	}
 
 	result := lo.Map(
@@ -618,8 +604,6 @@ func (s *Service) GetTenderParticipantDistribution(
 	maxParticipants int32,
 	excludeDirectProcurement bool,
 ) (*TenderParticipantDistributionResult, error) {
-	const op = "home.Service.GetTenderParticipantDistribution"
-
 	data, err := s.repo.GetTenderParticipantDistribution(
 		ctx,
 		year,
@@ -627,7 +611,7 @@ func (s *Service) GetTenderParticipantDistribution(
 		excludeDirectProcurement,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get tender participant distribution: %w", err)
 	}
 
 	result := &TenderParticipantDistributionResult{
@@ -667,8 +651,6 @@ func (s *Service) GetHighRiskCobiddersByYear(
 	threshold float64,
 	participantCount int32,
 ) (*HighRiskCobiddersResult, error) {
-	const op = "home.Service.GetHighRiskCobiddersByYear"
-
 	if threshold <= 0 {
 		threshold = 70
 	}
@@ -684,7 +666,7 @@ func (s *Service) GetHighRiskCobiddersByYear(
 		participantCount,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get high risk cobidders by year: %w", err)
 	}
 
 	result := &HighRiskCobiddersResult{
@@ -724,11 +706,9 @@ func (s *Service) GetPartnershipByTradeMethod(
 	ctx context.Context,
 	fromYear, toYear int32,
 ) (*PartnershipByTradeMethodResult, error) {
-	const op = "home.Service.GetPartnershipByTradeMethod"
-
 	data, err := s.repo.GetPartnershipByTradeMethod(ctx, fromYear, toYear)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get partnership by trade method: %w", err)
 	}
 
 	result := &PartnershipByTradeMethodResult{
@@ -771,11 +751,9 @@ func (s *Service) GetIndicatorsByYearAndRegion(
 	regionID int32,
 	fromYear, toYear int32,
 ) (*RegionalTrendsResult, error) {
-	const op = "home.Service.GetIndicatorsByYearAndRegion"
-
 	data, err := s.repo.GetIndicatorsByYearAndRegion(ctx, regionID, fromYear, toYear)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
+		return nil, fmt.Errorf("get indicators by year and region: %w", err)
 	}
 
 	mapYearCounts := func(src []homemodel.YearCount) []YearCount {
