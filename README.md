@@ -26,7 +26,7 @@ public.
 
 | Area      | Stack                                                                 |
 | --------- | --------------------------------------------------------------------- |
-| Backend   | Go, Connect RPC/gRPC, PostgreSQL, sqlc, RustFS object storage         |
+| Backend   | Go, Connect RPC/gRPC, PostgreSQL, ClickHouse, sqlc, RustFS storage    |
 | Frontend  | React 19, TanStack Start/Router/Query/Form, Tailwind CSS 4, shadcn/ui |
 | Contracts | Protocol Buffers, Buf                                                 |
 | Tooling   | just, pnpm, Docker Compose                                             |

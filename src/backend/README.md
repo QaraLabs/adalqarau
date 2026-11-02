@@ -15,6 +15,7 @@ The production image contains these commands:
 | --- | --- |
 | `adalqarau-runtime` | Runs the API, the River job engine, and the Telegram bot |
 | `adalqarau-migrator` | Applies advisory-locked Goose migrations, then River's migrations |
+| `adalqarau-analytics` | Runs the analytics service, which owns ClickHouse |
 
 PostgreSQL owns application state; procurement facts and analytics live in
 ClickHouse behind the analytics service. RustFS stores generated files through its S3-compatible API. See
@@ -25,10 +26,10 @@ Generated Excel exports and company reports are private, retained for at most
 scheduled cleanup removes expired objects and finalizes their metadata; failed
 storage deletion remains retryable instead of being acknowledged as complete.
 
-Individual and combined Excel exports read evidence in a read-only,
-repeatable-read transaction bounded by `EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE`
-(default `2m`). This existing setting applies to every indicator export;
-a retry opens a fresh snapshot.
+Individual and combined Excel exports read evidence from the analytics build
+published when they open, bounded by `EXPORT_ALL_INDICATORS_SNAPSHOT_DEADLINE`
+(`30m` in the Compose files and the example environment). This setting applies
+to every indicator export; a retry reads the build published by then.
 
 ## Local development
 
@@ -66,7 +67,7 @@ Run these from the repository root:
 | `just backend-format` | Format handwritten Go and SQL |
 | `just backend-lint` | Run Go, SQL, migration, and generation checks |
 | `just backend-test` | Run the backend test suite with coverage |
-| `just backend-build` | Build the runtime and migrator |
+| `just backend-build` | Build the runtime, migrator, and analytics service |
 
 Generated files under `internal/pb` and `internal/db` must be regenerated with
 `just backend-generate`, not edited by hand.

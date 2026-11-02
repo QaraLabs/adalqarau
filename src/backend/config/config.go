@@ -22,36 +22,28 @@ type ConfigApi struct {
 type ConfigCronJobsBuildAnalytics struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
 type ConfigCronJobsCleanupExpiredCache struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
 type ConfigCronJobsCleanupExpiredExports struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
 type ConfigCronJobsCollectEnstruPrices struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
@@ -60,9 +52,7 @@ type ConfigCronJobsCompareOwsJournalShadow struct {
 	MaxPages      int    `yaml:"max_pages"`
 	RetentionDays int    `yaml:"retention_days"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
@@ -71,45 +61,35 @@ type ConfigCronJobsMonitorOperations struct {
 	ContractSyncMaxAge string `yaml:"contract_sync_max_age"`
 	Enabled            bool   `yaml:"enabled"`
 	RetryAttempts      int    `yaml:"retry_attempts"`
-	RetryDelay         string `yaml:"retry_delay"`
 	Schedule           string `yaml:"schedule"`
-	Singleton          bool   `yaml:"singleton"`
 	Timeout            string `yaml:"timeout"`
 }
 
 type ConfigCronJobsNightlyAnalysis struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
 type ConfigCronJobsSyncActiveTenders struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
 type ConfigCronJobsSyncContracts struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
 type ConfigCronJobsSyncRnuRegistry struct {
 	Enabled       bool   `yaml:"enabled"`
 	RetryAttempts int    `yaml:"retry_attempts"`
-	RetryDelay    string `yaml:"retry_delay"`
 	Schedule      string `yaml:"schedule"`
-	Singleton     bool   `yaml:"singleton"`
 	Timeout       string `yaml:"timeout"`
 }
 
@@ -134,15 +114,8 @@ type ConfigCronScheduler struct {
 }
 
 type ConfigCron struct {
-	AnomalousPriceMinPrice            float64             `yaml:"anomalous_price_min_price"`
-	ContractDiffPercentageThreshold   float64             `yaml:"contract_diff_percentage_threshold"`
-	DumpingPercentageThreshold        float64             `yaml:"dumping_percentage_threshold"`
-	FetchContractsBatchSize           int                 `yaml:"fetch_contracts_batch_size"`
-	IndicatorSumThreshold             float64             `yaml:"indicator_sum_threshold"`
-	Jobs                              ConfigCronJobs      `yaml:"jobs"`
-	MinimalDumpingPercentageThreshold float64             `yaml:"minimal_dumping_percentage_threshold"`
-	SaveContractsBatchSize            int                 `yaml:"save_contracts_batch_size"`
-	Scheduler                         ConfigCronScheduler `yaml:"scheduler"`
+	Jobs      ConfigCronJobs      `yaml:"jobs"`
+	Scheduler ConfigCronScheduler `yaml:"scheduler"`
 }
 
 type ConfigDatabase struct {
@@ -185,7 +158,6 @@ type ConfigSuspiciousContractsScoreWeights struct {
 	FragmentationRisk       int `yaml:"fragmentation_risk"`
 	LinkConcentration       int `yaml:"link_concentration"`
 	LowCompetition          int `yaml:"low_competition"`
-	PriceDeviation          int `yaml:"price_deviation"`
 }
 
 type ConfigSuspiciousContractsScore struct {

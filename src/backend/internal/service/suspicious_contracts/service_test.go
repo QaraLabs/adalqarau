@@ -27,7 +27,6 @@ func TestIndicatorWeightsAreTheConfiguredSharesOfTheServedBuild(t *testing.T) {
 	cfg.Score.Weights.FragmentationRisk = 30
 	cfg.Score.Weights.LinkConcentration = 20
 	cfg.Score.Weights.DumpingEarlySumIncrease = 10
-	cfg.Score.Weights.PriceDeviation = 25
 	service := NewService(publishedRepository{at: &published}, nil, cfg)
 
 	weights, err := service.GetIndicatorWeights(t.Context())
@@ -44,7 +43,7 @@ func TestIndicatorWeightsAreTheConfiguredSharesOfTheServedBuild(t *testing.T) {
 		"fragmentation_risk":         0.3,
 		"link_concentration":         0.2,
 		"dumping_early_sum_increase": 0.1,
-		// Not part of the score, whatever config.yaml says.
+		// Listed but not part of the score, so it has no weight to configure.
 		"price_deviation": 0,
 	}, byID)
 }

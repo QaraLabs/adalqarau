@@ -70,8 +70,9 @@ internal/analytics/projections/<name>/ Projections computed from facts or indica
 internal/analytics/modules/           The list of every module, in dependency order.
 internal/analytics/query/             Reads declared tables: scope, conditions, order, paging.
 internal/analytics/modtest/           Runs modules on fixtures.
+internal/analytics/chtest/            ClickHouse server for tests.
 internal/analytics/rpc/               Connect handlers and protobuf mapping.
-clickhouse/                       Server configuration for the ClickHouse container.
+clickhouse/                           Server configuration for the ClickHouse container.
 scripts/analytics/                    Scripts that fill a base database at a multiple of real volume.
 ```
 
@@ -96,7 +97,7 @@ declared national.
 - **No SQL from callers.** Identifiers come from module declarations and
   values are bound as parameters.
 - **Schema files are forward-only.** A released file in
-  `internal/chdb/schema` is never edited.
+  `internal/analytics/chdb/schema` is never edited.
 - **Money is exact.** Amounts are `Decimal(18, 2)` and thresholds are compared
   without floating point. With floats, a contract exactly 20% below its plan
   computes as 19.999999999999996% and is missed; that happened to 305 of
@@ -151,13 +152,14 @@ Integration tests start ClickHouse in a container. Set
 
 ## Capacity
 
-The analytics service keeps itself inside a memory budget: the ClickHouse container gets
-`CLICKHOUSE_MEMORY_LIMIT` (4 GiB by default) and every build step is checked
-against it. The budget is a choice, not a limit of the host. It keeps one
-heavy step from starving everything else on the machine, and it is the number
-to raise deliberately when a step needs more. On synthetic data at production
-cardinality (15.4M contracts with 20% history, 31M planned items) with the
-default budget:
+The analytics service works inside a memory budget: the ClickHouse container gets
+`CLICKHOUSE_MEMORY_LIMIT` (4 GiB in the local compose file, 3 GiB in
+`infra/docker-compose.yml`), the server caps itself at 80% of it, and a new
+build step is measured against it by hand; nothing checks a step at run time. The budget
+is a choice, not a limit of the host. It keeps one heavy step from starving
+everything else on the machine, and it is the number to raise deliberately
+when a step needs more. On synthetic data at production cardinality (15.4M
+contracts with 20% history, 31M planned items) with a 4 GiB budget:
 
 | Operation | Time | Peak memory |
 | --- | --- | --- |
@@ -167,20 +169,22 @@ default budget:
 | List with filters and sort over 569k rows | about 10 ms | — |
 | Joint-bidder pairs, 191M candidates in 143 year-month batches | 11 s in total | 0.4 GiB |
 
-The last row is a feasibility check for an indicator that is not ported yet.
+The last row was a feasibility check made before joint bidders moved here.
 These are measurements on generated data, not on production data.
 
 On the real 2025 slice (1.79M contracts, 3.5M planned items, 3.4M payments,
-3.5M tender participants) the import from PostgreSQL takes 26 s, the snapshot
-step 12 s with a 0.7 GiB peak, and the super-dumping step 0.2 s. Real planned
-items are about nine times wider than the generated ones, which is why the
-snapshot copies run with two threads and small blocks.
+3.5M tender participants) the import from PostgreSQL, by scripts since
+removed, took 26 s, the snapshot step 12 s with a 0.7 GiB peak, and the
+super-dumping step 0.2 s. Real planned items are about nine times wider than
+the generated ones, which is why the snapshot copies run with two threads and
+small blocks.
 
 ### Multiples of the slice
 
 `scripts/analytics/scale_multiply.sh` fills a base database with K copies of the
-2025 slice, each moved to its own identifiers and shifted back in time (see
-the header of `scale_multiply.sql`). On a server with the 4 GiB budget and
+2025 slice, read from a source server that already holds it, each moved to its
+own identifiers and shifted back in time (see the header of
+`scale_multiply.sql`). On a server with the 4 GiB budget and
 the production server configuration, measured in October 2026:
 
 | Data | Build | Slowest step | Highest statement peak |

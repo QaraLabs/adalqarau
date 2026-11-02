@@ -18,7 +18,7 @@ AdalQarau analyzes Kazakhstan public procurement data and produces evidence-back
 - **Company report** — an asynchronously generated report containing company-level indicator evidence.
 - **Unload** — an asynchronously generated Excel export with a tracked lifecycle.
 - **Regional access** — authorization restricting a user to approved Kazakhstan regions.
-- **Build** — one frozen, self-contained set of facts and indicator results in the data service; queries read the published build.
+- **Build** — one frozen, self-contained set of facts and indicator results in the analytics service; queries read the published build.
 
 ## System invariants
 

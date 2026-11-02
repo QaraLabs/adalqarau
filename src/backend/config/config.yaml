@@ -41,8 +41,6 @@ cron:
       enabled: true
       schedule: "0 0 23 * * *"
       retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
       timeout: "5m"
 
     # Alerts when contract ingestion goes stale or the nightly pipeline overruns.
@@ -50,8 +48,6 @@ cron:
       enabled: true
       schedule: "0 */10 * * * *"
       retry_attempts: 1
-      retry_delay: "30s"
-      singleton: true
       timeout: "2m"
       # Longer than the nightly pause in contract synchronization (22:15 to 07:15).
       contract_sync_max_age: "12h"
@@ -62,8 +58,6 @@ cron:
       enabled: true
       schedule: ""
       retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
       timeout: "2h"
 
     # Weekly (Sunday night) source snapshot; that night's analytics build waits for it.
@@ -71,24 +65,18 @@ cron:
       enabled: true
       schedule: ""
       retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
       timeout: "3h"
 
     cleanup_expired_cache:
       enabled: true
       schedule: "0 0,30 7-22 * * *"
       retry_attempts: 2
-      retry_delay: "30s"
-      singleton: true
       timeout: "10m"
 
     cleanup_expired_exports:
       enabled: true
       schedule: "0 */10 * * * *"
       retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
       timeout: "10m"
 
     # Jobs that read the procurement source retry 5, 15, then 30 minutes apart:
@@ -97,16 +85,12 @@ cron:
       enabled: true
       schedule: "0 15 7-22 * * *"
       retry_attempts: 3
-      retry_delay: "30s"
-      singleton: true
       timeout: "2h"
 
     sync_active_tenders:
       enabled: true
       schedule: "0 45 7-22 * * *"
       retry_attempts: 4
-      retry_delay: "30s"
-      singleton: true
       timeout: "20m"
 
     # Daily bounded full snapshot: Rnu has no lastUpdateDate filter in OWS v3.
@@ -114,8 +98,6 @@ cron:
       enabled: true
       schedule: "0 5 22 * * *"
       retry_attempts: 4
-      retry_delay: "1m"
-      singleton: true
       timeout: "45m"
 
     # Shadow-only completeness check. It never queues or mutates procurement data.
@@ -123,8 +105,6 @@ cron:
       enabled: true
       schedule: "0 55 22 * * *"
       retry_attempts: 3
-      retry_delay: "1m"
-      singleton: true
       timeout: "45m"
       max_pages: 2000
       retention_days: 14
@@ -136,14 +116,6 @@ cron:
     ingest_workers: 4
     graceful_shutdown_timeout: "30s"
 
-  fetch_contracts_batch_size: 100
-  save_contracts_batch_size: 100
-  contract_diff_percentage_threshold: 15.0
-  dumping_percentage_threshold: 20.0
-  minimal_dumping_percentage_threshold: 5.0
-  indicator_sum_threshold: 10000000.0
-  anomalous_price_min_price: 100000.0
-
 auth_secret_key: "${JWT_AUTH_KEY}"
 admin_email: "${ADMIN_EMAIL}"
 
@@ -154,7 +126,6 @@ suspicious_contracts:
   score:
     weights:
       low_competition: 25
-      price_deviation: 0
       fragmentation_risk: 20
       link_concentration: 20
       dumping_early_sum_increase: 15
@@ -173,7 +144,7 @@ telegram:
     user_actions: ${TELEGRAM_TOPIC_USER_ACTIONS:-0}
   error_notifications:
     enabled: true
-    rate_limit_window: "1m" # Window for rate limiting (5 minutes)
+    rate_limit_window: "1m" # Window for rate limiting
     max_errors_per_window: 10 # Maximum errors allowed per window
     deduplication_window: "10s" # Time to deduplicate identical errors
     max_error_body_size: 1000 # Maximum characters for error body
