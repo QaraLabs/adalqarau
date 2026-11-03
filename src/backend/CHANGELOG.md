@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.21.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.1...backend-v2.21.2) (2026-11-03)
+
+
+### Bug Fixes
+
+* **backend:** key company search cards by BIN and participant ([#573](https://github.com/QaraLabs/adalqarau/issues/573)) ([3d751f9](https://github.com/QaraLabs/adalqarau/commit/3d751f9eb374a177d1f68e4070e28ff63c27dc23))
+
 ## [2.21.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.0...backend-v2.21.1) (2026-11-02)
 
 
