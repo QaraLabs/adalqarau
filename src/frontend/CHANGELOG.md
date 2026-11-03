@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.22.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.3...frontend-v6.22.4) (2026-11-03)
+
+
+### Bug Fixes
+
+* **frontend:** write numeric IDs in links without quotes and tidy the exports table ([#574](https://github.com/QaraLabs/adalqarau/issues/574)) ([5f0d591](https://github.com/QaraLabs/adalqarau/commit/5f0d5917a767c747f95a29fed954d60bbeec9aa3))
+
 ## [6.22.3](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.2...frontend-v6.22.3) (2026-11-02)
 
 
