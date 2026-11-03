@@ -29,8 +29,8 @@ export const Route = createFileRoute("/_auth/indicators/minimal-dumping")({
       .catch(undefined),
     month: z.number().optional().catch(undefined),
     region: z.number().optional().catch(undefined),
-    sort: z.string().optional(),
-    faktTradeMethod: z.string().optional(),
+    sort: z.coerce.string().optional(),
+    faktTradeMethod: z.coerce.string().optional(),
   }),
   component: MinimalDumpingPage,
 });

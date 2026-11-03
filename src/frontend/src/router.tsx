@@ -1,6 +1,7 @@
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import * as TanstackQuery from "./integrations/tanstack-query/root-provider";
+import { stringifySearch } from "./lib/search-params";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
@@ -15,6 +16,7 @@ export const getRouter = () => {
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
     defaultStructuralSharing: true,
+    stringifySearch,
   });
 
   setupRouterSsrQueryIntegration({

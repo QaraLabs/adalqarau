@@ -93,6 +93,12 @@ function getUnloadsCopy() {
       terminationPending: m.suspicious_contracts_status_termination_pending(),
     },
     sortAsc: m.unloads_sort_asc(),
+    // Column names of the sorts the suspicious contracts queue offers.
+    sortFields: new Map([
+      ["score", m.suspicious_contracts_score()],
+      ["contractSum", m.suspicious_contracts_sum()],
+      ["lastUpdateDate", m.suspicious_contracts_updated()],
+    ]),
     sortDesc: m.unloads_sort_desc(),
     sort: (field: string, direction: string, indicator?: string) =>
       indicator
@@ -209,8 +215,10 @@ function reportIndicators(
     }));
 }
 
-function formatSortField(field: string): string {
-  return field.replaceAll("_", " ");
+function formatSortField(field: string, copy: UnloadsCopy): string {
+  return (
+    copy.sortFields.get(field)?.toLocaleLowerCase() ?? field.replaceAll("_", " ")
+  );
 }
 
 function getRequestChips(
@@ -280,7 +288,7 @@ function getRequestChips(
     const indicator = sortIndicatorLabels[criteria.indicator];
     chips.push({
       label: copy.sort(
-        formatSortField(criteria.sortField),
+        formatSortField(criteria.sortField, copy),
         direction,
         indicator,
       ),
@@ -462,10 +470,10 @@ function createDataUnloadColumns({
       cell: ({ row }) => (
         <div>
           <span
-            className={`rounded px-1.5 py-0.5 text-xs font-medium ${UNLOAD_STATUS_COLORS[row.original.status] ?? "bg-muted text-muted-foreground"}`}
+            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${UNLOAD_STATUS_COLORS[row.original.status] ?? "bg-muted text-muted-foreground"}`}
           >
             {row.original.status === 2 && (
-              <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />
+              <Loader2 className="size-3 animate-spin" />
             )}
             {copy.statuses[row.original.status as keyof typeof copy.statuses] ??
               String(row.original.status)}
@@ -482,7 +490,9 @@ function createDataUnloadColumns({
       },
       cell: ({ row }) => {
         const unload = row.original;
-        const canRepeat = unload.indicator !== 0;
+        const inProgress = unload.status === 1 || unload.status === 2;
+        // Repeating an export that is still running would only queue a copy.
+        const canRepeat = unload.indicator !== 0 && !inProgress;
         return (
           <div className="flex justify-end gap-2">
             {unload.status === 3 && unload.downloadAvailable && (
@@ -496,7 +506,7 @@ function createDataUnloadColumns({
                 {copy.download}
               </Button>
             )}
-            {unload.status === 1 || unload.status === 2 ? (
+            {inProgress ? (
               <Button
                 size="sm"
                 variant="ghost"

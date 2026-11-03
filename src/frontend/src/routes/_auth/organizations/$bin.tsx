@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_auth/organizations/$bin")({
     /** Financial year; absent means all years. */
     year: z.number().int().optional().catch(undefined),
     /** Company summary card key that filters the signal records. */
-    indicator: z.string().optional().catch(undefined),
+    indicator: z.coerce.string().optional().catch(undefined),
     page: z.number().int().positive().optional().catch(undefined),
   }),
   component: OrganizationPage,

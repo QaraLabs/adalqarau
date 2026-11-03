@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_auth")({
      * mask this location as the organization page, so the address bar shows
      * that page and a reload opens it in full.
      */
-    org: z
+    org: z.coerce
       .string()
       .regex(/^\d{12}$/)
       .optional()

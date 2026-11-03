@@ -38,8 +38,8 @@ export const Route = createFileRoute(
       .catch(undefined),
     month: z.number().optional().catch(undefined),
     region: z.number().optional().catch(undefined),
-    tradeMethod: z.string().optional(),
-    sort: z.string().optional(),
+    tradeMethod: z.coerce.string().optional(),
+    sort: z.coerce.string().optional(),
   }),
   component: UnitQuantityAnomaliesPage,
 });

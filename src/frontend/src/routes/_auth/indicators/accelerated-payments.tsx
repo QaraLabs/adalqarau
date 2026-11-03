@@ -37,8 +37,8 @@ export const Route = createFileRoute("/_auth/indicators/accelerated-payments")({
       .catch(undefined),
     month: z.number().optional().catch(undefined),
     region: z.number().optional().catch(undefined),
-    tradeMethod: z.string().optional(),
-    sort: z.string().optional(),
+    tradeMethod: z.coerce.string().optional(),
+    sort: z.coerce.string().optional(),
   }),
   component: AcceleratedPaymentsPage,
 });
