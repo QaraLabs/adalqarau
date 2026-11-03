@@ -332,22 +332,28 @@ func (r *CompanyCountReads) SearchCompanies(
 		return result, nil
 	}
 
+	type card struct {
+		bin string
+		pid int64
+	}
+	bins := make([]string, 0, len(ranked.records))
 	pids := make([]int64, 0, len(ranked.records))
 	for _, row := range ranked.records {
+		bins = append(bins, row.text("bin"))
 		pids = append(pids, row.integer("pid"))
 	}
-	details, err := r.client.aggregate(ctx, search.details(pids))
+	details, err := r.client.aggregate(ctx, search.details(bins, pids))
 	if err != nil {
 		return nil, fmt.Errorf("analytics: search companies: page: %w", err)
 	}
-	byPID := make(map[int64]record, len(details.records))
+	byCard := make(map[card]record, len(details.records))
 	for _, row := range details.records {
-		byPID[row.integer("pid")] = row
+		byCard[card{row.text("bin"), row.integer("pid")}] = row
 	}
 	for _, row := range ranked.records {
-		detail, found := byPID[row.integer("pid")]
+		detail, found := byCard[card{row.text("bin"), row.integer("pid")}]
 		if !found {
-			return nil, fmt.Errorf("analytics: search companies: card %d of the page has no details", row.integer("pid"))
+			return nil, fmt.Errorf("analytics: search companies: card %s/%d of the page has no details", row.text("bin"), row.integer("pid"))
 		}
 		company := companyindicators.CompanyWithIndicatorCounts{
 			BIN:        detail.text("bin"),
@@ -418,17 +424,13 @@ func (s companySearch) riskMeasures() ([]*analyticsv1.Measure, []*analyticsv1.Fo
 // rank selects the page of cards: per card its visible total and risk.
 func (s companySearch) rank(limit uint32, offset uint64) *analyticsv1.AggregateRequest {
 	measures, formulas := s.riskMeasures()
-	// Nationally bin and pid are the key, so every card is one row and
-	// nothing is grouped in memory.
-	groupBy := []string{"pid", "name_order"}
-	if s.national() {
-		groupBy = []string{"bin", "pid", "name_order"}
-	}
+	// A card is a BIN and a participant ID. The ID alone is not enough:
+	// companies the portal has no participant for share pid 0.
 	return &analyticsv1.AggregateRequest{
 		Table:    s.table(),
 		Scope:    scopeOf(s.regions),
 		Where:    s.where,
-		GroupBy:  groupBy,
+		GroupBy:  []string{"bin", "pid", "name_order"},
 		Measures: append([]*analyticsv1.Measure{sum("total", s.visible...)}, measures...),
 		Formulas: formulas,
 		Having: []*analyticsv1.Clause{anyOf(condition("total", analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL,
@@ -441,19 +443,24 @@ func (s companySearch) rank(limit uint32, offset uint64) *analyticsv1.AggregateR
 	}
 }
 
-// details reads the names and the count of every indicator of the cards.
-func (s companySearch) details(pids []int64) *analyticsv1.AggregateRequest {
+// details reads the names and the count of every indicator of the cards. It
+// selects every combination of their BINs and pids, which may include cards
+// not on the page; the caller picks the page's cards by both.
+func (s companySearch) details(bins []string, pids []int64) *analyticsv1.AggregateRequest {
 	measures := make([]*analyticsv1.Measure, 0, len(searchIndicators))
 	for _, column := range searchIndicators {
 		measures = append(measures, sum("count_"+string(column.indicator), string(column.indicator)))
 	}
 	return &analyticsv1.AggregateRequest{
-		Table:    s.table(),
-		Scope:    scopeOf(s.regions),
-		Where:    []*analyticsv1.Clause{anyOf(condition("pid", analyticsv1.Operator_OPERATOR_IN, integerValues(pids)...))},
+		Table: s.table(),
+		Scope: scopeOf(s.regions),
+		Where: []*analyticsv1.Clause{
+			anyOf(condition("bin", analyticsv1.Operator_OPERATOR_IN, textValues(bins...)...)),
+			anyOf(condition("pid", analyticsv1.Operator_OPERATOR_IN, integerValues(pids)...)),
+		},
 		GroupBy:  append([]string{"bin", "pid"}, companySearchNames...),
 		Measures: measures,
-		Page:     &analyticsv1.Page{Limit: uint32(len(pids))},
+		Page:     &analyticsv1.Page{Limit: maxPageSize},
 	}
 }
 

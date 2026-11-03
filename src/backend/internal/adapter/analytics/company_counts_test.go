@@ -109,10 +109,10 @@ func TestSearchCompaniesOfARestrictedCallerAddsUpItsRegions(t *testing.T) {
 	t.Parallel()
 	fake := &tableFake{responses: []*analyticsv1.QueryResponse{
 		{
-			Columns: []string{"pid", "name_order", "total", "risk_sum", "risk_max", "scored_contracts", "risk"},
+			Columns: []string{"bin", "pid", "name_order", "total", "risk_sum", "risk_max", "scored_contracts", "risk"},
 			Rows: []*analyticsv1.Row{
-				row(integerCell(7), integerCell(3), integerCell(5), integerCell(0), integerCell(0), integerCell(0), integerCell(0)),
-				row(integerCell(9), integerCell(1), integerCell(2), integerCell(70), integerCell(70), integerCell(1), integerCell(70)),
+				row(textCell("111"), integerCell(0), integerCell(3), integerCell(5), integerCell(0), integerCell(0), integerCell(0), integerCell(0)),
+				row(textCell("222"), integerCell(9), integerCell(1), integerCell(2), integerCell(70), integerCell(70), integerCell(1), integerCell(70)),
 			},
 			Total: 12,
 		},
@@ -120,7 +120,10 @@ func TestSearchCompaniesOfARestrictedCallerAddsUpItsRegions(t *testing.T) {
 			Columns: []string{"bin", "pid", "name_ru", "full_name_ru", "name_kk", "full_name_kk", "count_super_dumping"},
 			Rows: []*analyticsv1.Row{
 				row(textCell("222"), integerCell(9), textCell("Б"), textCell(""), textCell(""), textCell(""), integerCell(2)),
-				row(textCell("111"), integerCell(7), textCell("А"), textCell(""), textCell(""), textCell(""), integerCell(5)),
+				// Companies without a portal participant share pid 0, so
+				// the details may hold cards of the same pid off the page.
+				row(textCell("333"), integerCell(0), textCell("В"), textCell(""), textCell(""), textCell(""), integerCell(9)),
+				row(textCell("111"), integerCell(0), textCell("А"), textCell(""), textCell(""), textCell(""), integerCell(5)),
 			},
 		},
 	}}
@@ -135,7 +138,7 @@ func TestSearchCompaniesOfARestrictedCallerAddsUpItsRegions(t *testing.T) {
 	rank := fake.aggregates[0]
 	assert.Equal(t, "company_search_regions", rank.GetTable())
 	assert.Equal(t, []int32{1, 2}, rank.GetScope().GetAllowed().GetRegionIds())
-	assert.Equal(t, []string{"pid", "name_order"}, rank.GetGroupBy())
+	assert.Equal(t, []string{"bin", "pid", "name_order"}, rank.GetGroupBy())
 	assert.Equal(t, []string{"total", "risk_sum", "risk_max", "scored_contracts"}, measureNames(rank.GetMeasures()))
 	assert.NotContains(t, rank.GetMeasures()[0].GetColumns(), "contract_sum_increase")
 	assert.Len(t, rank.GetMeasures()[0].GetColumns(), len(searchIndicators)-1)
@@ -149,9 +152,14 @@ func TestSearchCompaniesOfARestrictedCallerAddsUpItsRegions(t *testing.T) {
 	assert.Len(t, rank.GetWhere()[0].GetAnyOf(), 4)
 
 	details := fake.aggregates[1]
-	assert.Equal(t, []int64{7, 9}, []int64{
-		details.GetWhere()[0].GetAnyOf()[0].GetValues()[0].GetInteger(),
-		details.GetWhere()[0].GetAnyOf()[0].GetValues()[1].GetInteger(),
+	require.Len(t, details.GetWhere(), 2)
+	assert.Equal(t, []string{"111", "222"}, []string{
+		details.GetWhere()[0].GetAnyOf()[0].GetValues()[0].GetText(),
+		details.GetWhere()[0].GetAnyOf()[0].GetValues()[1].GetText(),
+	})
+	assert.Equal(t, []int64{0, 9}, []int64{
+		details.GetWhere()[1].GetAnyOf()[0].GetValues()[0].GetInteger(),
+		details.GetWhere()[1].GetAnyOf()[0].GetValues()[1].GetInteger(),
 	})
 
 	assert.Equal(t, int32(12), result.TotalCount)
