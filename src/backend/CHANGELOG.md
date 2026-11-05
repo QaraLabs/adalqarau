@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.0...backend-v3.0.1) (2026-11-05)
+
+
+### Bug Fixes
+
+* **backend:** compare link concentration with share bands ([#585](https://github.com/QaraLabs/adalqarau/issues/585)) ([afaaf4e](https://github.com/QaraLabs/adalqarau/commit/afaaf4e69a88401008ceb355706457403a098f5f))
+
 ## [3.0.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.22.0...backend-v3.0.0) (2026-11-05)
 
 
