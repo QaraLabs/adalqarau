@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.22.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.2...backend-v2.22.0) (2026-11-05)
+
+
+### Features
+
+* **backend:** run background jobs and exports on River instead of a custom engine ([#577](https://github.com/QaraLabs/adalqarau/issues/577)) ([e2ff618](https://github.com/QaraLabs/adalqarau/commit/e2ff6184e7f9cee64a90fdcd566249c0c9dd50a3))
+
 ## [2.21.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.1...backend-v2.21.2) (2026-11-03)
 
 
