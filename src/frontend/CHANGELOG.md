@@ -1,5 +1,22 @@
 # Changelog
 
+## [7.0.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.4...frontend-v7.0.0) (2026-11-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove the anomalous prepayment indicator ([#582](https://github.com/QaraLabs/adalqarau/issues/582))
+
+### Features
+
+* **backend:** run background jobs and exports on River instead of a custom engine ([#577](https://github.com/QaraLabs/adalqarau/issues/577)) ([e2ff618](https://github.com/QaraLabs/adalqarau/commit/e2ff6184e7f9cee64a90fdcd566249c0c9dd50a3))
+* remove the anomalous prepayment indicator ([#582](https://github.com/QaraLabs/adalqarau/issues/582)) ([b1cdaf2](https://github.com/QaraLabs/adalqarau/commit/b1cdaf20e32e4a073f5d5bdce4fb4592a61442a6))
+
+
+### Miscellaneous Chores
+
+* turn the repository into the research monorepo ([#580](https://github.com/QaraLabs/adalqarau/issues/580)) ([1dd543e](https://github.com/QaraLabs/adalqarau/commit/1dd543e1cf4f0670cbef4d649e9d042fcaefacaa))
+
 ## [6.22.4](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.3...frontend-v6.22.4) (2026-11-03)
 
 
