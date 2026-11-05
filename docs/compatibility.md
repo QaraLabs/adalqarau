@@ -27,7 +27,7 @@ base branch with:
 buf breaking src/protobuf --against '.git#branch=trunk,subdir=src/protobuf'
 ```
 
-Run `just generate` as well: a schema can be wire-compatible while still
+Run `pnpm generate` as well: a schema can be wire-compatible while still
 requiring coordinated backend or frontend work. An intentionally incompatible
 surface belongs in a new API package such as `v2` and needs a documented client
 migration path.

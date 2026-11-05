@@ -23,9 +23,9 @@ before changing a released package.
 From the repository root:
 
 ```bash
-just generate
-just backend-lint
-just frontend-type-check
+pnpm generate
+pnpm backend:lint
+pnpm frontend:type-check
 ```
 
 Update dependencies deliberately with `buf dep update` from this directory and

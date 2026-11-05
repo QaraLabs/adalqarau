@@ -16,12 +16,6 @@ runs:
         go-version-file: src/backend/go.mod
         cache-dependency-path: src/backend/go.sum
 
-    - name: Setup just
-      if: inputs.stack == 'backend'
-      uses: taiki-e/install-action@83ac0ad63c0167e6f06796fab0fce28db1bf3db0  # v2
-      with:
-        tool: just@1.58.0
-
     # Compiling these tools takes minutes, so the binaries are cached. The key
     # names this file and the Go version: bumping a tool below, or Go itself,
     # starts a fresh entry.

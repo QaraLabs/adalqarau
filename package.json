@@ -1,0 +1,56 @@
+{
+  "name": "adalqarau",
+  "private": true,
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=26",
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "bootstrap": "pnpm backend:config-init && pnpm frontend:install",
+    "generate": "pnpm backend:generate && pnpm frontend:generate && pnpm frontend:format",
+    "format": "pnpm backend:format && pnpm frontend:format",
+    "lint": "pnpm backend:lint && pnpm frontend:lint",
+    "test": "pnpm backend:test && pnpm frontend:test",
+    "build": "pnpm backend:build && pnpm frontend:build",
+    "release": "pnpm generate && pnpm lint && pnpm test && pnpm build",
+
+    "backend:up": "pnpm backend:config-check && cd src/backend && docker compose --env-file .env up -d db pgbouncer rustfs clickhouse analytics && docker compose --env-file .env --profile migrations run --rm migrator && docker compose --env-file .env up -d --build adalqarau && echo '✓ API is starting on http://localhost:7000'",
+    "backend:down": "cd src/backend && docker compose --env-file .env down",
+    "backend:logs": "cd src/backend && docker compose --env-file .env logs -f adalqarau",
+    "backend:config-init": "cd src/backend && if [ -e .env ]; then echo 'src/backend/.env already exists; leaving it unchanged'; else install -m 600 .env.example .env && echo 'Created src/backend/.env with owner-only permissions'; fi",
+    "backend:config-check": "cd src/backend && if [ ! -f .env ]; then echo 'src/backend/.env is missing; run: pnpm backend:config-init' >&2; exit 1; fi && if grep -n '^[^#]*replace-with-' .env; then echo 'Replace the placeholder values above in src/backend/.env' >&2; exit 1; fi && docker compose --env-file .env config --quiet && echo '✓ Backend configuration is complete and Compose is valid'",
+    "backend:generate": "pnpm backend:codegen && pnpm backend:format && pnpm backend:check-mocks && echo '✓ Backend code generation and formatting complete'",
+    "backend:codegen": "cd src/backend && buf generate && sqlc generate && go run scripts/generate_rpc_stubs/main.go && go run scripts/generate_config/main.go && grep -rl '//go:generate minimock.*-o ./mocks' internal --include='*.go' | sed 's|/[^/]*$|/mocks|' | sort -u | xargs mkdir -p && PATH=\"$PWD/bin:$PATH\" go generate ./...",
+    "backend:check-mocks": "! git ls-files 'src/backend/internal/**/mocks/*_mock.go' | grep . || { echo 'Generated minimocks listed above must not be tracked' >&2; exit 1; }",
+    "backend:format": "cd src/backend && find . -path ./internal/db -prune -o -path ./internal/pb -prune -o -type f -name '*.go' -exec gofmt -s -w {} + -exec goimports -w {} + && go mod tidy",
+    "backend:lint": "pnpm backend:generate && cd src/backend && golangci-lint run --config=.golangci.pipeline.yaml ./... && scripts/lint-migrations.sh squawk && buf lint ../protobuf && buf lint proto && protolint lint ../protobuf/api",
+    "backend:test": "pnpm backend:generate && cd src/backend && mkdir -p coverage && go test -count=1 -coverprofile=coverage/coverage.out -covermode=atomic ./... && go tool cover -func=coverage/coverage.out | tail -1 && go tool cover -html=coverage/coverage.out -o coverage/coverage.html",
+    "backend:test-race": "pnpm backend:generate && cd src/backend && go test -race -count=1 ./...",
+    "backend:build": "cd src/backend && for cmd in migrator runtime analytics; do go build -o bin/adalqarau-$cmd ./cmd/$cmd || exit 1; done && echo '✓ Backend binaries are in src/backend/bin'",
+    "backend:clean": "rm -rf src/backend/bin src/backend/coverage",
+
+    "frontend:install": "pnpm --dir src/frontend install --frozen-lockfile",
+    "frontend:dev": "API_BASE_URL=http://localhost:7000 VITE_API_BASE_URL=http://localhost:7000 pnpm --dir src/frontend dev",
+    "frontend:generate": "PATH=\"$PWD/src/backend/bin:$PATH\" pnpm --dir src/frontend grpc-gen && pnpm --dir src/frontend paraglide-gen",
+    "frontend:format": "pnpm --dir src/frontend format",
+    "frontend:format-check": "pnpm --dir src/frontend format-check",
+    "frontend:lint": "pnpm --dir src/frontend lint",
+    "frontend:type-check": "pnpm --dir src/frontend routes-gen && pnpm --dir src/frontend paraglide-gen && pnpm --dir src/frontend type-check",
+    "frontend:test": "pnpm --dir src/frontend test",
+    "frontend:build": "pnpm --dir src/frontend build",
+    "frontend:preview": "pnpm --dir src/frontend preview",
+
+    "research:setup": "pnpm --dir research/roma/master-thesis setup",
+    "research:build": "pnpm thesis:roma && pnpm thesis:alex",
+    "thesis:roma": "pnpm --dir research/roma/master-thesis build",
+    "thesis:roma:watch": "pnpm --dir research/roma/master-thesis watch",
+    "thesis:roma:figures": "pnpm --dir research/roma/master-thesis figures",
+    "thesis:roma:attachments": "pnpm --dir research/roma/master-thesis attachments",
+    "thesis:roma:format": "pnpm --dir research/roma/master-thesis format",
+    "thesis:roma:lint": "pnpm --dir research/roma/master-thesis lint",
+    "thesis:roma:test": "pnpm --dir research/roma/master-thesis test",
+    "thesis:alex": "pnpm --dir research/alex/master-thesis build",
+    "thesis:alex:watch": "pnpm --dir research/alex/master-thesis dev"
+  }
+}

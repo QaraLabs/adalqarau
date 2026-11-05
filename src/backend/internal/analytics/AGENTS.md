@@ -12,7 +12,7 @@ first: it describes how data moves and the rules below in context.
   repository but evolves additively once deployed: never reuse a removed
   field number or name.
 - The contract lives in `src/backend/proto/analytics/v1`; its Go code is generated
-  into `internal/pb/analytics/v1` by `just backend-generate`, with the rest of the
+  into `internal/pb/analytics/v1` by `pnpm backend:generate`, with the rest of the
   backend's generated code.
 
 ## Code
@@ -41,7 +41,7 @@ first: it describes how data moves and the rules below in context.
 ## Verification
 
 ```bash
-just backend-lint
+pnpm backend:lint
 cd src/backend && go test ./internal/analytics/... ./internal/bootstrap/analyticsservice/   # needs Docker
 ```
 

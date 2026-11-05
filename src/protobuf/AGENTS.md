@@ -24,15 +24,15 @@ edited by hand.
 Run from the repository root:
 
 ```bash
-just generate             # regenerate backend and frontend code
-just backend-lint         # includes buf lint and protolint
-just frontend-type-check  # verifies frontend generated types still fit
+pnpm generate             # regenerate backend and frontend code
+pnpm backend:lint         # includes buf lint and protolint
+pnpm frontend:type-check  # verifies frontend generated types still fit
 ```
 
 For release-sensitive contract changes:
 
 ```bash
-just release
+pnpm release
 ```
 
 If dependencies in `buf.yaml` change:
@@ -74,7 +74,7 @@ buf breaking src/protobuf --against '.git#branch=main,subdir=src/protobuf'
 
 ## After Proto Edits
 
-- Run `just generate`.
+- Run `pnpm generate`.
 - Replace generated backend TODO stubs under `src/backend/internal/app/<domain>`
   or `src/backend/internal/<feature>` with real behavior when new RPCs are added.
 - For a new service, check server setup and Connect/Vanguard registration in
@@ -82,5 +82,5 @@ buf breaking src/protobuf --against '.git#branch=main,subdir=src/protobuf'
 - Update frontend API wrappers under `src/frontend/src/shared/api` and exports
   in `src/frontend/src/shared/api/proto.ts` when frontend code needs the new
   contract.
-- Run at least `just backend-lint` and `just frontend-type-check` for
+- Run at least `pnpm backend:lint` and `pnpm frontend:type-check` for
   non-trivial contract changes.

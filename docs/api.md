@@ -45,7 +45,7 @@ the module in the Buf Schema Registry is automated.
 Generate all consumers from the repository root:
 
 ```bash
-just generate
+pnpm generate
 ```
 
 Backend generation emits Go protobuf and Connect code into
@@ -60,9 +60,9 @@ contract. Generated files must never be edited by hand.
 After changing a contract, run:
 
 ```bash
-just generate
-just backend-lint
-just frontend-type-check
+pnpm generate
+pnpm backend:lint
+pnpm frontend:type-check
 ```
 
 See [compatibility](compatibility.md) before changing a released `v1` package.

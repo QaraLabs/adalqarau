@@ -37,9 +37,9 @@ Make sure Go, Buf, sqlc, linters, and generators are available on `PATH`.
 Docker Compose starts the local dependencies and backend:
 
 ```bash
-just bootstrap
+pnpm bootstrap
 # Edit src/backend/.env and replace every placeholder.
-just backend-config-check
+pnpm backend:config-check
 cd src/backend
 docker compose --env-file .env up -d db pgbouncer rustfs clickhouse analytics
 docker compose --env-file .env --profile migrations run --rm migrator
@@ -63,14 +63,14 @@ Run these from the repository root:
 
 | Command | Purpose |
 | --- | --- |
-| `just backend-generate` | Regenerate protobuf, sqlc, and config code |
-| `just backend-format` | Format handwritten Go and SQL |
-| `just backend-lint` | Run Go, SQL, migration, and generation checks |
-| `just backend-test` | Run the backend test suite with coverage |
-| `just backend-build` | Build the runtime, migrator, and analytics service |
+| `pnpm backend:generate` | Regenerate protobuf, sqlc, and config code |
+| `pnpm backend:format` | Format handwritten Go and SQL |
+| `pnpm backend:lint` | Run Go, SQL, migration, and generation checks |
+| `pnpm backend:test` | Run the backend test suite with coverage |
+| `pnpm backend:build` | Build the runtime, migrator, and analytics service |
 
 Generated files under `internal/pb` and `internal/db` must be regenerated with
-`just backend-generate`, not edited by hand.
+`pnpm backend:generate`, not edited by hand.
 
 ## Database changes
 
@@ -79,7 +79,7 @@ Migration history is append-only after release. The baseline initializes only a
 fresh database and intentionally refuses unknown or partially migrated schemas.
 
 Use sqlc for application queries and keep migrations transactional whenever
-PostgreSQL permits it. Run `just backend-lint` and `just backend-test` after a
+PostgreSQL permits it. Run `pnpm backend:lint` and `pnpm backend:test` after a
 database change.
 
 ## Contributing and license

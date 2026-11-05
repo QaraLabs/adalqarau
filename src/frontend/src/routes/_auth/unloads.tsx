@@ -217,7 +217,8 @@ function reportIndicators(
 
 function formatSortField(field: string, copy: UnloadsCopy): string {
   return (
-    copy.sortFields.get(field)?.toLocaleLowerCase() ?? field.replaceAll("_", " ")
+    copy.sortFields.get(field)?.toLocaleLowerCase() ??
+    field.replaceAll("_", " ")
   );
 }
 

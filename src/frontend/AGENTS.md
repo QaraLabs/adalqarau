@@ -29,11 +29,11 @@ Important directories:
 From the repository root:
 
 ```bash
-just frontend-type-check  # route/paraglide generation + TypeScript check
-just frontend-lint        # oxlint/eslint
-just frontend-test        # Vitest unit tests
-just frontend-build       # production build
-just frontend-generate    # protobuf TS + Paraglide generation
+pnpm frontend:type-check  # route/paraglide generation + TypeScript check
+pnpm frontend:lint        # oxlint/eslint
+pnpm frontend:test        # Vitest unit tests
+pnpm frontend:build       # production build
+pnpm frontend:generate    # protobuf TS + Paraglide generation
 ```
 
 From `src/frontend/` when working directly there:
@@ -55,7 +55,7 @@ Node.js 26+ and pnpm 11+ are expected.
   `createGoClient(..., { private: false })` for public calls.
 - Keep reusable domain API calls in `src/lib/api/*`.
 - Use existing query key helpers from `src/lib/api/query-keys.ts`.
-- Run `just frontend-generate` after protobuf changes that affect frontend types.
+- Run `pnpm frontend:generate` after protobuf changes that affect frontend types.
 - Keep route visibility, sidebar navigation, command palette entries, titles, and
   role checks consistent.
 - Use TanStack Query for server state; avoid duplicating remote data in component
@@ -78,9 +78,9 @@ Node.js 26+ and pnpm 11+ are expected.
 
 ## Verification
 
-- Small UI or hook change: run `just frontend-type-check`.
-- API wrapper, route, or shared component change: add `just frontend-lint`.
-- Build/runtime-sensitive change: add `just frontend-build`.
+- Small UI or hook change: run `pnpm frontend:type-check`.
+- API wrapper, route, or shared component change: add `pnpm frontend:lint`.
+- Build/runtime-sensitive change: add `pnpm frontend:build`.
 - Frontend behavior is validated through unit tests, type checking, linting,
   formatting, and production builds. Add focused tests for reusable non-visual
   behavior; avoid brittle snapshots.

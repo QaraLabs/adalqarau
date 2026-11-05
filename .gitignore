@@ -22,3 +22,6 @@ Thumbs.db
 .direnv/
 .local-data/
 AGENTS.override.md
+
+# Root pnpm state (scripts only, no dependencies)
+node_modules/

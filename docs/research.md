@@ -9,8 +9,8 @@ findings can lead to improvements in AdalQarau.
 
 | Researcher | Thesis | Primary focus | Research repository |
 | --- | --- | --- | --- |
-| Roman Vassilchenko | Intelligent Methods for Analyzing and Detecting Anomalies in Tender Procurement Data | Anomaly analysis and detection methods, their evidence and evaluation | [adalqarau-master-roma](https://github.com/QaraLabs/adalqarau-master-roma) |
-| Alexandr Tyulkov | Development of Visual Analytics Methods for Interpreting Anomalies in Tender Procurement Data | Data analysis and visual representation methods for interpreting anomalies, with academic justification and evaluation | [adalqarau-master-alex](https://github.com/QaraLabs/adalqarau-master-alex) |
+| Roman Vassilchenko | Intelligent Methods for Analyzing and Detecting Anomalies in Tender Procurement Data | Anomaly analysis and detection methods, their evidence and evaluation | [`research/roma/master-thesis`](../research/roma/master-thesis/README.md) |
+| Alexandr Tyulkov | Development of Visual Analytics Methods for Interpreting Anomalies in Tender Procurement Data | Data analysis and visual representation methods for interpreting anomalies, with academic justification and evaluation | [`research/alex/master-thesis`](../research/alex/master-thesis/README.md) |
 
 Alexandr's research studies how analytical transformations and visual methods
 change what an analyst can infer from procurement data. This includes choices
@@ -26,10 +26,13 @@ academic claims also require evidence and evaluation.
 
 ## Repository responsibilities
 
-- This repository owns the product implementation, shared API contracts,
-  product methodology, and operational documentation.
-- Each thesis repository owns its manuscript, related publication drafts,
-  literature notes, and research-specific analysis and evaluation artifacts.
+- `src/`, `docs/`, and `infra/` own the product implementation, shared API
+  contracts, product methodology, and operational documentation.
+- Each thesis directory under `research/` owns its manuscript, related
+  publication drafts, literature notes, and research-specific analysis and
+  evaluation artifacts. See [`research/README.md`](../research/README.md).
+  The former `adalqarau-master-roma` and `adalqarau-master-alex` repositories
+  are superseded by these directories.
 - Research prototypes belong with the study until they are adopted into the
   product through its normal engineering and verification process.
 

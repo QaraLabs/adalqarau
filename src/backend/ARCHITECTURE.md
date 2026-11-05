@@ -99,16 +99,16 @@ The following outputs are generated locally and ignored by Git:
 - sqlc output in `internal/db`;
 - minimock outputs in the `mocks` directory of the package that owns each interface.
 
-`config/config.go` is generated from `config/config.yaml` and remains tracked because normal package compilation imports it directly. Never edit generated output by hand. Run `just backend-generate` after changing protobuf, SQL, config schema, RPC interfaces, or generated mocks.
+`config/config.go` is generated from `config/config.yaml` and remains tracked because normal package compilation imports it directly. Never edit generated output by hand. Run `pnpm backend:generate` after changing protobuf, SQL, config schema, RPC interfaces, or generated mocks.
 
 ## Verification
 
 From the repository root:
 
 ```bash
-just backend-test
-just backend-lint
-just backend-build
+pnpm backend:test
+pnpm backend:lint
+pnpm backend:build
 ```
 
 Start with targeted package tests while changing one module, then run all three checks for lifecycle, authentication, migrations, shared contracts, or release-sensitive changes.

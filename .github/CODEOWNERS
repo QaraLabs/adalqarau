@@ -6,4 +6,7 @@
 /infra/ @RomanVassilchenko
 /docs/ @RomanVassilchenko @wsehl
 /*.md @RomanVassilchenko @wsehl
-/justfile @RomanVassilchenko
+/package.json @RomanVassilchenko @wsehl
+/research/ @RomanVassilchenko @wsehl
+/research/roma/ @RomanVassilchenko
+/research/alex/ @wsehl

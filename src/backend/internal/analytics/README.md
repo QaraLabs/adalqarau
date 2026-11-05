@@ -140,10 +140,10 @@ Every fact the API fetches is sent to the analytics service, and the nightly pip
 Run from the repository root:
 
 ```bash
-just backend-generate   # includes the analytics contract
-just backend-lint
-just backend-test       # includes the analytics service; integration tests need Docker
-just backend-build      # builds bin/adalqarau-analytics with the other binaries
+pnpm backend:generate   # includes the analytics contract
+pnpm backend:lint
+pnpm backend:test       # includes the analytics service; integration tests need Docker
+pnpm backend:build      # builds bin/adalqarau-analytics with the other binaries
 ```
 
 Integration tests start ClickHouse in a container. Set

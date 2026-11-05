@@ -18,7 +18,7 @@ different versions.
 Run the repository preflight with the development tools available on `PATH`:
 
 ```bash
-just release
+pnpm release
 ```
 
 This regenerates and formats code, runs the linters and backend tests, and

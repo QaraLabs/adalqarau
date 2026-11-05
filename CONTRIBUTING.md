@@ -63,13 +63,13 @@ Make sure the required development tools are available on `PATH`:
 
 ```bash
 pnpm --dir src/frontend install --frozen-lockfile
-just generate
-just lint
-just test
-just build
+pnpm generate
+pnpm lint
+pnpm test
+pnpm build
 ```
 
-`just test` runs backend and frontend unit tests. Frontend verification also
+`pnpm test` runs backend and frontend unit tests. Frontend verification also
 includes type checking, linting, formatting checks, and a production build.
 
 Generated protobuf, Connect, sqlc, and Paraglide output must be regenerated with

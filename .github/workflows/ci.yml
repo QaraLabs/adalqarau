@@ -39,7 +39,7 @@ jobs:
             backend:
               - "src/backend/**"
               - "src/protobuf/**"
-              - "justfile"
+              - "package.json"
               - ".github/actions/setup-ci-deps/**"
               - ".github/workflows/ci.yml"
             frontend:
@@ -96,11 +96,29 @@ jobs:
       PG_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          # research/ holds hundreds of megabytes of PDFs that CI never reads.
+          sparse-checkout: |
+            .github
+            infra
+            src
       - uses: ./.github/actions/setup-ci-deps
         with:
           stack: backend
       - name: Generate code
-        run: just backend-generate
+        # Mirrors `pnpm backend:codegen` and `backend:check-mocks` in the root
+        # package.json; this job has no Node.js toolchain.
+        run: |
+          buf generate
+          sqlc generate
+          go run scripts/generate_rpc_stubs/main.go
+          go run scripts/generate_config/main.go
+          grep -rl '//go:generate minimock.*-o ./mocks' internal --include='*.go' | sed 's|/[^/]*$|/mocks|' | sort -u | xargs mkdir -p
+          go generate ./...
+          if git ls-files 'internal/**/mocks/*_mock.go' | grep .; then
+            echo "::error::Generated minimocks listed above must not be tracked"
+            exit 1
+          fi
       - name: Build
         run: go build ./...
       - name: Lint
@@ -179,6 +197,11 @@ jobs:
         working-directory: src/frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          # research/ holds hundreds of megabytes of PDFs that CI never reads.
+          sparse-checkout: |
+            .github
+            src
       - uses: ./.github/actions/setup-ci-deps
         with:
           stack: frontend

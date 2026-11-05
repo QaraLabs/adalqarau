@@ -17,8 +17,14 @@ visual analytics, evaluation, or claims used in academic writing.
 - Roman's thesis concerns anomaly analysis and detection.
 - Alexandr's thesis concerns data analysis and visual representation methods
   for interpreting anomalies, including their academic evaluation.
-- Implement product behavior here. Keep thesis manuscripts, publication
-  drafts, and study-specific evidence in the respective research repositories.
+- Product behavior lives in `src/`. Thesis manuscripts, publications, reports,
+  and study-specific evidence live under [`research/`](research/README.md);
+  each thesis has its own `AGENTS.md` that applies in its subtree.
+- Never edit frozen material: the published IEEE SIST article in
+  `research/publications/ieee-sist-2026/` and Roman's bachelor thesis in
+  `research/roma/bachelor-thesis/`.
+- Judicial originals and other research evidence may contain personal data.
+  Never copy it into product code, fixtures, logs, or public documents.
 - Preserve the distinction between a proposed method, implemented behavior,
   and an evaluated result. Record data snapshots and implementation revisions
   when a change affects reproducibility; do not invent academic results.
@@ -114,5 +120,5 @@ components. Extend the existing owner instead of creating a parallel path.
 
 Start with the narrowest relevant check and expand with risk. Changes to shared
 contracts, authentication, migrations, concurrency, or release paths require
-checks across every affected boundary. Run `just format` after editing source.
+checks across every affected boundary. Run `pnpm format` after editing product source.
 If a required check cannot run, state why and identify the remaining risk.

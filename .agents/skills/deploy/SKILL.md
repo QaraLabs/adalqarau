@@ -40,20 +40,20 @@ pnpm build
 
 ```bash
 # backend
-just backend-format
-just backend-generate
-just backend-lint
-just backend-test
-just backend-build
+pnpm backend:format
+pnpm backend:generate
+pnpm backend:lint
+pnpm backend:test
+pnpm backend:build
 ```
 
 ```bash
 # mixed or unclear surface
-just generate
-just format
-just lint
-just test
-just build
+pnpm generate
+pnpm format
+pnpm lint
+pnpm test
+pnpm build
 ```
 
 If `format`, `lint`, or generation changes files, inspect the diff, include intended changes in the same commit, and rerun the relevant check command. Do not push while `git status --short` contains unexpected files.

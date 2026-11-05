@@ -25,3 +25,16 @@ targetRules = ["curl-auth-header"]
 condition = "AND"
 paths = ['''^\.agents/skills/clickhouse-best-practices/(AGENTS\.md|rules/agent-connect-mcp\.md)$''']
 regexes = ['''^your-password$''']
+
+[[allowlists]]
+description = "Citation keys in the frontmatter of Alexandr's literature notes"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^research/alex/master-thesis/research/sources/[^/]+\.md$''']
+regexes = ['''^\s*key: [a-z0-9]+$''']
+
+[[allowlists]]
+description = "Third-party web pages saved as DACA-era references; their embedded identifiers are not AdalQarau secrets"
+targetRules = ["generic-api-key"]
+paths = ['''^research/archive/daca/references/[^/]+\.html$''']

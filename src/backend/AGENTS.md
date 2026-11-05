@@ -49,11 +49,11 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 Run from the repository root:
 
 ```bash
-just backend-generate   # proto, sqlc, RPC stubs, config, go generate, format
-just backend-test       # generate, then test with coverage
-just backend-lint       # generate, then golangci-lint, squawk, buf, protolint
-just backend-build      # generate, then build all backend binaries
-just backend-format     # format handwritten Go, then go mod tidy
+pnpm backend:generate   # proto, sqlc, RPC stubs, config, go generate, format
+pnpm backend:test       # generate, then test with coverage
+pnpm backend:lint       # generate, then golangci-lint, squawk, buf, protolint
+pnpm backend:build      # generate, then build all backend binaries
+pnpm backend:format     # format handwritten Go, then go mod tidy
 ```
 
 Run backend commands with the generation and lint tools available on `PATH`;
@@ -100,7 +100,7 @@ go test ./internal/<package>/...
 
 ## Generation
 
-Run `just backend-generate` after changing:
+Run `pnpm backend:generate` after changing:
 
 - `.proto` files under `src/protobuf`
 - sqlc queries or schema inputs
@@ -129,8 +129,8 @@ Run `just backend-generate` after changing:
 ## Verification
 
 - Small Go logic change: targeted `go test`.
-- SQL, proto, config, or interface generation change: `just backend-generate`.
-- Backend behavior change: `just backend-test`.
-- Migration, auth, shared, or release-sensitive change: add `just backend-lint`
-  and `just backend-build`.
-- Concurrency-sensitive change: add `just backend-test-race`.
+- SQL, proto, config, or interface generation change: `pnpm backend:generate`.
+- Backend behavior change: `pnpm backend:test`.
+- Migration, auth, shared, or release-sensitive change: add `pnpm backend:lint`
+  and `pnpm backend:build`.
+- Concurrency-sensitive change: add `pnpm backend:test-race`.
