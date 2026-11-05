@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.2](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.1...backend-v3.0.2) (2026-11-05)
+
+
+### Bug Fixes
+
+* **backend:** stop ClickHouse memory spikes that failed page loads ([#588](https://github.com/QaraLabs/adalqarau/issues/588)) ([985d0aa](https://github.com/QaraLabs/adalqarau/commit/985d0aae54089a4289ad3412337f1cfb1a6f0e5e))
+
 ## [3.0.1](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.0...backend-v3.0.1) (2026-11-05)
 
 
