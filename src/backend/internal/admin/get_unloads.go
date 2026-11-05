@@ -8,6 +8,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 type Unload = adminmodel.Unload
@@ -43,4 +44,12 @@ func (s *Service) GetUnloads(ctx context.Context, filter UnloadsFilter) (Unloads
 		return UnloadsResult{}, err
 	}
 	return UnloadsResult{Unloads: unloads, TotalCount: total, CurrentPage: filter.Page, CurrentLimit: filter.Limit}, nil
+}
+
+func normalizeAdminPagination(page, limit int32) (export.Pagination, error) {
+	pagination, err := export.NormalizePagination(page, limit)
+	if err != nil {
+		return export.Pagination{}, apperror.BadRequest(err, apperror.ReasonInvalidPagination)
+	}
+	return pagination, nil
 }

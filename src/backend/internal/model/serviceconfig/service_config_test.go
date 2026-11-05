@@ -79,8 +79,8 @@ func TestNewBusinessConfigFromMapRejectsMalformedPersistedValue(t *testing.T) {
 	t.Parallel()
 
 	_, err := NewBusinessConfigFromMap(ConfigMap{
-		KeyContractSyncPipelineEnabled: {Key: KeyContractSyncPipelineEnabled, Value: "maybe"},
+		KeyParallelWorkersEnabled: {Key: KeyParallelWorkersEnabled, Value: "maybe"},
 	})
 	require.Error(t, err)
-	require.ErrorContains(t, err, KeyContractSyncPipelineEnabled)
+	require.ErrorContains(t, err, KeyParallelWorkersEnabled)
 }

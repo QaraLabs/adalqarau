@@ -243,7 +243,7 @@ func idsOf(contracts []*contract.Contract) []string {
 	return ids
 }
 
-// requireExported runs one sweep and holds the export to having completed with
+// requireExported runs the due jobs and holds the export to having completed with
 // its staging object gone.
 func (r *e2eRig) requireExported(id int64) {
 	r.t.Helper()
@@ -563,11 +563,10 @@ func (r *e2eRig) stagingObjects() []string { return r.objectKeys(".staging") }
 // finishRetries runs the remaining attempts of a row.
 func (r *e2eRig) finishRetries(id int64) {
 	r.t.Helper()
-	for range 3 {
+	for range exports.UnloadMaxAttempts {
 		if r.row(id).Status != export.UnloadStatusCreated {
 			return
 		}
-		r.makeRetryDue(id)
 		r.process()
 	}
 }
@@ -577,7 +576,7 @@ func (r *e2eRig) requireFailed(id int64, wantError string) {
 	r.t.Helper()
 	row := r.row(id)
 	require.Equal(r.t, export.UnloadStatusFailed, row.Status, "attempts %d: %s", row.Attempts, row.LastError)
-	require.Equal(r.t, int32(3), row.Attempts)
+	require.Equal(r.t, exports.UnloadMaxAttempts, row.Attempts)
 	require.Contains(r.t, row.LastError, wantError)
 	r.t.Logf("last_error: %s", row.LastError)
 	require.Empty(r.t, row.OutputKey)
@@ -610,7 +609,7 @@ func TestExportFailurePaths(t *testing.T) {
 		rig.process()
 		first := rig.row(id)
 		require.Equal(t, export.UnloadStatusCreated, first.Status, "the first failure is retried")
-		require.Equal(t, int32(1), first.Attempts)
+		require.Equal(t, 1, first.Attempts)
 		require.Contains(t, first.LastError, "analytics")
 		require.Equal(t, notified, rig.notifiedOfFailure(), "a retry is not a failure yet")
 		require.Empty(t, first.StagingKey)
@@ -631,9 +630,8 @@ func TestExportFailurePaths(t *testing.T) {
 		rig.analyticsLink.restore()
 		failed := rig.row(id)
 		require.Equal(t, export.UnloadStatusCreated, failed.Status, "cut late enough for rows to be written: %s", failed.LastError)
-		rig.makeRetryDue(id)
 		rig.requireExported(id)
-		require.Equal(t, int32(2), rig.row(id).Attempts)
+		require.Equal(t, 2, rig.row(id).Attempts)
 
 		file := rig.download(everyone, id)
 		contracts := sheet(t, file, contractsSheet)
@@ -653,15 +651,16 @@ func TestExportFailurePaths(t *testing.T) {
 		require.Equal(t, export.UnloadStatusCreated, failed.Status)
 		require.Contains(t, failed.LastError, "upload staging file to S3")
 		require.NotEmpty(t, failed.StagingKey, "cleanup could not reach storage, so the row remembers the object")
-		rig.ageStaging(id)
-		rig.makeRetryDue(id)
 		rig.process()
 		held := rig.row(id)
-		require.Equal(t, int32(1), held.Attempts, "a row holding an unconfirmed object is not retried: %s", held.LastError)
+		require.Equal(t, export.UnloadStatusCreated, held.Status)
+		require.Contains(t, held.LastError, "earlier attempt's staging object",
+			"an attempt does not start while the earlier object is unconfirmed")
+		require.NotEmpty(t, held.StagingKey)
 
 		rig.s3Link.restore()
-		rig.ageStaging(id)
-		rig.process() // removes the object, then retries while storage is up
+		rig.makeStagingCleanupDue(id)
+		rig.process() // removes the object, then exports while storage is up
 		back := rig.row(id)
 		require.Equal(t, export.UnloadStatusCompleted, back.Status, "storage came back within the attempts: %s", back.LastError)
 		require.Equal(t, notified, rig.notifiedOfFailure())
@@ -678,15 +677,14 @@ func TestExportFailurePaths(t *testing.T) {
 				break
 			}
 			rig.s3Link.restore()
-			rig.ageStaging(id)
+			rig.makeStagingCleanupDue(id)
 			require.NoError(t, rig.cleanStaging())
-			rig.makeRetryDue(id)
 			rig.s3Link.cut()
 		}
 		rig.requireFailed(id, "upload staging file to S3")
 		require.Equal(t, notified+1, rig.notifiedOfFailure())
 		rig.s3Link.restore()
-		rig.ageStaging(id)
+		rig.makeStagingCleanupDue(id)
 		rig.process()
 		require.Empty(t, rig.row(id).StagingKey)
 		require.Empty(t, rig.stagingObjects())
@@ -701,8 +699,7 @@ func TestExportFailurePaths(t *testing.T) {
 		require.Equal(t, export.UnloadStatusCreated, row.Status, row.LastError)
 		require.Contains(t, row.LastError, "upload staging file to S3")
 		rig.s3Link.restore()
-		rig.ageStaging(id)
-		rig.makeRetryDue(id)
+		rig.makeStagingCleanupDue(id)
 		rig.requireExported(id)
 		file := rig.download(everyone, id)
 		assert.Len(t, sheet(t, file, contractsSheet)[1:], len(w.contracts))
@@ -712,7 +709,7 @@ func TestExportFailurePaths(t *testing.T) {
 		rig.t = t
 		notified := rig.notifiedOfFailure()
 		fast := rig.worker
-		rig.worker = rig.workerWithDeadline("e2e-slow-worker", 250*time.Millisecond)
+		rig.worker = rig.workerWithDeadline(250 * time.Millisecond)
 		rig.analyticsLink.delay.Store(int64(100 * time.Millisecond))
 		id := rig.requestUnload(everyone, pb.Indicator_INDICATOR_ALL, fetchAll(nil))
 		rig.process()
@@ -724,12 +721,12 @@ func TestExportFailurePaths(t *testing.T) {
 		require.Equal(t, notified+1, rig.notifiedOfFailure())
 	})
 
-	t.Run("a lease lost mid-export does not publish", func(t *testing.T) {
+	t.Run("an attempt fenced out mid-export does not publish", func(t *testing.T) {
 		rig.t = t
 		messages := len(rig.telegram.directMessages())
 		id := rig.requestUnload(everyone, pb.Indicator_INDICATOR_ALL, fetchAll(nil))
 		rig.analyticsLink.after(30, func() {
-			_, err := rig.pool.Exec(rig.ctx, `UPDATE unload_requests SET lease_token = 'taken-over', locked_by = 'other-worker' WHERE id = $1`, id)
+			_, err := rig.pool.Exec(rig.ctx, `UPDATE unload_requests SET lease_token = 'taken-over' WHERE id = $1`, id)
 			assert.NoError(t, err)
 		})
 		rig.process()
@@ -742,11 +739,11 @@ func TestExportFailurePaths(t *testing.T) {
 		require.False(t, slices.ContainsFunc(keys, func(key string) bool {
 			return strings.Contains(key, fmt.Sprintf("_%d_", id)) && !strings.HasPrefix(key, ".staging/")
 		}), "nothing published: %v", keys)
-		require.Len(t, rig.telegram.directMessages(), messages, "the owner hears nothing from the losing worker")
-		_, err := rig.pool.Exec(rig.ctx, `UPDATE unload_requests SET status = $1, lease_token = NULL, locked_by = NULL, locked_at = NULL WHERE id = $2`,
+		require.Len(t, rig.telegram.directMessages(), messages, "the owner hears nothing from the fenced attempt")
+		_, err := rig.pool.Exec(rig.ctx, `UPDATE unload_requests SET status = $1, lease_token = NULL, locked_at = NULL WHERE id = $2`,
 			int32(export.UnloadStatusCanceled), id)
 		require.NoError(t, err)
-		rig.ageStaging(id)
+		rig.makeStagingCleanupDue(id)
 		require.NoError(t, rig.cleanStaging())
 		require.Empty(t, rig.stagingObjects())
 	})
@@ -763,7 +760,6 @@ func TestExportFailurePaths(t *testing.T) {
 		row := rig.row(id)
 		require.Equal(t, export.UnloadStatusCreated, row.Status, "attempts %d: %s", row.Attempts, row.LastError)
 		require.Contains(t, row.LastError, "analytics")
-		rig.makeRetryDue(id)
 		rig.requireExported(id)
 		file := rig.download(everyone, id)
 		assert.Len(t, sheet(t, file, contractsSheet)[1:], len(w.contracts))
@@ -797,8 +793,8 @@ func (h *heldCopy) PublishObject(ctx context.Context, bucket, stagingKey, finalK
 	return ctx.Err()
 }
 
-// TestLateCopyCannotOverwriteAPublishedExport plays the race: worker A's copy
-// outlives A, reconciliation finds nothing and moves on, worker B publishes and
+// TestLateCopyCannotOverwriteAPublishedExport plays the race: attempt A's copy
+// outlives A, reconciliation finds nothing and moves on, attempt B publishes and
 // completes, and only then does A's copy land.
 func TestLateCopyCannotOverwriteAPublishedExport(t *testing.T) {
 	rig := newE2ERig(t)
@@ -810,21 +806,20 @@ func TestLateCopyCannotOverwriteAPublishedExport(t *testing.T) {
 
 	id := rig.requestUnload(everyone, pb.Indicator_INDICATOR_SUPER_DUMPING, fetchAll(nil))
 	held := &heldCopy{entered: make(chan string, 1), release: make(chan struct{}), landed: make(chan error, 1)}
-	workerA := rig.buildWorkerOn("worker-a", func(storage exports.S3) exports.S3 {
+	workerA := rig.buildWorkerOn(func(storage exports.S3) exports.S3 {
 		held.S3 = storage
 		return held
 	})
-	sweepA, cancelA := context.WithCancel(rig.ctx)
+	attemptA, cancelA := context.WithCancel(rig.ctx)
 	defer cancelA()
 	stopped := make(chan struct{})
 	go func() {
 		defer close(stopped)
-		_, _ = workerA.ProcessUnloadRequestsOnce(sweepA)
+		_ = workerA.ProcessUnload(attemptA, id, false)
 	}()
 	keyA := <-held.entered
 
-	// A's lease is lost and its renewal cancels it, with the copy still running.
-	rig.expireLease(id)
+	// River's timeout cancels A with the copy still running.
 	cancelA()
 	<-stopped
 
@@ -895,12 +890,11 @@ func TestRowsPublishedAtTheOldKeyKeepWorking(t *testing.T) {
 	put(abandonedKey)
 	abandoned := rig.requestUnload(everyone, pb.Indicator_INDICATOR_SUPER_DUMPING, page(1, 10))
 	_, err = rig.pool.Exec(rig.ctx, `UPDATE unload_requests SET status = $1, publication_bucket = $2, publication_key = $3,
-		publication_token = 'old', publication_worker_id = 'old', publication_lease_token = 'old',
+		publication_token = 'old', publication_lease_token = 'old',
 		publication_created_at = NOW() - INTERVAL '1 day' WHERE id = $4`,
 		int32(export.UnloadStatusFailed), rig.bucket, abandonedKey, abandoned)
 	require.NoError(t, err)
-	_, err = rig.worker.ProcessUnloadPublicationCleanupOnce(rig.ctx)
-	require.NoError(t, err)
+	require.NoError(t, rig.worker.ReconcileObjects(rig.ctx))
 	assert.False(t, slices.Contains(rig.objectKeys(""), abandonedKey), "reconciliation deletes by the recorded key")
 
 	_, err = rig.pool.Exec(rig.ctx, `UPDATE unload_requests SET output_expires_at = NOW() - INTERVAL '1 second' WHERE id = $1`, served)
@@ -911,35 +905,32 @@ func TestRowsPublishedAtTheOldKeyKeepWorking(t *testing.T) {
 	assert.False(t, slices.Contains(rig.objectKeys(""), servedKey), "retention deletes by the recorded key")
 }
 
-// TestExportWorkerCrashOnTheLastAttempt loses a worker that holds a row's last
-// attempt: nobody is left to fail the row, so the next sweep must, and the
-// owner must hear of it once, even if Telegram is away the first time.
+// TestExportWorkerCrashOnTheLastAttempt loses the worker of a request's last
+// attempt: River's rescuer discards the job without calling a worker again, so
+// reconciliation must fail the request once it is abandoned, and the owner must
+// hear of it once, even if Telegram is away the first time.
 func TestExportWorkerCrashOnTheLastAttempt(t *testing.T) {
 	rig := newE2ERig(t)
 	id := rig.requestUnload(everyone, pb.Indicator_INDICATOR_SUPER_DUMPING, page(1, 10))
-	for range exports.UnloadMaxAttempts {
-		_, err := rig.store.ClaimNextUnloadRequest(rig.ctx, "crashed-worker", exports.UnloadLeaseDuration,
-			exports.UnloadMaxAttempts, exports.UnloadDeadLetterBatchSize, exports.UnloadLeaseExpiredDiagnostic)
-		require.NoError(t, err)
-		rig.expireLease(id)
-	}
+	_, err := rig.store.ClaimUnload(rig.ctx, id)
+	require.NoError(t, err)
+	rig.queue.discard(id)
+	rig.abandon(id)
 
 	rig.telegram.setRefusal(errors.New("telegram is down"))
 	rig.process()
-	rig.requireFailed(id, exports.UnloadLeaseExpiredDiagnostic)
+	rig.requireFailed(id, exports.UnloadAbandonedDiagnostic)
 	require.Zero(t, rig.notifiedOfFailure())
 
 	rig.telegram.setRefusal(nil)
-	_, err := rig.pool.Exec(rig.ctx, `UPDATE unload_requests SET failure_notification_retry_not_before = NOW() - INTERVAL '1 second' WHERE id = $1`, id)
-	require.NoError(t, err)
 	rig.process()
 	require.Equal(t, 1, rig.notifiedOfFailure(), "told after Telegram returned")
 
 	rig.process()
-	second := rig.buildWorker("e2e-second-worker")
-	_, err = second.ProcessUnloadRequestsOnce(rig.ctx)
-	require.NoError(t, err)
-	assert.Equal(t, 1, rig.notifiedOfFailure(), "told once, however many workers sweep")
+	second := rig.buildWorker()
+	require.NoError(t, second.ReconcileObjects(rig.ctx))
+	require.NoError(t, second.NotifyUnloadFailed(rig.ctx, id), "River may deliver the notice twice")
+	assert.Equal(t, 1, rig.notifiedOfFailure(), "told once, however often it runs")
 }
 
 // TestExportBeforeTheFirstBuild is the window after a deploy to a database
@@ -966,23 +957,25 @@ func TestExportBeforeTheFirstBuild(t *testing.T) {
 	require.ErrorIs(t, err, apperror.ErrAnalyticsNotBuilt)
 }
 
-func (r *e2eRig) expireLease(id int64) {
+// abandon ages a request's attempt past the point where reconciliation gives
+// up on it.
+func (r *e2eRig) abandon(id int64) {
 	r.t.Helper()
-	_, err := r.pool.Exec(r.ctx, `UPDATE unload_requests SET locked_at = NOW() - INTERVAL '1 day' WHERE id = $1`, id)
+	_, err := r.pool.Exec(r.ctx, `UPDATE unload_requests SET locked_at = NOW() - make_interval(secs => $1) WHERE id = $2`,
+		exports.UnloadAbandonedAfter.Seconds(), id)
 	require.NoError(r.t, err)
 }
 
-func (r *e2eRig) ageStaging(id int64) {
+// makeStagingCleanupDue lets reconciliation retry a staging delete now instead
+// of after its delay.
+func (r *e2eRig) makeStagingCleanupDue(id int64) {
 	r.t.Helper()
-	_, err := r.pool.Exec(r.ctx, `
-		UPDATE unload_requests SET staging_created_at = staging_created_at - INTERVAL '1 hour',
-			staging_cleanup_retry_not_before = NULL WHERE id = $1`, id)
+	_, err := r.pool.Exec(r.ctx, `UPDATE unload_requests SET staging_cleanup_retry_not_before = NULL WHERE id = $1`, id)
 	require.NoError(r.t, err)
 }
 
 func (r *e2eRig) cleanStaging() error {
-	_, err := r.worker.ProcessUnloadStagingCleanupOnce(r.ctx)
-	return err
+	return r.worker.ReconcileObjects(r.ctx)
 }
 
 func (r *e2eRig) strangerContext() context.Context {

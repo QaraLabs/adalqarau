@@ -7,332 +7,232 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 )
 
-type batchConfig struct{}
+type configStub struct{ chunkDays int }
 
-func (batchConfig) GetBusinessConfig(context.Context) (serviceconfig.BusinessConfig, error) {
-	return serviceconfig.BusinessConfig{ContractSyncPipelineEnabled: true}, nil
+func (c configStub) GetBusinessConfig(context.Context) (serviceconfig.BusinessConfig, error) {
+	return serviceconfig.BusinessConfig{ContractSyncChunkDays: c.chunkDays}, nil
 }
 
-type pausingConfig struct{ calls int }
-
-func (c *pausingConfig) GetBusinessConfig(context.Context) (serviceconfig.BusinessConfig, error) {
-	c.calls++
-	return serviceconfig.BusinessConfig{ContractSyncPipelineEnabled: c.calls == 1}, nil
+type watermarkStub struct {
+	last    time.Time
+	updated []time.Time
 }
 
-type pausingRepository struct {
-	Repository
-	checkpointed, released bool
+func (w *watermarkStub) GetLastSyncTime(context.Context, string) (time.Time, error) {
+	return w.last, nil
 }
 
-func (r *pausingRepository) EnqueueTenderParticipants(context.Context, []syncpipeline.TenderObservation) error {
-	return nil
-}
-func (r *pausingRepository) CheckpointChunk(context.Context, syncpipeline.Chunk, int64, int) error {
-	r.checkpointed = true
-	return nil
-}
-func (r *pausingRepository) ReleaseChunk(context.Context, syncpipeline.Chunk) error {
-	r.released = true
+func (w *watermarkStub) UpdateLastSyncTime(_ context.Context, _ string, at time.Time) error {
+	w.updated = append(w.updated, at)
 	return nil
 }
 
-type onePageIngestion struct {
-	ContractIngestion
-	calls int
+type pageRequest struct {
+	from, to time.Time
+	after    int64
 }
 
-func (i *onePageIngestion) FetchAndSaveContractsPage(context.Context, time.Time, time.Time, int64) (syncpipeline.SyncPageResult, error) {
-	i.calls++
-	return syncpipeline.SyncPageResult{NextCursor: 1, Synced: 1}, nil
+// sourceStub serves pages of 2 contracts with consecutive cursors. A chunk is
+// exhausted after pagesPerChunk pages.
+type sourceStub struct {
+	pagesPerChunk int
+	requests      []pageRequest
+	failAt        int
+	archival      map[int][]int64
 }
 
-func TestProcessChunkReleasesAfterCheckpointOnPause(t *testing.T) {
-	cfg := &pausingConfig{}
-	repository := &pausingRepository{}
-	ingestion := &onePageIngestion{}
-	s := &Service{logger: slog.New(slog.DiscardHandler), cfgRepo: cfg, repository: repository, ingestion: ingestion}
-	if err := s.processChunk(t.Context(), chunk{ID: 1}); err != nil {
-		t.Fatal(err)
+func (s *sourceStub) FetchAndSaveContractsPage(
+	_ context.Context, from, to time.Time, after int64,
+) (syncpipeline.SyncPageResult, error) {
+	s.requests = append(s.requests, pageRequest{from, to, after})
+	if s.failAt == len(s.requests) {
+		return syncpipeline.SyncPageResult{}, errors.New("source down")
 	}
-	if ingestion.calls != 1 || !repository.checkpointed || !repository.released {
-		t.Fatalf("calls=%d checkpointed=%t released=%t", ingestion.calls, repository.checkpointed, repository.released)
+	if after >= int64(s.pagesPerChunk*10) {
+		return syncpipeline.SyncPageResult{Done: true}, nil
 	}
+	return syncpipeline.SyncPageResult{NextCursor: after + 10, Synced: 2, TrdBuyIDs: []int64{after + 1}}, nil
 }
 
-type batchRepository struct {
-	Repository
-	failErr error
-}
-
-func (r batchRepository) CompleteChunk(context.Context, chunk) error    { return nil }
-func (r batchRepository) FailChunk(context.Context, chunk, error) error { return r.failErr }
-
-type batchIngestion struct{ ContractIngestion }
-
-func (batchIngestion) FetchAndSaveContractsPage(ctx context.Context, _, _ time.Time, cursor int64) (syncpipeline.SyncPageResult, error) {
-	if cursor == 1 {
-		return syncpipeline.SyncPageResult{}, errors.New("fetch failed")
-	}
-	return syncpipeline.SyncPageResult{Done: true}, ctx.Err()
-}
-
-func TestProcessClaimedChunksFinishesBatchAndReturnsPersistenceError(t *testing.T) {
-	t.Parallel()
-	persistErr := errors.New("persist failure failed")
-	for _, failErr := range []error{nil, persistErr} {
-		s := &Service{logger: slog.New(slog.DiscardHandler), cfgRepo: batchConfig{}, repository: batchRepository{failErr: failErr}, ingestion: batchIngestion{}}
-		processed, err := s.processClaimedChunks(t.Context(), []chunk{{ID: 1, CursorAfter: 1}, {ID: 2}})
-		if processed != 1 || !errors.Is(err, failErr) {
-			t.Fatalf("processed=%d error=%v, want 1 and %v", processed, err, failErr)
+func (s *sourceStub) FetchAndSaveArchivalContractsPage(
+	_ context.Context, year int, after int64,
+) (syncpipeline.SyncPageResult, error) {
+	pages := s.archival[year]
+	for _, cursor := range pages {
+		if cursor > after {
+			return syncpipeline.SyncPageResult{NextCursor: cursor, Synced: 1}, nil
 		}
 	}
+	return syncpipeline.SyncPageResult{Done: true}, nil
+}
+
+func (s *sourceStub) FetchAndSaveTenderParticipantsByTrdBuyID(context.Context, int64) error {
+	return nil
+}
+
+type archivalStub struct {
+	cursor    map[int]int64
+	completed map[int]bool
+}
+
+func (a *archivalStub) EnsureArchivalYears(context.Context, int, int) error { return nil }
+func (a *archivalStub) IncompleteArchivalYears(context.Context) ([]int, error) {
+	return nil, nil
+}
+
+func (a *archivalStub) ArchivalCursor(_ context.Context, year int) (int64, bool, error) {
+	return a.cursor[year], a.completed[year], nil
+}
+
+func (a *archivalStub) SaveArchivalCursor(_ context.Context, year int, cursor int64, _ int) error {
+	a.cursor[year] = cursor
+	return nil
+}
+
+func (a *archivalStub) CompleteArchivalYear(_ context.Context, year int) error {
+	a.completed[year] = true
+	return nil
+}
+
+func day(d int) time.Time { return time.Date(2026, time.October, d, 0, 0, 0, 0, time.UTC) }
+
+func TestPlanWindowOverlapsThePreviousWindowByThreeDays(t *testing.T) {
+	t.Parallel()
+
+	service := NewService(slog.New(slog.DiscardHandler), configStub{}, &watermarkStub{last: day(10)}, nil, nil)
+	window, err := service.PlanWindow(t.Context(), time.Date(2026, time.October, 12, 15, 30, 0, 0, time.UTC))
+
+	require.NoError(t, err)
+	assert.Equal(t, Window{From: day(7), To: day(12), ChunkFrom: day(7)}, window)
+}
+
+func TestSyncWindowFetchesEveryChunkAndAdvancesTheWatermarkLast(t *testing.T) {
+	t.Parallel()
+
+	source := &sourceStub{pagesPerChunk: 2}
+	watermark := &watermarkStub{}
+	service := NewService(slog.New(slog.DiscardHandler), configStub{chunkDays: 2}, watermark, nil, source)
+	var (
+		observed    []int64
+		checkpoints []Window
+	)
+	err := service.SyncWindow(t.Context(), Window{From: day(1), To: day(3), ChunkFrom: day(1)},
+		func(_ context.Context, tenders []syncpipeline.TenderObservation) error {
+			for _, tender := range tenders {
+				observed = append(observed, tender.TrdBuyID)
+			}
+			return nil
+		},
+		func(_ context.Context, window Window) error {
+			// The watermark moves only after every page is stored.
+			assert.Empty(t, watermark.updated)
+			checkpoints = append(checkpoints, window)
+			return nil
+		})
+
+	require.NoError(t, err)
+	assert.Equal(t, []pageRequest{
+		{day(1), day(2), 0}, {day(1), day(2), 10}, {day(1), day(2), 20},
+		{day(3), day(3), 0}, {day(3), day(3), 10}, {day(3), day(3), 20},
+	}, source.requests)
+	assert.Equal(t, []int64{1, 11, 1, 11}, observed)
+	assert.Equal(t, Window{From: day(1), To: day(3), ChunkFrom: day(4), Synced: 8}, checkpoints[len(checkpoints)-1])
+	assert.Equal(t, []time.Time{day(3)}, watermark.updated)
+}
+
+func TestSyncWindowResumesAfterTheLastStoredPage(t *testing.T) {
+	t.Parallel()
+
+	source := &sourceStub{pagesPerChunk: 2}
+	service := NewService(slog.New(slog.DiscardHandler), configStub{chunkDays: 5}, &watermarkStub{}, nil, source)
+	resumed := Window{From: day(1), To: day(2), ChunkFrom: day(1), After: 10, Synced: 2}
+
+	require.NoError(t, service.SyncWindow(t.Context(), resumed,
+		func(context.Context, []syncpipeline.TenderObservation) error { return nil },
+		func(context.Context, Window) error { return nil }))
+	assert.Equal(t, pageRequest{day(1), day(2), 10}, source.requests[0])
+}
+
+func TestSyncWindowKeepsTheWatermarkWhenAPageFails(t *testing.T) {
+	t.Parallel()
+
+	source := &sourceStub{pagesPerChunk: 2, failAt: 2}
+	watermark := &watermarkStub{}
+	service := NewService(slog.New(slog.DiscardHandler), configStub{chunkDays: 1}, watermark, nil, source)
+	var saved []Window
+
+	err := service.SyncWindow(t.Context(), Window{From: day(1), To: day(1), ChunkFrom: day(1)},
+		func(context.Context, []syncpipeline.TenderObservation) error { return nil },
+		func(_ context.Context, window Window) error {
+			saved = append(saved, window)
+			return nil
+		})
+
+	require.ErrorContains(t, err, "source down")
+	assert.Empty(t, watermark.updated)
+	assert.Equal(t, []Window{{From: day(1), To: day(1), ChunkFrom: day(1), After: 10, Synced: 2}}, saved)
+}
+
+func TestSyncArchivalYearSavesEveryPageAndCompletesTheYear(t *testing.T) {
+	t.Parallel()
+
+	source := &sourceStub{archival: map[int][]int64{2019: {5, 9}}}
+	archival := &archivalStub{cursor: map[int]int64{}, completed: map[int]bool{}}
+	service := NewService(slog.New(slog.DiscardHandler), configStub{}, &watermarkStub{}, archival, source)
+
+	done, err := service.SyncArchivalYear(t.Context(), 2019, time.Minute,
+		func(context.Context, []syncpipeline.TenderObservation) error { return nil })
+
+	require.NoError(t, err)
+	assert.True(t, done)
+	assert.Equal(t, int64(9), archival.cursor[2019])
+	assert.True(t, archival.completed[2019])
+}
+
+func TestSyncArchivalYearStopsWhenTheBudgetIsSpent(t *testing.T) {
+	t.Parallel()
+
+	source := &sourceStub{archival: map[int][]int64{2019: {5, 9}}}
+	archival := &archivalStub{cursor: map[int]int64{}, completed: map[int]bool{}}
+	service := NewService(slog.New(slog.DiscardHandler), configStub{}, &watermarkStub{}, archival, source)
+
+	done, err := service.SyncArchivalYear(t.Context(), 2019, 0,
+		func(context.Context, []syncpipeline.TenderObservation) error { return nil })
+
+	require.NoError(t, err)
+	assert.False(t, done)
+	assert.False(t, archival.completed[2019])
+}
+
+func TestSyncArchivalYearSkipsACompletedYear(t *testing.T) {
+	t.Parallel()
+
+	source := &sourceStub{}
+	archival := &archivalStub{cursor: map[int]int64{}, completed: map[int]bool{2019: true}}
+	service := NewService(slog.New(slog.DiscardHandler), configStub{}, &watermarkStub{}, archival, source)
+
+	done, err := service.SyncArchivalYear(t.Context(), 2019, time.Minute,
+		func(context.Context, []syncpipeline.TenderObservation) error { return nil })
+
+	require.NoError(t, err)
+	assert.True(t, done)
 }
 
 func TestTenderObservationsPreserveSourceFreshnessAndLegacyIDs(t *testing.T) {
 	t.Parallel()
+
 	observedAt := time.Date(2026, 9, 4, 0, 0, 0, 0, time.UTC)
 	got := tenderObservations(syncpipeline.SyncPageResult{
-		TrdBuyIDs:          []int64{1},
+		TrdBuyIDs:          []int64{1, 2},
 		TenderObservations: []syncpipeline.TenderObservation{{TrdBuyID: 2, ObservedAt: observedAt}},
 	})
-	if len(got) != 2 || got[0].TrdBuyID != 2 || !got[0].ObservedAt.Equal(observedAt) ||
-		got[1].TrdBuyID != 1 || !got[1].ObservedAt.IsZero() {
-		t.Fatalf("source observations = %+v", got)
-	}
-	legacy := tenderObservations(syncpipeline.SyncPageResult{TrdBuyIDs: []int64{3}})
-	if len(legacy) != 1 || legacy[0].TrdBuyID != 3 || !legacy[0].ObservedAt.IsZero() {
-		t.Fatalf("legacy observations = %+v", legacy)
-	}
-}
 
-func TestProcessArchivalContractTaskPagesStopsAfterLimit(t *testing.T) {
-	t.Parallel()
-
-	callCount := 0
-	fetch := func(_ context.Context, _ int, cursorAfter int64) (syncpipeline.SyncPageResult, error) {
-		callCount++
-		if cursorAfter == 0 {
-			return syncpipeline.SyncPageResult{
-				Done:       false,
-				NextCursor: 11,
-				Synced:     2,
-				TrdBuyIDs:  []int64{123, 456},
-			}, nil
-		}
-
-		return syncpipeline.SyncPageResult{
-			Done:       false,
-			NextCursor: 22,
-			Synced:     3,
-			TrdBuyIDs:  []int64{789},
-		}, nil
-	}
-
-	checkpointCalls := 0
-	checkpoint := func(_ context.Context, _ int64, _ int64, _ int) error {
-		checkpointCalls++
-		return nil
-	}
-
-	_, err := processArchivalContractTaskPages(
-		context.Background(),
-		archivalTask{ID: 1, FinYear: 2020},
-		1,
-		fetch,
-		func(_ context.Context, _ []syncpipeline.TenderObservation) error { return nil },
-		checkpoint,
-		func(_ context.Context, _ int64) error { return nil },
-		func(_ context.Context, _ int64) error { return nil },
-	)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	if callCount != 1 {
-		t.Fatalf("expected 1 fetch call, got %d", callCount)
-	}
-	if checkpointCalls != 1 {
-		t.Fatalf("expected 1 checkpoint call, got %d", checkpointCalls)
-	}
-}
-
-func TestProcessArchivalContractTaskPagesKeepsTaskClaimableAfterPartialBatch(t *testing.T) {
-	t.Parallel()
-
-	callCount := 0
-	fetch := func(_ context.Context, _ int, cursorAfter int64) (syncpipeline.SyncPageResult, error) {
-		callCount++
-		switch callCount {
-		case 1:
-			return syncpipeline.SyncPageResult{
-				Done:       false,
-				NextCursor: cursorAfter + 10,
-				Synced:     2,
-				TrdBuyIDs:  []int64{1},
-			}, nil
-		case 2:
-			return syncpipeline.SyncPageResult{
-				Done:       false,
-				NextCursor: cursorAfter + 20,
-				Synced:     3,
-				TrdBuyIDs:  []int64{2},
-			}, nil
-		default:
-			t.Fatalf("unexpected fetch call %d", callCount)
-			return syncpipeline.SyncPageResult{}, nil
-		}
-	}
-
-	checkpointCalls := 0
-	releaseCalls := 0
-	completeCalls := 0
-	pages, err := processArchivalContractTaskPages(
-		context.Background(),
-		archivalTask{ID: 4, FinYear: 2023},
-		2,
-		fetch,
-		func(_ context.Context, _ []syncpipeline.TenderObservation) error { return nil },
-		func(_ context.Context, _ int64, _ int64, _ int) error {
-			checkpointCalls++
-			return nil
-		},
-		func(_ context.Context, _ int64) error {
-			releaseCalls++
-			return nil
-		},
-		func(_ context.Context, _ int64) error {
-			completeCalls++
-			return nil
-		},
-	)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if pages != 2 {
-		t.Fatalf("expected 2 pages processed, got %d", pages)
-	}
-	if callCount != 2 {
-		t.Fatalf("expected 2 fetch calls, got %d", callCount)
-	}
-	if checkpointCalls != 2 {
-		t.Fatalf("expected checkpoint on each processed page, got %d", checkpointCalls)
-	}
-	if releaseCalls != 1 {
-		t.Fatalf("expected one release after the bounded page batch, got %d", releaseCalls)
-	}
-	if completeCalls != 0 {
-		t.Fatalf(
-			"expected no complete calls when task continues in next batch, got %d",
-			completeCalls,
-		)
-	}
-}
-
-func TestProcessArchivalContractTaskPagesReturnsDoneTaskWhenLimitExceeded(t *testing.T) {
-	t.Parallel()
-
-	completeCalls := 0
-	enqueueCalls := 0
-	callCount := 0
-	fetch := func(_ context.Context, _ int, _ int64) (syncpipeline.SyncPageResult, error) {
-		callCount++
-		if callCount == 1 {
-			return syncpipeline.SyncPageResult{
-				Done:       false,
-				NextCursor: 11,
-				Synced:     2,
-				TrdBuyIDs:  []int64{123},
-			}, nil
-		}
-		return syncpipeline.SyncPageResult{
-			Done:      true,
-			Synced:    3,
-			TrdBuyIDs: []int64{456},
-		}, nil
-	}
-
-	pages, err := processArchivalContractTaskPages(
-		context.Background(),
-		archivalTask{ID: 2, FinYear: 2021, CursorAfter: 5},
-		2,
-		fetch,
-		func(_ context.Context, observations []syncpipeline.TenderObservation) error {
-			enqueueCalls++
-			if len(observations) != 0 && observations[0].TrdBuyID == 123 {
-				return nil
-			}
-			return nil
-		},
-		func(_ context.Context, _ int64, _ int64, _ int) error { return nil },
-		func(_ context.Context, _ int64) error { return nil },
-		func(_ context.Context, _ int64) error {
-			completeCalls++
-			return nil
-		},
-	)
-
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if pages != 2 {
-		t.Fatalf("expected 2 pages processed, got %d", pages)
-	}
-	if callCount != 2 {
-		t.Fatalf("expected 2 fetch calls, got %d", callCount)
-	}
-	if enqueueCalls != 1 {
-		t.Fatalf("expected 1 enqueue call, got %d", enqueueCalls)
-	}
-	if completeCalls != 1 {
-		t.Fatalf("expected 1 complete call, got %d", completeCalls)
-	}
-}
-
-func TestProcessArchivalContractTaskPagesReturnsErrorFromFetchAndKeepsProgress(t *testing.T) {
-	t.Parallel()
-
-	fetchErr := errors.New("boom")
-	callCount := 0
-	fetch := func(_ context.Context, _ int, _ int64) (syncpipeline.SyncPageResult, error) {
-		callCount++
-		if callCount == 1 {
-			return syncpipeline.SyncPageResult{
-				Done:       false,
-				NextCursor: 11,
-				Synced:     2,
-				TrdBuyIDs:  []int64{1},
-			}, nil
-		}
-		return syncpipeline.SyncPageResult{}, fetchErr
-	}
-
-	checkpointCalls := 0
-	_, err := processArchivalContractTaskPages(
-		context.Background(),
-		archivalTask{ID: 3, FinYear: 2022},
-		5,
-		fetch,
-		func(_ context.Context, _ []syncpipeline.TenderObservation) error { return nil },
-		func(_ context.Context, _ int64, _ int64, _ int) error {
-			checkpointCalls++
-			return nil
-		},
-		func(_ context.Context, _ int64) error { return nil },
-		func(_ context.Context, _ int64) error { return nil },
-	)
-
-	if !errors.Is(err, fetchErr) {
-		t.Fatalf("expected fetch error, got %v", err)
-	}
-	if callCount != 2 {
-		t.Fatalf("expected 2 fetch calls, got %d", callCount)
-	}
-	if checkpointCalls != 1 {
-		t.Fatalf("expected 1 checkpoint call before failing, got %d", checkpointCalls)
-	}
+	assert.Equal(t, []syncpipeline.TenderObservation{{TrdBuyID: 2, ObservedAt: observedAt}, {TrdBuyID: 1}}, got)
 }

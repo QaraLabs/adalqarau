@@ -2,26 +2,21 @@ package jobs
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	analyticsadapter "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	postgreskv "github.com/QaraLabs/adalqarau/src/backend/internal/adapter/postgres_kv"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/cronjobs/registry"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/postgres"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/telegramconfig"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/repository/scheduledrun"
 	serviceconfigrepo "github.com/QaraLabs/adalqarau/src/backend/internal/repository/serviceconfig"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
@@ -30,7 +25,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
-	robfigcron "github.com/robfig/cron/v3"
 )
 
 const (
@@ -44,20 +38,34 @@ const (
 	maxConnectionLifetime  = 30 * time.Minute
 	maxConnectionIdleTime  = 5 * time.Minute
 	databaseConnectTimeout = 10 * time.Second
-	// Analysis steps are single long statements.
+	// The analytics build waits on the analytics service; ingestion pages
+	// wait on the procurement source.
 	analysisStatementTimeout = "190min"
 	ingestStatementTimeout   = "170min"
 	lockTimeout              = "10min"
 	goszakupRequestTimeout   = 30 * time.Second
 
-	// Connections kept for River's listener, the dispatcher, and heartbeats.
+	// Connections kept for River's listener, producers, and the heartbeat.
 	reservedJobConns = 3
 	// Headroom in the default pool size above what the lanes strictly need.
 	spareConns = 3
 
 	maintenanceWorkers = 2
-	syncWorkers        = 3
-	exportWorkers      = 1
+	syncWorkers        = 2
+	syncTenderWorkers  = 3
+	exportLaneWorkers  = 1
+
+	// defaultJobTimeout applies to a worker that sets no timeout of its own.
+	defaultJobTimeout = 10 * time.Minute
+	// rescueStuckJobsAfter is how long a running job may go without finishing
+	// before River assumes its worker died and runs it again. River waits at
+	// least the job's own timeout, so a long build is never run twice.
+	rescueStuckJobsAfter = 15 * time.Minute
+	// Finished jobs stay a week: the admin view shows them, the build reads
+	// its last fingerprint from them, and a tender observed again within the
+	// incremental window's overlap is recognised by its completed job.
+	completedJobRetention = 7 * 24 * time.Hour
+	failedJobRetention    = 30 * 24 * time.Hour
 )
 
 // Run composes and serves the job engine until the context is canceled.
@@ -66,14 +74,16 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
+	location, err := time.LoadLocation(cfg.Cron.Scheduler.Timezone)
+	if err != nil {
+		return fmt.Errorf("load scheduler timezone: %w", err)
+	}
 
 	analysisWorkers := max(cfg.Cron.Scheduler.AnalysisWorkers, 1)
 	ingestWorkers := max(cfg.Cron.Scheduler.IngestWorkers, 1)
 
-	// River, the run ledger, and the analysis and maintenance lanes share this
-	// pool. A running step holds one connection for its whole statement, and
-	// River's listener, the dispatcher, and heartbeats need their own: a
-	// heartbeat that waits behind a step makes a healthy run look orphaned.
+	// River and the analysis and maintenance lanes share this pool. River's
+	// listener and producers need their own connections besides the lanes'.
 	jobConns := analysisWorkers + maintenanceWorkers + reservedJobConns
 	pool, err := openPool(ctx, cfg, "CRON", int32(jobConns+spareConns), analysisStatementTimeout)
 	if err != nil {
@@ -83,9 +93,9 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	if err = requirePoolSize(pool, "CRON_DB_MAX_CONNS", jobConns); err != nil {
 		return err
 	}
-	// Ingest and drains wait on the procurement source; their own pool keeps a
-	// slow source from starving the ledger.
-	ingestConns := ingestWorkers + syncWorkers + exportWorkers
+	// Lanes that wait on the procurement source or on exports have their
+	// own pool, so a slow source cannot starve River.
+	ingestConns := ingestWorkers + syncWorkers + syncTenderWorkers + exportLaneWorkers
 	ingestPool, err := openPool(ctx, cfg, "SYNC", int32(ingestConns+spareConns), ingestStatementTimeout)
 	if err != nil {
 		return fmt.Errorf("setup ingest database: %w", err)
@@ -99,13 +109,108 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	instanceID := processInstanceID()
-	drains, err := buildDrains(ctx, logger, cfg, ingestPool, instanceID)
+	analyticsClient, err := analytics.Connect(cfg)
 	if err != nil {
 		return err
 	}
-	if err = serve(ctx, logger, cfg, pool, ingestPool, instanceID, notifier, drains); err != nil {
-		return fmt.Errorf("run job engine: %w", err)
+	queries := db.New(pool)
+	ingestQueries := db.New(ingestPool)
+	deps := &dependencies{
+		logger:        logger,
+		cfg:           cfg,
+		location:      location,
+		pool:          pool,
+		queries:       queries,
+		ingestPool:    ingestPool,
+		ingestQueries: ingestQueries,
+		analytics:     analyticsClient,
+		alerts:        &alerter{logger: logger, notifier: notifier, sent: postgreskv.NewClient(queries)},
+	}
+	deps.contractSync = newContractSync(logger, cfg, ingestQueries, analyticsClient)
+	if deps.exports, err = newExportWorkers(ctx, logger, cfg, ingestPool, ingestQueries); err != nil {
+		return err
+	}
+
+	client, err := newClient(pool, deps)
+	if err != nil {
+		return err
+	}
+	return serve(ctx, logger, client, queries)
+}
+
+// newClient configures River with every queue, worker, and schedule.
+func newClient(pool *pgxpool.Pool, deps *dependencies) (*river.Client[pgx.Tx], error) {
+	cfg := deps.cfg
+	periodic, err := periodicJobs(cfg, deps.location)
+	if err != nil {
+		return nil, err
+	}
+	workers := river.NewWorkers()
+	registerWorkers(workers, deps)
+	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
+		Schema: RiverSchema,
+		Logger: deps.logger,
+		Queues: map[string]river.QueueConfig{
+			QueueAnalysis:    {MaxWorkers: max(cfg.Cron.Scheduler.AnalysisWorkers, 1)},
+			QueueIngest:      {MaxWorkers: max(cfg.Cron.Scheduler.IngestWorkers, 1)},
+			QueueMaintenance: {MaxWorkers: maintenanceWorkers},
+			QueueSync:        {MaxWorkers: syncWorkers},
+			QueueSyncTenders: {MaxWorkers: syncTenderWorkers},
+			QueueExport:      {MaxWorkers: exportLaneWorkers},
+		},
+		Workers:                     workers,
+		PeriodicJobs:                periodic,
+		ErrorHandler:                deps.alerts,
+		JobTimeout:                  defaultJobTimeout,
+		RescueStuckJobsAfter:        rescueStuckJobsAfter,
+		CompletedJobRetentionPeriod: completedJobRetention,
+		CancelledJobRetentionPeriod: failedJobRetention,
+		DiscardedJobRetentionPeriod: failedJobRetention,
+		// Jobs still running when the deadline passes are interrupted and
+		// resume after the restart without spending an attempt.
+		SoftStopTimeout: gracefulShutdownTimeout(cfg),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create River client: %w", err)
+	}
+	return client, nil
+}
+
+// serve runs River until the context is canceled, then waits for running jobs
+// to stop.
+func serve(ctx context.Context, logger *slog.Logger, client *river.Client[pgx.Tx], queries *db.Queries) error {
+	instanceID := processInstanceID()
+	if err := heartbeat(ctx, queries, instanceID); err != nil {
+		return err
+	}
+	if err := client.Start(ctx); err != nil {
+		return fmt.Errorf("start River client: %w", err)
+	}
+	logger.InfoContext(ctx, "Job engine started")
+
+	ticker := time.NewTicker(processHeartbeatInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			// Cancelling the start context began a soft stop; River cancels
+			// the remaining job contexts itself once SoftStopTimeout elapses.
+			<-client.Stopped()
+			return nil
+		case <-ticker.C:
+			if err := heartbeat(ctx, queries, instanceID); err != nil && ctx.Err() == nil {
+				logger.ErrorContext(ctx, "Job engine heartbeat failed", logging.WithError(err))
+			}
+		}
+	}
+}
+
+func heartbeat(ctx context.Context, queries *db.Queries, instanceID string) error {
+	if err := queries.UpsertOperationalProcessHeartbeat(ctx, db.UpsertOperationalProcessHeartbeatParams{
+		ProcessName: ProcessName,
+		InstanceID:  instanceID,
+	}); err != nil {
+		return fmt.Errorf("record process heartbeat: %w", err)
 	}
 	return nil
 }
@@ -141,311 +246,45 @@ func openPool(
 	})
 }
 
-type engine struct {
-	logger     *slog.Logger
-	cfg        *config.Config
-	queries    *db.Queries
-	runs       *scheduledrun.Repository
-	notifier   registry.Notifier
-	dispatcher *dispatcher
-	client     *river.Client[pgx.Tx]
+// dependencies are what the workers share. Workers on the lanes that wait on
+// the procurement source or on exports use the ingest pool.
+type dependencies struct {
+	logger        *slog.Logger
+	cfg           *config.Config
+	location      *time.Location
+	pool          *pgxpool.Pool
+	queries       *db.Queries
+	ingestPool    *pgxpool.Pool
+	ingestQueries *db.Queries
+	analytics     *analyticsadapter.Client
+	alerts        *alerter
+	contractSync  *syncing.Service
+	exports       *exportWorkers
 }
 
-// serve runs the scheduler, the dispatcher, and the River client until the
-// context is canceled, then waits for running jobs to stop.
-func serve(
-	ctx context.Context,
+func (d *dependencies) businessConfig() *serviceconfigsvc.Service {
+	return serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(d.queries))
+}
+
+func (d *dependencies) procurementSource(timeout time.Duration) *goszakup.ProcurementClient {
+	return goszakup.NewProcurementClient(d.logger, d.cfg.Api.BaseUrl, d.cfg.Api.Token, &http.Client{Timeout: timeout})
+}
+
+func newContractSync(
 	logger *slog.Logger,
 	cfg *config.Config,
-	pool, ingestPool *pgxpool.Pool,
-	instanceID string,
-	notifier registry.Notifier,
-	drains map[string]drainFunc,
-) error {
-	location, err := time.LoadLocation(cfg.Cron.Scheduler.Timezone)
-	if err != nil {
-		return fmt.Errorf("load scheduler timezone: %w", err)
-	}
-	queries := db.New(pool)
-	eng := &engine{
-		logger:   logger,
-		cfg:      cfg,
-		queries:  queries,
-		runs:     scheduledrun.New(queries),
-		notifier: notifier,
-	}
-
-	workers := river.NewWorkers()
-	find := func(name string) (registry.Job, error) { return registry.Find(cfg, name) }
-	river.AddWorker(workers, &runWorker{
-		logger:         logger,
-		cfg:            cfg,
-		find:           find,
-		runs:           eng.runs,
-		instanceID:     instanceID,
-		dependencies:   handlerDependencies(logger, pool, ingestPool, instanceID, notifier),
-		backoff:        retryBackoff,
-		busyDelay:      defaultBusyDelay,
-		heartbeatEvery: runHeartbeatInterval,
-		stopping:       func() bool { return ctx.Err() != nil },
-		settled:        eng.runSettled,
-	})
-	river.AddWorker(workers, &drainWorker{logger: logger, drains: drains, drained: eng.drained})
-
-	eng.client, err = river.NewClient(riverpgxv5.New(pool), &river.Config{
-		Schema: RiverSchema,
-		Logger: slog.Default(),
-		Queues: map[string]river.QueueConfig{
-			registry.QueueAnalysis:    {MaxWorkers: max(cfg.Cron.Scheduler.AnalysisWorkers, 1)},
-			registry.QueueIngest:      {MaxWorkers: max(cfg.Cron.Scheduler.IngestWorkers, 1)},
-			registry.QueueMaintenance: {MaxWorkers: maintenanceWorkers},
-			QueueSync:                 {MaxWorkers: syncWorkers},
-			QueueExport:               {MaxWorkers: exportWorkers},
-		},
-		Workers:      workers,
-		PeriodicJobs: drainSweeps([]string{DrainContractChunks, DrainArchivalTasks, DrainTenderParticipants, DrainUnloads}),
-		// Every worker sets its own timeout; this is the ceiling River derives
-		// its stuck-job rescue from. Orphaned runs are recovered much sooner
-		// by the dispatcher's heartbeat check.
-		JobTimeout:      maxJobTimeout,
-		SoftStopTimeout: gracefulShutdownTimeout(cfg),
-	})
-	if err != nil {
-		return fmt.Errorf("create River client: %w", err)
-	}
-
-	eng.dispatcher = &dispatcher{
-		logger:           logger,
-		find:             find,
-		pool:             pool,
-		runs:             eng.runs,
-		runsForTx:        func(tx pgx.Tx) *scheduledrun.Repository { return scheduledrun.New(db.New(tx)) },
-		jobs:             eng.client,
-		wake:             make(chan struct{}, 1),
-		orphaned:         eng.runOrphaned,
-		closeAnalysisRun: eng.closeAnalysisRun,
-	}
-
-	scheduler, err := newScheduler(ctx, logger, cfg, eng.runs, eng.dispatcher.Wake, time.Now().In(location))
-	if err != nil {
-		return err
-	}
-	if err = eng.runs.Heartbeat(ctx, ProcessName, instanceID); err != nil {
-		return err
-	}
-	if err = eng.client.Start(ctx); err != nil {
-		return fmt.Errorf("start River client: %w", err)
-	}
-
-	var background sync.WaitGroup
-	background.Go(func() { eng.heartbeatLoop(ctx, instanceID) })
-	background.Go(func() { eng.dispatcher.loop(ctx) })
-
-	logger.InfoContext(ctx, "Job engine started",
-		slog.Int("registered_jobs", len(registry.All(cfg))),
-		slog.Int("scheduled_jobs", len(scheduler.Entries())))
-	scheduler.Start()
-
-	<-ctx.Done()
-	stopScheduler(ctx, logger, scheduler, gracefulShutdownTimeout(cfg))
-	// Cancelling the start context began a soft stop; River cancels the
-	// remaining job contexts itself once SoftStopTimeout elapses.
-	<-eng.client.Stopped()
-	background.Wait()
-	return nil
-}
-
-func stopScheduler(ctx context.Context, logger *slog.Logger, scheduler *robfigcron.Cron, timeout time.Duration) {
-	stopped := scheduler.Stop()
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
-	select {
-	case <-stopped.Done():
-	case <-timer.C:
-		logger.WarnContext(ctx, "Cron scheduler shutdown timeout reached")
-	}
-}
-
-func (e *engine) heartbeatLoop(ctx context.Context, instanceID string) {
-	ticker := time.NewTicker(processHeartbeatInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			if err := e.runs.Heartbeat(ctx, ProcessName, instanceID); err != nil {
-				e.logger.ErrorContext(ctx, "Job engine heartbeat failed", logging.WithError(err))
-			}
-		}
-	}
-}
-
-// runSettled reacts to a run reaching a terminal status: it reports a final
-// failure, closes the analysis run when its last step finished, and wakes the
-// dispatcher so steps waiting on this one start without delay.
-func (e *engine) runSettled(ctx context.Context, run scheduledrun.Run, status string, runErr error) {
-	if status == scheduledrun.StatusFailed {
-		e.alert(ctx, "job_failed:"+run.JobName, describeFailure(run.JobName, runErr))
-	}
-	if run.AnalysisRunID != 0 {
-		e.closeAnalysisRun(ctx, run.AnalysisRunID)
-	}
-	e.dispatcher.Wake()
-}
-
-func (e *engine) runOrphaned(ctx context.Context, orphan scheduledrun.Orphan) {
-	e.alert(ctx, "job_failed:"+orphan.JobName, describeFailure(orphan.JobName,
-		errors.New("worker stopped while the run was in progress")))
-	if orphan.AnalysisRunID != 0 {
-		e.closeAnalysisRun(ctx, orphan.AnalysisRunID)
-	}
-}
-
-func (e *engine) closeAnalysisRun(ctx context.Context, analysisRunID int64) {
-	finished, done, err := e.runs.FinishAnalysisRunIfDone(ctx, analysisRunID)
-	if err != nil {
-		e.logger.ErrorContext(ctx, "Analysis run completion check failed",
-			slog.Int64("analysis_run_id", analysisRunID), logging.WithError(err))
-		return
-	}
-	if !done {
-		return
-	}
-	duration := finished.FinishedAt.Sub(finished.CreatedAt).Round(time.Minute)
-	e.logger.InfoContext(ctx, "Nightly analysis finished",
-		slog.Int64("analysis_run_id", finished.ID),
-		slog.String("status", finished.Status),
-		slog.Duration("duration", duration))
-	if finished.Status != scheduledrun.StatusPartial {
-		return
-	}
-	steps, err := e.runs.AnalysisRunSteps(ctx, finished.ID)
-	if err != nil {
-		e.logger.ErrorContext(ctx, "Analysis run steps unavailable", logging.WithError(err))
-	}
-	var failed []string
-	for _, step := range steps {
-		if step.Status == scheduledrun.StatusFailed {
-			failed = append(failed, step.JobName)
-		}
-	}
-	e.alert(ctx, fmt.Sprintf("analysis_partial:%d", finished.ID), fmt.Sprintf(
-		"Nightly analysis finished after %s with failed steps: %s. Results of the failed steps are from an earlier night.",
-		duration, strings.Join(failed, ", ")))
-}
-
-// drained chains drains: processed contract pages enqueue tender participant jobs.
-func (e *engine) drained(ctx context.Context, queue string) {
-	if queue != DrainContractChunks && queue != DrainArchivalTasks {
-		return
-	}
-	// A collapsed wake-up is fine here: the sweep catches what it misses.
-	if _, err := e.client.Insert(ctx, sweepArgs(DrainTenderParticipants), nil); err != nil {
-		e.logger.WarnContext(ctx, "Tender participant drain wake-up failed", logging.WithError(err))
-	}
-}
-
-func (e *engine) alert(ctx context.Context, key, text string) {
-	if err := registry.RaiseAlert(ctx, e.logger, e.notifier, postgreskv.NewClient(e.queries), key, text); err != nil {
-		e.logger.ErrorContext(ctx, "Operational alert failed", slog.String("alert", key), logging.WithError(err))
-	}
-}
-
-// handlerDependencies returns handler dependencies bound to the pool of the
-// lane the job runs in.
-func handlerDependencies(
-	logger *slog.Logger,
-	pool, ingestPool *pgxpool.Pool,
-	instanceID string,
-	notifier registry.Notifier,
-) func(queue string) registry.Dependencies {
-	build := func(source *pgxpool.Pool) registry.Dependencies {
-		return registry.Dependencies{
-			Logger:   logger,
-			TxSource: source,
-			Queries:  db.New(source),
-			WorkerID: instanceID,
-			Pool:     source,
-			Notifier: notifier,
-		}
-	}
-	local, ingest := build(pool), build(ingestPool)
-	return func(queue string) registry.Dependencies {
-		if queue == registry.QueueIngest {
-			return ingest
-		}
-		return local
-	}
-}
-
-func buildDrains(
-	ctx context.Context,
-	logger *slog.Logger,
-	cfg *config.Config,
-	pool *pgxpool.Pool,
-	instanceID string,
-) (map[string]drainFunc, error) {
-	queries := db.New(pool)
+	queries *db.Queries,
+	facts *analyticsadapter.Client,
+) *syncing.Service {
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
-	contractRepository := syncing.NewIngestionStore(queries)
-	procurementClient := goszakup.NewProcurementClient(
-		logger,
-		cfg.Api.BaseUrl,
-		cfg.Api.Token,
-		&http.Client{Timeout: goszakupRequestTimeout},
-	)
-	analyticsClient, err := analytics.Connect(cfg)
-	if err != nil {
-		return nil, err
-	}
-	ingestion := syncing.NewIngestionService(
-		logger, contractRepository, configService, procurementClient, analyticsClient,
-	)
-	syncPipeline := syncing.NewService(
-		logger,
-		configService,
-		ingestion,
-		syncing.NewStore(
-			pool,
-			queries,
-			func(tx pgx.Tx) syncing.Queries { return db.New(tx) },
-		),
-		ingestion,
-	)
-	unloads, err := unloadexcel.BuildWorker(ctx, cfg, unloadexcel.Dependencies{
-		Logger:   logger,
-		TxSource: pool,
-		Queries:  queries,
-		WorkerID: instanceID,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("create unload excel service: %w", err)
-	}
-	return map[string]drainFunc{
-		DrainContractChunks: func(ctx context.Context) (int, error) {
-			return syncPipeline.ProcessContractChunksOnce(ctx, instanceID)
-		},
-		DrainArchivalTasks: func(ctx context.Context) (int, error) {
-			return syncPipeline.ProcessArchivalContractSyncTasksOnce(ctx, instanceID)
-		},
-		DrainTenderParticipants: func(ctx context.Context) (int, error) {
-			return syncPipeline.ProcessTenderParticipantsOnce(ctx, instanceID)
-		},
-		DrainUnloads: unloads.ProcessUnloadRequestsOnce,
-	}, nil
+	ingestionStore := syncing.NewIngestionStore(queries)
+	source := goszakup.NewProcurementClient(logger, cfg.Api.BaseUrl, cfg.Api.Token,
+		&http.Client{Timeout: goszakupRequestTimeout})
+	ingestion := syncing.NewIngestionService(logger, ingestionStore, configService, source, facts)
+	return syncing.NewService(logger, configService, ingestionStore, syncing.NewStore(queries), ingestion)
 }
 
-type telegramNotifier struct {
-	adapter *telegram.HTTPAdapter
-	topicID *int
-}
-
-func (n telegramNotifier) Notify(ctx context.Context, text string) error {
-	return n.adapter.SendMessage(ctx, text, n.topicID)
-}
-
-func newNotifier(logger *slog.Logger, cfg *config.Config) (registry.Notifier, error) {
+func newNotifier(logger *slog.Logger, cfg *config.Config) (Notifier, error) {
 	values, err := telegramconfig.Parse(cfg.Telegram)
 	if err != nil {
 		return nil, fmt.Errorf("telegram configuration: %w", err)

@@ -68,11 +68,11 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 
 			repo := newFakeRepository()
 			repo.failDone = errors.New(test.failure)
-			unload := repo.seedClaimed(export.Unload{ID: 42}, "crashed-worker", 1)
+			unload := repo.seedClaimed(export.Unload{ID: 42})
 			crashedWorker := newTestService(
 				repo, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 				storage, config.ObjectStorage{}, &fakeTelegram{}, "secret",
-			).withWorkerID("crashed-worker")
+			)
 			reader, writer := io.Pipe()
 			go func() {
 				_, _ = io.Copy(writer, bytes.NewReader([]byte("workbook")))
@@ -104,11 +104,8 @@ func TestRustFSPublicationFailureInjectionCrashRetryReconciliation(t *testing.T)
 			retryWorker := newTestService(
 				repo, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 				storage, config.ObjectStorage{}, &fakeTelegram{}, "secret",
-			).withWorkerID("retry-worker")
-			var processed int
-			processed, err = retryWorker.ProcessUnloadPublicationCleanupOnce(t.Context())
-			require.NoError(t, err)
-			require.Equal(t, 1, processed)
+			)
+			require.NoError(t, retryWorker.ReconcileObjects(t.Context()))
 			require.Nil(t, repo.row(42).publication)
 
 			exists, fileErr = storage.FileExists(t.Context(), bucket, finalKey)

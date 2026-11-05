@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file admin/v1/admin.proto.
  */
 export const file_admin_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiLQoaRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIzChtEZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2USFAoHbWVzc2FnZRgBIAEoCUID4EECIiYKE0RlbGV0ZVVubG9hZFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIsChREZWxldGVVbmxvYWRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiGAoWQ2xlYXJBbGxFeHBvcnRzUmVxdWVzdCJLChdDbGVhckFsbEV4cG9ydHNSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQISGgoNZGVsZXRlZF9maWxlcxgCIAEoA0ID4EECIpABChhHZXRDb21wYW55UmVwb3J0c1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhAKA2JpbhgCIAEoCUID4EEBEhwKCmlzX2RlbGV0ZWQYAyABKAhCA+BBAUgAiAEBQg0KC19pc19kZWxldGVkIpkCCg1Db21wYW55UmVwb3J0Eg8KAmlkGAEgASgDQgPgQQISEAoDYmluGAIgASgJQgPgQQISGAoLcmVwb3J0X2RhdGUYAyABKAlCA+BBAhIaCg1yZWdpb25zX3Njb3BlGAQgASgJQgPgQQISHQoQaW5kaWNhdG9yc19zY29wZRgFIAEoCUID4EECEhMKBmJ1Y2tldBgGIAEoCUID4EECEhcKCm9iamVjdF9rZXkYByABKAlCA+BBAhIXCgpjcmVhdGVkX2J5GAggASgJQgPgQQISFwoKY3JlYXRlZF9hdBgJIAEoCUID4EECEhcKCnVwZGF0ZWRfYXQYCiABKAlCA+BBAhIXCgppc19kZWxldGVkGAsgASgIQgPgQQIieAoZR2V0Q29tcGFueVJlcG9ydHNSZXNwb25zZRItCgdyZXBvcnRzGAEgAygLMhcuYWRtaW4udjEuQ29tcGFueVJlcG9ydEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiJfChFHZXRVbmxvYWRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGYXV0aG9yGAIgASgJQgPgQQEinAMKC0FkbWluVW5sb2FkEg8KAmlkGAEgASgDQgPgQQISEwoGYXV0aG9yGAIgASgJQgPgQQISMgoGc3RhdHVzGAMgASgOMh0udW5sb2FkX2V4Y2VsLnYxLlVubG9hZFN0YXR1c0ID4EECEjIKCWluZGljYXRvchgEIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAhIQCgN1cmwYBSABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAYgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgHIAEoCUID4EECEi4KIXB1YmxpY2F0aW9uX3JlY29uY2lsaWF0aW9uX2ZhaWxlZBgIIAEoCEID4EECEiIKFXB1YmxpY2F0aW9uX29iamVjdF9pZBgJIAEoCUID4EEBEjAKI3B1YmxpY2F0aW9uX3JlY29uY2lsaWF0aW9uX2F0dGVtcHRzGAogASgFQgPgQQISNQoocHVibGljYXRpb25fcmVjb25jaWxpYXRpb25fbmV4dF9yZXRyeV9hdBgLIAEoCUID4EEBIm8KEkdldFVubG9hZHNSZXNwb25zZRIrCgd1bmxvYWRzGAEgAygLMhUuYWRtaW4udjEuQWRtaW5VbmxvYWRCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIiYQoTTGlzdFN5bmNSdW5zUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGc3RhdHVzGAIgASgJQgPgQQEi4wIKB1N5bmNSdW4SDwoCaWQYASABKANCA+BBAhIRCgRtb2RlGAIgASgJQgPgQQISFgoJc3luY19mcm9tGAMgASgJQgPgQQISFAoHc3luY190bxgEIAEoCUID4EECEhMKBnN0YXR1cxgFIAEoCUID4EECEhoKDWVycm9yX21lc3NhZ2UYBiABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAcgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgIIAEoCUID4EECEhkKDGNvbXBsZXRlZF9hdBgJIAEoCUID4EEBEhgKC3RvdGFsX3Rhc2tzGAogASgDQgPgQQISGgoNcGVuZGluZ190YXNrcxgLIAEoA0ID4EECEhoKDXJ1bm5pbmdfdGFza3MYDCABKANCA+BBAhIcCg9jb21wbGV0ZWRfdGFza3MYDSABKANCA+BBAhIYCgtlcnJvcl90YXNrcxgOIAEoA0ID4EECIn8KFExpc3RTeW5jUnVuc1Jlc3BvbnNlEiQKBHJ1bnMYASADKAsyES5hZG1pbi52MS5TeW5jUnVuQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEhMKBnBhdXNlZBgDIAEoCEID4EECIocBChRMaXN0U3luY1Rhc2tzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESGAoGcnVuX2lkGAIgASgDQgPgQQFIAIgBARITCgZzdGF0dXMYAyABKAlCA+BBAUIJCgdfcnVuX2lkIt8CCghTeW5jVGFzaxIPCgJpZBgBIAEoA0ID4EECEhMKBnJ1bl9pZBgCIAEoA0ID4EECEhYKCXN5bmNfZnJvbRgDIAEoCUID4EECEhQKB3N5bmNfdG8YBCABKAlCA+BBAhIZCgxjdXJzb3JfYWZ0ZXIYBSABKANCA+BBAhITCgZzdGF0dXMYBiABKAlCA+BBAhIVCghhdHRlbXB0cxgHIAEoBUID4EECEhgKC2xlYXNlX293bmVyGAggASgJQgPgQQESGQoMbGVhc2VkX3VudGlsGAkgASgJQgPgQQESHQoQY29udHJhY3RzX3N5bmNlZBgKIAEoBUID4EECEhcKCmxhc3RfZXJyb3IYCyABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAwgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgNIAEoCUID4EECEhkKDGNvbXBsZXRlZF9hdBgOIAEoCUID4EEBIm0KFUxpc3RTeW5jVGFza3NSZXNwb25zZRImCgV0YXNrcxgBIAMoCzISLmFkbWluLnYxLlN5bmNUYXNrQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIjgKH1JldHJ5RGVhZExldHRlclN5bmNUYXNrc1JlcXVlc3QSFQoIdGFza19pZHMYASADKANCA+BBAiI+CiBSZXRyeURlYWRMZXR0ZXJTeW5jVGFza3NSZXNwb25zZRIaCg1yZXRyaWVkX2NvdW50GAEgASgDQgPgQQIiMwocU2V0U3luY1BpcGVsaW5lUGF1c2VkUmVxdWVzdBITCgZwYXVzZWQYASABKAhCA+BBAiI0Ch1TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXNwb25zZRITCgZwYXVzZWQYASABKAhCA+BBAiIhCh9MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXF1ZXN0IqcBChNJbmRpY2F0b3JBY2Nlc3NGbGFnEjAKCWluZGljYXRvchgBIAEoDjIYLnNoYXJlZC52MS5Tb3J0SW5kaWNhdG9yQgPgQQISFAoHZW5hYmxlZBgCIAEoCEID4EECEi8KDWFsbG93ZWRfcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAhIXCgp1cGRhdGVkX2F0GAQgASgJQgPgQQEiVQogTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVzcG9uc2USMQoFZmxhZ3MYASADKAsyHS5hZG1pbi52MS5JbmRpY2F0b3JBY2Nlc3NGbGFnQgPgQQIimwEKIFVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWdSZXF1ZXN0EjAKCWluZGljYXRvchgBIAEoDjIYLnNoYXJlZC52MS5Tb3J0SW5kaWNhdG9yQgPgQQISFAoHZW5hYmxlZBgCIAEoCEID4EECEi8KDWFsbG93ZWRfcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAiJVCiFVcGRhdGVJbmRpY2F0b3JBY2Nlc3NGbGFnUmVzcG9uc2USMAoEZmxhZxgBIAEoCzIdLmFkbWluLnYxLkluZGljYXRvckFjY2Vzc0ZsYWdCA+BBAiJ9ChhMaXN0U2NoZWR1bGVkUnVuc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhUKCGpvYl9uYW1lGAIgASgJQgPgQQESEwoGc3RhdHVzGAMgASgJQgPgQQEi7AIKDFNjaGVkdWxlZFJ1bhIPCgJpZBgBIAEoA0ID4EECEhUKCGpvYl9uYW1lGAIgASgJQgPgQQISGQoMc2NoZWR1bGVkX2F0GAMgASgJQgPgQQISGQoMYXZhaWxhYmxlX2F0GAQgASgJQgPgQQISEwoGc3RhdHVzGAUgASgJQgPgQQISFQoIYXR0ZW1wdHMYBiABKAVCA+BBAhIZCgxtYXhfYXR0ZW1wdHMYByABKAVCA+BBAhIYCgtsZWFzZV9vd25lchgIIAEoCUID4EEBEh0KEGxlYXNlX2V4cGlyZXNfYXQYCSABKAlCA+BBARIZCgxoZWFydGJlYXRfYXQYCiABKAlCA+BBARIXCgpsYXN0X2Vycm9yGAsgASgJQgPgQQESFwoKY3JlYXRlZF9hdBgMIAEoCUID4EECEhcKCnN0YXJ0ZWRfYXQYDSABKAlCA+BBARIYCgtmaW5pc2hlZF9hdBgOIAEoCUID4EEBIm0KG09wZXJhdGlvbmFsUHJvY2Vzc0hlYXJ0YmVhdBIZCgxwcm9jZXNzX25hbWUYASABKAlCA+BBAhIYCgtpbnN0YW5jZV9pZBgCIAEoCUID4EECEhkKDGhlYXJ0YmVhdF9hdBgDIAEoCUID4EECIuIBChdTY2hlZHVsZWRSdW5RdWV1ZUhlYWx0aBIaCg1wZW5kaW5nX2NvdW50GAEgASgDQgPgQQISIwoWdGVybWluYWxfZmFpbHVyZV9jb3VudBgCIAEoA0ID4EECEh4KEW9sZGVzdF9wZW5kaW5nX2F0GAMgASgJQgPgQQESPQoJcHJvY2Vzc2VzGAQgAygLMiUuYWRtaW4udjEuT3BlcmF0aW9uYWxQcm9jZXNzSGVhcnRiZWF0QgPgQQISJwoab2xkZXN0X3BlbmRpbmdfYWdlX3NlY29uZHMYBSABKANCA+BBAiKsAQoZTGlzdFNjaGVkdWxlZFJ1bnNSZXNwb25zZRIpCgRydW5zGAEgAygLMhYuYWRtaW4udjEuU2NoZWR1bGVkUnVuQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjYKBmhlYWx0aBgDIAEoCzIhLmFkbWluLnYxLlNjaGVkdWxlZFJ1blF1ZXVlSGVhbHRoQgPgQQIiKwoYUmV0cnlTY2hlZHVsZWRSdW5SZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQIiRQoZUmV0cnlTY2hlZHVsZWRSdW5SZXNwb25zZRIoCgNydW4YASABKAsyFi5hZG1pbi52MS5TY2hlZHVsZWRSdW5CA+BBAiIVChNMaXN0Q3JvbkpvYnNSZXF1ZXN0IpYBCgdDcm9uSm9iEhUKCGpvYl9uYW1lGAEgASgJQgPgQQISFQoIc2NoZWR1bGUYAiABKAlCA+BBARIUCgdlbmFibGVkGAMgASgIQgPgQQISGAoLbmV4dF9ydW5fYXQYBCABKAlCA+BBARItCghsYXN0X3J1bhgFIAEoCzIWLmFkbWluLnYxLlNjaGVkdWxlZFJ1bkID4EEBIjwKFExpc3RDcm9uSm9ic1Jlc3BvbnNlEiQKBGpvYnMYASADKAsyES5hZG1pbi52MS5Dcm9uSm9iQgPgQQIiKgoRUnVuQ3JvbkpvYlJlcXVlc3QSFQoIam9iX25hbWUYASABKAlCA+BBAiI+ChJSdW5Dcm9uSm9iUmVzcG9uc2USKAoDcnVuGAEgASgLMhYuYWRtaW4udjEuU2NoZWR1bGVkUnVuQgPgQQIywA8KDEFkbWluU2VydmljZRKKAQoTRGVsZXRlQ29tcGFueVJlcG9ydBIkLmFkbWluLnYxLkRlbGV0ZUNvbXBhbnlSZXBvcnRSZXF1ZXN0GiUuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlc3BvbnNlIiaC0+STAiAqHi92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMve2lkfRJtCgxEZWxldGVVbmxvYWQSHS5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXF1ZXN0Gh4uYWRtaW4udjEuRGVsZXRlVW5sb2FkUmVzcG9uc2UiHoLT5JMCGCoWL3YxL2FkbWluL3VubG9hZHMve2lkfRJ6Cg9DbGVhckFsbEV4cG9ydHMSIC5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXF1ZXN0GiEuYWRtaW4udjEuQ2xlYXJBbGxFeHBvcnRzUmVzcG9uc2UiIoLT5JMCHDoBKiIXL3YxL2FkbWluL2V4cG9ydHMvY2xlYXISfwoRR2V0Q29tcGFueVJlcG9ydHMSIi5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1JlcXVlc3QaIy5hZG1pbi52MS5HZXRDb21wYW55UmVwb3J0c1Jlc3BvbnNlIiGC0+STAhsSGS92MS9hZG1pbi9jb21wYW55LXJlcG9ydHMSYgoKR2V0VW5sb2FkcxIbLmFkbWluLnYxLkdldFVubG9hZHNSZXF1ZXN0GhwuYWRtaW4udjEuR2V0VW5sb2Fkc1Jlc3BvbnNlIhmC0+STAhMSES92MS9hZG1pbi91bmxvYWRzEmoKDExpc3RTeW5jUnVucxIdLmFkbWluLnYxLkxpc3RTeW5jUnVuc1JlcXVlc3QaHi5hZG1pbi52MS5MaXN0U3luY1J1bnNSZXNwb25zZSIbgtPkkwIVEhMvdjEvYWRtaW4vc3luYy9ydW5zEm4KDUxpc3RTeW5jVGFza3MSHi5hZG1pbi52MS5MaXN0U3luY1Rhc2tzUmVxdWVzdBofLmFkbWluLnYxLkxpc3RTeW5jVGFza3NSZXNwb25zZSIcgtPkkwIWEhQvdjEvYWRtaW4vc3luYy90YXNrcxKkAQoYUmV0cnlEZWFkTGV0dGVyU3luY1Rhc2tzEikuYWRtaW4udjEuUmV0cnlEZWFkTGV0dGVyU3luY1Rhc2tzUmVxdWVzdBoqLmFkbWluLnYxLlJldHJ5RGVhZExldHRlclN5bmNUYXNrc1Jlc3BvbnNlIjGC0+STAis6ASoiJi92MS9hZG1pbi9zeW5jL3Rhc2tzL3JldHJ5LWRlYWQtbGV0dGVyEpMBChVTZXRTeW5jUGlwZWxpbmVQYXVzZWQSJi5hZG1pbi52MS5TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXF1ZXN0GicuYWRtaW4udjEuU2V0U3luY1BpcGVsaW5lUGF1c2VkUmVzcG9uc2UiKYLT5JMCIzoBKiIeL3YxL2FkbWluL3N5bmMvcGlwZWxpbmUvcGF1c2VkEpsBChhMaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3MSKS5hZG1pbi52MS5MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXF1ZXN0GiouYWRtaW4udjEuTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVzcG9uc2UiKILT5JMCIhIgL3YxL2FkbWluL2luZGljYXRvci1hY2Nlc3MtZmxhZ3MSqAEKGVVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWcSKi5hZG1pbi52MS5VcGRhdGVJbmRpY2F0b3JBY2Nlc3NGbGFnUmVxdWVzdBorLmFkbWluLnYxLlVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWdSZXNwb25zZSIygtPkkwIsOgEqIicvdjEvYWRtaW4vaW5kaWNhdG9yLWFjY2Vzcy1mbGFncy91cGRhdGUSfgoRTGlzdFNjaGVkdWxlZFJ1bnMSIi5hZG1pbi52MS5MaXN0U2NoZWR1bGVkUnVuc1JlcXVlc3QaIy5hZG1pbi52MS5MaXN0U2NoZWR1bGVkUnVuc1Jlc3BvbnNlIiCC0+STAhoSGC92MS9hZG1pbi9zY2hlZHVsZWQtcnVucxKMAQoRUmV0cnlTY2hlZHVsZWRSdW4SIi5hZG1pbi52MS5SZXRyeVNjaGVkdWxlZFJ1blJlcXVlc3QaIy5hZG1pbi52MS5SZXRyeVNjaGVkdWxlZFJ1blJlc3BvbnNlIi6C0+STAig6ASoiIy92MS9hZG1pbi9zY2hlZHVsZWQtcnVucy97aWR9L3JldHJ5EmoKDExpc3RDcm9uSm9icxIdLmFkbWluLnYxLkxpc3RDcm9uSm9ic1JlcXVlc3QaHi5hZG1pbi52MS5MaXN0Q3JvbkpvYnNSZXNwb25zZSIbgtPkkwIVEhMvdjEvYWRtaW4vY3Jvbi1qb2JzEnYKClJ1bkNyb25Kb2ISGy5hZG1pbi52MS5SdW5Dcm9uSm9iUmVxdWVzdBocLmFkbWluLnYxLlJ1bkNyb25Kb2JSZXNwb25zZSItgtPkkwInOgEqIiIvdjEvYWRtaW4vY3Jvbi1qb2JzL3tqb2JfbmFtZX0vcnVuQkBaPmdpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2FkbWluL3YxYgZwcm90bzM", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared, file_unload_excel_v1_unload_excel]);
+  fileDesc("ChRhZG1pbi92MS9hZG1pbi5wcm90bxIIYWRtaW4udjEiLQoaRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIzChtEZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2USFAoHbWVzc2FnZRgBIAEoCUID4EECIiYKE0RlbGV0ZVVubG9hZFJlcXVlc3QSDwoCaWQYASABKANCA+BBAiIsChREZWxldGVVbmxvYWRSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQIiGAoWQ2xlYXJBbGxFeHBvcnRzUmVxdWVzdCJLChdDbGVhckFsbEV4cG9ydHNSZXNwb25zZRIUCgdtZXNzYWdlGAEgASgJQgPgQQISGgoNZGVsZXRlZF9maWxlcxgCIAEoA0ID4EECIpABChhHZXRDb21wYW55UmVwb3J0c1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhAKA2JpbhgCIAEoCUID4EEBEhwKCmlzX2RlbGV0ZWQYAyABKAhCA+BBAUgAiAEBQg0KC19pc19kZWxldGVkIpkCCg1Db21wYW55UmVwb3J0Eg8KAmlkGAEgASgDQgPgQQISEAoDYmluGAIgASgJQgPgQQISGAoLcmVwb3J0X2RhdGUYAyABKAlCA+BBAhIaCg1yZWdpb25zX3Njb3BlGAQgASgJQgPgQQISHQoQaW5kaWNhdG9yc19zY29wZRgFIAEoCUID4EECEhMKBmJ1Y2tldBgGIAEoCUID4EECEhcKCm9iamVjdF9rZXkYByABKAlCA+BBAhIXCgpjcmVhdGVkX2J5GAggASgJQgPgQQISFwoKY3JlYXRlZF9hdBgJIAEoCUID4EECEhcKCnVwZGF0ZWRfYXQYCiABKAlCA+BBAhIXCgppc19kZWxldGVkGAsgASgIQgPgQQIieAoZR2V0Q29tcGFueVJlcG9ydHNSZXNwb25zZRItCgdyZXBvcnRzGAEgAygLMhcuYWRtaW4udjEuQ29tcGFueVJlcG9ydEID4EECEiwKBHBhZ2UYAiABKAsyGS5zaGFyZWQudjEuUGFnZURlc2NyaXB0b3JCA+BBAiJfChFHZXRVbmxvYWRzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGYXV0aG9yGAIgASgJQgPgQQEinAMKC0FkbWluVW5sb2FkEg8KAmlkGAEgASgDQgPgQQISEwoGYXV0aG9yGAIgASgJQgPgQQISMgoGc3RhdHVzGAMgASgOMh0udW5sb2FkX2V4Y2VsLnYxLlVubG9hZFN0YXR1c0ID4EECEjIKCWluZGljYXRvchgEIAEoDjIaLnVubG9hZF9leGNlbC52MS5JbmRpY2F0b3JCA+BBAhIQCgN1cmwYBSABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAYgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgHIAEoCUID4EECEi4KIXB1YmxpY2F0aW9uX3JlY29uY2lsaWF0aW9uX2ZhaWxlZBgIIAEoCEID4EECEiIKFXB1YmxpY2F0aW9uX29iamVjdF9pZBgJIAEoCUID4EEBEjAKI3B1YmxpY2F0aW9uX3JlY29uY2lsaWF0aW9uX2F0dGVtcHRzGAogASgFQgPgQQISNQoocHVibGljYXRpb25fcmVjb25jaWxpYXRpb25fbmV4dF9yZXRyeV9hdBgLIAEoCUID4EEBIm8KEkdldFVubG9hZHNSZXNwb25zZRIrCgd1bmxvYWRzGAEgAygLMhUuYWRtaW4udjEuQWRtaW5VbmxvYWRCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQIiYQoTTGlzdFN5bmNSdW5zUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESEwoGc3RhdHVzGAIgASgJQgPgQQEi4wIKB1N5bmNSdW4SDwoCaWQYASABKANCA+BBAhIRCgRtb2RlGAIgASgJQgPgQQISFgoJc3luY19mcm9tGAMgASgJQgPgQQISFAoHc3luY190bxgEIAEoCUID4EECEhMKBnN0YXR1cxgFIAEoCUID4EECEhoKDWVycm9yX21lc3NhZ2UYBiABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAcgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgIIAEoCUID4EECEhkKDGNvbXBsZXRlZF9hdBgJIAEoCUID4EEBEhgKC3RvdGFsX3Rhc2tzGAogASgDQgPgQQISGgoNcGVuZGluZ190YXNrcxgLIAEoA0ID4EECEhoKDXJ1bm5pbmdfdGFza3MYDCABKANCA+BBAhIcCg9jb21wbGV0ZWRfdGFza3MYDSABKANCA+BBAhIYCgtlcnJvcl90YXNrcxgOIAEoA0ID4EECIn8KFExpc3RTeW5jUnVuc1Jlc3BvbnNlEiQKBHJ1bnMYASADKAsyES5hZG1pbi52MS5TeW5jUnVuQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEhMKBnBhdXNlZBgDIAEoCEID4EECIocBChRMaXN0U3luY1Rhc2tzUmVxdWVzdBI1CgpwYWdpbmF0aW9uGAEgASgLMhwuc2hhcmVkLnYxLlBhZ2luYXRpb25SZXF1ZXN0QgPgQQESGAoGcnVuX2lkGAIgASgDQgPgQQFIAIgBARITCgZzdGF0dXMYAyABKAlCA+BBAUIJCgdfcnVuX2lkIt8CCghTeW5jVGFzaxIPCgJpZBgBIAEoA0ID4EECEhMKBnJ1bl9pZBgCIAEoA0ID4EECEhYKCXN5bmNfZnJvbRgDIAEoCUID4EECEhQKB3N5bmNfdG8YBCABKAlCA+BBAhIZCgxjdXJzb3JfYWZ0ZXIYBSABKANCA+BBAhITCgZzdGF0dXMYBiABKAlCA+BBAhIVCghhdHRlbXB0cxgHIAEoBUID4EECEhgKC2xlYXNlX293bmVyGAggASgJQgPgQQESGQoMbGVhc2VkX3VudGlsGAkgASgJQgPgQQESHQoQY29udHJhY3RzX3N5bmNlZBgKIAEoBUID4EECEhcKCmxhc3RfZXJyb3IYCyABKAlCA+BBARIXCgpjcmVhdGVkX2F0GAwgASgJQgPgQQISFwoKdXBkYXRlZF9hdBgNIAEoCUID4EECEhkKDGNvbXBsZXRlZF9hdBgOIAEoCUID4EEBIm0KFUxpc3RTeW5jVGFza3NSZXNwb25zZRImCgV0YXNrcxgBIAMoCzISLmFkbWluLnYxLlN5bmNUYXNrQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECIjgKH1JldHJ5RGVhZExldHRlclN5bmNUYXNrc1JlcXVlc3QSFQoIdGFza19pZHMYASADKANCA+BBAiI+CiBSZXRyeURlYWRMZXR0ZXJTeW5jVGFza3NSZXNwb25zZRIaCg1yZXRyaWVkX2NvdW50GAEgASgDQgPgQQIiMwocU2V0U3luY1BpcGVsaW5lUGF1c2VkUmVxdWVzdBITCgZwYXVzZWQYASABKAhCA+BBAiI0Ch1TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXNwb25zZRITCgZwYXVzZWQYASABKAhCA+BBAiIhCh9MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXF1ZXN0IqcBChNJbmRpY2F0b3JBY2Nlc3NGbGFnEjAKCWluZGljYXRvchgBIAEoDjIYLnNoYXJlZC52MS5Tb3J0SW5kaWNhdG9yQgPgQQISFAoHZW5hYmxlZBgCIAEoCEID4EECEi8KDWFsbG93ZWRfcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAhIXCgp1cGRhdGVkX2F0GAQgASgJQgPgQQEiVQogTGlzdEluZGljYXRvckFjY2Vzc0ZsYWdzUmVzcG9uc2USMQoFZmxhZ3MYASADKAsyHS5hZG1pbi52MS5JbmRpY2F0b3JBY2Nlc3NGbGFnQgPgQQIimwEKIFVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWdSZXF1ZXN0EjAKCWluZGljYXRvchgBIAEoDjIYLnNoYXJlZC52MS5Tb3J0SW5kaWNhdG9yQgPgQQISFAoHZW5hYmxlZBgCIAEoCEID4EECEi8KDWFsbG93ZWRfcm9sZXMYAyADKA4yEy5zaGFyZWQudjEuVXNlclJvbGVCA+BBAiJVCiFVcGRhdGVJbmRpY2F0b3JBY2Nlc3NGbGFnUmVzcG9uc2USMAoEZmxhZxgBIAEoCzIdLmFkbWluLnYxLkluZGljYXRvckFjY2Vzc0ZsYWdCA+BBAiJ9ChhMaXN0U2NoZWR1bGVkUnVuc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgBIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEhUKCGpvYl9uYW1lGAIgASgJQgPgQQESEwoGc3RhdHVzGAMgASgJQgPgQQEi7AIKDFNjaGVkdWxlZFJ1bhIPCgJpZBgBIAEoA0ID4EECEhUKCGpvYl9uYW1lGAIgASgJQgPgQQISGQoMc2NoZWR1bGVkX2F0GAMgASgJQgPgQQISGQoMYXZhaWxhYmxlX2F0GAQgASgJQgPgQQISEwoGc3RhdHVzGAUgASgJQgPgQQISFQoIYXR0ZW1wdHMYBiABKAVCA+BBAhIZCgxtYXhfYXR0ZW1wdHMYByABKAVCA+BBAhIYCgtsZWFzZV9vd25lchgIIAEoCUID4EEBEh0KEGxlYXNlX2V4cGlyZXNfYXQYCSABKAlCA+BBARIZCgxoZWFydGJlYXRfYXQYCiABKAlCA+BBARIXCgpsYXN0X2Vycm9yGAsgASgJQgPgQQESFwoKY3JlYXRlZF9hdBgMIAEoCUID4EECEhcKCnN0YXJ0ZWRfYXQYDSABKAlCA+BBARIYCgtmaW5pc2hlZF9hdBgOIAEoCUID4EEBIm0KG09wZXJhdGlvbmFsUHJvY2Vzc0hlYXJ0YmVhdBIZCgxwcm9jZXNzX25hbWUYASABKAlCA+BBAhIYCgtpbnN0YW5jZV9pZBgCIAEoCUID4EECEhkKDGhlYXJ0YmVhdF9hdBgDIAEoCUID4EECIuIBChdTY2hlZHVsZWRSdW5RdWV1ZUhlYWx0aBIaCg1wZW5kaW5nX2NvdW50GAEgASgDQgPgQQISIwoWdGVybWluYWxfZmFpbHVyZV9jb3VudBgCIAEoA0ID4EECEh4KEW9sZGVzdF9wZW5kaW5nX2F0GAMgASgJQgPgQQESPQoJcHJvY2Vzc2VzGAQgAygLMiUuYWRtaW4udjEuT3BlcmF0aW9uYWxQcm9jZXNzSGVhcnRiZWF0QgPgQQISJwoab2xkZXN0X3BlbmRpbmdfYWdlX3NlY29uZHMYBSABKANCA+BBAiKsAQoZTGlzdFNjaGVkdWxlZFJ1bnNSZXNwb25zZRIpCgRydW5zGAEgAygLMhYuYWRtaW4udjEuU2NoZWR1bGVkUnVuQgPgQQISLAoEcGFnZRgCIAEoCzIZLnNoYXJlZC52MS5QYWdlRGVzY3JpcHRvckID4EECEjYKBmhlYWx0aBgDIAEoCzIhLmFkbWluLnYxLlNjaGVkdWxlZFJ1blF1ZXVlSGVhbHRoQgPgQQIiKwoYUmV0cnlTY2hlZHVsZWRSdW5SZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQIiRQoZUmV0cnlTY2hlZHVsZWRSdW5SZXNwb25zZRIoCgNydW4YASABKAsyFi5hZG1pbi52MS5TY2hlZHVsZWRSdW5CA+BBAiIVChNMaXN0Q3JvbkpvYnNSZXF1ZXN0IpYBCgdDcm9uSm9iEhUKCGpvYl9uYW1lGAEgASgJQgPgQQISFQoIc2NoZWR1bGUYAiABKAlCA+BBARIUCgdlbmFibGVkGAMgASgIQgPgQQISGAoLbmV4dF9ydW5fYXQYBCABKAlCA+BBARItCghsYXN0X3J1bhgFIAEoCzIWLmFkbWluLnYxLlNjaGVkdWxlZFJ1bkID4EEBIjwKFExpc3RDcm9uSm9ic1Jlc3BvbnNlEiQKBGpvYnMYASADKAsyES5hZG1pbi52MS5Dcm9uSm9iQgPgQQIiKgoRUnVuQ3JvbkpvYlJlcXVlc3QSFQoIam9iX25hbWUYASABKAlCA+BBAiI+ChJSdW5Dcm9uSm9iUmVzcG9uc2USKAoDcnVuGAEgASgLMhYuYWRtaW4udjEuU2NoZWR1bGVkUnVuQgPgQQIiYQoPTGlzdEpvYnNSZXF1ZXN0EhEKBGtpbmQYASABKAlCA+BBARISCgVzdGF0ZRgCIAEoCUID4EEBEhMKBmN1cnNvchgDIAEoCUID4EEBEhIKBWxpbWl0GAQgASgFQgPgQQEimAIKA0pvYhIPCgJpZBgBIAEoA0ID4EECEhEKBGtpbmQYAiABKAlCA+BBAhISCgVxdWV1ZRgDIAEoCUID4EECEhIKBXN0YXRlGAQgASgJQgPgQQISFAoHYXR0ZW1wdBgFIAEoBUID4EECEhkKDG1heF9hdHRlbXB0cxgGIAEoBUID4EECEhcKCmxhc3RfZXJyb3IYByABKAlCA+BBARIRCgRhcmdzGAggASgJQgPgQQISFwoKY3JlYXRlZF9hdBgJIAEoCUID4EECEhkKDHNjaGVkdWxlZF9hdBgKIAEoCUID4EECEhkKDGF0dGVtcHRlZF9hdBgLIAEoCUID4EEBEhkKDGZpbmFsaXplZF9hdBgMIAEoCUID4EEBIjIKCEpvYlF1ZXVlEhEKBG5hbWUYASABKAlCA+BBAhITCgZwYXVzZWQYAiABKAhCA+BBAiKRAQoQTGlzdEpvYnNSZXNwb25zZRIgCgRqb2JzGAEgAygLMg0uYWRtaW4udjEuSm9iQgPgQQISGAoLbmV4dF9jdXJzb3IYAiABKAlCA+BBARInCgZxdWV1ZXMYAyADKAsyEi5hZG1pbi52MS5Kb2JRdWV1ZUID4EECEhgKC3N5bmNfcGF1c2VkGAQgASgIQgPgQQIiIgoPUmV0cnlKb2JSZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQIiMwoQUmV0cnlKb2JSZXNwb25zZRIfCgNqb2IYASABKAsyDS5hZG1pbi52MS5Kb2JCA+BBAjKUEQoMQWRtaW5TZXJ2aWNlEooBChNEZWxldGVDb21wYW55UmVwb3J0EiQuYWRtaW4udjEuRGVsZXRlQ29tcGFueVJlcG9ydFJlcXVlc3QaJS5hZG1pbi52MS5EZWxldGVDb21wYW55UmVwb3J0UmVzcG9uc2UiJoLT5JMCICoeL3YxL2FkbWluL2NvbXBhbnktcmVwb3J0cy97aWR9Em0KDERlbGV0ZVVubG9hZBIdLmFkbWluLnYxLkRlbGV0ZVVubG9hZFJlcXVlc3QaHi5hZG1pbi52MS5EZWxldGVVbmxvYWRSZXNwb25zZSIegtPkkwIYKhYvdjEvYWRtaW4vdW5sb2Fkcy97aWR9EnoKD0NsZWFyQWxsRXhwb3J0cxIgLmFkbWluLnYxLkNsZWFyQWxsRXhwb3J0c1JlcXVlc3QaIS5hZG1pbi52MS5DbGVhckFsbEV4cG9ydHNSZXNwb25zZSIigtPkkwIcOgEqIhcvdjEvYWRtaW4vZXhwb3J0cy9jbGVhchJ/ChFHZXRDb21wYW55UmVwb3J0cxIiLmFkbWluLnYxLkdldENvbXBhbnlSZXBvcnRzUmVxdWVzdBojLmFkbWluLnYxLkdldENvbXBhbnlSZXBvcnRzUmVzcG9uc2UiIYLT5JMCGxIZL3YxL2FkbWluL2NvbXBhbnktcmVwb3J0cxJiCgpHZXRVbmxvYWRzEhsuYWRtaW4udjEuR2V0VW5sb2Fkc1JlcXVlc3QaHC5hZG1pbi52MS5HZXRVbmxvYWRzUmVzcG9uc2UiGYLT5JMCExIRL3YxL2FkbWluL3VubG9hZHMSbQoMTGlzdFN5bmNSdW5zEh0uYWRtaW4udjEuTGlzdFN5bmNSdW5zUmVxdWVzdBoeLmFkbWluLnYxLkxpc3RTeW5jUnVuc1Jlc3BvbnNlIh6IAgGC0+STAhUSEy92MS9hZG1pbi9zeW5jL3J1bnMScQoNTGlzdFN5bmNUYXNrcxIeLmFkbWluLnYxLkxpc3RTeW5jVGFza3NSZXF1ZXN0Gh8uYWRtaW4udjEuTGlzdFN5bmNUYXNrc1Jlc3BvbnNlIh+IAgGC0+STAhYSFC92MS9hZG1pbi9zeW5jL3Rhc2tzEqcBChhSZXRyeURlYWRMZXR0ZXJTeW5jVGFza3MSKS5hZG1pbi52MS5SZXRyeURlYWRMZXR0ZXJTeW5jVGFza3NSZXF1ZXN0GiouYWRtaW4udjEuUmV0cnlEZWFkTGV0dGVyU3luY1Rhc2tzUmVzcG9uc2UiNIgCAYLT5JMCKzoBKiImL3YxL2FkbWluL3N5bmMvdGFza3MvcmV0cnktZGVhZC1sZXR0ZXISkwEKFVNldFN5bmNQaXBlbGluZVBhdXNlZBImLmFkbWluLnYxLlNldFN5bmNQaXBlbGluZVBhdXNlZFJlcXVlc3QaJy5hZG1pbi52MS5TZXRTeW5jUGlwZWxpbmVQYXVzZWRSZXNwb25zZSIpgtPkkwIjOgEqIh4vdjEvYWRtaW4vc3luYy9waXBlbGluZS9wYXVzZWQSmwEKGExpc3RJbmRpY2F0b3JBY2Nlc3NGbGFncxIpLmFkbWluLnYxLkxpc3RJbmRpY2F0b3JBY2Nlc3NGbGFnc1JlcXVlc3QaKi5hZG1pbi52MS5MaXN0SW5kaWNhdG9yQWNjZXNzRmxhZ3NSZXNwb25zZSIogtPkkwIiEiAvdjEvYWRtaW4vaW5kaWNhdG9yLWFjY2Vzcy1mbGFncxKoAQoZVXBkYXRlSW5kaWNhdG9yQWNjZXNzRmxhZxIqLmFkbWluLnYxLlVwZGF0ZUluZGljYXRvckFjY2Vzc0ZsYWdSZXF1ZXN0GisuYWRtaW4udjEuVXBkYXRlSW5kaWNhdG9yQWNjZXNzRmxhZ1Jlc3BvbnNlIjKC0+STAiw6ASoiJy92MS9hZG1pbi9pbmRpY2F0b3ItYWNjZXNzLWZsYWdzL3VwZGF0ZRKBAQoRTGlzdFNjaGVkdWxlZFJ1bnMSIi5hZG1pbi52MS5MaXN0U2NoZWR1bGVkUnVuc1JlcXVlc3QaIy5hZG1pbi52MS5MaXN0U2NoZWR1bGVkUnVuc1Jlc3BvbnNlIiOIAgGC0+STAhoSGC92MS9hZG1pbi9zY2hlZHVsZWQtcnVucxKPAQoRUmV0cnlTY2hlZHVsZWRSdW4SIi5hZG1pbi52MS5SZXRyeVNjaGVkdWxlZFJ1blJlcXVlc3QaIy5hZG1pbi52MS5SZXRyeVNjaGVkdWxlZFJ1blJlc3BvbnNlIjGIAgGC0+STAig6ASoiIy92MS9hZG1pbi9zY2hlZHVsZWQtcnVucy97aWR9L3JldHJ5EmoKDExpc3RDcm9uSm9icxIdLmFkbWluLnYxLkxpc3RDcm9uSm9ic1JlcXVlc3QaHi5hZG1pbi52MS5MaXN0Q3JvbkpvYnNSZXNwb25zZSIbgtPkkwIVEhMvdjEvYWRtaW4vY3Jvbi1qb2JzEnYKClJ1bkNyb25Kb2ISGy5hZG1pbi52MS5SdW5Dcm9uSm9iUmVxdWVzdBocLmFkbWluLnYxLlJ1bkNyb25Kb2JSZXNwb25zZSItgtPkkwInOgEqIiIvdjEvYWRtaW4vY3Jvbi1qb2JzL3tqb2JfbmFtZX0vcnVuElkKCExpc3RKb2JzEhkuYWRtaW4udjEuTGlzdEpvYnNSZXF1ZXN0GhouYWRtaW4udjEuTGlzdEpvYnNSZXNwb25zZSIWgtPkkwIQEg4vdjEvYWRtaW4vam9icxJnCghSZXRyeUpvYhIZLmFkbWluLnYxLlJldHJ5Sm9iUmVxdWVzdBoaLmFkbWluLnYxLlJldHJ5Sm9iUmVzcG9uc2UiJILT5JMCHjoBKiIZL3YxL2FkbWluL2pvYnMve2lkfS9yZXRyeUJAWj5naXRodWIuY29tL1FhcmFMYWJzL2FkYWxxYXJhdS9zcmMvYmFja2VuZC9pbnRlcm5hbC9wYi9hZG1pbi92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_shared_v1_shared, file_unload_excel_v1_unload_excel]);
 
 /**
  * DeleteCompanyReportRequest is the request for deleting a report by ID.
@@ -1050,7 +1050,8 @@ export const ListScheduledRunsRequestSchema: GenMessage<ListScheduledRunsRequest
   messageDesc(file_admin_v1_admin, 27);
 
 /**
- * ScheduledRun describes one durable job occurrence.
+ * ScheduledRun describes one job of a scheduled job. Its identifier is the
+ * River job's; the lease and heartbeat fields are no longer set.
  *
  * @generated from message admin.v1.ScheduledRun
  */
@@ -1450,6 +1451,261 @@ export const RunCronJobResponseSchema: GenMessage<RunCronJobResponse> = /*@__PUR
   messageDesc(file_admin_v1_admin, 38);
 
 /**
+ * ListJobsRequest filters background jobs.
+ *
+ * @generated from message admin.v1.ListJobsRequest
+ */
+export type ListJobsRequest = Message<"admin.v1.ListJobsRequest"> & {
+  /**
+   * Exact job kind, for example sync_contracts. Empty lists every kind.
+   *
+   * @generated from field: string kind = 1;
+   */
+  kind: string;
+
+  /**
+   * Exact River state: available, scheduled, running, retryable, completed,
+   * cancelled, or discarded. Empty lists every state.
+   *
+   * @generated from field: string state = 2;
+   */
+  state: string;
+
+  /**
+   * Cursor from a previous response's next_cursor; empty starts from the
+   * newest job.
+   *
+   * @generated from field: string cursor = 3;
+   */
+  cursor: string;
+
+  /**
+   * Maximum number of jobs, from 1 to 200; 0 means 50.
+   *
+   * @generated from field: int32 limit = 4;
+   */
+  limit: number;
+};
+
+/**
+ * Describes the message admin.v1.ListJobsRequest.
+ * Use `create(ListJobsRequestSchema)` to create a new message.
+ */
+export const ListJobsRequestSchema: GenMessage<ListJobsRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 39);
+
+/**
+ * Job is one background job as River records it.
+ *
+ * @generated from message admin.v1.Job
+ */
+export type Job = Message<"admin.v1.Job"> & {
+  /**
+   * River job identifier.
+   *
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * Job kind, for example sync_contracts.
+   *
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * Queue the job runs on.
+   *
+   * @generated from field: string queue = 3;
+   */
+  queue: string;
+
+  /**
+   * River state: available, scheduled, running, retryable, completed,
+   * cancelled, or discarded.
+   *
+   * @generated from field: string state = 4;
+   */
+  state: string;
+
+  /**
+   * Attempts started so far.
+   *
+   * @generated from field: int32 attempt = 5;
+   */
+  attempt: number;
+
+  /**
+   * Attempts allowed before the job is discarded.
+   *
+   * @generated from field: int32 max_attempts = 6;
+   */
+  maxAttempts: number;
+
+  /**
+   * Error of the latest failed attempt, empty when none failed.
+   *
+   * @generated from field: string last_error = 7;
+   */
+  lastError: string;
+
+  /**
+   * Job arguments as JSON.
+   *
+   * @generated from field: string args = 8;
+   */
+  args: string;
+
+  /**
+   * Insertion timestamp.
+   *
+   * @generated from field: string created_at = 9;
+   */
+  createdAt: string;
+
+  /**
+   * Timestamp the job is due or was due.
+   *
+   * @generated from field: string scheduled_at = 10;
+   */
+  scheduledAt: string;
+
+  /**
+   * Start of the latest attempt, empty when none started.
+   *
+   * @generated from field: string attempted_at = 11;
+   */
+  attemptedAt: string;
+
+  /**
+   * Timestamp the job completed, was cancelled, or was discarded.
+   *
+   * @generated from field: string finalized_at = 12;
+   */
+  finalizedAt: string;
+};
+
+/**
+ * Describes the message admin.v1.Job.
+ * Use `create(JobSchema)` to create a new message.
+ */
+export const JobSchema: GenMessage<Job> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 40);
+
+/**
+ * JobQueue is the state of one queue.
+ *
+ * @generated from message admin.v1.JobQueue
+ */
+export type JobQueue = Message<"admin.v1.JobQueue"> & {
+  /**
+   * Queue name.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Whether the queue is paused: its waiting jobs do not start.
+   *
+   * @generated from field: bool paused = 2;
+   */
+  paused: boolean;
+};
+
+/**
+ * Describes the message admin.v1.JobQueue.
+ * Use `create(JobQueueSchema)` to create a new message.
+ */
+export const JobQueueSchema: GenMessage<JobQueue> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 41);
+
+/**
+ * ListJobsResponse contains one page of jobs and every queue.
+ *
+ * @generated from message admin.v1.ListJobsResponse
+ */
+export type ListJobsResponse = Message<"admin.v1.ListJobsResponse"> & {
+  /**
+   * Jobs, newest first.
+   *
+   * @generated from field: repeated admin.v1.Job jobs = 1;
+   */
+  jobs: Job[];
+
+  /**
+   * Cursor of the next page, empty on the last page.
+   *
+   * @generated from field: string next_cursor = 2;
+   */
+  nextCursor: string;
+
+  /**
+   * Every queue known to River.
+   *
+   * @generated from field: repeated admin.v1.JobQueue queues = 3;
+   */
+  queues: JobQueue[];
+
+  /**
+   * Whether contract synchronization is paused.
+   *
+   * @generated from field: bool sync_paused = 4;
+   */
+  syncPaused: boolean;
+};
+
+/**
+ * Describes the message admin.v1.ListJobsResponse.
+ * Use `create(ListJobsResponseSchema)` to create a new message.
+ */
+export const ListJobsResponseSchema: GenMessage<ListJobsResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 42);
+
+/**
+ * RetryJobRequest selects a job.
+ *
+ * @generated from message admin.v1.RetryJobRequest
+ */
+export type RetryJobRequest = Message<"admin.v1.RetryJobRequest"> & {
+  /**
+   * River job identifier.
+   *
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+};
+
+/**
+ * Describes the message admin.v1.RetryJobRequest.
+ * Use `create(RetryJobRequestSchema)` to create a new message.
+ */
+export const RetryJobRequestSchema: GenMessage<RetryJobRequest> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 43);
+
+/**
+ * RetryJobResponse contains the job after the retry.
+ *
+ * @generated from message admin.v1.RetryJobResponse
+ */
+export type RetryJobResponse = Message<"admin.v1.RetryJobResponse"> & {
+  /**
+   * The job, made available to run.
+   *
+   * @generated from field: admin.v1.Job job = 1;
+   */
+  job?: Job | undefined;
+};
+
+/**
+ * Describes the message admin.v1.RetryJobResponse.
+ * Use `create(RetryJobResponseSchema)` to create a new message.
+ */
+export const RetryJobResponseSchema: GenMessage<RetryJobResponse> = /*@__PURE__*/
+  messageDesc(file_admin_v1_admin, 44);
+
+/**
  * @generated from service admin.v1.AdminService
  */
 export const AdminService: GenService<{
@@ -1513,10 +1769,11 @@ export const AdminService: GenService<{
     output: typeof GetUnloadsResponseSchema;
   },
   /**
-   * ListSyncRuns returns contract sync pipeline runs with task counters.
-   * Requires ADMIN role to access.
+   * ListSyncRuns is deprecated: contract synchronization runs as River jobs
+   * listed by ListJobs. It returns no runs, and paused as ListJobs reports it.
    *
    * @generated from rpc admin.v1.AdminService.ListSyncRuns
+   * @deprecated
    */
   listSyncRuns: {
     methodKind: "unary";
@@ -1524,10 +1781,11 @@ export const AdminService: GenService<{
     output: typeof ListSyncRunsResponseSchema;
   },
   /**
-   * ListSyncTasks returns contract sync pipeline tasks.
-   * Requires ADMIN role to access.
+   * ListSyncTasks is deprecated: contract synchronization runs as River jobs
+   * listed by ListJobs. It returns no tasks.
    *
    * @generated from rpc admin.v1.AdminService.ListSyncTasks
+   * @deprecated
    */
   listSyncTasks: {
     methodKind: "unary";
@@ -1535,10 +1793,10 @@ export const AdminService: GenService<{
     output: typeof ListSyncTasksResponseSchema;
   },
   /**
-   * RetryDeadLetterSyncTasks moves failed sync tasks back to pending.
-   * Requires ADMIN role to access.
+   * RetryDeadLetterSyncTasks is deprecated: use RetryJob. It retries nothing.
    *
    * @generated from rpc admin.v1.AdminService.RetryDeadLetterSyncTasks
+   * @deprecated
    */
   retryDeadLetterSyncTasks: {
     methodKind: "unary";
@@ -1546,7 +1804,9 @@ export const AdminService: GenService<{
     output: typeof RetryDeadLetterSyncTasksResponseSchema;
   },
   /**
-   * SetSyncPipelinePaused pauses or resumes the contract sync pipeline.
+   * SetSyncPipelinePaused pauses or resumes contract synchronization: the
+   * River queues of its jobs. A running job finishes its current attempt.
+   * ListJobs reports the queues' state.
    * Requires ADMIN role to access.
    *
    * @generated from rpc admin.v1.AdminService.SetSyncPipelinePaused
@@ -1579,9 +1839,10 @@ export const AdminService: GenService<{
     output: typeof UpdateIndicatorAccessFlagResponseSchema;
   },
   /**
-   * ListScheduledRuns returns durable scheduled jobs and operational health.
+   * ListScheduledRuns is deprecated: use ListJobs. It returns no runs.
    *
    * @generated from rpc admin.v1.AdminService.ListScheduledRuns
+   * @deprecated
    */
   listScheduledRuns: {
     methodKind: "unary";
@@ -1589,9 +1850,10 @@ export const AdminService: GenService<{
     output: typeof ListScheduledRunsResponseSchema;
   },
   /**
-   * RetryScheduledRun retries one terminal scheduled run.
+   * RetryScheduledRun is deprecated: use RetryJob. It answers NotFound.
    *
    * @generated from rpc admin.v1.AdminService.RetryScheduledRun
+   * @deprecated
    */
   retryScheduledRun: {
     methodKind: "unary";
@@ -1599,7 +1861,9 @@ export const AdminService: GenService<{
     output: typeof RetryScheduledRunResponseSchema;
   },
   /**
-   * ListCronJobs returns all registered cron definitions and their last run.
+   * ListCronJobs returns every scheduled job: its cron expression, its next
+   * occurrence, and its latest job. Steps of the nightly analysis have no
+   * expression of their own.
    *
    * @generated from rpc admin.v1.AdminService.ListCronJobs
    */
@@ -1609,7 +1873,8 @@ export const AdminService: GenService<{
     output: typeof ListCronJobsResponseSchema;
   },
   /**
-   * RunCronJob queues an enabled cron definition for immediate execution.
+   * RunCronJob queues an enabled scheduled job for immediate execution. When
+   * one is already waiting or running, it returns that one instead.
    *
    * @generated from rpc admin.v1.AdminService.RunCronJob
    */
@@ -1617,6 +1882,30 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof RunCronJobRequestSchema;
     output: typeof RunCronJobResponseSchema;
+  },
+  /**
+   * ListJobs returns background jobs, newest first, and the state of every
+   * queue. Finished jobs are kept for a week, failed ones for thirty days.
+   * Requires ADMIN role to access.
+   *
+   * @generated from rpc admin.v1.AdminService.ListJobs
+   */
+  listJobs: {
+    methodKind: "unary";
+    input: typeof ListJobsRequestSchema;
+    output: typeof ListJobsResponseSchema;
+  },
+  /**
+   * RetryJob makes a job run again as soon as possible: a failed or
+   * cancelled job gets a fresh attempt, a waiting one stops waiting.
+   * Requires ADMIN role to access.
+   *
+   * @generated from rpc admin.v1.AdminService.RetryJob
+   */
+  retryJob: {
+    methodKind: "unary";
+    input: typeof RetryJobRequestSchema;
+    output: typeof RetryJobResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_admin_v1_admin, 0);

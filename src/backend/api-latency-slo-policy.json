@@ -2,15 +2,15 @@
   "version": 1,
   "p95TargetMs": 1000,
   "registeredUnaryServiceCount": 26,
-  "registeredUnaryRpcCount": 89,
+  "registeredUnaryRpcCount": 91,
   "classes": {
-    "interactive": 86,
+    "interactive": 88,
     "jobStart": 1,
     "longCompletionExcluded": 2
   },
   "auth": {
     "optionalProcedureCount": 0,
-    "protectedProcedureCount": 89,
+    "protectedProcedureCount": 91,
     "optionalProcedures": []
   },
   "jobStartProcedures": [

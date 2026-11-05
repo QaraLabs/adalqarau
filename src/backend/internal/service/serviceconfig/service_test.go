@@ -29,13 +29,13 @@ func TestGetBusinessConfigRejectsMalformedPersistedValue(t *testing.T) {
 	t.Parallel()
 
 	service := NewService(repositoryStub{configs: model.ConfigMap{
-		model.KeyContractSyncWorkerCount: {
-			Key:   model.KeyContractSyncWorkerCount,
+		model.KeyContractSyncChunkDays: {
+			Key:   model.KeyContractSyncChunkDays,
 			Value: "not-an-integer",
 		},
 	}})
 
 	_, err := service.GetBusinessConfig(t.Context())
 	require.ErrorContains(t, err, "get business config")
-	require.ErrorContains(t, err, model.KeyContractSyncWorkerCount)
+	require.ErrorContains(t, err, model.KeyContractSyncChunkDays)
 }

@@ -25,10 +25,8 @@ import (
 const contractDSN = "ADALQARAU_EXPORTS_INTEGRATION_DSN"
 
 const (
-	contractWorker      = "worker-a"
-	contractOtherWorker = "worker-b"
-	contractBucket      = "exports"
-	contractKey         = "report.xlsx"
+	contractBucket = "exports"
+	contractKey    = "report.xlsx"
 )
 
 var contractOwner = export.AccessScope{UserID: 7, Login: "owner"}
@@ -60,7 +58,7 @@ func TestRepositoryContractOnPostgres(t *testing.T) {
 }
 
 // newPostgresContractRepository gives a scenario its own copy of unload_requests
-// in a private schema, because claims see every row in the table.
+// in a private schema, so that the reconciliation queries see only its rows.
 func newPostgresContractRepository(t *testing.T, dsn string, settings ...map[string]string) contractRepository {
 	t.Helper()
 	ctx := context.Background()
@@ -102,18 +100,11 @@ func newPostgresContractRepository(t *testing.T, dsn string, settings ...map[str
 const shiftTimestampsBack = `
 UPDATE unload_requests SET
 	locked_at = locked_at - make_interval(secs => $1),
-	retry_not_before = retry_not_before - make_interval(secs => $1),
 	staging_created_at = staging_created_at - make_interval(secs => $1),
 	staging_cleanup_retry_not_before = staging_cleanup_retry_not_before - make_interval(secs => $1),
-	staging_cleanup_lease_expires_at = staging_cleanup_lease_expires_at - make_interval(secs => $1),
 	publication_created_at = publication_created_at - make_interval(secs => $1),
 	publication_cleanup_retry_not_before = publication_cleanup_retry_not_before - make_interval(secs => $1),
-	publication_cleanup_lease_expires_at = publication_cleanup_lease_expires_at - make_interval(secs => $1),
-	output_expires_at = output_expires_at - make_interval(secs => $1),
-	created_notification_retry_not_before = created_notification_retry_not_before - make_interval(secs => $1),
-	created_notification_lease_expires_at = created_notification_lease_expires_at - make_interval(secs => $1),
-	failure_notification_retry_not_before = failure_notification_retry_not_before - make_interval(secs => $1),
-	failure_notification_lease_expires_at = failure_notification_lease_expires_at - make_interval(secs => $1)`
+	output_expires_at = output_expires_at - make_interval(secs => $1)`
 
 // TestPublishOutlivesIdleInTransactionTimeoutOnPostgres publishes on a server
 // that kills idle transactions, as infra/postgres/postgresql.conf does after five
@@ -128,7 +119,7 @@ func TestPublishOutlivesIdleInTransactionTimeoutOnPostgres(t *testing.T) {
 		"idle_in_transaction_session_timeout": strconv.Itoa(int(idleTimeout / time.Millisecond)),
 	})
 	id := contractCreate(t, repo)
-	unload := contractClaim(t, repo, contractWorker)
+	unload := contractClaim(t, repo, id)
 
 	published, err := contractPublishObject(t, repo, unload, func(context.Context) error {
 		time.Sleep(5 * idleTimeout)
@@ -146,18 +137,15 @@ func runRepositoryContract(t *testing.T, newRepository func(*testing.T) contract
 		name string
 		run  func(*testing.T, contractRepository)
 	}{
-		{"claims oldest first and leases it", contractClaimOrder},
-		{"retries after the delay until attempts run out", contractRetries},
-		{"a stale lease cannot touch the row", contractLeaseFence},
-		{"dead-letters an abandoned exhausted row", contractDeadLetter},
-		{"a dead letter owes its owner one notice", contractDeadLetterNotice},
-		{"only a dead letter owes a notice", contractNoNoticeWithoutDeadLetter},
-		{"claims by ID under the same rules", contractClaimByID},
+		{"records a request together with its work", contractCreateSchedules},
+		{"claims a waiting or unfinished request with a fresh token", contractClaimRequest},
+		{"a failed attempt waits; a final one fails and owes a notice", contractFailAttempt},
+		{"a fenced attempt cannot touch the row", contractLeaseFence},
+		{"fails requests abandoned in progress", contractAbandoned},
 		{"publishes and exposes the object", contractPublish},
-		{"a lease lost during the copy does not publish", contractPublishFence},
-		{"a copy longer than the lease completes when renewed", contractPublishRenewedDuringCopy},
-		{"keeps a row with an unresolved publication out of claims", contractFailedPublish},
-		{"reclaims stale staging objects", contractStagingCleanup},
+		{"a fence lost during the copy does not publish", contractPublishFence},
+		{"hands a failed publication to the next attempt", contractFailedPublish},
+		{"reconciles staging objects no attempt holds", contractStagingCleanup},
 		{"reconciles abandoned and committed publications", contractPublicationCleanup},
 		{"tracks creation notifications separately", contractNotifications},
 		{"scopes access", contractAccessScope},
@@ -167,43 +155,45 @@ func runRepositoryContract(t *testing.T, newRepository func(*testing.T) contract
 	}
 }
 
+// contractNoWork schedules nothing.
+func contractNoWork(context.Context, pgx.Tx, int64) error { return nil }
+
+// contractScheduled records what a scenario scheduled.
+type contractScheduled struct{ ids []int64 }
+
+func (s *contractScheduled) schedule(_ context.Context, _ pgx.Tx, id int64) error {
+	s.ids = append(s.ids, id)
+	return nil
+}
+
 func contractCreate(t *testing.T, repo contractRepository, regions ...region.Region) int64 {
 	t.Helper()
 	id, err := repo.CreateUnload(t.Context(), export.Unload{
 		Status: export.UnloadStatusCreated, Author: contractOwner.Login, OwnerUserID: contractOwner.UserID,
 		Indicator: export.IndicatorContractDiff, Request: export.GetIndicatorFilter{Regions: regions},
-	})
+	}, contractNoWork)
 	require.NoError(t, err)
 	return id
 }
 
-func contractTryClaim(t *testing.T, repo contractRepository, workerID string) (export.Unload, error) {
+func contractClaim(t *testing.T, repo contractRepository, id int64) export.Unload {
 	t.Helper()
-	return repo.ClaimNextUnloadRequest(
-		t.Context(), workerID, UnloadLeaseDuration, UnloadMaxAttempts, UnloadDeadLetterBatchSize, UnloadLeaseExpiredDiagnostic,
-	)
-}
-
-func contractClaim(t *testing.T, repo contractRepository, workerID string) export.Unload {
-	t.Helper()
-	unload, err := contractTryClaim(t, repo, workerID)
+	attempt, err := repo.ClaimUnload(t.Context(), id)
 	require.NoError(t, err)
-	return unload
+	return attempt.Unload
 }
 
-func requireNoClaim(t *testing.T, repo contractRepository) {
+func requireNoClaim(t *testing.T, repo contractRepository, id int64) {
 	t.Helper()
-	_, err := contractTryClaim(t, repo, contractWorker)
+	_, err := repo.ClaimUnload(t.Context(), id)
 	require.ErrorIs(t, err, export.ErrNoPendingWork)
 }
 
-func contractFail(t *testing.T, repo contractRepository, unload export.Unload, workerID string) (export.Status, bool) {
+func contractFail(t *testing.T, repo contractRepository, unload export.Unload, final bool, notify Scheduler) bool {
 	t.Helper()
-	status, changed, err := repo.FailUnload(
-		t.Context(), unload.ID, errors.New("attempt failed"), workerID, unload.LeaseToken, UnloadMaxAttempts, UnloadRetryDelay,
-	)
+	changed, err := repo.FailUnload(t.Context(), unload.ID, unload.LeaseToken, errors.New("attempt failed"), final, notify)
 	require.NoError(t, err)
-	return status, changed
+	return changed
 }
 
 func contractStatus(t *testing.T, repo contractRepository, id int64) export.Status {
@@ -219,224 +209,142 @@ func contractStatus(t *testing.T, repo contractRepository, id int64) export.Stat
 	return export.UnloadStatusUnknown
 }
 
-func contractClaimStaging(t *testing.T, repo contractRepository) (export.UnloadStagingCleanup, error) {
-	t.Helper()
-	return repo.ClaimNextUnloadStagingCleanup(t.Context(), contractOtherWorker, UnloadLeaseDuration, UnloadStagingCleanupLeaseDuration)
-}
-
-func contractClaimPublication(t *testing.T, repo contractRepository) (export.UnloadPublicationCleanup, error) {
-	t.Helper()
-	return repo.ClaimNextUnloadPublicationCleanup(t.Context(), contractOtherWorker, UnloadLeaseDuration, UnloadPublicationCleanupLeaseDuration)
-}
-
 func contractPublishObject(t *testing.T, repo contractRepository, unload export.Unload, publish func(context.Context) error) (bool, error) {
 	t.Helper()
-	return repo.PublishUnload(
-		t.Context(), unload.ID, contractBucket, contractKey, contractWorker, unload.LeaseToken, UnloadLeaseDuration, publish,
-	)
+	return repo.PublishUnload(t.Context(), unload.ID, contractBucket, contractKey, unload.LeaseToken, publish)
 }
 
-func contractClaimOrder(t *testing.T, repo contractRepository) {
-	first := contractCreate(t, repo, region.Astana, region.Almaty)
-	second := contractCreate(t, repo)
+func contractCreateSchedules(t *testing.T, repo contractRepository) {
+	scheduled := &contractScheduled{}
+	id, err := repo.CreateUnload(t.Context(), export.Unload{
+		Status: export.UnloadStatusCreated, Author: contractOwner.Login, OwnerUserID: contractOwner.UserID,
+	}, scheduled.schedule)
+	require.NoError(t, err)
+	assert.Equal(t, []int64{id}, scheduled.ids)
 
-	claimed := contractClaim(t, repo, contractWorker)
-	assert.Equal(t, first, claimed.ID)
+	refused := errors.New("queue is down")
+	_, err = repo.CreateUnload(t.Context(), export.Unload{
+		Status: export.UnloadStatusCreated, Author: contractOwner.Login, OwnerUserID: contractOwner.UserID,
+	}, func(context.Context, pgx.Tx, int64) error { return refused })
+	require.ErrorIs(t, err, refused)
+	unloads, err := repo.GetUnloadListByLogin(t.Context(), contractOwner.Login, contractOwner)
+	require.NoError(t, err)
+	require.Len(t, unloads, 1, "a request whose work was refused is not recorded")
+}
+
+func contractClaimRequest(t *testing.T, repo contractRepository) {
+	id := contractCreate(t, repo, region.Astana, region.Almaty)
+	other := contractCreate(t, repo)
+
+	claimed := contractClaim(t, repo, id)
+	assert.Equal(t, id, claimed.ID)
 	assert.Equal(t, export.UnloadStatusInProgress, claimed.Status)
 	assert.Equal(t, contractOwner.Login, claimed.Author)
 	assert.Equal(t, export.IndicatorContractDiff, claimed.Indicator)
 	assert.Equal(t, region.Regions{region.Astana, region.Almaty}, claimed.Request.Regions)
 	assert.NotEmpty(t, claimed.LeaseToken)
+	assert.Equal(t, export.UnloadStatusCreated, contractStatus(t, repo, other), "a claim takes only its request")
 
-	next := contractClaim(t, repo, contractOtherWorker)
-	assert.Equal(t, second, next.ID)
-	assert.NotEqual(t, claimed.LeaseToken, next.LeaseToken)
-	requireNoClaim(t, repo)
+	// River retries a job whose attempt died; the retry takes the row over.
+	retried := contractClaim(t, repo, id)
+	assert.NotEqual(t, claimed.LeaseToken, retried.LeaseToken)
+	requireNoClaim(t, repo, id+1000)
 }
 
-func contractRetries(t *testing.T, repo contractRepository) {
+func contractFailAttempt(t *testing.T, repo contractRepository) {
 	id := contractCreate(t, repo)
-	for attempt := 1; attempt < UnloadMaxAttempts; attempt++ {
-		status, changed := contractFail(t, repo, contractClaim(t, repo, contractWorker), contractWorker)
-		assert.True(t, changed)
-		assert.Equal(t, export.UnloadStatusCreated, status)
-		requireNoClaim(t, repo)
-		repo.advance(t, UnloadRetryDelay)
-	}
+	scheduled := &contractScheduled{}
 
-	status, changed := contractFail(t, repo, contractClaim(t, repo, contractWorker), contractWorker)
-	assert.True(t, changed)
-	assert.Equal(t, export.UnloadStatusFailed, status)
-	repo.advance(t, UnloadRetryDelay)
-	requireNoClaim(t, repo)
+	assert.True(t, contractFail(t, repo, contractClaim(t, repo, id), false, scheduled.schedule))
+	assert.Equal(t, export.UnloadStatusCreated, contractStatus(t, repo, id))
+	assert.Empty(t, scheduled.ids, "a retry is not a failure yet")
+	_, err := repo.GetUnloadFailureNotification(t.Context(), id)
+	require.ErrorIs(t, err, export.ErrNoPendingWork)
+
+	// A final failure whose notice cannot be scheduled is not recorded.
+	refused := errors.New("queue is down")
+	unload := contractClaim(t, repo, id)
+	_, err = repo.FailUnload(t.Context(), id, unload.LeaseToken, errors.New("attempt failed"), true,
+		func(context.Context, pgx.Tx, int64) error { return refused })
+	require.ErrorIs(t, err, refused)
+	assert.Equal(t, export.UnloadStatusInProgress, contractStatus(t, repo, id))
+
+	assert.True(t, contractFail(t, repo, unload, true, scheduled.schedule))
 	assert.Equal(t, export.UnloadStatusFailed, contractStatus(t, repo, id))
+	assert.Equal(t, []int64{id}, scheduled.ids)
+	requireNoClaim(t, repo, id)
+
+	notice, err := repo.GetUnloadFailureNotification(t.Context(), id)
+	require.NoError(t, err)
+	assert.Equal(t, id, notice.ID)
+	assert.Equal(t, export.UnloadStatusFailed, notice.Status)
+	assert.Equal(t, contractOwner.Login, notice.Author)
+	require.NoError(t, repo.CompleteUnloadFailureNotification(t.Context(), id))
+	_, err = repo.GetUnloadFailureNotification(t.Context(), id)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "told once")
+	require.NoError(t, repo.CompleteUnloadFailureNotification(t.Context(), id), "a repeat is harmless")
 }
 
 func contractLeaseFence(t *testing.T, repo contractRepository) {
 	ctx := t.Context()
 	id := contractCreate(t, repo)
-	stale := contractClaim(t, repo, contractWorker)
+	stale := contractClaim(t, repo, id)
+	current := contractClaim(t, repo, id)
 
-	renewed, err := repo.RenewUnloadLease(ctx, id, contractWorker, "wrong-token", UnloadLeaseDuration)
-	require.NoError(t, err)
-	assert.False(t, renewed)
-	renewed, err = repo.RenewUnloadLease(ctx, id, contractWorker, stale.LeaseToken, UnloadLeaseDuration)
-	require.NoError(t, err)
-	assert.True(t, renewed)
-	_, changed := contractFail(t, repo, stale, contractOtherWorker)
-	assert.False(t, changed)
-
-	repo.advance(t, UnloadLeaseDuration)
-	renewed, err = repo.RenewUnloadLease(ctx, id, contractWorker, stale.LeaseToken, UnloadLeaseDuration)
-	require.NoError(t, err)
-	assert.False(t, renewed, "an expired lease cannot be renewed")
+	assert.False(t, contractFail(t, repo, stale, true, contractNoWork))
+	require.Error(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, contractKey, stale.LeaseToken))
+	require.Error(t, repo.RecordUnloadPublicationObject(ctx, id, contractBucket, contractKey, "token", stale.LeaseToken))
 	published, err := contractPublishObject(t, repo, stale, func(context.Context) error {
-		t.Error("an expired lease must not publish")
+		t.Error("a fenced attempt must not publish")
 		return nil
 	})
 	require.NoError(t, err)
 	assert.False(t, published)
 
-	current := contractClaim(t, repo, contractOtherWorker)
-	assert.NotEqual(t, stale.LeaseToken, current.LeaseToken)
-	_, changed = contractFail(t, repo, stale, contractWorker)
-	assert.False(t, changed)
-	require.Error(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, contractKey, contractWorker, stale.LeaseToken))
-	require.NoError(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, contractKey, contractOtherWorker, current.LeaseToken))
+	require.NoError(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, contractKey, current.LeaseToken))
 	assert.Equal(t, export.UnloadStatusInProgress, contractStatus(t, repo, id))
+
+	require.NoError(t, repo.CancelUnload(ctx, id, contractOwner))
+	assert.False(t, contractFail(t, repo, current, false, contractNoWork), "a cancellation fences the attempt out")
+	assert.Equal(t, export.UnloadStatusCanceled, contractStatus(t, repo, id))
+	requireNoClaim(t, repo, id)
 }
 
-func contractDeadLetter(t *testing.T, repo contractRepository) {
-	id := contractCreate(t, repo)
-	for range UnloadMaxAttempts {
-		contractClaim(t, repo, contractWorker)
-		repo.advance(t, UnloadLeaseDuration)
-	}
+func contractAbandoned(t *testing.T, repo contractRepository) {
+	abandoned := contractCreate(t, repo)
+	running := contractCreate(t, repo)
+	waiting := contractCreate(t, repo)
+	contractClaim(t, repo, abandoned)
+	repo.advance(t, UnloadAbandonedAfter)
+	contractClaim(t, repo, running)
+	scheduled := &contractScheduled{}
 
-	requireNoClaim(t, repo)
-	assert.Equal(t, export.UnloadStatusFailed, contractStatus(t, repo, id))
-}
+	ids, err := repo.FailAbandonedUnloads(t.Context(), UnloadAbandonedAfter, UnloadAbandonedDiagnostic, scheduled.schedule)
 
-func contractAbandon(t *testing.T, repo contractRepository) int64 {
-	t.Helper()
-	id := contractCreate(t, repo)
-	for range UnloadMaxAttempts {
-		contractClaim(t, repo, contractWorker)
-		repo.advance(t, UnloadLeaseDuration)
-	}
-	requireNoClaim(t, repo)
-	return id
-}
-
-func contractClaimNotice(t *testing.T, repo contractRepository, workerID string) (export.UnloadCreationNotification, error) {
-	t.Helper()
-	return repo.ClaimNextUnloadFailureNotification(
-		t.Context(), workerID, UnloadCreationNotificationLeaseDuration, UnloadFailureNotificationMaxAttempts,
-	)
-}
-
-func contractDeadLetterNotice(t *testing.T, repo contractRepository) {
-	id := contractAbandon(t, repo)
-
-	notice, err := contractClaimNotice(t, repo, contractWorker)
 	require.NoError(t, err)
-	assert.Equal(t, id, notice.Unload.ID)
-	assert.Equal(t, export.UnloadStatusFailed, notice.Unload.Status)
-	assert.Equal(t, contractOwner.Login, notice.Unload.Author)
-
-	_, err = contractClaimNotice(t, repo, contractOtherWorker)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "a live lease holds the notice")
-
-	failed, err := repo.FailUnloadFailureNotification(
-		t.Context(), id, errors.New("telegram is down"), contractWorker, notice.LeaseToken, time.Minute,
-	)
+	assert.Equal(t, []int64{abandoned}, ids)
+	assert.Equal(t, []int64{abandoned}, scheduled.ids)
+	assert.Equal(t, export.UnloadStatusFailed, contractStatus(t, repo, abandoned))
+	assert.Equal(t, export.UnloadStatusInProgress, contractStatus(t, repo, running))
+	assert.Equal(t, export.UnloadStatusCreated, contractStatus(t, repo, waiting))
+	_, err = repo.GetUnloadFailureNotification(t.Context(), abandoned)
 	require.NoError(t, err)
-	require.True(t, failed)
-	_, err = contractClaimNotice(t, repo, contractOtherWorker)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "a failed send waits for its retry")
-
-	repo.advance(t, time.Minute)
-	notice, err = contractClaimNotice(t, repo, contractWorker)
-	require.NoError(t, err)
-
-	repo.advance(t, UnloadCreationNotificationLeaseDuration)
-	stolen, err := contractClaimNotice(t, repo, contractOtherWorker)
-	require.NoError(t, err, "a crashed sender's lease expires")
-	completed, err := repo.CompleteUnloadFailureNotification(t.Context(), id, contractWorker, notice.LeaseToken)
-	require.NoError(t, err)
-	assert.False(t, completed, "the stale lease cannot complete it")
-
-	completed, err = repo.CompleteUnloadFailureNotification(t.Context(), id, contractOtherWorker, stolen.LeaseToken)
-	require.NoError(t, err)
-	require.True(t, completed)
-	repo.advance(t, 24*time.Hour)
-	_, err = contractClaimNotice(t, repo, contractWorker)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "told once")
-}
-
-func contractNoNoticeWithoutDeadLetter(t *testing.T, repo contractRepository) {
-	id := contractCreate(t, repo)
-	for range UnloadMaxAttempts {
-		unload := contractClaim(t, repo, contractWorker)
-		_, changed, err := repo.FailUnload(
-			t.Context(), id, errors.New("failed"), contractWorker, unload.LeaseToken, UnloadMaxAttempts, 0,
-		)
-		require.NoError(t, err)
-		require.True(t, changed)
-	}
-	assert.Equal(t, export.UnloadStatusFailed, contractStatus(t, repo, id))
-	_, err := contractClaimNotice(t, repo, contractWorker)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "the worker that failed it told the owner")
-}
-
-func contractClaimByID(t *testing.T, repo contractRepository) {
-	claim := func(id int64, workerID string) (export.Unload, error) {
-		return repo.ClaimUnloadRequestByID(
-			t.Context(), id, workerID, UnloadLeaseDuration, UnloadMaxAttempts, UnloadLeaseExpiredDiagnostic,
-		)
-	}
-	contractCreate(t, repo)
-	id := contractCreate(t, repo)
-
-	claimed, err := claim(id, contractWorker)
-	require.NoError(t, err)
-	assert.Equal(t, id, claimed.ID)
-	assert.NotEmpty(t, claimed.LeaseToken)
-	_, err = claim(id, contractOtherWorker)
-	require.ErrorIs(t, err, pgx.ErrNoRows, "a live lease must hold")
-	_, err = claim(id+1000, contractWorker)
-	require.ErrorIs(t, err, pgx.ErrNoRows)
-
-	for range UnloadMaxAttempts - 1 {
-		repo.advance(t, UnloadLeaseDuration)
-		_, err = claim(id, contractOtherWorker)
-		require.NoError(t, err)
-	}
-	repo.advance(t, UnloadLeaseDuration)
-	_, err = claim(id, contractWorker)
-	require.ErrorIs(t, err, pgx.ErrNoRows)
-	assert.Equal(t, export.UnloadStatusFailed, contractStatus(t, repo, id))
-	repo.advance(t, UnloadLeaseDuration)
-	_, err = claim(id, contractWorker)
-	require.ErrorIs(t, err, pgx.ErrNoRows)
 }
 
 // A copy can take as long as a transfer. It must not be able to outlive the
-// fence: a lease lost while it runs leaves the row incomplete.
+// fence: an attempt fenced out while it runs leaves the row incomplete.
 func contractPublishFence(t *testing.T, repo contractRepository) {
 	for _, lost := range []struct {
 		name string
 		lose func(*testing.T, int64)
 	}{
-		{"the lease expires", func(t *testing.T, _ int64) { repo.advance(t, UnloadLeaseDuration) }},
+		{"a newer attempt claims the row", func(t *testing.T, id int64) { contractClaim(t, repo, id) }},
 		{"the owner cancels", func(t *testing.T, id int64) {
 			require.NoError(t, repo.CancelUnload(t.Context(), id, contractOwner))
 		}},
 	} {
-		contractCreate(t, repo)
-		// An abandoned row of the case before may be the one claimed.
-		unload := contractClaim(t, repo, contractWorker)
-		id := unload.ID
+		id := contractCreate(t, repo)
+		unload := contractClaim(t, repo, id)
 		published, err := contractPublishObject(t, repo, unload, func(context.Context) error {
 			lost.lose(t, id)
 			return nil
@@ -447,45 +355,21 @@ func contractPublishFence(t *testing.T, repo contractRepository) {
 		_, err = repo.GetDownloadObject(t.Context(), id, contractOwner)
 		require.Error(t, err, "%s: no download without a completed row", lost.name)
 	}
-
-	contractCreate(t, repo)
-	unload := contractClaim(t, repo, contractWorker)
-	repo.advance(t, UnloadLeaseDuration)
-	published, err := contractPublishObject(t, repo, unload, func(context.Context) error {
-		t.Error("a lost lease must not copy")
-		return nil
-	})
-	require.NoError(t, err)
-	assert.False(t, published)
-}
-
-// A worker keeps renewing its lease while it copies, so a copy longer than the
-// lease still completes.
-func contractPublishRenewedDuringCopy(t *testing.T, repo contractRepository) {
-	id := contractCreate(t, repo)
-	unload := contractClaim(t, repo, contractWorker)
-	published, err := contractPublishObject(t, repo, unload, func(ctx context.Context) error {
-		repo.advance(t, UnloadLeaseDuration/2)
-		renewed, renewErr := repo.RenewUnloadLease(ctx, id, contractWorker, unload.LeaseToken, UnloadLeaseDuration)
-		require.NoError(t, renewErr)
-		require.True(t, renewed, "a copy must not hold the row against the renewal")
-		repo.advance(t, UnloadLeaseDuration/2+time.Minute)
-		return nil
-	})
-	require.NoError(t, err)
-	assert.True(t, published)
-	assert.Equal(t, export.UnloadStatusCompleted, contractStatus(t, repo, id))
 }
 
 func contractPublish(t *testing.T, repo contractRepository) {
 	ctx := t.Context()
 	id := contractCreate(t, repo)
-	unload := contractClaim(t, repo, contractWorker)
+	unload := contractClaim(t, repo, id)
 	const stagingKey, token = ".staging/report", "publication-token"
-	require.NoError(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, stagingKey, contractWorker, unload.LeaseToken))
-	require.Error(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, stagingKey, contractWorker, unload.LeaseToken))
-	require.NoError(t, repo.RecordUnloadPublicationObject(ctx, id, contractBucket, contractKey, token, contractWorker, unload.LeaseToken))
-	require.Error(t, repo.RecordUnloadPublicationObject(ctx, id, contractBucket, contractKey, token, contractWorker, unload.LeaseToken))
+	require.NoError(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, stagingKey, unload.LeaseToken))
+	require.Error(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, stagingKey, unload.LeaseToken))
+	require.NoError(t, repo.RecordUnloadPublicationObject(ctx, id, contractBucket, contractKey, token, unload.LeaseToken))
+	require.Error(t, repo.RecordUnloadPublicationObject(ctx, id, contractBucket, contractKey, token, unload.LeaseToken))
+	_, err := repo.NextUnloadStagingCleanup(ctx)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "the attempt keeps its staging object")
+	_, err = repo.NextUnloadPublicationCleanup(ctx)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "the attempt keeps its publication")
 
 	publishes := 0
 	published, err := contractPublishObject(t, repo, unload, func(context.Context) error {
@@ -497,6 +381,7 @@ func contractPublish(t *testing.T, repo contractRepository) {
 	assert.True(t, published)
 	assert.Equal(t, 1, publishes)
 	assert.Equal(t, export.UnloadStatusCompleted, contractStatus(t, repo, id))
+	requireNoClaim(t, repo, id)
 	object, err := repo.GetDownloadObject(ctx, id, contractOwner)
 	require.NoError(t, err)
 	assert.Equal(t, contractBucket, object.Bucket)
@@ -505,11 +390,23 @@ func contractPublish(t *testing.T, repo contractRepository) {
 		"storage's sweep of abandoned attempts must not reach a completed row's object")
 	assert.True(t, object.ExpiresAt.After(time.Now().Add(DownloadURLTTL-time.Hour)))
 
-	require.Error(t, repo.ClearUnloadPublicationObject(ctx, id, contractKey, "wrong-token", contractWorker, unload.LeaseToken))
-	require.NoError(t, repo.ClearUnloadPublicationObject(ctx, id, contractKey, token, contractWorker, unload.LeaseToken))
-	require.Error(t, repo.ClearUnloadStagingObject(ctx, id, stagingKey, contractWorker, "wrong-token"))
-	require.NoError(t, repo.ClearUnloadStagingObject(ctx, id, stagingKey, contractWorker, unload.LeaseToken))
-	_, err = contractClaimPublication(t, repo)
+	publication := export.UnloadPublicationCleanup{UnloadID: id, Key: contractKey, PublicationToken: "wrong-token"}
+	cleared, err := repo.ClearUnloadPublicationObject(ctx, publication)
+	require.NoError(t, err)
+	assert.False(t, cleared)
+	publication.PublicationToken = token
+	cleared, err = repo.ClearUnloadPublicationObject(ctx, publication)
+	require.NoError(t, err)
+	assert.True(t, cleared)
+	staging := export.UnloadStagingCleanup{UnloadID: id, Key: stagingKey, LeaseToken: "wrong-token"}
+	cleared, err = repo.ClearUnloadStagingObject(ctx, staging)
+	require.NoError(t, err)
+	assert.False(t, cleared)
+	staging.LeaseToken = unload.LeaseToken
+	cleared, err = repo.ClearUnloadStagingObject(ctx, staging)
+	require.NoError(t, err)
+	assert.True(t, cleared)
+	_, err = repo.NextUnloadPublicationCleanup(ctx)
 	require.ErrorIs(t, err, export.ErrNoPendingWork)
 
 	repo.advance(t, DownloadURLTTL)
@@ -518,11 +415,12 @@ func contractPublish(t *testing.T, repo contractRepository) {
 }
 
 func contractFailedPublish(t *testing.T, repo contractRepository) {
+	ctx := t.Context()
 	id := contractCreate(t, repo)
-	unload := contractClaim(t, repo, contractWorker)
-	require.NoError(t, repo.RecordUnloadPublicationObject(
-		t.Context(), id, contractBucket, contractKey, "publication-token", contractWorker, unload.LeaseToken,
-	))
+	unload := contractClaim(t, repo, id)
+	const stagingKey, token = ".staging/report", "publication-token"
+	require.NoError(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, stagingKey, unload.LeaseToken))
+	require.NoError(t, repo.RecordUnloadPublicationObject(ctx, id, contractBucket, contractKey, token, unload.LeaseToken))
 	publishErr := errors.New("copy failed")
 
 	published, err := contractPublishObject(t, repo, unload, func(context.Context) error { return publishErr })
@@ -530,99 +428,95 @@ func contractFailedPublish(t *testing.T, repo contractRepository) {
 	require.ErrorIs(t, err, publishErr)
 	assert.False(t, published)
 	assert.Equal(t, export.UnloadStatusInProgress, contractStatus(t, repo, id))
-	status, changed := contractFail(t, repo, unload, contractWorker)
-	assert.True(t, changed)
-	assert.Equal(t, export.UnloadStatusCreated, status)
-	repo.advance(t, UnloadRetryDelay)
-	requireNoClaim(t, repo)
+	assert.True(t, contractFail(t, repo, unload, false, contractNoWork))
+	assert.Equal(t, export.UnloadStatusCreated, contractStatus(t, repo, id))
+
+	next, err := repo.ClaimUnload(ctx, id)
+	require.NoError(t, err)
+	assert.Equal(t, &export.UnloadStagingCleanup{
+		UnloadID: id, Bucket: contractBucket, Key: stagingKey, LeaseToken: unload.LeaseToken,
+	}, next.LeftoverStaging)
+	assert.Equal(t, &export.UnloadPublicationCleanup{
+		UnloadID: id, Status: export.UnloadStatusInProgress, Bucket: contractBucket, Key: contractKey,
+		PublicationToken: token,
+	}, next.LeftoverPublication)
 }
 
 func contractStagingCleanup(t *testing.T, repo contractRepository) {
 	ctx := t.Context()
 	id := contractCreate(t, repo)
-	unload := contractClaim(t, repo, contractWorker)
+	earlier := contractClaim(t, repo, id)
 	const stagingKey = ".staging/report"
-	require.NoError(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, stagingKey, contractWorker, unload.LeaseToken))
-	_, err := contractClaimStaging(t, repo)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "a live worker keeps its staging object")
+	require.NoError(t, repo.RecordUnloadStagingObject(ctx, id, contractBucket, stagingKey, earlier.LeaseToken))
+	_, err := repo.NextUnloadStagingCleanup(ctx)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "a running attempt keeps its staging object")
 
-	repo.advance(t, UnloadLeaseDuration)
-	requireNoClaim(t, repo)
-	cleanup, err := contractClaimStaging(t, repo)
+	contractClaim(t, repo, id)
+	cleanup, err := repo.NextUnloadStagingCleanup(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, id, cleanup.UnloadID)
-	assert.Equal(t, contractBucket, cleanup.Bucket)
-	assert.Equal(t, stagingKey, cleanup.Key)
-	assert.NotEmpty(t, cleanup.LeaseToken)
-	_, err = contractClaimStaging(t, repo)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "the cleanup lease must hold")
+	assert.Equal(t, export.UnloadStagingCleanup{
+		UnloadID: id, Bucket: contractBucket, Key: stagingKey, LeaseToken: earlier.LeaseToken,
+	}, cleanup)
 
-	require.Error(t, repo.FailUnloadStagingCleanup(ctx, cleanup, contractWorker, errors.New("delete failed"), UnloadStagingCleanupRetryDelay))
-	require.NoError(t, repo.FailUnloadStagingCleanup(ctx, cleanup, contractOtherWorker, errors.New("delete failed"), UnloadStagingCleanupRetryDelay))
-	_, err = contractClaimStaging(t, repo)
+	require.NoError(t, repo.FailUnloadStagingCleanup(ctx, cleanup, errors.New("delete failed"), UnloadStagingCleanupRetryDelay))
+	_, err = repo.NextUnloadStagingCleanup(ctx)
 	require.ErrorIs(t, err, export.ErrNoPendingWork, "the retry must wait for its delay")
 
 	repo.advance(t, UnloadStagingCleanupRetryDelay)
-	cleanup, err = contractClaimStaging(t, repo)
+	cleanup, err = repo.NextUnloadStagingCleanup(ctx)
 	require.NoError(t, err)
-	require.Error(t, repo.CompleteUnloadStagingCleanup(ctx, cleanup, contractWorker))
-	require.NoError(t, repo.CompleteUnloadStagingCleanup(ctx, cleanup, contractOtherWorker))
-	_, err = contractClaimStaging(t, repo)
+	cleared, err := repo.ClearUnloadStagingObject(ctx, cleanup)
+	require.NoError(t, err)
+	assert.True(t, cleared)
+	cleared, err = repo.ClearUnloadStagingObject(ctx, cleanup)
+	require.NoError(t, err)
+	assert.False(t, cleared, "a record is cleared once")
+	_, err = repo.NextUnloadStagingCleanup(ctx)
 	require.ErrorIs(t, err, export.ErrNoPendingWork)
-
-	assert.Equal(t, id, contractClaim(t, repo, contractWorker).ID, "a resolved row can be retried")
 }
 
 func contractPublicationCleanup(t *testing.T, repo contractRepository) {
 	ctx := t.Context()
 	id := contractCreate(t, repo)
-	unload := contractClaim(t, repo, contractWorker)
+	unload := contractClaim(t, repo, id)
 	const token = "publication-token"
-	require.NoError(t, repo.RecordUnloadPublicationObject(ctx, id, contractBucket, contractKey, token, contractWorker, unload.LeaseToken))
-	_, err := contractClaimPublication(t, repo)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "a live worker keeps its publication")
+	require.NoError(t, repo.RecordUnloadPublicationObject(ctx, id, contractBucket, contractKey, token, unload.LeaseToken))
+	_, err := repo.NextUnloadPublicationCleanup(ctx)
+	require.ErrorIs(t, err, export.ErrNoPendingWork, "a running attempt keeps its publication")
 
-	repo.advance(t, UnloadLeaseDuration)
-	cleanup, err := contractClaimPublication(t, repo)
+	assert.True(t, contractFail(t, repo, unload, true, contractNoWork))
+	cleanup, err := repo.NextUnloadPublicationCleanup(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, id, cleanup.UnloadID)
-	assert.Equal(t, export.UnloadStatusInProgress, cleanup.Status)
-	assert.Equal(t, contractBucket, cleanup.Bucket)
-	assert.Equal(t, contractKey, cleanup.Key)
-	assert.Equal(t, token, cleanup.PublicationToken)
-	assert.Equal(t, int32(1), cleanup.Attempts)
-	_, err = contractClaimPublication(t, repo)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "the cleanup lease must hold")
+	assert.Equal(t, export.UnloadPublicationCleanup{
+		UnloadID: id, Status: export.UnloadStatusFailed, Bucket: contractBucket, Key: contractKey, PublicationToken: token,
+	}, cleanup)
 
-	_, err = repo.FailUnloadPublicationCleanup(ctx, cleanup, contractWorker, errors.New("inspect failed"), UnloadPublicationCleanupRetryDelay)
-	require.Error(t, err)
-	failure, err := repo.FailUnloadPublicationCleanup(ctx, cleanup, contractOtherWorker, errors.New("inspect failed"), UnloadPublicationCleanupRetryDelay)
+	failure, err := repo.FailUnloadPublicationCleanup(ctx, cleanup, errors.New("inspect failed"), UnloadPublicationCleanupRetryDelay)
 	require.NoError(t, err)
 	assert.Equal(t, int32(1), failure.Attempts)
 	assert.False(t, failure.NextRetryAt.IsZero())
-	_, err = contractClaimPublication(t, repo)
+	_, err = repo.NextUnloadPublicationCleanup(ctx)
 	require.ErrorIs(t, err, export.ErrNoPendingWork, "the retry must wait for its delay")
 
 	repo.advance(t, UnloadPublicationCleanupRetryDelay)
-	cleanup, err = contractClaimPublication(t, repo)
+	cleanup, err = repo.NextUnloadPublicationCleanup(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, int32(2), cleanup.Attempts)
-	require.Error(t, repo.CompleteUnloadPublicationCleanup(ctx, cleanup, contractWorker))
-	require.NoError(t, repo.CompleteUnloadPublicationCleanup(ctx, cleanup, contractOtherWorker))
+	assert.Equal(t, int32(1), cleanup.Attempts)
+	cleared, err := repo.ClearUnloadPublicationObject(ctx, cleanup)
+	require.NoError(t, err)
+	assert.False(t, cleared, "only a completed row's publication is forgotten as committed")
+	cleared, err = repo.CompleteUnloadPublicationCleanup(ctx, cleanup)
+	require.NoError(t, err)
+	assert.True(t, cleared)
 
-	// A worker can crash after committing and before clearing its record.
+	// An attempt can stop after committing and before clearing its record.
 	committed := contractCreate(t, repo)
-	repo.advance(t, UnloadLeaseDuration)
-	unload = contractClaim(t, repo, contractWorker)
-	if unload.ID == id {
-		unload = contractClaim(t, repo, contractWorker)
-	}
-	require.Equal(t, committed, unload.ID)
-	require.NoError(t, repo.RecordUnloadPublicationObject(ctx, committed, contractBucket, contractKey, token, contractWorker, unload.LeaseToken))
+	unload = contractClaim(t, repo, committed)
+	require.NoError(t, repo.RecordUnloadPublicationObject(ctx, committed, contractBucket, contractKey, token, unload.LeaseToken))
 	published, err := contractPublishObject(t, repo, unload, func(context.Context) error { return nil })
 	require.NoError(t, err)
 	require.True(t, published)
-	cleanup, err = contractClaimPublication(t, repo)
+	cleanup, err = repo.NextUnloadPublicationCleanup(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, committed, cleanup.UnloadID)
 	assert.Equal(t, export.UnloadStatusCompleted, cleanup.Status)
@@ -631,48 +525,19 @@ func contractPublicationCleanup(t *testing.T, repo contractRepository) {
 func contractNotifications(t *testing.T, repo contractRepository) {
 	ctx := t.Context()
 	id := contractCreate(t, repo)
-	claim := func(workerID string) (export.UnloadCreationNotification, error) {
-		return repo.ClaimNextUnloadCreationNotification(ctx, workerID, UnloadCreationNotificationLeaseDuration)
-	}
 
-	notification, err := claim(contractWorker)
+	notice, err := repo.GetUnloadCreationNotification(ctx, id)
 	require.NoError(t, err)
-	assert.Equal(t, id, notification.Unload.ID)
-	assert.NotEmpty(t, notification.LeaseToken)
-	_, err = claim(contractOtherWorker)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "the notification lease must hold")
+	assert.Equal(t, id, notice.ID)
+	assert.Equal(t, contractOwner.Login, notice.Author)
+	assert.Equal(t, export.IndicatorContractDiff, notice.Indicator)
 
-	failed, err := repo.FailUnloadCreationNotification(
-		ctx, id, errors.New("send failed"), contractWorker, "wrong-token", UnloadCreationNotificationRetryDelay,
-	)
-	require.NoError(t, err)
-	assert.False(t, failed)
-	failed, err = repo.FailUnloadCreationNotification(
-		ctx, id, errors.New("send failed"), contractWorker, notification.LeaseToken, UnloadCreationNotificationRetryDelay,
-	)
-	require.NoError(t, err)
-	assert.True(t, failed)
-	_, err = claim(contractWorker)
-	require.ErrorIs(t, err, export.ErrNoPendingWork, "the retry must wait for its delay")
-	assert.Equal(t, export.UnloadStatusCreated, contractStatus(t, repo, id), "a notification never touches the export")
-
-	repo.advance(t, UnloadCreationNotificationRetryDelay)
-	abandoned, err := claim(contractWorker)
-	require.NoError(t, err)
-	repo.advance(t, UnloadCreationNotificationLeaseDuration)
-	notification, err = claim(contractOtherWorker)
-	require.NoError(t, err, "an expired notification lease can be taken over")
-
-	completed, err := repo.CompleteUnloadCreationNotification(ctx, id, contractWorker, abandoned.LeaseToken)
-	require.NoError(t, err)
-	assert.False(t, completed)
-	completed, err = repo.CompleteUnloadCreationNotification(ctx, id, contractOtherWorker, notification.LeaseToken)
-	require.NoError(t, err)
-	assert.True(t, completed)
-	completed, err = repo.CompleteUnloadCreationNotification(ctx, id, contractOtherWorker, notification.LeaseToken)
-	require.NoError(t, err)
-	assert.False(t, completed)
-	_, err = claim(contractWorker)
+	require.NoError(t, repo.CompleteUnloadCreationNotification(ctx, id))
+	_, err = repo.GetUnloadCreationNotification(ctx, id)
+	require.ErrorIs(t, err, export.ErrNoPendingWork)
+	require.NoError(t, repo.CompleteUnloadCreationNotification(ctx, id), "a repeat is harmless")
+	assert.Equal(t, export.UnloadStatusCreated, contractStatus(t, repo, id), "a notice never touches the export")
+	_, err = repo.GetUnloadCreationNotification(ctx, id+1000)
 	require.ErrorIs(t, err, export.ErrNoPendingWork)
 }
 
@@ -683,7 +548,7 @@ func contractAccessScope(t *testing.T, repo contractRepository) {
 	otherAdmin := export.AccessScope{UserID: 10, Login: "other", AdminOverride: true, RegionIDs: []int32{int32(region.Almaty)}}
 	allRegionsAdmin := export.AccessScope{UserID: 11, Login: "all", AdminOverride: true, AllRegions: true}
 
-	_, err := repo.CreateUnload(ctx, export.Unload{Status: export.UnloadStatusCreated})
+	_, err := repo.CreateUnload(ctx, export.Unload{Status: export.UnloadStatusCreated}, contractNoWork)
 	require.ErrorContains(t, err, "owner user ID is required")
 
 	id := contractCreate(t, repo, region.Astana)
@@ -710,7 +575,7 @@ func contractAccessScope(t *testing.T, repo contractRepository) {
 	require.ErrorIs(t, repo.CancelUnload(ctx, id, otherAdmin), export.ErrUnloadNotFound)
 	assert.Equal(t, export.UnloadStatusCreated, contractStatus(t, repo, id))
 
-	unload := contractClaim(t, repo, contractWorker)
+	unload := contractClaim(t, repo, id)
 	published, err := contractPublishObject(t, repo, unload, func(context.Context) error { return nil })
 	require.NoError(t, err)
 	require.True(t, published)
@@ -726,5 +591,5 @@ func contractAccessScope(t *testing.T, repo contractRepository) {
 	require.NoError(t, repo.CancelUnload(ctx, second, regionalAdmin))
 	assert.Equal(t, export.UnloadStatusCanceled, contractStatus(t, repo, second))
 	require.ErrorIs(t, repo.CancelUnload(ctx, second, contractOwner), export.ErrUnloadNotFound)
-	requireNoClaim(t, repo)
+	requireNoClaim(t, repo, second)
 }

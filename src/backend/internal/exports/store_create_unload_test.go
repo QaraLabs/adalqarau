@@ -85,8 +85,6 @@ func (p *createUnloadPoolStub) Stat() *pgxpool.Stat {
 type createUnloadTxStub struct {
 	query     string
 	args      []any
-	notifySQL string
-	notifyArg []any
 	returnID  int64
 	returnErr error
 	committed bool
@@ -122,14 +120,8 @@ func (tx *createUnloadTxStub) Prepare(
 	return nil, errors.New("unexpected call to Prepare")
 }
 
-func (tx *createUnloadTxStub) Exec(
-	_ context.Context,
-	sql string,
-	args ...any,
-) (pgconn.CommandTag, error) {
-	tx.notifySQL = sql
-	tx.notifyArg = args
-	return pgconn.NewCommandTag("SELECT 1"), nil
+func (tx *createUnloadTxStub) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, errors.New("unexpected call to Exec")
 }
 func (tx *createUnloadTxStub) Query(context.Context, string, ...any) (pgx.Rows, error) {
 	return nil, errors.New("unexpected call to Query")
@@ -157,7 +149,7 @@ func (tx *createUnloadTxStub) QueryRow(_ context.Context, query string, args ...
 func (tx *createUnloadTxStub) Conn() *pgx.Conn { return nil }
 
 func (tx *createUnloadTxStub) String() string {
-	return fmt.Sprintf("query=%s notify=%s", tx.query, tx.notifySQL)
+	return fmt.Sprintf("query=%s", tx.query)
 }
 
 func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
@@ -171,6 +163,8 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 		func(tx pgx.Tx) Queries { return db.New(tx) },
 	)
 
+	var scheduledIn pgx.Tx
+	var scheduledID int64
 	id, err := repo.CreateUnload(t.Context(), export.Unload{
 		OwnerUserID: 7,
 		Status:      export.UnloadStatusCreated,
@@ -181,6 +175,9 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 			Limit:  100,
 			Offset: 20,
 		},
+	}, func(_ context.Context, tx pgx.Tx, unloadID int64) error {
+		scheduledIn, scheduledID = tx, unloadID
+		return nil
 	})
 
 	require.NoError(t, err)
@@ -196,8 +193,21 @@ func TestRepository_CreateUnloadUsesJSONBParameter(t *testing.T) {
 		`{"page":0,"limit":100,"offset":20,"sortCriteria":null,"isFetchAll":false,"searchText":{"customer":"","customerBin":"","supplier":"","supplierBin":"","id":"","contractId":"","tenderId":""},"regions":null}`,
 		requestJSON,
 	)
-	assert.Contains(t, tx.notifySQL, `SELECT pg_notify($1, $2)`)
-	require.Len(t, tx.notifyArg, 2)
-	assert.Equal(t, UnloadCreatedNotifyChannel, tx.notifyArg[0])
-	assert.Equal(t, "42", tx.notifyArg[1])
+	assert.Same(t, tx, scheduledIn, "the work is scheduled in the transaction that records the request")
+	assert.Equal(t, int64(42), scheduledID)
+}
+
+func TestRepository_CreateUnloadRollsBackWhenSchedulingFails(t *testing.T) {
+	t.Parallel()
+
+	tx := &createUnloadTxStub{returnID: 42}
+	pool := &createUnloadPoolStub{tx: tx}
+	repo := NewStore(pool, db.New(pool), func(tx pgx.Tx) Queries { return db.New(tx) })
+	expected := errors.New("queue is down")
+
+	_, err := repo.CreateUnload(t.Context(), export.Unload{OwnerUserID: 7, Status: export.UnloadStatusCreated},
+		func(context.Context, pgx.Tx, int64) error { return expected })
+
+	require.ErrorIs(t, err, expected)
+	assert.False(t, tx.committed)
 }

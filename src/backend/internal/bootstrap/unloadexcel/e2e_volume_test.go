@@ -50,7 +50,7 @@ func TestExportFetchAllPastAMillionRows(t *testing.T) {
 
 	rig := newE2ERig(t)
 	rig.cfg.Exports.AllIndicatorsSnapshotDeadline = time.Hour.String()
-	rig.worker = rig.buildWorker("e2e-fetch-all-worker")
+	rig.worker = rig.buildWorker()
 	rig.ingestDumped(count)
 	rig.publishBuild("fetchall")
 
@@ -119,7 +119,7 @@ func TestExportVolume(t *testing.T) {
 	rig.cfg.Exports.AllIndicatorsSnapshotDeadline = time.Hour.String()
 	rig.cfg.Exports.Spool.PerExportMaxBytes = strconv.FormatInt(40<<30, 10)
 	rig.cfg.Exports.Spool.GlobalMaxBytes = strconv.FormatInt(45<<30, 10)
-	rig.worker = rig.buildWorker("e2e-volume-worker")
+	rig.worker = rig.buildWorker()
 
 	started := time.Now()
 	rig.ingestVolume(count)

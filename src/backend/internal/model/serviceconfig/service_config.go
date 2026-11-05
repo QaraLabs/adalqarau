@@ -14,10 +14,7 @@ const (
 	KeyFrequentCobiddersThreshold        = "frequent_cobidders_threshold"
 	KeyFetchContractsBatchSize           = "fetch_contracts_batch_size"
 	KeySaveContractsBatchSize            = "save_contracts_batch_size"
-	KeyContractSyncPipelineEnabled       = "contract_sync_pipeline_enabled"
 	KeyContractSyncChunkDays             = "contract_sync_chunk_days"
-	KeyContractSyncWorkerCount           = "contract_sync_worker_count"
-	KeyContractSyncTenderWorkerCount     = "contract_sync_tender_worker_count"
 
 	// Customer-supplier pairs config.
 	KeyCustomerSupplierPairsThreshold = "customer_supplier_pairs_threshold"
@@ -57,10 +54,7 @@ const (
 	DefaultFrequentCobiddersThreshold        = 70.0
 	DefaultFetchContractsBatchSize           = 30
 	DefaultSaveContractsBatchSize            = 30
-	DefaultContractSyncPipelineEnabled       = false
 	DefaultContractSyncChunkDays             = 1
-	DefaultContractSyncWorkerCount           = 2
-	DefaultContractSyncTenderWorkerCount     = 4
 
 	// Customer-supplier pairs defaults.
 	DefaultCustomerSupplierPairsThreshold = 0.7
@@ -185,10 +179,7 @@ type BusinessConfig struct {
 	FrequentCobiddersThreshold        float64
 	FetchContractsBatchSize           int
 	SaveContractsBatchSize            int
-	ContractSyncPipelineEnabled       bool
 	ContractSyncChunkDays             int
-	ContractSyncWorkerCount           int
-	ContractSyncTenderWorkerCount     int
 
 	// Customer-supplier pairs.
 	CustomerSupplierPairsThreshold float64
@@ -222,10 +213,7 @@ func DefaultBusinessConfig() BusinessConfig {
 		FrequentCobiddersThreshold:        DefaultFrequentCobiddersThreshold,
 		FetchContractsBatchSize:           DefaultFetchContractsBatchSize,
 		SaveContractsBatchSize:            DefaultSaveContractsBatchSize,
-		ContractSyncPipelineEnabled:       DefaultContractSyncPipelineEnabled,
 		ContractSyncChunkDays:             DefaultContractSyncChunkDays,
-		ContractSyncWorkerCount:           DefaultContractSyncWorkerCount,
-		ContractSyncTenderWorkerCount:     DefaultContractSyncTenderWorkerCount,
 		CustomerSupplierPairsThreshold:    DefaultCustomerSupplierPairsThreshold,
 		CustomerSupplierPairsMinCount:     DefaultCustomerSupplierPairsMinCount,
 		ProblematicContractsPaymentDays:   DefaultProblematicContractsPaymentDays,
@@ -271,8 +259,6 @@ func NewBusinessConfigFromMap(m ConfigMap) (BusinessConfig, error) {
 		{KeyFetchContractsBatchSize, &result.FetchContractsBatchSize},
 		{KeySaveContractsBatchSize, &result.SaveContractsBatchSize},
 		{KeyContractSyncChunkDays, &result.ContractSyncChunkDays},
-		{KeyContractSyncWorkerCount, &result.ContractSyncWorkerCount},
-		{KeyContractSyncTenderWorkerCount, &result.ContractSyncTenderWorkerCount},
 		{KeyCustomerSupplierPairsMinCount, &result.CustomerSupplierPairsMinCount},
 		{KeyProblematicContractsPaymentDays, &result.ProblematicContractsPaymentDays},
 		{KeyContractFragmentationMonthRange, &result.ContractFragmentationMonthRange},
@@ -285,10 +271,6 @@ func NewBusinessConfigFromMap(m ConfigMap) (BusinessConfig, error) {
 		*item.destination = value
 	}
 	var err error
-	result.ContractSyncPipelineEnabled, err = m.GetBool(KeyContractSyncPipelineEnabled, result.ContractSyncPipelineEnabled)
-	if err != nil {
-		return BusinessConfig{}, err
-	}
 	result.ParallelWorkersEnabled, err = m.GetBool(KeyParallelWorkersEnabled, result.ParallelWorkersEnabled)
 	if err != nil {
 		return BusinessConfig{}, err

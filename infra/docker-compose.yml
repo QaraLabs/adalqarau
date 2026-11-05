@@ -38,10 +38,10 @@ x-app-env: &app-env
   API_DB_HOST: ${API_DB_HOST:-pgbouncer}
   API_DB_MAX_CONNS: ${API_DB_MAX_CONNS:-8}
   CRON_DB_HOST: ${CRON_DB_HOST:-db}
-  # Job engine pool: River, the run ledger, and the analysis lanes.
+  # Job engine pool: River and the analysis and maintenance lanes.
   CRON_DB_MAX_CONNS: ${CRON_DB_MAX_CONNS:-10}
   SYNC_DB_HOST: ${SYNC_DB_HOST:-db}
-  # Ingest pool: jobs and drains that wait on the procurement source.
+  # Ingest pool: jobs that wait on the procurement source, and exports.
   SYNC_DB_MAX_CONNS: ${SYNC_DB_MAX_CONNS:-10}
   MIGRATION_DB_HOST: ${MIGRATION_DB_HOST:-db}
   MIGRATION_DB_PORT: ${MIGRATION_DB_PORT:-5432}

@@ -2,586 +2,216 @@ package syncing
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"time"
-
-	"golang.org/x/sync/errgroup"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/syncpipeline"
 )
 
-const (
-	archivalSyncStartYear   = 2016
-	maxArchivalPagesPerCall = 3
-	modeIncremental         = "incremental"
-	modeBackfill            = "backfill"
-)
+// archivalSyncStartYear is the first financial year the archival backfill
+// covers.
+const archivalSyncStartYear = 2016
 
-type ContractRepository interface {
+// Watermark is where the previous incremental window ended.
+type Watermark interface {
 	GetLastSyncTime(ctx context.Context, entityType string) (time.Time, error)
+	UpdateLastSyncTime(ctx context.Context, entityType string, syncTime time.Time) error
 }
 
-// ContractIngestion is the pipeline-owned boundary to procurement ingestion.
-// Bootstrap passes it an IngestionService; the pipeline does not depend on the
-// concrete implementation.
+// ContractIngestion fetches one page from the procurement source and stores
+// it. Storing a page again is safe, so a page repeated after a failure costs
+// only the request.
 type ContractIngestion interface {
 	FetchAndSaveContractsPage(context.Context, time.Time, time.Time, int64) (syncpipeline.SyncPageResult, error)
 	FetchAndSaveArchivalContractsPage(context.Context, int, int64) (syncpipeline.SyncPageResult, error)
 	FetchAndSaveTenderParticipantsByTrdBuyID(context.Context, int64) error
 }
 
-type chunk = syncpipeline.Chunk
-type archivalTask = syncpipeline.ArchivalTask
-type tenderJob = syncpipeline.TenderJob
-
-type Repository interface {
-	EnqueueRange(context.Context, syncpipeline.RunMode, time.Time, time.Time, int) (int64, int, error)
-	EnsureArchivalTasks(context.Context, int, int) error
-	ClaimArchivalTasks(context.Context, string, int) ([]syncpipeline.ArchivalTask, error)
-	CheckpointArchivalTask(context.Context, syncpipeline.ArchivalTask, int64, int) error
-	ReleaseArchivalTask(context.Context, syncpipeline.ArchivalTask) error
-	CompleteArchivalTask(context.Context, syncpipeline.ArchivalTask) error
-	FailArchivalTask(context.Context, syncpipeline.ArchivalTask, error) error
-	ClaimChunks(context.Context, string, int) ([]syncpipeline.Chunk, error)
-	CheckpointChunk(context.Context, syncpipeline.Chunk, int64, int) error
-	CompleteChunk(context.Context, syncpipeline.Chunk) error
-	ReleaseChunk(context.Context, syncpipeline.Chunk) error
-	FailChunk(context.Context, syncpipeline.Chunk, error) error
-	CompleteReadyRuns(context.Context) error
-	EnqueueTenderParticipants(context.Context, []syncpipeline.TenderObservation) error
-	ClaimTenderJobs(context.Context, string, int) ([]syncpipeline.TenderJob, error)
-	CompleteTenderJob(context.Context, syncpipeline.TenderJob) error
-	FailTenderJob(context.Context, syncpipeline.TenderJob, error) error
+// ArchivalProgress keeps how far the backfill of each financial year reached.
+type ArchivalProgress interface {
+	EnsureArchivalYears(ctx context.Context, startYear, endYear int) error
+	IncompleteArchivalYears(ctx context.Context) ([]int, error)
+	ArchivalCursor(ctx context.Context, finYear int) (cursor int64, completed bool, err error)
+	SaveArchivalCursor(ctx context.Context, finYear int, cursor int64, synced int) error
+	CompleteArchivalYear(ctx context.Context, finYear int) error
 }
 
+// Observed receives the tenders a stored page refers to, before the page's
+// progress is saved, so a tender is never lost to a saved page.
+type Observed func(context.Context, []syncpipeline.TenderObservation) error
+
 type Service struct {
-	logger       *slog.Logger
-	cfgRepo      ConfigRepository
-	contractRepo ContractRepository
-	repository   Repository
-	ingestion    ContractIngestion
+	logger    *slog.Logger
+	cfgRepo   ConfigRepository
+	watermark Watermark
+	archival  ArchivalProgress
+	ingestion ContractIngestion
 }
 
 func NewService(
 	logger *slog.Logger,
 	cfgRepo ConfigRepository,
-	contractRepo ContractRepository,
-	repository Repository,
+	watermark Watermark,
+	archival ArchivalProgress,
 	ingestion ContractIngestion,
 ) *Service {
 	return &Service{
-		logger:       logging.Required(logger),
-		cfgRepo:      cfgRepo,
-		contractRepo: contractRepo,
-		repository:   repository,
-		ingestion:    ingestion,
+		logger:    logging.Required(logger),
+		cfgRepo:   cfgRepo,
+		watermark: watermark,
+		archival:  archival,
+		ingestion: ingestion,
 	}
 }
 
-func (s *Service) BusinessConfig(ctx context.Context) (serviceconfig.BusinessConfig, error) {
-	cfg, err := s.cfgRepo.GetBusinessConfig(ctx)
-	if err != nil {
-		return serviceconfig.DefaultBusinessConfig(), fmt.Errorf("get business config: %w", err)
-	}
-	normalizeBusinessConfig(&cfg)
-	return cfg, nil
+// Window is one incremental synchronization: the calendar dates of source
+// updates it covers, both inclusive, and how far its stored pages reach. The
+// job running it keeps it between attempts, so a retry continues after the
+// last stored page.
+type Window struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
+	// ChunkFrom is the first date of the chunk being fetched. The source is
+	// queried a few days at a time; one query over weeks pages too slowly.
+	ChunkFrom time.Time `json:"chunk_from"`
+	// After is the source cursor within that chunk.
+	After  int64 `json:"after"`
+	Synced int   `json:"synced"`
 }
 
-func (s *Service) EnqueueIncremental(ctx context.Context) (int, error) {
-	cfg, err := s.BusinessConfig(ctx)
+// PlanWindow covers every update since the previous window ended, with a few
+// days of overlap for updates the source publishes late.
+func (s *Service) PlanWindow(ctx context.Context, now time.Time) (Window, error) {
+	lastSync, err := s.watermark.GetLastSyncTime(ctx, contractEntityType)
 	if err != nil {
-		return 0, err
+		return Window{}, fmt.Errorf("get last sync time: %w", err)
 	}
-	if !cfg.ContractSyncPipelineEnabled {
-		return 0, nil
-	}
-
-	syncTo := time.Now().UTC()
-	lastSync, err := s.contractRepo.GetLastSyncTime(ctx, contractEntityType)
-	if err != nil {
-		return 0, fmt.Errorf("get last sync time: %w", err)
-	}
-	syncFrom := lastSync.UTC().AddDate(0, 0, -syncBufferDays)
-
-	return s.enqueueRange(
-		ctx,
-		modeIncremental,
-		syncFrom,
-		syncTo,
-		cfg.ContractSyncChunkDays,
-	)
+	from := calendarDate(lastSync.AddDate(0, 0, -syncBufferDays))
+	return Window{From: from, To: calendarDate(now), ChunkFrom: from}, nil
 }
 
-func (s *Service) EnqueueRange(
+// SyncWindow fetches the rest of the window and calls checkpoint after every
+// stored page and every finished chunk. The window's end becomes the next
+// window's start only once every page of it is stored.
+func (s *Service) SyncWindow(
 	ctx context.Context,
-	syncFrom time.Time,
-	syncTo time.Time,
-	chunkDays int,
-) (int, error) {
-	if chunkDays <= 0 {
-		cfg, err := s.BusinessConfig(ctx)
-		if err != nil {
-			return 0, err
-		}
-		chunkDays = cfg.ContractSyncChunkDays
-	}
-	return s.enqueueRange(ctx, modeBackfill, syncFrom, syncTo, chunkDays)
-}
-
-func (s *Service) ProcessContractChunksOnce(
-	ctx context.Context,
-	workerID string,
-) (int, error) {
-	businessCfg, err := s.BusinessConfig(ctx)
-	if err != nil {
-		return 0, err
-	}
-	if !businessCfg.ContractSyncPipelineEnabled {
-		return 0, nil
-	}
-
-	chunks, err := s.claimChunks(ctx, workerID, businessCfg.ContractSyncWorkerCount)
-	if err != nil {
-		return 0, fmt.Errorf("claim chunks: %w", err)
-	}
-
-	processed, err := s.processClaimedChunks(ctx, chunks)
-	if err != nil {
-		return processed, fmt.Errorf("process chunks: %w", err)
-	}
-
-	if err = s.advanceCompletedIncrementalRuns(ctx); err != nil {
-		return processed, fmt.Errorf("advance completed runs: %w", err)
-	}
-
-	return processed, nil
-}
-
-func (s *Service) ProcessArchivalContractSyncTasksOnce(
-	ctx context.Context,
-	workerID string,
-) (int, error) {
-	businessCfg, err := s.BusinessConfig(ctx)
-	if err != nil {
-		return 0, err
-	}
-	if !businessCfg.ContractSyncPipelineEnabled {
-		return 0, nil
-	}
-
-	currentYear := time.Now().UTC().Year()
-	if err = s.ensureArchivalContractSyncTasks(
-		ctx,
-		archivalSyncStartYear,
-		currentYear,
-	); err != nil {
-		return 0, fmt.Errorf("ensure tasks: %w", err)
-	}
-
-	limit := businessCfg.ContractSyncWorkerCount
-	if limit <= 0 {
-		limit = 1
-	}
-
-	tasks, err := s.claimArchivalContractSyncTasks(ctx, workerID, limit)
-	if err != nil {
-		return 0, fmt.Errorf("claim tasks: %w", err)
-	}
-	if len(tasks) == 0 {
-		return 0, nil
-	}
-
-	return s.processClaimedArchivalTasks(ctx, tasks)
-}
-
-func (s *Service) ProcessTenderParticipantsOnce(
-	ctx context.Context,
-	workerID string,
-) (int, error) {
-	businessCfg, err := s.BusinessConfig(ctx)
-	if err != nil {
-		return 0, err
-	}
-	if !businessCfg.ContractSyncPipelineEnabled {
-		return 0, nil
-	}
-
-	jobs, err := s.claimTenderJobs(ctx, workerID, businessCfg.ContractSyncTenderWorkerCount)
-	if err != nil {
-		return 0, fmt.Errorf("claim tender jobs: %w", err)
-	}
-
-	processed := 0
-	if len(jobs) == 0 {
-		return processed, nil
-	}
-
-	var (
-		group errgroup.Group
-		mu    sync.Mutex
-	)
-	for _, job := range jobs {
-		group.Go(func() error {
-			completed, processErr := s.processTenderJob(ctx, job)
-			if processErr != nil {
-				return processErr
-			}
-			if !completed {
-				return nil
-			}
-
-			mu.Lock()
-			processed++
-			mu.Unlock()
-			return nil
-		})
-	}
-
-	if groupErr := group.Wait(); groupErr != nil {
-		return processed, fmt.Errorf("process tender jobs: %w", groupErr)
-	}
-	return processed, nil
-}
-
-func (s *Service) enqueueRange(
-	ctx context.Context,
-	mode string,
-	syncFrom time.Time,
-	syncTo time.Time,
-	chunkDays int,
-) (int, error) {
-	runID, chunks, err := s.repository.EnqueueRange(ctx, syncpipeline.RunMode(mode), syncFrom.UTC(), syncTo.UTC(), chunkDays)
-	if err != nil {
-		return 0, fmt.Errorf("enqueue range: %w", err)
-	}
-
-	s.logger.InfoContext(ctx, "Contract sync chunks enqueued",
-		slog.Int64("run_id", runID),
-		slog.String("mode", mode),
-		slog.Int("chunks", chunks),
-		slog.String("from", syncFrom.UTC().Format(time.RFC3339)),
-		slog.String("to", syncTo.UTC().Format(time.RFC3339)))
-
-	return chunks, nil
-}
-
-func (s *Service) processChunk(
-	ctx context.Context,
-	chunk chunk,
+	window Window,
+	observed Observed,
+	checkpoint func(context.Context, Window) error,
 ) error {
-	cursorAfter := chunk.CursorAfter
-	for {
-		cfg, err := s.BusinessConfig(ctx)
-		if err != nil {
-			return fmt.Errorf("check pause status: %w", err)
-		}
-		if !cfg.ContractSyncPipelineEnabled {
-			return s.repository.ReleaseChunk(ctx, chunk)
-		}
-		result, err := s.ingestion.FetchAndSaveContractsPage(
-			ctx,
-			chunk.SyncFrom,
-			chunk.SyncTo,
-			cursorAfter,
-		)
-		if err != nil {
-			return fmt.Errorf("chunk %d: %w", chunk.ID, err)
-		}
-		if result.Done {
-			if err = s.completeChunk(ctx, chunk.ID, chunk.LeaseOwner); err != nil {
-				return fmt.Errorf("complete chunk: %w", err)
-			}
-			return nil
-		}
-
-		if err = s.enqueueTenderParticipants(ctx, tenderObservations(result)); err != nil {
-			return fmt.Errorf("enqueue tender participants: %w", err)
-		}
-		if err = s.checkpointChunk(
-			ctx,
-			chunk.ID,
-			chunk.LeaseOwner,
-			result.NextCursor,
-			result.Synced,
-		); err != nil {
-			return fmt.Errorf("checkpoint chunk: %w", err)
-		}
-
-		cursorAfter = result.NextCursor
-	}
-}
-
-func (s *Service) processClaimedChunks(
-	ctx context.Context,
-	chunks []chunk,
-) (int, error) {
-	if len(chunks) == 0 {
-		return 0, nil
-	}
-
-	var (
-		group     errgroup.Group
-		mu        sync.Mutex
-		processed int
-	)
-	for _, claimedChunk := range chunks {
-		group.Go(func() error {
-			if err := s.processChunk(ctx, claimedChunk); err != nil {
-				s.logger.ErrorContext(ctx, "Contract sync chunk failed",
-					slog.Int64("chunk_id", claimedChunk.ID),
-					logging.WithError(err))
-				if failErr := s.failChunk(ctx, claimedChunk.ID, claimedChunk.LeaseOwner, err); failErr != nil {
-					return fmt.Errorf("fail chunk %d: %w", claimedChunk.ID, failErr)
-				}
-				return nil
-			}
-
-			mu.Lock()
-			processed++
-			mu.Unlock()
-			return nil
-		})
-	}
-	err := group.Wait()
-
-	return processed, err
-}
-
-func (s *Service) processArchivalContractTask(
-	ctx context.Context,
-	task archivalTask,
-	maxPages int,
-) (int, error) {
-	var errPaused = errors.New("sync pipeline paused")
-	pageProcessor := func(
-		ctx context.Context,
-		finYear int,
-		cursorAfter int64,
-	) (syncpipeline.SyncPageResult, error) {
-		cfg, err := s.BusinessConfig(ctx)
-		if err != nil {
-			return syncpipeline.SyncPageResult{}, err
-		}
-		if !cfg.ContractSyncPipelineEnabled {
-			if err = s.releaseArchivalContractSyncTask(ctx, task.ID, task.LeaseOwner); err != nil {
-				return syncpipeline.SyncPageResult{}, err
-			}
-			return syncpipeline.SyncPageResult{}, errPaused
-		}
-		return s.ingestion.FetchAndSaveArchivalContractsPage(ctx, finYear, cursorAfter)
-	}
-
-	processedPages, err := processArchivalContractTaskPages(
-		ctx,
-		task,
-		maxPages,
-		pageProcessor,
-		s.enqueueTenderParticipants,
-		func(ctx context.Context, taskID int64, cursorAfter int64, contractsSynced int) error {
-			return s.checkpointArchivalContractSyncTask(
-				ctx,
-				taskID,
-				task.LeaseOwner,
-				cursorAfter,
-				contractsSynced,
-			)
-		},
-		func(ctx context.Context, taskID int64) error {
-			return s.releaseArchivalContractSyncTask(ctx, taskID, task.LeaseOwner)
-		},
-		func(ctx context.Context, taskID int64) error {
-			return s.completeArchivalContractSyncTask(ctx, taskID, task.LeaseOwner)
-		},
-	)
-	if errors.Is(err, errPaused) {
-		return processedPages, nil
-	}
+	chunkDays, err := s.chunkDays(ctx)
 	if err != nil {
-		return 0, err
+		return err
 	}
-
-	if processedPages > 0 {
-		s.logger.InfoContext(ctx, "Archival contract sync task pages processed",
-			slog.Int("task_id", int(task.ID)),
-			slog.Int("pages", processedPages),
-		)
-	}
-
-	return processedPages, nil
-}
-
-func (s *Service) processClaimedArchivalTasks(
-	ctx context.Context,
-	tasks []archivalTask,
-) (int, error) {
-	if len(tasks) == 0 {
-		return 0, nil
-	}
-
-	var (
-		group     errgroup.Group
-		mu        sync.Mutex
-		processed int
-	)
-	for _, task := range tasks {
-		group.Go(func() error {
-			processedPages, err := s.processArchivalContractTask(
-				ctx,
-				task,
-				maxArchivalPagesPerCall,
-			)
-			if err != nil {
-				s.logger.ErrorContext(ctx, "Archival contract sync task failed",
-					slog.Int64("task_id", task.ID),
-					slog.Int64("fin_year", int64(task.FinYear)),
-					logging.WithError(err))
-				if failErr := s.failArchivalContractSyncTask(
-					ctx,
-					task.ID,
-					task.LeaseOwner,
-					err,
-				); failErr != nil {
-					return fmt.Errorf("fail task %d: %w", task.ID, failErr)
-				}
-				return nil
+	for !window.ChunkFrom.After(window.To) {
+		chunkTo := window.ChunkFrom.AddDate(0, 0, chunkDays-1)
+		if chunkTo.After(window.To) {
+			chunkTo = window.To
+		}
+		for {
+			page, pageErr := s.ingestion.FetchAndSaveContractsPage(ctx, window.ChunkFrom, chunkTo, window.After)
+			if pageErr != nil {
+				return fmt.Errorf("contracts updated %s to %s: %w",
+					window.ChunkFrom.Format(time.DateOnly), chunkTo.Format(time.DateOnly), pageErr)
 			}
-
-			mu.Lock()
-			processed += processedPages
-			mu.Unlock()
-			return nil
-		})
+			if page.Done {
+				break
+			}
+			if err = observed(ctx, tenderObservations(page)); err != nil {
+				return fmt.Errorf("record observed tenders: %w", err)
+			}
+			window.After = page.NextCursor
+			window.Synced += page.Synced
+			if err = checkpoint(ctx, window); err != nil {
+				return fmt.Errorf("save window progress: %w", err)
+			}
+		}
+		window.ChunkFrom = chunkTo.AddDate(0, 0, 1)
+		window.After = 0
+		if err = checkpoint(ctx, window); err != nil {
+			return fmt.Errorf("save window progress: %w", err)
+		}
 	}
-	err := group.Wait()
-
-	return processed, err
+	if err = s.watermark.UpdateLastSyncTime(ctx, contractEntityType, window.To); err != nil {
+		return err
+	}
+	s.logger.InfoContext(ctx, "Contract sync window completed",
+		slog.String("from", window.From.Format(time.DateOnly)),
+		slog.String("to", window.To.Format(time.DateOnly)),
+		slog.Int("contracts", window.Synced))
+	return nil
 }
 
-func (s *Service) processTenderJob(
+// IncompleteArchivalYears returns the financial years whose backfill has not
+// finished, adding the years that started since the last call.
+func (s *Service) IncompleteArchivalYears(ctx context.Context, now time.Time) ([]int, error) {
+	if err := s.archival.EnsureArchivalYears(ctx, archivalSyncStartYear, now.UTC().Year()); err != nil {
+		return nil, err
+	}
+	return s.archival.IncompleteArchivalYears(ctx)
+}
+
+// SyncArchivalYear backfills a financial year from where it stopped, page by
+// page, until the year is complete or the budget is spent. It reports whether
+// the year is complete.
+func (s *Service) SyncArchivalYear(
 	ctx context.Context,
-	job tenderJob,
+	finYear int,
+	budget time.Duration,
+	observed Observed,
 ) (bool, error) {
-	if err := s.ingestion.FetchAndSaveTenderParticipantsByTrdBuyID(
-		ctx,
-		job.TrdBuyID,
-	); err != nil {
-		s.logger.WarnContext(ctx, "Tender participant sync job failed",
-			slog.Int64("trd_buy_id", job.TrdBuyID),
-			logging.WithError(err))
-		if failErr := s.failTenderJob(ctx, job.TrdBuyID, job.LeaseOwner, err); failErr != nil {
-			return false, fmt.Errorf("fail tender job: %w", failErr)
+	cursor, completed, err := s.archival.ArchivalCursor(ctx, finYear)
+	if err != nil || completed {
+		return completed, err
+	}
+	deadline := time.Now().Add(budget)
+	for time.Now().Before(deadline) {
+		page, pageErr := s.ingestion.FetchAndSaveArchivalContractsPage(ctx, finYear, cursor)
+		if pageErr != nil {
+			return false, fmt.Errorf("archival contracts of %d: %w", finYear, pageErr)
 		}
-		return false, nil
-	}
-	if err := s.completeTenderJob(ctx, job.TrdBuyID, job.LeaseOwner); err != nil {
-		return false, fmt.Errorf("complete tender job: %w", err)
-	}
-	return true, nil
-}
-
-func processArchivalContractTaskPages(
-	ctx context.Context,
-	task archivalTask,
-	maxPages int,
-	fetchPageFn func(context.Context, int, int64) (syncpipeline.SyncPageResult, error),
-	enqueueTenderParticipantsFn func(context.Context, []syncpipeline.TenderObservation) error,
-	checkpointFn func(context.Context, int64, int64, int) error,
-	releaseFn func(context.Context, int64) error,
-	completeFn func(context.Context, int64) error,
-) (int, error) {
-	if maxPages <= 0 {
-		maxPages = 1
-	}
-
-	cursorAfter := task.CursorAfter
-	processedPages := 0
-
-	for processedPages < maxPages {
-		result, err := fetchPageFn(ctx, int(task.FinYear), cursorAfter)
-		if err != nil {
-			return processedPages, err
-		}
-
-		processedPages++
-		if result.Done {
-			if err = completeFn(ctx, task.ID); err != nil {
-				return processedPages, fmt.Errorf("complete task %d: %w", task.ID, err)
+		if page.Done {
+			if err = s.archival.CompleteArchivalYear(ctx, finYear); err != nil {
+				return false, err
 			}
-			return processedPages, nil
+			s.logger.InfoContext(ctx, "Archival contract sync completed", slog.Int("fin_year", finYear))
+			return true, nil
 		}
-
-		if err = enqueueTenderParticipantsFn(ctx, tenderObservations(result)); err != nil {
-			return processedPages, fmt.Errorf("enqueue tender participants: %w", err)
+		if err = observed(ctx, tenderObservations(page)); err != nil {
+			return false, fmt.Errorf("record observed tenders: %w", err)
 		}
-		if err = checkpointFn(ctx, task.ID, result.NextCursor, result.Synced); err != nil {
-			return processedPages, fmt.Errorf("checkpoint task %d: %w", task.ID, err)
+		if err = s.archival.SaveArchivalCursor(ctx, finYear, page.NextCursor, page.Synced); err != nil {
+			return false, err
 		}
-
-		cursorAfter = result.NextCursor
+		cursor = page.NextCursor
 	}
-
-	if err := releaseFn(ctx, task.ID); err != nil {
-		return processedPages, fmt.Errorf("release task %d: %w", task.ID, err)
-	}
-	return processedPages, nil
+	return false, nil
 }
 
-func (s *Service) ensureArchivalContractSyncTasks(ctx context.Context, startYear, endYear int) error {
-	return s.repository.EnsureArchivalTasks(ctx, startYear, endYear)
-}
-
-func (s *Service) claimArchivalContractSyncTasks(ctx context.Context, workerID string, limit int) ([]archivalTask, error) {
-	return s.repository.ClaimArchivalTasks(ctx, workerID, limit)
-}
-
-func (s *Service) checkpointArchivalContractSyncTask(ctx context.Context, taskID int64, leaseOwner string, cursorAfter int64, synced int) error {
-	return s.repository.CheckpointArchivalTask(ctx, archivalTask{ID: taskID, LeaseOwner: leaseOwner}, cursorAfter, synced)
-}
-
-func (s *Service) releaseArchivalContractSyncTask(ctx context.Context, taskID int64, leaseOwner string) error {
-	return s.repository.ReleaseArchivalTask(ctx, archivalTask{ID: taskID, LeaseOwner: leaseOwner})
-}
-
-func (s *Service) completeArchivalContractSyncTask(ctx context.Context, taskID int64, leaseOwner string) error {
-	return s.repository.CompleteArchivalTask(ctx, archivalTask{ID: taskID, LeaseOwner: leaseOwner})
-}
-
-func (s *Service) failArchivalContractSyncTask(ctx context.Context, taskID int64, leaseOwner string, runErr error) error {
-	return s.repository.FailArchivalTask(ctx, archivalTask{ID: taskID, LeaseOwner: leaseOwner}, runErr)
-}
-
-func (s *Service) advanceCompletedIncrementalRuns(ctx context.Context) error {
-	if err := s.repository.CompleteReadyRuns(ctx); err != nil {
-		return fmt.Errorf("complete ready runs: %w", err)
+// SyncTenderParticipants fetches and stores the participants of one tender.
+func (s *Service) SyncTenderParticipants(ctx context.Context, trdBuyID int64) error {
+	if err := s.ingestion.FetchAndSaveTenderParticipantsByTrdBuyID(ctx, trdBuyID); err != nil {
+		return fmt.Errorf("participants of tender %d: %w", trdBuyID, err)
 	}
 	return nil
 }
 
-func (s *Service) claimChunks(ctx context.Context, workerID string, limit int) ([]chunk, error) {
-	return s.repository.ClaimChunks(ctx, workerID, limit)
+func (s *Service) chunkDays(ctx context.Context) (int, error) {
+	cfg, err := s.cfgRepo.GetBusinessConfig(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("get business config: %w", err)
+	}
+	if cfg.ContractSyncChunkDays <= 0 {
+		return serviceconfig.DefaultContractSyncChunkDays, nil
+	}
+	return cfg.ContractSyncChunkDays, nil
 }
 
-func (s *Service) checkpointChunk(ctx context.Context, chunkID int64, leaseOwner string, cursorAfter int64, synced int) error {
-	return s.repository.CheckpointChunk(ctx, chunk{ID: chunkID, LeaseOwner: leaseOwner}, cursorAfter, synced)
-}
-
-func (s *Service) completeChunk(ctx context.Context, chunkID int64, leaseOwner string) error {
-	return s.repository.CompleteChunk(ctx, chunk{ID: chunkID, LeaseOwner: leaseOwner})
-}
-
-func (s *Service) failChunk(ctx context.Context, chunkID int64, leaseOwner string, runErr error) error {
-	return s.repository.FailChunk(ctx, chunk{ID: chunkID, LeaseOwner: leaseOwner}, runErr)
-}
-
-func (s *Service) enqueueTenderParticipants(ctx context.Context, observations []syncpipeline.TenderObservation) error {
-	return s.repository.EnqueueTenderParticipants(ctx, observations)
-}
-
+// tenderObservations returns every tender a page refers to, with the source
+// update that made it observed when the page carries one.
 func tenderObservations(result syncpipeline.SyncPageResult) []syncpipeline.TenderObservation {
 	observations := append([]syncpipeline.TenderObservation(nil), result.TenderObservations...)
 	seen := make(map[int64]struct{}, len(observations))
@@ -597,26 +227,7 @@ func tenderObservations(result syncpipeline.SyncPageResult) []syncpipeline.Tende
 	return observations
 }
 
-func (s *Service) claimTenderJobs(ctx context.Context, workerID string, limit int) ([]tenderJob, error) {
-	return s.repository.ClaimTenderJobs(ctx, workerID, limit)
-}
-
-func (s *Service) completeTenderJob(ctx context.Context, trdBuyID int64, leaseOwner string) error {
-	return s.repository.CompleteTenderJob(ctx, tenderJob{TrdBuyID: trdBuyID, LeaseOwner: leaseOwner})
-}
-
-func (s *Service) failTenderJob(ctx context.Context, trdBuyID int64, leaseOwner string, runErr error) error {
-	return s.repository.FailTenderJob(ctx, tenderJob{TrdBuyID: trdBuyID, LeaseOwner: leaseOwner}, runErr)
-}
-
-func normalizeBusinessConfig(cfg *serviceconfig.BusinessConfig) {
-	if cfg.ContractSyncChunkDays <= 0 {
-		cfg.ContractSyncChunkDays = serviceconfig.DefaultContractSyncChunkDays
-	}
-	if cfg.ContractSyncWorkerCount <= 0 {
-		cfg.ContractSyncWorkerCount = serviceconfig.DefaultContractSyncWorkerCount
-	}
-	if cfg.ContractSyncTenderWorkerCount <= 0 {
-		cfg.ContractSyncTenderWorkerCount = serviceconfig.DefaultContractSyncTenderWorkerCount
-	}
+func calendarDate(value time.Time) time.Time {
+	value = value.UTC()
+	return time.Date(value.Year(), value.Month(), value.Day(), 0, 0, 0, 0, time.UTC)
 }

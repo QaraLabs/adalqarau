@@ -155,7 +155,7 @@ jobs:
             ./internal/syncing \
             ./internal/bootstrap/jobs \
             ./internal/exports \
-            -run '^(TestSyncPipelineConcurrentClaimsAndArchivalEnsure|TestJobEngineOnPostgres|TestJobEngineServesMigratedDatabase|TestRepositoryContractOnPostgres|TestPublishOutlivesIdleInTransactionTimeoutOnPostgres)$'
+            -run '^(TestArchivalProgressOnPostgres|TestControlOnPostgres|TestRepositoryContractOnPostgres|TestPublishOutlivesIdleInTransactionTimeoutOnPostgres)$'
         timeout-minutes: 15
       - name: Export end-to-end tests
         env:

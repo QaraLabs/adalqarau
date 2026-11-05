@@ -11,7 +11,7 @@ import (
 
 const (
 	registeredUnaryServiceCount = 26
-	registeredUnaryRPCCount     = 89
+	registeredUnaryRPCCount     = 91
 	interactiveRPCP95Target     = time.Second
 )
 

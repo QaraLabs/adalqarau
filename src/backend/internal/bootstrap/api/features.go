@@ -144,6 +144,7 @@ type wiring struct {
 	telegramApp      *telegram.Handler
 	home             *homesvc.Service
 	riskIndicators   *riskindicators.Service
+	jobs             *jobs.Control
 }
 
 // homeNames names regions from reference data and companies from the facts.
@@ -175,6 +176,11 @@ func newWiring(
 		return nil, err
 	}
 
+	jobControl, err := jobs.NewControl(pool, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("setup job control: %w", err)
+	}
+
 	authRepository := auth.NewStore(queries)
 	authSvc, err := auth.NewAuthService(auth.Dependencies{
 		Repository: authRepository, GoogleUsers: authRepository, AdminEmail: cfg.AdminEmail,
@@ -204,6 +210,7 @@ func newWiring(
 			riskindicatorsrepo.NewRepository(queries),
 			analyticsClient.RiskIndicatorReads(),
 		),
+		jobs: jobControl,
 	}, nil
 }
 
@@ -222,7 +229,7 @@ func authRPC(w *wiring) (mountRPC, error) {
 
 func adminRPC(w *wiring) (mountRPC, error) {
 	service, err := admin.NewService(admin.Dependencies{
-		Logger: w.logger, Repository: admin.NewStore(w.queries), ReportStorage: w.storage,
+		Logger: w.logger, Repository: admin.NewStore(w.queries), ReportStorage: w.storage, Jobs: w.jobs,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("setup admin service: %w", err)
@@ -316,10 +323,6 @@ func homeRPC(w *wiring) (mountRPC, error) {
 }
 
 func unloadExcelRPC(w *wiring) (mountRPC, error) {
-	queue, err := jobs.NewWaker(w.pool)
-	if err != nil {
-		return nil, fmt.Errorf("setup unload queue: %w", err)
-	}
 	service, err := exports.NewService(exports.ServiceDependencies{
 		Logger: w.logger,
 		Repository: exports.NewStore(
@@ -328,7 +331,7 @@ func unloadExcelRPC(w *wiring) (mountRPC, error) {
 			func(tx pgx.Tx) exports.Queries { return w.queries.WithTx(tx) },
 		),
 		Storage: w.storage,
-		Queue:   queue,
+		Queue:   w.jobs,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("setup unload excel service: %w", err)

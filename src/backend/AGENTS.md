@@ -9,10 +9,10 @@ The backend is a Go service using Connect RPC/gRPC with REST transcoding.
 - `cmd/*` contains only thin executable adapters for the three backend binaries (`runtime`, `analytics`, `migrator`).
 - `internal/bootstrap/<process>` owns process lifecycle and composition of ports,
   services, adapters, and infrastructure.
-- `internal/bootstrap/cronjobs/<name>` contains scheduled job composition and
-  handlers invoked through its registry; these are not standalone commands.
-- `internal/bootstrap/jobs` is the River job engine that schedules, dispatches,
-  and executes those handlers. `scheduled_runs` records every occurrence; see
+- `internal/bootstrap/cronjobs/<name>` contains handlers of scheduled jobs; these
+  are not standalone commands.
+- `internal/bootstrap/jobs` is the River job engine: every background job's
+  kind, queue, schedule, retries, and worker. River records every job; see
   `ARCHITECTURE.md` before changing queues, retries, or the nightly pipeline.
 - `internal/auth`, `internal/admin`, `internal/exports`, `internal/telegram`, and
   `internal/syncing` are feature packages: one flat package holds a feature's

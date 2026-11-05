@@ -39,10 +39,20 @@ func newTestService(
 		s3:                      s3,
 		telegram:                telegram,
 		secretKey:               secretKey,
+		queue:                   &fakeQueue{},
 	}
 }
 
-func (s *Service) withWorkerID(workerID string) *Service {
-	s.workerID = workerID
-	return s
+// fakeQueue returns the queue a test service was built with.
+func (s *Service) fakeQueue() *fakeQueue {
+	queue, ok := s.queue.(*fakeQueue)
+	if !ok {
+		panic("service was not built with a fake queue")
+	}
+	return queue
+}
+
+// scheduled returns the work the service scheduled on its fake queue.
+func (s *Service) scheduled() (unloads, failureNotices []int64) {
+	return s.fakeQueue().scheduled()
 }

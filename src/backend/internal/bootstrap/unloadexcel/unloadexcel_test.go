@@ -5,19 +5,21 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	unloadexcelbootstrap "github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/unloadexcel"
 )
 
-func TestBuildWorkerRequiresWorkerID(t *testing.T) {
+func TestBuildWorkerRequiresQueue(t *testing.T) {
 	t.Parallel()
 
 	svc, err := unloadexcelbootstrap.BuildWorker(context.Background(), &config.Config{}, unloadexcelbootstrap.Dependencies{})
-	if err == nil || !strings.Contains(err.Error(), "worker ID is required") {
-		t.Fatalf("BuildWorker() error = %v, want worker ID validation error", err)
+	if err == nil || !strings.Contains(err.Error(), "queue is required") {
+		t.Fatalf("BuildWorker() error = %v, want queue validation error", err)
 	}
 	if svc != nil {
-		t.Fatal("BuildWorker() worker must be nil when worker ID is missing")
+		t.Fatal("BuildWorker() worker must be nil when the queue is missing")
 	}
 }
 
@@ -44,7 +46,7 @@ func TestBuildWorkerRejectsTelegramConfigurationBeforeBuildingDependencies(t *te
 			svc, err := unloadexcelbootstrap.BuildWorker(
 				context.Background(),
 				&cfg,
-				unloadexcelbootstrap.Dependencies{WorkerID: "test-worker"},
+				unloadexcelbootstrap.Dependencies{Queue: unusedQueue{}},
 			)
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Fatalf("BuildWorker() error = %v, want error containing %q", err, tt.wantErr)
@@ -55,3 +57,10 @@ func TestBuildWorkerRejectsTelegramConfigurationBeforeBuildingDependencies(t *te
 		})
 	}
 }
+
+// unusedQueue satisfies the dependency of a worker that is never built.
+type unusedQueue struct{}
+
+func (unusedQueue) EnqueueUnloadTx(context.Context, pgx.Tx, int64) error { return nil }
+
+func (unusedQueue) EnqueueFailureNotificationTx(context.Context, pgx.Tx, int64) error { return nil }

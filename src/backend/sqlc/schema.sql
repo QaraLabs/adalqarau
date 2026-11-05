@@ -63,18 +63,6 @@ CREATE TABLE IF NOT EXISTS indicator_access_flags (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS contract_sync_runs (
-    id BIGSERIAL PRIMARY KEY,
-    mode TEXT NOT NULL CHECK (mode IN ('incremental', 'backfill')),
-    sync_from TIMESTAMPTZ NOT NULL,
-    sync_to TIMESTAMPTZ NOT NULL,
-    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
-    error_message TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    completed_at TIMESTAMPTZ
-);
-
 CREATE TABLE IF NOT EXISTS ows_journal_shadow_daily (
     observed_date DATE PRIMARY KEY,
     fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -95,51 +83,12 @@ CREATE TABLE IF NOT EXISTS ows_journal_shadow_daily (
     decode_retries INTEGER NOT NULL CHECK (decode_retries >= 0)
 );
 
-CREATE TABLE IF NOT EXISTS contract_sync_chunks (
-    id BIGSERIAL PRIMARY KEY,
-    run_id BIGINT NOT NULL REFERENCES contract_sync_runs(id) ON DELETE CASCADE,
-    sync_from TIMESTAMPTZ NOT NULL,
-    sync_to TIMESTAMPTZ NOT NULL,
+CREATE TABLE IF NOT EXISTS archival_contract_sync_progress (
+    fin_year INTEGER PRIMARY KEY,
     cursor_after BIGINT NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
-    attempts INT NOT NULL DEFAULT 0,
-    lease_owner TEXT,
-    leased_until TIMESTAMPTZ,
-    contracts_synced INT NOT NULL DEFAULT 0,
-    last_error TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    contracts_synced BIGINT NOT NULL DEFAULT 0,
     completed_at TIMESTAMPTZ,
-    UNIQUE (run_id, sync_from, sync_to)
-);
-
-CREATE TABLE IF NOT EXISTS archival_contract_sync_tasks (
-    id BIGSERIAL PRIMARY KEY,
-    fin_year INT NOT NULL,
-    cursor_after BIGINT NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
-    attempts INT NOT NULL DEFAULT 0,
-    lease_owner TEXT,
-    leased_until TIMESTAMPTZ,
-    contracts_synced INT NOT NULL DEFAULT 0,
-    last_error TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    completed_at TIMESTAMPTZ,
-    UNIQUE (fin_year)
-);
-
-CREATE TABLE IF NOT EXISTS tender_participant_sync_queue (
-    trd_buy_id BIGINT PRIMARY KEY,
-    source_updated_at TIMESTAMPTZ,
-    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'completed', 'error')),
-    attempts INT NOT NULL DEFAULT 0,
-    lease_owner TEXT,
-    leased_until TIMESTAMPTZ,
-    last_error TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    completed_at TIMESTAMPTZ
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS tender_participants (
@@ -170,52 +119,29 @@ CREATE TABLE IF NOT EXISTS unload_requests (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     locked_at TIMESTAMPTZ,
-    locked_by TEXT,
     lease_token TEXT,
-    attempts INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
-    retry_not_before TIMESTAMPTZ,
     owner_user_id INTEGER,
     staging_bucket TEXT,
     staging_key TEXT,
-    staging_worker_id TEXT,
     staging_lease_token TEXT,
     staging_created_at TIMESTAMPTZ,
     staging_cleanup_attempts INTEGER NOT NULL DEFAULT 0,
     staging_cleanup_retry_not_before TIMESTAMPTZ,
-    staging_cleanup_locked_by TEXT,
-    staging_cleanup_lease_token TEXT,
-    staging_cleanup_lease_expires_at TIMESTAMPTZ,
     staging_cleanup_last_error TEXT,
     publication_bucket TEXT,
     publication_key TEXT,
     publication_token TEXT,
-    publication_worker_id TEXT,
     publication_lease_token TEXT,
     publication_created_at TIMESTAMPTZ,
     publication_cleanup_attempts INTEGER NOT NULL DEFAULT 0,
     publication_cleanup_retry_not_before TIMESTAMPTZ,
-    publication_cleanup_locked_by TEXT,
-    publication_cleanup_lease_token TEXT,
-    publication_cleanup_lease_expires_at TIMESTAMPTZ,
     publication_cleanup_last_error TEXT,
     output_bucket TEXT,
     output_key TEXT,
     output_expires_at TIMESTAMPTZ,
     created_notification_sent_at TIMESTAMPTZ DEFAULT NOW(),
-    created_notification_attempts INTEGER NOT NULL DEFAULT 0,
-    created_notification_retry_not_before TIMESTAMPTZ,
-    created_notification_lease_token TEXT,
-    created_notification_lease_expires_at TIMESTAMPTZ,
-    created_notification_locked_by TEXT,
-    created_notification_last_error TEXT,
-    failure_notification_due_at TIMESTAMPTZ,
-    failure_notification_attempts INTEGER NOT NULL DEFAULT 0,
-    failure_notification_retry_not_before TIMESTAMPTZ,
-    failure_notification_lease_token TEXT,
-    failure_notification_lease_expires_at TIMESTAMPTZ,
-    failure_notification_locked_by TEXT,
-    failure_notification_last_error TEXT
+    failure_notification_due_at TIMESTAMPTZ
 );
 
 CREATE TABLE IF NOT EXISTS company_reports (
@@ -413,15 +339,6 @@ CREATE UNLOGGED TABLE IF NOT EXISTS cache (
 
 CREATE INDEX IF NOT EXISTS idx_cache_expires_at ON cache (expires_at);
 
-CREATE TABLE IF NOT EXISTS analysis_runs (
-    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    scheduled_at TIMESTAMPTZ NOT NULL UNIQUE,
-    status TEXT NOT NULL DEFAULT 'running',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    finished_at TIMESTAMPTZ,
-    CHECK (status IN ('running', 'completed', 'partial'))
-);
-
 CREATE TABLE IF NOT EXISTS ingestion_generation (
     singleton BOOLEAN PRIMARY KEY DEFAULT TRUE,
     generation BIGINT NOT NULL DEFAULT 0,
@@ -429,57 +346,6 @@ CREATE TABLE IF NOT EXISTS ingestion_generation (
     CHECK (singleton)
 );
 
-CREATE TABLE IF NOT EXISTS scheduled_runs (
-    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    job_name TEXT NOT NULL,
-    scheduled_at TIMESTAMPTZ NOT NULL,
-    available_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    status TEXT NOT NULL DEFAULT 'pending',
-    attempts INTEGER NOT NULL DEFAULT 0,
-    max_attempts INTEGER NOT NULL DEFAULT 3,
-    lease_owner TEXT,
-    lease_expires_at TIMESTAMPTZ,
-    heartbeat_at TIMESTAMPTZ,
-    last_error TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    started_at TIMESTAMPTZ,
-    finished_at TIMESTAMPTZ,
-    river_job_id BIGINT,
-    analysis_run_id BIGINT REFERENCES analysis_runs (id),
-    depends_on TEXT[] NOT NULL DEFAULT '{}',
-    input_fingerprint TEXT,
-    UNIQUE (job_name, scheduled_at),
-    CHECK (status IN ('pending', 'running', 'completed', 'failed', 'skipped')),
-    CHECK (attempts >= 0 AND max_attempts > 0 AND attempts <= max_attempts)
-);
-
-CREATE INDEX IF NOT EXISTS scheduled_runs_dispatch_idx
-    ON scheduled_runs (available_at, id)
-    WHERE status = 'pending' AND river_job_id IS NULL;
-CREATE INDEX IF NOT EXISTS scheduled_runs_running_idx
-    ON scheduled_runs (heartbeat_at)
-    WHERE status = 'running';
-CREATE UNIQUE INDEX IF NOT EXISTS scheduled_runs_one_running_per_job_key
-    ON scheduled_runs (job_name)
-    WHERE status = 'running';
-CREATE UNIQUE INDEX IF NOT EXISTS scheduled_runs_river_job_key
-    ON scheduled_runs (river_job_id)
-    WHERE river_job_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS scheduled_runs_analysis_run_idx
-    ON scheduled_runs (analysis_run_id)
-    WHERE analysis_run_id IS NOT NULL;
-
-CREATE TABLE IF NOT EXISTS cron_jobs (
-    job_name TEXT PRIMARY KEY,
-    schedule TEXT,
-    enabled BOOLEAN NOT NULL,
-    max_attempts INTEGER NOT NULL,
-    next_run_at TIMESTAMPTZ,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK ((enabled AND schedule IS NOT NULL AND next_run_at IS NOT NULL)
-        OR (NOT enabled AND next_run_at IS NULL)),
-    CHECK (max_attempts > 0)
-);
 
 CREATE TABLE IF NOT EXISTS operational_process_heartbeats (
     process_name TEXT PRIMARY KEY,

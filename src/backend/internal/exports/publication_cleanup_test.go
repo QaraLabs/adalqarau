@@ -27,10 +27,8 @@ func TestPublicationCleanupDeletesUncommittedFinalObject(t *testing.T) {
 	storage := newFakeObjectStore()
 	storage.put(cleanup.Bucket, cleanup.Key, "uncommitted")
 
-	processed, err := newCleanupService(repo, storage).ProcessUnloadPublicationCleanupOnce(t.Context())
+	require.NoError(t, newCleanupService(repo, storage).ReconcileObjects(t.Context()))
 
-	require.NoError(t, err)
-	require.Equal(t, 1, processed)
 	_, remains := storage.object(cleanup.Bucket, cleanup.Key)
 	assert.False(t, remains)
 	assert.Nil(t, repo.row(cleanup.UnloadID).publication)
@@ -43,10 +41,8 @@ func TestPublicationCleanupCompletesWhenUncommittedFinalObjectIsMissing(t *testi
 	repo.seedPublicationCleanup(cleanup, 0)
 	storage := newFakeObjectStore()
 
-	processed, err := newCleanupService(repo, storage).ProcessUnloadPublicationCleanupOnce(t.Context())
+	require.NoError(t, newCleanupService(repo, storage).ReconcileObjects(t.Context()))
 
-	require.NoError(t, err)
-	require.Equal(t, 1, processed)
 	assert.Empty(t, storage.deletedKeys())
 	assert.Nil(t, repo.row(cleanup.UnloadID).publication)
 }
@@ -59,10 +55,8 @@ func TestPublicationCleanupRetainsCommittedFinalObjectAndMarksReconciled(t *test
 	storage := newFakeObjectStore()
 	storage.put(cleanup.Bucket, cleanup.Key, "committed")
 
-	processed, err := newCleanupService(repo, storage).ProcessUnloadPublicationCleanupOnce(t.Context())
+	require.NoError(t, newCleanupService(repo, storage).ReconcileObjects(t.Context()))
 
-	require.NoError(t, err)
-	require.Equal(t, 1, processed)
 	content, remains := storage.object(cleanup.Bucket, cleanup.Key)
 	require.True(t, remains)
 	assert.Equal(t, "committed", content)
@@ -78,9 +72,7 @@ func TestPublicationCleanupRetriesMissingCommittedObject(t *testing.T) {
 
 	service := newCleanupService(repo, newFakeObjectStore())
 	service.logger = slog.New(slog.NewJSONHandler(&telemetry, nil))
-	processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
-	require.NoError(t, err)
-	require.Equal(t, 1, processed)
+	require.NoError(t, service.ReconcileObjects(t.Context()))
 
 	record := repo.row(cleanup.UnloadID).publication
 	require.NotNil(t, record)
@@ -90,7 +82,7 @@ func TestPublicationCleanupRetriesMissingCommittedObject(t *testing.T) {
 	require.LessOrEqual(t, retryDelay, 8*time.Minute)
 
 	var event map[string]any
-	require.NoError(t, json.Unmarshal(telemetry.Bytes(), &event))
+	require.NoError(t, json.Unmarshal(telemetry.Bytes(), &event), "one event: %s", telemetry.String())
 	require.Equal(t, "unload_publication_reconciliation_failed", event["event"])
 	require.Equal(t, "unload_publication_reconciliation_failures_total", event["metric_name"])
 	require.Equal(t, float64(42), event["unload_id"])
@@ -139,9 +131,7 @@ func TestCommittedPublicationReconciliationRetriesBeyondStagingLifecycleWindowWi
 	const stagingLifecycleWindow = 24 * time.Hour
 	attempts := int(stagingLifecycleWindow/UnloadPublicationCleanupRetryDelay) + 2
 	for attempt := range attempts {
-		processed, err := service.ProcessUnloadPublicationCleanupOnce(t.Context())
-		require.NoError(t, err)
-		require.Equal(t, 1, processed)
+		require.NoError(t, service.ReconcileObjects(t.Context()))
 
 		record := repo.row(cleanup.UnloadID).publication
 		require.NotNil(t, record, "a committed publication must stay tracked until it is confirmed")

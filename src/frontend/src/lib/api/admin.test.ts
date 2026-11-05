@@ -3,7 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import {
   GetCompanyReportsResponseSchema,
   GetUnloadsResponseSchema,
-  ListSyncTasksResponseSchema,
+  ListJobsResponseSchema,
 } from "@proto/admin/v1/admin_pb";
 import {
   QueryClient,
@@ -16,13 +16,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getAdminCompanyReportsFn,
   getAdminUnloadsFn,
-  listDeadLetterSyncTasksFn,
+  listJobsFn,
   useAdminCompanyReports,
   useAdminUnloads,
   useClearAllExports,
   useDeleteCompanyReport,
   useDeleteUnload,
-  useDeadLetterSyncTasks,
+  useJobs,
 } from "./admin";
 import { privateKey } from "./query-keys";
 
@@ -32,7 +32,7 @@ const rpc = vi.hoisted(() => ({
   deleteUnload: vi.fn(),
   deleteCompanyReport: vi.fn(),
   clearAllExports: vi.fn(),
-  listSyncTasks: vi.fn(),
+  listJobs: vi.fn(),
 }));
 vi.mock("./transport", () => ({ createGoClient: () => rpc }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -247,42 +247,40 @@ describe("admin export pagination", () => {
   );
 });
 
-describe("failed sync task pagination", () => {
+describe("background jobs", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("fetches later pages under distinct query keys", async () => {
-    rpc.listSyncTasks.mockImplementation(({ pagination: { page } }) =>
-      create(ListSyncTasksResponseSchema, {
-        tasks: [{ id: BigInt((page - 1) * 100 + 1) }],
-        page: {
-          currentPage: page,
-          currentLimit: 100,
-          totalPages: 4,
-          totalCount: 336,
-        },
+  it("follows the cursor of the previous page and keys lists by state", async () => {
+    rpc.listJobs.mockImplementation(({ cursor }) =>
+      create(ListJobsResponseSchema, {
+        jobs: [{ id: cursor ? 1n : 2n, kind: "sync_contracts" }],
+        nextCursor: cursor ? "" : "next",
       }),
     );
     const client = new QueryClient();
-    renderHook(client, () => {
-      useDeadLetterSyncTasks(1);
-      useDeadLetterSyncTasks(4);
-      return null;
+    renderHook(client, () => useJobs("discarded"));
+    const [query] = client.getQueryCache().getAll();
+    await query.fetch();
+    expect(query.queryKey).toEqual(privateKey("admin", "jobs", "discarded"));
+    expect(rpc.listJobs).toHaveBeenLastCalledWith({
+      state: "discarded",
+      cursor: undefined,
+      limit: 50,
     });
-    for (const query of client.getQueryCache().getAll()) await query.fetch();
-    expect(
-      client.getQueryData(privateKey("admin", "sync-tasks", "error", 4)),
-    ).toMatchObject({ tasks: [{ id: 301n }] });
-    expect(rpc.listSyncTasks).toHaveBeenCalledWith({
-      pagination: { page: 4, limit: 100 },
-      status: "error",
+
+    await listJobsFn({ data: { state: "discarded", cursor: "next" } });
+    expect(rpc.listJobs).toHaveBeenLastCalledWith({
+      state: "discarded",
+      cursor: "next",
+      limit: 50,
     });
     client.clear();
   });
 
-  it("rejects invalid pages before RPC", async () => {
+  it("rejects an unknown state before RPC", async () => {
     await expect(
-      listDeadLetterSyncTasksFn({ data: { page: 0, limit: 100 } }),
+      listJobsFn({ data: { state: "lost" as "running" } }),
     ).rejects.toThrow();
-    expect(rpc.listSyncTasks).not.toHaveBeenCalled();
+    expect(rpc.listJobs).not.toHaveBeenCalled();
   });
 });

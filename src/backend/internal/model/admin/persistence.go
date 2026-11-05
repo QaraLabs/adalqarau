@@ -7,6 +7,9 @@ import (
 
 var ErrNotFound = errors.New("admin record not found")
 
+// ErrInvalidCursor reports a page cursor this server did not issue.
+var ErrInvalidCursor = errors.New("invalid page cursor")
+
 type CompanyReport struct {
 	ID                                                          int64
 	Bin                                                         string
@@ -63,68 +66,66 @@ type IndicatorAccessFlag struct {
 	AllowedRoleIDs []int32
 	UpdatedAt      *time.Time
 }
-type SyncRunsFilter struct {
-	Status      string
-	Page, Limit int32
-	Offset      int64
-}
-type SyncRun struct {
-	ID                                                                 int64
-	Mode                                                               string
-	SyncFrom, SyncTo                                                   time.Time
-	Status, ErrorMessage                                               string
-	CreatedAt, UpdatedAt                                               time.Time
-	CompletedAt                                                        *time.Time
-	TotalTasks, PendingTasks, RunningTasks, CompletedTasks, ErrorTasks int64
-}
-type SyncTasksFilter struct {
-	RunID       *int64
-	Status      string
-	Page, Limit int32
-	Offset      int64
-}
-type SyncTask struct {
-	ID, RunID            int64
-	SyncFrom, SyncTo     time.Time
-	CursorAfter          int64
-	Status               string
-	Attempts             int32
-	LeaseOwner           string
-	LeasedUntil          *time.Time
-	ContractsSynced      int32
+
+// Job is one background job as River records it.
+type Job struct {
+	ID                   int64
+	Kind, Queue, State   string
+	Attempt, MaxAttempts int
 	LastError            string
-	CreatedAt, UpdatedAt time.Time
-	CompletedAt          *time.Time
+	// Args are the job's arguments as JSON.
+	Args                     string
+	CreatedAt, ScheduledAt   time.Time
+	AttemptedAt, FinalizedAt *time.Time
 }
-type ScheduledRunsFilter struct {
-	JobName     string
-	Status      string
-	Page, Limit int32
-	Offset      int64
+
+// Finished reports whether the job will not run again unless retried.
+func (j Job) Finished() bool {
+	return j.State == JobStateCompleted || j.State == JobStateCancelled || j.State == JobStateDiscarded
 }
-type ScheduledRun struct {
-	ID                          int64
-	JobName, Status             string
-	ScheduledAt, AvailableAt    time.Time
-	Attempts, MaxAttempts       int32
-	LeaseOwner, LastError       string
-	LeaseExpiresAt, HeartbeatAt *time.Time
-	CreatedAt                   time.Time
-	StartedAt, FinishedAt       *time.Time
+
+// River job states.
+const (
+	JobStateAvailable = "available"
+	JobStateScheduled = "scheduled"
+	JobStatePending   = "pending"
+	JobStateRunning   = "running"
+	JobStateRetryable = "retryable"
+	JobStateCompleted = "completed"
+	JobStateCancelled = "cancelled"
+	JobStateDiscarded = "discarded"
+)
+
+// JobStates are every state a job can be listed by.
+var JobStates = []string{
+	JobStateAvailable, JobStateScheduled, JobStatePending, JobStateRunning,
+	JobStateRetryable, JobStateCompleted, JobStateCancelled, JobStateDiscarded,
 }
+
+type JobsFilter struct {
+	Kind, State string
+	// Cursor continues a previous page; empty starts from the newest job.
+	Cursor string
+	Limit  int
+}
+
+type JobsPage struct {
+	Jobs       []Job
+	NextCursor string
+	Queues     []JobQueue
+	SyncPaused bool
+}
+
+type JobQueue struct {
+	Name   string
+	Paused bool
+}
+
+// CronJob is a scheduled job: a cron expression, or a step of the nightly
+// analysis, with its latest job.
 type CronJob struct {
 	JobName, Schedule string
 	Enabled           bool
 	NextRunAt         *time.Time
-	LastRun           *ScheduledRun
-}
-type ProcessHeartbeat struct {
-	ProcessName, InstanceID string
-	HeartbeatAt             time.Time
-}
-type ScheduledRunQueueHealth struct {
-	PendingCount, TerminalFailureCount int64
-	OldestPendingAgeSeconds            int64
-	OldestPendingAt                    *time.Time
-	Processes                          []ProcessHeartbeat
+	LastRun           *Job
 }

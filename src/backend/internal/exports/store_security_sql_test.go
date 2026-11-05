@@ -18,9 +18,10 @@ func TestUnloadAuthorizationAndStagingRaceGuardsRemainInSQL(t *testing.T) {
 	require.NotContains(t, sql, "WHERE id = sqlc.arg('id');")
 	require.GreaterOrEqual(t, strings.Count(sql, "sqlc.arg('all_regions')::boolean"), 4)
 
-	require.Contains(t, sql, "AND ur0.staging_key IS NULL")
-	require.Contains(t, sql, "AND ur.staging_key IS NULL")
-	require.Contains(t, sql, "AND ur0.locked_by = ur0.staging_worker_id")
-	require.Contains(t, sql, "AND ur0.lease_token = ur0.staging_lease_token")
-	require.Contains(t, sql, "ur0.locked_at > NOW() - make_interval")
+	// An attempt records one object of each kind, and reconciliation leaves
+	// alone the objects of the attempt that holds the row.
+	require.Contains(t, sql, "AND staging_key IS NULL")
+	require.Contains(t, sql, "AND publication_key IS NULL")
+	require.Contains(t, sql, "AND lease_token IS NOT DISTINCT FROM staging_lease_token")
+	require.Contains(t, sql, "AND lease_token IS NOT DISTINCT FROM publication_lease_token")
 }

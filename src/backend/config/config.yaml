@@ -35,8 +35,8 @@ exports:
 
 cron:
   jobs:
-    # Starts the nightly analysis pipeline. Its steps are the jobs below with an
-    # empty schedule: each starts when its dependencies finish, not at a clock time.
+    # Starts the nightly analysis. Its steps are the jobs below with an empty
+    # schedule: it inserts them, and the build waits for that night's prices.
     nightly_analysis:
       enabled: true
       schedule: "0 0 23 * * *"
@@ -81,6 +81,8 @@ cron:
 
     # Jobs that read the procurement source retry 5, 15, then 30 minutes apart:
     # its outages last minutes to hours, so quick retries only burn attempts.
+    # A contract window keeps its progress, so a retry continues after the last
+    # stored page; the timeout bounds one attempt.
     sync_contracts:
       enabled: true
       schedule: "0 15 7-22 * * *"

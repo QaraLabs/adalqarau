@@ -120,58 +120,18 @@ func TestAnalystWorkflowRemovalMigrationIsExplicitAndForwardOnly(t *testing.T) {
 	}
 }
 
-func TestSyncPipelineQueriesKeepBoundedClaimsAndLeaseFencing(t *testing.T) {
-	t.Parallel()
-
-	query := readSchemaFile(t, filepath.Join("..", "..", "queries", "syncpipeline.sql"))
-	for _, required := range []string{
-		"pending_candidates AS NOT MATERIALIZED",
-		"error_candidates AS NOT MATERIALIZED",
-		"running_candidates AS NOT MATERIALIZED",
-		"candidates AS NOT MATERIALIZED",
-		"LIMIT sqlc.arg('limit')",
-		"FOR UPDATE OF q SKIP LOCKED",
-		"AND (q.status = 'pending'\n        OR (q.status = 'error' AND (q.leased_until IS NULL OR q.leased_until < NOW()))\n        OR (q.status = 'running' AND q.leased_until < NOW()))",
-		"UNION ALL",
-		"ORDER BY trd_buy_id",
-		"WITH missing_years AS MATERIALIZED",
-		"WHERE NOT EXISTS (",
-		"FROM archival_contract_sync_tasks existing",
-		"FROM missing_years",
-		"AND status = sqlc.arg('running_status')",
-		"AND lease_owner = sqlc.arg('lease_owner')",
-	} {
-		if !strings.Contains(query, required) {
-			t.Fatalf("sync pipeline query is missing safety contract %q", required)
-		}
-	}
-	if strings.Contains(query, "candidate_limit") {
-		t.Fatal("fixed candidate oversampling must not cap progress behind locked queue rows")
-	}
-	if strings.Count(query, "AND leased_until >= NOW()") != 10 {
-		t.Fatal("every owner-fenced checkpoint, complete, release, and fail mutation must require an unexpired lease")
-	}
-	if strings.Contains(query, "DELETE FROM tender_participant_sync_queue") {
-		t.Fatal("completed tender queue rows must remain the permanent dedupe authority")
-	}
-	if strings.Contains(query, "SELECT MAX(id)") {
-		t.Fatal("archival task cursors must not infer completeness from observed contract IDs")
-	}
-}
-
 func TestUnloadPublicationQueriesFenceRetriesAndReconcileByCommittedState(t *testing.T) {
 	t.Parallel()
 
 	queries := readSchemaFile(t, filepath.Join("..", "..", "queries", "unload_excel.sql"))
 	for _, required := range []string{
-		"AND ur0.publication_key IS NULL",
-		"AND ur.publication_key IS NULL",
+		"-- name: ClaimUnloadRequest :one",
 		"-- name: RecordUnloadPublicationObject :one",
-		"-- name: ClaimNextUnloadPublicationCleanup :one",
-		"ur0.status = sqlc.arg('status_completed')",
-		"ur0.locked_by = ur0.publication_worker_id",
-		"ur0.lease_token = ur0.publication_lease_token",
-		"publication_cleanup_lease_expires_at <= NOW()",
+		"AND publication_key IS NULL",
+		"-- name: NextUnloadPublicationCleanup :one",
+		"AND lease_token IS NOT DISTINCT FROM publication_lease_token",
+		"AND (NOT sqlc.arg('require_completed')::boolean OR status = sqlc.arg('status_completed'))",
+		"publication_cleanup_retry_not_before <= NOW()",
 	} {
 		if !strings.Contains(queries, required) {
 			t.Fatalf("unload publication queries are missing %q", required)

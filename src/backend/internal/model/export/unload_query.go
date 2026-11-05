@@ -29,7 +29,7 @@ const (
 	// directory of its own. See UnloadObjectKey.
 	UnloadObjectPrefix = "unloads/"
 	// UnloadObjectLifetimeDays is how long storage keeps an object under the
-	// prefix. It removes the object of an attempt that lost its lease, which can
+	// prefix. It removes the object of an attempt that was fenced out, which can
 	// land after reconciliation has given up on it, because a store may finish a
 	// copy its client abandoned. A completed row's object must outlive the row's
 	// 24 hours, and retention deletes it first.
@@ -49,11 +49,9 @@ type StorageObject struct {
 	ExpiresAt time.Time
 }
 
-type UnloadCreationNotification struct {
-	Unload     Unload
-	LeaseToken string
-}
-
+// UnloadStagingCleanup is a staging object an attempt recorded. LeaseToken is
+// that attempt's, which fences the record: it is cleared only while it still
+// names the same object.
 type UnloadStagingCleanup struct {
 	UnloadID   int64
 	Bucket     string
@@ -61,14 +59,16 @@ type UnloadStagingCleanup struct {
 	LeaseToken string
 }
 
+// UnloadPublicationCleanup is a final object an attempt recorded before it
+// published. PublicationToken fences the record like a staging lease token.
 type UnloadPublicationCleanup struct {
 	UnloadID         int64
 	Status           Status
 	Bucket           string
 	Key              string
 	PublicationToken string
-	LeaseToken       string
-	Attempts         int32
+	// Attempts counts the failed tries to reconcile it.
+	Attempts int32
 }
 
 type UnloadPublicationFailure struct {

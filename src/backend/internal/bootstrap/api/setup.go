@@ -28,15 +28,7 @@ const (
 	DatabaseConnectTimeout = 10 * time.Second
 	// DatabasePingTimeout defines the timeout for verifying database connectivity.
 	DatabasePingTimeout = 10 * time.Second
-	// DatabaseReadinessTimeout bounds startup schema-readiness checks.
-	DatabaseReadinessTimeout = 10 * time.Second
 )
-
-// notificationQueueReadiness is the query the startup check runs. It stays an
-// interface so tests can answer it without a database.
-type notificationQueueReadiness interface {
-	IsUnloadCreationNotificationQueueIndexReady(context.Context) (bool, error)
-}
 
 type Dependencies struct {
 	RPCMounts     []mountRPC
@@ -84,11 +76,6 @@ func SetupDependencies(
 		return nil, fmt.Errorf("telegram configuration: %w", err)
 	}
 
-	err = ensureDatabaseReadiness(ctx, queries, DatabaseReadinessTimeout)
-	if err != nil {
-		return nil, fmt.Errorf("ensure database readiness: %w", err)
-	}
-
 	storageClient, err := adapter.NewClient(ctx, logger, &cfg.ObjectStorage)
 	if err != nil {
 		return nil, fmt.Errorf("create object storage client: %w", err)
@@ -116,31 +103,4 @@ func SetupDependencies(
 		Config:        &cfg,
 		HealthHandler: healthHandler,
 	}, nil
-}
-
-func ensureDatabaseReadiness(
-	ctx context.Context,
-	queries notificationQueueReadiness,
-	timeout time.Duration,
-) error {
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	return ensureUnloadCreationNotificationQueueReady(ctx, queries)
-}
-
-func ensureUnloadCreationNotificationQueueReady(
-	ctx context.Context,
-	queries notificationQueueReadiness,
-) error {
-	ready, err := queries.IsUnloadCreationNotificationQueueIndexReady(ctx)
-	if err != nil {
-		return fmt.Errorf("check unload creation-notification queue index: %w", err)
-	}
-	if !ready {
-		return fmt.Errorf(
-			"unload creation-notification queue requires its exact ready, valid partial index; run the bounded migrator before starting the API",
-		)
-	}
-	return nil
 }

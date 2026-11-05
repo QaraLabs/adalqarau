@@ -70,7 +70,7 @@ func assertHeadSchema(t *testing.T, ctx context.Context, database *sql.DB) {
 			(SELECT count(*) FROM pg_proc
 			 WHERE pronamespace = 'public'::regnamespace
 			   AND proname ~ '(e2e|sync_indicator_trade_method_id)'),
-			to_regclass('public.scheduled_runs') IS NOT NULL
+			to_regclass('public.archival_contract_sync_progress') IS NOT NULL
 				AND to_regclass('public.unload_requests') IS NOT NULL
 				AND to_regclass('public.indicator_access_flags') IS NOT NULL,
 			to_regclass('public.contracts') IS NOT NULL

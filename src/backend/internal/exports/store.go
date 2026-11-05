@@ -22,10 +22,7 @@ type Store struct {
 	queriesForTx func(pgx.Tx) Queries
 }
 
-const (
-	UnloadCreatedNotifyChannel = "unload_requests_created"
-	maxUnloadDiagnosticLength  = 4096
-)
+const maxUnloadDiagnosticLength = 4096
 
 func boundUnloadDiagnostic(diagnostic string) string {
 	if len(diagnostic) <= maxUnloadDiagnosticLength {
@@ -44,6 +41,40 @@ func noPendingWork(action string, err error) error {
 		return fmt.Errorf("%s: %w", action, export.ErrNoPendingWork)
 	}
 	return fmt.Errorf("%s: %w", action, err)
+}
+
+// Scheduler adds work to the transaction that records why it is due, so the two
+// commit together. It is a Queue method bound to the work it schedules.
+type Scheduler func(ctx context.Context, tx pgx.Tx, unloadID int64) error
+
+// inTx runs work in one transaction and commits it.
+func (r *Store) inTx(ctx context.Context, work func(Queries, pgx.Tx) error) error {
+	tx, err := r.txSource.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+	if err = work(r.queriesForTx(tx), tx); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
+	}
+	return nil
+}
+
+// matched reports whether a fenced update found its row. No row means the
+// fence held: the row is not, or no longer, in the state the caller expected.
+func matched(action string, err error) (bool, error) {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", action, err)
+	}
+	return true, nil
 }
 
 func NewStore(

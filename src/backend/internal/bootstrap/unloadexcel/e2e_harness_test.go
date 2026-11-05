@@ -73,6 +73,7 @@ type e2eRig struct {
 	analyticsLink *tcpRelay
 	s3Link        *tcpRelay
 	telegram      *recordingTelegram
+	queue         *e2eQueue
 	worker        *exports.Service
 	api           *exports.Handler
 	spoolDir      string
@@ -91,18 +92,20 @@ func requireE2EEnv(t *testing.T) {
 func newE2ERig(t *testing.T) *e2eRig {
 	t.Helper()
 	requireE2EEnv(t)
-	rig := &e2eRig{t: t, ctx: context.Background(), telegram: &recordingTelegram{}, spoolDir: t.TempDir()}
+	rig := &e2eRig{
+		t: t, ctx: context.Background(), telegram: &recordingTelegram{}, queue: &e2eQueue{}, spoolDir: t.TempDir(),
+	}
 	rig.startPostgres()
 	rig.startAnalytics()
 	rig.startObjectStorage()
 	rig.cfg = rig.workerConfig()
-	rig.worker = rig.buildWorker("e2e-worker")
+	rig.worker = rig.buildWorker()
 	rig.api = rig.buildAPI()
 	return rig
 }
 
-// startPostgres creates a private database, because a claim sees every row of
-// unload_requests, and applies the migrations the production migrator applies.
+// startPostgres creates a private database, because reconciliation sees every
+// row of unload_requests, and applies the migrations the production migrator applies.
 func (r *e2eRig) startPostgres() {
 	t := r.t
 	dsn := os.Getenv(e2eDSNEnv)
@@ -212,12 +215,12 @@ func (r *e2eRig) workerConfig() *config.Config {
 }
 
 // workerWithDeadline is a worker configured with a shorter snapshot deadline.
-func (r *e2eRig) workerWithDeadline(workerID string, deadline time.Duration) *exports.Service {
+func (r *e2eRig) workerWithDeadline(deadline time.Duration) *exports.Service {
 	r.t.Helper()
 	previous := r.cfg.Exports.AllIndicatorsSnapshotDeadline
 	defer func() { r.cfg.Exports.AllIndicatorsSnapshotDeadline = previous }()
 	r.cfg.Exports.AllIndicatorsSnapshotDeadline = deadline.String()
-	return r.buildWorker(workerID)
+	return r.buildWorker()
 }
 
 // spoolContents lists what an export left in the spool directory.
@@ -235,15 +238,15 @@ func (r *e2eRig) spoolContents() ([]string, error) {
 	return names, nil
 }
 
-func (r *e2eRig) buildWorker(workerID string) *exports.Service {
+func (r *e2eRig) buildWorker() *exports.Service {
 	r.t.Helper()
-	return r.buildWorkerOn(workerID, func(storage exports.S3) exports.S3 { return storage })
+	return r.buildWorkerOn(func(storage exports.S3) exports.S3 { return storage })
 }
 
-func (r *e2eRig) buildWorkerOn(workerID string, wrapStorage func(exports.S3) exports.S3) *exports.Service {
+func (r *e2eRig) buildWorkerOn(wrapStorage func(exports.S3) exports.S3) *exports.Service {
 	r.t.Helper()
 	worker, err := unloadexcel.BuildWorkerWithTelegram(r.ctx, r.cfg, unloadexcel.Dependencies{
-		Logger: slog.New(slog.DiscardHandler), TxSource: r.pool, Queries: r.queries, WorkerID: workerID,
+		Logger: slog.New(slog.DiscardHandler), TxSource: r.pool, Queries: r.queries, Queue: r.queue,
 	}, r.telegram, wrapStorage)
 	require.NoError(r.t, err)
 	return worker
@@ -256,7 +259,7 @@ func (r *e2eRig) buildAPI() *exports.Handler {
 	client, err := s3adapter.NewClient(r.ctx, slog.New(slog.DiscardHandler), &r.cfg.ObjectStorage)
 	require.NoError(r.t, err)
 	service, err := exports.NewService(exports.ServiceDependencies{
-		Logger: slog.New(slog.DiscardHandler), Repository: r.store,
+		Logger: slog.New(slog.DiscardHandler), Repository: r.store, Queue: r.queue,
 		Storage: s3adapter.NewAdapter(client, r.cfg.ObjectStorage.PublicUrl, r.bucket),
 	})
 	require.NoError(r.t, err)
@@ -285,10 +288,11 @@ func (r *e2eRig) requestUnload(regions region.Regions, indicator pb.Indicator, r
 	return response.Msg.GetUnloadId()
 }
 
-// unloadRow is what the row of unload_requests says about an unload.
+// unloadRow is what the row of unload_requests says about an unload, and how
+// many attempts River made at it.
 type unloadRow struct {
 	Status     export.Status
-	Attempts   int32
+	Attempts   int
 	LastError  string
 	OutputKey  string
 	StagingKey string
@@ -301,10 +305,11 @@ func (r *e2eRig) row(id int64) unloadRow {
 	var status int32
 	var lastError, outputKey, stagingKey, lease *string
 	require.NoError(r.t, r.pool.QueryRow(r.ctx, `
-		SELECT status, attempts, last_error, output_key, staging_key, lease_token
+		SELECT status, last_error, output_key, staging_key, lease_token
 		FROM unload_requests WHERE id = $1`, id).
-		Scan(&status, &row.Attempts, &lastError, &outputKey, &stagingKey, &lease))
+		Scan(&status, &lastError, &outputKey, &stagingKey, &lease))
 	row.Status = export.Status(status)
+	row.Attempts = r.queue.attempts(id)
 	row.LastError, row.OutputKey = deref(lastError), deref(outputKey)
 	row.StagingKey, row.LeaseToken = deref(stagingKey), deref(lease)
 	return row
@@ -317,18 +322,109 @@ func deref(value *string) string {
 	return *value
 }
 
-// makeRetryDue lets a retry run now instead of after UnloadRetryDelay.
-func (r *e2eRig) makeRetryDue(id int64) {
-	r.t.Helper()
-	_, err := r.pool.Exec(r.ctx, `UPDATE unload_requests SET retry_not_before = NOW() - INTERVAL '1 second' WHERE id = $1`, id)
-	require.NoError(r.t, err)
-}
-
-// process runs one sweep of the worker, as the jobs engine does. An export's
-// failure is on its row, so the sweep's own error is not this test's concern.
+// process does what River would by now: it reconciles objects, as the periodic
+// job does, then runs every job that is due once, including those an earlier
+// job scheduled. A job's failure is on its row, so its error is not this
+// test's concern.
 func (r *e2eRig) process() {
 	r.t.Helper()
-	_, _ = r.worker.ProcessUnloadRequestsOnce(r.ctx)
+	_ = r.worker.ReconcileObjects(r.ctx)
+	r.queue.runDue(r.ctx, r.worker)
+}
+
+// e2eQueue stands in for River: it records the jobs the export schedules and
+// counts their attempts as River would. A retry is due at once, and a job
+// scheduled in a transaction that rolled back finds nothing to do.
+type e2eQueue struct {
+	mu   sync.Mutex
+	jobs []*e2eJob
+}
+
+type e2eJob struct {
+	kind        string
+	unloadID    int64
+	attempt     int
+	maxAttempts int
+	finished    bool
+}
+
+const (
+	e2eExportJob        = "export_unload"
+	e2eCreatedNoticeJob = "notify_unload_created"
+	e2eFailedNoticeJob  = "notify_unload_failed"
+)
+
+func (q *e2eQueue) add(kind string, unloadID int64, maxAttempts int) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.jobs = append(q.jobs, &e2eJob{kind: kind, unloadID: unloadID, maxAttempts: maxAttempts})
+}
+
+func (q *e2eQueue) EnqueueUnloadTx(_ context.Context, _ pgx.Tx, unloadID int64) error {
+	q.add(e2eExportJob, unloadID, exports.UnloadMaxAttempts)
+	q.add(e2eCreatedNoticeJob, unloadID, exports.NotificationMaxAttempts)
+	return nil
+}
+
+func (q *e2eQueue) EnqueueFailureNotificationTx(_ context.Context, _ pgx.Tx, unloadID int64) error {
+	q.add(e2eFailedNoticeJob, unloadID, exports.NotificationMaxAttempts)
+	return nil
+}
+
+// next returns the first due job not run in this pass.
+func (q *e2eQueue) next(ran map[*e2eJob]bool) *e2eJob {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, job := range q.jobs {
+		if !job.finished && !ran[job] {
+			ran[job] = true
+			job.attempt++
+			return job
+		}
+	}
+	return nil
+}
+
+func (q *e2eQueue) runDue(ctx context.Context, worker *exports.Service) {
+	ran := map[*e2eJob]bool{}
+	for job := q.next(ran); job != nil; job = q.next(ran) {
+		var err error
+		switch job.kind {
+		case e2eExportJob:
+			err = worker.ProcessUnload(ctx, job.unloadID, job.attempt >= job.maxAttempts)
+		case e2eCreatedNoticeJob:
+			err = worker.NotifyUnloadCreated(ctx, job.unloadID)
+		case e2eFailedNoticeJob:
+			err = worker.NotifyUnloadFailed(ctx, job.unloadID)
+		}
+		q.mu.Lock()
+		job.finished = err == nil || job.attempt >= job.maxAttempts
+		q.mu.Unlock()
+	}
+}
+
+// discard is River's rescuer giving up on the export job of a request whose
+// last attempt died: it never calls the worker again.
+func (q *e2eQueue) discard(unloadID int64) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, job := range q.jobs {
+		if job.kind == e2eExportJob && job.unloadID == unloadID {
+			job.attempt, job.finished = job.maxAttempts, true
+		}
+	}
+}
+
+// attempts is how many attempts River made at a request's export.
+func (q *e2eQueue) attempts(unloadID int64) int {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, job := range q.jobs {
+		if job.kind == e2eExportJob && job.unloadID == unloadID {
+			return job.attempt
+		}
+	}
+	return 0
 }
 
 // download fetches a finished export the way a browser does and opens it.

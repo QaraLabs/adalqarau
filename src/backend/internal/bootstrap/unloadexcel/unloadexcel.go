@@ -37,7 +37,8 @@ type Dependencies struct {
 	Logger   *slog.Logger
 	TxSource TxSource
 	Queries  *db.Queries
-	WorkerID string
+	// Queue schedules the failure notices the worker owes.
+	Queue exports.Queue
 }
 
 // BuildWorker constructs the unload export worker with its complete runtime graph.
@@ -61,8 +62,8 @@ func buildWorker(
 	newTelegramAdapter func(telegramconfig.Values) telegram.Adapter,
 	wrapStorage func(exports.S3) exports.S3,
 ) (*exports.Service, error) {
-	if deps.WorkerID == "" {
-		return nil, errors.New("worker ID is required")
+	if deps.Queue == nil {
+		return nil, errors.New("queue is required")
 	}
 	telegramValues, err := telegramconfig.Parse(cfg.Telegram)
 	if err != nil {
@@ -110,6 +111,7 @@ func buildWorker(
 			Logger:     deps.Logger,
 			Repository: unloadExcelRepo,
 			Storage:    wrapStorage(s3),
+			Queue:      deps.Queue,
 		},
 		Indicators:     services.exportSources(),
 		RiskIndicators: analyticsClient.RiskIndicatorReads(),
@@ -125,7 +127,6 @@ func buildWorker(
 		OpenIndicatorSnapshot: newIndicatorSnapshotOpener(cfg, analyticsClient),
 		AllIndicatorsDeadline: snapshotDeadline,
 		Telegram:              telegramSvc,
-		WorkerID:              deps.WorkerID,
 		SecretKey:             cfg.AuthSecretKey,
 	})
 	if err != nil {

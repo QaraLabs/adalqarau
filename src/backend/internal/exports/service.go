@@ -13,32 +13,46 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
+
+	"github.com/jackc/pgx/v5"
 )
 
 const (
-	UnloadLeaseDuration                     = 30 * time.Minute
-	UnloadLeaseRenewInterval                = UnloadLeaseDuration / 3
-	UnloadRetryDelay                        = 10 * time.Second
-	UnloadMaxAttempts                       = 3
-	UnloadDeadLetterBatchSize               = 100
-	UnloadLeaseRenewTimeout                 = 5 * time.Second
-	UnloadLeaseExpiredDiagnostic            = "unload lease expired after maximum attempts"
-	UnloadCreationNotificationLeaseDuration = time.Minute
-	UnloadCreationNotificationRetryDelay    = time.Minute
-	UnloadCreationNotificationBatchSize     = 10
-	UnloadCreationNotificationBatchTimeout  = 10 * time.Second
-	UnloadFailureNotificationRetryDelay     = 5 * time.Minute
-	// A day of retries: an owner who cannot be reached must not hold a queue slot
-	// for ever. The row keeps the reason either way.
-	UnloadFailureNotificationMaxAttempts  = 288
-	UnloadStagingCleanupLeaseDuration     = time.Minute
+	// UnloadMaxAttempts is how many attempts River makes at an export before it
+	// fails for good.
+	UnloadMaxAttempts = 3
+	// UnloadAttemptTimeout bounds one attempt; River cancels its context then.
+	// An all-indicators export reads for up to its snapshot deadline (30 minutes
+	// by default) and then still finishes its upload and publication, so
+	// NewWorker refuses a deadline that leaves less than unloadPublishAllowance
+	// of it. River waits at least this long before it rescues a running
+	// attempt, so a slow attempt is never run twice at once.
+	UnloadAttemptTimeout = 45 * time.Minute
+	// NotificationMaxAttempts is how many times River tries to deliver a
+	// notification. With River's default backoff (attempt⁴ seconds) fourteen
+	// attempts span about a day: an author who cannot be reached is not tried
+	// for ever.
+	NotificationMaxAttempts = 14
+	// UnloadAbandonedAfter is when ReconcileObjects fails a request still in
+	// progress. River discards a job whose final attempt died without calling
+	// the worker again, so nothing else would end it. It is far past every
+	// attempt's timeout, River's rescue, and the backoff between attempts, so a
+	// request River will still retry is not failed under it.
+	UnloadAbandonedAfter = 6 * time.Hour
+	// UnloadAbandonedDiagnostic is the reason an abandoned request shows.
+	UnloadAbandonedDiagnostic = "export attempt stopped without finishing"
+
 	UnloadStagingCleanupRetryDelay        = time.Minute
-	UnloadStagingCleanupBatchSize         = 100
-	UnloadPublicationCleanupLeaseDuration = time.Minute
 	UnloadPublicationCleanupRetryDelay    = time.Minute
 	UnloadPublicationCleanupMaxRetryDelay = time.Hour
-	UnloadPublicationCleanupBatchSize     = 100
 	DownloadURLTTL                        = 24 * time.Hour
+
+	// unloadPublishAllowance is what an attempt keeps for its upload and
+	// publication after the all-indicators snapshot deadline.
+	unloadPublishAllowance = 10 * time.Minute
+	// unloadSettleTimeout bounds the bookkeeping an attempt does after its own
+	// context ended, such as recording that it failed.
+	unloadSettleTimeout = 30 * time.Second
 )
 
 type Service struct {
@@ -58,8 +72,7 @@ type Service struct {
 	s3                      S3
 	telegram                TelegramService
 	secretKey               string
-	workerID                string
-	queue                   WorkQueue
+	queue                   Queue
 
 	openIndicatorSnapshot     IndicatorSnapshotOpener
 	openAllIndicatorsSnapshot func(context.Context, time.Duration) (AllIndicatorsSnapshot, error)
@@ -147,17 +160,22 @@ type RiskIndicatorExportSource interface {
 	ListRoadmapExport(context.Context, string, indicator.RiskListFilter) ([]indicator.RoadmapExportRow, error)
 }
 
-// WorkQueue starts processing of pending unload requests.
-type WorkQueue interface {
-	WakeUnloads(context.Context) error
+// Queue schedules export work in the transaction that records it, so a
+// request and its work are committed together.
+type Queue interface {
+	// EnqueueUnloadTx schedules generating an unload request and telling the
+	// export channel that it was created.
+	EnqueueUnloadTx(ctx context.Context, tx pgx.Tx, unloadID int64) error
+	// EnqueueFailureNotificationTx schedules telling the author that their
+	// request failed for good.
+	EnqueueFailureNotificationTx(ctx context.Context, tx pgx.Tx, unloadID int64) error
 }
 
 type ServiceDependencies struct {
 	Logger     *slog.Logger
 	Repository Repository
 	Storage    S3
-	// Queue is optional. Without it a new request waits for the periodic sweep.
-	Queue WorkQueue
+	Queue      Queue
 }
 
 type IndicatorExportSources struct {
@@ -187,100 +205,54 @@ type WorkerDependencies struct {
 	OpenIndicatorSnapshot IndicatorSnapshotOpener
 	AllIndicatorsDeadline time.Duration
 	Telegram              TelegramService
-	WorkerID              string
 	SecretKey             string
 }
 
+// UnloadAttempt is a request claimed for one attempt, with the objects an
+// earlier attempt recorded and did not settle.
+type UnloadAttempt struct {
+	Unload              export.Unload
+	LeftoverStaging     *export.UnloadStagingCleanup
+	LeftoverPublication *export.UnloadPublicationCleanup
+}
+
 type Repository interface {
-	CreateUnload(ctx context.Context, unload export.Unload) (int64, error)
+	CreateUnload(ctx context.Context, unload export.Unload, schedule Scheduler) (int64, error)
 	GetUnloadList(ctx context.Context, scope export.AccessScope) ([]export.Unload, error)
 	GetUnloadListByLogin(ctx context.Context, login string, scope export.AccessScope) ([]export.Unload, error)
 	GetDownloadObject(ctx context.Context, unloadID int64, scope export.AccessScope) (export.StorageObject, error)
 	CancelUnload(ctx context.Context, unloadID int64, scope export.AccessScope) error
-	ClaimNextUnloadRequest(
-		ctx context.Context,
-		workerID string,
-		leaseDuration time.Duration,
-		maxAttempts int,
-		deadLetterBatchSize int,
-		leaseExpiredDiagnostic string,
-	) (export.Unload, error)
-	ClaimUnloadRequestByID(
-		ctx context.Context,
-		unloadID int64,
-		workerID string,
-		leaseDuration time.Duration,
-		maxAttempts int,
-		leaseExpiredDiagnostic string,
-	) (export.Unload, error)
-	RenewUnloadLease(
-		ctx context.Context,
-		unloadID int64,
-		workerID, leaseToken string,
-		leaseDuration time.Duration,
-	) (bool, error)
-	FailUnload(
-		ctx context.Context,
-		unloadID int64,
-		err error,
-		workerID, leaseToken string,
-		maxAttempts int,
-		retryDelay time.Duration,
-	) (export.Status, bool, error)
+
+	ClaimUnload(ctx context.Context, unloadID int64) (UnloadAttempt, error)
+	FailUnload(ctx context.Context, unloadID int64, leaseToken string, err error, final bool, notify Scheduler) (bool, error)
+	FailAbandonedUnloads(ctx context.Context, abandonedAfter time.Duration, diagnostic string, notify Scheduler) ([]int64, error)
 	PublishUnload(
 		ctx context.Context,
 		unloadID int64,
-		bucket, key, workerID, leaseToken string,
-		leaseDuration time.Duration,
+		bucket, key, leaseToken string,
 		publish func(context.Context) error,
 	) (bool, error)
-	RecordUnloadStagingObject(ctx context.Context, unloadID int64, bucket, key, workerID, leaseToken string) error
-	ClearUnloadStagingObject(ctx context.Context, unloadID int64, key, workerID, leaseToken string) error
-	ClaimNextUnloadStagingCleanup(ctx context.Context, workerID string, staleAfter, leaseDuration time.Duration) (export.UnloadStagingCleanup, error)
-	CompleteUnloadStagingCleanup(ctx context.Context, cleanup export.UnloadStagingCleanup, workerID string) error
-	FailUnloadStagingCleanup(ctx context.Context, cleanup export.UnloadStagingCleanup, workerID string, cleanupErr error, retryDelay time.Duration) error
-	RecordUnloadPublicationObject(ctx context.Context, unloadID int64, bucket, key, publicationToken, workerID, leaseToken string) error
-	ClearUnloadPublicationObject(ctx context.Context, unloadID int64, key, publicationToken, workerID, leaseToken string) error
-	ClaimNextUnloadPublicationCleanup(ctx context.Context, workerID string, activeLeaseDuration, cleanupLeaseDuration time.Duration) (export.UnloadPublicationCleanup, error)
-	CompleteUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup, workerID string) error
-	FailUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup, workerID string, cleanupErr error, retryDelay time.Duration) (export.UnloadPublicationFailure, error)
 
-	ClaimNextUnloadCreationNotification(
-		ctx context.Context,
-		workerID string,
-		leaseDuration time.Duration,
-	) (export.UnloadCreationNotification, error)
-	CompleteUnloadCreationNotification(
-		ctx context.Context,
-		unloadID int64,
-		workerID, leaseToken string,
-	) (bool, error)
-	FailUnloadCreationNotification(
-		ctx context.Context,
-		unloadID int64,
-		err error,
-		workerID, leaseToken string,
-		retryDelay time.Duration,
-	) (bool, error)
+	RecordUnloadStagingObject(ctx context.Context, unloadID int64, bucket, key, leaseToken string) error
+	ClearUnloadStagingObject(ctx context.Context, cleanup export.UnloadStagingCleanup) (bool, error)
+	NextUnloadStagingCleanup(ctx context.Context) (export.UnloadStagingCleanup, error)
+	FailUnloadStagingCleanup(ctx context.Context, cleanup export.UnloadStagingCleanup, cleanupErr error, retryDelay time.Duration) error
 
-	ClaimNextUnloadFailureNotification(
+	RecordUnloadPublicationObject(ctx context.Context, unloadID int64, bucket, key, publicationToken, leaseToken string) error
+	ClearUnloadPublicationObject(ctx context.Context, cleanup export.UnloadPublicationCleanup) (bool, error)
+	CompleteUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup) (bool, error)
+	NextUnloadPublicationCleanup(ctx context.Context) (export.UnloadPublicationCleanup, error)
+	FailUnloadPublicationCleanup(
 		ctx context.Context,
-		workerID string,
-		leaseDuration time.Duration,
-		maxAttempts int,
-	) (export.UnloadCreationNotification, error)
-	CompleteUnloadFailureNotification(
-		ctx context.Context,
-		unloadID int64,
-		workerID, leaseToken string,
-	) (bool, error)
-	FailUnloadFailureNotification(
-		ctx context.Context,
-		unloadID int64,
-		err error,
-		workerID, leaseToken string,
+		cleanup export.UnloadPublicationCleanup,
+		cleanupErr error,
 		retryDelay time.Duration,
-	) (bool, error)
+	) (export.UnloadPublicationFailure, error)
+
+	GetUnloadCreationNotification(ctx context.Context, unloadID int64) (export.Unload, error)
+	CompleteUnloadCreationNotification(ctx context.Context, unloadID int64) error
+	GetUnloadFailureNotification(ctx context.Context, unloadID int64) (export.Unload, error)
+	CompleteUnloadFailureNotification(ctx context.Context, unloadID int64) error
 }
 
 type S3 interface {
@@ -314,6 +286,9 @@ func NewService(deps ServiceDependencies) (*Service, error) {
 	if deps.Logger == nil {
 		return nil, fmt.Errorf("unload excel service: logger is required")
 	}
+	if deps.Queue == nil {
+		return nil, fmt.Errorf("unload excel service: queue is required")
+	}
 	return &Service{logger: deps.Logger, repo: deps.Repository, s3: deps.Storage, queue: deps.Queue}, nil
 }
 
@@ -321,9 +296,6 @@ func NewWorker(deps WorkerDependencies) (*Service, error) {
 	var missing []string
 	if deps.Telegram == nil {
 		missing = append(missing, "telegram")
-	}
-	if strings.TrimSpace(deps.WorkerID) == "" {
-		missing = append(missing, "worker ID")
 	}
 	if deps.Renderer == nil {
 		missing = append(missing, "workbook renderer")
@@ -339,6 +311,11 @@ func NewWorker(deps WorkerDependencies) (*Service, error) {
 	}
 	if deps.AllIndicatorsDeadline <= 0 {
 		missing = append(missing, "all-indicators deadline")
+	} else if deps.AllIndicatorsDeadline > UnloadAttemptTimeout-unloadPublishAllowance {
+		return nil, fmt.Errorf(
+			"unload excel worker: all-indicators deadline %s leaves less than %s of the %s attempt timeout for publication",
+			deps.AllIndicatorsDeadline, unloadPublishAllowance, UnloadAttemptTimeout,
+		)
 	}
 	if strings.TrimSpace(deps.SecretKey) == "" {
 		missing = append(missing, "secret key")
@@ -368,7 +345,6 @@ func NewWorker(deps WorkerDependencies) (*Service, error) {
 	service.workbookRenderer = deps.Renderer
 	service.telegram = deps.Telegram
 	service.secretKey = deps.SecretKey
-	service.workerID = deps.WorkerID
 	service.openIndicatorSnapshot = deps.OpenIndicatorSnapshot
 	service.openAllIndicatorsSnapshot = deps.OpenSnapshot
 	service.allIndicatorsSpool = deps.SpoolBudget

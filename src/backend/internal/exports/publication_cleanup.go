@@ -19,6 +19,10 @@ import (
 
 var errCommittedPublicationMissing = errors.New("committed unload publication object is missing")
 
+// errCleanupBookkeeping marks an object whose outcome could not be recorded.
+// Reconciliation stops on it, because the record would come up again at once.
+var errCleanupBookkeeping = errors.New("record unload object cleanup")
+
 func (s *Service) uploadAndCompleteUnload(
 	ctx context.Context,
 	unload export.Unload,
@@ -52,7 +56,7 @@ func (s *Service) uploadAndCompleteUnload(
 	finalKey := unloadAttemptKey(unload.LeaseToken, fileName)
 	stagingKey := path.Join(".staging", fmt.Sprintf("%s-%x", fileName, leaseHash[:16]))
 
-	if err := s.repo.RecordUnloadStagingObject(ctx, unload.ID, bucket, stagingKey, s.workerID, unload.LeaseToken); err != nil {
+	if err := s.repo.RecordUnloadStagingObject(ctx, unload.ID, bucket, stagingKey, unload.LeaseToken); err != nil {
 		return fmt.Errorf("persist unload staging object: %w", err)
 	}
 	defer s.deleteStagingObject(ctx, unload, bucket, stagingKey)
@@ -77,7 +81,6 @@ func (s *Service) uploadAndCompleteUnload(
 		bucket,
 		finalKey,
 		publicationToken,
-		s.workerID,
 		unload.LeaseToken,
 	); err != nil {
 		return fmt.Errorf("persist unload publication object: %w", err)
@@ -88,9 +91,7 @@ func (s *Service) uploadAndCompleteUnload(
 		unload.ID,
 		bucket,
 		finalKey,
-		s.workerID,
 		unload.LeaseToken,
-		UnloadLeaseDuration,
 		func(publishCtx context.Context) error {
 			return s.s3.PublishObject(publishCtx, bucket, stagingKey, finalKey)
 		},
@@ -99,9 +100,12 @@ func (s *Service) uploadAndCompleteUnload(
 		return fmt.Errorf("publish and complete unload: %w", err)
 	}
 	if !changed {
-		return errors.New("unload lease was lost before publication")
+		return fmt.Errorf("publish unload: %w", errUnloadLeaseLost)
 	}
-	s.finalizeCommittedPublication(ctx, unload, finalKey, publicationToken)
+	s.finalizeCommittedPublication(ctx, export.UnloadPublicationCleanup{
+		UnloadID: unload.ID, Status: export.UnloadStatusCompleted, Bucket: bucket, Key: finalKey,
+		PublicationToken: publicationToken,
+	})
 
 	unload.Status = export.UnloadStatusCompleted
 	unload.OutputBucket = bucket
@@ -144,81 +148,142 @@ func (w *trackedWorkbook) Read(buffer []byte) (int, error) {
 }
 
 // unloadAttemptKey is the attempt's own object. It names the attempt by a hash,
-// because a download link shows the key and a lease token fences the row.
+// because a download link shows the key and the lease token fences the row.
 func unloadAttemptKey(leaseToken, fileName string) string {
 	leaseHash := sha256.Sum256([]byte(leaseToken))
 	return export.UnloadObjectKey(hex.EncodeToString(leaseHash[:16]), fileName)
 }
 
+// deleteStagingObject removes the attempt's staging object however the attempt
+// ended. What it cannot remove stays recorded for reconciliation.
 func (s *Service) deleteStagingObject(ctx context.Context, unload export.Unload, bucket, stagingKey string) {
-	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), unloadSettleTimeout)
 	defer cancel()
 	if err := s.s3.DeleteObject(cleanupCtx, bucket, stagingKey); err != nil {
-		s.logger.ErrorContext(cleanupCtx, "Failed to delete unload staging object; durable cleanup will retry", logging.WithError(err))
+		s.logger.ErrorContext(cleanupCtx, "Failed to delete unload staging object; reconciliation will retry", logging.WithError(err))
 		return
 	}
-	if err := s.repo.ClearUnloadStagingObject(cleanupCtx, unload.ID, stagingKey, s.workerID, unload.LeaseToken); err != nil {
+	if _, err := s.repo.ClearUnloadStagingObject(cleanupCtx, export.UnloadStagingCleanup{
+		UnloadID: unload.ID, Bucket: bucket, Key: stagingKey, LeaseToken: unload.LeaseToken,
+	}); err != nil {
 		s.logger.ErrorContext(cleanupCtx, "Failed to clear unload staging cleanup state", logging.WithError(err))
 	}
 }
 
-func (s *Service) finalizeCommittedPublication(ctx context.Context, unload export.Unload, key, publicationToken string) {
-	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+func (s *Service) finalizeCommittedPublication(ctx context.Context, publication export.UnloadPublicationCleanup) {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), unloadSettleTimeout)
 	defer cancel()
-	if err := s.repo.ClearUnloadPublicationObject(
-		cleanupCtx,
-		unload.ID,
-		key,
-		publicationToken,
-		s.workerID,
-		unload.LeaseToken,
-	); err != nil {
-		s.logger.ErrorContext(cleanupCtx, "Failed to clear unload publication state; durable cleanup will retry", logging.WithError(err))
+	if _, err := s.repo.ClearUnloadPublicationObject(cleanupCtx, publication); err != nil {
+		s.logger.ErrorContext(cleanupCtx, "Failed to clear unload publication state; reconciliation will retry", logging.WithError(err))
 	}
 }
 
-func (s *Service) ProcessUnloadPublicationCleanupOnce(ctx context.Context) (int, error) {
-	processed := 0
-	for processed < UnloadPublicationCleanupBatchSize {
-		cleanup, err := s.repo.ClaimNextUnloadPublicationCleanup(
-			ctx,
-			s.workerID,
-			UnloadLeaseDuration,
-			UnloadPublicationCleanupLeaseDuration,
-		)
+// ReconcileObjects settles what export attempts left behind, until nothing is
+// due. River runs it periodically, one run at a time; an attempt settles its own
+// request's leftovers itself, and the two may meet on a record harmlessly,
+// because deleting is idempotent and every record is cleared only while it
+// still names the same object.
+//
+// It first fails requests abandoned in progress (see UnloadAbandonedAfter), so
+// their objects are settled in the same run. A staging object is deleted once
+// the attempt that wrote it no longer holds its request. A publication is
+// confirmed if the request completed with it and deleted otherwise. An object
+// that cannot be settled is retried after a delay, and only the bookkeeping
+// that failed is returned as an error.
+func (s *Service) ReconcileObjects(ctx context.Context) error {
+	abandonedErr := s.failAbandonedUnloads(ctx)
+	publicationErr := s.reconcilePublications(ctx)
+	stagingErr := s.reconcileStaging(ctx)
+	return errors.Join(abandonedErr, publicationErr, stagingErr)
+}
+
+func (s *Service) failAbandonedUnloads(ctx context.Context) error {
+	ids, err := s.repo.FailAbandonedUnloads(
+		ctx, UnloadAbandonedAfter, UnloadAbandonedDiagnostic, s.queue.EnqueueFailureNotificationTx,
+	)
+	if err != nil {
+		return fmt.Errorf("fail abandoned unloads: %w", err)
+	}
+	for _, id := range ids {
+		s.logger.WarnContext(ctx, "Failed an unload request abandoned in progress", slog.Int64("unload_id", id))
+	}
+	return nil
+}
+
+func (s *Service) reconcilePublications(ctx context.Context) error {
+	for {
+		cleanup, err := s.repo.NextUnloadPublicationCleanup(ctx)
 		if errors.Is(err, export.ErrNoPendingWork) {
-			return processed, nil
+			return nil
 		}
 		if err != nil {
-			return processed, err
+			return err
 		}
-		processed++
-		if err = s.reconcileUnloadPublication(ctx, cleanup); err != nil {
-			retryDelay := unloadPublicationCleanupRetryDelay(cleanup.Attempts)
-			failure := export.UnloadPublicationFailure{
-				Attempts: cleanup.Attempts, NextRetryAt: time.Now().Add(retryDelay),
-			}
-			persistedFailure, failErr := s.repo.FailUnloadPublicationCleanup(
-				ctx,
-				cleanup,
-				s.workerID,
-				err,
-				retryDelay,
-			)
-			if failErr == nil {
-				failure = persistedFailure
-			}
-			logUnloadPublicationReconciliationFailure(ctx, s.logger, cleanup, failure, err)
-			if failErr != nil {
-				return processed, fmt.Errorf("persist publication reconciliation failure for unload %d: %w", cleanup.UnloadID, failErr)
-			}
-			continue
-		}
-		if err = s.repo.CompleteUnloadPublicationCleanup(ctx, cleanup, s.workerID); err != nil {
-			return processed, err
+		// A failure to reconcile is logged and retried later.
+		if err = s.settlePublication(ctx, cleanup); errors.Is(err, errCleanupBookkeeping) {
+			return err
 		}
 	}
-	return processed, nil
+}
+
+func (s *Service) reconcileStaging(ctx context.Context) error {
+	for {
+		cleanup, err := s.repo.NextUnloadStagingCleanup(ctx)
+		if errors.Is(err, export.ErrNoPendingWork) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if err = s.settleStaging(ctx, cleanup); err != nil {
+			if errors.Is(err, errCleanupBookkeeping) {
+				return err
+			}
+			s.logger.WarnContext(
+				ctx,
+				"Stale unload staging object was not deleted; reconciliation will retry",
+				slog.Int64("unload_id", cleanup.UnloadID),
+				logging.WithError(err),
+			)
+		}
+	}
+}
+
+// settleStaging deletes a staging object nobody will finish and forgets it. A
+// delete that fails is recorded with its retry time and returned.
+func (s *Service) settleStaging(ctx context.Context, cleanup export.UnloadStagingCleanup) error {
+	if err := s.s3.DeleteObject(ctx, cleanup.Bucket, cleanup.Key); err != nil {
+		if failErr := s.repo.FailUnloadStagingCleanup(ctx, cleanup, err, UnloadStagingCleanupRetryDelay); failErr != nil {
+			return fmt.Errorf("%w: %w", errCleanupBookkeeping, errors.Join(err, failErr))
+		}
+		return fmt.Errorf("delete unload staging object: %w", err)
+	}
+	if _, err := s.repo.ClearUnloadStagingObject(ctx, cleanup); err != nil {
+		return fmt.Errorf("%w: %w", errCleanupBookkeeping, err)
+	}
+	return nil
+}
+
+// settlePublication confirms or deletes a publication and forgets it. A failure
+// is logged and recorded with its retry time, and returned.
+func (s *Service) settlePublication(ctx context.Context, cleanup export.UnloadPublicationCleanup) error {
+	if err := s.reconcileUnloadPublication(ctx, cleanup); err != nil {
+		attempts := cleanup.Attempts + 1
+		retryDelay := unloadPublicationCleanupRetryDelay(attempts)
+		failure, failErr := s.repo.FailUnloadPublicationCleanup(ctx, cleanup, err, retryDelay)
+		if failErr != nil {
+			failure = export.UnloadPublicationFailure{Attempts: attempts, NextRetryAt: time.Now().Add(retryDelay)}
+		}
+		logUnloadPublicationReconciliationFailure(ctx, s.logger, cleanup, failure, err)
+		if failErr != nil {
+			return fmt.Errorf("%w for unload %d: %w", errCleanupBookkeeping, cleanup.UnloadID, failErr)
+		}
+		return err
+	}
+	if _, err := s.repo.CompleteUnloadPublicationCleanup(ctx, cleanup); err != nil {
+		return fmt.Errorf("%w: %w", errCleanupBookkeeping, err)
+	}
+	return nil
 }
 
 func (s *Service) reconcileUnloadPublication(ctx context.Context, cleanup export.UnloadPublicationCleanup) error {
@@ -301,33 +366,4 @@ func unloadPublicationState(status export.Status) string {
 	default:
 		return "unknown"
 	}
-}
-
-func (s *Service) ProcessUnloadStagingCleanupOnce(ctx context.Context) (int, error) {
-	processed := 0
-	for processed < UnloadStagingCleanupBatchSize {
-		cleanup, err := s.repo.ClaimNextUnloadStagingCleanup(
-			ctx,
-			s.workerID,
-			UnloadLeaseDuration,
-			UnloadStagingCleanupLeaseDuration,
-		)
-		if errors.Is(err, export.ErrNoPendingWork) {
-			return processed, nil
-		}
-		if err != nil {
-			return processed, err
-		}
-		processed++
-		if err = s.s3.DeleteObject(ctx, cleanup.Bucket, cleanup.Key); err != nil {
-			if failErr := s.repo.FailUnloadStagingCleanup(ctx, cleanup, s.workerID, err, UnloadStagingCleanupRetryDelay); failErr != nil {
-				return processed, errors.Join(err, failErr)
-			}
-			continue
-		}
-		if err = s.repo.CompleteUnloadStagingCleanup(ctx, cleanup, s.workerID); err != nil {
-			return processed, err
-		}
-	}
-	return processed, nil
 }

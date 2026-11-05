@@ -17,59 +17,41 @@ import (
 )
 
 // fakeRepository is an in-memory unload_requests table. It applies the fences of
-// queries/unload_excel.sql, so a stale worker is refused here as it is in
+// queries/unload_excel.sql, so a stale attempt is refused here as it is in
 // production. TestRepositoryContract runs the same scenarios against this fake
 // and Store on PostgreSQL to keep the two from drifting apart.
 //
-// Time only moves through advance, so retry and lease rules are deterministic.
+// Time only moves through advance, so retry rules are deterministic. Work is
+// scheduled with a nil transaction; a scheduling error rolls the change back.
 type fakeRepository struct {
 	mu       sync.Mutex
 	now      time.Time
 	rows     map[int64]*fakeUnloadRow
 	nextID   int64
 	tokens   int
-	journal  []string
 	failAll  error
 	failDone error // PublishUnload fails like this after the object was published.
 }
 
 type fakeUnloadRow struct {
-	unload       export.Unload
-	workerID     string
-	lockedAt     time.Time
-	attempts     int
-	retryAt      time.Time
-	lastError    string
-	staging      *fakeObjectRecord
-	publication  *fakeObjectRecord
-	notification fakeNotification
-	// failureNotice is what a dead-lettered row owes its owner; sent means none
-	// is owed.
-	failureNotice fakeNotification
+	unload      export.Unload
+	lockedAt    time.Time
+	lastError   string
+	staging     *fakeObjectRecord
+	publication *fakeObjectRecord
+	// createdNoticeSent and failureNoticeDue are the two notices a row may owe.
+	createdNoticeSent bool
+	failureNoticeDue  bool
 }
 
-// fakeObjectRecord is the durable record of an object a worker wrote, with the
-// lease of whoever is cleaning it up.
+// fakeObjectRecord is the durable record of an object an attempt wrote.
 type fakeObjectRecord struct {
-	bucket, key, token   string
-	workerID, leaseToken string
-	createdAt            time.Time
-	attempts             int32
-	retryAt              time.Time
-	cleanupWorker        string
-	cleanupToken         string
-	cleanupExpiresAt     time.Time
-	lastError            string
-}
-
-type fakeNotification struct {
-	sent       bool
-	attempts   int
-	retryAt    time.Time
-	workerID   string
-	leaseToken string
-	expiresAt  time.Time
-	lastError  string
+	bucket, key, token string
+	leaseToken         string
+	createdAt          time.Time
+	attempts           int32
+	retryAt            time.Time
+	lastError          string
 }
 
 func newFakeRepository() *fakeRepository {
@@ -85,9 +67,7 @@ func (r *fakeRepository) seed(unloads ...export.Unload) {
 		if unload.Status == export.UnloadStatusUnknown {
 			unload.Status = export.UnloadStatusCreated
 		}
-		r.rows[unload.ID] = &fakeUnloadRow{
-			unload: unload, notification: fakeNotification{sent: true}, failureNotice: fakeNotification{sent: true},
-		}
+		r.rows[unload.ID] = &fakeUnloadRow{unload: unload, createdNoticeSent: true}
 		r.nextID = max(r.nextID, unload.ID+1)
 	}
 }
@@ -97,47 +77,37 @@ func (r *fakeRepository) seedPendingNotification(unloads ...export.Unload) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, unload := range unloads {
-		r.rows[unload.ID].notification.sent = false
+		r.rows[unload.ID].createdNoticeSent = false
 	}
 }
 
-// seedClaimed stores a row a worker already holds on its given attempt.
-func (r *fakeRepository) seedClaimed(unload export.Unload, workerID string, attempt int) export.Unload {
+// seedClaimed stores a row an attempt already holds and returns what it holds.
+func (r *fakeRepository) seedClaimed(unload export.Unload) export.Unload {
 	r.seed(unload)
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	row := r.rows[unload.ID]
-	row.attempts = attempt - 1
-	return r.claim(row, workerID)
+	return r.claim(r.rows[unload.ID]).Unload
 }
 
-// seedAbandoned stores a row whose worker stopped renewing its lease on the given attempt.
-func (r *fakeRepository) seedAbandoned(unload export.Unload, attempt int) {
-	r.seedClaimed(unload, "gone-worker", attempt)
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.rows[unload.ID].lockedAt = r.now.Add(-UnloadLeaseDuration)
-}
-
+// seedStagingCleanup stores a failed row whose attempt left its staging object.
 func (r *fakeRepository) seedStagingCleanup(cleanup export.UnloadStagingCleanup) {
 	r.seed(export.Unload{ID: cleanup.UnloadID, Status: export.UnloadStatusFailed})
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.rows[cleanup.UnloadID].staging = &fakeObjectRecord{
-		bucket: cleanup.Bucket, key: cleanup.Key, workerID: "gone-worker", leaseToken: "gone-lease",
-		createdAt: r.now.Add(-UnloadLeaseDuration),
+		bucket: cleanup.Bucket, key: cleanup.Key, leaseToken: "gone-lease", createdAt: r.now,
 	}
 }
 
-// seedPublicationCleanup stores a publication left to reconcile that was already
-// tried priorAttempts times.
+// seedPublicationCleanup stores a publication left to reconcile whose earlier
+// reconciliation failed priorAttempts times.
 func (r *fakeRepository) seedPublicationCleanup(cleanup export.UnloadPublicationCleanup, priorAttempts int32) {
 	r.seed(export.Unload{ID: cleanup.UnloadID, Status: cleanup.Status})
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.rows[cleanup.UnloadID].publication = &fakeObjectRecord{
 		bucket: cleanup.Bucket, key: cleanup.Key, token: cleanup.PublicationToken,
-		workerID: "gone-worker", leaseToken: "gone-lease", createdAt: r.now, attempts: priorAttempts,
+		leaseToken: "gone-lease", createdAt: r.now, attempts: priorAttempts,
 	}
 }
 
@@ -147,7 +117,7 @@ func (r *fakeRepository) advance(delay time.Duration) {
 	r.now = r.now.Add(delay)
 }
 
-// setStatus stands in for the outcome a crashed worker's transaction left behind.
+// setStatus stands in for the outcome a crashed attempt's transaction left behind.
 func (r *fakeRepository) setStatus(id int64, status export.Status) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -168,13 +138,6 @@ func (r *fakeRepository) retryDelay(retryAt time.Time) time.Duration {
 	return retryAt.Sub(r.now)
 }
 
-// events returns the claim and failure order for tests about work priority.
-func (r *fakeRepository) events() []string {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return slices.Clone(r.journal)
-}
-
 // open starts an operation: like a database call it fails on a finished context
 // and while the store is down. The caller holds the lock until it returns.
 func (r *fakeRepository) open(ctx context.Context) (func(), error) {
@@ -191,7 +154,7 @@ func (r *fakeRepository) token(prefix string) string {
 	return fmt.Sprintf("%s-%d", prefix, r.tokens)
 }
 
-// ordered returns rows oldest first, the order every claim query uses.
+// ordered returns rows by ID, the order rows are created in.
 func (r *fakeRepository) ordered() []*fakeUnloadRow {
 	ids := slices.Sorted(maps.Keys(r.rows))
 	rows := make([]*fakeUnloadRow, 0, len(ids))
@@ -199,6 +162,22 @@ func (r *fakeRepository) ordered() []*fakeUnloadRow {
 		rows = append(rows, r.rows[id])
 	}
 	return rows
+}
+
+// snapshot copies every row, so that a transaction can be rolled back.
+func (r *fakeRepository) snapshot() map[int64]fakeUnloadRow {
+	rows := make(map[int64]fakeUnloadRow, len(r.rows))
+	for id, row := range r.rows {
+		rows[id] = *row
+	}
+	return rows
+}
+
+func (r *fakeRepository) restore(rows map[int64]fakeUnloadRow) {
+	r.rows = make(map[int64]*fakeUnloadRow, len(rows))
+	for id, row := range rows {
+		r.rows[id] = &row
+	}
 }
 
 func (row *fakeUnloadRow) view() export.Unload {
@@ -209,49 +188,43 @@ func (row *fakeUnloadRow) view() export.Unload {
 }
 
 func (row *fakeUnloadRow) clearLease() {
-	row.workerID, row.unload.LeaseToken, row.lockedAt = "", "", time.Time{}
+	row.unload.LeaseToken, row.lockedAt = "", time.Time{}
 }
 
-func (row *fakeUnloadRow) leaseExpired(now time.Time, lease time.Duration) bool {
-	return row.lockedAt.IsZero() || !row.lockedAt.After(now.Add(-lease))
+func (row *fakeUnloadRow) held(leaseToken string) bool {
+	return row.unload.Status == export.UnloadStatusInProgress && row.unload.LeaseToken == leaseToken
 }
 
-func (row *fakeUnloadRow) held(workerID, leaseToken string) bool {
-	return row.unload.Status == export.UnloadStatusInProgress &&
-		row.workerID == workerID && row.unload.LeaseToken == leaseToken
+// leftover reports whether the attempt that recorded an object no longer holds
+// the row.
+func (row *fakeUnloadRow) leftover(record *fakeObjectRecord, now time.Time) bool {
+	return record != nil && !record.retryAt.After(now) && !row.held(record.leaseToken)
 }
 
-func (row *fakeUnloadRow) claimable(now time.Time, lease time.Duration, maxAttempts int) bool {
-	due := row.unload.Status == export.UnloadStatusCreated && !row.retryAt.After(now)
-	due = due || row.unload.Status == export.UnloadStatusInProgress && row.leaseExpired(now, lease)
-	return due && row.attempts < maxAttempts && row.staging == nil && row.publication == nil
-}
-
-func (row *fakeUnloadRow) deadLetterable(now time.Time, lease time.Duration, maxAttempts int) bool {
-	return row.unload.Status == export.UnloadStatusInProgress &&
-		row.leaseExpired(now, lease) && row.attempts >= maxAttempts
-}
-
-func (row *fakeUnloadRow) deadLetter(diagnostic string) {
-	row.unload.Status = export.UnloadStatusFailed
-	row.lastError = diagnostic
-	row.retryAt = time.Time{}
-	row.clearLease()
-	row.failureNotice = fakeNotification{}
-}
-
-func (r *fakeRepository) claim(row *fakeUnloadRow, workerID string) export.Unload {
-	row.failureNotice.sent = true
+func (r *fakeRepository) claim(row *fakeUnloadRow) UnloadAttempt {
 	row.unload.Status = export.UnloadStatusInProgress
-	row.attempts++
 	row.lastError = ""
-	row.retryAt = time.Time{}
 	row.lockedAt = r.now
-	row.workerID = workerID
 	row.unload.LeaseToken = r.token("lease")
 	claimed := row.view()
 	claimed.LeaseToken = row.unload.LeaseToken
-	return claimed
+	attempt := UnloadAttempt{Unload: claimed}
+	if record := row.staging; record != nil {
+		attempt.LeftoverStaging = &export.UnloadStagingCleanup{
+			UnloadID: row.unload.ID, Bucket: record.bucket, Key: record.key, LeaseToken: record.leaseToken,
+		}
+	}
+	if record := row.publication; record != nil {
+		attempt.LeftoverPublication = row.publicationCleanup(record)
+	}
+	return attempt
+}
+
+func (row *fakeUnloadRow) publicationCleanup(record *fakeObjectRecord) *export.UnloadPublicationCleanup {
+	return &export.UnloadPublicationCleanup{
+		UnloadID: row.unload.ID, Status: row.unload.Status, Bucket: record.bucket, Key: record.key,
+		PublicationToken: record.token, Attempts: record.attempts,
+	}
 }
 
 // visibleTo mirrors the access predicate shared by the unload queries.
@@ -274,7 +247,7 @@ func (row *fakeUnloadRow) withinAdminScope(scope export.AccessScope) bool {
 	})
 }
 
-func (r *fakeRepository) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
+func (r *fakeRepository) CreateUnload(ctx context.Context, unload export.Unload, schedule Scheduler) (int64, error) {
 	done, err := r.open(ctx)
 	if err != nil {
 		return 0, err
@@ -295,6 +268,9 @@ func (r *fakeRepository) CreateUnload(ctx context.Context, unload export.Unload)
 	unload.Request = request
 	unload.ID = r.nextID
 	unload.CreatedAt, unload.UpdatedAt = r.now, r.now
+	if err = schedule(ctx, nil, unload.ID); err != nil {
+		return 0, fmt.Errorf("schedule unload request: %w", err)
+	}
 	r.nextID++
 	r.rows[unload.ID] = &fakeUnloadRow{unload: unload}
 	return unload.ID, nil
@@ -362,73 +338,30 @@ func (r *fakeRepository) CancelUnload(ctx context.Context, id int64, scope expor
 		return export.ErrUnloadNotFound
 	}
 	row.unload.Status = export.UnloadStatusCanceled
-	row.retryAt = time.Time{}
 	row.clearLease()
 	return nil
 }
 
-func (r *fakeRepository) ClaimNextUnloadRequest(
-	ctx context.Context,
-	workerID string,
-	leaseDuration time.Duration,
-	maxAttempts int,
-	deadLetterBatchSize int,
-	leaseExpiredDiagnostic string,
-) (export.Unload, error) {
+func (r *fakeRepository) ClaimUnload(ctx context.Context, id int64) (UnloadAttempt, error) {
 	done, err := r.open(ctx)
 	if err != nil {
-		return export.Unload{}, err
-	}
-	defer done()
-	r.journal = append(r.journal, "export-claim")
-	var next *fakeUnloadRow
-	for _, row := range r.ordered() {
-		switch {
-		case row.deadLetterable(r.now, leaseDuration, maxAttempts) && deadLetterBatchSize > 0:
-			row.deadLetter(leaseExpiredDiagnostic)
-			deadLetterBatchSize--
-		case next == nil && row.claimable(r.now, leaseDuration, maxAttempts):
-			next = row
-		}
-	}
-	if next == nil {
-		return export.Unload{}, export.ErrNoPendingWork
-	}
-	return r.claim(next, workerID), nil
-}
-
-func (r *fakeRepository) ClaimUnloadRequestByID(
-	ctx context.Context,
-	id int64,
-	workerID string,
-	leaseDuration time.Duration,
-	maxAttempts int,
-	leaseExpiredDiagnostic string,
-) (export.Unload, error) {
-	done, err := r.open(ctx)
-	if err != nil {
-		return export.Unload{}, err
+		return UnloadAttempt{}, err
 	}
 	defer done()
 	row, found := r.rows[id]
-	if !found {
-		return export.Unload{}, noRow("claim unload request")
+	if !found || row.unload.Status != export.UnloadStatusCreated && row.unload.Status != export.UnloadStatusInProgress {
+		return UnloadAttempt{}, fmt.Errorf("claim unload request: %w", export.ErrNoPendingWork)
 	}
-	if row.deadLetterable(r.now, leaseDuration, maxAttempts) {
-		row.deadLetter(leaseExpiredDiagnostic)
-		return export.Unload{}, noRow("claim unload request")
-	}
-	if !row.claimable(r.now, leaseDuration, maxAttempts) {
-		return export.Unload{}, noRow("claim unload request")
-	}
-	return r.claim(row, workerID), nil
+	return r.claim(row), nil
 }
 
-func (r *fakeRepository) RenewUnloadLease(
+func (r *fakeRepository) FailUnload(
 	ctx context.Context,
 	id int64,
-	workerID, leaseToken string,
-	leaseDuration time.Duration,
+	leaseToken string,
+	unloadErr error,
+	final bool,
+	notify Scheduler,
 ) (bool, error) {
 	done, err := r.open(ctx)
 	if err != nil {
@@ -436,48 +369,60 @@ func (r *fakeRepository) RenewUnloadLease(
 	}
 	defer done()
 	row, found := r.rows[id]
-	if !found || !row.held(workerID, leaseToken) || row.leaseExpired(r.now, leaseDuration) {
+	if !found || !row.held(leaseToken) {
 		return false, nil
 	}
-	row.lockedAt = r.now
+	before := *row
+	row.lastError = unloadErr.Error()
+	row.unload.Status = export.UnloadStatusCreated
+	if final {
+		row.unload.Status = export.UnloadStatusFailed
+		row.failureNoticeDue = true
+	}
+	row.clearLease()
+	if final {
+		if err = notify(ctx, nil, id); err != nil {
+			*row = before
+			return false, fmt.Errorf("schedule unload failure notification: %w", err)
+		}
+	}
 	return true, nil
 }
 
-func (r *fakeRepository) FailUnload(
+func (r *fakeRepository) FailAbandonedUnloads(
 	ctx context.Context,
-	id int64,
-	unloadErr error,
-	workerID, leaseToken string,
-	maxAttempts int,
-	retryDelay time.Duration,
-) (export.Status, bool, error) {
+	abandonedAfter time.Duration,
+	diagnostic string,
+	notify Scheduler,
+) ([]int64, error) {
 	done, err := r.open(ctx)
 	if err != nil {
-		return export.UnloadStatusUnknown, false, err
+		return nil, err
 	}
 	defer done()
-	r.journal = append(r.journal, "export-failed")
-	row, found := r.rows[id]
-	if !found || !row.held(workerID, leaseToken) {
-		return export.UnloadStatusUnknown, false, nil
-	}
-	row.lastError = unloadErr.Error()
-	if row.attempts >= maxAttempts {
+	before := r.snapshot()
+	var ids []int64
+	for _, row := range r.ordered() {
+		if row.unload.Status != export.UnloadStatusInProgress || row.lockedAt.After(r.now.Add(-abandonedAfter)) {
+			continue
+		}
 		row.unload.Status = export.UnloadStatusFailed
-		row.retryAt = time.Time{}
-	} else {
-		row.unload.Status = export.UnloadStatusCreated
-		row.retryAt = r.now.Add(retryDelay)
+		row.lastError = diagnostic
+		row.failureNoticeDue = true
+		row.clearLease()
+		if err = notify(ctx, nil, row.unload.ID); err != nil {
+			r.restore(before)
+			return nil, fmt.Errorf("schedule unload failure notification: %w", err)
+		}
+		ids = append(ids, row.unload.ID)
 	}
-	row.clearLease()
-	return row.unload.Status, true, nil
+	return ids, nil
 }
 
 func (r *fakeRepository) PublishUnload(
 	ctx context.Context,
 	id int64,
-	bucket, key, workerID, leaseToken string,
-	leaseDuration time.Duration,
+	bucket, key, leaseToken string,
 	publish func(context.Context) error,
 ) (bool, error) {
 	done, err := r.open(ctx)
@@ -486,10 +431,7 @@ func (r *fakeRepository) PublishUnload(
 	}
 	defer done()
 	row, found := r.rows[id]
-	live := func() bool {
-		return found && row.held(workerID, leaseToken) && !row.leaseExpired(r.now, leaseDuration)
-	}
-	if !live() {
+	if !found || !row.held(leaseToken) {
 		return false, nil
 	}
 	// Nothing is held during the copy, so the scenario may touch the row.
@@ -502,127 +444,92 @@ func (r *fakeRepository) PublishUnload(
 	if r.failDone != nil {
 		return false, r.failDone
 	}
-	if !live() {
+	if !row.held(leaseToken) {
 		return false, nil
 	}
 	expiresAt := r.now.Add(24 * time.Hour)
 	row.unload.Status = export.UnloadStatusCompleted
 	row.unload.OutputBucket, row.unload.OutputKey, row.unload.OutputExpiresAt = bucket, key, &expiresAt
 	row.lastError = ""
-	row.retryAt = time.Time{}
 	row.clearLease()
 	return true, nil
 }
 
 // noRow is what a fenced update reports when its predicate matched nothing.
-func noRow(operation string) error {
-	return fmt.Errorf("%s: %w", operation, pgx.ErrNoRows)
-}
-
-func (r *fakeRepository) RecordUnloadStagingObject(ctx context.Context, id int64, bucket, key, workerID, leaseToken string) error {
+func (r *fakeRepository) RecordUnloadStagingObject(ctx context.Context, id int64, bucket, key, leaseToken string) error {
 	done, err := r.open(ctx)
 	if err != nil {
 		return err
 	}
 	defer done()
 	row, found := r.rows[id]
-	if !found || !row.held(workerID, leaseToken) || row.staging != nil {
-		return noRow("record unload staging object")
+	if !found || !row.held(leaseToken) || row.staging != nil {
+		return fmt.Errorf("record unload staging object: %w", errUnloadLeaseLost)
 	}
-	row.staging = &fakeObjectRecord{bucket: bucket, key: key, workerID: workerID, leaseToken: leaseToken, createdAt: r.now}
+	row.staging = &fakeObjectRecord{bucket: bucket, key: key, leaseToken: leaseToken, createdAt: r.now}
 	return nil
 }
 
-func (r *fakeRepository) ClearUnloadStagingObject(ctx context.Context, id int64, key, workerID, leaseToken string) error {
-	done, err := r.open(ctx)
-	if err != nil {
-		return err
-	}
-	defer done()
-	row, found := r.rows[id]
-	if !found || row.staging == nil || row.staging.key != key ||
-		row.staging.workerID != workerID || row.staging.leaseToken != leaseToken {
-		return noRow("clear unload staging object")
-	}
-	row.staging = nil
-	return nil
-}
-
-// cleanupDue reports whether a record may be claimed for cleanup: its retry time
-// has passed and nobody holds a live cleanup lease on it.
-func (record *fakeObjectRecord) cleanupDue(now time.Time) bool {
-	return !record.retryAt.After(now) && (record.cleanupToken == "" || !record.cleanupExpiresAt.After(now))
-}
-
-func (r *fakeRepository) claimCleanup(record *fakeObjectRecord, workerID string, lease time.Duration) {
-	record.attempts++
-	record.cleanupWorker = workerID
-	record.cleanupToken = r.token("cleanup")
-	record.cleanupExpiresAt = r.now.Add(lease)
-	record.retryAt = time.Time{}
-	record.lastError = ""
-}
-
-func (r *fakeRepository) failCleanup(record *fakeObjectRecord, cleanupErr error, retryDelay time.Duration) {
-	record.retryAt = r.now.Add(retryDelay)
-	record.cleanupWorker, record.cleanupToken, record.cleanupExpiresAt = "", "", time.Time{}
-	record.lastError = cleanupErr.Error()
-}
-
-func (row *fakeUnloadRow) activelyHeldBy(record *fakeObjectRecord, now time.Time, lease time.Duration) bool {
-	return row.held(record.workerID, record.leaseToken) && !row.leaseExpired(now, lease)
-}
-
-func (r *fakeRepository) ClaimNextUnloadStagingCleanup(
-	ctx context.Context,
-	workerID string,
-	staleAfter, leaseDuration time.Duration,
-) (export.UnloadStagingCleanup, error) {
-	done, err := r.open(ctx)
-	if err != nil {
-		return export.UnloadStagingCleanup{}, err
-	}
-	defer done()
-	for _, row := range r.ordered() {
-		record := row.staging
-		if record == nil || record.createdAt.After(r.now.Add(-staleAfter)) ||
-			!record.cleanupDue(r.now) || row.activelyHeldBy(record, r.now, staleAfter) {
-			continue
-		}
-		r.claimCleanup(record, workerID, leaseDuration)
-		return export.UnloadStagingCleanup{
-			UnloadID: row.unload.ID, Bucket: record.bucket, Key: record.key, LeaseToken: record.cleanupToken,
-		}, nil
-	}
-	return export.UnloadStagingCleanup{}, export.ErrNoPendingWork
-}
-
-func (r *fakeRepository) stagingCleanup(id int64, workerID, token string) *fakeUnloadRow {
-	row, found := r.rows[id]
-	if !found || row.staging == nil || row.staging.cleanupWorker != workerID || row.staging.cleanupToken != token {
+func (r *fakeRepository) stagingRecord(cleanup export.UnloadStagingCleanup) *fakeUnloadRow {
+	row, found := r.rows[cleanup.UnloadID]
+	if !found || row.staging == nil || row.staging.key != cleanup.Key || row.staging.leaseToken != cleanup.LeaseToken {
 		return nil
 	}
 	return row
 }
 
-func (r *fakeRepository) CompleteUnloadStagingCleanup(ctx context.Context, cleanup export.UnloadStagingCleanup, workerID string) error {
+func (r *fakeRepository) ClearUnloadStagingObject(ctx context.Context, cleanup export.UnloadStagingCleanup) (bool, error) {
 	done, err := r.open(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer done()
-	row := r.stagingCleanup(cleanup.UnloadID, workerID, cleanup.LeaseToken)
+	row := r.stagingRecord(cleanup)
 	if row == nil {
-		return noRow("complete unload staging cleanup")
+		return false, nil
 	}
 	row.staging = nil
-	return nil
+	return true, nil
+}
+
+// byCreation orders rows by when their object was recorded, as the cleanup
+// queries do.
+func byCreation(record func(*fakeUnloadRow) *fakeObjectRecord) func(a, b *fakeUnloadRow) int {
+	return func(a, b *fakeUnloadRow) int {
+		return cmp.Or(record(a).createdAt.Compare(record(b).createdAt), cmp.Compare(a.unload.ID, b.unload.ID))
+	}
+}
+
+func (r *fakeRepository) NextUnloadStagingCleanup(ctx context.Context) (export.UnloadStagingCleanup, error) {
+	done, err := r.open(ctx)
+	if err != nil {
+		return export.UnloadStagingCleanup{}, err
+	}
+	defer done()
+	var due []*fakeUnloadRow
+	for _, row := range r.ordered() {
+		if row.leftover(row.staging, r.now) {
+			due = append(due, row)
+		}
+	}
+	if len(due) == 0 {
+		return export.UnloadStagingCleanup{}, export.ErrNoPendingWork
+	}
+	row := slices.MinFunc(due, byCreation(func(row *fakeUnloadRow) *fakeObjectRecord { return row.staging }))
+	return export.UnloadStagingCleanup{
+		UnloadID: row.unload.ID, Bucket: row.staging.bucket, Key: row.staging.key, LeaseToken: row.staging.leaseToken,
+	}, nil
+}
+
+func (r *fakeRepository) failCleanup(record *fakeObjectRecord, cleanupErr error, retryDelay time.Duration) {
+	record.attempts++
+	record.retryAt = r.now.Add(retryDelay)
+	record.lastError = cleanupErr.Error()
 }
 
 func (r *fakeRepository) FailUnloadStagingCleanup(
 	ctx context.Context,
 	cleanup export.UnloadStagingCleanup,
-	workerID string,
 	cleanupErr error,
 	retryDelay time.Duration,
 ) error {
@@ -631,99 +538,91 @@ func (r *fakeRepository) FailUnloadStagingCleanup(
 		return err
 	}
 	defer done()
-	row := r.stagingCleanup(cleanup.UnloadID, workerID, cleanup.LeaseToken)
-	if row == nil {
-		return noRow("fail unload staging cleanup")
+	if row := r.stagingRecord(cleanup); row != nil {
+		r.failCleanup(row.staging, cleanupErr, retryDelay)
 	}
-	r.failCleanup(row.staging, cleanupErr, retryDelay)
 	return nil
 }
 
-func (r *fakeRepository) RecordUnloadPublicationObject(ctx context.Context, id int64, bucket, key, publicationToken, workerID, leaseToken string) error {
+func (r *fakeRepository) RecordUnloadPublicationObject(
+	ctx context.Context,
+	id int64,
+	bucket, key, publicationToken, leaseToken string,
+) error {
 	done, err := r.open(ctx)
 	if err != nil {
 		return err
 	}
 	defer done()
 	row, found := r.rows[id]
-	if !found || !row.held(workerID, leaseToken) || row.publication != nil {
-		return noRow("record unload publication object")
+	if !found || !row.held(leaseToken) || row.publication != nil {
+		return fmt.Errorf("record unload publication object: %w", errUnloadLeaseLost)
 	}
 	row.publication = &fakeObjectRecord{
-		bucket: bucket, key: key, token: publicationToken, workerID: workerID, leaseToken: leaseToken, createdAt: r.now,
+		bucket: bucket, key: key, token: publicationToken, leaseToken: leaseToken, createdAt: r.now,
 	}
 	return nil
 }
 
-func (r *fakeRepository) ClearUnloadPublicationObject(ctx context.Context, id int64, key, publicationToken, workerID, leaseToken string) error {
-	done, err := r.open(ctx)
-	if err != nil {
-		return err
-	}
-	defer done()
-	row, found := r.rows[id]
-	if !found || row.unload.Status != export.UnloadStatusCompleted || row.publication == nil ||
-		row.publication.key != key || row.publication.token != publicationToken ||
-		row.publication.workerID != workerID || row.publication.leaseToken != leaseToken {
-		return noRow("clear unload publication object")
-	}
-	row.publication = nil
-	return nil
-}
-
-func (r *fakeRepository) ClaimNextUnloadPublicationCleanup(
-	ctx context.Context,
-	workerID string,
-	activeLeaseDuration, cleanupLeaseDuration time.Duration,
-) (export.UnloadPublicationCleanup, error) {
-	done, err := r.open(ctx)
-	if err != nil {
-		return export.UnloadPublicationCleanup{}, err
-	}
-	defer done()
-	for _, row := range r.ordered() {
-		record := row.publication
-		if record == nil || !record.cleanupDue(r.now) {
-			continue
-		}
-		if row.unload.Status != export.UnloadStatusCompleted && row.activelyHeldBy(record, r.now, activeLeaseDuration) {
-			continue
-		}
-		r.claimCleanup(record, workerID, cleanupLeaseDuration)
-		return export.UnloadPublicationCleanup{
-			UnloadID: row.unload.ID, Status: row.unload.Status, Bucket: record.bucket, Key: record.key,
-			PublicationToken: record.token, LeaseToken: record.cleanupToken, Attempts: record.attempts,
-		}, nil
-	}
-	return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
-}
-
-func (r *fakeRepository) publicationCleanup(id int64, workerID, token string) *fakeUnloadRow {
-	row, found := r.rows[id]
-	if !found || row.publication == nil || row.publication.cleanupWorker != workerID || row.publication.cleanupToken != token {
+func (r *fakeRepository) publicationRecord(cleanup export.UnloadPublicationCleanup) *fakeUnloadRow {
+	row, found := r.rows[cleanup.UnloadID]
+	if !found || row.publication == nil || row.publication.key != cleanup.Key ||
+		row.publication.token != cleanup.PublicationToken {
 		return nil
 	}
 	return row
 }
 
-func (r *fakeRepository) CompleteUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup, workerID string) error {
+func (r *fakeRepository) ClearUnloadPublicationObject(ctx context.Context, cleanup export.UnloadPublicationCleanup) (bool, error) {
 	done, err := r.open(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer done()
-	row := r.publicationCleanup(cleanup.UnloadID, workerID, cleanup.LeaseToken)
-	if row == nil {
-		return noRow("complete unload publication cleanup")
+	row := r.publicationRecord(cleanup)
+	if row == nil || row.unload.Status != export.UnloadStatusCompleted {
+		return false, nil
 	}
 	row.publication = nil
-	return nil
+	return true, nil
+}
+
+func (r *fakeRepository) CompleteUnloadPublicationCleanup(ctx context.Context, cleanup export.UnloadPublicationCleanup) (bool, error) {
+	done, err := r.open(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer done()
+	row := r.publicationRecord(cleanup)
+	if row == nil {
+		return false, nil
+	}
+	row.publication = nil
+	return true, nil
+}
+
+func (r *fakeRepository) NextUnloadPublicationCleanup(ctx context.Context) (export.UnloadPublicationCleanup, error) {
+	done, err := r.open(ctx)
+	if err != nil {
+		return export.UnloadPublicationCleanup{}, err
+	}
+	defer done()
+	var due []*fakeUnloadRow
+	for _, row := range r.ordered() {
+		if row.leftover(row.publication, r.now) {
+			due = append(due, row)
+		}
+	}
+	if len(due) == 0 {
+		return export.UnloadPublicationCleanup{}, export.ErrNoPendingWork
+	}
+	row := slices.MinFunc(due, byCreation(func(row *fakeUnloadRow) *fakeObjectRecord { return row.publication }))
+	return *row.publicationCleanup(row.publication), nil
 }
 
 func (r *fakeRepository) FailUnloadPublicationCleanup(
 	ctx context.Context,
 	cleanup export.UnloadPublicationCleanup,
-	workerID string,
 	cleanupErr error,
 	retryDelay time.Duration,
 ) (export.UnloadPublicationFailure, error) {
@@ -732,172 +631,95 @@ func (r *fakeRepository) FailUnloadPublicationCleanup(
 		return export.UnloadPublicationFailure{}, err
 	}
 	defer done()
-	row := r.publicationCleanup(cleanup.UnloadID, workerID, cleanup.LeaseToken)
+	row := r.publicationRecord(cleanup)
 	if row == nil {
-		return export.UnloadPublicationFailure{}, noRow("fail unload publication cleanup")
+		return export.UnloadPublicationFailure{Attempts: cleanup.Attempts + 1, NextRetryAt: r.now.Add(retryDelay)}, nil
 	}
 	r.failCleanup(row.publication, cleanupErr, retryDelay)
 	return export.UnloadPublicationFailure{Attempts: row.publication.attempts, NextRetryAt: row.publication.retryAt}, nil
 }
 
-func (r *fakeRepository) ClaimNextUnloadCreationNotification(
-	ctx context.Context,
-	workerID string,
-	leaseDuration time.Duration,
-) (export.UnloadCreationNotification, error) {
+func (r *fakeRepository) GetUnloadCreationNotification(ctx context.Context, id int64) (export.Unload, error) {
 	done, err := r.open(ctx)
 	if err != nil {
-		return export.UnloadCreationNotification{}, err
+		return export.Unload{}, err
 	}
 	defer done()
-	r.journal = append(r.journal, "notification-claim")
-	for _, row := range r.ordered() {
-		notification := &row.notification
-		if notification.sent || notification.retryAt.After(r.now) ||
-			notification.leaseToken != "" && notification.expiresAt.After(r.now) {
-			continue
-		}
-		notification.attempts++
-		notification.retryAt = time.Time{}
-		notification.leaseToken = r.token("notification")
-		notification.expiresAt = r.now.Add(leaseDuration)
-		notification.workerID = workerID
-		notification.lastError = ""
-		return export.UnloadCreationNotification{Unload: row.view(), LeaseToken: notification.leaseToken}, nil
-	}
-	return export.UnloadCreationNotification{}, export.ErrNoPendingWork
-}
-
-func (r *fakeRepository) heldNotification(id int64, workerID, leaseToken string) *fakeNotification {
 	row, found := r.rows[id]
-	if !found || row.notification.sent || row.notification.workerID != workerID || row.notification.leaseToken != leaseToken {
-		return nil
+	if !found || row.createdNoticeSent {
+		return export.Unload{}, export.ErrNoPendingWork
 	}
-	return &row.notification
+	return row.view(), nil
 }
 
-func (notification *fakeNotification) clearLease() {
-	notification.workerID, notification.leaseToken, notification.expiresAt = "", "", time.Time{}
-}
-
-func (r *fakeRepository) CompleteUnloadCreationNotification(ctx context.Context, id int64, workerID, leaseToken string) (bool, error) {
+func (r *fakeRepository) CompleteUnloadCreationNotification(ctx context.Context, id int64) error {
 	done, err := r.open(ctx)
 	if err != nil {
-		return false, err
+		return err
 	}
 	defer done()
-	notification := r.heldNotification(id, workerID, leaseToken)
-	if notification == nil {
-		return false, nil
+	if row, found := r.rows[id]; found {
+		row.createdNoticeSent = true
 	}
-	notification.sent = true
-	notification.retryAt = time.Time{}
-	notification.lastError = ""
-	notification.clearLease()
-	return true, nil
+	return nil
 }
 
-func (r *fakeRepository) FailUnloadCreationNotification(
-	ctx context.Context,
-	id int64,
-	notificationErr error,
-	workerID, leaseToken string,
-	retryDelay time.Duration,
-) (bool, error) {
+func (r *fakeRepository) GetUnloadFailureNotification(ctx context.Context, id int64) (export.Unload, error) {
 	done, err := r.open(ctx)
 	if err != nil {
-		return false, err
+		return export.Unload{}, err
 	}
 	defer done()
-	notification := r.heldNotification(id, workerID, leaseToken)
-	if notification == nil {
-		return false, nil
-	}
-	notification.retryAt = r.now.Add(retryDelay)
-	notification.lastError = notificationErr.Error()
-	notification.clearLease()
-	return true, nil
-}
-
-func (r *fakeRepository) ClaimNextUnloadFailureNotification(
-	ctx context.Context,
-	workerID string,
-	leaseDuration time.Duration,
-	maxAttempts int,
-) (export.UnloadCreationNotification, error) {
-	done, err := r.open(ctx)
-	if err != nil {
-		return export.UnloadCreationNotification{}, err
-	}
-	defer done()
-	for _, row := range r.ordered() {
-		notice := &row.failureNotice
-		if notice.sent || row.unload.Status != export.UnloadStatusFailed || notice.attempts >= maxAttempts ||
-			notice.retryAt.After(r.now) || notice.leaseToken != "" && notice.expiresAt.After(r.now) {
-			continue
-		}
-		notice.attempts++
-		notice.retryAt = time.Time{}
-		notice.leaseToken = r.token("failure-notice")
-		notice.expiresAt = r.now.Add(leaseDuration)
-		notice.workerID = workerID
-		notice.lastError = ""
-		return export.UnloadCreationNotification{Unload: row.view(), LeaseToken: notice.leaseToken}, nil
-	}
-	return export.UnloadCreationNotification{}, export.ErrNoPendingWork
-}
-
-func (r *fakeRepository) heldFailureNotice(id int64, workerID, leaseToken string) *fakeNotification {
 	row, found := r.rows[id]
-	if !found || row.failureNotice.sent || row.failureNotice.workerID != workerID || row.failureNotice.leaseToken != leaseToken {
-		return nil
+	if !found || row.unload.Status != export.UnloadStatusFailed || !row.failureNoticeDue {
+		return export.Unload{}, export.ErrNoPendingWork
 	}
-	return &row.failureNotice
+	return row.view(), nil
 }
 
-func (r *fakeRepository) CompleteUnloadFailureNotification(ctx context.Context, id int64, workerID, leaseToken string) (bool, error) {
+func (r *fakeRepository) CompleteUnloadFailureNotification(ctx context.Context, id int64) error {
 	done, err := r.open(ctx)
 	if err != nil {
-		return false, err
+		return err
 	}
 	defer done()
-	notice := r.heldFailureNotice(id, workerID, leaseToken)
-	if notice == nil {
-		return false, nil
+	if row, found := r.rows[id]; found {
+		row.failureNoticeDue = false
 	}
-	*notice = fakeNotification{sent: true}
-	return true, nil
+	return nil
 }
 
-func (r *fakeRepository) FailUnloadFailureNotification(
-	ctx context.Context,
-	id int64,
-	notificationErr error,
-	workerID, leaseToken string,
-	retryDelay time.Duration,
-) (bool, error) {
-	done, err := r.open(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer done()
-	notice := r.heldFailureNotice(id, workerID, leaseToken)
-	if notice == nil {
-		return false, nil
-	}
-	notice.retryAt = r.now.Add(retryDelay)
-	notice.lastError = notificationErr.Error()
-	notice.clearLease()
-	return true, nil
+// fakeQueue records the work a use case scheduled. A scheduling error fails
+// the transaction it belongs to.
+type fakeQueue struct {
+	mu             sync.Mutex
+	unloads        []int64
+	failureNotices []int64
+	err            error
 }
 
-// renewalStub is the one Repository method the lease-loop tests exercise. They
-// are about goroutine ordering around a renewal, so the test owns its timing.
-type renewalStub struct {
-	Repository
-	renew func(ctx context.Context) (bool, error)
+func (q *fakeQueue) EnqueueUnloadTx(_ context.Context, _ pgx.Tx, unloadID int64) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.err != nil {
+		return q.err
+	}
+	q.unloads = append(q.unloads, unloadID)
+	return nil
 }
 
-func (r renewalStub) RenewUnloadLease(ctx context.Context, _ int64, _, _ string, _ time.Duration) (bool, error) {
-	return r.renew(ctx)
+func (q *fakeQueue) EnqueueFailureNotificationTx(_ context.Context, _ pgx.Tx, unloadID int64) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.err != nil {
+		return q.err
+	}
+	q.failureNotices = append(q.failureNotices, unloadID)
+	return nil
+}
+
+func (q *fakeQueue) scheduled() (unloads, failureNotices []int64) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return slices.Clone(q.unloads), slices.Clone(q.failureNotices)
 }

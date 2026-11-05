@@ -4,13 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/jackc/pgx/v5"
 )
 
-func (r *Store) CreateUnload(ctx context.Context, unload export.Unload) (int64, error) {
+// CreateUnload records a request and schedules its work in one transaction, so
+// there is never a request nobody will generate.
+func (r *Store) CreateUnload(ctx context.Context, unload export.Unload, schedule Scheduler) (int64, error) {
 	if unload.OwnerUserID <= 0 {
 		return 0, errors.New("owner user ID is required")
 	}
@@ -20,38 +22,27 @@ func (r *Store) CreateUnload(ctx context.Context, unload export.Unload) (int64, 
 		return 0, fmt.Errorf("convert to JSONB: %w", err)
 	}
 
-	tx, err := r.txSource.Begin(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("begin transaction: %w", err)
-	}
-	defer func() {
-		_ = tx.Rollback(ctx)
-	}()
-
-	queries := r.queriesForTx(tx)
-
-	id, err := queries.CreateUnloadRequest(ctx, db.CreateUnloadRequestParams{
-		Request:     string(requestJSON),
-		Status:      int32(unload.Status),
-		Url:         unload.URL,
-		Author:      unload.Author,
-		Indicator:   int32(unload.Indicator),
-		OwnerUserID: &unload.OwnerUserID,
+	var id int64
+	err = r.inTx(ctx, func(queries Queries, tx pgx.Tx) error {
+		var insertErr error
+		id, insertErr = queries.CreateUnloadRequest(ctx, db.CreateUnloadRequestParams{
+			Request:     string(requestJSON),
+			Status:      int32(unload.Status),
+			Url:         unload.URL,
+			Author:      unload.Author,
+			Indicator:   int32(unload.Indicator),
+			OwnerUserID: &unload.OwnerUserID,
+		})
+		if insertErr != nil {
+			return fmt.Errorf("insert unload request: %w", insertErr)
+		}
+		if scheduleErr := schedule(ctx, tx, id); scheduleErr != nil {
+			return fmt.Errorf("schedule unload request: %w", scheduleErr)
+		}
+		return nil
 	})
 	if err != nil {
-		return 0, fmt.Errorf("insert unload request: %w", err)
+		return 0, err
 	}
-
-	if err = queries.NotifyUnloadCreated(ctx, db.NotifyUnloadCreatedParams{
-		Channel: UnloadCreatedNotifyChannel,
-		Payload: strconv.FormatInt(id, 10),
-	}); err != nil {
-		return 0, fmt.Errorf("notify unload request: %w", err)
-	}
-
-	if err = tx.Commit(ctx); err != nil {
-		return 0, fmt.Errorf("commit transaction: %w", err)
-	}
-
 	return id, nil
 }

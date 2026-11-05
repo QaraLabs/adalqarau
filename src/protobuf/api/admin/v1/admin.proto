@@ -52,28 +52,32 @@ service AdminService {
     option (google.api.http) = {get: "/v1/admin/unloads"};
   }
 
-  // ListSyncRuns returns contract sync pipeline runs with task counters.
-  // Requires ADMIN role to access.
+  // ListSyncRuns is deprecated: contract synchronization runs as River jobs
+  // listed by ListJobs. It returns no runs, and paused as ListJobs reports it.
   rpc ListSyncRuns(ListSyncRunsRequest) returns (ListSyncRunsResponse) {
+    option deprecated = true;
     option (google.api.http) = {get: "/v1/admin/sync/runs"};
   }
 
-  // ListSyncTasks returns contract sync pipeline tasks.
-  // Requires ADMIN role to access.
+  // ListSyncTasks is deprecated: contract synchronization runs as River jobs
+  // listed by ListJobs. It returns no tasks.
   rpc ListSyncTasks(ListSyncTasksRequest) returns (ListSyncTasksResponse) {
+    option deprecated = true;
     option (google.api.http) = {get: "/v1/admin/sync/tasks"};
   }
 
-  // RetryDeadLetterSyncTasks moves failed sync tasks back to pending.
-  // Requires ADMIN role to access.
+  // RetryDeadLetterSyncTasks is deprecated: use RetryJob. It retries nothing.
   rpc RetryDeadLetterSyncTasks(RetryDeadLetterSyncTasksRequest) returns (RetryDeadLetterSyncTasksResponse) {
+    option deprecated = true;
     option (google.api.http) = {
       post: "/v1/admin/sync/tasks/retry-dead-letter"
       body: "*"
     };
   }
 
-  // SetSyncPipelinePaused pauses or resumes the contract sync pipeline.
+  // SetSyncPipelinePaused pauses or resumes contract synchronization: the
+  // River queues of its jobs. A running job finishes its current attempt.
+  // ListJobs reports the queues' state.
   // Requires ADMIN role to access.
   rpc SetSyncPipelinePaused(SetSyncPipelinePausedRequest) returns (SetSyncPipelinePausedResponse) {
     option (google.api.http) = {
@@ -97,28 +101,50 @@ service AdminService {
     };
   }
 
-  // ListScheduledRuns returns durable scheduled jobs and operational health.
+  // ListScheduledRuns is deprecated: use ListJobs. It returns no runs.
   rpc ListScheduledRuns(ListScheduledRunsRequest) returns (ListScheduledRunsResponse) {
+    option deprecated = true;
     option (google.api.http) = {get: "/v1/admin/scheduled-runs"};
   }
 
-  // RetryScheduledRun retries one terminal scheduled run.
+  // RetryScheduledRun is deprecated: use RetryJob. It answers NotFound.
   rpc RetryScheduledRun(RetryScheduledRunRequest) returns (RetryScheduledRunResponse) {
+    option deprecated = true;
     option (google.api.http) = {
       post: "/v1/admin/scheduled-runs/{id}/retry"
       body: "*"
     };
   }
 
-  // ListCronJobs returns all registered cron definitions and their last run.
+  // ListCronJobs returns every scheduled job: its cron expression, its next
+  // occurrence, and its latest job. Steps of the nightly analysis have no
+  // expression of their own.
   rpc ListCronJobs(ListCronJobsRequest) returns (ListCronJobsResponse) {
     option (google.api.http) = {get: "/v1/admin/cron-jobs"};
   }
 
-  // RunCronJob queues an enabled cron definition for immediate execution.
+  // RunCronJob queues an enabled scheduled job for immediate execution. When
+  // one is already waiting or running, it returns that one instead.
   rpc RunCronJob(RunCronJobRequest) returns (RunCronJobResponse) {
     option (google.api.http) = {
       post: "/v1/admin/cron-jobs/{job_name}/run"
+      body: "*"
+    };
+  }
+
+  // ListJobs returns background jobs, newest first, and the state of every
+  // queue. Finished jobs are kept for a week, failed ones for thirty days.
+  // Requires ADMIN role to access.
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse) {
+    option (google.api.http) = {get: "/v1/admin/jobs"};
+  }
+
+  // RetryJob makes a job run again as soon as possible: a failed or
+  // cancelled job gets a fresh attempt, a waiting one stops waiting.
+  // Requires ADMIN role to access.
+  rpc RetryJob(RetryJobRequest) returns (RetryJobResponse) {
+    option (google.api.http) = {
+      post: "/v1/admin/jobs/{id}/retry"
       body: "*"
     };
   }
@@ -416,7 +442,8 @@ message ListScheduledRunsRequest {
   string status = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
-// ScheduledRun describes one durable job occurrence.
+// ScheduledRun describes one job of a scheduled job. Its identifier is the
+// River job's; the lease and heartbeat fields are no longer set.
 message ScheduledRun {
   // Run identifier.
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
@@ -527,4 +554,79 @@ message RunCronJobRequest {
 message RunCronJobResponse {
   // Newly queued run.
   ScheduledRun run = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListJobsRequest filters background jobs.
+message ListJobsRequest {
+  // Exact job kind, for example sync_contracts. Empty lists every kind.
+  string kind = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Exact River state: available, scheduled, running, retryable, completed,
+  // cancelled, or discarded. Empty lists every state.
+  string state = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Cursor from a previous response's next_cursor; empty starts from the
+  // newest job.
+  string cursor = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Maximum number of jobs, from 1 to 200; 0 means 50.
+  int32 limit = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Job is one background job as River records it.
+message Job {
+  // River job identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Job kind, for example sync_contracts.
+  string kind = 2 [(google.api.field_behavior) = REQUIRED];
+  // Queue the job runs on.
+  string queue = 3 [(google.api.field_behavior) = REQUIRED];
+  // River state: available, scheduled, running, retryable, completed,
+  // cancelled, or discarded.
+  string state = 4 [(google.api.field_behavior) = REQUIRED];
+  // Attempts started so far.
+  int32 attempt = 5 [(google.api.field_behavior) = REQUIRED];
+  // Attempts allowed before the job is discarded.
+  int32 max_attempts = 6 [(google.api.field_behavior) = REQUIRED];
+  // Error of the latest failed attempt, empty when none failed.
+  string last_error = 7 [(google.api.field_behavior) = OPTIONAL];
+  // Job arguments as JSON.
+  string args = 8 [(google.api.field_behavior) = REQUIRED];
+  // Insertion timestamp.
+  string created_at = 9 [(google.api.field_behavior) = REQUIRED];
+  // Timestamp the job is due or was due.
+  string scheduled_at = 10 [(google.api.field_behavior) = REQUIRED];
+  // Start of the latest attempt, empty when none started.
+  string attempted_at = 11 [(google.api.field_behavior) = OPTIONAL];
+  // Timestamp the job completed, was cancelled, or was discarded.
+  string finalized_at = 12 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// JobQueue is the state of one queue.
+message JobQueue {
+  // Queue name.
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  // Whether the queue is paused: its waiting jobs do not start.
+  bool paused = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListJobsResponse contains one page of jobs and every queue.
+message ListJobsResponse {
+  // Jobs, newest first.
+  repeated Job jobs = 1 [(google.api.field_behavior) = REQUIRED];
+  // Cursor of the next page, empty on the last page.
+  string next_cursor = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Every queue known to River.
+  repeated JobQueue queues = 3 [(google.api.field_behavior) = REQUIRED];
+  // Whether contract synchronization is paused.
+  bool sync_paused = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RetryJobRequest selects a job.
+message RetryJobRequest {
+  // River job identifier.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RetryJobResponse contains the job after the retry.
+message RetryJobResponse {
+  // The job, made available to run.
+  Job job = 1 [(google.api.field_behavior) = REQUIRED];
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/admin"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	adminmodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/admin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -54,12 +55,28 @@ func newAdminService(dbStub *adminDBStub, storage ...admin.ReportStorage) *admin
 	}
 	service, err := admin.NewService(admin.Dependencies{
 		Logger: slog.New(slog.DiscardHandler), Repository: admin.NewStore(db.New(dbStub)), ReportStorage: reportStorage,
+		Jobs: noJobs{},
 	})
 	if err != nil {
 		panic(err)
 	}
 	return service
 }
+
+// noJobs is a job engine with nothing to report; these tests do not reach it.
+type noJobs struct{}
+
+func (noJobs) ScheduledJobs(context.Context) ([]adminmodel.CronJob, error) { return nil, nil }
+func (noJobs) RunScheduledJob(context.Context, string) (adminmodel.Job, error) {
+	return adminmodel.Job{}, adminmodel.ErrNotFound
+}
+func (noJobs) ListJobs(context.Context, adminmodel.JobsFilter) (adminmodel.JobsPage, error) {
+	return adminmodel.JobsPage{}, nil
+}
+func (noJobs) RetryJob(context.Context, int64) (adminmodel.Job, error) {
+	return adminmodel.Job{}, adminmodel.ErrNotFound
+}
+func (noJobs) SetSyncPaused(context.Context, bool) error { return nil }
 
 type noopReportStorage struct{}
 

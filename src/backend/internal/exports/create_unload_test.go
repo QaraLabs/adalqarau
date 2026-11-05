@@ -82,6 +82,12 @@ func TestService_CreateUnload(t *testing.T) {
 			}
 			created, _, _ := telegram.sent()
 			assert.Empty(t, created, "the creation notification is sent by the worker, not the request")
+			scheduled, _ := service.scheduled()
+			if tt.failAll == nil {
+				assert.Equal(t, []int64{gotID}, scheduled, "the request is scheduled with its row")
+			} else {
+				assert.Empty(t, scheduled)
+			}
 		})
 	}
 }
@@ -94,4 +100,18 @@ func TestService_CreateUnloadRequiresOwner(t *testing.T) {
 	_, err := service.CreateUnload(t.Context(), export.Unload{Status: export.UnloadStatusCreated})
 
 	require.ErrorContains(t, err, "owner user ID is required")
+}
+
+func TestService_CreateUnloadFailsWithoutItsWork(t *testing.T) {
+	t.Parallel()
+
+	repo := newFakeRepository()
+	service := newUseCaseService(repo, newFakeObjectStore(), &fakeTelegram{})
+	expected := errors.New("queue is down")
+	service.fakeQueue().err = expected
+
+	_, err := service.CreateUnload(t.Context(), export.Unload{OwnerUserID: 7, Status: export.UnloadStatusCreated})
+
+	require.ErrorIs(t, err, expected)
+	assert.Empty(t, repo.rows, "a request nobody would generate is not recorded")
 }
