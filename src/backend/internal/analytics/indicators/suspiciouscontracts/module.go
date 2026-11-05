@@ -16,7 +16,7 @@ const (
 	ParamThresholdMedium               = "threshold_medium"
 )
 
-// Module is the review-priority score, algorithm version 2. The statuses in
+// Module is the review-priority score, algorithm version 3. The statuses in
 // which a contract is scored, the competitive procurement methods, the bands
 // of each factor, and the limits of the discount-then-growth rule are
 // constants of the definition in the sql directory.

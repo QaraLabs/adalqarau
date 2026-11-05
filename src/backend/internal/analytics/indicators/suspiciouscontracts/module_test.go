@@ -76,15 +76,16 @@ type scene struct {
 }
 
 // root adds a root contract in a status that is scored. It is a direct award
-// without a tender, between a customer and a supplier of its own, so that no
-// factor has a value until a test gives it one.
+// without a tender, between a customer and a supplier of its own, and not of
+// the ordinary contract type, so that the shares of relationship
+// concentration leave it out. No factor has a value until a test gives it one.
 func (s *scene) root(change func(*analyticsv1.Contract)) *analyticsv1.Contract {
 	s.last++
 	id := s.last
 	contract := &analyticsv1.Contract{
 		Id: id, RootId: id, LastUpdateDate: stamp(created.Add(day)), Crdate: stamp(created),
 		ContractSum: 500_000, FinYear: 2025, RegionId: 7, RefContractStatusId: 190,
-		RefContractYearTypeId: 1, RefContractTypeId: 1,
+		RefContractYearTypeId: 1, RefContractTypeId: 2,
 		CustomerBin: fmt.Sprintf("C%d", id), SupplierBin: fmt.Sprintf("S%d", id),
 		FaktTradeName: direct,
 	}
@@ -122,11 +123,17 @@ func (s *scene) tender(bidders int) func(*analyticsv1.Contract) {
 	}
 }
 
-// repeated adds further root contracts between the parties of a contract.
+// counted makes a contract one of the ordinary type, which the shares of
+// relationship concentration count.
+func counted(c *analyticsv1.Contract) { c.RefContractTypeId = 1 }
+
+// repeated adds further root contracts of the same type between the parties
+// of a contract.
 func (s *scene) repeated(of *analyticsv1.Contract, count int) {
 	for range count {
 		s.root(func(c *analyticsv1.Contract) {
 			c.CustomerBin, c.SupplierBin = of.GetCustomerBin(), of.GetSupplierBin()
+			c.RefContractTypeId = of.GetRefContractTypeId()
 		})
 	}
 }
@@ -354,29 +361,83 @@ func TestRecurrenceCountsOtherLiveRootContractsOfThePairInTheYear(t *testing.T) 
 	}
 }
 
-// Algorithm version 2 compares the share of the pair, which is at most 1,
-// with bands that start at 40. The factor is therefore evidence on the row
-// and never part of the score; see sql/score.sql.
-func TestConcentrationIsAvailableButNeverContributes(t *testing.T) {
+// shared adds a counted root contract whose customer and supplier each have
+// total counted contracts in the year, joint of them with each other, so that
+// both shares are joint/total.
+func (s *scene) shared(joint, total int) *analyticsv1.Contract {
+	pair := s.root(counted)
+	s.repeated(pair, joint-1)
+	for range total - joint {
+		s.root(func(c *analyticsv1.Contract) { counted(c); c.CustomerBin = pair.GetCustomerBin() })
+		s.root(func(c *analyticsv1.Contract) { counted(c); c.SupplierBin = pair.GetSupplierBin() })
+	}
+	return pair
+}
+
+// The bands are 40, 60, and 80 percent of the greater share of the pair,
+// and each starts at its bound: 2/5, 3/5, and 4/5 are exactly 0.4, 0.6, and
+// 0.8 in double precision, as the literals the shares are compared with.
+func TestConcentrationBandsAreSharesOfThePair(t *testing.T) {
 	var s scene
-	// All of the supplier's contracts are with this customer, and three of
-	// the customer's four are with this supplier.
-	sole := s.root(nil)
-	s.repeated(sole, 2)
-	s.root(func(c *analyticsv1.Contract) { c.CustomerBin = sole.GetCustomerBin() })
+	type expectation struct {
+		name      string
+		share     float64
+		value     int
+		available bool
+		reason    string
+	}
+	want := map[int64]expectation{}
+	add := func(name string, root *analyticsv1.Contract, share float64, value int, available bool, reason string) {
+		want[root.GetId()] = expectation{name: name, share: share, value: value, available: available, reason: reason}
+	}
+	for _, band := range []struct {
+		joint, total int
+		value        int
+		reason       string
+	}{
+		{joint: 1, total: 3, value: 0},
+		{joint: 7, total: 18, value: 0},
+		{joint: 2, total: 5, value: 40, reason: "40.0%"},
+		{joint: 11, total: 19, value: 40, reason: "57.9%"},
+		{joint: 3, total: 5, value: 70, reason: "60.0%"},
+		{joint: 15, total: 19, value: 70, reason: "78.9%"},
+		{joint: 4, total: 5, value: 100, reason: "80.0%"},
+		{joint: 3, total: 3, value: 100, reason: "100.0%"},
+	} {
+		share := float64(band.joint) / float64(band.total)
+		add(fmt.Sprintf("share %d/%d", band.joint, band.total), s.shared(band.joint, band.total),
+			share, band.value, true, band.reason)
+	}
+
+	// The greater share counts: the supplier's three of five, not the
+	// customer's three of ten.
+	asymmetric := s.shared(3, 5)
+	for range 5 {
+		s.root(func(c *analyticsv1.Contract) { counted(c); c.CustomerBin = asymmetric.GetCustomerBin() })
+	}
+	add("greater of the shares", asymmetric, 0.6, 70, true, "60.0%")
 	// A contract of several years is not counted in the shares.
-	uncounted := s.root(func(c *analyticsv1.Contract) { c.RefContractYearTypeId = 2 })
+	add("uncounted pair", s.root(func(c *analyticsv1.Contract) {
+		counted(c)
+		c.RefContractYearTypeId = 2
+	}), 0, 0, false, "")
 
 	got := s.compute(t)
 
-	if share := got[sole.GetId()].row["concentration"]; share != 1.0 {
-		t.Errorf("concentration %v, want the greater share 1", share)
-	}
-	if entry := got[sole.GetId()].factor(t, "link_concentration"); !entry.Available || entry.Value != 0 || entry.Contribution != 0 {
-		t.Errorf("counted pair: %+v, want available without value", entry)
-	}
-	if entry := got[uncounted.GetId()].factor(t, "link_concentration"); entry.Available {
-		t.Errorf("uncounted pair: %+v, want unavailable", entry)
+	for id, expected := range want {
+		row := got[id]
+		if share := row.row["concentration"]; share != expected.share {
+			t.Errorf("%s: concentration %v, want %v", expected.name, share, expected.share)
+		}
+		entry := row.factor(t, "link_concentration")
+		if entry.Value != expected.value || entry.Available != expected.available {
+			t.Errorf("%s: value %d available %v, want %d %v",
+				expected.name, entry.Value, entry.Available, expected.value, expected.available)
+		}
+		reason := "Высокая концентрация связки заказчик-поставщик: " + expected.reason
+		if shown := slices.Contains(row.reasons(), reason); shown != (expected.reason != "") {
+			t.Errorf("%s: reasons %q, want %q among them: %v", expected.name, row.reasons(), reason, expected.reason != "")
+		}
 	}
 }
 
@@ -454,7 +515,7 @@ func TestScoreIsTheWeightedSumOverAllConfiguredWeights(t *testing.T) {
 	half := s.root(s.tender(3))
 	s.repeated(half, 2)
 	inTender := s.tender(1)
-	all := s.discounted(10*day, func(root, _ *analyticsv1.Contract) { inTender(root) })
+	all := s.discounted(10*day, func(root, _ *analyticsv1.Contract) { inTender(root); counted(root) })
 	s.repeated(all, 5)
 	// Nothing is known: no tender, no supplier, and not counted in shares.
 	unknown := s.root(func(c *analyticsv1.Contract) { c.SupplierBin = ""; c.RefContractYearTypeId = 2 })
@@ -473,7 +534,7 @@ func TestScoreIsTheWeightedSumOverAllConfiguredWeights(t *testing.T) {
 		{"a missing factor keeps its weight in the divisor", onlyCompetition.GetId(), 31, "low", "Единственный участник закупки"},
 		{"recurrence alone", onlyRecurrence.GetId(), 25, "low", "Повторные договоры заказчика и поставщика: 6 за год"},
 		{"a half rounds up", half.GetId(), 23, "low", "Сниженная конкуренция среди участников"},
-		{"every contributing factor at its maximum", all.GetId(), 75, "medium", "Единственный участник закупки"},
+		{"every factor at its maximum", all.GetId(), 100, "high", "Единственный участник закупки"},
 		{"no evidence at all", unknown.GetId(), 0, "unknown", "Недостаточно данных для оценки риска"},
 	} {
 		row := got[expected.id]
@@ -489,16 +550,18 @@ func TestScoreIsTheWeightedSumOverAllConfiguredWeights(t *testing.T) {
 		{Factor: "low_competition", Weight: 0.31, Value: 100, Contribution: 31.25, Available: true},
 		{Factor: "price_deviation"},
 		{Factor: "fragmentation_risk", Weight: 0.25, Value: 100, Contribution: 25, Available: true},
-		{Factor: "link_concentration", Weight: 0.25, Available: true},
+		{Factor: "link_concentration", Weight: 0.25, Value: 100, Contribution: 25, Available: true},
 		{Factor: "dumping_early_sum_increase", Weight: 0.19, Value: 100, Contribution: 18.75, Available: true},
 	}
 	if breakdown := got[all.GetId()].breakdown(t); !slices.Equal(breakdown, wantBreakdown) {
 		t.Errorf("breakdown %+v, want %+v", breakdown, wantBreakdown)
 	}
+	// Recurrence and concentration contribute equally and keep their order
+	// in the breakdown.
 	wantReasons := []string{
 		"Единственный участник закупки",
 		"Повторные договоры заказчика и поставщика: 6 за год",
-		"Демпинг 20.0%, рост суммы 15.0% через 10 дн.",
+		"Высокая концентрация связки заказчик-поставщик: 100.0%",
 	}
 	if reasons := got[all.GetId()].reasons(); !slices.Equal(reasons, wantReasons) {
 		t.Errorf("reasons %q, want them by contribution: %q", reasons, wantReasons)
@@ -720,7 +783,7 @@ func TestRowCarriesWhatTheListShows(t *testing.T) {
 		"year":                int64(2025),
 		"contract_date":       created,
 		"last_update_date":    created.Add(day),
-		"algorithm_version":   int64(2),
+		"algorithm_version":   int64(3),
 		"participant_total":   int64(2),
 	} {
 		got := row[column]

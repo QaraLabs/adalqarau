@@ -57,7 +57,7 @@ SELECT
         score >= @threshold_high, 'high',
         score >= @threshold_medium, 'medium',
         'low') AS risk_level,
-    toInt32(2) AS algorithm_version,
+    toInt32(3) AS algorithm_version,
     if(notEmpty(found_reasons), found_reasons, [if(
         competition_available OR recurrence_available OR concentration_available OR composition_available,
         'Явные риск-факторы не выявлены',
@@ -128,18 +128,16 @@ FROM (
                 'Признаков дробления закупки не обнаружено',
                 concat('Повторные договоры заказчика и поставщика: ', toString(siblings_count + 1), ' за год')) AS recurrence_reason,
 
-            -- Relationship concentration. `concentration` is a share from 0
-            -- to 1 and the bands are 40, 60, and 80, as algorithm version 2
-            -- compares them in PostgreSQL: no share reaches a band, so the
-            -- factor is available but never contributes. Comparing the share
-            -- as a percentage would make it contribute, which changes scores
-            -- and is therefore a new algorithm version, not a correction
-            -- here.
+            -- Relationship concentration. `concentration` is the greater of
+            -- the pair's shares, from 0 to 1, and the bands are 40, 60, and
+            -- 80 percent of it. Version 2 compared the share with 40, 60, and
+            -- 80 as if it were a percentage, so the factor was available but
+            -- never contributed; version 3 compares it on its own scale.
             concentration > 0 AS concentration_available,
-            toInt32(multiIf(concentration >= 80, 100, concentration >= 60, 70, concentration >= 40, 40, 0)) AS concentration_value,
+            toInt32(multiIf(concentration >= 0.8, 100, concentration >= 0.6, 70, concentration >= 0.4, 40, 0)) AS concentration_value,
             if(concentration <= 0,
                 'Высокая концентрация связей не выявлена',
-                printf('Высокая концентрация связки заказчик-поставщик: %.1f%%', concentration)) AS concentration_reason,
+                printf('Высокая концентрация связки заказчик-поставщик: %.1f%%', concentration * 100)) AS concentration_reason,
 
             -- Discount followed by early growth of the sum.
             has_composition AND dumping_percentage >= 20 AND sum_increase_percentage >= 15
