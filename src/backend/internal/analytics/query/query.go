@@ -37,7 +37,13 @@ const calendarZone = "Asia/Almaty"
 // casts every column under its own name, and ClickHouse otherwise resolves a
 // name to that alias first: the cast hides the primary key, so a keyset page
 // of a table scans the whole table instead of reading from the cursor.
-const readSettings = " SETTINGS prefer_column_name_to_alias = 1"
+//
+// A page sorts on a few columns and returns every declared column. ClickHouse
+// reads the other columns only for the rows that survive LIMIT, but by default
+// only for LIMIT 10 or less; without that, a page of a wide table reads every
+// column of every matching row, gigabytes for a 50-row page. The cap is lifted
+// because MaxPageSize already bounds a page.
+const readSettings = " SETTINGS prefer_column_name_to_alias = 1, query_plan_max_limit_for_lazy_materialization = 0"
 
 // Scope is the set of regions the caller may read. The zero value grants
 // nothing and is rejected, so a query cannot run unscoped by omission.

@@ -17,6 +17,12 @@
     <metric_log remove="1"/>
     <processors_profile_log remove="1"/>
     <text_log remove="1"/>
+    <!--
+        One column per profile event, over a thousand in all. Merging its wide
+        parts needs about 2 GiB of buffers, so the merge fails at the server
+        limit, retries every second, and starves concurrent queries.
+    -->
+    <query_metric_log remove="1"/>
     <query_log>
         <ttl>event_date + INTERVAL 14 DAY DELETE</ttl>
     </query_log>
