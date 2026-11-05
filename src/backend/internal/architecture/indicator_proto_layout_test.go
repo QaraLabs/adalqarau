@@ -13,7 +13,6 @@ func TestIndicatorProtoLayoutMatchesCatalog(t *testing.T) {
 
 	want := []string{
 		"accelerated_payments.proto",
-		"anomalous_prepayment.proto",
 		"anomalous_prices.proto",
 		"contract_fragmentation.proto",
 		"contract_sum_increase.proto",

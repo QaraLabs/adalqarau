@@ -44,7 +44,6 @@ FROM (
         UNION ALL SELECT 'REPEATED_NEED', year FROM ${build}.repeated_need
         UNION ALL SELECT 'MULTI_SUPPLIER_FRAGMENTATION', year FROM ${build}.multi_supplier_fragmentation
         UNION ALL SELECT 'PAYMENT_WITHOUT_ACT', year FROM ${build}.payment_without_act
-        UNION ALL SELECT 'ANOMALOUS_PREPAYMENT', year FROM ${build}.anomalous_prepayment
     )
     WHERE year BETWEEN @min_year AND @max_year
     GROUP BY indicator, year
@@ -96,7 +95,6 @@ FROM (
         UNION ALL SELECT 'REPEATED_NEED', year, region_id FROM ${build}.repeated_need
         UNION ALL SELECT 'MULTI_SUPPLIER_FRAGMENTATION', year, region_id FROM ${build}.multi_supplier_fragmentation
         UNION ALL SELECT 'PAYMENT_WITHOUT_ACT', year, region_id FROM ${build}.payment_without_act
-        UNION ALL SELECT 'ANOMALOUS_PREPAYMENT', year, region_id FROM ${build}.anomalous_prepayment
     )
     WHERE year BETWEEN @min_year AND @max_year
     GROUP BY indicator, year, region_id

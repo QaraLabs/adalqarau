@@ -8,7 +8,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/acceleratedpayments"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprepayment"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/contractfragmentation"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/contractsumincrease"
@@ -49,9 +48,6 @@ var requirements = []modtest.Step{
 		"early_payment_days": 30, "paid_share_threshold": 0.8,
 	}},
 	{Module: sharedsuppliercontacts.Module},
-	{Module: anomalousprepayment.Module, Params: map[string]float64{
-		"min_group_size": 30, "minimum_prepayment": 50, "early_payment_days": 15, "minimum_robust_deviation": 4,
-	}},
 	{Module: seasonalyearendspike.Module, Params: map[string]float64{
 		"min_total_sum": 10_000_000, "min_payment_count": 3, "december_share_threshold": 0.4,
 		"as_of_exclusive": float64(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC).Unix()),
@@ -104,7 +100,6 @@ var signals = []string{
 	`INSERT INTO ${build}.unit_quantity_anomalies (id, contract_id, year, region_id) VALUES (1, 1, 2025, 1)`,
 	`INSERT INTO ${build}.repeated_need (id, evidence_key, year, region_id) VALUES (1, 'a', 2025, 1)`,
 	`INSERT INTO ${build}.multi_supplier_fragmentation (id, evidence_key, year, region_id) VALUES (1, 'a', 2025, 1)`,
-	`INSERT INTO ${build}.anomalous_prepayment (id, contract_id, year, region_id) VALUES (1, 1, 2025, 1)`,
 	// A contacts signal about supplier 1 in a group with supplier 2: counted
 	// in the years and regions of supplier 1's root contracts only.
 	`INSERT INTO ${build}.shared_supplier_contacts (id, evidence_key, supplier_bin, supplier_bins)
@@ -170,7 +165,6 @@ func TestCountsSignalsOfEachIndicatorPerYearAndRegion(t *testing.T) {
 		{"UNIT_QUANTITY_ANOMALIES", 2025, 0}:      1,
 		{"REPEATED_NEED", 2025, 0}:                1,
 		{"MULTI_SUPPLIER_FRAGMENTATION", 2025, 0}: 1,
-		{"ANOMALOUS_PREPAYMENT", 2025, 0}:         1,
 		{"SHARED_SUPPLIER_CONTACTS", 2025, 0}:     1, {"SHARED_SUPPLIER_CONTACTS", 2024, 0}: 1,
 	}
 	wantByRegion := map[key]int64{
@@ -189,7 +183,6 @@ func TestCountsSignalsOfEachIndicatorPerYearAndRegion(t *testing.T) {
 		{"UNIT_QUANTITY_ANOMALIES", 2025, 1}:      1,
 		{"REPEATED_NEED", 2025, 1}:                1,
 		{"MULTI_SUPPLIER_FRAGMENTATION", 2025, 1}: 1,
-		{"ANOMALOUS_PREPAYMENT", 2025, 1}:         1,
 		{"SHARED_SUPPLIER_CONTACTS", 2025, 6}:     1, {"SHARED_SUPPLIER_CONTACTS", 2024, 9}: 1,
 	}
 	compare(t, "by year", byYear, wantByYear)

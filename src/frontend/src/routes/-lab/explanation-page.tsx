@@ -54,7 +54,6 @@ const FACTOR_LABELS: Record<string, () => string> = {
     m.suspicious_contracts_factor_shared_supplier_contacts,
   collusive_competition: m.suspicious_contracts_factor_collusive_competition,
   payment_without_act: m.suspicious_contracts_factor_payment_without_act,
-  anomalous_prepayment: m.suspicious_contracts_factor_anomalous_prepayment,
 };
 
 const factorLabel = (factor: string) => FACTOR_LABELS[factor]?.() ?? factor;

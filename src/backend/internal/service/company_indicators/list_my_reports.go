@@ -118,8 +118,6 @@ func reportIndicatorCounts(summary *companyindicatorsmodel.IndicatorSummary) com
 			counts.PaymentWithoutAct = stat.TotalCount
 		case companyindicatorsmodel.IndicatorSharedSupplierContacts:
 			counts.SharedSupplierContacts = stat.TotalCount
-		case companyindicatorsmodel.IndicatorAnomalousPrepayment:
-			counts.AnomalousPrepayment = stat.TotalCount
 		}
 	}
 	return counts

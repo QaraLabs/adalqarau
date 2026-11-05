@@ -6,7 +6,7 @@ import {
 
 describe("product indicator catalog", () => {
   it("contains every product indicator exactly once", () => {
-    expect(PRODUCT_INDICATORS).toHaveLength(17);
+    expect(PRODUCT_INDICATORS).toHaveLength(16);
 
     for (const field of [
       "key",

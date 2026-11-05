@@ -156,8 +156,6 @@ export function getSuspiciousContractsCopy() {
       payment_without_act: m.suspicious_contracts_factor_payment_without_act(),
       shared_supplier_contacts:
         m.suspicious_contracts_factor_shared_supplier_contacts(),
-      anomalous_prepayment:
-        m.suspicious_contracts_factor_anomalous_prepayment(),
       collusive_competition:
         m.suspicious_contracts_factor_collusive_competition(),
       single_bidder: m.suspicious_contracts_factor_single_bidder(),

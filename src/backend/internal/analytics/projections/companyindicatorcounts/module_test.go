@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/acceleratedpayments"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprepayment"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/contractfragmentation"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/contractsumincrease"
@@ -49,9 +48,6 @@ var requirements = []modtest.Step{
 		"early_payment_days": 30, "paid_share_threshold": 0.8,
 	}},
 	{Module: sharedsuppliercontacts.Module},
-	{Module: anomalousprepayment.Module, Params: map[string]float64{
-		"min_group_size": 30, "minimum_prepayment": 50, "early_payment_days": 15, "minimum_robust_deviation": 4,
-	}},
 	{Module: seasonalyearendspike.Module, Params: map[string]float64{
 		"min_total_sum": 10_000_000, "min_payment_count": 3, "december_share_threshold": 0.4,
 		"as_of_exclusive": float64(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC).Unix()),
@@ -119,8 +115,6 @@ var signals = []string{
 		(1, 1, '900000000001', '100000000001', 2025, 7)`,
 	`INSERT INTO ${build}.payment_without_act (contract_id, customer_bin, supplier_bin, year, region_id) VALUES
 		(1, '900000000001', '100000000001', 2025, 7)`,
-	`INSERT INTO ${build}.anomalous_prepayment (id, contract_id, customer_bin, supplier_bin, year, region_id) VALUES
-		(1, 1, '900000000001', '100000000001', 2025, 7)`,
 }
 
 func build(t *testing.T) *modtest.Built {
@@ -158,7 +152,7 @@ var every = counts{
 	"contract_sum_increase": 1, "partnership_intensity": 1, "accelerated_payments": 1, "super_dumping": 1,
 	"anomalous_prices": 1, "contract_fragmentation": 1, "seasonal_year_end_spike": 1,
 	"duplicate_plan_costs": 1, "unit_quantity_anomalies": 1, "direct_award_concentration": 1,
-	"repeated_need": 1, "payment_without_act": 1, "anomalous_prepayment": 1,
+	"repeated_need": 1, "payment_without_act": 1,
 }
 
 func with(base counts, changes counts) counts {

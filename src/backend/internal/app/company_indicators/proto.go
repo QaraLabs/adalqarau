@@ -63,7 +63,6 @@ func toProtoSearchCompaniesResult(result *companyindicatorsmodel.SearchCompanies
 				UnitQuantityAnomalies: item.UnitQuantityAnomalies, DirectAwardConcentration: item.DirectAwardConcentration,
 				RepeatedNeed: item.RepeatedNeed, MultiSupplierFragmentation: item.MultiSupplierFragmentation,
 				PaymentWithoutAct: item.PaymentWithoutAct, SharedSupplierContacts: item.SharedSupplierContacts,
-				AnomalousPrepayment: item.AnomalousPrepayment,
 			}),
 		})
 	}
@@ -100,7 +99,6 @@ func toProtoIndicatorCounts(value companyindicatorsmodel.IndicatorCounts) *pb.In
 		UnitQuantityAnomalies: value.UnitQuantityAnomalies, DirectAwardConcentration: value.DirectAwardConcentration,
 		RepeatedNeed: value.RepeatedNeed, MultiSupplierFragmentation: value.MultiSupplierFragmentation,
 		PaymentWithoutAct: value.PaymentWithoutAct, SharedSupplierContacts: value.SharedSupplierContacts,
-		AnomalousPrepayment: value.AnomalousPrepayment,
 	}
 }
 
@@ -144,8 +142,6 @@ func toDomainIndicatorType(
 		return companyindicatorsmodel.IndicatorPaymentWithoutAct, true
 	case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
 		return companyindicatorsmodel.IndicatorSharedSupplierContacts, true
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
-		return companyindicatorsmodel.IndicatorAnomalousPrepayment, true
 	default:
 		return companyindicatorsmodel.IndicatorUnspecified, false
 	}
@@ -187,8 +183,6 @@ func toProtoIndicatorType(value companyindicatorsmodel.IndicatorType) pbshared.S
 		return pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT
 	case companyindicatorsmodel.IndicatorSharedSupplierContacts:
 		return pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS
-	case companyindicatorsmodel.IndicatorAnomalousPrepayment:
-		return pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT
 	default:
 		return pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED
 	}

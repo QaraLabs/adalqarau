@@ -39,7 +39,6 @@ func TestCatalogHasExplicitStableAccessPolicy(t *testing.T) {
 		MultiSupplierFragmentation,
 		PaymentWithoutAct,
 		SharedSupplierContacts,
-		AnomalousPrepayment,
 	}, ids)
 	assert.Empty(t, adminFeatures)
 	for _, id := range []string{
@@ -51,7 +50,6 @@ func TestCatalogHasExplicitStableAccessPolicy(t *testing.T) {
 		MultiSupplierFragmentation,
 		PaymentWithoutAct,
 		SharedSupplierContacts,
-		AnomalousPrepayment,
 	} {
 		definition, ok := Lookup(id)
 		require.True(t, ok)

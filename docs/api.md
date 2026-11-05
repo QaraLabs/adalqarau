@@ -10,7 +10,7 @@ contract.
 
 The contract surface includes:
 
-- 17 single-indicator services under `api/indicators/v1`;
+- 16 single-indicator services under `api/indicators/v1`;
 - company-indicator and suspicious-contract analysis;
 - home and visualization projections;
 - export creation, status, download, and cancellation;

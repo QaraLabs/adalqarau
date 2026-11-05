@@ -30,7 +30,6 @@ var Indicators = []string{
 	"multi_supplier_fragmentation",
 	"payment_without_act",
 	"shared_supplier_contacts",
-	"anomalous_prepayment",
 }
 
 func card() []module.Column {

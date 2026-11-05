@@ -324,19 +324,14 @@ func TestReadsAgainstLiveAnalytics(t *testing.T) {
 		indicatormodel.KeyMultiSupplierFragmentation,
 		indicatormodel.KeyPaymentWithoutAct,
 		indicatormodel.KeySharedSupplierContacts,
-		indicatormodel.KeyAnomalousPrepayment,
 	}
 	for _, indicator := range roadmap {
 		t.Run(indicator, func(t *testing.T) {
 			reads := client.RoadmapSignalReads()
 			rows, total, err := reads.ListRoadmapSignals(ctx, indicator, riskPlain)
 			require.NoError(t, err)
-			// Anomalous prepayment has no signals for 2025 at production
-			// thresholds; every other indicator has some.
-			if indicator != indicatormodel.KeyAnomalousPrepayment {
-				assert.NotEmpty(t, rows)
-				assert.Positive(t, total)
-			}
+			assert.NotEmpty(t, rows)
+			assert.Positive(t, total)
 			_, _, err = reads.ListRoadmapSignals(ctx, indicator, riskFull)
 			require.NoError(t, err)
 			_, err = reads.ListRoadmapExport(ctx, indicator, riskFull)

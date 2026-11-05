@@ -114,7 +114,6 @@ var _vanguardServiceRegistrations = []vanguardServiceRegistration{
 	{indicatorsv1connect.MultiSupplierFragmentationServiceName, multiSupplierFragmentationRPC},
 	{indicatorsv1connect.PaymentWithoutActServiceName, paymentWithoutActRPC},
 	{indicatorsv1connect.SharedSupplierContactsServiceName, sharedSupplierContactsRPC},
-	{indicatorsv1connect.AnomalousPrepaymentServiceName, anomalousPrepaymentRPC},
 }
 
 func wireRPCServices(w *wiring) ([]mountRPC, error) {
@@ -369,8 +368,4 @@ func paymentWithoutActRPC(w *wiring) (mountRPC, error) {
 
 func sharedSupplierContactsRPC(w *wiring) (mountRPC, error) {
 	return rpcMount(indicatorsv1connect.NewSharedSupplierContactsServiceHandler)(riskindicatorsimpl.NewSharedSupplierContactsServiceServer(w.riskIndicators)), nil
-}
-
-func anomalousPrepaymentRPC(w *wiring) (mountRPC, error) {
-	return rpcMount(indicatorsv1connect.NewAnomalousPrepaymentServiceHandler)(riskindicatorsimpl.NewAnomalousPrepaymentServiceServer(w.riskIndicators)), nil
 }

@@ -302,12 +302,6 @@ func TestCompanyAppearancesOfOneIndicatorMapRequestAndFields(t *testing.T) {
 				ID: 21, Role: companyindicators.CompanyRoleSupplier, CreatedAt: companyAppearancesPublishedText,
 			},
 		},
-		{
-			indicator: companyindicators.IndicatorAnomalousPrepayment, table: "anomalous_prepayment",
-			row:       companyAppearancesRow("id", 22, nil),
-			wantWhere: []string{pair, "year IN 2025"}, wantOrder: []string{"year DESC", "id ASC"},
-			wantColumns: pairColumns, want: customerOf200(22, companyAppearancesPublishedText, nil),
-		},
 	}
 	// Joint bidders, the indicator of two sources, has a test of its own.
 	singleSources := 0
@@ -467,7 +461,6 @@ func TestCompanyAppearancesOfAnIndicatorNotServedAreRefused(t *testing.T) {
 		companyindicators.IndicatorUnitQuantityAnomalies, companyindicators.IndicatorDirectAwardConcentration,
 		companyindicators.IndicatorRepeatedNeed, companyindicators.IndicatorMultiSupplierFragmentation,
 		companyindicators.IndicatorPaymentWithoutAct, companyindicators.IndicatorSharedSupplierContacts,
-		companyindicators.IndicatorAnomalousPrepayment,
 	} {
 		assert.NotEmpty(t, companyAppearanceSourcesOf(served), served)
 	}
@@ -673,7 +666,7 @@ func TestCompanyAppearancesOfEveryIndicatorInOneYearFollowEachOther(t *testing.T
 			companyAppearancesYearRow("id", "year", 3, 2025), companyAppearancesYearRow("id", "year", 4, 2025),
 			companyAppearancesYearRow("id", "year", 5, 2025),
 		},
-		"anomalous_prepayment": {companyAppearancesYearRow("id", "year", 6, 2025)},
+		"unit_quantity_anomalies": {companyAppearancesYearRow("id", "year", 6, 2025)},
 	})
 	reads := newTablesClient(t, fake).CompanyAppearanceReads()
 	ctx := companyAppearancesContext(t)
@@ -703,7 +696,7 @@ func TestCompanyAppearancesOfEveryIndicatorInOneYearFollowEachOther(t *testing.T
 	// An offset past an indicator skips it by its total.
 	appearances, err = reads.GetCompanyIndicators(ctx, companyAppearancesBIN, 2025, nil, 10, 4)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"contract_fragmentation 2025 5", "anomalous_prepayment 2025 6"},
+	assert.Equal(t, []string{"contract_fragmentation 2025 5", "unit_quantity_anomalies 2025 6"},
 		companyAppearancesKeys(appearances))
 
 	// Without a limit every row of the year is returned, indicator by
@@ -713,7 +706,7 @@ func TestCompanyAppearancesOfEveryIndicatorInOneYearFollowEachOther(t *testing.T
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"super_dumping 2025 1", "super_dumping 2025 2", "contract_fragmentation 2025 3",
-		"contract_fragmentation 2025 4", "contract_fragmentation 2025 5", "anomalous_prepayment 2025 6",
+		"contract_fragmentation 2025 4", "contract_fragmentation 2025 5", "unit_quantity_anomalies 2025 6",
 	}, companyAppearancesKeys(appearances))
 	assert.Empty(t, fake.queries)
 }

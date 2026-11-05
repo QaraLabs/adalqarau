@@ -32,7 +32,6 @@ describe("company indicator navigation", () => {
     ],
     [SortIndicator.PAYMENT_WITHOUT_ACT, "payment_without_act"],
     [SortIndicator.SHARED_SUPPLIER_CONTACTS, "shared_supplier_contacts"],
-    [SortIndicator.ANOMALOUS_PREPAYMENT, "anomalous_prepayment"],
   ])(
     "exposes a card and the exact roadmap destination for %s",
     (indicator, key) => {

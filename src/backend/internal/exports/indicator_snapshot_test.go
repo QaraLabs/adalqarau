@@ -22,7 +22,7 @@ func TestEveryIndividualIndicatorUsesSnapshot(t *testing.T) {
 		openIndicatorSnapshot: func(context.Context, time.Duration) (IndicatorExportSources, func() error, error) {
 			return IndicatorExportSources{}, nil, expected
 		}}
-	for indicator := export.IndicatorUnknown + 1; indicator <= export.IndicatorAnomalousPrepayment; indicator++ {
+	for indicator := export.IndicatorUnknown + 1; indicator <= export.IndicatorSharedSupplierContacts; indicator++ {
 		if indicator == export.IndicatorAllIndicators || indicator == export.IndicatorDeprecatedPrepaymentMultiplier {
 			continue
 		}

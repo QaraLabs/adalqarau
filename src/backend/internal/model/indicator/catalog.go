@@ -142,11 +142,6 @@ func Catalog() []Definition {
 			Route: "/indicators/roadmap-signals", JobName: KeySharedSupplierContacts,
 			Access: AccessPublic, Dashboard: true,
 		},
-		{
-			Indicator: AnomalousPrepayment, Label: "Выброс высокой предоплаты",
-			Route: "/indicators/roadmap-signals", JobName: KeyAnomalousPrepayment,
-			Access: AccessPublic, Dashboard: true,
-		},
 	}
 }
 

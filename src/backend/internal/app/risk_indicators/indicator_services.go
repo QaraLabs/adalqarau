@@ -19,7 +19,6 @@ type RepeatedNeedImplementation struct{ *Implementation }
 type MultiSupplierFragmentationImplementation struct{ *Implementation }
 type PaymentWithoutActImplementation struct{ *Implementation }
 type SharedSupplierContactsImplementation struct{ *Implementation }
-type AnomalousPrepaymentImplementation struct{ *Implementation }
 
 var (
 	_ indicatorsv1connect.SeasonalYearEndSpikeServiceHandler       = (*SeasonalYearEndSpikeImplementation)(nil)
@@ -30,7 +29,6 @@ var (
 	_ indicatorsv1connect.MultiSupplierFragmentationServiceHandler = (*MultiSupplierFragmentationImplementation)(nil)
 	_ indicatorsv1connect.PaymentWithoutActServiceHandler          = (*PaymentWithoutActImplementation)(nil)
 	_ indicatorsv1connect.SharedSupplierContactsServiceHandler     = (*SharedSupplierContactsImplementation)(nil)
-	_ indicatorsv1connect.AnomalousPrepaymentServiceHandler        = (*AnomalousPrepaymentImplementation)(nil)
 )
 
 func NewSeasonalYearEndSpikeServiceServer(svc riskIndicatorsService) *SeasonalYearEndSpikeImplementation {
@@ -63,10 +61,6 @@ func NewPaymentWithoutActServiceServer(svc riskIndicatorsService) *PaymentWithou
 
 func NewSharedSupplierContactsServiceServer(svc riskIndicatorsService) *SharedSupplierContactsImplementation {
 	return &SharedSupplierContactsImplementation{Implementation: &Implementation{svc: svc}}
-}
-
-func NewAnomalousPrepaymentServiceServer(svc riskIndicatorsService) *AnomalousPrepaymentImplementation {
-	return &AnomalousPrepaymentImplementation{Implementation: &Implementation{svc: svc}}
 }
 
 func (i *SeasonalYearEndSpikeImplementation) GetFilterOptions(ctx context.Context, _ *connect.Request[pb.SeasonalYearEndSpikeServiceGetFilterOptionsRequest]) (*connect.Response[pb.SeasonalYearEndSpikeServiceGetFilterOptionsResponse], error) {
@@ -109,11 +103,6 @@ func (i *SharedSupplierContactsImplementation) GetFilterOptions(ctx context.Cont
 	return connect.NewResponse(&pb.SharedSupplierContactsServiceGetFilterOptionsResponse{Options: options}), err
 }
 
-func (i *AnomalousPrepaymentImplementation) GetFilterOptions(ctx context.Context, _ *connect.Request[pb.AnomalousPrepaymentServiceGetFilterOptionsRequest]) (*connect.Response[pb.AnomalousPrepaymentServiceGetFilterOptionsResponse], error) {
-	options, err := i.getFilterOptions(ctx, pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT)
-	return connect.NewResponse(&pb.AnomalousPrepaymentServiceGetFilterOptionsResponse{Options: options}), err
-}
-
 func roadmapRequest(pagination *pbshared.PaginationRequest, filters *pbshared.CommonFilters, sortField string, sortOrder pbshared.SortOrder, truCode string) *pbshared.RoadmapSignalsRequest {
 	return &pbshared.RoadmapSignalsRequest{Pagination: pagination, CommonFilters: filters, SortField: sortField, SortOrder: sortOrder, TruCode: truCode}
 }
@@ -141,9 +130,4 @@ func (i *PaymentWithoutActImplementation) ListPaymentsWithoutAct(ctx context.Con
 func (i *SharedSupplierContactsImplementation) ListSharedSupplierContacts(ctx context.Context, req *connect.Request[pb.ListSharedSupplierContactsRequest]) (*connect.Response[pb.ListSharedSupplierContactsResponse], error) {
 	result, err := i.listRoadmapSignals(ctx, roadmapRequest(req.Msg.GetPagination(), req.Msg.GetCommonFilters(), req.Msg.GetSortField(), req.Msg.GetSortOrder(), req.Msg.GetTruCode()), riskindicatorssvc.IndicatorSharedSupplierContacts)
 	return connect.NewResponse(&pb.ListSharedSupplierContactsResponse{Signals: result.GetSignals(), Page: result.GetPage()}), err
-}
-
-func (i *AnomalousPrepaymentImplementation) ListAnomalousPrepayments(ctx context.Context, req *connect.Request[pb.ListAnomalousPrepaymentsRequest]) (*connect.Response[pb.ListAnomalousPrepaymentsResponse], error) {
-	result, err := i.listRoadmapSignals(ctx, roadmapRequest(req.Msg.GetPagination(), req.Msg.GetCommonFilters(), req.Msg.GetSortField(), req.Msg.GetSortOrder(), req.Msg.GetTruCode()), riskindicatorssvc.IndicatorAnomalousPrepayment)
-	return connect.NewResponse(&pb.ListAnomalousPrepaymentsResponse{Signals: result.GetSignals(), Page: result.GetPage()}), err
 }

@@ -7,7 +7,7 @@ schema dependencies.
 
 ## Layout
 
-- `api/indicators/v1` contains one service for each of the 17 product
+- `api/indicators/v1` contains one service for each of the 16 product
   indicators;
 - `api/shared/v1` contains common filters, pagination, evidence, dimensions,
   and procurement entities;

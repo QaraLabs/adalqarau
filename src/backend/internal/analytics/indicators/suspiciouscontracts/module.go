@@ -30,7 +30,6 @@ var Module = module.Module{
 		"multi_supplier_fragmentation",
 		"payment_without_act",
 		"shared_supplier_contacts",
-		"anomalous_prepayment",
 		"joint_bidders",
 	},
 	Params: []string{

@@ -64,8 +64,8 @@ enum SortIndicator {
   SORT_INDICATOR_PAYMENT_WITHOUT_ACT = 18;
   // Sort by shared supplier contact signals.
   SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS = 19;
-  // Sort by anomalous prepayment signals.
-  SORT_INDICATOR_ANOMALOUS_PREPAYMENT = 20;
+  reserved 20;
+  reserved "SORT_INDICATOR_ANOMALOUS_PREPAYMENT";
   // Sort by all indicators combined.
   SORT_INDICATOR_ALL = 99;
 }

@@ -241,13 +241,6 @@ const FULL_FACTORS: LabFactorBreakdown[] = [
     contribution: 0,
     available: false,
   },
-  {
-    factor: "anomalous_prepayment",
-    weight: 0,
-    value: 0,
-    contribution: 0,
-    available: false,
-  },
 ];
 
 const RESTRICTED_FACTORS = new Set([

@@ -39,7 +39,6 @@ var _visualizationIndicatorIDs = []string{
 	"MULTI_SUPPLIER_FRAGMENTATION",
 	"PAYMENT_WITHOUT_ACT",
 	"SHARED_SUPPLIER_CONTACTS",
-	"ANOMALOUS_PREPAYMENT",
 }
 
 type visualizationAccessStub struct {

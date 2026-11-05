@@ -183,7 +183,7 @@ func TestListMyCompanyReportsLoadsNamesInBatchAndAllCountsOncePerBIN(t *testing.
 		ContractFragmentation: 8, SeasonalYearEndSpike: 9, DuplicatePlanCosts: 10,
 		UnitQuantityAnomalies: 11, DirectAwardConcentration: 12, RepeatedNeed: 13,
 		MultiSupplierFragmentation: 14, PaymentWithoutAct: 15,
-		SharedSupplierContacts: 16, AnomalousPrepayment: 17,
+		SharedSupplierContacts: 16,
 	}, reports[0].IndicatorCounts)
 }
 
@@ -213,7 +213,6 @@ func fullReportSummary() *companyindicatorsmodel.IndicatorSummary {
 			{IndicatorType: companyindicatorsmodel.IndicatorMultiSupplierFragmentation, TotalCount: 14},
 			{IndicatorType: companyindicatorsmodel.IndicatorPaymentWithoutAct, TotalCount: 15},
 			{IndicatorType: companyindicatorsmodel.IndicatorSharedSupplierContacts, TotalCount: 16},
-			{IndicatorType: companyindicatorsmodel.IndicatorAnomalousPrepayment, TotalCount: 17},
 		},
 	}
 }

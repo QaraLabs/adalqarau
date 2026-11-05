@@ -61,12 +61,6 @@ const INDICATORS: Record<
     unload: Indicator.SHARED_SUPPLIER_CONTACTS,
     hasTru: false,
   },
-  anomalous_prepayment: {
-    slug: "anomalous-prepayment",
-    label: m.suspicious_contracts_factor_anomalous_prepayment,
-    unload: Indicator.ANOMALOUS_PREPAYMENT,
-    hasTru: true,
-  },
 };
 
 export const Route = createFileRoute("/_auth/indicators/roadmap-signals")({

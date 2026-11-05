@@ -85,8 +85,6 @@ func roadmapEvidence(value indicator.RoadmapSignal) string {
 		return fmt.Sprintf("Оплачено %.1f%% суммы договора при покрытии актами %.1f%%", value.ShareMetrics["paid_share"]*100, value.ShareMetrics["act_coverage"]*100)
 	case indicator.KeySharedSupplierContacts:
 		return fmt.Sprintf("Общий контакт обнаружен у %d поставщиков", value.CountMetrics["supplier_count"])
-	case indicator.KeyAnomalousPrepayment:
-		return fmt.Sprintf("Предоплата %.1f%% при медиане группы %.1f%%", value.ShareMetrics["prepayment_percentage"], value.ShareMetrics["group_median_prepayment"])
 	default:
 		return "Обнаружен риск-индикатор"
 	}

@@ -1,5 +1,4 @@
 import type { RoadmapSignal } from "@proto/shared/v1/shared_pb";
-import { AnomalousPrepaymentService } from "@proto/indicators/v1/anomalous_prepayment_pb";
 import { DirectAwardConcentrationService } from "@proto/indicators/v1/direct_award_concentration_pb";
 import { MultiSupplierFragmentationService } from "@proto/indicators/v1/multi_supplier_fragmentation_pb";
 import { PaymentWithoutActService } from "@proto/indicators/v1/payment_without_act_pb";
@@ -22,7 +21,6 @@ export const ROADMAP_INDICATORS = [
   "multi_supplier_fragmentation",
   "payment_without_act",
   "shared_supplier_contacts",
-  "anomalous_prepayment",
 ] as const;
 
 export type RoadmapIndicator = (typeof ROADMAP_INDICATORS)[number];
@@ -62,10 +60,6 @@ export const listRoadmapSignalsFn = createServerFn({ method: "POST" })
         return createGoClient(
           SharedSupplierContactsService,
         ).listSharedSupplierContacts(request);
-      case "anomalous_prepayment":
-        return createGoClient(
-          AnomalousPrepaymentService,
-        ).listAnomalousPrepayments(request);
     }
   });
 
@@ -89,8 +83,6 @@ export const getRoadmapFilterOptionsFn = createServerFn({ method: "GET" })
         return createGoClient(SharedSupplierContactsService).getFilterOptions(
           {},
         );
-      case "anomalous_prepayment":
-        return createGoClient(AnomalousPrepaymentService).getFilterOptions({});
     }
   });
 

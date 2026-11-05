@@ -15,9 +15,9 @@ ratings, disagreement procedure, or a representative labelled evaluation set.
 Those facts should therefore be treated as historical design input rather than
 as a precision/recall study.
 
-Nine rules added after that publication are development hypotheses motivated by
-traceable source fields, literature, implementation work, and a judicial-case
-corpus:
+Eight rules added after that publication are development hypotheses motivated
+by traceable source fields, literature, implementation work, and a
+judicial-case corpus:
 
 - `SEASONAL_YEAR_END_SPIKE`;
 - `DUPLICATE_PLAN_COSTS`;
@@ -26,8 +26,10 @@ corpus:
 - `REPEATED_NEED`;
 - `MULTI_SUPPLIER_FRAGMENTATION`;
 - `PAYMENT_WITHOUT_ACT`;
-- `SHARED_SUPPLIER_CONTACTS`;
-- `ANOMALOUS_PREPAYMENT`.
+- `SHARED_SUPPLIER_CONTACTS`.
+
+A ninth, `ANOMALOUS_PREPAYMENT`, was retired in November 2026 because its
+observed signal volume was negligible; it was never validated.
 
 Because the same corpus helped formulate these rules, matches in that corpus
 are not independent validation. No claim of known precision, recall, fraud

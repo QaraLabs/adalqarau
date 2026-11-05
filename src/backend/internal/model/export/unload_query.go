@@ -127,7 +127,6 @@ const (
 	IndicatorMultiSupplierFragmentation
 	IndicatorPaymentWithoutAct
 	IndicatorSharedSupplierContacts
-	IndicatorAnomalousPrepayment
 )
 
 // GetIndicatorName returns the Russian name of the indicator.
@@ -167,8 +166,6 @@ func (i Indicator) GetIndicatorName() string {
 		return "Оплата при отсутствии акта в данных"
 	case IndicatorSharedSupplierContacts:
 		return "Совпадающие контакты поставщиков"
-	case IndicatorAnomalousPrepayment:
-		return "Выброс высокой предоплаты"
 	case IndicatorAllIndicators:
 		return "Все индикаторы"
 	case IndicatorUnknown:

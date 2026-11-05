@@ -66,7 +66,6 @@ func TestGetIndicatorsSummaryPublishesCatalogAndPreservesAssignedRegionScope(t *
 		indicator.MultiSupplierFragmentation,
 		indicator.PaymentWithoutAct,
 		indicator.SharedSupplierContacts,
-		indicator.AnomalousPrepayment,
 	}
 	tests := []struct {
 		name            string
@@ -172,7 +171,6 @@ func homeSummaryFixture() []homemodel.IndicatorSummary {
 		indicator.MultiSupplierFragmentation,
 		indicator.PaymentWithoutAct,
 		indicator.SharedSupplierContacts,
-		indicator.AnomalousPrepayment,
 		"FUTURE_UNCLASSIFIED_INDICATOR",
 	}
 	result := make([]homemodel.IndicatorSummary, 0, len(ids))

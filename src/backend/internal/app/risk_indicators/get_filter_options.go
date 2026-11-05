@@ -39,8 +39,6 @@ func (i *Implementation) getFilterOptions(
 		indicator = service.IndicatorPaymentWithoutAct
 	case pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:
 		indicator = service.IndicatorSharedSupplierContacts
-	case pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT:
-		indicator = service.IndicatorAnomalousPrepayment
 	default:
 		return nil, apperror.BadRequest(nil, apperror.ReasonInvalidIndicator)
 	}

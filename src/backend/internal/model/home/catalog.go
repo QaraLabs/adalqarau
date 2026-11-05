@@ -19,7 +19,6 @@ const (
 	IndicatorMultiSupplierFragmentation = indicatormodel.MultiSupplierFragmentation
 	IndicatorPaymentWithoutAct          = indicatormodel.PaymentWithoutAct
 	IndicatorSharedSupplierContacts     = indicatormodel.SharedSupplierContacts
-	IndicatorAnomalousPrepayment        = indicatormodel.AnomalousPrepayment
 )
 
 type IndicatorDefinition = indicatormodel.Definition

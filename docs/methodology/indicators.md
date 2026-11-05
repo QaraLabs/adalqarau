@@ -24,7 +24,11 @@ any research result.
 | `ACCELERATED_PAYMENTS` | Finds non-deleted contracts of at least KZT 10 million with a positive payment on or after the signing date and strictly before five days have elapsed. The creation date is used only if signing date is absent; the displayed reference date follows the same rule. Review payment records and performance documents. | Advances, ready stock, emergency procurement, or corrected dates may explain the timing. |
 | `SEASONAL_YEAR_END_SPIKE` | Selects buyer–supplier–method groups where positive December payments are at least 40% of the annual total, annual payments are at least KZT 10 million, and at least three payments exist. | Work seasonality, budget schedules, and lawful milestone completion can concentrate payments in December. |
 | `PAYMENT_WITHOUT_ACT` | In method/year cells with a non-deleted act on at least 80% of at least 30 root-contract chains, finds non-deleted roots of at least KZT 10 million with no ingested act anywhere in their chain. Root payments must have a positive net total and either an earliest positive payment within 0–30 days of signing (creation-date fallback), or a net paid share of at least 80%. | Payment totals remain scoped to the root record: legacy cross-amendment payment identity is not proven. Missing or delayed exports, alternative documents, and lawful advances can create false signals. Act presence does not establish valid acceptance or delivery. |
-| `ANOMALOUS_PREPAYMENT` | Compares prepayment within year, method, and TRU groups of at least 30 items. The current signal requires prepayment of at least 50% and a robust deviation of at least three, using the 1.4826 MAD scale. A zero MAD leaves the score unavailable and does not trigger this rule; payment within 15 days is context. | Industry practice, imports, made-to-order goods, or material funding may justify a high advance. A constant reference group cannot provide this standardized deviation. |
+
+`ANOMALOUS_PREPAYMENT`, a robust outlier rule for high prepayment shares of
+plan items, was retired in November 2026 because its observed signal volume
+was negligible. Results calculated before that release may include it; record
+the implementation revision with any such extract.
 
 ## Evidence standard
 

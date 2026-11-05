@@ -243,11 +243,6 @@ var companyAppearanceSources = []companyAppearanceSource{
 		table:     "shared_supplier_contacts", scopedTable: "shared_supplier_contact_dimensions", id: "id",
 		supplier: "supplier_bin", calculated: true,
 	},
-	{
-		indicator: companyindicators.IndicatorAnomalousPrepayment,
-		table:     "anomalous_prepayment", id: "id", year: "year",
-		customer: "customer_bin", supplier: "supplier_bin", calculated: true,
-	},
 }
 
 // companyAppearanceSourcesOf returns the sources of one indicator in the

@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/acceleratedpayments"
-	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprepayment"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/contractfragmentation"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/contractsumincrease"
@@ -49,7 +48,6 @@ func All() []module.Module {
 		multisupplierfragmentation.Module,
 		paymentwithoutact.Module,
 		sharedsuppliercontacts.Module,
-		anomalousprepayment.Module,
 		seasonalyearendspike.Module,
 		duplicateplancosts.Module,
 		unitquantityanomalies.Module,

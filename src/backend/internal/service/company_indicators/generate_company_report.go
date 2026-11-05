@@ -313,8 +313,6 @@ func indicatorScopeID(indicator companyindicatorsmodel.IndicatorType) int {
 		return 18
 	case companyindicatorsmodel.IndicatorSharedSupplierContacts:
 		return 19
-	case companyindicatorsmodel.IndicatorAnomalousPrepayment:
-		return 20
 	case companyindicatorsmodel.IndicatorAll:
 		return 99
 	default:
@@ -350,7 +348,6 @@ func reportIndicatorsInOrder() []companyindicatorsmodel.IndicatorType {
 		companyindicatorsmodel.IndicatorMultiSupplierFragmentation,
 		companyindicatorsmodel.IndicatorPaymentWithoutAct,
 		companyindicatorsmodel.IndicatorSharedSupplierContacts,
-		companyindicatorsmodel.IndicatorAnomalousPrepayment,
 	}
 }
 

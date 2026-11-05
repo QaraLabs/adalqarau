@@ -273,19 +273,6 @@ func (w *world) cells() {
 		w.pay(covered, plannedTenM, day(fixtureYear, time.March, 10))
 		w.mark("unacted", covered)
 	}
-
-	// One prepayment far above a group that varies a little.
-	for index := range cellSize {
-		prepayment := 10.0 + float64(index%3)
-		if index == cellSize-1 {
-			prepayment = 90
-		}
-		advanced := w.add(w.bin(), w.bin(), regionA, "Аукцион (не ГЗ)", 1_000, on)
-		w.plan(advanced, contract.Plan{
-			RefEnstruCode: "prepaid", RefUnitsCode: "796", Amount: 1_000, Prepayment: prepayment, Count: 1, Price: 1_000, DescRu: "Аванс",
-		})
-		w.mark("prepaid", advanced)
-	}
 }
 
 // bulkAnomalies adds more anomalies than one analytics page holds: one contract's

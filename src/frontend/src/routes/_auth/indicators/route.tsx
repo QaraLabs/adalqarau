@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_auth/indicators")({
 const CATALOG_VALUE = "catalog";
 
 /**
- * The indicators section: 17 lists that share one local navigation. On wide
+ * The indicators section: 16 lists that share one local navigation. On wide
  * screens it is a collapsible column; on narrow screens a select, so the
  * list keeps the full width.
  */

@@ -11,7 +11,6 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprepayment"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/contractsumincrease"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/directawardconcentration"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/jointbidders"
@@ -51,9 +50,6 @@ var requirements = []modtest.Step{
 		"early_payment_days": 30, "paid_share_threshold": 0.8,
 	}},
 	{Module: sharedsuppliercontacts.Module},
-	{Module: anomalousprepayment.Module, Params: map[string]float64{
-		"min_group_size": 30, "minimum_prepayment": 50, "early_payment_days": 15, "minimum_robust_deviation": 4,
-	}},
 	{Module: jointbidders.Module, Params: map[string]float64{
 		jointbidders.ParamThreshold: 70, jointbidders.ParamThroughYear: 2025, jointbidders.ParamThroughMonth: 12,
 	}},
@@ -594,9 +590,6 @@ func TestSignalsOfOtherIndicatorsAreContextWithoutWeight(t *testing.T) {
 		('a', [%d], 5, 4, 1234567.5)`, flagged.GetId())
 	s.signal(`INSERT INTO ${build}.payment_without_act (contract_id, paid_share, act_coverage) VALUES
 		(%d, 1.12, 0.905), (%d, 0.8, 1)`, flagged.GetId(), weighted.GetId())
-	s.signal(`INSERT INTO ${build}.anomalous_prepayment
-		(contract_id, contract_plan_id, prepayment_percentage, robust_deviation, first_payment_within_window) VALUES
-		(%[1]d, 1, 100, 12.34, false), (%[1]d, 2, 30, 3, true)`, flagged.GetId())
 	s.signal(`INSERT INTO ${build}.shared_supplier_contacts (evidence_key, supplier_bin, contact_type, group_size) VALUES
 		('a', '%[1]s', 'phone', 3), ('b', '%[1]s', 'email', 5), ('c', '%[1]s', 'phone', 2)`, flagged.GetSupplierBin())
 	s.signal(`INSERT INTO ${build}.joint_bidders_collusion
@@ -608,8 +601,8 @@ func TestSignalsOfOtherIndicatorsAreContextWithoutWeight(t *testing.T) {
 	got := built.with(t, nil)
 
 	wantFactors := []string{
-		"anomalous_prepayment", "collusive_competition", "direct_award_concentration",
-		"multi_supplier_fragmentation", "payment_without_act", "repeated_need", "shared_supplier_contacts",
+		"collusive_competition", "direct_award_concentration", "multi_supplier_fragmentation",
+		"payment_without_act", "repeated_need", "shared_supplier_contacts",
 	}
 	row := got[flagged.GetId()]
 	if factors, _ := row.row["signal_factors"].([]string); !slices.Equal(factors, wantFactors) {
@@ -629,9 +622,9 @@ func TestSignalsOfOtherIndicatorsAreContextWithoutWeight(t *testing.T) {
 		t.Errorf("flagged contract: score %d %s, want 0 low: signals carry no weight", row.score(), row.level())
 	}
 	wantReasons := []string{
-		"Аномальная предоплата: 100.0%, робастное отклонение 12.3, платёж в первые 15 дней",
 		"Устойчивая группа участников: совместных тендеров 6, победителей 2, смен победителя 3",
 		"Концентрация прямых договоров: доля поставщика 61.3%, договоров 7",
+		"Дробление между поставщиками: договоров 5, поставщиков 4, сумма 1234568 ₸",
 	}
 	if reasons := row.reasons(); !slices.Equal(reasons, wantReasons) {
 		t.Errorf("reasons %q, want %q", reasons, wantReasons)
@@ -659,7 +652,6 @@ func TestSignalsOfOtherIndicatorsAreContextWithoutWeight(t *testing.T) {
 	// readers know.
 	all := built.signalReasons(t, flagged.GetId())
 	for _, reason := range []string{
-		"Дробление между поставщиками: договоров 5, поставщиков 4, сумма 1234568 ₸",
 		"Оплата без сведений об акте: оплачено 112.0%, покрытие актами в группе 90.5%",
 		"Повторная оплата одной потребности: договоров 2, поставщиков 2",
 		"Общие контакты поставщиков: типы email, phone, группа до 5 поставщиков",

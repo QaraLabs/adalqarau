@@ -112,7 +112,6 @@ func TestRoadmapIndicatorWhitelist(t *testing.T) {
 		indicatormodel.KeyMultiSupplierFragmentation,
 		indicatormodel.KeyPaymentWithoutAct,
 		indicatormodel.KeySharedSupplierContacts,
-		indicatormodel.KeyAnomalousPrepayment,
 	} {
 		assert.True(t, isRoadmapIndicator(indicator))
 	}

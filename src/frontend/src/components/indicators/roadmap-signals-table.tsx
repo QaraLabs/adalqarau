@@ -24,15 +24,10 @@ const METRIC_LABELS: Record<string, () => string> = {
   avg_month_sum: m.roadmap_metric_avg_month_sum,
   contract_sum: m.roadmap_metric_contract_sum,
   paid_sum: m.roadmap_metric_paid_sum,
-  plan_amount: m.roadmap_metric_plan_amount,
   supplier_share: m.roadmap_metric_supplier_share,
   strict_direct_share: m.roadmap_metric_strict_direct_share,
   paid_share: m.roadmap_metric_paid_share,
   act_coverage: m.roadmap_metric_act_coverage,
-  prepayment_percentage: m.roadmap_metric_prepayment_percentage,
-  group_max_prepayment: m.roadmap_metric_group_max_prepayment,
-  group_median_prepayment: m.roadmap_metric_group_median_prepayment,
-  robust_deviation: m.roadmap_metric_robust_deviation,
   supplier_contract_count: m.roadmap_metric_supplier_contract_count,
   direct_contract_count: m.roadmap_metric_direct_contract_count,
   supplier_count: m.roadmap_metric_supplier_count,
@@ -113,17 +108,6 @@ export const ROADMAP_COLUMN_IDS: Record<
     "companies",
     "dimension",
     "contracts",
-    "count",
-    "evidence",
-  ],
-  anomalous_prepayment: [
-    "id",
-    "companies",
-    "dimension",
-    "contracts",
-    "tru",
-    "amount",
-    "share",
     "count",
     "evidence",
   ],
@@ -290,7 +274,7 @@ function Metrics({
   format,
 }: {
   values: Record<string, number | bigint>;
-  format: (value: number | bigint, key: string) => string;
+  format: (value: number | bigint) => string;
 }) {
   const entries = Object.entries(values);
   if (!entries.length) return <>—</>;
@@ -302,7 +286,7 @@ function Metrics({
             {METRIC_LABELS[key]?.() ?? key.replaceAll("_", " ")}
           </dt>
           <dd className="text-right font-medium whitespace-nowrap tabular-nums">
-            {format(value, key)}
+            {format(value)}
           </dd>
         </div>
       ))}
@@ -310,15 +294,6 @@ function Metrics({
   );
 }
 
-export function formatRoadmapShareMetric(value: number | bigint, key: string) {
-  const number = Number(value);
-  if (key === "robust_deviation") return `${number.toFixed(1)} MAD`;
-  if (
-    key === "prepayment_percentage" ||
-    key === "group_max_prepayment" ||
-    key === "group_median_prepayment"
-  ) {
-    return `${number.toFixed(1)}%`;
-  }
-  return `${(number * 100).toFixed(1)}%`;
+export function formatRoadmapShareMetric(value: number | bigint) {
+  return `${(Number(value) * 100).toFixed(1)}%`;
 }

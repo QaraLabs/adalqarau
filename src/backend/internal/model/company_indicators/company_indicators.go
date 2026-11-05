@@ -21,7 +21,6 @@ const (
 	IndicatorMultiSupplierFragmentation IndicatorType = "multi_supplier_fragmentation"
 	IndicatorPaymentWithoutAct          IndicatorType = "payment_without_act"
 	IndicatorSharedSupplierContacts     IndicatorType = "shared_supplier_contacts"
-	IndicatorAnomalousPrepayment        IndicatorType = "anomalous_prepayment"
 )
 
 func ParseIndicatorType(value string) (IndicatorType, bool) {
@@ -33,7 +32,7 @@ func ParseIndicatorType(value string) (IndicatorType, bool) {
 		IndicatorAnomalousPrices, IndicatorSeasonalYearEndSpike, IndicatorDuplicatePlanCosts,
 		IndicatorUnitQuantityAnomalies, IndicatorDirectAwardConcentration,
 		IndicatorRepeatedNeed, IndicatorMultiSupplierFragmentation, IndicatorPaymentWithoutAct,
-		IndicatorSharedSupplierContacts, IndicatorAnomalousPrepayment:
+		IndicatorSharedSupplierContacts:
 		return indicatorType, true
 	default:
 		return IndicatorUnspecified, false
@@ -233,5 +232,4 @@ type CompanyWithIndicatorCounts struct {
 	MultiSupplierFragmentation int32
 	PaymentWithoutAct          int32
 	SharedSupplierContacts     int32
-	AnomalousPrepayment        int32
 }

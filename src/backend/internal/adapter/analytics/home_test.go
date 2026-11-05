@@ -342,7 +342,7 @@ func TestIndicatorsByYearAndRegion(t *testing.T) {
 	t.Parallel()
 	fake := filteringFake(map[string]tableRows{
 		indicatorCountsByRegionTable: {
-			countRow(indicatormodel.AnomalousPrepayment, 2025, 5, 1),
+			countRow(indicatormodel.SharedSupplierContacts, 2025, 5, 1),
 			countRow(indicatormodel.ContractSumIncrease, 2024, 5, 2),
 			countRow(indicatormodel.ContractSumIncrease, 2025, 5, 3),
 			countRow(indicatormodel.ContractSumIncrease, 2025, 6, 4),
@@ -356,7 +356,7 @@ func TestIndicatorsByYearAndRegion(t *testing.T) {
 	assert.Equal(t, []home.IndicatorYearData{
 		{Indicator: indicatormodel.ContractSumIncrease, Label: indicatorLabel(indicatormodel.ContractSumIncrease),
 			Years: []home.YearCount{{Year: 2024, Count: 2}, {Year: 2025, Count: 3}}},
-		{Indicator: indicatormodel.AnomalousPrepayment, Label: indicatorLabel(indicatormodel.AnomalousPrepayment),
+		{Indicator: indicatormodel.SharedSupplierContacts, Label: indicatorLabel(indicatormodel.SharedSupplierContacts),
 			Years: []home.YearCount{{Year: 2025, Count: 1}}},
 	}, result.Indicators, "catalog order")
 	assert.Equal(t, []home.YearCount{{Year: 2024, Count: 10}, {Year: 2025, Count: 20}}, result.ContractsByYear)

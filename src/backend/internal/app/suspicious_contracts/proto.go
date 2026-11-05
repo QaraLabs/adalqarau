@@ -14,7 +14,6 @@ var futureAdminOnlySuspiciousFactors = map[string]string{
 	"multi_supplier_fragmentation": indicator.MultiSupplierFragmentation,
 	"payment_without_act":          indicator.PaymentWithoutAct,
 	"shared_supplier_contacts":     indicator.SharedSupplierContacts,
-	"anomalous_prepayment":         indicator.AnomalousPrepayment,
 }
 
 func toProtoContract(item model.Contract, isAdmin bool) *pb.SuspiciousContract {

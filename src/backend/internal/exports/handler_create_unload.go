@@ -209,8 +209,6 @@ func unloadSortIndicator(indicator pb.Indicator) shared.SortIndicator {
 		return shared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT
 	case pb.Indicator_INDICATOR_SHARED_SUPPLIER_CONTACTS:
 		return shared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS
-	case pb.Indicator_INDICATOR_ANOMALOUS_PREPAYMENT:
-		return shared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT
 	case pb.Indicator_INDICATOR_ALL:
 		return shared.SortIndicator_SORT_INDICATOR_ALL
 	default:

@@ -27,8 +27,7 @@ export type IndicatorAnalyticsKey =
   | "SHARED_SUPPLIER_CONTACTS"
   | "ACCELERATED_PAYMENTS"
   | "SEASONAL_YEAR_END_SPIKE"
-  | "PAYMENT_WITHOUT_ACT"
-  | "ANOMALOUS_PREPAYMENT";
+  | "PAYMENT_WITHOUT_ACT";
 
 export type IndicatorAccessKey = `SORT_INDICATOR_${IndicatorAnalyticsKey}`;
 
@@ -37,8 +36,7 @@ export type RoadmapIndicator =
   | "repeated_need"
   | "multi_supplier_fragmentation"
   | "payment_without_act"
-  | "shared_supplier_contacts"
-  | "anomalous_prepayment";
+  | "shared_supplier_contacts";
 
 export type IndicatorRoute =
   | "/indicators/contract-sum-increase"
@@ -70,7 +68,7 @@ type CatalogItem = {
   companyCountKey: keyof IndicatorCounts;
   /**
    * Stable number shown beside the indicator's name wherever it appears, so
-   * analysts can tell 17 indicators apart at a glance. Never renumber a
+   * analysts can tell indicators apart at a glance. Never renumber a
    * released indicator; a new one takes the next free number.
    */
   code: number;
@@ -323,22 +321,6 @@ export const PRODUCT_INDICATORS = [
     unloadIndicator: Indicator.PAYMENT_WITHOUT_ACT,
     companyCountKey: "paymentWithoutAct",
     code: 16,
-  },
-  {
-    key: "anomalous-prepayment",
-    analyticsKey: "ANOMALOUS_PREPAYMENT",
-    labelKey: "anomalous_prepayment",
-    message: m.suspicious_contracts_factor_anomalous_prepayment,
-    notificationMessage: m.suspicious_contracts_factor_anomalous_prepayment,
-    group: m.indicator_group_payments_execution,
-    family: "paymentsExecution",
-    route: "/indicators/roadmap-signals",
-    search: { indicator: "anomalous_prepayment" },
-    accessKey: "SORT_INDICATOR_ANOMALOUS_PREPAYMENT",
-    sortIndicator: SortIndicator.ANOMALOUS_PREPAYMENT,
-    unloadIndicator: Indicator.ANOMALOUS_PREPAYMENT,
-    companyCountKey: "anomalousPrepayment",
-    code: 17,
   },
 ] as const satisfies readonly CatalogItem[];
 

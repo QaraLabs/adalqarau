@@ -13,10 +13,10 @@ import (
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
-// RoadmapSignalReads serves the reads of the six roadmap indicators from the
+// RoadmapSignalReads serves the reads of the five roadmap indicators from the
 // published analytics build: direct-award concentration, repeated need,
-// multi-supplier fragmentation, payment without act, shared supplier
-// contacts, and anomalous prepayment.
+// multi-supplier fragmentation, payment without act, and shared supplier
+// contacts.
 type RoadmapSignalReads struct {
 	client *Client
 }
@@ -136,24 +136,6 @@ var roadmapSignalSources = map[string]roadmapSignalSource{
 		describe: func(row record, signal *indicatormodel.RoadmapSignal) {
 			signal.Suppliers = roadmapSignalSuppliers(row.texts("supplier_bins"), row.texts("supplier_names"))
 			signal.CountMetrics = map[string]int64{"supplier_count": row.integer("group_size")}
-		},
-	},
-	indicatormodel.KeyAnomalousPrepayment: {
-		table: "anomalous_prepayment", year: "year", id: "id",
-		truCode: "ref_enstru_code", customer: true,
-		supplierBIN: "supplier_bin", supplierName: "supplier_name",
-		tradeMethod: "fakt_trade_name", perContract: true,
-		amount: "plan_amount", share: "prepayment_percentage", count: "group_size",
-		describe: func(row record, signal *indicatormodel.RoadmapSignal) {
-			signal.Suppliers = roadmapSignalSuppliers([]string{row.text("supplier_bin")}, []string{row.text("supplier_name")})
-			signal.ContractPlanIDs = []int64{row.integer("contract_plan_id")}
-			signal.RefEnstruCode = row.text("ref_enstru_code")
-			signal.RefEnstruName = row.text("ref_enstru_name")
-			signal.RefUnitsCode = row.text("ref_units_code")
-			signal.AmountMetrics = roadmapSignalNumbers(row, "plan_amount")
-			signal.ShareMetrics = roadmapSignalNumbers(row,
-				"prepayment_percentage", "group_max_prepayment", "group_median_prepayment", "robust_deviation")
-			signal.CountMetrics = roadmapSignalIntegers(row, "group_size")
 		},
 	},
 }

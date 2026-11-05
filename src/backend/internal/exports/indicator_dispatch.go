@@ -67,8 +67,6 @@ func (s *Service) generateExcelFile(
 		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "payment_without_act")
 	case export.IndicatorSharedSupplierContacts:
 		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "shared_supplier_contacts")
-	case export.IndicatorAnomalousPrepayment:
-		reader, fileName, err = s.handleRoadmapIndicator(ctx, unload, "anomalous_prepayment")
 	case export.IndicatorUnknown:
 		return nil, "", fmt.Errorf("unknown indicator: %v", unload.Indicator)
 	default:

@@ -128,7 +128,6 @@ func excludedCompanyIndicators(
 		companyindicatorsmodel.IndicatorMultiSupplierFragmentation,
 		companyindicatorsmodel.IndicatorPaymentWithoutAct,
 		companyindicatorsmodel.IndicatorSharedSupplierContacts,
-		companyindicatorsmodel.IndicatorAnomalousPrepayment,
 	}
 	excluded := make([]companyindicatorsmodel.IndicatorType, 0, len(all))
 	for _, indicator := range all {

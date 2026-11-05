@@ -22,7 +22,6 @@ type SignalCounts struct {
 	MultiSupplierFragmentation int32
 	PaymentWithoutAct          int32
 	SharedSupplierContacts     int32
-	AnomalousPrepayment        int32
 	TotalCount                 int32
 }
 
@@ -67,8 +66,6 @@ func (c *SignalCounts) AddSignals(indicator string, count int32) bool {
 		c.PaymentWithoutAct += count
 	case "shared_supplier_contacts":
 		c.SharedSupplierContacts += count
-	case "anomalous_prepayment":
-		c.AnomalousPrepayment += count
 	default:
 		return false
 	}
@@ -271,9 +268,6 @@ func buildIndicatorSummaryStats(
 		buildIndicatorSummaryStat(IndicatorSharedSupplierContacts,
 			aggregate.SharedSupplierContacts, selected.SharedSupplierContacts, yearly,
 			func(row SignalCounts) int32 { return row.SharedSupplierContacts }, nil),
-		buildIndicatorSummaryStat(IndicatorAnomalousPrepayment,
-			aggregate.AnomalousPrepayment, selected.AnomalousPrepayment, yearly,
-			func(row SignalCounts) int32 { return row.AnomalousPrepayment }, nil),
 	}
 }
 

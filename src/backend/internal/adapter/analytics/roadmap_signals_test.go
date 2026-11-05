@@ -182,27 +182,6 @@ func TestRoadmapSignalsListSendsFilterScopeOrderAndPage(t *testing.T) {
 			},
 			order: []string{"group_size DESC", "year DESC", "region_id DESC", "id DESC"},
 		},
-		{
-			indicator: indicatormodel.KeyAnomalousPrepayment,
-			adjust: func(filter *indicatormodel.RiskListFilter) {
-				filter.TruCode = new("1723")
-				filter.TradeMethods = []string{method}
-				filter.IDSearch = new("55")
-			},
-			table: "anomalous_prepayment",
-			where: []string{
-				"year IN 2024,2025",
-				`ref_enstru_code STARTS_WITH "1723"`,
-				`customer_bin CONTAINS "100" | customer_name CONTAINS "100"`,
-				`supplier_bin CONTAINS "ромашка" | supplier_name CONTAINS "ромашка"`,
-				`id STARTS_WITH "55"`,
-				"contract_id IN 11",
-				`trd_buy_number_anno STARTS_WITH "70" | trd_buy_id IN 70`,
-				`fakt_trade_name IN "` + method + `"`,
-				"contract_date MONTH_IN 3,12",
-			},
-			order: []string{"plan_amount DESC", "year DESC", "region_id DESC", "id DESC"},
-		},
 	}
 	for _, test := range tests {
 		t.Run(test.indicator, func(t *testing.T) {
@@ -275,11 +254,6 @@ func TestRoadmapSignalsSort(t *testing.T) {
 			want: []string{"contract_id DESC", "year DESC", "region_id DESC"},
 		},
 		{
-			name: "identifier of a planned item", indicator: indicatormodel.KeyAnomalousPrepayment,
-			field: new("ID"), ascending: new(true),
-			want: []string{"id ASC", "year DESC", "region_id DESC"},
-		},
-		{
 			name: "year replaces the default year order", indicator: indicatormodel.KeyDirectAwardConcentration,
 			field: new("YEAR"), ascending: new(true),
 			want: []string{"fin_year ASC", "region_id DESC", "id DESC"},
@@ -300,11 +274,6 @@ func TestRoadmapSignalsSort(t *testing.T) {
 			want: []string{"paid_share ASC", "year DESC", "region_id DESC", "contract_id DESC"},
 		},
 		{
-			name: "share of a prepayment", indicator: indicatormodel.KeyAnomalousPrepayment,
-			field: new("SHARE"), ascending: new(true),
-			want: []string{"prepayment_percentage ASC", "year DESC", "region_id DESC", "id DESC"},
-		},
-		{
 			name: "count", indicator: indicatormodel.KeyDirectAwardConcentration,
 			field: new("COUNT"), ascending: new(true),
 			want: []string{"direct_contract_count ASC", "fin_year DESC", "region_id DESC", "id DESC"},
@@ -323,11 +292,6 @@ func TestRoadmapSignalsSort(t *testing.T) {
 			name: "count of a coverage cell", indicator: indicatormodel.KeyPaymentWithoutAct,
 			field: new("COUNT"), ascending: new(false),
 			want: []string{"coverage_contract_count DESC", "year DESC", "region_id DESC", "contract_id DESC"},
-		},
-		{
-			name: "count of a prepayment group", indicator: indicatormodel.KeyAnomalousPrepayment,
-			field: new("COUNT"), ascending: new(false),
-			want: []string{"group_size DESC", "year DESC", "region_id DESC", "id DESC"},
 		},
 		{
 			name: "a value the indicator does not have", indicator: indicatormodel.KeyRepeatedNeed,
@@ -486,7 +450,7 @@ func TestRoadmapSignalsFilterThatMatchesNothingIsNotRead(t *testing.T) {
 			filter: indicatormodel.RiskListFilter{ContractID: new("11a")},
 		},
 		{
-			name: "a contract identifier is compared as text", indicator: indicatormodel.KeyAnomalousPrepayment,
+			name: "a contract identifier is compared as text", indicator: indicatormodel.KeyPaymentWithoutAct,
 			filter: indicatormodel.RiskListFilter{ContractID: new("011")},
 		},
 	}
@@ -824,74 +788,6 @@ func TestRoadmapSignalsMapSharedSupplierContacts(t *testing.T) {
 	}, signals[1], "a row of missing values")
 }
 
-func TestRoadmapSignalsMapAnomalousPrepayment(t *testing.T) {
-	t.Parallel()
-	fake := &tablesFake{tables: map[string]tableRows{"anomalous_prepayment": {
-		{
-			"id":                          integerCell(roadmapSignalTestID),
-			"contract_id":                 integerCell(11),
-			"contract_plan_id":            integerCell(501),
-			"customer_bin":                textCell("100"),
-			"customer_name":               textCell("Акимат"),
-			"supplier_bin":                textCell("200"),
-			"supplier_name":               textCell("Ромашка"),
-			"year":                        integerCell(2025),
-			"region_id":                   integerCell(4),
-			"fakt_trade_name":             textCell("Тендер"),
-			"ref_enstru_code":             textCell("172311.500.000001"),
-			"ref_enstru_name":             textCell("Бумага"),
-			"ref_units_code":              textCell("796"),
-			"prepayment_percentage":       numberCell(90),
-			"plan_amount":                 numberCell(1000.5),
-			"group_size":                  integerCell(40),
-			"group_max_prepayment":        numberCell(100),
-			"group_median_prepayment":     numberCell(30),
-			"group_mad_prepayment":        numberCell(10),
-			"robust_deviation":            numberCell(4.05),
-			"first_payment_within_window": {Kind: &analyticsv1.Cell_Flag{Flag: true}},
-			"trd_buy_id":                  integerCell(70),
-			"trd_buy_number_anno":         textCell("70-1"),
-		},
-		{"id": integerCell(77), "contract_id": integerCell(12), "contract_plan_id": integerCell(502)},
-	}}}
-	reads := newTablesClient(t, fake).RoadmapSignalReads()
-
-	signals, _, err := reads.ListRoadmapSignals(t.Context(), indicatormodel.KeyAnomalousPrepayment, indicatormodel.RiskListFilter{Limit: 20})
-	require.NoError(t, err)
-
-	require.Len(t, signals, 2)
-	assert.Equal(t, indicatormodel.RoadmapSignal{
-		Indicator:       "anomalous_prepayment",
-		ID:              roadmapSignalTestID,
-		Customer:        &indicatormodel.CompanyIdentity{BIN: "100", Name: "Акимат"},
-		Suppliers:       []indicatormodel.CompanyIdentity{{BIN: "200", Name: "Ромашка"}},
-		Year:            2025,
-		RegionID:        4,
-		ContractIDs:     []int64{11},
-		ContractPlanIDs: []int64{501},
-		RefEnstruCode:   "172311.500.000001",
-		RefEnstruName:   "Бумага",
-		RefUnitsCode:    "796",
-		AmountMetrics:   map[string]float64{"plan_amount": 1000.5},
-		ShareMetrics: map[string]float64{
-			"prepayment_percentage": 90, "group_max_prepayment": 100, "group_median_prepayment": 30, "robust_deviation": 4.05,
-		},
-		CountMetrics: map[string]int64{"group_size": 40},
-	}, signals[0])
-	assert.Equal(t, indicatormodel.RoadmapSignal{
-		Indicator:       "anomalous_prepayment",
-		ID:              77,
-		Suppliers:       []indicatormodel.CompanyIdentity{},
-		ContractIDs:     []int64{12},
-		ContractPlanIDs: []int64{502},
-		AmountMetrics:   map[string]float64{"plan_amount": 0},
-		ShareMetrics: map[string]float64{
-			"prepayment_percentage": 0, "group_max_prepayment": 0, "group_median_prepayment": 0, "robust_deviation": 0,
-		},
-		CountMetrics: map[string]int64{"group_size": 0},
-	}, signals[1], "a row of missing values")
-}
-
 func TestRoadmapSignalsExportReadsWholeBatchAndMapsRows(t *testing.T) {
 	t.Parallel()
 	rows := make(tableRows, 0, 2500)
@@ -1020,7 +916,6 @@ func TestRoadmapSignalsYearColumnOfEachTable(t *testing.T) {
 		indicatormodel.KeyMultiSupplierFragmentation: {"multi_supplier_fragmentation", "year"},
 		indicatormodel.KeyPaymentWithoutAct:          {"payment_without_act", "year"},
 		indicatormodel.KeySharedSupplierContacts:     {"shared_supplier_contact_dimensions", "year"},
-		indicatormodel.KeyAnomalousPrepayment:        {"anomalous_prepayment", "year"},
 	}
 	require.Len(t, roadmapSignalSources, len(want))
 	for indicator, expected := range want {

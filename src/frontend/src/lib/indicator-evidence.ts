@@ -25,7 +25,6 @@ export const indicatorSlugs = [
   "multi-supplier-fragmentation",
   "payment-without-act",
   "shared-supplier-contacts",
-  "anomalous-prepayment",
 ] as const satisfies readonly ProductIndicator["key"][];
 
 export type IndicatorSlug = (typeof indicatorSlugs)[number];
@@ -169,10 +168,6 @@ const definitions: Record<
   },
   "shared-supplier-contacts": {
     sourceIds: ["oecdBidRigging", "collusionNetworks"],
-  },
-  "anomalous-prepayment": {
-    formula: "z_r=\\frac{x-\\tilde{x}}{1.4826\\,MAD}",
-    sourceIds: ["ocp", "worldBankHandbook"],
   },
 };
 

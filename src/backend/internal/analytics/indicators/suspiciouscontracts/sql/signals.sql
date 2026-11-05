@@ -66,17 +66,6 @@ FROM ${build}.payment_without_act
 GROUP BY contract_id
 UNION ALL
 SELECT
-    'contract',
-    contract_id,
-    '',
-    'anomalous_prepayment',
-    concat('Аномальная предоплата: ', one_decimal(max(prepayment_percentage)),
-        '%, робастное отклонение ', one_decimal(max(robust_deviation)),
-        if(max(first_payment_within_window) != 0, ', платёж в первые 15 дней', ''))
-FROM ${build}.anomalous_prepayment
-GROUP BY contract_id
-UNION ALL
-SELECT
     'supplier',
     toInt64(0),
     supplier_bin,

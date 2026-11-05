@@ -188,8 +188,7 @@ func (*Service) calculateTotalCount(
 		companyindicators.IndicatorRepeatedNeed,
 		companyindicators.IndicatorMultiSupplierFragmentation,
 		companyindicators.IndicatorPaymentWithoutAct,
-		companyindicators.IndicatorSharedSupplierContacts,
-		companyindicators.IndicatorAnomalousPrepayment:
+		companyindicators.IndicatorSharedSupplierContacts:
 		for _, stat := range summary.IndicatorStats {
 			if stat.IndicatorType == *indicatorType {
 				return stat.SelectedYearCount

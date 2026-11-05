@@ -135,10 +135,3 @@ type PaymentWithoutActProcessInput struct {
 	EarlyPaymentDays     int32
 	PaidShareThreshold   float64
 }
-
-type AnomalousPrepaymentProcessInput struct {
-	MinGroupSize           int64
-	MinimumPrepayment      float64
-	EarlyPaymentDays       int32
-	MinimumRobustDeviation float64
-}

@@ -75,7 +75,6 @@ SELECT
     c.multi_supplier_fragmentation,
     c.payment_without_act,
     c.shared_supplier_contacts,
-    c.anomalous_prepayment,
     c.total_count,
     toInt64(r.risk_score) AS risk_score,
     toInt64(r.suspicious_contracts_count) AS risk_contracts
@@ -116,8 +115,7 @@ SELECT
     toInt64(sum(multi_supplier_fragmentation)) AS multi_supplier_fragmentation,
     toInt64(sum(payment_without_act)) AS payment_without_act,
     toInt64(sum(shared_supplier_contacts)) AS shared_supplier_contacts,
-    toInt64(sum(anomalous_prepayment)) AS anomalous_prepayment,
-    contract_sum_increase + partnership_intensity + accelerated_payments + super_dumping + minimal_dumping + joint_bidders + anomalous_prices + contract_fragmentation + seasonal_year_end_spike + duplicate_plan_costs + unit_quantity_anomalies + direct_award_concentration + repeated_need + multi_supplier_fragmentation + payment_without_act + shared_supplier_contacts + anomalous_prepayment AS total_count,
+    contract_sum_increase + partnership_intensity + accelerated_payments + super_dumping + minimal_dumping + joint_bidders + anomalous_prices + contract_fragmentation + seasonal_year_end_spike + duplicate_plan_costs + unit_quantity_anomalies + direct_award_concentration + repeated_need + multi_supplier_fragmentation + payment_without_act + shared_supplier_contacts AS total_count,
     toInt64(sum(risk_score_sum)) AS risk_score_sum,
     toInt64(max(risk_score_max)) AS risk_score_max,
     toInt64(sum(risk_contracts)) AS risk_contracts
@@ -141,7 +139,6 @@ FROM (
     multi_supplier_fragmentation AS multi_supplier_fragmentation,
     payment_without_act AS payment_without_act,
     0 AS shared_supplier_contacts,
-    anomalous_prepayment AS anomalous_prepayment,
     toInt64(0) AS risk_score_sum,
     toInt64(0) AS risk_score_max,
     toInt64(0) AS risk_contracts
@@ -166,7 +163,6 @@ FROM (
     0 AS multi_supplier_fragmentation,
     0 AS payment_without_act,
     toInt64(countIf(indicator = 'shared_supplier_contacts')) AS shared_supplier_contacts,
-    0 AS anomalous_prepayment,
     toInt64(0),
     toInt64(0),
     toInt64(0)
@@ -182,7 +178,6 @@ FROM (
         bin,
         [toUInt16(region_id)],
         0,
-    0,
     0,
     0,
     0,
@@ -235,7 +230,6 @@ CREATE OR REPLACE TABLE ${build}.company_search_regions
     multi_supplier_fragmentation Int64,
     payment_without_act Int64,
     shared_supplier_contacts Int64,
-    anomalous_prepayment Int64,
     total_count Int64,
     risk_score_sum Int64,
     risk_score_max Int64,
@@ -270,7 +264,6 @@ SELECT
     s.multi_supplier_fragmentation,
     s.payment_without_act,
     s.shared_supplier_contacts,
-    s.anomalous_prepayment,
     s.total_count,
     s.risk_score_sum,
     s.risk_score_max,

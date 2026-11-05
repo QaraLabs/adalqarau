@@ -226,9 +226,9 @@ func TestSearchCompaniesIncludesPublishedIndicatorsForEveryUser(t *testing.T) {
 			require.Empty(t, excluded)
 			return &companyindicators.SearchCompaniesResult{
 				Companies: []companyindicators.CompanyWithIndicatorCounts{{
-					SeasonalYearEndSpike: 3,
-					AnomalousPrepayment:  2,
-					TotalCount:           5,
+					SeasonalYearEndSpike:   3,
+					SharedSupplierContacts: 2,
+					TotalCount:             5,
 				}},
 				TotalCount: 1,
 			}, nil
@@ -242,7 +242,7 @@ func TestSearchCompaniesIncludesPublishedIndicatorsForEveryUser(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, response.Companies, 1)
 	assert.Equal(t, int32(3), response.Companies[0].SeasonalYearEndSpike)
-	assert.Equal(t, int32(2), response.Companies[0].AnomalousPrepayment)
+	assert.Equal(t, int32(2), response.Companies[0].SharedSupplierContacts)
 }
 
 func TestSearchCompaniesReturnsLastUpdatedRepositoryFailure(t *testing.T) {

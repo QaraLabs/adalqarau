@@ -243,6 +243,6 @@ enum Indicator {
   INDICATOR_PAYMENT_WITHOUT_ACT = 18;
   // Export shared supplier contact signals.
   INDICATOR_SHARED_SUPPLIER_CONTACTS = 19;
-  // Export anomalous prepayment signals.
-  INDICATOR_ANOMALOUS_PREPAYMENT = 20;
+  reserved 20;
+  reserved "INDICATOR_ANOMALOUS_PREPAYMENT";
 }

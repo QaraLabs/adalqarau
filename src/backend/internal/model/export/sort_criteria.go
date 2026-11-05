@@ -31,7 +31,6 @@ const (
 	SortIndicatorMultiSupplierFragmentation
 	SortIndicatorPaymentWithoutAct
 	SortIndicatorSharedSupplierContacts
-	SortIndicatorAnomalousPrepayment
 )
 
 const SortIndicatorAll SortIndicator = 99

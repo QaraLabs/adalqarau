@@ -501,7 +501,8 @@ message IndicatorCounts {
   int32 multi_supplier_fragmentation = 14 [(google.api.field_behavior) = REQUIRED];
   int32 payment_without_act = 15 [(google.api.field_behavior) = REQUIRED];
   int32 shared_supplier_contacts = 16 [(google.api.field_behavior) = REQUIRED];
-  int32 anomalous_prepayment = 17 [(google.api.field_behavior) = REQUIRED];
+  reserved 17;
+  reserved "anomalous_prepayment";
 }
 
 message GetFilterOptionsRequest {}

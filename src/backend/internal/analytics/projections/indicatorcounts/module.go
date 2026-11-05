@@ -31,7 +31,6 @@ var Sources = []string{
 	"multi_supplier_fragmentation",
 	"payment_without_act",
 	"shared_supplier_contacts",
-	"anomalous_prepayment",
 }
 
 // Module is the projection of signal counts per indicator.

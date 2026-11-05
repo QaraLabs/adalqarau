@@ -16,7 +16,7 @@ The methodology has four design goals:
 4. **Human control.** Indicators prioritize review; people assess context and
    decide whether any follow-up is justified.
 
-The seventeen rules are grouped into four families for navigation only:
+The sixteen rules are grouped into four families for navigation only:
 
 - cost and price;
 - planning and fragmentation;

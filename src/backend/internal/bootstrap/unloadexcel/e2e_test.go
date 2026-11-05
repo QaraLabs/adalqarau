@@ -198,7 +198,6 @@ func expectations(w *world) []indicatorExpectation {
 		roadmap("multi-supplier fragmentation", pb.Indicator_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION, 6, w.marks["split"][regionA]),
 		roadmap("payment without act", pb.Indicator_INDICATOR_PAYMENT_WITHOUT_ACT, 1, w.marks["unacted"][regionA]),
 		roadmap("shared supplier contacts", pb.Indicator_INDICATOR_SHARED_SUPPLIER_CONTACTS, 12, w.marks["sharing"][regionA]),
-		roadmap("anomalous prepayment", pb.Indicator_INDICATOR_ANOMALOUS_PREPAYMENT, 1, w.marks["prepaid"][regionA]),
 	}
 }
 

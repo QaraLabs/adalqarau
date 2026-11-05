@@ -229,12 +229,6 @@ func StepParams(in StepInputs) (analytics.StepParams, error) {
 			"early_payment_days":     indicator.PaymentWithoutActEarlyPaymentDays,
 			"paid_share_threshold":   indicator.PaymentWithoutActPaidShareThreshold,
 		},
-		"anomalous_prepayment": {
-			"min_group_size":           indicator.AnomalousPrepaymentMinGroupSize,
-			"minimum_prepayment":       indicator.AnomalousPrepaymentMinimumPercentage,
-			"early_payment_days":       indicator.AnomalousPrepaymentEarlyPaymentDays,
-			"minimum_robust_deviation": indicator.AnomalousPrepaymentMinimumRobustScore,
-		},
 		"contract_fragmentation": {
 			"min_sum":     cfg.ContractFragmentationMinSum,
 			"max_sum":     cfg.ContractFragmentationMaxSum,

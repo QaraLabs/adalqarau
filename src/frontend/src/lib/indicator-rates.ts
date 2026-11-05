@@ -173,13 +173,6 @@ export const INDICATOR_RATE_CONTRACTS = {
     findingUnit: "contract",
     base: "contracts10m",
   },
-  // Plan lines of any price, so the 100K line base misses some findings.
-  ANOMALOUS_PREPAYMENT: {
-    status: "unavailable",
-    findingUnit: "planLine",
-    base: null,
-    reasons: ["populationMismatch"],
-  },
 } as const satisfies Record<IndicatorAnalyticsKey, RateContract>;
 
 export function getRateContract(

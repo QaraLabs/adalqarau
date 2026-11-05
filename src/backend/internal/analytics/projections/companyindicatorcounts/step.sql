@@ -106,10 +106,6 @@ FROM (
     SELECT supplier_bin, 'shared_supplier_contacts', id, 0, []
     FROM ${build}.shared_supplier_contacts
     WHERE supplier_bin != ''
-    UNION ALL
-    SELECT arrayJoin(arrayDistinct(arrayFilter(b -> b != '', [customer_bin, supplier_bin]))),
-        'anomalous_prepayment', id, year, [region_id]
-    FROM ${build}.anomalous_prepayment
 );
 
 -- One row per company, signal, year, and region the signal is reported in:
@@ -163,7 +159,6 @@ SELECT
     toInt64(countIf(indicator = 'multi_supplier_fragmentation')) AS multi_supplier_fragmentation,
     toInt64(countIf(indicator = 'payment_without_act')) AS payment_without_act,
     toInt64(countIf(indicator = 'shared_supplier_contacts')) AS shared_supplier_contacts,
-    toInt64(countIf(indicator = 'anomalous_prepayment')) AS anomalous_prepayment,
     -- A pair or a triple is one joint-bidders signal.
     toInt64(count()) AS total_count
 FROM ${build}.company_indicator_counts_roles
@@ -197,7 +192,6 @@ SELECT
     toInt64(countIf(indicator = 'multi_supplier_fragmentation')) AS multi_supplier_fragmentation,
     toInt64(countIf(indicator = 'payment_without_act')) AS payment_without_act,
     toInt64(countIf(indicator = 'shared_supplier_contacts')) AS shared_supplier_contacts,
-    toInt64(countIf(indicator = 'anomalous_prepayment')) AS anomalous_prepayment,
     toInt64(count()) AS total_count
 FROM ${build}.company_indicator_counts_roles
 GROUP BY bin, year
@@ -233,7 +227,6 @@ SELECT
     toInt64(countIf(first_in_region AND indicator = 'multi_supplier_fragmentation')) AS multi_supplier_fragmentation,
     toInt64(countIf(first_in_region AND indicator = 'payment_without_act')) AS payment_without_act,
     toInt64(countIf(first_in_region AND indicator = 'shared_supplier_contacts')) AS shared_supplier_contacts,
-    toInt64(countIf(first_in_region AND indicator = 'anomalous_prepayment')) AS anomalous_prepayment,
     toInt64(countIf(first_in_region)) AS total_count
 FROM ${build}.company_indicator_signals
 GROUP BY bin, region_id

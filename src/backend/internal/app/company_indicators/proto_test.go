@@ -39,7 +39,6 @@ func TestIndicatorTypeMappings(t *testing.T) {
 		{name: "multi supplier fragmentation", transport: pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION, domain: companyindicatorsmodel.IndicatorMultiSupplierFragmentation},
 		{name: "payment without act", transport: pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT, domain: companyindicatorsmodel.IndicatorPaymentWithoutAct},
 		{name: "shared contacts", transport: pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS, domain: companyindicatorsmodel.IndicatorSharedSupplierContacts},
-		{name: "anomalous prepayment", transport: pbshared.SortIndicator_SORT_INDICATOR_ANOMALOUS_PREPAYMENT, domain: companyindicatorsmodel.IndicatorAnomalousPrepayment},
 	}
 
 	for _, tt := range tests {
@@ -167,7 +166,7 @@ func TestToProtoSearchCompaniesResultPreservesWireFields(t *testing.T) {
 	got := toProtoSearchCompaniesResult(&companyindicatorsmodel.SearchCompaniesResult{
 		Companies: []companyindicatorsmodel.CompanyWithIndicatorCounts{{
 			BIN: "123456789012", NameRu: "Компания", RiskScore: 73, RiskLevel: "high",
-			SeasonalYearEndSpike: 3, AnomalousPrepayment: 2, TotalCount: 5,
+			SeasonalYearEndSpike: 3, SharedSupplierContacts: 2, TotalCount: 5,
 		}},
 		TotalCount: 21, Page: 2, Limit: 10, TotalPages: 3, LastUpdated: &lastUpdated,
 	})
@@ -177,7 +176,7 @@ func TestToProtoSearchCompaniesResultPreservesWireFields(t *testing.T) {
 	assert.Equal(t, "123456789012", company.GetCompany().GetBin())
 	assert.Equal(t, pb.RiskLevel_RISK_LEVEL_HIGH, company.GetCompany().GetRiskLevel())
 	assert.Equal(t, int32(3), company.GetIndicatorCounts().GetSeasonalYearEndSpike())
-	assert.Equal(t, int32(2), company.GetIndicatorCounts().GetAnomalousPrepayment())
+	assert.Equal(t, int32(2), company.GetIndicatorCounts().GetSharedSupplierContacts())
 	assert.Equal(t, int32(5), company.GetTotalIndicatorCount())
 	assert.Equal(t, int32(2), got.GetPage().GetCurrentPage())
 	assert.Equal(t, int32(3), got.GetPage().GetTotalPages())
@@ -209,7 +208,7 @@ func TestToProtoUserReportsMapsPublicMetadataAndAllCounts(t *testing.T) {
 			ContractFragmentation: 8, SeasonalYearEndSpike: 9, DuplicatePlanCosts: 10,
 			UnitQuantityAnomalies: 11, DirectAwardConcentration: 12, RepeatedNeed: 13,
 			MultiSupplierFragmentation: 14, PaymentWithoutAct: 15,
-			SharedSupplierContacts: 16, AnomalousPrepayment: 17,
+			SharedSupplierContacts: 16,
 		},
 	}})
 
@@ -225,6 +224,6 @@ func TestToProtoUserReportsMapsPublicMetadataAndAllCounts(t *testing.T) {
 		ContractFragmentation: 8, SeasonalYearEndSpike: 9, DuplicatePlanCosts: 10,
 		UnitQuantityAnomalies: 11, DirectAwardConcentration: 12, RepeatedNeed: 13,
 		MultiSupplierFragmentation: 14, PaymentWithoutAct: 15,
-		SharedSupplierContacts: 16, AnomalousPrepayment: 17,
+		SharedSupplierContacts: 16,
 	}, report.GetIndicatorCounts())
 }

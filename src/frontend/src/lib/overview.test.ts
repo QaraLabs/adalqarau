@@ -19,7 +19,7 @@ describe("groupIndicatorYearCounts", () => {
       "relationshipsConcentration",
       "paymentsExecution",
     ]);
-    expect(groups.flatMap((group) => group.rows)).toHaveLength(17);
+    expect(groups.flatMap((group) => group.rows)).toHaveLength(16);
   });
 
   it("leaves indicators absent from the summary unknown, not zero", () => {

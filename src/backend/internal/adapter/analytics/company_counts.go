@@ -57,7 +57,6 @@ var companyCountColumns = []struct {
 	{"multi_supplier_fragmentation", func(c *companyindicators.SignalCounts) *int32 { return &c.MultiSupplierFragmentation }},
 	{"payment_without_act", func(c *companyindicators.SignalCounts) *int32 { return &c.PaymentWithoutAct }},
 	{"shared_supplier_contacts", func(c *companyindicators.SignalCounts) *int32 { return &c.SharedSupplierContacts }},
-	{"anomalous_prepayment", func(c *companyindicators.SignalCounts) *int32 { return &c.AnomalousPrepayment }},
 	{"total_count", func(c *companyindicators.SignalCounts) *int32 { return &c.TotalCount }},
 }
 
@@ -262,7 +261,6 @@ var searchIndicators = []struct {
 	{companyindicators.IndicatorMultiSupplierFragmentation, func(c *companyindicators.CompanyWithIndicatorCounts) *int32 { return &c.MultiSupplierFragmentation }},
 	{companyindicators.IndicatorPaymentWithoutAct, func(c *companyindicators.CompanyWithIndicatorCounts) *int32 { return &c.PaymentWithoutAct }},
 	{companyindicators.IndicatorSharedSupplierContacts, func(c *companyindicators.CompanyWithIndicatorCounts) *int32 { return &c.SharedSupplierContacts }},
-	{companyindicators.IndicatorAnomalousPrepayment, func(c *companyindicators.CompanyWithIndicatorCounts) *int32 { return &c.AnomalousPrepayment }},
 }
 
 // companySearchNames are the name columns of the search tables.

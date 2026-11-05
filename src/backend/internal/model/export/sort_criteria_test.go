@@ -33,6 +33,6 @@ func TestSortEnumValuesRemainWireCompatible(t *testing.T) {
 	assert.Equal(t, int32(1), int32(export.SortOrderAscending))
 	assert.Equal(t, int32(2), int32(export.SortOrderDescending))
 	assert.Equal(t, int32(7), int32(export.SortIndicatorAnomalousPrices))
-	assert.Equal(t, int32(20), int32(export.SortIndicatorAnomalousPrepayment))
+	assert.Equal(t, int32(19), int32(export.SortIndicatorSharedSupplierContacts))
 	assert.Equal(t, int32(99), int32(export.SortIndicatorAll))
 }

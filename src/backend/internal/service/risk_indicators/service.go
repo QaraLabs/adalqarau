@@ -24,7 +24,6 @@ const (
 	IndicatorMultiSupplierFragmentation = indicatormodel.KeyMultiSupplierFragmentation
 	IndicatorPaymentWithoutAct          = indicatormodel.KeyPaymentWithoutAct
 	IndicatorSharedSupplierContacts     = indicatormodel.KeySharedSupplierContacts
-	IndicatorAnomalousPrepayment        = indicatormodel.KeyAnomalousPrepayment
 )
 
 var errMissingQueries = errors.New("database queries are not configured")
@@ -146,8 +145,7 @@ func isRoadmapIndicator(indicator string) bool {
 		indicatormodel.KeyRepeatedNeed,
 		indicatormodel.KeyMultiSupplierFragmentation,
 		indicatormodel.KeyPaymentWithoutAct,
-		indicatormodel.KeySharedSupplierContacts,
-		indicatormodel.KeyAnomalousPrepayment:
+		indicatormodel.KeySharedSupplierContacts:
 		return true
 	default:
 		return false

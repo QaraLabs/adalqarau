@@ -28,14 +28,13 @@ func TestIndicatorCatalogParams(t *testing.T) {
 		IndicatorMultiSupplierFragmentation,
 		IndicatorPaymentWithoutAct,
 		IndicatorSharedSupplierContacts,
-		IndicatorAnomalousPrepayment,
 	}, ids)
 	require.Len(t, labels, len(ids))
 	assert.Equal(t, IndicatorContractSumIncrease, ids[0])
 	assert.Equal(t, "Рост суммы договора после заключения", labels[0])
 	assert.Equal(t, IndicatorPartnershipIntensity, ids[6])
 	assert.Equal(t, IndicatorJointBidders, ids[7])
-	assert.Equal(t, IndicatorAnomalousPrepayment, ids[len(ids)-1])
+	assert.Equal(t, IndicatorSharedSupplierContacts, ids[len(ids)-1])
 
 	ids[0] = "changed"
 	freshIDs, _ := IndicatorCatalogParams()

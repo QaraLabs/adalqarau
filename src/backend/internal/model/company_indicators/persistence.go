@@ -87,7 +87,6 @@ type IndicatorCounts struct {
 	MultiSupplierFragmentation int32
 	PaymentWithoutAct          int32
 	SharedSupplierContacts     int32
-	AnomalousPrepayment        int32
 }
 
 // UserReportResult is a transport-neutral report listing item.

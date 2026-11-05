@@ -169,7 +169,6 @@ func indicatorLabel(indicator companyindicatorsmodel.IndicatorType) string {
 		companyindicatorsmodel.IndicatorMultiSupplierFragmentation: "Краткосрочное дробление потребности",
 		companyindicatorsmodel.IndicatorPaymentWithoutAct:          "Оплата при отсутствии акта в данных",
 		companyindicatorsmodel.IndicatorSharedSupplierContacts:     "Совпадающие контакты поставщиков",
-		companyindicatorsmodel.IndicatorAnomalousPrepayment:        "Выброс высокой предоплаты",
 	}
 	if label := labels[indicator]; label != "" {
 		return label
