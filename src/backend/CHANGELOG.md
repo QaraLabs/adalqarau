@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.0.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.22.0...backend-v3.0.0) (2026-11-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove the anomalous prepayment indicator ([#582](https://github.com/QaraLabs/adalqarau/issues/582))
+
+### Features
+
+* remove the anomalous prepayment indicator ([#582](https://github.com/QaraLabs/adalqarau/issues/582)) ([b1cdaf2](https://github.com/QaraLabs/adalqarau/commit/b1cdaf20e32e4a073f5d5bdce4fb4592a61442a6))
+
+
+### Miscellaneous Chores
+
+* turn the repository into the research monorepo ([#580](https://github.com/QaraLabs/adalqarau/issues/580)) ([1dd543e](https://github.com/QaraLabs/adalqarau/commit/1dd543e1cf4f0670cbef4d649e9d042fcaefacaa))
+
 ## [2.22.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.2...backend-v2.22.0) (2026-11-05)
 
 
