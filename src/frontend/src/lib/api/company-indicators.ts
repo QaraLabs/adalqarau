@@ -41,19 +41,26 @@ type SearchCompaniesInput = {
   sortBy?: CompanySearchSort;
 };
 
-const searchCompaniesInputSchema: z.ZodType<SearchCompaniesInput> = z.object({
-  query: z.string().trim().max(500),
-  page: positiveIntegerSchema.max(100_000).optional(),
-  indicators: z.array(z.number().int().nonnegative()).max(20).optional(),
-  minimumSignalCount: z.number().int().nonnegative().max(20).optional(),
-  sortBy: z
-    .union([
-      z.literal(CompanySearchSort.UNSPECIFIED),
-      z.literal(CompanySearchSort.TOTAL_INDICATORS),
-      z.literal(CompanySearchSort.RISK_SCORE),
-    ])
-    .optional(),
-});
+export const searchCompaniesInputSchema: z.ZodType<SearchCompaniesInput> =
+  z.object({
+    query: z.string().trim().max(500),
+    page: positiveIntegerSchema.max(100_000).optional(),
+    indicators: z.array(z.number().int().nonnegative()).max(20).optional(),
+    // A company can have tens of thousands of signals; the field is an int32.
+    minimumSignalCount: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(2_147_483_647)
+      .optional(),
+    sortBy: z
+      .union([
+        z.literal(CompanySearchSort.UNSPECIFIED),
+        z.literal(CompanySearchSort.TOTAL_INDICATORS),
+        z.literal(CompanySearchSort.RISK_SCORE),
+      ])
+      .optional(),
+  });
 
 export const searchCompaniesFn = createServerFn({ method: "POST" })
   .validator(searchCompaniesInputSchema)
