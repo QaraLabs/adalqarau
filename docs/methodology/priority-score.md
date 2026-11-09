@@ -42,32 +42,31 @@ is a transport placeholder and is excluded from company score aggregates.
 ## Versioning and coverage
 
 Score rows and score-history events carry `algorithm_version`. Current lists,
-exports, and company score projections use version 3. Version 2 compared the
-concentration share, a value from 0 to 1, with bands of 40, 60, and 80 meant
-as percentages, so the factor was available but never contributed and no
-score exceeded 75. Version 3 compares the share with 0.4, 0.6, and 0.8 and
-changes nothing else. Historical version 1 and 2 events remain identifiable
-under the configured history-retention policy; they must not be presented as
-a comparable time series across a change.
-An absent company score is displayed as unknown, not as a measured zero.
-Monthly observations are retained even when the score is unchanged. The
-default 90-day retention does not provide a complete six-month history.
+exports, and company score projections use version 3. History rows written
+under an earlier version stay identifiable by that column and must not be
+presented as a comparable time series across a version change. An absent
+company score is displayed as unknown, not as a measured zero.
 
-Recalculation processes ordered batches of root contracts and checkpoints each
-committed batch. The initial version transition requires a complete pass;
-partial output must be identified as incomplete until the generation finishes.
-The calculation timestamp records score computation, not the date when all
-source records were verified. A stale marker and factor availability answer
-different questions and must both remain visible.
+Every nightly analytics build recalculates the score of all eligible root
+contracts from the build's frozen facts; there is no incremental or batched
+pass. The score history appends a row per contract when a build is published
+and the score, the review level, or the algorithm version differs from the
+contract's latest row, or when that row is from an earlier calendar month in
+Kazakhstan. Every contract therefore has at least one row per month even when
+its score is unchanged. History rows are never updated or deleted; only the
+analytics builds themselves are pruned (three published builds are kept).
+The first build after a version change appends a row for every scored
+contract, so the company risk trend restarts under the new version.
 
-Changes to a root or child contract and newly completed participant collection
-make the root eligible again. Every retained score is also revisited in a new
-calendar month. A change confined to a derived signal or concentration table,
-without one of those source timestamps changing, can wait for that monthly
-pass. This limits freshness of contextual signals and derived factors; the
-latest calculation timestamp must not be described as complete source coverage.
+The calculation timestamp is the publication time of the build, not the date
+when all source records were verified. A stale marker and factor availability
+answer different questions and must both remain visible. A build is skipped
+when its inputs are unchanged, so the latest build can be older than the
+latest source change. Contextual signals and derived factors reflect the
+build's snapshot of the source tables; the timestamp must not be described as
+complete source coverage.
 
 For research, freeze the cohort, source state, algorithm version, effective
 weights, status filters, code revision, and extraction time. An archived
-version 1 sensitivity result does not validate version 2 or 3. See
+sensitivity result for an earlier algorithm version does not validate version 3. See
 [validation and reproducibility](validation-and-reproducibility.md).
