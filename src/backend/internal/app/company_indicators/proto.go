@@ -250,6 +250,8 @@ func toProtoIndicatorDetails(value companyindicatorsmodel.IndicatorDetails) *pb.
 		details.FrequentCobidders = &pb.FrequentCobiddersDetails{JointTenderCount: item.JointTenderCount, ParticipantTotal: item.ParticipantTotal, ParticipantPercentage: item.ParticipantPercentage, CounterpartyPercentage: item.CounterpartyPercentage, MaxPercentage: item.MaxPercentage}
 	case companyindicatorsmodel.AnomalousPricesAppearance:
 		details.AnomalousPrices = &pb.AnomalousPricesDetails{ContractId: item.ContractID, RefEnstruCode: item.RefEnstruCode, ActualPrice: item.ActualPrice, EnstruDeviationPercentage: item.EnstruDeviationPct, GoszakupDeviationPercentage: item.GoszakupDeviationPct}
+	case companyindicatorsmodel.SignalMetricsAppearance:
+		details.SignalMetrics = &pb.SignalMetricsDetails{RefEnstruCode: item.RefEnstruCode, Amounts: item.Amounts, Shares: item.Shares, Counts: item.Counts}
 	}
 	return details
 }

@@ -231,31 +231,71 @@ func TestCompanyAppearancesOfOneIndicatorMapRequestAndFields(t *testing.T) {
 		},
 		{
 			indicator: companyindicators.IndicatorSeasonalYearEndSpike, table: "seasonal_year_end_spike",
-			row:       companyAppearancesRow("id", 15, nil),
+			row: companyAppearancesRow("id", 15, map[string]*analyticsv1.Cell{
+				"december_sum": numberCell(900), "total_sum": numberCell(1000), "december_share": numberCell(0.9),
+				"december_payment_count": integerCell(3), "payment_count": integerCell(4),
+			}),
 			wantWhere: []string{pair, "year IN 2025"}, wantOrder: []string{"year DESC", "id ASC"},
-			wantColumns: pairColumns, want: customerOf200(15, companyAppearancesPublishedText, nil),
+			wantColumns: append(append([]string{}, pairColumns...),
+				"december_sum", "total_sum", "december_share", "december_payment_count", "payment_count"),
+			want: customerOf200(15, companyAppearancesPublishedText, companyindicators.SignalMetricsAppearance{
+				Amounts: map[string]float64{"december_sum": 900, "total_sum": 1000},
+				Shares:  map[string]float64{"december_share": 0.9},
+				Counts:  map[string]int64{"december_payment_count": 3, "payment_count": 4},
+			}),
 		},
 		{
 			indicator: companyindicators.IndicatorDuplicatePlanCosts, table: "duplicate_plan_costs",
-			row:       companyAppearancesRow("id", 16, nil),
+			row: companyAppearancesRow("id", 16, map[string]*analyticsv1.Cell{
+				"duplicate_sum": numberCell(500), "duplicate_price": numberCell(250),
+				"duplicate_count": integerCell(2), "ref_enstru_code": textCell("172211.900.000003"),
+			}),
 			wantWhere: []string{pair, "year IN 2025"}, wantOrder: []string{"year DESC", "id ASC"},
-			wantColumns: pairColumns, want: customerOf200(16, companyAppearancesPublishedText, nil),
+			wantColumns: append(append([]string{}, pairColumns...),
+				"duplicate_sum", "duplicate_price", "duplicate_count", "ref_enstru_code"),
+			want: customerOf200(16, companyAppearancesPublishedText, companyindicators.SignalMetricsAppearance{
+				RefEnstruCode: "172211.900.000003",
+				Amounts:       map[string]float64{"duplicate_sum": 500, "duplicate_price": 250},
+				Shares:        map[string]float64{},
+				Counts:        map[string]int64{"duplicate_count": 2},
+			}),
 		},
 		{
 			indicator: companyindicators.IndicatorUnitQuantityAnomalies, table: "unit_quantity_anomalies",
-			row:       companyAppearancesRow("id", 17, nil),
+			// The comparison group is not a group of suppliers, so its size
+			// has a key of its own; a missing average is left out.
+			row: companyAppearancesRow("id", 17, map[string]*analyticsv1.Cell{
+				"unit_price": numberCell(120), "group_size": integerCell(40), "ref_enstru_code": textCell("I"),
+			}),
 			wantWhere: []string{pair, "year IN 2025"}, wantOrder: []string{"year DESC", "id ASC"},
-			wantColumns: pairColumns, want: customerOf200(17, companyAppearancesPublishedText, nil),
+			wantColumns: append(append([]string{}, pairColumns...),
+				"unit_price", "group_avg_unit_price", "group_size", "ref_enstru_code"),
+			want: customerOf200(17, companyAppearancesPublishedText, companyindicators.SignalMetricsAppearance{
+				RefEnstruCode: "I",
+				Amounts:       map[string]float64{"unit_price": 120},
+				Shares:        map[string]float64{},
+				Counts:        map[string]int64{"comparison_group_size": 40},
+			}),
 		},
 		{
 			indicator: companyindicators.IndicatorDirectAwardConcentration, table: "direct_award_concentration",
 			row: map[string]*analyticsv1.Cell{
 				"id": integerCell(18), "fin_year": integerCell(2025),
 				"customer_bin": textCell(companyAppearancesBIN), "supplier_bin": textCell("200"),
+				"direct_amount": numberCell(7000), "supplier_share": numberCell(0.75),
+				"direct_contract_count": integerCell(6), "ref_enstru_prefix": textCell("4321"),
 			},
 			wantWhere: []string{pair, "fin_year IN 2025"}, wantOrder: []string{"fin_year DESC", "id ASC"},
-			wantColumns: []string{"id", "fin_year", "customer_bin", "supplier_bin"},
-			want:        customerOf200(18, companyAppearancesPublishedText, nil),
+			wantColumns: []string{
+				"id", "fin_year", "customer_bin", "supplier_bin",
+				"direct_amount", "supplier_share", "direct_contract_count", "ref_enstru_prefix",
+			},
+			want: customerOf200(18, companyAppearancesPublishedText, companyindicators.SignalMetricsAppearance{
+				RefEnstruCode: "4321",
+				Amounts:       map[string]float64{"direct_amount": 7000},
+				Shares:        map[string]float64{"supplier_share": 0.75},
+				Counts:        map[string]int64{"direct_contract_count": 6},
+			}),
 		},
 		{
 			// The only supplier of the signal's contracts is the counterparty.
@@ -263,10 +303,21 @@ func TestCompanyAppearancesOfOneIndicatorMapRequestAndFields(t *testing.T) {
 			row: map[string]*analyticsv1.Cell{
 				"id": integerCell(19), "year": integerCell(2025),
 				"customer_bin": textCell(companyAppearancesBIN), "supplier_bins": companyAppearancesTextsCell("200"),
+				"allocated_sum": numberCell(3000), "contract_count": integerCell(2), "supplier_count": integerCell(1),
+				"ref_enstru_code": textCell("R"),
 			},
 			wantWhere: []string{"customer_bin IN 100 | supplier_bins HAS_ANY 100", "year IN 2025"},
-			wantOrder: []string{"year DESC", "id ASC"}, wantColumns: []string{"id", "year", "customer_bin", "supplier_bins"},
-			want: customerOf200(19, companyAppearancesPublishedText, nil),
+			wantOrder: []string{"year DESC", "id ASC"},
+			wantColumns: []string{
+				"id", "year", "customer_bin", "supplier_bins",
+				"allocated_sum", "contract_count", "supplier_count", "ref_enstru_code",
+			},
+			want: customerOf200(19, companyAppearancesPublishedText, companyindicators.SignalMetricsAppearance{
+				RefEnstruCode: "R",
+				Amounts:       map[string]float64{"allocated_sum": 3000},
+				Shares:        map[string]float64{},
+				Counts:        map[string]int64{"contract_count": 2, "supplier_count": 1},
+			}),
 		},
 		{
 			// The company is one of several suppliers of another customer.
@@ -275,31 +326,58 @@ func TestCompanyAppearancesOfOneIndicatorMapRequestAndFields(t *testing.T) {
 				"id": integerCell(20), "year": integerCell(2025),
 				"customer_bin":  textCell("300"),
 				"supplier_bins": companyAppearancesTextsCell("200", companyAppearancesBIN),
+				"total_sum":     numberCell(8000), "months_count": integerCell(3),
+				"contract_count": integerCell(5), "supplier_count": integerCell(2),
 			},
 			wantWhere: []string{"customer_bin IN 100 | supplier_bins HAS_ANY 100", "year IN 2025"},
-			wantOrder: []string{"year DESC", "id ASC"}, wantColumns: []string{"id", "year", "customer_bin", "supplier_bins"},
+			wantOrder: []string{"year DESC", "id ASC"},
+			wantColumns: []string{
+				"id", "year", "customer_bin", "supplier_bins",
+				"total_sum", "months_count", "contract_count", "supplier_count", "ref_enstru_code",
+			},
 			want: companyindicators.IndicatorAppearance{
 				ID: 20, Role: companyindicators.CompanyRoleSupplier, CounterpartyBIN: "300",
 				Year: 2025, CreatedAt: companyAppearancesPublishedText,
+				Details: companyindicators.SignalMetricsAppearance{
+					Amounts: map[string]float64{"total_sum": 8000},
+					Shares:  map[string]float64{},
+					Counts:  map[string]int64{"months_count": 3, "contract_count": 5, "supplier_count": 2},
+				},
 			},
 		},
 		{
 			// The contract identifies the signal, as in the indicator's list.
 			indicator: companyindicators.IndicatorPaymentWithoutAct, table: "payment_without_act",
-			row:       companyAppearancesRow("contract_id", 22056349, nil),
+			row: companyAppearancesRow("contract_id", 22056349, map[string]*analyticsv1.Cell{
+				"contract_sum": numberCell(16190010), "paid_sum": numberCell(16190010), "paid_share": numberCell(1),
+				"ref_enstru_code": textCell(""),
+			}),
 			wantWhere: []string{pair, "year IN 2025"}, wantOrder: []string{"year DESC", "contract_id ASC"},
-			wantColumns: []string{"contract_id", "year", "customer_bin", "supplier_bin"},
-			want:        customerOf200(22056349, companyAppearancesPublishedText, nil),
+			wantColumns: []string{
+				"contract_id", "year", "customer_bin", "supplier_bin",
+				"contract_sum", "paid_sum", "paid_share", "ref_enstru_code",
+			},
+			want: customerOf200(22056349, companyAppearancesPublishedText, companyindicators.SignalMetricsAppearance{
+				Amounts: map[string]float64{"contract_sum": 16190010, "paid_sum": 16190010},
+				Shares:  map[string]float64{"paid_share": 1},
+				Counts:  map[string]int64{},
+			}),
 		},
 		{
 			// A signal has no customer and no year: the year asked for does
 			// not filter, and the appearance carries none.
 			indicator: companyindicators.IndicatorSharedSupplierContacts, table: "shared_supplier_contacts",
-			row:       map[string]*analyticsv1.Cell{"id": integerCell(21), "supplier_bin": textCell(companyAppearancesBIN)},
+			row: map[string]*analyticsv1.Cell{
+				"id": integerCell(21), "supplier_bin": textCell(companyAppearancesBIN), "group_size": integerCell(4),
+			},
 			wantWhere: []string{"supplier_bin IN 100"}, wantOrder: []string{"id ASC"},
-			wantColumns: []string{"id", "supplier_bin"},
+			wantColumns: []string{"id", "supplier_bin", "group_size"},
 			want: companyindicators.IndicatorAppearance{
 				ID: 21, Role: companyindicators.CompanyRoleSupplier, CreatedAt: companyAppearancesPublishedText,
+				Details: companyindicators.SignalMetricsAppearance{
+					Amounts: map[string]float64{}, Shares: map[string]float64{},
+					Counts: map[string]int64{"group_size": 4},
+				},
 			},
 		},
 	}
@@ -411,10 +489,15 @@ func TestCompanyAppearancesTravelInTheScopeOfTheUser(t *testing.T) {
 	assert.True(t, request.GetDistinct())
 	assert.Equal(t, []string{"supplier_bin IN 100", "year IN 2025"}, companyAppearancesWhere(request.GetWhere()))
 	assert.Equal(t, []string{"id ASC"}, companyAppearancesOrder(request.GetOrderBy()))
-	assert.Equal(t, []string{"id", "supplier_bin"}, request.GetColumns())
+	// The group size is the same in every row of a signal, so the rows stay
+	// one per signal.
+	assert.Equal(t, []string{"id", "supplier_bin", "group_size"}, request.GetColumns())
 	assert.Equal(t, []companyindicators.IndicatorAppearance{{
 		ID: 21, IndicatorType: indicator, Role: companyindicators.CompanyRoleSupplier,
 		CreatedAt: companyAppearancesPublishedText,
+		Details: companyindicators.SignalMetricsAppearance{
+			Amounts: map[string]float64{}, Shares: map[string]float64{}, Counts: map[string]int64{},
+		},
 	}}, appearances)
 
 	// An export cannot be distinct, so every row is read in pages.

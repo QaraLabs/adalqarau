@@ -135,6 +135,25 @@ func TestToProtoCompanyIndicatorsResult(t *testing.T) {
 	assert.InDelta(t, 15.5, appearance.GetDetails().GetDumpingContract().GetDumpingPercentage(), 0.001)
 }
 
+func TestToProtoIndicatorDetailsCarriesSignalMetrics(t *testing.T) {
+	t.Parallel()
+
+	details := toProtoIndicatorDetails(companyindicatorsmodel.SignalMetricsAppearance{
+		RefEnstruCode: "802010.000.000003",
+		Amounts:       map[string]float64{"contract_sum": 18_000_000, "paid_sum": 18_000_000},
+		Shares:        map[string]float64{"paid_share": 1},
+		Counts:        map[string]int64{"contract_count": 2},
+	})
+
+	metrics := details.GetSignalMetrics()
+	require.NotNil(t, metrics)
+	assert.Nil(t, details.GetDumpingContract())
+	assert.Equal(t, "802010.000.000003", metrics.GetRefEnstruCode())
+	assert.Equal(t, map[string]float64{"contract_sum": 18_000_000, "paid_sum": 18_000_000}, metrics.GetAmounts())
+	assert.Equal(t, map[string]float64{"paid_share": 1}, metrics.GetShares())
+	assert.Equal(t, map[string]int64{"contract_count": 2}, metrics.GetCounts())
+}
+
 func TestToProtoCompanyIndicatorsSummaryResult(t *testing.T) {
 	t.Parallel()
 

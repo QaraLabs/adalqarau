@@ -309,6 +309,8 @@ message IndicatorDetails {
   optional FrequentCobiddersDetails frequent_cobidders = 5;
   // For anomalous prices.
   optional AnomalousPricesDetails anomalous_prices = 6;
+  // For every other indicator: the measured values behind the signal.
+  optional SignalMetricsDetails signal_metrics = 8;
 }
 
 message DumpingContractDetails {
@@ -401,6 +403,22 @@ message AnomalousPricesDetails {
   optional double enstru_deviation_percentage = 4;
   // Percentage deviation from Goszakup median (optional).
   optional double goszakup_deviation_percentage = 5;
+}
+
+// SignalMetricsDetails is the evidence of an indicator without a message of
+// its own: its measured values keyed by name, as the roadmap indicators'
+// lists carry them. Keys are stable identifiers such as `paid_sum`,
+// `paid_share`, or `contract_count`; a value that does not apply is absent.
+message SignalMetricsDetails {
+  // TRU code (goods/works/services code) or code prefix the signal is
+  // about, empty when it has none.
+  string ref_enstru_code = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Amounts in tenge.
+  map<string, double> amounts = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Shares between 0 and 1.
+  map<string, double> shares = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Counts.
+  map<string, int64> counts = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // SearchCompaniesRequest is the request message for SearchCompanies.

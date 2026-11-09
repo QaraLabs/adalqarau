@@ -73,6 +73,57 @@ type companyAppearanceSource struct {
 	// details returns the indicator's evidence; nil when the page shows
 	// none.
 	details func(row record) companyindicators.IndicatorDetails
+	// metrics is the evidence of an indicator without details of its own,
+	// read in place of columns and details.
+	metrics signalMetrics
+}
+
+// signalMetrics names the columns of an indicator's measured values. A
+// value's key is its column name, as the roadmap indicators' lists name
+// them, unless names gives another; the page labels values by key.
+type signalMetrics struct {
+	truCode                 string
+	amounts, shares, counts []string
+	names                   map[string]string
+}
+
+func (m signalMetrics) empty() bool {
+	return m.truCode == "" && len(m.amounts)+len(m.shares)+len(m.counts) == 0
+}
+
+func (m signalMetrics) columns() []string {
+	columns := slices.Concat(m.amounts, m.shares, m.counts)
+	if m.truCode != "" {
+		columns = append(columns, m.truCode)
+	}
+	return columns
+}
+
+func (m signalMetrics) details(row record) companyindicators.SignalMetricsAppearance {
+	key := func(column string) string { return cmp.Or(m.names[column], column) }
+	numbers := func(columns []string) map[string]float64 {
+		values := make(map[string]float64, len(columns))
+		for _, column := range columns {
+			if row.has(column) {
+				values[key(column)] = row.number(column)
+			}
+		}
+		return values
+	}
+	details := companyindicators.SignalMetricsAppearance{
+		Amounts: numbers(m.amounts),
+		Shares:  numbers(m.shares),
+		Counts:  make(map[string]int64, len(m.counts)),
+	}
+	for _, column := range m.counts {
+		if row.has(column) {
+			details.Counts[key(column)] = row.integer(column)
+		}
+	}
+	if m.truCode != "" {
+		details.RefEnstruCode = row.text(m.truCode)
+	}
+	return details
 }
 
 // companyAppearanceSources lists the indicators in the order the page lists
@@ -201,38 +252,77 @@ var companyAppearanceSources = []companyAppearanceSource{
 		indicator: companyindicators.IndicatorSeasonalYearEndSpike,
 		table:     "seasonal_year_end_spike", id: "id", year: "year",
 		customer: "customer_bin", supplier: "supplier_bin", calculated: true,
+		metrics: signalMetrics{
+			amounts: []string{"december_sum", "total_sum"},
+			shares:  []string{"december_share"},
+			counts:  []string{"december_payment_count", "payment_count"},
+		},
 	},
 	{
 		indicator: companyindicators.IndicatorDuplicatePlanCosts,
 		table:     "duplicate_plan_costs", id: "id", year: "year",
 		customer: "customer_bin", supplier: "supplier_bin", calculated: true,
+		metrics: signalMetrics{
+			truCode: "ref_enstru_code",
+			amounts: []string{"duplicate_sum", "duplicate_price"},
+			counts:  []string{"duplicate_count"},
+		},
 	},
 	{
 		indicator: companyindicators.IndicatorUnitQuantityAnomalies,
 		table:     "unit_quantity_anomalies", id: "id", year: "year",
 		customer: "customer_bin", supplier: "supplier_bin", calculated: true,
+		metrics: signalMetrics{
+			truCode: "ref_enstru_code",
+			amounts: []string{"unit_price", "group_avg_unit_price"},
+			counts:  []string{"group_size"},
+			// The group here is the contracts the price is compared with,
+			// not a group of suppliers.
+			names: map[string]string{"group_size": "comparison_group_size"},
+		},
 	},
 	{
 		// Rows can span regions: The analytics service applies the scope to region_ids.
 		indicator: companyindicators.IndicatorDirectAwardConcentration,
 		table:     "direct_award_concentration", id: "id", year: "fin_year",
 		customer: "customer_bin", supplier: "supplier_bin", calculated: true,
+		metrics: signalMetrics{
+			truCode: "ref_enstru_prefix",
+			amounts: []string{"direct_amount"},
+			shares:  []string{"supplier_share"},
+			counts:  []string{"direct_contract_count"},
+		},
 	},
 	{
 		indicator: companyindicators.IndicatorRepeatedNeed,
 		table:     "repeated_need", id: "id", year: "year",
 		customer: "customer_bin", suppliers: "supplier_bins", calculated: true,
+		metrics: signalMetrics{
+			truCode: "ref_enstru_code",
+			amounts: []string{"allocated_sum"},
+			counts:  []string{"contract_count", "supplier_count"},
+		},
 	},
 	{
 		indicator: companyindicators.IndicatorMultiSupplierFragmentation,
 		table:     "multi_supplier_fragmentation", id: "id", year: "year",
 		customer: "customer_bin", suppliers: "supplier_bins", calculated: true,
+		metrics: signalMetrics{
+			truCode: "ref_enstru_code",
+			amounts: []string{"total_sum"},
+			counts:  []string{"months_count", "contract_count", "supplier_count"},
+		},
 	},
 	{
 		// One contract per row; the contract identifies the signal.
 		indicator: companyindicators.IndicatorPaymentWithoutAct,
 		table:     "payment_without_act", id: "contract_id", year: "year",
 		customer: "customer_bin", supplier: "supplier_bin", calculated: true,
+		metrics: signalMetrics{
+			truCode: "ref_enstru_code",
+			amounts: []string{"contract_sum", "paid_sum"},
+			shares:  []string{"paid_share"},
+		},
 	},
 	{
 		// A signal is a supplier and a contact it shares; it has no
@@ -242,6 +332,7 @@ var companyAppearanceSources = []companyAppearanceSource{
 		indicator: companyindicators.IndicatorSharedSupplierContacts,
 		table:     "shared_supplier_contacts", scopedTable: "shared_supplier_contact_dimensions", id: "id",
 		supplier: "supplier_bin", calculated: true,
+		metrics: signalMetrics{counts: []string{"group_size"}},
 	},
 }
 
@@ -490,6 +581,7 @@ func (s companyAppearanceSource) request(read companyAppearanceRead) *analyticsv
 		}
 	}
 	request.Columns = append(request.Columns, s.columns...)
+	request.Columns = append(request.Columns, s.metrics.columns()...)
 	return request
 }
 
@@ -537,8 +629,11 @@ func (s companyAppearanceSource) appearance(
 		appearance.Role, appearance.CounterpartyBIN = companyindicators.CompanyRoleSupplier, customer
 	}
 
-	if s.details != nil {
+	switch {
+	case s.details != nil:
 		appearance.Details = s.details(row)
+	case !s.metrics.empty():
+		appearance.Details = s.metrics.details(row)
 	}
 	return appearance
 }

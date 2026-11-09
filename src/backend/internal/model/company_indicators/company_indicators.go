@@ -205,6 +205,17 @@ type ContractFragmentationAppearance struct {
 
 func (ContractFragmentationAppearance) isIndicatorDetails() {}
 
+// SignalMetricsAppearance is the evidence of an indicator without details of
+// its own: its measured values keyed by name. Shares are between 0 and 1.
+type SignalMetricsAppearance struct {
+	RefEnstruCode string
+	Amounts       map[string]float64
+	Shares        map[string]float64
+	Counts        map[string]int64
+}
+
+func (SignalMetricsAppearance) isIndicatorDetails() {}
+
 // CompanyWithIndicatorCounts represents a company with its indicator counts for search results.
 type CompanyWithIndicatorCounts struct {
 	BIN                        string

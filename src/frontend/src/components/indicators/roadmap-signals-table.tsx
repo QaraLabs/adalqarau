@@ -12,31 +12,9 @@ import type {
 import { useRegionLabels } from "@/lib/bindings";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
+import { formatShareMetric, signalMetricLabel } from "@/lib/signal-metrics";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-
-const METRIC_LABELS: Record<string, () => string> = {
-  direct_amount: m.roadmap_metric_direct_amount,
-  category_direct_amount: m.roadmap_metric_category_direct_amount,
-  category_total_amount: m.roadmap_metric_category_total_amount,
-  allocated_sum: m.roadmap_metric_allocated_sum,
-  total_sum: m.roadmap_metric_total_sum,
-  avg_month_sum: m.roadmap_metric_avg_month_sum,
-  contract_sum: m.roadmap_metric_contract_sum,
-  paid_sum: m.roadmap_metric_paid_sum,
-  supplier_share: m.roadmap_metric_supplier_share,
-  strict_direct_share: m.roadmap_metric_strict_direct_share,
-  paid_share: m.roadmap_metric_paid_share,
-  act_coverage: m.roadmap_metric_act_coverage,
-  supplier_contract_count: m.roadmap_metric_supplier_contract_count,
-  direct_contract_count: m.roadmap_metric_direct_contract_count,
-  supplier_count: m.roadmap_metric_supplier_count,
-  contract_count: m.roadmap_metric_contract_count,
-  months_count: m.roadmap_metric_months_count,
-  coverage_contract_count: m.roadmap_metric_coverage_contract_count,
-  coverage_act_contract_count: m.roadmap_metric_coverage_act_contract_count,
-  group_size: m.roadmap_metric_group_size,
-};
 
 /**
  * The number of distinct ENSTRU codes of a contract's planned items. The TRU
@@ -237,7 +215,7 @@ export function RoadmapSignalsTable({
       cell: ({ row }) => (
         <Metrics
           values={row.original.shareMetrics}
-          format={formatRoadmapShareMetric}
+          format={formatShareMetric}
         />
       ),
     },
@@ -306,9 +284,7 @@ function Metrics({
     <dl className="grid grid-cols-[max-content_max-content] gap-x-3 gap-y-1 text-xs">
       {entries.map(([key, value]) => (
         <div key={key} className="contents">
-          <dt className="text-muted-foreground">
-            {METRIC_LABELS[key]?.() ?? key.replaceAll("_", " ")}
-          </dt>
+          <dt className="text-muted-foreground">{signalMetricLabel(key)}</dt>
           <dd className="text-right font-medium whitespace-nowrap tabular-nums">
             {format(value)}
           </dd>
@@ -316,8 +292,4 @@ function Metrics({
       ))}
     </dl>
   );
-}
-
-export function formatRoadmapShareMetric(value: number | bigint) {
-  return `${(Number(value) * 100).toFixed(1)}%`;
 }

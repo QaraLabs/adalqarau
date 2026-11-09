@@ -5,10 +5,12 @@ import type { IndicatorDetails } from "@/lib/api/company-indicators";
 import {
   formatCurrency,
   formatMonthName,
+  formatNumber,
   formatPercent,
 } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethod } from "@/lib/localized-domain";
+import { formatShareMetric, signalMetricLabel } from "@/lib/signal-metrics";
 import { m } from "@/paraglide/messages.js";
 
 type IndicatorDetailsCopy = Record<string, string>;
@@ -186,6 +188,42 @@ function IndicatorDetailsCell({
             </span>
           </DetailRow>
         )}
+        {d.refEnstruCode && (
+          <DetailRow label={`${indicatorCopy.truCode}:`}>
+            <TruCodeLabel code={d.refEnstruCode} />
+          </DetailRow>
+        )}
+      </DetailPanel>
+    );
+  }
+
+  if (details.signalMetrics) {
+    const d = details.signalMetrics;
+    const values = [
+      ...Object.entries(d.amounts).map(
+        ([key, value]) => [key, formatCurrency(value)] as const,
+      ),
+      ...Object.entries(d.shares).map(
+        ([key, value]) => [key, formatShareMetric(value)] as const,
+      ),
+      ...Object.entries(d.counts).map(
+        ([key, value]) => [key, formatNumber(Number(value))] as const,
+      ),
+    ];
+    if (!values.length && !d.refEnstruCode) {
+      return <span className="text-muted-foreground">-</span>;
+    }
+    return (
+      <DetailPanel>
+        {values.map(([key, value], index) => (
+          <DetailRow
+            key={key}
+            label={`${signalMetricLabel(key)}:`}
+            emphasis={index === 0}
+          >
+            {value}
+          </DetailRow>
+        ))}
         {d.refEnstruCode && (
           <DetailRow label={`${indicatorCopy.truCode}:`}>
             <TruCodeLabel code={d.refEnstruCode} />
