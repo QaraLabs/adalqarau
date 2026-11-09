@@ -17,15 +17,24 @@ import (
 // required modules are tested on their own; here their output is given.
 var inputs = []string{
 	"CREATE DATABASE ${build}",
+	// Company A has two cards in the source; the search lists it once,
+	// under the card that names it everywhere (companies).
 	`CREATE TABLE ${build}.company_cards (bin String, pid Int64, name_ru String, full_name_ru String,
 		name_kk String, full_name_kk String) ENGINE = MergeTree ORDER BY (bin, pid)`,
-	// Company A has two cards. Names sort by letters before punctuation.
 	`INSERT INTO ${build}.company_cards VALUES
-		('A', 1, '"Бета"', '', '', ''), ('A', 2, 'Альфа', '', '', ''),
-		('B', 3, 'Гамма', '', '', ''), ('C', 4, 'Без сигналов', '', '', '')`,
+		('A', 1, 'Старое имя', '', '', ''), ('A', 2, 'Альфа', '', '', ''),
+		('B', 3, '"Бета"', '', '', ''), ('C', 4, 'Без сигналов', '', '', ''),
+		('D', 0, 'Дельта', '', '', ''), ('E', 0, '', '', '', '')`,
+	`CREATE TABLE ${build}.companies (bin String, pid Int64, name_ru String, full_name_ru String,
+		name_kk String, full_name_kk String) ENGINE = MergeTree ORDER BY bin`,
+	// Names sort by letters before punctuation. D and E have no portal
+	// participant, so both have pid 0.
+	`INSERT INTO ${build}.companies VALUES
+		('A', 2, 'Альфа', '', '', ''), ('B', 3, '"Бета"', '', '', ''), ('C', 4, 'Без сигналов', '', '', ''),
+		('D', 0, 'Дельта', '', '', ''), ('E', 0, '', '', '', '')`,
 	`CREATE TABLE ${build}.company_indicator_counts (bin String, ` + countColumns + `) ENGINE = MergeTree ORDER BY bin`,
 	`INSERT INTO ${build}.company_indicator_counts (bin, super_dumping, direct_award_concentration, total_count) VALUES
-		('A', 2, 1, 3), ('B', 1, 0, 1)`,
+		('A', 2, 1, 3), ('B', 1, 0, 1), ('D', 1, 0, 1), ('E', 1, 0, 1)`,
 	`CREATE TABLE ${build}.company_indicator_region_counts (bin String, region_id UInt16, ` + countColumns + `)
 		ENGINE = MergeTree ORDER BY (bin, region_id)`,
 	// A's direct-award signal is reported in regions 1 and 2, so the region
@@ -68,28 +77,33 @@ func build(t *testing.T) *modtest.Built {
 	return built
 }
 
-func TestNationalRowsAreCardsOfCompaniesWithSignals(t *testing.T) {
+func TestNationalRowsAreCompaniesWithSignals(t *testing.T) {
 	t.Parallel()
 	built := build(t)
 	rows := built.Rows(t, companysearch.Module.Tables[0])
 
 	type card struct {
+		bin                                           string
 		pid, order, superDumping, total, risk, scored int64
 	}
 	got := make([]card, 0, len(rows))
 	for _, row := range rows {
 		got = append(got, card{
+			text(t, row["bin"]),
 			integer(t, row["pid"]), integer(t, row["name_order"]), integer(t, row["super_dumping"]),
 			integer(t, row["total_count"]), integer(t, row["risk_score"]), integer(t, row["risk_contracts"]),
 		})
 	}
-	// A card without signals is not listed; the risk is the one of every
-	// year. "Бета" sorts after "Альфа" although the quote comes first in
-	// bytes, as in PostgreSQL.
+	// A company is listed once whatever its cards, and one without signals
+	// is not listed; the risk is the one of every year. "Бета" sorts after
+	// "Без сигналов" although the quote comes first in bytes, as in
+	// PostgreSQL. Companies that share pid 0 are each listed once too; an
+	// empty name sorts first.
 	assert.Equal(t, []card{
-		{pid: 1, order: 2, superDumping: 2, total: 3, risk: 55, scored: 4},
-		{pid: 2, order: 0, superDumping: 2, total: 3, risk: 55, scored: 4},
-		{pid: 3, order: 3, superDumping: 1, total: 1},
+		{bin: "A", pid: 2, order: 1, superDumping: 2, total: 3, risk: 55, scored: 4},
+		{bin: "B", pid: 3, order: 3, superDumping: 1, total: 1},
+		{bin: "D", pid: 0, order: 4, superDumping: 1, total: 1},
+		{bin: "E", pid: 0, order: 0, superDumping: 1, total: 1},
 	}, got)
 }
 
@@ -120,13 +134,19 @@ func TestRegionalRowsCountASignalOfSeveralRegionsOnce(t *testing.T) {
 	}
 
 	both := visible(1, 2)
-	assert.Equal(t, [4]int64{3, 1, 100, 2}, both[1], "two dumping signals and the award once")
-	assert.Equal(t, both[1], both[2], "every card of the company")
-	assert.Equal(t, [4]int64{1, 1, 0, 0}, visible(2)[1], "the award is visible from either region")
+	assert.Equal(t, map[int64][4]int64{2: {3, 1, 100, 2}}, both, "two dumping signals and the award once, on A's one row")
+	assert.Equal(t, [4]int64{1, 1, 0, 0}, visible(2)[2], "the award is visible from either region")
 	// Region 3 shows A's risk there but no signal of A.
 	three := visible(3)
-	assert.Equal(t, [4]int64{0, 0, 40, 1}, three[1])
+	assert.Equal(t, [4]int64{0, 0, 40, 1}, three[2])
 	assert.Equal(t, [4]int64{1, 0, 0, 0}, three[3])
+}
+
+func text(t *testing.T, value any) string {
+	t.Helper()
+	text, ok := value.(string)
+	require.True(t, ok, "%v is not a text", value)
+	return text
 }
 
 func integer(t *testing.T, value any) int64 {

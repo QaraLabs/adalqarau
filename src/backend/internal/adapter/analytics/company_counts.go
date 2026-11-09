@@ -266,15 +266,16 @@ var searchIndicators = []struct {
 // companySearchNames are the name columns of the search tables.
 var companySearchNames = []string{"name_ru", "full_name_ru", "name_kk", "full_name_kk"}
 
-// SearchCompanies lists company cards with at least minimumSignalCount
-// signals (and at least one) of the indicators not excluded: by exact BIN
-// for twelve digits, by BIN prefix for fewer, by name otherwise, and every
-// card for an empty query. Cards are sorted by that count or by risk, then by
-// the other, then by name; an exact BIN lists its cards by identifier.
+// SearchCompanies lists companies with at least minimumSignalCount signals
+// (and at least one) of the indicators not excluded: by exact BIN for twelve
+// digits, by BIN prefix for fewer, by name otherwise, and every company for
+// an empty query. A company is one row, under the card that names it (see the
+// company search projection). Companies are sorted by that count or by risk,
+// then by the other, then by name.
 //
-// It reads in two steps. The first ranks the cards and counts them, keeping
-// only a number and the sort keys per card; the second reads the names and
-// counts of the cards of the page.
+// It reads in two steps. The first ranks the companies and counts them,
+// keeping only a number and the sort keys per company; the second reads the
+// names and counts of the companies of the page.
 func (r *CompanyCountReads) SearchCompanies(
 	ctx context.Context,
 	query string,
@@ -419,11 +420,12 @@ func (s companySearch) riskMeasures() ([]*analyticsv1.Measure, []*analyticsv1.Fo
 	return measures, []*analyticsv1.Formula{{Name: "risk", Expression: arithmetic(analyticsv1.ArithmeticOperator_ARITHMETIC_OPERATOR_DIVIDE, numerator, multiply(integer(20), n))}}
 }
 
-// rank selects the page of cards: per card its visible total and risk.
+// rank selects the page of companies: per company its visible total and risk.
 func (s companySearch) rank(limit uint32, offset uint64) *analyticsv1.AggregateRequest {
 	measures, formulas := s.riskMeasures()
-	// A card is a BIN and a participant ID. The ID alone is not enough:
-	// companies the portal has no participant for share pid 0.
+	// A row is a BIN and the participant ID of its card, one per BIN. The ID
+	// alone is not enough: companies the portal has no participant for share
+	// pid 0.
 	return &analyticsv1.AggregateRequest{
 		Table:    s.table(),
 		Scope:    scopeOf(s.regions),
@@ -433,17 +435,16 @@ func (s companySearch) rank(limit uint32, offset uint64) *analyticsv1.AggregateR
 		Formulas: formulas,
 		Having: []*analyticsv1.Clause{anyOf(condition("total", analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL,
 			integerValues([]int64{s.minimum})...))},
-		// The grouped columns follow, so an exact BIN lists its cards by
-		// identifier.
+		// The grouped columns follow, so the order is stable.
 		OrderBy:   s.order,
 		Page:      &analyticsv1.Page{Limit: limit, Offset: offset},
 		WithTotal: true,
 	}
 }
 
-// details reads the names and the count of every indicator of the cards. It
-// selects every combination of their BINs and pids, which may include cards
-// not on the page; the caller picks the page's cards by both.
+// details reads the names and the count of every indicator of the companies. It
+// selects every combination of their BINs and pids, which may include rows
+// not on the page; the caller picks the page's rows by both.
 func (s companySearch) details(bins []string, pids []int64) *analyticsv1.AggregateRequest {
 	measures := make([]*analyticsv1.Measure, 0, len(searchIndicators))
 	for _, column := range searchIndicators {

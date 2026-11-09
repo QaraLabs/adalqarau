@@ -1,37 +1,42 @@
--- The company search: every company card with its signal counts and risk,
--- for the list of companies with the most signals and for search by BIN or
--- name. PostgreSQL lists one row per card of a BIN, so this does too.
+-- The company search: every company with its signal counts and risk, for
+-- the list of companies with the most signals and for search by BIN or name.
+-- A company is listed once, under the card the rest of the build shows as
+-- its name (`companies`, one card per BIN). The source can hold several
+-- cards per BIN, and every one of them would carry the same counts, so
+-- listing cards repeated the company down the list.
 --
 -- Two tables serve two kinds of callers. A caller who may read every region
--- reads company_search, one row per card with the national counts. A caller
+-- reads company_search, one row per company with the national counts. A caller
 -- restricted to some regions reads company_search_regions and adds up the
--- rows of its regions: one row per card and set of regions, holding the
+-- rows of its regions: one row per company and set of regions, holding the
 -- signals reported in exactly that set. A signal is in one row only, so a
 -- caller who sees several of its regions counts it once.
 --
 -- Rows sort by their count and then by name the way PostgreSQL sorts text
--- (glibc en_US.UTF-8): name_order numbers the cards in that order, so readers
--- sort by an integer. ICU with variable characters shifted is the closest
--- ClickHouse has; on the 2025 slice 1.7% of cards are ordered differently
--- among cards with the same letters, by punctuation and spaces.
+-- (glibc en_US.UTF-8): name_order numbers the companies in that order, so
+-- readers sort by an integer. ICU with variable characters shifted is the closest
+-- ClickHouse has; on the 2025 slice 1.7% of names are ordered differently
+-- among names with the same letters, by punctuation and spaces.
 --
--- Memory: the numbering sorts the name and key of every card and spills
+-- Memory: the numbering sorts the name and key of every company and spills
 -- beyond 256 MiB; joins are grace hash joins that split the right side into
 -- buckets of at most 256 MiB; the grouping runs on one thread and spills
 -- beyond 128 MiB. At 25 times the 2025 slice (about three times production)
--- the step takes 36 s with a 0.78 GiB peak.
+-- the step took 36 s with a 0.78 GiB peak when it listed every card; one row
+-- per company is fewer rows.
 
 -- Only the sort key travels through the sort; the names are joined to the
--- numbers afterwards.
+-- numbers afterwards, by BIN: companies the portal has no participant for
+-- share pid 0, so a join on pid would pair each of them with all the others.
 CREATE OR REPLACE TABLE ${build}.company_search_order
 ENGINE = MergeTree
-ORDER BY pid
+ORDER BY bin
 AS
-SELECT pid, toInt64(rowNumberInAllBlocks()) AS name_order
+SELECT bin, toInt64(rowNumberInAllBlocks()) AS name_order
 FROM (
-    SELECT pid
-    FROM ${build}.company_cards
-    ORDER BY name_ru COLLATE 'en-u-ka-shifted', bin, pid
+    SELECT bin
+    FROM ${build}.companies
+    ORDER BY name_ru COLLATE 'en-u-ka-shifted', bin
 )
 SETTINGS max_threads = 1, max_bytes_before_external_sort = 268435456;
 
@@ -40,11 +45,11 @@ ENGINE = MergeTree
 ORDER BY (bin, pid)
 AS
 SELECT c.bin, c.pid, c.name_ru, c.full_name_ru, c.name_kk, c.full_name_kk, o.name_order
-FROM ${build}.company_cards AS c
-INNER JOIN ${build}.company_search_order AS o ON o.pid = c.pid
+FROM ${build}.companies AS c
+INNER JOIN ${build}.company_search_order AS o ON o.bin = c.bin
 SETTINGS join_algorithm = 'grace_hash', grace_hash_join_initial_buckets = 16, max_bytes_in_join = 268435456, max_threads = 2;
 
--- A card is listed when its company has a signal. Risk is the company's over
+-- A company is listed when it has a signal. Risk is the company's over
 -- every year; a company without scored contracts has none (risk_contracts
 -- is 0).
 CREATE OR REPLACE TABLE ${build}.company_search

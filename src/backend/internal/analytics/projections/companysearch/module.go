@@ -1,5 +1,5 @@
-// Package companysearch declares the company search: per company card, its
-// names, signal counts, and risk, nationally and per set of regions.
+// Package companysearch declares the company search: per company, its names,
+// signal counts, and risk, nationally and per set of regions.
 package companysearch
 
 import (
@@ -35,15 +35,16 @@ var Indicators = []string{
 func card() []module.Column {
 	return []module.Column{
 		{Name: "bin", Kind: module.Text},
-		// The source identifier of the card; unique across cards.
+		// The source identifier of the card that names the company (see
+		// the companies table); one per BIN.
 		{Name: "pid", Kind: module.Integer},
 		{Name: "name_ru", Kind: module.Text},
 		{Name: "full_name_ru", Kind: module.Text},
 		{Name: "name_kk", Kind: module.Text},
 		{Name: "full_name_kk", Kind: module.Text},
-		// The position of the card when cards are sorted by name_ru, then
-		// BIN and pid, the way PostgreSQL sorts text. Sort by it instead of
-		// by the name.
+		// The position of the company when companies are sorted by
+		// name_ru, then BIN and pid, the way PostgreSQL sorts text. Sort by
+		// it instead of by the name.
 		{Name: "name_order", Kind: module.Integer},
 	}
 }
@@ -72,7 +73,7 @@ var Module = module.Module{
 	SQL:      stepSQL,
 	Tables: []module.Table{
 		{
-			// One row per card of a company with a signal, with the national
+			// One row per company with a signal, with the national
 			// counts. It has no region and is not national: only a caller
 			// who may read every region reads it.
 			Name: "company_search",
@@ -85,7 +86,7 @@ var Module = module.Module{
 			}),
 		},
 		{
-			// One row per card and set of regions: the signals reported in
+			// One row per company and set of regions: the signals reported in
 			// exactly those regions. A caller adds up the rows it sees, which
 			// counts a signal of several of its regions once. Rows of one
 			// region also carry the parts of the company's risk there: the

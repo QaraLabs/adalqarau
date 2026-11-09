@@ -194,7 +194,7 @@ func TestSearchCompaniesNationallyReadsOneRowPerCard(t *testing.T) {
 	assert.Equal(t, []*analyticsv1.Order{order("risk", true), order("total", true), order("name_order", false)}, top.GetOrderBy())
 
 	exact := fake.aggregates[1]
-	assert.Empty(t, exact.GetOrderBy(), "an exact BIN lists its cards by identifier")
+	assert.Empty(t, exact.GetOrderBy(), "an exact BIN matches one company; no sort is needed")
 	assert.Equal(t, analyticsv1.Operator_OPERATOR_IN, exact.GetWhere()[0].GetAnyOf()[0].GetOp())
 }
 
