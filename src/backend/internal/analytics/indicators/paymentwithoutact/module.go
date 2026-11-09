@@ -38,6 +38,7 @@ var Module = module.Module{
 			{Name: "ref_enstru_code", Kind: module.Text},
 			{Name: "ref_enstru_name", Kind: module.Text},
 			{Name: "ref_units_code", Kind: module.Text},
+			{Name: "enstru_code_count", Kind: module.Integer},
 			{Name: "contract_sum", Kind: module.Number},
 			{Name: "paid_sum", Kind: module.Number},
 			{Name: "paid_share", Kind: module.Number},

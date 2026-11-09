@@ -133,6 +133,7 @@ SELECT
     tru.code AS ref_enstru_code,
     tru.name AS ref_enstru_name,
     tru.unit AS ref_units_code,
+    toInt64(tru.code_count) AS enstru_code_count,
     toFloat64(c.contract_sum) AS contract_sum,
     toFloat64(c.paid_sum) AS paid_sum,
     toFloat64(c.paid_sum) / toFloat64(c.contract_sum) AS paid_share,
@@ -147,19 +148,28 @@ SELECT
 FROM flagged AS c
 LEFT JOIN (
     -- The subject of the contract, when all of its active planned items name
-    -- one code and one unit.
+    -- one code and one unit, and the number of distinct codes they name, so
+    -- a contract of several subjects can be told from one without any. A
+    -- contract without coded items has no row and reads 0.
     SELECT
         contract_id,
-        min(trimBoth(ref_enstru_code)) AS code,
-        min(if(desc_ru != '', desc_ru, extra_desc_ru)) AS name,
-        min(ref_units_code) AS unit
-    FROM ${build}.contract_plans
-    WHERE NOT is_deleted
-      AND is_active
-      AND trimBoth(ref_enstru_code) != ''
-      AND contract_id IN (SELECT id FROM ${build}.payment_without_act_candidates)
+        if(uniqExact(plan_code, plan_unit) = 1, min(plan_code), '') AS code,
+        if(uniqExact(plan_code, plan_unit) = 1, min(plan_name), '') AS name,
+        if(uniqExact(plan_code, plan_unit) = 1, min(plan_unit), '') AS unit,
+        uniqExact(plan_code) AS code_count
+    FROM (
+        SELECT
+            contract_id,
+            trimBoth(ref_enstru_code) AS plan_code,
+            if(desc_ru != '', desc_ru, extra_desc_ru) AS plan_name,
+            ref_units_code AS plan_unit
+        FROM ${build}.contract_plans
+        WHERE NOT is_deleted
+          AND is_active
+          AND trimBoth(ref_enstru_code) != ''
+          AND contract_id IN (SELECT id FROM ${build}.payment_without_act_candidates)
+    )
     GROUP BY contract_id
-    HAVING uniqExact(trimBoth(ref_enstru_code), ref_units_code) = 1
 ) AS tru ON tru.contract_id = c.id
 LEFT JOIN ${build}.companies AS customer ON customer.bin = c.customer_bin
 LEFT JOIN ${build}.companies AS supplier ON supplier.bin = c.supplier_bin

@@ -122,7 +122,7 @@ var roadmapSignalSources = map[string]roadmapSignalSource{
 			signal.RefUnitsCode = row.text("ref_units_code")
 			signal.AmountMetrics = roadmapSignalNumbers(row, "contract_sum", "paid_sum")
 			signal.ShareMetrics = roadmapSignalNumbers(row, "paid_share", "act_coverage")
-			signal.CountMetrics = roadmapSignalIntegers(row, "coverage_contract_count", "coverage_act_contract_count")
+			signal.CountMetrics = roadmapSignalIntegers(row, "coverage_contract_count", "coverage_act_contract_count", "enstru_code_count")
 		},
 	},
 	indicatormodel.KeySharedSupplierContacts: {

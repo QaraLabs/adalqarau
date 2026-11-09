@@ -306,6 +306,7 @@ func TestRowCarriesEvidenceAndDimensions(t *testing.T) {
 		"trd_buy_id":                  int64(9100),
 		"trd_buy_number_anno":         "ANNO-1",
 		"ref_enstru_code":             "",
+		"enstru_code_count":           int64(0),
 	}
 	for column, want := range wantValues {
 		if number, isNumber := want.(float64); isNumber {
@@ -347,21 +348,22 @@ func TestSubjectIsNamedOnlyWhenPlannedItemsAgree(t *testing.T) {
 		name             string
 		plans            []*analyticsv1.ContractPlan
 		code, unit, text string
+		codes            int64
 	}{
-		{name: "one item", plans: []*analyticsv1.ContractPlan{plan(1, "171", "796", "Бумага")}, code: "171", unit: "796", text: "Бумага"},
+		{name: "one item", plans: []*analyticsv1.ContractPlan{plan(1, "171", "796", "Бумага")}, code: "171", unit: "796", text: "Бумага", codes: 1},
 		{
 			name:  "items of one code and unit",
 			plans: []*analyticsv1.ContractPlan{plan(1, " 171 ", "796", "Бумага Б"), plan(2, "171", "796", "Бумага А")},
-			code:  "171", unit: "796", text: "Бумага А",
+			code:  "171", unit: "796", text: "Бумага А", codes: 1,
 		},
-		{name: "two codes", plans: []*analyticsv1.ContractPlan{plan(1, "171", "796", "Бумага"), plan(2, "172", "796", "Картон")}},
-		{name: "two units", plans: []*analyticsv1.ContractPlan{plan(1, "171", "796", "Бумага"), plan(2, "171", "166", "Бумага")}},
+		{name: "two codes", plans: []*analyticsv1.ContractPlan{plan(1, "171", "796", "Бумага"), plan(2, "172", "796", "Картон")}, codes: 2},
+		{name: "two units", plans: []*analyticsv1.ContractPlan{plan(1, "171", "796", "Бумага"), plan(2, "171", "166", "Бумага")}, codes: 1},
 		{
 			name:  "inactive, deleted, and uncoded items are ignored",
 			plans: []*analyticsv1.ContractPlan{plan(1, "171", "796", "Бумага"), inactive, deleted, plan(5, "  ", "166", "Без кода")},
-			code:  "171", unit: "796", text: "Бумага",
+			code:  "171", unit: "796", text: "Бумага", codes: 1,
 		},
-		{name: "extra description stands in for a missing one", plans: []*analyticsv1.ContractPlan{fallback}, code: "171", unit: "796", text: "Бумага офисная"},
+		{name: "extra description stands in for a missing one", plans: []*analyticsv1.ContractPlan{fallback}, code: "171", unit: "796", text: "Бумага офисная", codes: 1},
 		{name: "no items"},
 	}
 
@@ -378,6 +380,9 @@ func TestSubjectIsNamedOnlyWhenPlannedItemsAgree(t *testing.T) {
 		if row["ref_enstru_code"] != c.code || row["ref_units_code"] != c.unit || row["ref_enstru_name"] != c.text {
 			t.Errorf("%s: subject = (%v, %v, %v), want (%q, %q, %q)", c.name,
 				row["ref_enstru_code"], row["ref_units_code"], row["ref_enstru_name"], c.code, c.unit, c.text)
+		}
+		if row["enstru_code_count"] != c.codes {
+			t.Errorf("%s: enstru_code_count = %v, want %d", c.name, row["enstru_code_count"], c.codes)
 		}
 	}
 }

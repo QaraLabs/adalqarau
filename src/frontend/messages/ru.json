@@ -735,6 +735,7 @@
   "roadmap_metric_coverage_contract_count": "Договоры в выборке",
   "roadmap_metric_coverage_act_contract_count": "Договоры с актами",
   "roadmap_metric_group_size": "Размер группы",
+  "roadmap_signals_several_tru": "Несколько ТРУ: {count}",
   "contract_execution_title": "Исполнение договора",
   "contract_execution_loading": "Загрузка данных об исполнении…",
   "contract_execution_status": "Статус",

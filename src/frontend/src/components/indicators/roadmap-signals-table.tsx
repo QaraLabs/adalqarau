@@ -38,6 +38,18 @@ const METRIC_LABELS: Record<string, () => string> = {
   group_size: m.roadmap_metric_group_size,
 };
 
+/**
+ * The number of distinct ENSTRU codes of a contract's planned items. The TRU
+ * cell shows it, so the counts column leaves it out.
+ */
+const ENSTRU_CODE_COUNT = "enstru_code_count";
+
+function withoutKey<T>(values: Record<string, T>, key: string) {
+  return Object.fromEntries(
+    Object.entries(values).filter(([name]) => name !== key),
+  );
+}
+
 interface RoadmapSignalsTableProps {
   items: RoadmapSignal[];
   indicator: RoadmapIndicator;
@@ -193,12 +205,24 @@ export function RoadmapSignalsTable({
     tru: {
       id: "tru",
       header: m.risk_indicator_tru(),
-      cell: ({ row }) => (
-        <TruCodeLabel
-          code={row.original.refEnstruCode}
-          name={row.original.refEnstruName}
-        />
-      ),
+      cell: ({ row }) => {
+        const codes = Number(row.original.countMetrics[ENSTRU_CODE_COUNT] ?? 0);
+        // A contract whose planned items name several codes has no single
+        // subject; say so instead of leaving the cell blank.
+        if (!row.original.refEnstruCode && codes > 1) {
+          return (
+            <span className="text-xs whitespace-nowrap text-muted-foreground">
+              {m.roadmap_signals_several_tru({ count: codes })}
+            </span>
+          );
+        }
+        return (
+          <TruCodeLabel
+            code={row.original.refEnstruCode}
+            name={row.original.refEnstruName}
+          />
+        );
+      },
     },
     amount: {
       id: "amount",
@@ -222,7 +246,7 @@ export function RoadmapSignalsTable({
       header: () => sortable("COUNT", m.roadmap_signals_counts()),
       cell: ({ row }) => (
         <Metrics
-          values={row.original.countMetrics}
+          values={withoutKey(row.original.countMetrics, ENSTRU_CODE_COUNT)}
           format={(value) => formatNumber(Number(value))}
         />
       ),

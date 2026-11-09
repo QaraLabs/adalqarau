@@ -690,12 +690,13 @@ func TestRoadmapSignalsMapPaymentWithoutAct(t *testing.T) {
 			"act_coverage":                numberCell(0.85),
 			"coverage_contract_count":     integerCell(40),
 			"coverage_act_contract_count": integerCell(34),
+			"enstru_code_count":           integerCell(1),
 			"trd_buy_id":                  integerCell(70),
 			"trd_buy_number_anno":         textCell("70-1"),
 		},
-		// A contract whose planned items name several subjects has none,
-		// and a contract can lack a customer or a supplier.
-		{"contract_id": integerCell(12)},
+		// A contract whose planned items name several subjects has none
+		// but counts them, and a contract can lack a customer or a supplier.
+		{"contract_id": integerCell(12), "enstru_code_count": integerCell(3)},
 	}}}
 	reads := newTablesClient(t, fake).RoadmapSignalReads()
 
@@ -717,7 +718,7 @@ func TestRoadmapSignalsMapPaymentWithoutAct(t *testing.T) {
 		RefUnitsCode:    "796",
 		AmountMetrics:   map[string]float64{"contract_sum": 1000, "paid_sum": 900},
 		ShareMetrics:    map[string]float64{"paid_share": 0.9, "act_coverage": 0.85},
-		CountMetrics:    map[string]int64{"coverage_contract_count": 40, "coverage_act_contract_count": 34},
+		CountMetrics:    map[string]int64{"coverage_contract_count": 40, "coverage_act_contract_count": 34, "enstru_code_count": 1},
 	}, signals[0])
 	assert.Equal(t, indicatormodel.RoadmapSignal{
 		Indicator:       "payment_without_act",
@@ -727,7 +728,7 @@ func TestRoadmapSignalsMapPaymentWithoutAct(t *testing.T) {
 		ContractPlanIDs: []int64{},
 		AmountMetrics:   map[string]float64{"contract_sum": 0, "paid_sum": 0},
 		ShareMetrics:    map[string]float64{"paid_share": 0, "act_coverage": 0},
-		CountMetrics:    map[string]int64{"coverage_contract_count": 0, "coverage_act_contract_count": 0},
+		CountMetrics:    map[string]int64{"coverage_contract_count": 0, "coverage_act_contract_count": 0, "enstru_code_count": 3},
 	}, signals[1], "a row of missing values")
 }
 
