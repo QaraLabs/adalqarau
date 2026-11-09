@@ -136,8 +136,10 @@ func TestIndicatorsSummaryCountsCountryOrCallerRegions(t *testing.T) {
 		indicatorCountsByYearTable: {
 			countRow(indicatormodel.ContractSumIncrease, 2025, -1, 10),
 			countRow(indicatormodel.SuperDumping, 2024, -1, 4),
+			countRow(indicatormodel.JointBidders, 2025, -1, 6),
 		},
 		indicatorCountsByRegionTable: {
+			countRow(indicatormodel.JointBidders, 2025, 1, 6),
 			countRow(indicatormodel.ContractSumIncrease, 2025, 1, 3),
 			countRow(indicatormodel.ContractSumIncrease, 2025, 2, 5),
 			countRow(indicatormodel.ContractSumIncrease, 2025, 3, 2),
@@ -163,18 +165,24 @@ func TestIndicatorsSummaryCountsCountryOrCallerRegions(t *testing.T) {
 			assert.Equal(t, test.table, fake.queries[0].GetTable())
 			definitions := home.DashboardIndicators()
 			require.Len(t, summaries, len(definitions))
+			// Every catalog indicator has a yearly count, so every one is
+			// on the overview.
+			require.Len(t, definitions, len(home.IndicatorCatalog()))
 			for position, summary := range summaries {
 				assert.Equal(t, definitions[position].Indicator, summary.Indicator, "catalog order")
 				assert.Equal(t, definitions[position].Route, summary.Route)
 				switch summary.Indicator {
 				case indicatormodel.ContractSumIncrease:
 					assert.Equal(t, test.want, summary.Total)
+				case indicatormodel.JointBidders:
+					assert.Equal(t, int64(6), summary.Total)
 				default:
 					assert.Zero(t, summary.Total)
 				}
 				// Only indicators the build has signals of, in any year,
 				// carry the publication time.
-				hasSignals := summary.Indicator == indicatormodel.ContractSumIncrease || summary.Indicator == indicatormodel.SuperDumping
+				hasSignals := summary.Indicator == indicatormodel.ContractSumIncrease || summary.Indicator == indicatormodel.SuperDumping ||
+					summary.Indicator == indicatormodel.JointBidders
 				if assert.Equal(t, hasSignals, summary.LastUpdated != nil, summary.Indicator) && hasSignals {
 					assert.True(t, publishedAt.Equal(*summary.LastUpdated))
 				}

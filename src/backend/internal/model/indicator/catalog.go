@@ -93,11 +93,13 @@ func Catalog() []Definition {
 		},
 		{
 			Indicator: PartnershipIntensity, Label: "Концентрация договоров заказчик–поставщик",
-			Access: AccessPublic, Task: true, LegacyEvent: LegacyEventPartnershipIntensity,
+			Route:  "/indicators/partnership-intensity",
+			Access: AccessPublic, Dashboard: true, Task: true, LegacyEvent: LegacyEventPartnershipIntensity,
 		},
 		{
 			Indicator: JointBidders, Label: "Повторное совместное участие поставщиков",
-			Access: AccessPublic, Task: true, LegacyEvent: LegacyEventJointBidders,
+			Route:  "/indicators/joint-bidders",
+			Access: AccessPublic, Dashboard: true, Task: true, LegacyEvent: LegacyEventJointBidders,
 		},
 		{
 			Indicator: SeasonalYearEndSpike, Label: "Концентрация платежей в конце года",

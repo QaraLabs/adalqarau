@@ -28,8 +28,7 @@ const TREND_YEARS = 12;
  * Finding counts per dashboard indicator for every available financial year,
  * for the overview and the indicator catalog. The server scopes the counts to
  * the viewer's regions, so they match the indicator lists the viewer can
- * open. Partnership intensity and joint bidders are not dashboard indicators
- * and are absent from the response.
+ * open.
  *
  * Without a requested year the hook settles on the latest year up to
  * `defaultYear` that has findings, so the first screen is not a column of
