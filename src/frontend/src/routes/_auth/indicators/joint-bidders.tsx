@@ -436,8 +436,14 @@ function JointBiddersPage() {
       },
       cell: ({ row }) => {
         const winners = row.original.collusionDistinctWinnerCount;
+        // Without evidence the pair or triple did not meet the pattern; a
+        // dash read as missing data.
         if (winners == null)
-          return <span className="text-muted-foreground">—</span>;
+          return (
+            <span className="text-xs text-muted-foreground">
+              {m.joint_bidders_pattern_not_matched()}
+            </span>
+          );
         const market =
           row.original.collusionMarketTenderCount != null &&
           row.original.collusionMarketSupplierCount != null

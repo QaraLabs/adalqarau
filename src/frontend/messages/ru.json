@@ -177,6 +177,7 @@
   "joint_bidders_pattern_header": "Паттерн совместного участия",
   "joint_bidders_collusion_single_customer": "Один заказчик",
   "joint_bidders_pattern_matched": "Совпадение с паттерном",
+  "joint_bidders_pattern_not_matched": "Нет совпадения",
   "joint_bidders_collusion_market": "рынок: {tenders} процедур, {suppliers} поставщиков",
   "joint_bidders_collusion_market_unavailable": "размер рынка не определён",
   "joint_bidders_collusion_evidence": "Победителей: {winners}; смен победителя: {switches}; заказчиков: {customers}; {market}",

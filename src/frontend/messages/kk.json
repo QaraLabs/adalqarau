@@ -177,6 +177,7 @@
   "joint_bidders_pattern_header": "Бірлескен қатысу үлгісі",
   "joint_bidders_collusion_single_customer": "Бір тапсырыс беруші",
   "joint_bidders_pattern_matched": "Үлгіге сәйкес келеді",
+  "joint_bidders_pattern_not_matched": "Сәйкестік жоқ",
   "joint_bidders_collusion_market": "нарық: {tenders} рәсім, {suppliers} жеткізуші",
   "joint_bidders_collusion_market_unavailable": "нарық көлемі анықталмады",
   "joint_bidders_collusion_evidence": "Жеңімпаздар: {winners}; жеңімпаз ауысуы: {switches}; тапсырыс берушілер: {customers}; {market}",
