@@ -54,20 +54,58 @@ func (r *SeasonalYearEndSpikeReads) ListSeasonal(
 	if !matches {
 		return []indicator.SeasonalYearEndSpikeRecord{}, 0, nil
 	}
-	rows, total, err := r.client.seasonalRiskPage(ctx, seasonalYearEndSpikeTable, filter, where,
-		seasonalRiskOrder(filter, seasonalYearEndSpikeSortable,
-			order("december_share", true), order("december_sum", true), order("id", false)))
+	rows, total, err := r.client.seasonalRiskPage(ctx, seasonalYearEndSpikeTable, filter, where, seasonalYearEndSpikeOrder(filter))
 	if err != nil {
 		return nil, 0, err
 	}
+	records, err := r.records(ctx, filter, rows)
+	if err != nil {
+		return nil, 0, err
+	}
+	return records, total, nil
+}
 
+// StreamSeasonal reads every group the filter matches, in the order of
+// ListSeasonal, in one pass, and hands the groups on in batches of up to size
+// with their evidence. Limit and Offset do not apply.
+func (r *SeasonalYearEndSpikeReads) StreamSeasonal(
+	ctx context.Context,
+	filter indicator.RiskListFilter,
+	size int,
+	yield func([]indicator.SeasonalYearEndSpikeRecord) error,
+) error {
+	where, matches := seasonalYearEndSpikeClauses(filter)
+	if !matches {
+		return nil
+	}
+	return r.client.seasonalRiskStream(ctx, seasonalYearEndSpikeTable, filter, where, seasonalYearEndSpikeOrder(filter), size,
+		func(rows []record) error {
+			records, err := r.records(ctx, filter, rows)
+			if err != nil {
+				return err
+			}
+			return yield(records)
+		})
+}
+
+func seasonalYearEndSpikeOrder(filter indicator.RiskListFilter) []*analyticsv1.Order {
+	return seasonalRiskOrder(filter, seasonalYearEndSpikeSortable,
+		order("december_share", true), order("december_sum", true), order("id", false))
+}
+
+// records maps rows to groups with the contracts and payments of each.
+func (r *SeasonalYearEndSpikeReads) records(
+	ctx context.Context,
+	filter indicator.RiskListFilter,
+	rows []record,
+) ([]indicator.SeasonalYearEndSpikeRecord, error) {
 	keys := make([]string, 0, len(rows))
 	for _, row := range rows {
 		keys = append(keys, row.text("evidence_key"))
 	}
 	contracts, err := r.contracts(ctx, seasonalRiskScope(filter.RegionIDs), keys)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	records := make([]indicator.SeasonalYearEndSpikeRecord, 0, len(rows))
@@ -75,7 +113,7 @@ func (r *SeasonalYearEndSpikeReads) ListSeasonal(
 		key := row.text("evidence_key")
 		evidence, marshalErr := seasonalRiskJSON(contracts[key])
 		if marshalErr != nil {
-			return nil, 0, fmt.Errorf("analytics: seasonal year-end spike %s evidence: %w", key, marshalErr)
+			return nil, fmt.Errorf("analytics: seasonal year-end spike %s evidence: %w", key, marshalErr)
 		}
 		records = append(records, indicator.SeasonalYearEndSpikeRecord{
 			ID:            row.integer("id"),
@@ -90,7 +128,7 @@ func (r *SeasonalYearEndSpikeReads) ListSeasonal(
 			ContractCount: int32(row.integer("contract_count")),
 		})
 	}
-	return records, total, nil
+	return records, nil
 }
 
 // ListYears returns the calendar years that have groups, newest first. The
@@ -374,6 +412,25 @@ func (c *Client) seasonalRiskPage(
 		return nil, 0, err
 	}
 	return rows, total, nil
+}
+
+// seasonalRiskStream reads every row of a risk table matching where, in the
+// given order, in one export stream, in batches of up to size.
+func (c *Client) seasonalRiskStream(
+	ctx context.Context,
+	table string,
+	filter indicator.RiskListFilter,
+	where []*analyticsv1.Clause,
+	orderBy []*analyticsv1.Order,
+	size int,
+	each func([]record) error,
+) error {
+	return c.exportBatches(ctx, &analyticsv1.ExportRequest{
+		Table:   table,
+		Scope:   seasonalRiskScope(filter.RegionIDs),
+		Where:   where,
+		OrderBy: orderBy,
+	}, size, each)
 }
 
 // seasonalRiskTradeMethods returns the trade method names present in a

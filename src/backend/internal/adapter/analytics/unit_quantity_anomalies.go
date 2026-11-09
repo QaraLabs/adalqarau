@@ -50,20 +50,54 @@ func (r *UnitQuantityAnomaliesReads) ListUnitQuantity(
 	if !matches {
 		return []indicator.UnitQuantityAnomaly{}, 0, nil
 	}
-	rows, total, err := r.client.seasonalRiskPage(ctx, unitQuantityAnomaliesTable, filter, where,
-		seasonalRiskOrder(filter, unitQuantityAnomaliesSortable, order("zscore_abs", true), order("id", false)))
+	rows, total, err := r.client.seasonalRiskPage(ctx, unitQuantityAnomaliesTable, filter, where, unitQuantityAnomaliesOrder(filter))
 	if err != nil {
 		return nil, 0, err
 	}
+	anomalies, err := unitQuantityAnomaliesOf(rows)
+	if err != nil {
+		return nil, 0, err
+	}
+	return anomalies, total, nil
+}
+
+// StreamUnitQuantity reads every anomaly the filter matches, in the order of
+// ListUnitQuantity, in one pass, and hands them on in batches of up to size.
+// Limit and Offset do not apply.
+func (r *UnitQuantityAnomaliesReads) StreamUnitQuantity(
+	ctx context.Context,
+	filter indicator.RiskListFilter,
+	size int,
+	yield func([]indicator.UnitQuantityAnomaly) error,
+) error {
+	where, matches := unitQuantityAnomaliesClauses(filter)
+	if !matches {
+		return nil
+	}
+	return r.client.seasonalRiskStream(ctx, unitQuantityAnomaliesTable, filter, where, unitQuantityAnomaliesOrder(filter), size,
+		func(rows []record) error {
+			anomalies, err := unitQuantityAnomaliesOf(rows)
+			if err != nil {
+				return err
+			}
+			return yield(anomalies)
+		})
+}
+
+func unitQuantityAnomaliesOrder(filter indicator.RiskListFilter) []*analyticsv1.Order {
+	return seasonalRiskOrder(filter, unitQuantityAnomaliesSortable, order("zscore_abs", true), order("id", false))
+}
+
+func unitQuantityAnomaliesOf(rows []record) ([]indicator.UnitQuantityAnomaly, error) {
 	anomalies := make([]indicator.UnitQuantityAnomaly, 0, len(rows))
 	for _, row := range rows {
-		anomaly, mapErr := unitQuantityAnomaliesAnomaly(row)
-		if mapErr != nil {
-			return nil, 0, mapErr
+		anomaly, err := unitQuantityAnomaliesAnomaly(row)
+		if err != nil {
+			return nil, err
 		}
 		anomalies = append(anomalies, anomaly)
 	}
-	return anomalies, total, nil
+	return anomalies, nil
 }
 
 // GetUnitQuantityComparison returns an anomaly, one page of the items its

@@ -269,3 +269,64 @@ func TestReadsBeforeTheFirstBuildAreNamedAndValuesAreEmpty(t *testing.T) {
 	require.NoError(t, err, "no year exists yet")
 	assert.Empty(t, years)
 }
+
+// An export of a whole list used to page it: every 1,000 rows was a query
+// that sorted the list again, and every 4,000 also counted it. Stream reads
+// it in one export, in the list's order, and hands it on in batches.
+func TestStreamReadsAWholeListInOneExport(t *testing.T) {
+	t.Parallel()
+	const total, batch = 10_000, 4_000
+	rows := make(tableRows, 0, total)
+	for id := range int64(total) {
+		rows = append(rows, map[string]*analyticsv1.Cell{"id": integerCell(id + 1)})
+	}
+	fake := &tablesFake{tables: map[string]tableRows{"items": rows}}
+	completed := 0
+	table := newTable(newTablesClient(t, fake), tableSpec[int64]{
+		name:    "items",
+		row:     func(row record) int64 { return row.integer("id") },
+		clauses: func(export.GetIndicatorFilter) []*analyticsv1.Clause { return nil },
+		sort: func([]string) []*analyticsv1.Order {
+			return []*analyticsv1.Order{order("id", true)}
+		},
+		complete: func(context.Context, *Client, []int64) error {
+			completed++
+			return nil
+		},
+	})
+	filter := export.GetIndicatorFilter{Regions: region.Regions{region.Astana}, ForWorkbook: true}
+
+	// The former export: a window of a batch at a time with its count.
+	paged := 0
+	for offset := int32(0); ; offset += batch {
+		page := filter
+		page.Offset, page.Limit = offset, batch
+		items, _, err := listWithCount[int64](t.Context(), table, page)
+		require.NoError(t, err)
+		paged += len(items)
+		if len(items) == 0 {
+			break
+		}
+	}
+	require.Equal(t, total, paged)
+	pagedReads := len(fake.queries)
+	fake.queries, completed = nil, 0
+
+	var sizes []int
+	var ids []int64
+	err := table.Stream(t.Context(), filter, batch, func(items []int64) error {
+		sizes = append(sizes, len(items))
+		ids = append(ids, items...)
+		return nil
+	})
+	require.NoError(t, err)
+	t.Logf("paged reads: %d queries; streamed reads: %d queries, %d export", pagedReads, len(fake.queries), len(fake.exports))
+	assert.Greater(t, pagedReads, 10)
+	assert.Empty(t, fake.queries, "no page and no count")
+	require.Len(t, fake.exports, 1)
+	assert.Equal(t, "id", fake.exports[0].GetOrderBy()[0].GetColumn(), "the list's order")
+	assert.Equal(t, analyticsv1.SortDirection_SORT_DIRECTION_DESC, fake.exports[0].GetOrderBy()[0].GetDirection())
+	assert.Equal(t, []int{4_000, 4_000, 2_000}, sizes)
+	assert.Equal(t, 3, completed, "every batch is completed for the workbook")
+	assert.Len(t, ids, total)
+}

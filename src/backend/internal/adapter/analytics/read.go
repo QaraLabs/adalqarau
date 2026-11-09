@@ -171,6 +171,31 @@ func (c *Client) export(ctx context.Context, request *analyticsv1.ExportRequest,
 	return nil
 }
 
+// exportBatches reads every matching row of a table in one export stream and
+// hands the rows on in batches of up to size. The stream is read only as
+// batches are handled, so a slow consumer holds the read back instead of
+// buffering the table.
+func (c *Client) exportBatches(ctx context.Context, request *analyticsv1.ExportRequest, size int, each func([]record) error) error {
+	size = max(size, 1)
+	batch := make([]record, 0, size)
+	err := c.export(ctx, request, func(row record) error {
+		batch = append(batch, row)
+		if len(batch) < size {
+			return nil
+		}
+		full := batch
+		batch = make([]record, 0, size)
+		return each(full)
+	})
+	if err != nil {
+		return err
+	}
+	if len(batch) > 0 {
+		return each(batch)
+	}
+	return nil
+}
+
 // readError names a read refused because nothing is published, the only
 // failed precondition a read has.
 func readError(err error) error {

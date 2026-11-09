@@ -108,6 +108,26 @@ func (t *Table[T]) List(ctx context.Context, filter export.GetIndicatorFilter) (
 	return t.items(rows), nil
 }
 
+// Stream reads every row the filter matches in the order of List, in one
+// pass, and hands the rows on in batches of up to size, completed as a
+// workbook shows them. Paging the same rows would sort the list again for
+// every page.
+func (t *Table[T]) Stream(ctx context.Context, filter export.GetIndicatorFilter, size int, yield func([]T) error) error {
+	request := &analyticsv1.ExportRequest{
+		Table:   t.spec.name,
+		Scope:   scopeOf(filter.Regions),
+		Where:   t.spec.clauses(filter),
+		OrderBy: t.spec.sort(filter.SortCriteria),
+	}
+	return t.client.exportBatches(ctx, request, size, func(rows []record) error {
+		items, err := t.page(ctx, rows)
+		if err != nil {
+			return err
+		}
+		return yield(items)
+	})
+}
+
 // ListExportBatch returns up to limit rows with an identifier greater than
 // afterID, in identifier order. The filter's page and sort do not apply.
 func (t *Table[T]) ListExportBatch(

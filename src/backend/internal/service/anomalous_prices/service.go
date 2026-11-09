@@ -16,6 +16,7 @@ type CustomerSupplierRepository interface {
 type Repository interface {
 	List(context.Context, GetParams) ([]AnomalousPrice, int64, error)
 	ListForExport(context.Context, GetParams) ([]AnomalousPrice, error)
+	StreamForExport(context.Context, GetParams, int, func([]AnomalousPrice) error) error
 	ListExportBatch(context.Context, GetParams, int64, int32) ([]AnomalousPrice, error)
 	Comparison(context.Context, int64) (PriceComparison, error)
 	AvailableYears(context.Context) ([]int32, error)
@@ -136,6 +137,20 @@ func (s *Service) GetAnomalousPricesForExport(
 		return nil, fmt.Errorf("list anomalous prices: %w", err)
 	}
 	return prices, nil
+}
+
+// StreamAnomalousPricesForExport hands on every anomaly the criteria match,
+// in the order of the list, in batches of up to size, read in one pass.
+func (s *Service) StreamAnomalousPricesForExport(
+	ctx context.Context,
+	params GetParams,
+	size int,
+	yield func([]AnomalousPrice) error,
+) error {
+	if err := s.repository.StreamForExport(ctx, params, size, yield); err != nil {
+		return fmt.Errorf("stream anomalous prices: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) ListExportBatch(

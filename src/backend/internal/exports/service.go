@@ -103,10 +103,13 @@ type SpoolBudget interface {
 	Begin(context.Context) (context.Context, func() error, error)
 }
 
-// IndicatorExportSource pages through one indicator's list. Enriched rows and
-// the list's sort are what an export of that indicator shows.
+// IndicatorExportSource reads one indicator's list: a window of it with List,
+// or the whole of it in one pass with Stream, in batches of up to the given
+// size. Enriched rows and the list's sort are what an export of that
+// indicator shows.
 type IndicatorExportSource[T any] interface {
 	List(context.Context, export.GetIndicatorFilter) ([]T, int64, error)
+	Stream(context.Context, export.GetIndicatorFilter, int, func([]T) error) error
 }
 
 type ContractDiffExportSource = IndicatorExportSource[analysis.ContractDiff]
@@ -123,6 +126,7 @@ type FrequentCobidderExportSource = IndicatorExportSource[analysis.FrequentCobid
 
 type AnomalousPriceExportSource interface {
 	GetAnomalousPricesForExport(context.Context, export.AnomalousPriceCriteria) ([]export.AnomalousPrice, error)
+	StreamAnomalousPricesForExport(context.Context, export.AnomalousPriceCriteria, int, func([]export.AnomalousPrice) error) error
 }
 
 type ContractFragmentationExportSource = IndicatorExportSource[analysis.ContractFragmentation]
@@ -158,6 +162,10 @@ type RiskIndicatorExportSource interface {
 	ListDuplicate(context.Context, indicator.RiskListFilter) ([]indicator.DuplicatePlanCost, int64, error)
 	ListUnitQuantity(context.Context, indicator.RiskListFilter) ([]indicator.UnitQuantityAnomaly, int64, error)
 	ListRoadmapExport(context.Context, string, indicator.RiskListFilter) ([]indicator.RoadmapExportRow, error)
+	StreamSeasonal(context.Context, indicator.RiskListFilter, int, func([]indicator.SeasonalYearEndSpikeRecord) error) error
+	StreamDuplicate(context.Context, indicator.RiskListFilter, int, func([]indicator.DuplicatePlanCost) error) error
+	StreamUnitQuantity(context.Context, indicator.RiskListFilter, int, func([]indicator.UnitQuantityAnomaly) error) error
+	StreamRoadmapExport(context.Context, string, indicator.RiskListFilter, int, func([]indicator.RoadmapExportRow) error) error
 }
 
 // Queue schedules export work in the transaction that records it, so a

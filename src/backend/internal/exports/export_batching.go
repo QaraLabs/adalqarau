@@ -135,13 +135,29 @@ func exportWindow(filter export.GetIndicatorFilter) (offset, rows int64) {
 	return int64(max(filter.Offset, 0)), int64(max(filter.Limit, 0))
 }
 
+// streamIndicatorExport reads the part of an indicator's list an export
+// covers. A whole list is read in one pass: paging it would sort the list
+// again for every page and count it with every page. A requested window is at
+// most a few pages and is read as before.
+func streamIndicatorExport[T any](
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	source IndicatorExportSource[T],
+	yield func([]T) error,
+) error {
+	if filter.IsFetchAll {
+		filter.ForWorkbook = true
+		return source.Stream(ctx, filter, int(allIndicatorsExportBatchSize), yield)
+	}
+	return streamSortedOffsetExportBatches(ctx, filter, source.List, yield)
+}
+
 func streamSortedOffsetExportBatches[T any](
 	ctx context.Context,
 	filter export.GetIndicatorFilter,
 	fetch func(context.Context, export.GetIndicatorFilter) ([]T, int64, error),
 	yield func([]T) error,
 ) error {
-	// ponytail: offset paging preserves list sort; add composite cursors only if large exports regress.
 	offset, remaining := exportWindow(filter)
 	filter.Offset = int32(offset)
 	if remaining <= 0 {

@@ -44,6 +44,51 @@ func TestStreamKeysetExportBatchesIsBoundedCompleteAndOrdered(t *testing.T) {
 	assert.Equal(t, []int32{4000, 4000, 4000, 4000}, limits)
 }
 
+// countingSource records whether an export read its list in one pass or as
+// pages.
+type countingSource struct {
+	lists, streams int
+	filter         export.GetIndicatorFilter
+}
+
+func (s *countingSource) List(_ context.Context, filter export.GetIndicatorFilter) ([]int, int64, error) {
+	s.lists++
+	if filter.Offset > 0 {
+		return nil, 0, nil
+	}
+	return []int{1, 2}, 2, nil
+}
+
+func (s *countingSource) Stream(_ context.Context, filter export.GetIndicatorFilter, size int, yield func([]int) error) error {
+	s.streams++
+	s.filter = filter
+	if err := yield(make([]int, size)); err != nil {
+		return err
+	}
+	return yield([]int{1})
+}
+
+func TestIndicatorExportReadsAWholeListInOnePass(t *testing.T) {
+	t.Parallel()
+	whole := &countingSource{}
+	exported := 0
+	err := streamIndicatorExport(t.Context(), export.GetIndicatorFilter{IsFetchAll: true}, IndicatorExportSource[int](whole), func(batch []int) error {
+		exported += len(batch)
+		return nil
+	})
+	require.NoError(t, err)
+	assert.Equal(t, 1, whole.streams)
+	assert.Zero(t, whole.lists, "no page and no count")
+	assert.True(t, whole.filter.ForWorkbook, "rows are completed for the workbook")
+	assert.Equal(t, int(allIndicatorsExportBatchSize)+1, exported)
+
+	window := &countingSource{}
+	err = streamIndicatorExport(t.Context(), export.GetIndicatorFilter{Limit: 2}, IndicatorExportSource[int](window), func([]int) error { return nil })
+	require.NoError(t, err)
+	assert.Zero(t, window.streams, "a requested window is read as a page")
+	assert.Equal(t, 1, window.lists)
+}
+
 // pastTheOldCap is more rows than the 1,000,000 fetch-all exports used to stop at.
 const pastTheOldCap = 1_004_500
 

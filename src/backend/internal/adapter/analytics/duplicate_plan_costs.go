@@ -54,20 +54,58 @@ func (r *DuplicatePlanCostsReads) ListDuplicate(
 	if !matches {
 		return []indicator.DuplicatePlanCost{}, 0, nil
 	}
-	rows, total, err := r.client.seasonalRiskPage(ctx, duplicatePlanCostsTable, filter, where,
-		seasonalRiskOrder(filter, duplicatePlanCostsSortable,
-			order("duplicate_count", true), order("duplicate_sum", true), order("id", false)))
+	rows, total, err := r.client.seasonalRiskPage(ctx, duplicatePlanCostsTable, filter, where, duplicatePlanCostsOrder(filter))
 	if err != nil {
 		return nil, 0, err
 	}
+	costs, err := r.costs(ctx, filter, rows)
+	if err != nil {
+		return nil, 0, err
+	}
+	return costs, total, nil
+}
 
+// StreamDuplicate reads every group the filter matches, in the order of
+// ListDuplicate, in one pass, and hands the groups on in batches of up to
+// size with their items. Limit and Offset do not apply.
+func (r *DuplicatePlanCostsReads) StreamDuplicate(
+	ctx context.Context,
+	filter indicator.RiskListFilter,
+	size int,
+	yield func([]indicator.DuplicatePlanCost) error,
+) error {
+	where, matches := duplicatePlanCostsClauses(filter)
+	if !matches {
+		return nil
+	}
+	return r.client.seasonalRiskStream(ctx, duplicatePlanCostsTable, filter, where, duplicatePlanCostsOrder(filter), size,
+		func(rows []record) error {
+			costs, err := r.costs(ctx, filter, rows)
+			if err != nil {
+				return err
+			}
+			return yield(costs)
+		})
+}
+
+func duplicatePlanCostsOrder(filter indicator.RiskListFilter) []*analyticsv1.Order {
+	return seasonalRiskOrder(filter, duplicatePlanCostsSortable,
+		order("duplicate_count", true), order("duplicate_sum", true), order("id", false))
+}
+
+// costs maps rows to groups with the repeated items of each.
+func (r *DuplicatePlanCostsReads) costs(
+	ctx context.Context,
+	filter indicator.RiskListFilter,
+	rows []record,
+) ([]indicator.DuplicatePlanCost, error) {
 	groups := make([]duplicatePlanCostsGroup, 0, len(rows))
 	for _, row := range rows {
 		groups = append(groups, duplicatePlanCostsGroup{row.integer("contract_id"), row.integer("group_plan_id")})
 	}
 	items, err := r.items(ctx, seasonalRiskScope(filter.RegionIDs), groups)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	costs := make([]indicator.DuplicatePlanCost, 0, len(rows))
@@ -75,7 +113,7 @@ func (r *DuplicatePlanCostsReads) ListDuplicate(
 		group := groups[position]
 		evidence, marshalErr := seasonalRiskJSON(items[group])
 		if marshalErr != nil {
-			return nil, 0, fmt.Errorf("analytics: duplicate plan costs of contract %d evidence: %w", group.contractID, marshalErr)
+			return nil, fmt.Errorf("analytics: duplicate plan costs of contract %d evidence: %w", group.contractID, marshalErr)
 		}
 		costs = append(costs, indicator.DuplicatePlanCost{
 			ID:             row.integer("id"),
@@ -91,7 +129,7 @@ func (r *DuplicatePlanCostsReads) ListDuplicate(
 			DuplicateCount: int32(row.integer("duplicate_count")),
 		})
 	}
-	return costs, total, nil
+	return costs, nil
 }
 
 // ListYears returns the financial years that have groups, newest first. The

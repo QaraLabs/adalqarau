@@ -193,8 +193,43 @@ func (r *RoadmapSignalReads) ListRoadmapExport(
 	if err != nil {
 		return nil, err
 	}
+	return roadmapExportRows(indicator, source.signals(indicator, rows))
+}
 
-	signals := source.signals(indicator, rows)
+// StreamRoadmapExport reads every signal of an indicator the filter matches,
+// in the order of ListRoadmapExport, in one pass, and hands them on as export
+// rows in batches of up to size. Limit and Offset do not apply.
+func (r *RoadmapSignalReads) StreamRoadmapExport(
+	ctx context.Context,
+	indicator string,
+	filter indicatormodel.RiskListFilter,
+	size int,
+	yield func([]indicatormodel.RoadmapExportRow) error,
+) error {
+	source, err := roadmapSignalSourceOf(indicator)
+	if err != nil {
+		return err
+	}
+	request, matchable := source.request(filter)
+	if !matchable {
+		return nil
+	}
+	return r.client.exportBatches(ctx, &analyticsv1.ExportRequest{
+		Table:   request.GetTable(),
+		Scope:   request.GetScope(),
+		Where:   request.GetWhere(),
+		OrderBy: request.GetOrderBy(),
+	}, size, func(rows []record) error {
+		items, encodeErr := roadmapExportRows(indicator, source.signals(indicator, rows))
+		if encodeErr != nil {
+			return encodeErr
+		}
+		return yield(items)
+	})
+}
+
+// roadmapExportRows encodes signals as export rows.
+func roadmapExportRows(indicator string, signals []indicatormodel.RoadmapSignal) ([]indicatormodel.RoadmapExportRow, error) {
 	items := make([]indicatormodel.RoadmapExportRow, 0, len(signals))
 	for _, signal := range signals {
 		evidence, marshalErr := json.Marshal(signal)

@@ -77,6 +77,21 @@ func (r *JointBiddersReads) List(
 	return r.table(group).List(ctx, filter)
 }
 
+// Stream reads every group matching the filter in the order of List, in
+// batches of up to size.
+func (r *JointBiddersReads) Stream(
+	ctx context.Context,
+	filter export.GetIndicatorFilter,
+	size int,
+	yield func([]analysis.FrequentCobidder) error,
+) error {
+	group, ok := jointBiddersGroupOf(filter.ParticipantCount)
+	if !ok {
+		return nil
+	}
+	return r.table(group).Stream(ctx, filter, size, yield)
+}
+
 // Count returns the number of groups matching the filter.
 func (r *JointBiddersReads) Count(ctx context.Context, filter export.GetIndicatorFilter) (int64, error) {
 	group, ok := jointBiddersGroupOf(filter.ParticipantCount)

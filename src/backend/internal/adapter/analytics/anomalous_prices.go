@@ -96,6 +96,29 @@ func (r *AnomalousPricesReads) ListForExport(
 	return anomalousPricesOf(rows), nil
 }
 
+// StreamForExport reads every anomaly the criteria match, in the order of
+// List, in one pass, and hands them on in batches of up to size. Offset and
+// Limit do not apply.
+func (r *AnomalousPricesReads) StreamForExport(
+	ctx context.Context,
+	params export.AnomalousPriceCriteria,
+	size int,
+	yield func([]export.AnomalousPrice) error,
+) error {
+	where, matches := anomalousPricesClauses(params)
+	if !matches {
+		return nil
+	}
+	return r.client.exportBatches(ctx, &analyticsv1.ExportRequest{
+		Table:   anomalousPricesTable,
+		Scope:   anomalousPricesScope(params.Regions),
+		Where:   where,
+		OrderBy: []*analyticsv1.Order{anomalousPricesOrder(params)},
+	}, size, func(rows []record) error {
+		return yield(anomalousPricesOf(rows))
+	})
+}
+
 // ListExportBatch returns up to limit anomalies with an identifier greater
 // than afterID, in identifier order. The filter's page and sort do not apply.
 func (r *AnomalousPricesReads) ListExportBatch(

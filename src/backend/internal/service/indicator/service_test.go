@@ -65,6 +65,18 @@ func (r *fakeRepository[T]) List(context.Context, export.GetIndicatorFilter) ([]
 	return append([]T(nil), r.rows...), nil
 }
 
+func (r *fakeRepository[T]) Stream(_ context.Context, _ export.GetIndicatorFilter, size int, yield func([]T) error) error {
+	if err := r.read("stream"); err != nil {
+		return err
+	}
+	for start := 0; start < len(r.rows); start += size {
+		if err := yield(append([]T(nil), r.rows[start:min(start+size, len(r.rows))]...)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (r *fakeRepository[T]) Count(context.Context, export.GetIndicatorFilter) (int64, error) {
 	return r.total, r.read("count")
 }
@@ -79,6 +91,33 @@ func (r *fakeRepository[T]) AvailableTradeMethods(context.Context) ([]string, er
 
 func (r *fakeRepository[T]) LastUpdatedAt(context.Context) (*time.Time, error) {
 	return r.updatedAt, r.read("updated")
+}
+
+func TestStreamEnrichesEachBatchWithoutCountingOrCaching(t *testing.T) {
+	t.Parallel()
+	repository := &fakeRepository[int]{rows: []int{1, 2, 3, 4, 5}, total: 5}
+	enrichedBatches := 0
+	service := New[int](repository, cache.New(slog.New(slog.DiscardHandler), memoryStore{}), Spec[int]{
+		Name: "test",
+		Keys: testKeys,
+		Enrich: func(_ context.Context, rows []int) ([]int, error) {
+			enrichedBatches++
+			for position := range rows {
+				rows[position] *= 10
+			}
+			return rows, nil
+		},
+	})
+
+	var got [][]int
+	err := service.Stream(t.Context(), export.GetIndicatorFilter{}, 2, func(rows []int) error {
+		got = append(got, rows)
+		return nil
+	})
+	require.NoError(t, err)
+	assert.Equal(t, [][]int{{10, 20}, {30, 40}, {50}}, got)
+	assert.Equal(t, 3, enrichedBatches)
+	assert.Equal(t, map[string]int{"stream": 1}, repository.calls, "one read, no count")
 }
 
 var testKeys = Keys{List: "test:get", Years: "test:years", TradeMethods: "test:methods"}

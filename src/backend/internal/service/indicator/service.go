@@ -15,6 +15,9 @@ import (
 // Repository reads one indicator's table.
 type Repository[T any] interface {
 	List(context.Context, export.GetIndicatorFilter) ([]T, error)
+	// Stream reads every row the filter matches in the order of List, in
+	// batches of up to the given size.
+	Stream(context.Context, export.GetIndicatorFilter, int, func([]T) error) error
 	Count(context.Context, export.GetIndicatorFilter) (int64, error)
 	AvailableYears(context.Context) ([]int32, error)
 	AvailableTradeMethods(context.Context) ([]string, error)
@@ -88,6 +91,25 @@ func (s *Service[T]) List(ctx context.Context, filter export.GetIndicatorFilter)
 		s.cache.Set(ctx, key, page[T]{Items: items, Count: total})
 	}
 	return items, total, nil
+}
+
+// Stream hands on every row the filter matches, in the order of List, in
+// batches of up to size, each enriched as List enriches a page. It reads the
+// list once, without counting it or caching it: an export reads it whole.
+func (s *Service[T]) Stream(ctx context.Context, filter export.GetIndicatorFilter, size int, yield func([]T) error) error {
+	err := s.repository.Stream(ctx, filter, size, func(rows []T) error {
+		if s.spec.Enrich != nil {
+			var err error
+			if rows, err = s.spec.Enrich(ctx, rows); err != nil {
+				return fmt.Errorf("enrich: %w", err)
+			}
+		}
+		return yield(rows)
+	})
+	if err != nil {
+		return fmt.Errorf("%s: stream: %w", s.spec.Name, err)
+	}
+	return nil
 }
 
 // GetAvailableYears returns the years present in the indicator, newest first.
