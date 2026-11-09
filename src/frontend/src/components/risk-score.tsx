@@ -50,16 +50,24 @@ export function RiskScore({
   const label = (LABELS[resolvedLevel] ?? LABELS[RiskLevel.UNSPECIFIED])();
 
   // Without a level there is no calculated score, so a 0 would be misleading
-  // and the label is always shown to say why the score is missing.
+  // and the label always says why the score is missing. A compact badge sits
+  // in a narrow table column, so there the label is hover and screen-reader
+  // text rather than a long line that runs into the next column.
   return (
-    <RiskBadge tone={tone} className={className}>
+    <RiskBadge
+      tone={tone}
+      className={className}
+      title={display === "compact" && unknown ? label : undefined}
+    >
       {display === "label" ? null : (
         <span>{score == null || unknown ? "—" : score}</span>
       )}
       {display === "full" ? (
         <span className="hidden font-normal sm:inline">{label}</span>
-      ) : display === "label" || unknown ? (
+      ) : display === "label" ? (
         <span className="font-normal">{label}</span>
+      ) : unknown ? (
+        <span className="sr-only">{label}</span>
       ) : null}
     </RiskBadge>
   );

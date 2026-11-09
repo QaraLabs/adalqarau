@@ -19,10 +19,18 @@ describe("RiskScore", () => {
     expect(
       renderToStaticMarkup(<RiskScore score={80} level="HIGH" />),
     ).toContain("High risk");
-    expect(
-      renderToStaticMarkup(
-        <RiskScore score={0} level="unknown" display="compact" />,
-      ),
-    ).toContain("Insufficient data for risk assessment");
+  });
+
+  it("keeps the unknown label out of the visible text of a compact badge", () => {
+    overwriteGetLocale(() => "en");
+
+    const markup = renderToStaticMarkup(
+      <RiskScore score={0} level="unknown" display="compact" />,
+    );
+    expect(markup).toContain(
+      '<span class="sr-only">Insufficient data for risk assessment</span>',
+    );
+    expect(markup).toContain('title="Insufficient data for risk assessment"');
+    expect(markup).toContain("<span>—</span>");
   });
 });
