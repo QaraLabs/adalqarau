@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.0.3](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.2...backend-v3.0.3) (2026-11-12)
+
+
+### Bug Fixes
+
+* **analytics:** choose active tender rows before reading them in full ([c7e3982](https://github.com/QaraLabs/adalqarau/commit/c7e3982767c585054415d7bd78631ad4d2592f1a))
+* **analytics:** list each company once in the company search ([#596](https://github.com/QaraLabs/adalqarau/issues/596)) ([7f9baf2](https://github.com/QaraLabs/adalqarau/commit/7f9baf2d9f26d321db2283ebefba86632cc0ed05))
+* **backend:** show indicators 10 and 11 on the overview ([#594](https://github.com/QaraLabs/adalqarau/issues/594)) ([9d58bc1](https://github.com/QaraLabs/adalqarau/commit/9d58bc11bb1d7828f4551bfa1ae7f9ca131593b4))
+* say when a paid-without-act contract has several ENSTRU codes ([#597](https://github.com/QaraLabs/adalqarau/issues/597)) ([eec79e0](https://github.com/QaraLabs/adalqarau/commit/eec79e08f51fddbd045d62bd5ef4a1450a7328a2))
+* show evidence for every indicator in a company's signals ([#598](https://github.com/QaraLabs/adalqarau/issues/598)) ([10edbb0](https://github.com/QaraLabs/adalqarau/commit/10edbb079191aef3b16fb6d0a95a46428bf0aae0))
+
+
+### Performance Improvements
+
+* **backend:** read each export in one pass instead of paging it ([#599](https://github.com/QaraLabs/adalqarau/issues/599)) ([3f89195](https://github.com/QaraLabs/adalqarau/commit/3f891952ad43fc72684d5836d807c5e9647de06c))
+
 ## [3.0.2](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.1...backend-v3.0.2) (2026-11-05)
 
 
