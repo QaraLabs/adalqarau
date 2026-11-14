@@ -242,6 +242,7 @@ func TestProcurementClientClassifiesPermanentAndRetryableFailures(t *testing.T) 
 		{name: "forbidden", status: http.StatusForbidden, auth: true},
 		{name: "rate limited", status: http.StatusTooManyRequests, retryable: true, retryAfter: "17"},
 		{name: "server error", status: http.StatusBadGateway, retryable: true},
+		{name: "internal server error", status: http.StatusInternalServerError, retryable: true},
 		{name: "graphql validation", status: http.StatusOK, body: `{"errors":[{"message":"Cannot query field x"}]}`},
 		{name: "graphql expired token", status: http.StatusOK, body: `{"errors":[{"message":"Token expired"}]}`, auth: true},
 	}
@@ -261,6 +262,7 @@ func TestProcurementClientClassifiesPermanentAndRetryableFailures(t *testing.T) 
 			_, err := client.FetchContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
 			require.Error(t, err)
 			assert.Equal(t, tt.retryable, syncing.IsProcurementRetryable(err))
+			assert.Equal(t, tt.retryable, syncing.IsProcurementUnavailable(err))
 			assert.Equal(t, tt.auth, syncing.IsProcurementAuthenticationError(err))
 			if tt.retryAfter != "" {
 				assert.Equal(t, 17*time.Second, syncing.ProcurementRetryAfter(err))

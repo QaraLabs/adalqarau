@@ -40,6 +40,14 @@ func IsProcurementRetryable(err error) bool {
 	return !errors.As(err, &classified) || classified.Retryable()
 }
 
+// IsProcurementUnavailable reports a source that failed to answer: an outage,
+// throttling, or a broken response, as opposed to a request it rejected or a
+// failure on our side. Such a failure clears up without anyone acting on it.
+func IsProcurementUnavailable(err error) bool {
+	var classified *ProcurementError
+	return errors.As(err, &classified) && classified.Retryable() && !classified.Authentication()
+}
+
 // ProcurementRetryAfter returns an upstream-requested delay when present.
 func ProcurementRetryAfter(err error) time.Duration {
 	var classified interface{ RetryAfter() time.Duration }

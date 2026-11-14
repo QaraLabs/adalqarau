@@ -10,6 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/telegram"
+	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 )
@@ -80,11 +81,49 @@ func (a *alerter) settle(ctx context.Context, kind string, err error) error {
 // attempt except explicit cancellations, which settle reports itself. Tender
 // participant jobs are many and individually unimportant; the admin view
 // lists the ones that failed.
+//
+// Goszakup goes down for an hour or two now and then, and the next occurrence
+// picks up what a failed one missed. A job that lost one occurrence to such an
+// outage is therefore only logged; it is reported once the previous
+// occurrence of the same job was lost too.
 func (a *alerter) HandleError(ctx context.Context, job *rivertype.JobRow, err error) *river.ErrorHandlerResult {
-	if job.Attempt >= job.MaxAttempts && job.Kind != KindSyncTenderParticipants {
-		a.jobFailed(ctx, job.Kind, err)
+	if job.Attempt < job.MaxAttempts || job.Kind == KindSyncTenderParticipants {
+		return nil
 	}
+	if !syncing.IsProcurementUnavailable(err) {
+		a.jobFailed(ctx, job.Kind, err)
+		return nil
+	}
+	var repeated bool
+	client, lookupErr := river.ClientFromContextSafely[pgx.Tx](ctx)
+	if lookupErr == nil {
+		repeated, lookupErr = previousRunFailed(ctx, client, job)
+	}
+	if lookupErr != nil {
+		a.logger.ErrorContext(ctx, "Look up previous run", slog.String("job", job.Kind), logging.WithError(lookupErr))
+	}
+	if repeated || lookupErr != nil {
+		a.jobFailed(ctx, job.Kind, fmt.Errorf("second run in a row with Goszakup unavailable: %w", err))
+		return nil
+	}
+	a.logger.WarnContext(ctx, "Job gave up on an unavailable Goszakup; the next run retries",
+		slog.String("job", job.Kind), slog.Int64("job_id", job.ID), logging.WithError(err))
 	return nil
+}
+
+// previousRunFailed reports whether the run of the same kind that finished
+// before job did not complete.
+func previousRunFailed(ctx context.Context, client *river.Client[pgx.Tx], job *rivertype.JobRow) (bool, error) {
+	previous, err := client.JobList(ctx, river.NewJobListParams().
+		Kinds(job.Kind).
+		States(rivertype.JobStateCompleted, rivertype.JobStateDiscarded, rivertype.JobStateCancelled).
+		Where("id < @id", river.NamedArgs{"id": job.ID}).
+		OrderBy(river.JobListOrderByID, river.SortOrderDesc).
+		First(1))
+	if err != nil {
+		return false, fmt.Errorf("list previous %s runs: %w", job.Kind, err)
+	}
+	return len(previous.Jobs) == 1 && previous.Jobs[0].State != rivertype.JobStateCompleted, nil
 }
 
 func (a *alerter) HandlePanic(

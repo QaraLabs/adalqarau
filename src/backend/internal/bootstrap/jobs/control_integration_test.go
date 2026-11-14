@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivertype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -140,6 +141,34 @@ func TestControlOnPostgres(t *testing.T) {
 		assert.Equal(t, first.Job.ID, again.Job.ID)
 		_, execErr = pool.Exec(ctx, "DELETE FROM river.river_job WHERE kind IN ($1, $2)",
 			KindNightlyAnalysis, KindSyncArchivalContracts)
+		require.NoError(t, execErr)
+	})
+
+	t.Run("a source outage is repeated when the previous run also failed", func(t *testing.T) {
+		finish := func(state string) *rivertype.JobRow {
+			inserted, insertErr := control.client.Insert(ctx, SyncRNURegistryArgs{}, nil)
+			require.NoError(t, insertErr)
+			_, execErr := pool.Exec(ctx,
+				"UPDATE river.river_job SET state = $2, finalized_at = NOW() WHERE id = $1", inserted.Job.ID, state)
+			require.NoError(t, execErr)
+			return inserted.Job
+		}
+		first := finish("discarded")
+		repeated, lookupErr := previousRunFailed(ctx, control.client, first)
+		require.NoError(t, lookupErr)
+		assert.False(t, repeated, "no earlier run")
+
+		second := finish("discarded")
+		repeated, lookupErr = previousRunFailed(ctx, control.client, second)
+		require.NoError(t, lookupErr)
+		assert.True(t, repeated)
+
+		finish("completed")
+		fourth := finish("discarded")
+		repeated, lookupErr = previousRunFailed(ctx, control.client, fourth)
+		require.NoError(t, lookupErr)
+		assert.False(t, repeated, "the run before completed")
+		_, execErr := pool.Exec(ctx, "DELETE FROM river.river_job WHERE kind = $1", KindSyncRNURegistry)
 		require.NoError(t, execErr)
 	})
 

@@ -3,6 +3,7 @@ package syncing
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 	"time"
@@ -235,4 +236,15 @@ func TestTenderObservationsPreserveSourceFreshnessAndLegacyIDs(t *testing.T) {
 	})
 
 	assert.Equal(t, []syncpipeline.TenderObservation{{TrdBuyID: 2, ObservedAt: observedAt}, {TrdBuyID: 1}}, got)
+}
+
+func TestIsProcurementUnavailableNeedsAClassifiedSourceFailure(t *testing.T) {
+	t.Parallel()
+
+	// Unclassified errors are retried, but they come from our side, so they
+	// are not a source outage.
+	assert.False(t, IsProcurementUnavailable(errors.New("insert contracts")))
+	assert.True(t, IsProcurementUnavailable(
+		fmt.Errorf("fetch batch: %w", NewProcurementError(errors.New("unexpected HTTP status 500"), true, 0, false))))
+	assert.False(t, IsProcurementUnavailable(NewProcurementError(errors.New("token expired"), true, 0, true)))
 }
