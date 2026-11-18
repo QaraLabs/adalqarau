@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.0.4](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.3...backend-v3.0.4) (2026-11-18)
+
+
+### Bug Fixes
+
+* **backend:** alert on a Goszakup outage only when it outlasts one run ([#605](https://github.com/QaraLabs/adalqarau/issues/605)) ([41182de](https://github.com/QaraLabs/adalqarau/commit/41182decf32a7f4bb0526e60dfb59f4ca4606261))
+* **backend:** count each supplier and customer once in the market totals ([#608](https://github.com/QaraLabs/adalqarau/issues/608)) ([7e120d0](https://github.com/QaraLabs/adalqarau/commit/7e120d009a3a6fe19cacbe3b768f0ac3213cc397))
+
 ## [3.0.3](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.2...backend-v3.0.3) (2026-11-12)
 
 
