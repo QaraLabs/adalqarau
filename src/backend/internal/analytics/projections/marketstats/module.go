@@ -3,8 +3,9 @@
 // are, how many contracts reach the sum threshold or are direct, and how many
 // planned items reach the price threshold, for the country and each region.
 //
-// Both tables come from one module because they share the planned-item count,
-// the only part that joins two fact tables.
+// The first two tables come from one module because they share the planned-item
+// count, the only part that joins two fact tables. The totals table holds the
+// distinct suppliers and customers of every range of years.
 package marketstats
 
 import (
@@ -31,22 +32,38 @@ var (
 	prepareSQL string
 	//go:embed sql/year.sql
 	yearSQL string
+	//go:embed sql/totals.sql
+	totalsSQL string
 )
+
+// maxYears is how many years the totals can cover: a set of years is one bit
+// each in a UInt64.
+const maxYears = 64
 
 func run(ctx context.Context, db *chdb.DB, buildID string, params map[string]float64) error {
 	step, err := yearly.New(db, buildID, params)
 	if err != nil {
 		return err
 	}
+	if params[yearly.ParamMaxYear]-params[yearly.ParamMinYear] >= maxYears {
+		return fmt.Errorf("%w: %s to %s spans more than %d years",
+			module.ErrInvalid, yearly.ParamMinYear, yearly.ParamMaxYear, maxYears)
+	}
 	if err = step.Exec(ctx, prepareSQL); err != nil {
 		return fmt.Errorf("prepare: %w", err)
 	}
-	return step.EachYear(ctx, yearSQL)
+	if err = step.EachYear(ctx, yearSQL); err != nil {
+		return err
+	}
+	if err = step.Exec(ctx, totalsSQL); err != nil {
+		return fmt.Errorf("totals: %w", err)
+	}
+	return nil
 }
 
 // Module is the market statistics projection.
 //
-// Both tables are national. The overview shows the country's statistics to
+// All tables are national. The overview shows the country's statistics to
 // everyone, and the regional trends of any region to anyone who opens that
 // region, whatever regions they are assigned: PostgreSQL applies no region
 // restriction to either read.
@@ -84,6 +101,19 @@ var Module = module.Module{
 				{Name: "direct_contracts_count", Kind: module.Integer},
 				{Name: "items_100k_count", Kind: module.Integer},
 				{Name: "unique_pairs_count", Kind: module.Integer},
+			},
+		},
+		{
+			// One row per range of years, from from_year through to_year:
+			// organizations counted once however many years they appear in.
+			Name:     "market_totals",
+			National: true,
+			Key:      []string{"from_year", "to_year"},
+			Columns: []module.Column{
+				{Name: "from_year", Kind: module.Integer},
+				{Name: "to_year", Kind: module.Integer},
+				{Name: "unique_suppliers", Kind: module.Integer},
+				{Name: "unique_customers", Kind: module.Integer},
 			},
 		},
 	},

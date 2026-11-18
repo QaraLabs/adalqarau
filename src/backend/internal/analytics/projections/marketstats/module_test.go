@@ -123,6 +123,52 @@ func TestCountsDistinctSuppliersCustomersAndPairs(t *testing.T) {
 	want(t, row, "unique_pairs_count", 4)
 }
 
+// totals reads market_totals keyed by its first and last year.
+func totals(t *testing.T, built *modtest.Built) map[[2]any]map[string]any {
+	t.Helper()
+	rows := make(map[[2]any]map[string]any)
+	for _, row := range built.Rows(t, marketstats.Module.Tables[2]) {
+		rows[[2]any{row["from_year"], row["to_year"]}] = row
+	}
+	return rows
+}
+
+func TestTotalsCountEachOrganizationOnceAcrossTheYearsOfARange(t *testing.T) {
+	var f facts
+	inYear := func(year int32) func(*analyticsv1.ContractSnapshot) {
+		return func(s *analyticsv1.ContractSnapshot) { s.Contract.FinYear = year }
+	}
+	f.add("C1", "S1", inYear(2020))
+	f.add("C1", "S1", inYear(2021))
+	f.add("C1", "S2", inYear(2021))
+	f.add("C2", "S1", inYear(2023))
+	f.add("C2", "S3", inYear(2025))
+	// Outside the step's years.
+	f.add("C9", "S9", inYear(2015))
+	f.add("C9", "S9", inYear(2027))
+
+	rows := totals(t, f.build(t))
+	// 11 years, 2016 to 2026, make 66 ranges.
+	if len(rows) != 66 {
+		t.Fatalf("want 66 ranges, got %d", len(rows))
+	}
+	whole := rows[[2]any{int64(2016), int64(2026)}]
+	want(t, whole, "unique_suppliers", 3)
+	want(t, whole, "unique_customers", 2)
+	// S1 and C1 appear in both years, S2 in one.
+	early := rows[[2]any{int64(2020), int64(2021)}]
+	want(t, early, "unique_suppliers", 2)
+	want(t, early, "unique_customers", 1)
+	// A range between the years of an organization still counts it.
+	middle := rows[[2]any{int64(2022), int64(2024)}]
+	want(t, middle, "unique_suppliers", 1)
+	want(t, middle, "unique_customers", 1)
+	// A range without contracts counts nobody.
+	empty := rows[[2]any{int64(2016), int64(2019)}]
+	want(t, empty, "unique_suppliers", 0)
+	want(t, empty, "unique_customers", 0)
+}
+
 func TestCountsContractsReachingTheSumThresholdByEitherSum(t *testing.T) {
 	var f facts
 	f.add("C1", "S1", func(s *analyticsv1.ContractSnapshot) { s.Contract.ContractSum = 10_000_000 })

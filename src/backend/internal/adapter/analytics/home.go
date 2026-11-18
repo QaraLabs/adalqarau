@@ -3,6 +3,7 @@ package analytics
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 // of rows per year, so every read takes one page.
 const (
 	marketStatsTable              = "market_stats"
+	marketTotalsTable             = "market_totals"
 	tenderCompetitionTable        = "tender_competition"
 	participantDistributionTable  = "participant_distribution"
 	partnershipByTradeMethodTable = "partnership_by_trade_method"
@@ -72,12 +74,30 @@ func (r *HomeReads) GetMarketStatsByYear(ctx context.Context, fromYear, toYear i
 			UniquePairsCount:     row.integer("unique_pairs_count"),
 		}
 		result.Years = append(result.Years, year)
-		// Totals add yearly distinct counts, as PostgreSQL does: a supplier
-		// active in two years counts twice.
 		result.TotalContracts += year.ContractCount
-		result.TotalSuppliers += year.UniqueSuppliers
-		result.TotalCustomers += year.UniqueCustomers
 	}
+	if len(result.Years) == 0 {
+		return result, nil
+	}
+	// Organizations are counted once however many years they appear in, so
+	// the totals come from their own table, not from the yearly counts. Its
+	// rows are keyed by the years the data covers: the range asked for,
+	// clipped to the years that have contracts (rows come back by year).
+	first, last := result.Years[0].Year, result.Years[len(result.Years)-1].Year
+	totals, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
+		Table: marketTotalsTable,
+		Scope: allRegions(),
+		Where: []*analyticsv1.Clause{yearIs("from_year", first), yearIs("to_year", last)},
+		Page:  &analyticsv1.Page{Limit: 1},
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(totals) != 1 {
+		return nil, fmt.Errorf("analytics: market totals for %d-%d: want one row, got %d", first, last, len(totals))
+	}
+	result.TotalSuppliers = totals[0].integer("unique_suppliers")
+	result.TotalCustomers = totals[0].integer("unique_customers")
 	return result, nil
 }
 

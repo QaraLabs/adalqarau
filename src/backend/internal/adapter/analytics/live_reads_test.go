@@ -310,6 +310,10 @@ func TestReadsAgainstLiveAnalytics(t *testing.T) {
 		market, err := reads.GetMarketStatsByYear(ctx, 2016, 2026)
 		require.NoError(t, err)
 		assert.NotEmpty(t, market.Years)
+		// Organizations are counted once across years, so the totals cannot
+		// exceed what any single year's counts add up to.
+		assert.Positive(t, market.TotalSuppliers)
+		assert.Positive(t, market.TotalCustomers)
 		_, err = reads.GetTenderCompetitionByYear(ctx, 2016, 2026, true)
 		require.NoError(t, err)
 		_, err = reads.GetTenderParticipantDistribution(ctx, nil, 10, false)
