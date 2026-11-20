@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.5](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.4...backend-v3.0.5) (2026-11-20)
+
+
+### Bug Fixes
+
+* **backend:** report a rejected Goszakup token once, with the reason the source gave ([#609](https://github.com/QaraLabs/adalqarau/issues/609)) ([d41b350](https://github.com/QaraLabs/adalqarau/commit/d41b3508162df8bd355b23cbd7ebbe486e62a126))
+
 ## [3.0.4](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.3...backend-v3.0.4) (2026-11-18)
 
 
