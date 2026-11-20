@@ -552,18 +552,18 @@ func (c *ProcurementClient) runGraphQL(
 	defer resp.Body.Close()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
-		authRejected := resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden
-		if authRejected {
-			c.logger.WarnContext(ctx, "Goszakup authentication rejected", "status_code", resp.StatusCode)
+		statusErr := statusError(resp)
+		if isAuthRejectedStatus(resp.StatusCode) {
+			c.logger.WarnContext(ctx, "Goszakup authentication rejected",
+				"status_code", resp.StatusCode, "error", statusErr)
 		}
 		retryable := resp.StatusCode == http.StatusRequestTimeout ||
 			resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
 		return nil, syncing.NewProcurementError(
-			fmt.Errorf("unexpected HTTP status %s", resp.Status),
+			statusErr,
 			retryable,
 			parseRetryAfter(resp.Header.Get("Retry-After"), time.Now()),
-			authRejected,
+			isAuthRejectedStatus(resp.StatusCode),
 		)
 	}
 
@@ -593,6 +593,32 @@ func (c *ProcurementClient) runGraphQL(
 		return nil, fmt.Errorf("decode response data: %w", err)
 	}
 	return envelope.Extensions.PageInfo, nil
+}
+
+func isAuthRejectedStatus(status int) bool {
+	return status == http.StatusUnauthorized || status == http.StatusForbidden
+}
+
+// statusError describes a response that is not a success and consumes its
+// body. Goszakup explains a rejected token only in the body ("Access denied"),
+// so that reason is kept; other bodies may be an error page and are dropped.
+func statusError(resp *http.Response) error {
+	err := fmt.Errorf("unexpected HTTP status %s", resp.Status)
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+	if !isAuthRejectedStatus(resp.StatusCode) {
+		return err
+	}
+	var reason struct {
+		Message string `json:"message"`
+	}
+	if json.Unmarshal(body, &reason) != nil {
+		return err
+	}
+	message := strings.TrimSpace(reason.Message)
+	if message == "" || len(message) > 200 {
+		return err
+	}
+	return fmt.Errorf("%w: %s", err, message)
 }
 
 func isGraphQLAuthenticationError(message string) bool {

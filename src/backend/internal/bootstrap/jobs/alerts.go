@@ -73,8 +73,24 @@ func (a *alerter) settle(ctx context.Context, kind string, err error) error {
 	if err == nil || syncing.IsProcurementRetryable(err) {
 		return err
 	}
-	a.jobFailed(ctx, kind, err)
+	if syncing.IsProcurementAuthenticationError(err) {
+		a.credentialsRejected(ctx, kind, err)
+	} else {
+		a.jobFailed(ctx, kind, err)
+	}
 	return river.JobCancel(err)
+}
+
+// credentialsRejected reports a rejected Goszakup token. Every job that talks
+// to the source fails the same way until someone renews the token or the
+// source allows this server again, so the jobs share one alert that names the
+// action instead of each reporting its own failure.
+func (a *alerter) credentialsRejected(ctx context.Context, kind string, err error) {
+	text := fmt.Sprintf("Goszakup rejects the API credentials: every synchronization job fails until "+
+		"the token is renewed or this server is allowed again. First failed job: %s: %v", kind, err)
+	if raiseErr := a.raise(ctx, "goszakup_credentials", text); raiseErr != nil {
+		a.logger.ErrorContext(ctx, "Operational alert failed", slog.String("job", kind), logging.WithError(raiseErr))
+	}
 }
 
 // HandleError reports a job's final failure. River calls it for every failed

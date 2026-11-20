@@ -9,6 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 )
 
 func TestJournalErrorClass(t *testing.T) {
@@ -99,8 +101,12 @@ func TestJournalClientClassifiesRetryAndPermanentFailure(t *testing.T) {
 		defer server.Close()
 		client, _ := NewJournalClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
 		day := time.Date(2026, 9, 2, 0, 0, 0, 0, time.UTC)
-		if _, _, err := client.Fetch(context.Background(), day, day, 1); err == nil {
+		_, _, err := client.Fetch(context.Background(), day, day, 1)
+		if err == nil {
 			t.Fatal("expected unauthorized error")
+		}
+		if !syncing.IsProcurementAuthenticationError(err) || syncing.IsProcurementRetryable(err) {
+			t.Fatalf("error %v must be a rejected credential that is not retried", err)
 		}
 		if requests.Load() != 1 {
 			t.Fatalf("requests = %d, want 1", requests.Load())

@@ -271,6 +271,40 @@ func TestProcurementClientClassifiesPermanentAndRetryableFailures(t *testing.T) 
 	}
 }
 
+func TestProcurementClientReportsWhyTheSourceRejectedTheToken(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, body string
+		status     int
+		want       string
+	}{
+		{
+			name:   "reason from the body",
+			status: http.StatusForbidden,
+			body:   `{"name":"Forbidden","message":"Access denied","code":0,"status":403}`,
+			want:   "unexpected HTTP status 403 Forbidden: Access denied",
+		},
+		{name: "no reason in the body", status: http.StatusForbidden, body: "<html>nginx</html>", want: "unexpected HTTP status 403 Forbidden"},
+		{name: "other statuses keep no body", status: http.StatusBadGateway, body: `{"message":"upstream down"}`, want: "unexpected HTTP status 502 Bad Gateway"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			t.Cleanup(server.Close)
+
+			client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
+			_, err := client.FetchContracts(t.Context(), syncing.ProcurementFilter{Limit: 1})
+			require.Error(t, err)
+			assert.Equal(t, "fetch data: "+tt.want, err.Error())
+		})
+	}
+}
+
 func TestProcurementClientUsesInjectedHTTPTimeout(t *testing.T) {
 	t.Parallel()
 

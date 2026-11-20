@@ -16,6 +16,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	owsjournalshadow "github.com/QaraLabs/adalqarau/src/backend/internal/service/owsjournalshadow"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 )
 
 const (
@@ -106,7 +107,11 @@ func (c *JournalClient) fetchPage(
 		}
 		class, retryable := journalErrorClass(response, err)
 		if !retryable || attempt == journalMaxAttempts || ctx.Err() != nil {
-			return journalResponse{}, stats, fmt.Errorf("journal request failed (%s): %w", class, err)
+			// Classified like the GraphQL source, so a rejected token is
+			// reported at once instead of being retried.
+			authRejected := response != nil && isAuthRejectedStatus(response.StatusCode)
+			return journalResponse{}, stats, fmt.Errorf("journal request failed (%s): %w", class,
+				syncing.NewProcurementError(err, retryable, 0, authRejected))
 		}
 		incrementRetry(&stats, class)
 		delay := time.Second << (attempt - 1)
@@ -143,8 +148,7 @@ func (c *JournalClient) fetchPageOnce(
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
-		return journalResponse{}, resp, fmt.Errorf("unexpected HTTP status %s", resp.Status)
+		return journalResponse{}, resp, statusError(resp)
 	}
 	var page journalResponse
 	decoder := json.NewDecoder(io.LimitReader(resp.Body, journalMaxBodySize+1))
