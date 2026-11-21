@@ -1,5 +1,17 @@
 # Changelog
 
+## [7.0.1](https://github.com/QaraLabs/adalqarau/compare/frontend-v7.0.0...frontend-v7.0.1) (2026-11-21)
+
+
+### Bug Fixes
+
+* **backend:** show indicators 10 and 11 on the overview ([#594](https://github.com/QaraLabs/adalqarau/issues/594)) ([9d58bc1](https://github.com/QaraLabs/adalqarau/commit/9d58bc11bb1d7828f4551bfa1ae7f9ca131593b4))
+* **frontend:** accept a minimum signal count above 20 in the organizations list ([#592](https://github.com/QaraLabs/adalqarau/issues/592)) ([b410022](https://github.com/QaraLabs/adalqarau/commit/b4100224e330f51e91b492cefb3e51d2f16f0403))
+* **frontend:** keep "insufficient data" out of narrow risk cells ([#593](https://github.com/QaraLabs/adalqarau/issues/593)) ([9472d89](https://github.com/QaraLabs/adalqarau/commit/9472d89a6a95e5ad93218e0fd5a259f46329b903))
+* **frontend:** say "no match" for joint bidders without a collusion pattern ([#595](https://github.com/QaraLabs/adalqarau/issues/595)) ([bd4c7b5](https://github.com/QaraLabs/adalqarau/commit/bd4c7b571b8143dca72c17447ac20e5bfe13a3ab))
+* say when a paid-without-act contract has several ENSTRU codes ([#597](https://github.com/QaraLabs/adalqarau/issues/597)) ([eec79e0](https://github.com/QaraLabs/adalqarau/commit/eec79e08f51fddbd045d62bd5ef4a1450a7328a2))
+* show evidence for every indicator in a company's signals ([#598](https://github.com/QaraLabs/adalqarau/issues/598)) ([10edbb0](https://github.com/QaraLabs/adalqarau/commit/10edbb079191aef3b16fb6d0a95a46428bf0aae0))
+
 ## [7.0.0](https://github.com/QaraLabs/adalqarau/compare/frontend-v6.22.4...frontend-v7.0.0) (2026-11-05)
 
 
