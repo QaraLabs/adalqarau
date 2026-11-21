@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.6](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.5...backend-v3.0.6) (2026-11-21)
+
+
+### Bug Fixes
+
+* **backend:** stop operational Telegram alerts while error notifications are disabled ([#611](https://github.com/QaraLabs/adalqarau/issues/611)) ([dc7b732](https://github.com/QaraLabs/adalqarau/commit/dc7b7328e90c38719a52d65b8bb13cb09f7550e6))
+
 ## [3.0.5](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.4...backend-v3.0.5) (2026-11-20)
 
 
