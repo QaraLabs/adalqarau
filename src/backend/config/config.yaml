@@ -145,7 +145,7 @@ telegram:
     unloads: ${TELEGRAM_TOPIC_UNLOADS:-0}
     user_actions: ${TELEGRAM_TOPIC_USER_ACTIONS:-0}
   error_notifications:
-    enabled: true
+    enabled: false # Switches off error reports from the API and operational alerts from the worker
     rate_limit_window: "1m" # Window for rate limiting
     max_errors_per_window: 10 # Maximum errors allowed per window
     deduplication_window: "10s" # Time to deduplicate identical errors

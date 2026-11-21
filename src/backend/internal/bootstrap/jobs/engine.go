@@ -284,7 +284,18 @@ func newContractSync(
 	return syncing.NewService(logger, configService, ingestionStore, syncing.NewStore(queries), ingestion)
 }
 
+// disabledNotifier drops operational alerts. The alerter has already logged
+// the alert by the time it asks the notifier to deliver it.
+type disabledNotifier struct{}
+
+func (disabledNotifier) Notify(context.Context, string) error { return nil }
+
+// newNotifier honors the same telegram.error_notifications.enabled switch as
+// the API, so turning Telegram error reports off silences the worker too.
 func newNotifier(logger *slog.Logger, cfg *config.Config) (Notifier, error) {
+	if !cfg.Telegram.ErrorNotifications.Enabled {
+		return disabledNotifier{}, nil
+	}
 	values, err := telegramconfig.Parse(cfg.Telegram)
 	if err != nil {
 		return nil, fmt.Errorf("telegram configuration: %w", err)
