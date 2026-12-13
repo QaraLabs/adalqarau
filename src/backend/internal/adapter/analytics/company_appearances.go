@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
@@ -431,12 +433,28 @@ func (r *CompanyAppearanceReads) merged(
 	if limit > 0 {
 		fetch = offset + limit
 	}
-	var appearances []companyindicators.IndicatorAppearance
-	for _, source := range sources {
-		rows, err := r.list(ctx, source, read, fetch, 0)
-		if err != nil {
-			return nil, err
-		}
+	perSource := make([][]companyindicators.IndicatorAppearance, len(sources))
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(6)
+	for idx, source := range sources {
+		g.Go(func() error {
+			rows, err := r.list(gctx, source, read, fetch, 0)
+			if err != nil {
+				return err
+			}
+			perSource[idx] = rows
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
+	totalLen := 0
+	for _, rows := range perSource {
+		totalLen += len(rows)
+	}
+	appearances := make([]companyindicators.IndicatorAppearance, 0, totalLen)
+	for _, rows := range perSource {
 		appearances = append(appearances, rows...)
 	}
 	if read.year == 0 {

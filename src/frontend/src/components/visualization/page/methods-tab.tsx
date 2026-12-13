@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
@@ -14,8 +14,8 @@ import {
 import { TabsContent } from "@/components/ui/tabs";
 import { useProcurementByTradeMethod } from "@/lib/api/visualization";
 import { formatNumber } from "@/lib/formatters";
+import { useLocale } from "@/lib/locale-context";
 import { m } from "@/paraglide/messages.js";
-import { getLocale } from "@/paraglide/runtime.js";
 import type { VisualizationCopy } from "./visualization-model";
 import { AggregatesFreshness } from "./indicator-rate-panels";
 import {
@@ -43,7 +43,7 @@ export function MethodsTab({
   currentYear,
   showCurrentYear,
 }: MethodsTabProps) {
-  const locale = getLocale();
+  const { locale } = useLocale();
   const [selectedMethods, setSelectedMethods] = useState<
     Record<string, boolean>
   >({});
@@ -90,30 +90,77 @@ export function MethodsTab({
         : `${selectedMethodsCount}/${allTradeMethods.length}`;
   // Colors follow each method's rank by total volume, so a method keeps its
   // color when the selection changes; methods past the palette share gray.
-  const methodColorMap = new Map(
-    [...(tradeMethod?.tradeMethods ?? [])]
-      .sort(
-        (a, b) =>
-          sumYearCounts(b.years, true, currentYear) -
-          sumYearCounts(a.years, true, currentYear),
-      )
-      .filter((item) => item.tradeMethod)
-      .map((item, index) => [
-        item.tradeMethod,
-        index < METHOD_COLOR_SLOTS
-          ? categoricalColor(index)
-          : OTHER_SERIES_COLOR,
-      ]),
+  const tradeMethodsList = tradeMethod?.tradeMethods;
+  const methodColorMap = useMemo(
+    () =>
+      new Map(
+        [...(tradeMethodsList ?? [])]
+          .sort(
+            (a, b) =>
+              sumYearCounts(b.years, true, currentYear) -
+              sumYearCounts(a.years, true, currentYear),
+          )
+          .filter((item) => item.tradeMethod)
+          .map((item, index) => [
+            item.tradeMethod,
+            index < METHOD_COLOR_SLOTS
+              ? categoricalColor(index)
+              : OTHER_SERIES_COLOR,
+          ]),
+      ),
+    [tradeMethodsList, currentYear],
   );
-  const filteredTradeMethods =
-    tradeMethod?.tradeMethods.filter(
-      (item) => item.tradeMethod && selectedMethods[item.tradeMethod],
-    ) ?? [];
+  const filteredTradeMethods = useMemo(
+    () =>
+      tradeMethodsList?.filter(
+        (item) => item.tradeMethod && selectedMethods[item.tradeMethod],
+      ) ?? [],
+    [tradeMethodsList, selectedMethods],
+  );
   const topTradeMethod = getTopTradeMethod(
     filteredTradeMethods,
     showCurrentYear,
     currentYear,
     locale,
+  );
+
+  const stackedBarOption = useMemo(
+    () =>
+      buildTradeMethodStackedBarChart(
+        filteredTradeMethods,
+        methodColorMap,
+        showCurrentYear,
+        currentYear,
+        locale,
+        copy,
+      ),
+    [
+      filteredTradeMethods,
+      methodColorMap,
+      showCurrentYear,
+      currentYear,
+      locale,
+      copy,
+    ],
+  );
+  const areaOption = useMemo(
+    () =>
+      buildTradeMethodAreaChart(
+        filteredTradeMethods,
+        methodColorMap,
+        showCurrentYear,
+        currentYear,
+        locale,
+        copy,
+      ),
+    [
+      filteredTradeMethods,
+      methodColorMap,
+      showCurrentYear,
+      currentYear,
+      locale,
+      copy,
+    ],
   );
 
   return (
@@ -214,28 +261,14 @@ export function MethodsTab({
         <ChartCard
           title={copy.contractsByMethodTitle}
           description={copy.contractsByMethodDescription}
-          option={buildTradeMethodStackedBarChart(
-            filteredTradeMethods,
-            methodColorMap,
-            showCurrentYear,
-            currentYear,
-            locale,
-            copy,
-          )}
+          option={stackedBarOption}
           height="400px"
           loading={tradeLoading}
         />
         <ChartCard
           title={copy.methodShareTitle}
           description={copy.methodShareDescription}
-          option={buildTradeMethodAreaChart(
-            filteredTradeMethods,
-            methodColorMap,
-            showCurrentYear,
-            currentYear,
-            locale,
-            copy,
-          )}
+          option={areaOption}
           height="400px"
           loading={tradeLoading}
         />

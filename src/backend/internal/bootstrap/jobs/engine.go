@@ -116,17 +116,18 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	queries := db.New(pool)
 	ingestQueries := db.New(ingestPool)
 	deps := &dependencies{
-		logger:        logger,
-		cfg:           cfg,
-		location:      location,
-		pool:          pool,
-		queries:       queries,
-		ingestPool:    ingestPool,
-		ingestQueries: ingestQueries,
-		analytics:     analyticsClient,
-		alerts:        &alerter{logger: logger, notifier: notifier, sent: postgreskv.NewClient(queries)},
+		logger:            logger,
+		cfg:               cfg,
+		location:          location,
+		pool:              pool,
+		queries:           queries,
+		ingestPool:        ingestPool,
+		ingestQueries:     ingestQueries,
+		analytics:         analyticsClient,
+		goszakupTransport: newGoszakupTransport(),
+		alerts:            &alerter{logger: logger, notifier: notifier, sent: postgreskv.NewClient(queries)},
 	}
-	deps.contractSync = newContractSync(logger, cfg, ingestQueries, analyticsClient)
+	deps.contractSync = newContractSync(logger, cfg, ingestQueries, analyticsClient, deps.goszakupTransport)
 	if deps.exports, err = newExportWorkers(ctx, logger, cfg, ingestPool, ingestQueries); err != nil {
 		return err
 	}
@@ -249,17 +250,31 @@ func openPool(
 // dependencies are what the workers share. Workers on the lanes that wait on
 // the procurement source or on exports use the ingest pool.
 type dependencies struct {
-	logger        *slog.Logger
-	cfg           *config.Config
-	location      *time.Location
-	pool          *pgxpool.Pool
-	queries       *db.Queries
-	ingestPool    *pgxpool.Pool
-	ingestQueries *db.Queries
-	analytics     *analyticsadapter.Client
-	alerts        *alerter
-	contractSync  *syncing.Service
-	exports       *exportWorkers
+	logger            *slog.Logger
+	cfg               *config.Config
+	location          *time.Location
+	pool              *pgxpool.Pool
+	queries           *db.Queries
+	ingestPool        *pgxpool.Pool
+	ingestQueries     *db.Queries
+	analytics         *analyticsadapter.Client
+	goszakupTransport *http.Transport
+	alerts            *alerter
+	contractSync      *syncing.Service
+	exports           *exportWorkers
+}
+
+func newGoszakupTransport() *http.Transport {
+	var transport *http.Transport
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		transport = base.Clone()
+	} else {
+		transport = &http.Transport{}
+	}
+	transport.MaxIdleConns = 32
+	transport.MaxIdleConnsPerHost = 16
+	transport.IdleConnTimeout = 90 * time.Second
+	return transport
 }
 
 func (d *dependencies) businessConfig() *serviceconfigsvc.Service {
@@ -267,7 +282,10 @@ func (d *dependencies) businessConfig() *serviceconfigsvc.Service {
 }
 
 func (d *dependencies) procurementSource(timeout time.Duration) *goszakup.ProcurementClient {
-	return goszakup.NewProcurementClient(d.logger, d.cfg.Api.BaseUrl, d.cfg.Api.Token, &http.Client{Timeout: timeout})
+	return goszakup.NewProcurementClient(d.logger, d.cfg.Api.BaseUrl, d.cfg.Api.Token, &http.Client{
+		Timeout:   timeout,
+		Transport: d.goszakupTransport,
+	})
 }
 
 func newContractSync(
@@ -275,11 +293,12 @@ func newContractSync(
 	cfg *config.Config,
 	queries *db.Queries,
 	facts *analyticsadapter.Client,
+	transport http.RoundTripper,
 ) *syncing.Service {
 	configService := serviceconfigsvc.NewService(serviceconfigrepo.NewRepository(queries))
 	ingestionStore := syncing.NewIngestionStore(queries)
 	source := goszakup.NewProcurementClient(logger, cfg.Api.BaseUrl, cfg.Api.Token,
-		&http.Client{Timeout: goszakupRequestTimeout})
+		&http.Client{Timeout: goszakupRequestTimeout, Transport: transport})
 	ingestion := syncing.NewIngestionService(logger, ingestionStore, configService, source, facts)
 	return syncing.NewService(logger, configService, ingestionStore, syncing.NewStore(queries), ingestion)
 }

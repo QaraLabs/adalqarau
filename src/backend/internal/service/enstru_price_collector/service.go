@@ -47,11 +47,11 @@ func NewService(logger *slog.Logger, prices ReferencePrices, client PriceReportC
 	return &Service{logger: logging.Required(logger), prices: prices, client: client, marker: marker}
 }
 
-func (s *Service) fetchAndSaveYear(
+func (s *Service) fetchYear(
 	ctx context.Context,
 	enstruCode, unitCode string,
 	year int,
-) error {
+) (enstrupricedata.EnstruPriceData, bool, error) {
 	// Get unit name from unit code (simplified mapping)
 	unitName := s.getUnitName(unitCode)
 
@@ -64,7 +64,7 @@ func (s *Service) fetchAndSaveYear(
 
 	report, err := s.client.FetchPriceReport(ctx, enstruCode, unitCode, unitName, year)
 	if err != nil {
-		return fmt.Errorf("fetch price report: %w", err)
+		return enstrupricedata.EnstruPriceData{}, false, fmt.Errorf("fetch price report: %w", err)
 	}
 	report.UnitCode = unitCode
 
@@ -74,28 +74,20 @@ func (s *Service) fetchAndSaveYear(
 			"unit", unitCode,
 			"year", year,
 		)
-		return nil
+		return enstrupricedata.EnstruPriceData{}, false, nil
 	}
 
-	if err = s.save(ctx, priceData(report)); err != nil {
-		return fmt.Errorf("save price data: %w", err)
-	}
-
-	s.logger.InfoContext(ctx, "Saved price data",
-		"enstru", enstruCode,
-		"unit", unitCode,
-		"year", year,
-		"records_count", len(report.Records),
-	)
-
-	return nil
+	return priceData(report), true, nil
 }
 
-func (s *Service) save(ctx context.Context, data enstrupricedata.EnstruPriceData) error {
+func (s *Service) saveBatch(ctx context.Context, prices []enstrupricedata.EnstruPriceData) error {
+	if len(prices) == 0 {
+		return nil
+	}
 	if err := s.marker.BumpIngestionGeneration(ctx); err != nil {
 		return fmt.Errorf("mark ingestion: %w", err)
 	}
-	if err := s.prices.IngestReferencePrices(ctx, []enstrupricedata.EnstruPriceData{data}); err != nil {
+	if err := s.prices.IngestReferencePrices(ctx, prices); err != nil {
 		return err
 	}
 	if err := s.marker.BumpIngestionGeneration(ctx); err != nil {
@@ -173,6 +165,7 @@ func (s *Service) collectMissingYears(
 	currentYear int,
 ) error {
 	var fetchErrors []error
+	collected := make([]enstrupricedata.EnstruPriceData, 0, max(currentYear-minYear+1, 0))
 
 	for year := minYear; year <= currentYear; year++ {
 		if existingYears[year] {
@@ -184,11 +177,28 @@ func (s *Service) collectMissingYears(
 			continue
 		}
 
-		if err := s.fetchAndSaveYear(ctx, enstruCode, unitCode, year); err != nil {
+		data, hasRecords, err := s.fetchYear(ctx, enstruCode, unitCode, year)
+		if err != nil {
 			fetchErrors = append(fetchErrors, fmt.Errorf("year %d: %w", year, err))
 			if ctx.Err() != nil {
 				break
 			}
+			continue
+		}
+		if hasRecords {
+			collected = append(collected, data)
+		}
+	}
+
+	if len(collected) > 0 {
+		if err := s.saveBatch(ctx, collected); err != nil {
+			fetchErrors = append(fetchErrors, fmt.Errorf("save price data: %w", err))
+		} else {
+			s.logger.InfoContext(ctx, "Saved price data batch",
+				"enstru", enstruCode,
+				"unit", unitCode,
+				"years_count", len(collected),
+			)
 		}
 	}
 

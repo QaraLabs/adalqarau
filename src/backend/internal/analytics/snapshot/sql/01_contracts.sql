@@ -13,6 +13,15 @@ EMPTY AS
 SELECT * EXCEPT (ingested_at)
 FROM ${base}.contract_snapshots;
 
+-- Lightweight minmax skipping indexes accelerate per-year, amendment-root,
+-- tender, and collusion-window scans on contracts while keeping ORDER BY id
+-- intact for full_sorting_merge joins and contract-range batching.
+ALTER TABLE ${build}.contracts
+    ADD INDEX idx_fin_year fin_year TYPE minmax GRANULARITY 1,
+    ADD INDEX idx_root_id root_id TYPE minmax GRANULARITY 1,
+    ADD INDEX idx_trd_buy_id trd_buy_id TYPE minmax GRANULARITY 1,
+    ADD INDEX idx_crdate crdate TYPE minmax GRANULARITY 1;
+
 INSERT INTO ${build}.contracts
 SELECT * EXCEPT (ingested_at)
 FROM ${base}.contract_snapshots FINAL

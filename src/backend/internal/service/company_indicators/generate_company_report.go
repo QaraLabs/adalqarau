@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
@@ -117,7 +119,7 @@ func (s *Service) generateAndStoreCompanyReport(ctx context.Context, plan compan
 	if err != nil {
 		return "", fmt.Errorf("get company indicators summary: %w", err)
 	}
-	appearances, err := s.getAllAppearancesForReport(ctx, plan.bin, plan.year, plan.selectedIndicators)
+	appearances, err := s.getAllAppearancesForReport(ctx, plan.bin, plan.year, plan.selectedIndicators, summaryResp.Summary)
 	if err != nil {
 		return "", fmt.Errorf("get report appearances: %w", err)
 	}
@@ -383,26 +385,61 @@ func (s *Service) getAllAppearancesForReport(
 	bin string,
 	year int32,
 	indicators []companyindicatorsmodel.IndicatorType,
+	summary *companyindicatorsmodel.IndicatorSummary,
 ) ([]companyindicatorsmodel.IndicatorAppearance, error) {
-	all := make([]companyindicatorsmodel.IndicatorAppearance, 0, reportPageLimit)
-	for _, indicator := range indicators {
-		for page := int32(1); ; page++ {
-			indicatorType := indicator
-			resp, err := s.GetCompanyIndicators(ctx, GetCompanyIndicatorsRequest{
-				BIN: bin, Year: year, IndicatorType: &indicatorType, Page: page, Limit: reportPageLimit,
-			})
-			if err != nil {
-				return nil, err
-			}
-			all = append(all, resp.Appearances...)
-			totalPages := resp.Page.TotalPages
-			if totalPages <= 0 {
-				totalPages = 1
-			}
-			if page >= totalPages {
-				break
+	perIndicator := make([][]companyindicatorsmodel.IndicatorAppearance, len(indicators))
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(4)
+	for idx, indicator := range indicators {
+		indicatorType := indicator
+		totalCount := int32(-1)
+		if summary != nil {
+			totalCount = s.calculateTotalCount(summary, &indicatorType)
+			if totalCount <= 0 {
+				continue
 			}
 		}
+		g.Go(func() error {
+			var rows []companyindicatorsmodel.IndicatorAppearance
+			for page := int32(1); ; page++ {
+				batch, err := s.repo.GetCompanyIndicators(
+					gctx,
+					bin,
+					year,
+					&indicatorType,
+					uint64(reportPageLimit),
+					uint64((page-1)*reportPageLimit),
+				)
+				if err != nil {
+					return apperror.Internal(err, apperror.ReasonCompanyAppearancesFailed)
+				}
+				rows = append(rows, batch...)
+				if totalCount >= 0 {
+					totalPages := max((totalCount+reportPageLimit-1)/reportPageLimit, 1)
+					if page >= totalPages || len(batch) == 0 {
+						break
+					}
+				} else if len(batch) < int(reportPageLimit) {
+					break
+				}
+			}
+			perIndicator[idx] = rows
+			return nil
+		})
 	}
-	return all, nil
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
+	totalLen := 0
+	for _, rows := range perIndicator {
+		totalLen += len(rows)
+	}
+	all := make([]companyindicatorsmodel.IndicatorAppearance, 0, totalLen)
+	for _, rows := range perIndicator {
+		all = append(all, rows...)
+	}
+	if len(all) == 0 {
+		return all, nil
+	}
+	return s.enrichAppearancesWithCounterparties(ctx, all)
 }

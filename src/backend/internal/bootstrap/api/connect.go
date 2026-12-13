@@ -63,7 +63,7 @@ func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependen
 	)
 
 	// Create vanguard services for REST transcoding
-	services := createVanguardServices(deps.RPCMounts, interceptors)
+	services := createVanguardServices(deps.RPCMounts, interceptors, connect.WithCompressMinBytes(1024))
 
 	// Create transcoder for REST support (reads google.api.http annotations)
 	transcoder, err := vanguard.NewTranscoder(services)

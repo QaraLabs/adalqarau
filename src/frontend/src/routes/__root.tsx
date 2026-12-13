@@ -56,13 +56,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   );
 }
 
-function RootDocumentContent({ children }: { children: React.ReactNode }) {
+function ClientCommandPalette() {
   const [mounted, setMounted] = useState(false);
-  const { locale } = useLocale();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  return mounted ? <CommandPalette /> : null;
+}
+
+function RootDocumentContent({ children }: { children: React.ReactNode }) {
+  const { locale } = useLocale();
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -76,7 +81,7 @@ function RootDocumentContent({ children }: { children: React.ReactNode }) {
             <AuthProvider>
               {children}
               <AsyncJobNotifier />
-              {mounted && <CommandPalette />}
+              <ClientCommandPalette />
               <Toaster position="top-right" />
             </AuthProvider>
           </TooltipProvider>

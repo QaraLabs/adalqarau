@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
@@ -69,38 +71,43 @@ func (r *ContractFragmentationReads) Contracts(
 	payments := make(map[contractKey][]analysis.ContractFragmentationPayment)
 	// All regions: the PostgreSQL query applies no region filter here. The
 	// identifiers come from a list that was already read within the scope.
-	err := r.client.export(ctx, &analyticsv1.ExportRequest{
-		Table: contractFragmentationPaymentsTable, Scope: allRegions(), Where: where,
-	}, func(row record) error {
-		key := contractKey{row.integer("group_id"), row.integer("contract_id")}
-		payments[key] = append(payments[key], analysis.ContractFragmentationPayment{
-			PayDate: row.text("pay_date"),
-			PaySum:  row.number("pay_sum"),
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return r.client.export(gctx, &analyticsv1.ExportRequest{
+			Table: contractFragmentationPaymentsTable, Scope: allRegions(), Where: where,
+		}, func(row record) error {
+			key := contractKey{row.integer("group_id"), row.integer("contract_id")}
+			payments[key] = append(payments[key], analysis.ContractFragmentationPayment{
+				PayDate: row.text("pay_date"),
+				PaySum:  row.number("pay_sum"),
+			})
+			return nil
 		})
-		return nil
 	})
-	if err != nil {
+	g.Go(func() error {
+		return r.client.export(gctx, &analyticsv1.ExportRequest{
+			Table: contractFragmentationContractsTable, Scope: allRegions(), Where: where,
+		}, func(row record) error {
+			key := contractKey{row.integer("group_id"), row.integer("contract_id")}
+			contractsByGroup[key.groupID] = append(contractsByGroup[key.groupID], analysis.ContractFragmentationContract{
+				ID:                key.contractID,
+				ContractNumberSys: row.text("contract_number_sys"),
+				ContractDate:      row.text("contract_date"),
+				ContractSum:       row.number("contract_sum"),
+				FaktSum:           row.number("fakt_sum"),
+				PaySum:            row.number("pay_sum"),
+				PayDate:           row.text("pay_date"),
+			})
+			return nil
+		})
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
-
-	err = r.client.export(ctx, &analyticsv1.ExportRequest{
-		Table: contractFragmentationContractsTable, Scope: allRegions(), Where: where,
-	}, func(row record) error {
-		key := contractKey{row.integer("group_id"), row.integer("contract_id")}
-		contractsByGroup[key.groupID] = append(contractsByGroup[key.groupID], analysis.ContractFragmentationContract{
-			ID:                key.contractID,
-			ContractNumberSys: row.text("contract_number_sys"),
-			ContractDate:      row.text("contract_date"),
-			ContractSum:       row.number("contract_sum"),
-			FaktSum:           row.number("fakt_sum"),
-			PaySum:            row.number("pay_sum"),
-			PayDate:           row.text("pay_date"),
-			Payments:          payments[key],
-		})
-		return nil
-	})
-	if err != nil {
-		return nil, err
+	for groupID, groupContracts := range contractsByGroup {
+		for i := range groupContracts {
+			groupContracts[i].Payments = payments[contractKey{groupID: groupID, contractID: groupContracts[i].ID}]
+		}
 	}
 	return contractsByGroup, nil
 }

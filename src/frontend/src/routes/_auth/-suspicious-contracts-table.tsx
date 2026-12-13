@@ -13,7 +13,6 @@ import { DataTable } from "@/components/ui/data-table";
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { SuspiciousContract } from "@/lib/api/suspicious-contracts";
@@ -230,31 +229,29 @@ export function SuspiciousContractsTable({
               </div>
             ) : null}
             {contract.topReasons.length > 0 ? (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="flex cursor-default items-center gap-1 text-sm">
-                      <span className="leading-5 break-words">
-                        {contract.topReasons[0]}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex cursor-default items-center gap-1 text-sm">
+                    <span className="leading-5 break-words">
+                      {contract.topReasons[0]}
+                    </span>
+                    {contract.topReasons.length > 1 ? (
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        +{contract.topReasons.length - 1}
                       </span>
-                      {contract.topReasons.length > 1 ? (
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          +{contract.topReasons.length - 1}
-                        </span>
-                      ) : null}
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">
-                    <ul className="space-y-1">
-                      {contract.topReasons.map((reason, index) => (
-                        <li key={index} className="text-xs">
-                          {reason}
-                        </li>
-                      ))}
-                    </ul>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+                    ) : null}
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <ul className="space-y-1">
+                    {contract.topReasons.map((reason, index) => (
+                      <li key={index} className="text-xs">
+                        {reason}
+                      </li>
+                    ))}
+                  </ul>
+                </TooltipContent>
+              </Tooltip>
             ) : null}
           </div>
         );

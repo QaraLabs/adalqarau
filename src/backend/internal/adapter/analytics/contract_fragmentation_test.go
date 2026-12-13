@@ -329,8 +329,8 @@ func TestContractFragmentationContractsCarryTheirPayments(t *testing.T) {
 
 	assert.Empty(t, fake.queries, "contracts of a page of groups can exceed one page of a query")
 	require.Len(t, fake.exports, 2)
-	assert.Equal(t, "contract_fragmentation_payments", fake.exports[0].GetTable())
-	assert.Equal(t, "contract_fragmentation_contracts", fake.exports[1].GetTable())
+	assert.ElementsMatch(t, []string{"contract_fragmentation_payments", "contract_fragmentation_contracts"},
+		[]string{fake.exports[0].GetTable(), fake.exports[1].GetTable()})
 	for _, request := range fake.exports {
 		assert.True(t, request.GetScope().GetAllRegions(), "the groups were already read within the user's scope")
 		assert.Empty(t, request.GetOrderBy(), "key order: contracts by identifier, payments by day")

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
@@ -65,14 +67,29 @@ func (s *ContractSumIncrease) GetContractDiffsByRootContractID(
 		return nil, nil, nil
 	}
 
-	contracts, err := s.chains.ContractsByRootID(ctx, rootContractID)
-	if err != nil {
-		return nil, nil, fmt.Errorf("get contracts for root %d: %w", rootContractID, err)
-	}
-
-	enriched, err := s.EnrichSingleContractDiff(ctx, *contractDiff)
-	if err != nil {
-		return nil, nil, fmt.Errorf("enrich contract diff for root %d: %w", rootContractID, err)
+	var (
+		contracts []contract.Contract
+		enriched  analysis.ContractDiff
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var contractsErr error
+		contracts, contractsErr = s.chains.ContractsByRootID(gctx, rootContractID)
+		if contractsErr != nil {
+			return fmt.Errorf("get contracts for root %d: %w", rootContractID, contractsErr)
+		}
+		return nil
+	})
+	g.Go(func() error {
+		var enrichErr error
+		enriched, enrichErr = s.EnrichSingleContractDiff(gctx, *contractDiff)
+		if enrichErr != nil {
+			return fmt.Errorf("enrich contract diff for root %d: %w", rootContractID, enrichErr)
+		}
+		return nil
+	})
+	if err = g.Wait(); err != nil {
+		return nil, nil, err
 	}
 	return &enriched, contracts, nil
 }
@@ -83,28 +100,37 @@ func (s *ContractSumIncrease) EnrichSingleContractDiff(
 	contractDiff analysis.ContractDiff,
 ) (analysis.ContractDiff, error) {
 	enriched := contractDiff
+	g, gctx := errgroup.WithContext(ctx)
 	if contractDiff.SupplierBIN != "" {
-		supplier, err := s.companies.GetCompanyByBIN(ctx, contractDiff.SupplierBIN)
-		if err != nil {
-			return contractDiff, fmt.Errorf("get supplier %s: %w", contractDiff.SupplierBIN, err)
-		}
-		if supplier != nil {
-			enriched.Supplier = *supplier
-		} else {
-			enriched.Supplier = company.Company{BIN: contractDiff.SupplierBIN}
-		}
+		g.Go(func() error {
+			supplier, err := s.companies.GetCompanyByBIN(gctx, contractDiff.SupplierBIN)
+			if err != nil {
+				return fmt.Errorf("get supplier %s: %w", contractDiff.SupplierBIN, err)
+			}
+			if supplier != nil {
+				enriched.Supplier = *supplier
+			} else {
+				enriched.Supplier = company.Company{BIN: contractDiff.SupplierBIN}
+			}
+			return nil
+		})
 	}
-
 	if contractDiff.CustomerBIN != "" {
-		customer, err := s.companies.GetCompanyByBIN(ctx, contractDiff.CustomerBIN)
-		if err != nil {
-			return contractDiff, fmt.Errorf("get customer %s: %w", contractDiff.CustomerBIN, err)
-		}
-		if customer != nil {
-			enriched.Customer = *customer
-		} else {
-			enriched.Customer = company.Company{BIN: contractDiff.CustomerBIN}
-		}
+		g.Go(func() error {
+			customer, err := s.companies.GetCompanyByBIN(gctx, contractDiff.CustomerBIN)
+			if err != nil {
+				return fmt.Errorf("get customer %s: %w", contractDiff.CustomerBIN, err)
+			}
+			if customer != nil {
+				enriched.Customer = *customer
+			} else {
+				enriched.Customer = company.Company{BIN: contractDiff.CustomerBIN}
+			}
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return contractDiff, err
 	}
 	return enriched, nil
 }

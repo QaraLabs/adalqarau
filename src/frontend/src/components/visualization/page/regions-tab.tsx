@@ -129,8 +129,8 @@ export function RegionsTab({
     search.indicator && indicatorOptions.includes(search.indicator)
       ? search.indicator
       : (indicatorOptions[0] ?? DEFAULT_INDICATOR);
-  const contract = getRateContract(indicator);
-  const rateCopy = getRateCopy(contract);
+  const contract = useMemo(() => getRateContract(indicator), [indicator]);
+  const rateCopy = useMemo(() => getRateCopy(contract), [contract]);
   const indicatorLabel = getIndicatorLabel(indicator, undefined, copy);
 
   const years = useMemo(

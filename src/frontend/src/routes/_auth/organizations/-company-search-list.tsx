@@ -46,9 +46,22 @@ export function CompanySearchTab({
       : CompanySearchSort.TOTAL_INDICATORS;
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastEmittedQueryRef = useRef<string>(initialQuery?.trim() ?? "");
   const [debouncedQuery, setDebouncedQuery] = useState(
     initialQuery?.trim() ?? "",
   );
+
+  // Sync external URL query changes (e.g. back/forward navigation) without
+  // remounting the tab and losing input focus during typing.
+  useEffect(() => {
+    const normalized = initialQuery?.trim() ?? "";
+    if (normalized === lastEmittedQueryRef.current) {
+      return;
+    }
+    lastEmittedQueryRef.current = normalized;
+    setQuery(initialQuery ?? "");
+    setDebouncedQuery(normalized);
+  }, [initialQuery]);
 
   useEffect(
     () => () => {
@@ -61,8 +74,10 @@ export function CompanySearchTab({
     setQuery(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      setDebouncedQuery(value.trim());
-      onQueryChange(value.trim());
+      const trimmed = value.trim();
+      lastEmittedQueryRef.current = trimmed;
+      setDebouncedQuery(trimmed);
+      onQueryChange(trimmed);
     }, 500);
   }
 

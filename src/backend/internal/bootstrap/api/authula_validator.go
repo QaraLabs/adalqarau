@@ -13,13 +13,17 @@ import (
 	authula "github.com/Authula/authula"
 	authulamodels "github.com/Authula/authula/models"
 	authulaservices "github.com/Authula/authula/services"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	appauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 )
 
-const authulaJWTCacheTTL = 2 * time.Minute
+const (
+	authulaJWTCacheTTL   = 2 * time.Minute
+	maxCachedAuthulaJWTs = 4096
+)
 
 type cachedAuthulaJWT struct {
 	user      appauth.User
@@ -31,8 +35,9 @@ type AuthulaJWTValidator struct {
 	authSvc    *auth.Service
 	jwtService authulaservices.JWTService
 
-	cacheMu    sync.RWMutex
-	userByHash map[string]cachedAuthulaJWT
+	cacheMu     sync.RWMutex
+	userByHash  map[string]cachedAuthulaJWT
+	lookupGroup singleflight.Group
 }
 
 func NewAuthulaJWTValidator(
@@ -75,22 +80,36 @@ func (v *AuthulaJWTValidator) ValidateToken(
 		return user, nil
 	}
 
-	authulaUser, err := v.auth.CoreServices().UserService.GetByID(ctx, authulaUserID)
-	if err != nil || authulaUser == nil {
-		return appauth.User{}, invalidAuthulaJWT("authula user not found")
-	}
-
-	user, err := v.authSvc.UpsertGoogleUser(
-		ctx,
-		authulaUser.ID,
-		authulaUser.Email,
-		authulaUser.Name,
-	)
+	// Deduplicate concurrent misses for the same token (e.g. a browser loading
+	// several RPCs right after token refresh or TTL expiry).
+	loaded, err, _ := v.lookupGroup.Do(tokenHash, func() (any, error) {
+		lookupNow := time.Now()
+		if user, cacheHit := v.cachedUser(tokenHash, lookupNow); cacheHit {
+			return user, nil
+		}
+		authulaUser, getErr := v.auth.CoreServices().UserService.GetByID(ctx, authulaUserID)
+		if getErr != nil || authulaUser == nil {
+			return appauth.User{}, invalidAuthulaJWT("authula user not found")
+		}
+		user, upsertErr := v.authSvc.UpsertGoogleUser(
+			ctx,
+			authulaUser.ID,
+			authulaUser.Email,
+			authulaUser.Name,
+		)
+		if upsertErr != nil {
+			return appauth.User{}, fmt.Errorf("sync app user: %w", upsertErr)
+		}
+		v.setCachedUser(tokenHash, user, lookupNow.Add(authulaJWTCacheTTL), lookupNow)
+		return user, nil
+	})
 	if err != nil {
-		return appauth.User{}, fmt.Errorf("sync app user: %w", err)
+		return appauth.User{}, err
 	}
-
-	v.setCachedUser(tokenHash, user, now.Add(authulaJWTCacheTTL))
+	user, ok := loaded.(appauth.User)
+	if !ok {
+		return appauth.User{}, fmt.Errorf("sync app user: unexpected result type %T", loaded)
+	}
 	return user, nil
 }
 
@@ -126,8 +145,19 @@ func (v *AuthulaJWTValidator) setCachedUser(
 	tokenHash string,
 	user appauth.User,
 	expiresAt time.Time,
+	now time.Time,
 ) {
 	v.cacheMu.Lock()
+	if len(v.userByHash) >= maxCachedAuthulaJWTs {
+		for hash, entry := range v.userByHash {
+			if !now.Before(entry.expiresAt) {
+				delete(v.userByHash, hash)
+			}
+		}
+		if len(v.userByHash) >= maxCachedAuthulaJWTs {
+			clear(v.userByHash)
+		}
+	}
 	v.userByHash[tokenHash] = cachedAuthulaJWT{
 		user:      user,
 		expiresAt: expiresAt,

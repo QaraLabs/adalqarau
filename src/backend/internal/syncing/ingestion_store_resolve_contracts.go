@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 )
@@ -14,14 +15,37 @@ import (
 // resolved. Regions are reference data, so a contract cannot be stored
 // without them: failing to read them fails the page, which is retried.
 func (r *IngestionStore) Resolve(ctx context.Context, contracts []contract.Contract) ([]contract.Contract, error) {
-	regionMap, err := r.buildRegionMap(ctx)
+	lookup, err := r.loadRegionLookup(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("resolve contracts: %w", err)
 	}
 	for i, c := range contracts {
-		contracts[i].RegionID = r.determineRegionID(c.CustomerLegalAddress, regionMap)
+		contracts[i].RegionID = r.determineRegionIDWithLookup(c.CustomerLegalAddress, lookup)
 	}
 	return newestContractSnapshots(r.updateBins(contracts)), nil
+}
+
+func (r *IngestionStore) loadRegionLookup(ctx context.Context) (*regionLookup, error) {
+	now := time.Now()
+	r.regionMu.RLock()
+	cached, cachedAt := r.cachedRegions, r.regionsCachedAt
+	r.regionMu.RUnlock()
+	if cached != nil && now.Sub(cachedAt) < regionLookupCacheTTL {
+		return cached, nil
+	}
+
+	regionMap, err := r.buildRegionMap(ctx)
+	if err != nil {
+		return nil, err
+	}
+	lookup := &regionLookup{
+		regionMap:     regionMap,
+		sortedAliases: sortedLongRegionAliases(regionMap),
+	}
+	r.regionMu.Lock()
+	r.cachedRegions, r.regionsCachedAt = lookup, now
+	r.regionMu.Unlock()
+	return lookup, nil
 }
 
 func (r *IngestionStore) buildRegionMap(ctx context.Context) (map[string]int32, error) {
@@ -42,25 +66,32 @@ func (r *IngestionStore) buildRegionMap(ctx context.Context) (map[string]int32, 
 }
 
 func (r *IngestionStore) determineRegionID(address string, regionMap map[string]int32) int32 {
+	return r.determineRegionIDWithLookup(address, &regionLookup{
+		regionMap:     regionMap,
+		sortedAliases: sortedLongRegionAliases(regionMap),
+	})
+}
+
+func (r *IngestionStore) determineRegionIDWithLookup(address string, lookup *regionLookup) int32 {
 	normalizedAddress := normalizeRegionAlias(address)
 	if normalizedAddress == "" {
 		return 0
 	}
 
 	for _, part := range splitAddressParts(address) {
-		if regionID, exists := regionMap[part]; exists {
+		if regionID, exists := lookup.regionMap[part]; exists {
 			return regionID
 		}
 	}
 
 	if isNumeric(normalizedAddress) {
-		if regionID, exists := regionMap[normalizedAddress]; exists {
+		if regionID, exists := lookup.regionMap[normalizedAddress]; exists {
 			return regionID
 		}
 		return 0
 	}
 
-	return findRegionIDInAddress(normalizedAddress, regionMap)
+	return findRegionIDInAddressWithAliases(normalizedAddress, lookup.regionMap, lookup.sortedAliases)
 }
 
 func isNumeric(s string) bool {

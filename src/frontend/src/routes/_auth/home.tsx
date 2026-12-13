@@ -23,7 +23,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AggregatesFreshness } from "@/components/visualization/page/indicator-rate-panels";
+import { AggregatesFreshness } from "@/components/visualization/page/aggregates-freshness";
 import { useSearchCompanies } from "@/lib/api/company-indicators";
 import { useIndicatorYearCounts } from "@/lib/api/home";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";

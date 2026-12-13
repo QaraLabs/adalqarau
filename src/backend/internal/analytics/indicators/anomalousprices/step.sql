@@ -280,17 +280,23 @@ FROM (
                 ) AS ref_enstru_name,
                 -- The first number in the description that is followed by a
                 -- word for pieces, with its separators removed: "1 000 шт".
-                replaceRegexpAll(
-                    extract(
-                        lowerUTF8(ref_enstru_name),
-                        '(?i)([0-9][0-9[:space:].,]*[0-9]|[0-9])[[:space:]]*(?:экземпляр|экземпляров|экз\\.?|штук|шт\\.?|дана|данасы)'
+                -- Guarded by if() so ClickHouse short-circuit evaluation skips
+                -- UTF-8 lowercasing and regex extraction on non-qualifying rows.
+                if(
+                    count = 1 AND ref_units_code IN ('796', '839', '704') AND amount > 0,
+                    replaceRegexpAll(
+                        extract(
+                            lowerUTF8(ref_enstru_name),
+                            '(?i)([0-9][0-9[:space:].,]*[0-9]|[0-9])[[:space:]]*(?:экземпляр|экземпляров|экз\\.?|штук|шт\\.?|дана|данасы)'
+                        ),
+                        '[^0-9]', ''
                     ),
-                    '[^0-9]', ''
+                    ''
                 ) AS quantity_digits,
                 -- 0 when the description does not turn the price into a price
                 -- per piece.
                 if(
-                    count = 1 AND ref_units_code IN ('796', '839', '704') AND amount > 0
+                    quantity_digits != ''
                         AND length(quantity_digits) <= 18
                         AND toUInt64OrZero(quantity_digits) BETWEEN 2 AND 500000,
                     toUInt64OrZero(quantity_digits),

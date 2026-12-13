@@ -160,12 +160,7 @@ func (h *BuildHandler) GetPublishedBuild(
 	if err != nil {
 		return nil, toConnectError(ctx, h.logger, request.Spec().Procedure, err)
 	}
-	// The cached published build carries no steps; load them for the caller.
-	full, err := h.manager.Get(ctx, published.ID)
-	if err != nil {
-		return nil, toConnectError(ctx, h.logger, request.Spec().Procedure, err)
-	}
-	return connect.NewResponse(&analyticsv1.GetPublishedBuildResponse{Build: buildToProto(full)}), nil
+	return connect.NewResponse(&analyticsv1.GetPublishedBuildResponse{Build: buildToProto(published)}), nil
 }
 
 func buildToProto(b build.Build) *analyticsv1.Build {

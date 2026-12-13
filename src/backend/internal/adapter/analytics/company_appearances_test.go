@@ -718,12 +718,18 @@ func TestCompanyAppearancesOfEveryIndicatorAcrossYearsAreMergedNewestFirst(t *te
 
 	// Every source is asked for its first offset+limit rows.
 	require.Len(t, fake.queries, len(companyAppearanceSources))
-	for position, request := range fake.queries {
-		assert.Equal(t, companyAppearanceSources[position].table, request.GetTable())
+	wantTables := make([]string, 0, len(companyAppearanceSources))
+	for _, source := range companyAppearanceSources {
+		wantTables = append(wantTables, source.table)
+	}
+	gotTables := make([]string, 0, len(fake.queries))
+	for _, request := range fake.queries {
+		gotTables = append(gotTables, request.GetTable())
 		assert.Equal(t, uint32(5), request.GetPage().GetLimit())
 		assert.Zero(t, request.GetPage().GetOffset())
 		assert.False(t, request.GetWithTotal())
 	}
+	assert.ElementsMatch(t, wantTables, gotTables)
 
 	everything, err := reads.GetCompanyIndicators(ctx, companyAppearancesBIN, 0, nil, 0, 0)
 	require.NoError(t, err)

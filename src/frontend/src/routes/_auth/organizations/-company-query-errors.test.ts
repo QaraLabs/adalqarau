@@ -8,6 +8,7 @@ import { GetSuspiciousContractsResponseSchema } from "@proto/suspicious_contract
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { m } from "@/paraglide/messages.js";
 import { overwriteGetLocale } from "@/paraglide/runtime.js";
 import type { IndicatorKey } from "./-company-search.config";
@@ -44,31 +45,35 @@ const retry = vi.fn();
 
 function search(isError: boolean, cached = false, isPending = false) {
   return renderToStaticMarkup(
-    createElement(CompanySearchResults, {
-      indicatorConfig: [],
-      locale: "en",
-      companies: cached
-        ? [
-            create(CompanyWithIndicatorsSchema, {
-              company: { bin: "123456789012", name: "Cached company" },
-            }),
-          ]
-        : [],
-      pageInfo: undefined,
-      page: 1,
-      onPageChange: vi.fn(),
-      enabled: new Set<IndicatorKey>(),
-      expandedRows: new Set<number>(),
-      setExpandedRows: vi.fn(),
-      queryEnabled: true,
-      hasInput: false,
-      isQueryValid: true,
-      isPending,
-      isError,
-      isFetching: false,
-      onRetry: retry,
-      onOpenIndicators: vi.fn(),
-    }),
+    createElement(
+      TooltipProvider,
+      null,
+      createElement(CompanySearchResults, {
+        indicatorConfig: [],
+        locale: "en",
+        companies: cached
+          ? [
+              create(CompanyWithIndicatorsSchema, {
+                company: { bin: "123456789012", name: "Cached company" },
+              }),
+            ]
+          : [],
+        pageInfo: undefined,
+        page: 1,
+        onPageChange: vi.fn(),
+        enabled: new Set<IndicatorKey>(),
+        expandedRows: new Set<number>(),
+        setExpandedRows: vi.fn(),
+        queryEnabled: true,
+        hasInput: false,
+        isQueryValid: true,
+        isPending,
+        isError,
+        isFetching: false,
+        onRetry: retry,
+        onOpenIndicators: vi.fn(),
+      }),
+    ),
   );
 }
 

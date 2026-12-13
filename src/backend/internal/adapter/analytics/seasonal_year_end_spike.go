@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
@@ -397,18 +399,44 @@ func (c *Client) seasonalRiskPage(
 	orderBy []*analyticsv1.Order,
 ) ([]record, int64, error) {
 	scope := seasonalRiskScope(filter.RegionIDs)
-	total, err := c.count(ctx, table, scope, where)
-	if err != nil {
-		return nil, 0, err
+	pageLimit := max(filter.Limit, 0)
+	pageOffset := uint64(max(filter.Offset, 0))
+	if pageLimit > 0 && pageLimit <= maxPageSize {
+		page, err := c.query(ctx, &analyticsv1.QueryRequest{
+			Table:     table,
+			Scope:     scope,
+			Where:     where,
+			OrderBy:   orderBy,
+			Page:      &analyticsv1.Page{Limit: uint32(pageLimit), Offset: pageOffset},
+			WithTotal: true,
+		})
+		if err != nil {
+			return nil, 0, err
+		}
+		return page.records, int64(page.total), nil
 	}
-	rows, err := c.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table:   table,
-		Scope:   scope,
-		Where:   where,
-		OrderBy: orderBy,
-		Page:    &analyticsv1.Page{Limit: uint32(max(filter.Limit, 0)), Offset: uint64(max(filter.Offset, 0))},
+	var (
+		total int64
+		rows  []record
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		total, err = c.count(gctx, table, scope, where)
+		return err
 	})
-	if err != nil {
+	g.Go(func() error {
+		var err error
+		rows, err = c.queryRows(gctx, &analyticsv1.QueryRequest{
+			Table:   table,
+			Scope:   scope,
+			Where:   where,
+			OrderBy: orderBy,
+			Page:    &analyticsv1.Page{Limit: uint32(pageLimit), Offset: pageOffset},
+		})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, 0, err
 	}
 	return rows, total, nil

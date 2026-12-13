@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Page } from "@/components/page-shell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getCurrentSessionFn } from "@/lib/api/auth";
+import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { m } from "@/paraglide/messages.js";
 import {
   AdminExportsTab,
@@ -11,8 +11,11 @@ import {
 
 export const Route = createFileRoute("/_auth/admin")({
   staticData: { wide: true },
-  beforeLoad: async () => {
-    const session = await getCurrentSessionFn();
+  beforeLoad: async ({ context }) => {
+    const session = await context.queryClient.ensureQueryData({
+      ...currentSessionQueryOptions(),
+      revalidateIfStale: true,
+    });
     if (!session.user?.roles?.includes(2)) {
       throw redirect({ to: "/home" });
     }

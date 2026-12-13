@@ -148,6 +148,9 @@ func (r runner) period(ctx context.Context, p period) error {
 	if err := r.db.QueryRow(ctx, count, append(slices.Clip(r.args), key...)...).Scan(&triples); err != nil {
 		return fmt.Errorf("count triples: %w", err)
 	}
+	if triples == 0 {
+		return nil
+	}
 	if err := r.parts(ctx, triplesSQL, partCount(triples, triplesPerPart), key...); err != nil {
 		return fmt.Errorf("triples: %w", err)
 	}

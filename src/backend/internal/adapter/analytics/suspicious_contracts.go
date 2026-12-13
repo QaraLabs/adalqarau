@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
@@ -205,8 +206,22 @@ func (r *SuspiciousContractReads) exportCursor(
 // are read across all regions, as PostgreSQL reads them: they describe which
 // values exist, not which contracts a user may see.
 func (r *SuspiciousContractReads) ListFilterOptions(ctx context.Context) ([]int32, []string, error) {
-	yearRows, err := r.client.distinct(ctx, suspiciousContractsTable, "year", true)
-	if err != nil {
+	var (
+		yearRows   []record
+		methodRows []record
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		yearRows, err = r.client.distinct(gctx, suspiciousContractsTable, "year", true)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		methodRows, err = r.client.distinct(gctx, suspiciousContractsTable, "fakt_trade_name", false)
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, nil, err
 	}
 	years := make([]int32, 0, len(yearRows))
@@ -214,11 +229,6 @@ func (r *SuspiciousContractReads) ListFilterOptions(ctx context.Context) ([]int3
 		if row.has("year") {
 			years = append(years, int32(row.integer("year")))
 		}
-	}
-
-	methodRows, err := r.client.distinct(ctx, suspiciousContractsTable, "fakt_trade_name", false)
-	if err != nil {
-		return nil, nil, err
 	}
 	methods := make([]string, 0, len(methodRows))
 	for _, row := range methodRows {

@@ -201,7 +201,9 @@ func (NotifyUnloadCreatedArgs) Kind() string { return KindNotifyUnloadCreated }
 
 func (NotifyUnloadCreatedArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue:       QueueExport,
+		// Run notifications on QueueMaintenance so long Excel exports in
+		// QueueExport never delay export-created alerts.
+		Queue:       QueueMaintenance,
 		MaxAttempts: exports.NotificationMaxAttempts,
 		UniqueOpts:  river.UniqueOpts{ByArgs: true},
 	}
@@ -216,7 +218,7 @@ func (NotifyUnloadFailedArgs) Kind() string { return KindNotifyUnloadFailed }
 
 func (NotifyUnloadFailedArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue:       QueueExport,
+		Queue:       QueueMaintenance,
 		MaxAttempts: exports.NotificationMaxAttempts,
 		UniqueOpts:  river.UniqueOpts{ByArgs: true},
 	}

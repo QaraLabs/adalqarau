@@ -25,7 +25,7 @@ const buildInfo = {
   version: `${pkg.version}${commitSha ? `.${commitSha.slice(0, 8)}` : ""}`,
 };
 
-const config = defineConfig({
+const config = defineConfig(({ command }) => ({
   resolve: {
     tsconfigPaths: true,
   },
@@ -53,7 +53,7 @@ const config = defineConfig({
     },
   },
   plugins: [
-    devtools(),
+    ...(command === "serve" && !isTestMode ? [devtools()] : []),
     paraglideVitePlugin({
       project: "./project.inlang",
       outdir: "./src/paraglide",
@@ -70,6 +70,6 @@ const config = defineConfig({
     tanstackStart(),
     viteReact(),
   ],
-});
+}));
 
 export default config;

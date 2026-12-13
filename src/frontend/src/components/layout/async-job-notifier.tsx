@@ -36,7 +36,8 @@ function getReportLabel(report: MyCompanyReport) {
 
 export function AsyncJobNotifier() {
   const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isParticipantOnly } = useAuth();
+  const canPollJobs = isAuthenticated && !isParticipantOnly;
   const locale = getLocale();
   const previousUnloadStatuses = useRef<Map<string, number>>(new Map());
   const previousReportUrls = useRef<Map<string, string>>(new Map());
@@ -44,11 +45,11 @@ export function AsyncJobNotifier() {
   const { data: unloadData } = useUnloadList(
     user?.username ?? "",
     true,
-    isAuthenticated,
+    canPollJobs,
   );
   const polledUnloads = unloadData?.unloads;
 
-  const { data: reportsData } = useListMyCompanyReports(true, isAuthenticated);
+  const { data: reportsData } = useListMyCompanyReports(true, canPollJobs);
   const polledReports = reportsData?.reports;
 
   useEffect(() => {

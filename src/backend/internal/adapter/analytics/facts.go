@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -533,18 +535,28 @@ func (r *FactReads) executionEvents(ctx context.Context, ids []int64) ([]suspici
 		return []suspiciouscontracts.ExecutionEvent{}, nil
 	}
 	ofContracts := []*analyticsv1.Clause{anyOf(condition("contract_id", analyticsv1.Operator_OPERATOR_IN, integerValues(ids)...))}
-	payments, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table: contractPaymentsTable, Scope: allRegions(), Where: ofContracts, Page: &analyticsv1.Page{Limit: maxChainRows},
+	var (
+		payments []record
+		acts     []record
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		payments, err = r.client.queryRows(gctx, &analyticsv1.QueryRequest{
+			Table: contractPaymentsTable, Scope: allRegions(), Where: ofContracts, Page: &analyticsv1.Page{Limit: maxChainRows},
+		})
+		return err
 	})
-	if err != nil {
-		return nil, err
-	}
-	acts, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table: contractActsTable, Scope: allRegions(),
-		Where: append(slices.Clone(ofContracts), anyOf(condition("is_deleted", analyticsv1.Operator_OPERATOR_IN, flagValue(false)))),
-		Page:  &analyticsv1.Page{Limit: maxChainRows},
+	g.Go(func() error {
+		var err error
+		acts, err = r.client.queryRows(gctx, &analyticsv1.QueryRequest{
+			Table: contractActsTable, Scope: allRegions(),
+			Where: append(slices.Clone(ofContracts), anyOf(condition("is_deleted", analyticsv1.Operator_OPERATOR_IN, flagValue(false)))),
+			Page:  &analyticsv1.Page{Limit: maxChainRows},
+		})
+		return err
 	})
-	if err != nil {
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 

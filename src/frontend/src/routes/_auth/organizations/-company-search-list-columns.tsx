@@ -8,7 +8,6 @@ import type { DataTableColumnDef } from "@/components/ui/data-table";
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useGenerateCompanyReport } from "@/lib/api/company-indicators";
@@ -140,70 +139,64 @@ export function useCompanySearchColumns({
             reportMutation.isPending && reportMutation.variables?.bin === bin;
           return (
             <div className="flex items-center justify-center gap-1">
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={copy.indicatorDetails}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onOpenIndicators(bin);
-                      }}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{copy.indicatorDetails}</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={!bin || reportMutation.isPending}
-                      aria-label={copy.createDocxReport}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (bin) {
-                          reportMutation.mutate({
-                            bin,
-                            year: DEFAULT_COMPANY_YEAR,
-                          });
-                        }
-                      }}
-                    >
-                      {isReportCreating ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <FileText className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{copy.createDocxReport}</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={copy.copyBin}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void navigator.clipboard.writeText(bin);
-                      }}
-                    >
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{copy.copyBin}</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={copy.indicatorDetails}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onOpenIndicators(bin);
+                    }}
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{copy.indicatorDetails}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={!bin || reportMutation.isPending}
+                    aria-label={copy.createDocxReport}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (bin) {
+                        reportMutation.mutate({
+                          bin,
+                          year: DEFAULT_COMPANY_YEAR,
+                        });
+                      }
+                    }}
+                  >
+                    {isReportCreating ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileText className="h-4 w-4" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{copy.createDocxReport}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={copy.copyBin}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void navigator.clipboard.writeText(bin);
+                    }}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{copy.copyBin}</TooltipContent>
+              </Tooltip>
             </div>
           );
         },

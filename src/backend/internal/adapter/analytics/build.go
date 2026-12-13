@@ -19,8 +19,9 @@ type StepParams map[string]map[string]float64
 // parameters are missing fails the build before anything is computed, so a
 // step added to the analytics service cannot silently run with made-up thresholds.
 //
-// It is safe to call again with the same identifier: finished steps are
-// recomputed, and a build that is already published is left as is.
+// It is safe to call again with the same identifier: steps that already
+// succeeded on this open build are skipped unless a prerequisite ran again,
+// and a build that is already published is left as is.
 func (c *Client) RunBuild(ctx context.Context, buildID string, params StepParams) error {
 	listed, err := c.build.ListSteps(ctx, connect.NewRequest(&analyticsv1.ListStepsRequest{}))
 	if err != nil {
@@ -28,6 +29,7 @@ func (c *Client) RunBuild(ctx context.Context, buildID string, params StepParams
 	}
 	steps := listed.Msg.GetSteps()
 	requests := make([]*analyticsv1.RunStepRequest, 0, len(steps))
+	requires := make(map[string][]string, len(steps))
 	for _, step := range steps {
 		request := &analyticsv1.RunStepRequest{BuildId: buildID, Step: step.GetName()}
 		if len(step.GetParams()) > 0 {
@@ -41,6 +43,7 @@ func (c *Client) RunBuild(ctx context.Context, buildID string, params StepParams
 			request.Params[name] = value
 		}
 		requests = append(requests, request)
+		requires[step.GetName()] = step.GetRequires()
 	}
 
 	started, err := c.build.StartBuild(ctx, connect.NewRequest(&analyticsv1.StartBuildRequest{BuildId: buildID}))
@@ -51,10 +54,30 @@ func (c *Client) RunBuild(ctx context.Context, buildID string, params StepParams
 		return nil
 	}
 
-	for _, request := range requests {
-		if _, err = c.build.RunStep(ctx, connect.NewRequest(request)); err != nil {
-			return fmt.Errorf("analytics: build %s: run %s: %w", buildID, request.GetStep(), err)
+	succeeded := make(map[string]bool, len(started.Msg.GetBuild().GetSteps()))
+	for _, step := range started.Msg.GetBuild().GetSteps() {
+		if step.GetStatus() == analyticsv1.StepStatus_STEP_STATUS_SUCCEEDED {
+			succeeded[step.GetStep()] = true
 		}
+	}
+	reran := make(map[string]bool, len(requests))
+
+	for _, request := range requests {
+		name := request.GetStep()
+		depReran := false
+		for _, dep := range requires[name] {
+			if reran[dep] {
+				depReran = true
+				break
+			}
+		}
+		if succeeded[name] && !depReran {
+			continue
+		}
+		if _, err = c.build.RunStep(ctx, connect.NewRequest(request)); err != nil {
+			return fmt.Errorf("analytics: build %s: run %s: %w", buildID, name, err)
+		}
+		reran[name] = true
 	}
 
 	if _, err = c.build.PublishBuild(ctx, connect.NewRequest(&analyticsv1.PublishBuildRequest{BuildId: buildID})); err != nil {

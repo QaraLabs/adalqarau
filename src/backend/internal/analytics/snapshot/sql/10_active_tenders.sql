@@ -41,3 +41,4 @@ SELECT item.* EXCEPT (generation, ingested_at), tender.customer_region_id AS cus
 FROM ${base}.active_tender_item_snapshots AS item FINAL
 INNER JOIN ${build}.active_tenders AS tender
     ON tender.id = item.tender_id AND tender.generation = item.generation
+WHERE item.generation IN (SELECT DISTINCT generation FROM ${build}.active_tenders)

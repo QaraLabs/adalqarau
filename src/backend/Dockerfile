@@ -47,9 +47,9 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     BUILD_TIME=$(date -u '+%Y-%m-%dT%H:%M:%SZ') && \
     LDFLAGS="-w -s -X '${VERSION_PKG}.Version=${BUILD_VERSION}' -X '${VERSION_PKG}.Commit=${BUILD_COMMIT}' -X '${VERSION_PKG}.BuildTime=${BUILD_TIME}'" && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-migrator ./cmd/migrator && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-runtime ./cmd/runtime && \
-    go build -ldflags="${LDFLAGS}" -a -installsuffix cgo -o adalqarau-analytics ./cmd/analytics
+    go build -ldflags="${LDFLAGS}" -o adalqarau-migrator ./cmd/migrator && \
+    go build -ldflags="${LDFLAGS}" -o adalqarau-runtime ./cmd/runtime && \
+    go build -ldflags="${LDFLAGS}" -o adalqarau-analytics ./cmd/analytics
 
 # Runtime stage
 FROM alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6

@@ -63,10 +63,7 @@ func (s *Service) GetCompaniesByBINs(
 
 		s.companyCacheMu.Lock()
 		for bin, c := range batchResult {
-			s.companyByBINCache[bin] = cachedCompany{
-				company:   c,
-				expiresAt: now.Add(companyByBINCacheTTL),
-			}
+			s.cacheCompanyLocked(bin, c, now)
 		}
 		s.companyCacheMu.Unlock()
 	}

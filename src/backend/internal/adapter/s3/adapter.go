@@ -33,7 +33,7 @@ const (
 	s3MaxDelaySeconds         = 10
 	s3BackoffFactor           = 2.0
 	s3UploadPartSize          = 8 * 1024 * 1024
-	s3UploadConcurrency       = 1
+	s3UploadConcurrency       = 2
 	s3OperationTimeout        = 15 * time.Second
 	s3UploadTimeout           = 30 * time.Minute
 	stagingLifecycleRuleID    = "adalqarau-unload-staging-prefix-expiration"

@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
@@ -81,19 +83,47 @@ func (r *PartnershipIntensityReads) GetPartnershipContracts(
 		anyOf(condition("supplier_bin", in, textValues(supplierBIN)...)),
 		anyOf(condition("year", in, integerValues([]int32{year})...)),
 	}
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table:   partnershipIntensityContractsTable,
-		Scope:   scope,
-		Where:   where,
-		OrderBy: []*analyticsv1.Order{order("crdate", true), order("id", true)},
-		Page:    &analyticsv1.Page{Limit: uint32(max(limit, 0)), Offset: uint64(max(offset, 0))},
-	})
-	if err != nil {
-		return nil, 0, err
-	}
-	total, err := r.client.count(ctx, partnershipIntensityContractsTable, scope, where)
-	if err != nil {
-		return nil, 0, err
+	pageLimit := max(limit, 0)
+	pageOffset := uint64(max(offset, 0))
+	orderBy := []*analyticsv1.Order{order("crdate", true), order("id", true)}
+	var (
+		rows  []record
+		total int64
+	)
+	if pageLimit > 0 && pageLimit <= maxPageSize {
+		page, err := r.client.query(ctx, &analyticsv1.QueryRequest{
+			Table:     partnershipIntensityContractsTable,
+			Scope:     scope,
+			Where:     where,
+			OrderBy:   orderBy,
+			Page:      &analyticsv1.Page{Limit: uint32(pageLimit), Offset: pageOffset},
+			WithTotal: true,
+		})
+		if err != nil {
+			return nil, 0, err
+		}
+		rows, total = page.records, int64(page.total)
+	} else {
+		g, gctx := errgroup.WithContext(ctx)
+		g.Go(func() error {
+			var err error
+			rows, err = r.client.queryRows(gctx, &analyticsv1.QueryRequest{
+				Table:   partnershipIntensityContractsTable,
+				Scope:   scope,
+				Where:   where,
+				OrderBy: orderBy,
+				Page:    &analyticsv1.Page{Limit: uint32(pageLimit), Offset: pageOffset},
+			})
+			return err
+		})
+		g.Go(func() error {
+			var err error
+			total, err = r.client.count(gctx, partnershipIntensityContractsTable, scope, where)
+			return err
+		})
+		if err := g.Wait(); err != nil {
+			return nil, 0, err
+		}
 	}
 	contracts := make([]contract.Contract, 0, len(rows))
 	for _, row := range rows {

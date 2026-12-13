@@ -89,69 +89,108 @@ export function DitheredMap({ className }: { className?: string }) {
       return true;
     };
 
+    // Precomputed per-pixel map classification for the current canvas size:
+    // 0 = outside mask, 1 = border, 2 = inside near border, 3 = inside clear of border.
+    let cellKinds: Uint8Array | null = null;
+    let fillColor = "";
+
+    const refreshFillColor = () => {
+      fillColor = getComputedStyle(canvas).color;
+    };
+
+    const rebuildCellKinds = (width: number, height: number) => {
+      if (width === 0 || height === 0 || !mask) {
+        cellKinds = null;
+        return;
+      }
+      const kinds = new Uint8Array(width * height);
+      const mapWidth = Math.min(width, height * (MASK_WIDTH / MASK_HEIGHT));
+      const mapHeight = mapWidth * (MASK_HEIGHT / MASK_WIDTH);
+      const mapLeft = (width - mapWidth) / 2;
+      const mapTop = (height - mapHeight) / 2;
+
+      for (let y = 0; y < height; y += 1) {
+        const vertical = (y - mapTop) / mapHeight;
+        if (vertical < 0 || vertical > 1) {
+          continue;
+        }
+        const rowOffset = y * width;
+        for (let x = 0; x < width; x += 1) {
+          const horizontal = (x - mapLeft) / mapWidth;
+          if (!isInsideMask(horizontal, vertical)) {
+            continue;
+          }
+          const isBorder =
+            !isInsideMask(horizontal - 1 / mapWidth, vertical) ||
+            !isInsideMask(horizontal + 1 / mapWidth, vertical) ||
+            !isInsideMask(horizontal, vertical - 1 / mapHeight) ||
+            !isInsideMask(horizontal, vertical + 1 / mapHeight);
+          if (isBorder) {
+            kinds[rowOffset + x] = 1;
+          } else if (
+            isClearOfBorder(horizontal, vertical, mapWidth, mapHeight)
+          ) {
+            kinds[rowOffset + x] = 3;
+          } else {
+            kinds[rowOffset + x] = 2;
+          }
+        }
+      }
+      cellKinds = kinds;
+    };
+
     const draw = (time: number) => {
       const { width, height } = canvas;
 
       if (width === 0 || height === 0 || !mask) {
         return;
       }
+      if (!cellKinds || cellKinds.length !== width * height) {
+        rebuildCellKinds(width, height);
+      }
+      if (!cellKinds) {
+        return;
+      }
+      if (!fillColor) {
+        refreshFillColor();
+      }
 
       image ??= context.createImageData(width, height);
       image.data.fill(0);
-      // Fit the map inside the canvas, keeping its aspect ratio.
-      const mapWidth = Math.min(width, height * (MASK_WIDTH / MASK_HEIGHT));
-      const mapHeight = mapWidth * (MASK_HEIGHT / MASK_WIDTH);
-      const mapLeft = (width - mapWidth) / 2;
-      const mapTop = (height - mapHeight) / 2;
       const highlightCycle = (time * 0.001) / 1.8;
       const cycle = Math.floor(highlightCycle);
       const cycleProgress = highlightCycle - cycle;
       const blend = cycleProgress ** 2 * (3 - 2 * cycleProgress);
 
       for (let y = 0; y < height; y += 1) {
-        const vertical = (y - mapTop) / mapHeight;
-
-        if (vertical < 0 || vertical > 1) {
-          continue;
-        }
-
+        const rowOffset = y * width;
         for (let x = 0; x < width; x += 1) {
-          const horizontal = (x - mapLeft) / mapWidth;
-
-          if (!isInsideMask(horizontal, vertical)) {
+          const kind = cellKinds[rowOffset + x];
+          if (kind === 0) {
             continue;
           }
-
-          const isBorder =
-            !isInsideMask(horizontal - 1 / mapWidth, vertical) ||
-            !isInsideMask(horizontal + 1 / mapWidth, vertical) ||
-            !isInsideMask(horizontal, vertical - 1 / mapHeight) ||
-            !isInsideMask(horizontal, vertical + 1 / mapHeight);
-          const currentHighlight =
-            cellHash(x + cycle * 101, y - cycle * 53) > 0.99;
-          const nextHighlight =
-            cellHash(x + (cycle + 1) * 101, y - (cycle + 1) * 53) > 0.99;
-          // Highlights stay clear of the outline, so a bright cell never
-          // merges with the border. Checked only for the few lit cells.
-          const canHighlight =
-            (currentHighlight || nextHighlight) &&
-            isClearOfBorder(horizontal, vertical, mapWidth, mapHeight);
-          const brightness = Math.sqrt(
-            canHighlight
-              ? (currentHighlight ? 1 - blend : 0) + (nextHighlight ? blend : 0)
-              : 0,
-          );
+          let alpha = kind === 1 ? 120 : 34;
+          if (kind === 3) {
+            const currentHighlight =
+              cellHash(x + cycle * 101, y - cycle * 53) > 0.99;
+            const nextHighlight =
+              cellHash(x + (cycle + 1) * 101, y - (cycle + 1) * 53) > 0.99;
+            if (currentHighlight || nextHighlight) {
+              const brightness = Math.sqrt(
+                (currentHighlight ? 1 - blend : 0) +
+                  (nextHighlight ? blend : 0),
+              );
+              alpha = Math.max(alpha, Math.round(34 + brightness * 221));
+            }
+          }
           // Only alpha matters here; the colour is applied below.
-          image.data[(y * width + x) * 4 + 3] = Math.max(
-            isBorder ? 120 : 34,
-            Math.round(34 + brightness * 221),
-          );
+          image.data[(rowOffset + x) * 4 + 3] = alpha;
         }
       }
 
       context.putImageData(image, 0, 0);
       context.globalCompositeOperation = "source-in";
-      context.fillStyle = getComputedStyle(canvas).color;
+      context.fillStyle = fillColor;
       context.fillRect(0, 0, width, height);
       context.globalCompositeOperation = "source-over";
 
@@ -171,6 +210,8 @@ export function DitheredMap({ className }: { className?: string }) {
         image = context.createImageData(width, height);
         context.imageSmoothingEnabled = false;
       }
+      rebuildCellKinds(width, height);
+      refreshFillColor();
 
       draw(reduceMotion ? 0 : performance.now());
     };
@@ -222,9 +263,10 @@ export function DitheredMap({ className }: { className?: string }) {
     });
     // A theme switch changes the text colour without resizing the canvas, so
     // redraw once to pick it up even when animation is off.
-    const themeObserver = new MutationObserver(() =>
-      draw(reduceMotion ? 0 : performance.now()),
-    );
+    const themeObserver = new MutationObserver(() => {
+      refreshFillColor();
+      draw(reduceMotion ? 0 : performance.now());
+    });
 
     resizeObserver.observe(canvas);
     intersectionObserver.observe(canvas);

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { IndicatorCode } from "@/components/indicators/indicator-code";
-import { IndicatorMethodLink } from "@/components/indicators/indicator-method";
+import { IndicatorMethodLink } from "@/components/indicators/indicator-method-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatters";
 import { getIndicatorDrilldown } from "@/lib/indicator-drilldown";

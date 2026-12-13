@@ -54,25 +54,35 @@ WHERE build_id = ?`
 		return Build{}, errDropped
 	}
 
+	steps, err := m.loadSteps(ctx, buildID)
+	if err != nil {
+		return Build{}, err
+	}
+	loaded.Steps = steps
+	return loaded, nil
+}
+
+func (m *Manager) loadSteps(ctx context.Context, buildID string) ([]StepResult, error) {
 	var steps []stepRow
 	const stepQuery = `
 SELECT step, status, rows, started_at, finished_at, error
 FROM build_steps FINAL
 WHERE build_id = ?`
 	if err := m.db.Select(ctx, &steps, stepQuery, buildID); err != nil {
-		return Build{}, fmt.Errorf("load steps of build %s: %w", buildID, err)
+		return nil, fmt.Errorf("load steps of build %s: %w", buildID, err)
 	}
 	recorded := make(map[string]stepRow, len(steps))
 	for _, row := range steps {
 		recorded[row.Step] = row
 	}
 	// Steps are reported in declaration order, which is also a valid run order.
+	result := make([]StepResult, 0, len(steps))
 	for _, name := range m.stepOrder {
 		row, ok := recorded[name]
 		if !ok {
 			continue
 		}
-		loaded.Steps = append(loaded.Steps, StepResult{
+		result = append(result, StepResult{
 			Step:       row.Step,
 			Status:     StepStatus(row.Status),
 			Rows:       row.Rows,
@@ -81,7 +91,7 @@ WHERE build_id = ?`
 			Error:      row.Error,
 		})
 	}
-	return loaded, nil
+	return result, nil
 }
 
 func (m *Manager) saveBuild(ctx context.Context, b Build) error {
@@ -158,6 +168,9 @@ ORDER BY published_at DESC, build_id DESC`
 			continue
 		}
 		m.logger.InfoContext(ctx, "dropped build", slog.String("build_id", candidate.ID))
+	}
+	if len(expired) > 0 {
+		m.clearPublishedByID()
 	}
 	return errors.Join(failures...)
 }

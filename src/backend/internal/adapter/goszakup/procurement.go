@@ -501,6 +501,9 @@ func (c *ProcurementClient) FetchTenderParticipants(
 			response.TrdApp[i].TrdBuyID = trdBuyID
 		}
 		participants = append(participants, response.TrdApp...)
+		if page.confirmsEnd() {
+			return participants, nil
+		}
 
 		next := response.TrdApp[len(response.TrdApp)-1].ID
 		if next <= 0 || next == after {

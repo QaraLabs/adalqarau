@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatNumber, formatTimestamp } from "@/lib/formatters";
+import { formatNumber } from "@/lib/formatters";
 import type { DrilldownFilters } from "@/lib/indicator-drilldown";
 import { getIndicatorDrilldown } from "@/lib/indicator-drilldown";
 import type { RateContract, RateRow } from "@/lib/indicator-rates";
@@ -30,19 +30,7 @@ import { buildCountRateYearChart, formatRate } from "./rate-charts";
 import { getRateCopy } from "./rate-copy";
 import { EChart } from "./visualization-shared";
 
-/** States what the dashboard timestamp means: aggregate change time. */
-export function AggregatesFreshness({
-  lastUpdated,
-}: {
-  lastUpdated: { seconds?: bigint; nanos?: number } | undefined;
-}) {
-  if (!lastUpdated?.seconds) return null;
-  return (
-    <p className="text-xs text-muted-foreground">
-      {m.visualization_freshness({ time: formatTimestamp(lastUpdated) })}
-    </p>
-  );
-}
+export { AggregatesFreshness } from "./aggregates-freshness";
 
 /** Stands in for a rate panel when the indicator has no valid base. */
 export function RateUnavailablePanel({

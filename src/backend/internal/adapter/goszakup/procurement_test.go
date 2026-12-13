@@ -70,6 +70,25 @@ func TestProcurementClientFetchTenderParticipantsSetsTenderID(t *testing.T) {
 	assert.Equal(t, int64(42), participants[0].TrdBuyID)
 }
 
+func TestProcurementClientFetchTenderParticipantsStopsWhenPageInfoConfirmsEnd(t *testing.T) {
+	t.Parallel()
+
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		_, _ = w.Write([]byte(`{"data":{"TrdApp":[{"id":7,"supplierBinIin":"123"}]},"extensions":{"pageInfo":{"hasNextPage":false}}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client())
+	participants, err := client.FetchTenderParticipants(t.Context(), 42, 200)
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, calls, "must not issue a trailing request when pageInfo confirms end")
+	require.Len(t, participants, 1)
+	assert.Equal(t, int64(42), participants[0].TrdBuyID)
+}
+
 func TestProcurementClientFetchTenderParticipantsPaginates(t *testing.T) {
 	t.Parallel()
 
