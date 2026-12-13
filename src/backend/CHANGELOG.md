@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.0.7](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.6...backend-v3.0.7) (2026-12-13)
+
+
+### Performance Improvements
+
+* cut redundant queries, parallelise fan-out reads and split heavy frontend chunks ([#3](https://github.com/QaraLabs/adalqarau/issues/3)) ([83b7a48](https://github.com/QaraLabs/adalqarau/commit/83b7a48b6a8323303f4025b5f9d05ff1ffa4a87a))
+
+
+### Miscellaneous Chores
+
+* prepare repository for publication ([ae153fc](https://github.com/QaraLabs/adalqarau/commit/ae153fc42e240db03f05c7108ac45702a11dd2bd))
+
 ## [3.0.6](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.5...backend-v3.0.6) (2026-11-21)
 
 
