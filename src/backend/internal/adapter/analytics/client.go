@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -37,7 +38,16 @@ func NewClient(baseURL, token string) (*Client, error) {
 		return nil, fmt.Errorf("new analytics client: auth token is required")
 	}
 
-	httpClient := &http.Client{}
+	var transport *http.Transport
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		transport = base.Clone()
+	} else {
+		transport = &http.Transport{}
+	}
+	transport.MaxIdleConns = 64
+	transport.MaxIdleConnsPerHost = 64
+	transport.IdleConnTimeout = 90 * time.Second
+	httpClient := &http.Client{Transport: transport}
 	auth := connect.WithInterceptors(bearer(token))
 	return &Client{
 		ingest: analyticsv1connect.NewIngestServiceClient(httpClient, baseURL, auth),

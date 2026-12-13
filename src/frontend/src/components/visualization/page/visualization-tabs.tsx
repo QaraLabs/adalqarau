@@ -37,7 +37,8 @@ export function VisualizationTabs({
 }: VisualizationTabsProps) {
   const { isAdmin, user } = useAuth();
   const marketQuery = useMarketStats();
-  const indicatorsByYearQuery = useIndicatorsByYear();
+  const needsIndicatorsByYear = activeTab === "risk" || activeTab === "regions";
+  const indicatorsByYearQuery = useIndicatorsByYear(needsIndicatorsByYear);
   const visualizationAccess = useMemo<VisualizationAccess>(
     () => ({
       isAdmin,
@@ -61,37 +62,45 @@ export function VisualizationTabs({
         </TabsList>
       </div>
 
-      <OverviewTab
-        copy={copy}
-        currentYear={currentYear}
-        marketQuery={marketQuery}
-        showCurrentYear={showCurrentYear}
-      />
-      <RiskTab
-        access={visualizationAccess}
-        copy={copy}
-        currentYear={currentYear}
-        indicatorsByYearQuery={indicatorsByYearQuery}
-        marketQuery={marketQuery}
-        search={search}
-        onSearchChange={onSearchChange}
-        showCurrentYear={showCurrentYear}
-      />
-      <RegionsTab
-        access={visualizationAccess}
-        copy={copy}
-        currentYear={currentYear}
-        indicatorsByYearQuery={indicatorsByYearQuery}
-        search={search}
-        onSearchChange={onSearchChange}
-        showCurrentYear={showCurrentYear}
-      />
-      <MethodsTab
-        copy={copy}
-        currentYear={currentYear}
-        showCurrentYear={showCurrentYear}
-      />
-      <NetworksTab copy={copy} />
+      {activeTab === "overview" ? (
+        <OverviewTab
+          copy={copy}
+          currentYear={currentYear}
+          marketQuery={marketQuery}
+          showCurrentYear={showCurrentYear}
+        />
+      ) : null}
+      {activeTab === "risk" ? (
+        <RiskTab
+          access={visualizationAccess}
+          copy={copy}
+          currentYear={currentYear}
+          indicatorsByYearQuery={indicatorsByYearQuery}
+          marketQuery={marketQuery}
+          search={search}
+          onSearchChange={onSearchChange}
+          showCurrentYear={showCurrentYear}
+        />
+      ) : null}
+      {activeTab === "regions" ? (
+        <RegionsTab
+          access={visualizationAccess}
+          copy={copy}
+          currentYear={currentYear}
+          indicatorsByYearQuery={indicatorsByYearQuery}
+          search={search}
+          onSearchChange={onSearchChange}
+          showCurrentYear={showCurrentYear}
+        />
+      ) : null}
+      {activeTab === "methods" ? (
+        <MethodsTab
+          copy={copy}
+          currentYear={currentYear}
+          showCurrentYear={showCurrentYear}
+        />
+      ) : null}
+      {activeTab === "networks" ? <NetworksTab copy={copy} /> : null}
     </Tabs>
   );
 }

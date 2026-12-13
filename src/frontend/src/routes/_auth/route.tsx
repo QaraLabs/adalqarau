@@ -5,8 +5,8 @@ import {
   useMatches,
   useNavigate,
 } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import { z } from "zod";
-import { IndicatorMethodDialog } from "@/components/indicators/indicator-method";
 import { AppNav } from "@/components/layout/app-nav";
 import { RouteError } from "@/components/route-error";
 import {
@@ -15,7 +15,18 @@ import {
 } from "@/lib/api/auth";
 import { indicatorSlugs } from "@/lib/indicator-evidence";
 import { cn } from "@/lib/utils";
-import { OrganizationDialog } from "./organizations/-organization-dialog";
+
+const IndicatorMethodDialog = lazy(() =>
+  import("@/components/indicators/indicator-method").then((mod) => ({
+    default: mod.IndicatorMethodDialog,
+  })),
+);
+
+const OrganizationDialog = lazy(() =>
+  import("./organizations/-organization-dialog").then((mod) => ({
+    default: mod.OrganizationDialog,
+  })),
+);
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
@@ -85,36 +96,40 @@ function AuthLayout() {
         <Outlet />
       </main>
       {org ? (
-        <OrganizationDialog
-          key={org}
-          bin={org}
-          onClose={() =>
-            void navigate({
-              to: ".",
-              search: (previous: Record<string, unknown>) => ({
-                ...previous,
-                org: undefined,
-              }),
-              resetScroll: false,
-            })
-          }
-        />
+        <Suspense fallback={null}>
+          <OrganizationDialog
+            key={org}
+            bin={org}
+            onClose={() =>
+              void navigate({
+                to: ".",
+                search: (previous: Record<string, unknown>) => ({
+                  ...previous,
+                  org: undefined,
+                }),
+                resetScroll: false,
+              })
+            }
+          />
+        </Suspense>
       ) : null}
       {method ? (
-        <IndicatorMethodDialog
-          key={method}
-          indicator={method}
-          onClose={() =>
-            void navigate({
-              to: ".",
-              search: (previous: Record<string, unknown>) => ({
-                ...previous,
-                method: undefined,
-              }),
-              resetScroll: false,
-            })
-          }
-        />
+        <Suspense fallback={null}>
+          <IndicatorMethodDialog
+            key={method}
+            indicator={method}
+            onClose={() =>
+              void navigate({
+                to: ".",
+                search: (previous: Record<string, unknown>) => ({
+                  ...previous,
+                  method: undefined,
+                }),
+                resetScroll: false,
+              })
+            }
+          />
+        </Suspense>
       ) : null}
     </div>
   );

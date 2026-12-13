@@ -44,14 +44,7 @@ func (h *ReadHandler) build(ctx context.Context, buildID string) (build.Build, e
 	if buildID == "" {
 		return h.manager.Published(ctx)
 	}
-	named, err := h.manager.Get(ctx, buildID)
-	if err != nil {
-		return build.Build{}, err
-	}
-	if named.Status != build.StatusPublished {
-		return build.Build{}, fmt.Errorf("read build %s: %w", buildID, build.ErrNotFound)
-	}
-	return named, nil
+	return h.manager.PublishedByID(ctx, buildID)
 }
 
 func (h *ReadHandler) table(name string) (module.Table, error) {

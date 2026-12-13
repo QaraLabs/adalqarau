@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/chdb"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/module"
@@ -132,32 +133,72 @@ func (r *Reader) Query(ctx context.Context, buildID string, table module.Table, 
 	}
 	result := Result{Columns: statement.columnNames()}
 
-	if request.WithTotal {
-		countSQL := r.db.Render("SELECT count() FROM (SELECT "+statement.selectList()+statement.from(table)+")"+readSettings, buildID)
-		if err = r.db.QueryRow(ctx, countSQL, statement.args...).Scan(&result.Total); err != nil {
-			return Result{}, fmt.Errorf("query %s: count: %w", table.Name, err)
+	runCount := func(qctx context.Context) (uint64, error) {
+		var countSQL string
+		if statement.distinct {
+			countSQL = r.db.Render("SELECT count() FROM (SELECT "+statement.selectList()+statement.from(table)+")"+readSettings, buildID)
+		} else {
+			countSQL = r.db.Render("SELECT count()"+statement.from(table)+readSettings, buildID)
 		}
+		var total uint64
+		if countErr := r.db.QueryRow(qctx, countSQL, statement.args...).Scan(&total); countErr != nil {
+			return 0, fmt.Errorf("query %s: count: %w", table.Name, countErr)
+		}
+		return total, nil
 	}
-	if request.Limit == 0 {
-		return result, nil
+	runPage := func(qctx context.Context) ([][]any, error) {
+		pageSQL := r.db.Render(fmt.Sprintf("SELECT %s%s%s LIMIT %d OFFSET %d%s",
+			statement.selectList(), statement.from(table), statement.orderBy, request.Limit, request.Offset, readSettings), buildID)
+		rows, queryErr := r.db.Query(qctx, pageSQL, statement.args...)
+		if queryErr != nil {
+			return nil, fmt.Errorf("query %s: %w", table.Name, queryErr)
+		}
+		defer rows.Close()
+		scanner := statement.newScanner()
+		out := make([][]any, 0, min(request.Limit, 64))
+		for rows.Next() {
+			row, scanErr := scanner.scan(rows.Scan)
+			if scanErr != nil {
+				return nil, fmt.Errorf("query %s: scan: %w", table.Name, scanErr)
+			}
+			out = append(out, row)
+		}
+		if rowsErr := rows.Err(); rowsErr != nil {
+			return nil, fmt.Errorf("query %s: %w", table.Name, rowsErr)
+		}
+		return out, nil
 	}
 
-	pageSQL := r.db.Render(fmt.Sprintf("SELECT %s%s%s LIMIT %d OFFSET %d%s",
-		statement.selectList(), statement.from(table), statement.orderBy, request.Limit, request.Offset, readSettings), buildID)
-	rows, err := r.db.Query(ctx, pageSQL, statement.args...)
-	if err != nil {
-		return Result{}, fmt.Errorf("query %s: %w", table.Name, err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		row, scanErr := statement.scan(rows.Scan)
-		if scanErr != nil {
-			return Result{}, fmt.Errorf("query %s: scan: %w", table.Name, scanErr)
+	switch {
+	case request.WithTotal && request.Limit > 0:
+		g, gctx := errgroup.WithContext(ctx)
+		g.Go(func() error {
+			total, countErr := runCount(gctx)
+			if countErr != nil {
+				return countErr
+			}
+			result.Total = total
+			return nil
+		})
+		g.Go(func() error {
+			pageRows, pageErr := runPage(gctx)
+			if pageErr != nil {
+				return pageErr
+			}
+			result.Rows = pageRows
+			return nil
+		})
+		if err = g.Wait(); err != nil {
+			return Result{}, err
 		}
-		result.Rows = append(result.Rows, row)
-	}
-	if err = rows.Err(); err != nil {
-		return Result{}, fmt.Errorf("query %s: %w", table.Name, err)
+	case request.WithTotal:
+		if result.Total, err = runCount(ctx); err != nil {
+			return Result{}, err
+		}
+	default:
+		if result.Rows, err = runPage(ctx); err != nil {
+			return Result{}, err
+		}
 	}
 	return result, nil
 }
@@ -184,9 +225,10 @@ func (r *Reader) Export(
 	defer rows.Close()
 
 	columns := statement.columnNames()
+	scanner := statement.newScanner()
 	batch := make([][]any, 0, exportBatchSize)
 	for rows.Next() {
-		row, scanErr := statement.scan(rows.Scan)
+		row, scanErr := scanner.scan(rows.Scan)
 		if scanErr != nil {
 			return fmt.Errorf("export %s: scan: %w", table.Name, scanErr)
 		}
@@ -348,10 +390,17 @@ func (s *statement) compare(column module.Column, name string, condition Conditi
 		}
 		switch column.Kind {
 		case module.Text:
+			if isCaseInvariant(text) {
+				// Skipping lowerUTF8 on digits/symbols preserves ClickHouse primary-key prefix pruning.
+				return "startsWith(" + name + ", " + s.bind(text) + ")", nil
+			}
 			return "startsWith(lowerUTF8(" + name + "), lowerUTF8(" + s.bind(text) + "))", nil
 		case module.Integer:
 			return "startsWith(toString(" + name + "), " + s.bind(text) + ")", nil
 		case module.Texts:
+			if isCaseInvariant(text) {
+				return "arrayExists(x -> startsWith(x, " + s.bind(text) + "), " + name + ")", nil
+			}
 			return "arrayExists(x -> startsWith(lowerUTF8(x), lowerUTF8(" + s.bind(text) + ")), " + name + ")", nil
 		case module.Integers:
 			return "arrayExists(x -> startsWith(toString(x), " + s.bind(text) + "), " + name + ")", nil
@@ -572,8 +621,20 @@ var storageTypes = map[module.Kind]string{
 	module.Texts:    "Array(String)",
 }
 
-// scan reads one row into cells of the Go type of each column's kind.
-func (s *statement) scan(scanRow func(dest ...any) error) ([]any, error) {
+// isCaseInvariant reports whether text has no case-varying characters (e.g.
+// BIN digits, ENSTRU codes, punctuation), so startsWith without lowerUTF8 is
+// semantically identical while allowing primary-key prefix pruning.
+func isCaseInvariant(text string) bool {
+	return strings.ToLower(text) == strings.ToUpper(text)
+}
+
+// rowScanner reuses destination pointer containers across rows of one query or
+// export, avoiding per-row destination slice and wrapper allocations.
+type rowScanner struct {
+	destinations []any
+}
+
+func (s *statement) newScanner() *rowScanner {
 	destinations := make([]any, len(s.columns))
 	for i, column := range s.columns {
 		switch column.Kind {
@@ -593,12 +654,35 @@ func (s *statement) scan(scanRow func(dest ...any) error) ([]any, error) {
 			destinations[i] = new([]string)
 		}
 	}
-	if err := scanRow(destinations...); err != nil {
+	return &rowScanner{destinations: destinations}
+}
+
+// scan reads one row into cells of the Go type of each column's kind.
+func (sc *rowScanner) scan(scanRow func(dest ...any) error) ([]any, error) {
+	for _, destination := range sc.destinations {
+		switch value := destination.(type) {
+		case **int64:
+			*value = nil
+		case **float64:
+			*value = nil
+		case **string:
+			*value = nil
+		case **bool:
+			*value = nil
+		case **time.Time:
+			*value = nil
+		case *[]int64:
+			*value = nil
+		case *[]string:
+			*value = nil
+		}
+	}
+	if err := scanRow(sc.destinations...); err != nil {
 		return nil, err
 	}
 
-	cells := make([]any, len(destinations))
-	for i, destination := range destinations {
+	cells := make([]any, len(sc.destinations))
+	for i, destination := range sc.destinations {
 		switch value := destination.(type) {
 		case **int64:
 			if *value != nil {

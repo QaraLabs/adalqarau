@@ -1,6 +1,6 @@
 import type { ECharts, EChartsOption } from "echarts";
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   applyLegendSelection,
   getLegendItems,
@@ -198,7 +198,10 @@ export function LegendAwareChart({
   style?: CSSProperties;
   defaultHiddenNames?: readonly string[];
 }) {
-  const legendItems = getLegendItems(option, categoricalColor);
+  const legendItems = useMemo(
+    () => getLegendItems(option, categoricalColor),
+    [option],
+  );
   const [hiddenNames, setHiddenNames] = useState<Set<string>>(new Set());
   const appliedDefaultHiddenNames = useRef<Set<string>>(new Set());
 
@@ -228,6 +231,11 @@ export function LegendAwareChart({
     });
   }, [defaultHiddenNames, legendItems]);
 
+  const appliedOption = useMemo(
+    () => applyLegendSelection(option, hiddenNames),
+    [option, hiddenNames],
+  );
+
   return (
     <>
       {legendItems.length > 0 ? (
@@ -247,11 +255,7 @@ export function LegendAwareChart({
           }}
         />
       ) : null}
-      <EChart
-        option={applyLegendSelection(option, hiddenNames)}
-        className={className}
-        style={style}
-      />
+      <EChart option={appliedOption} className={className} style={style} />
     </>
   );
 }

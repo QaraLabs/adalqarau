@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/chdb"
 )
 
@@ -117,9 +119,16 @@ type Manager struct {
 	mu      sync.Mutex
 	running map[stepKey]struct{}
 
-	publishedMu sync.Mutex
-	published   *Build
-	publishedAt time.Time
+	publishedMu    sync.Mutex
+	published      *Build
+	publishedAt    time.Time
+	publishedByID  map[string]cachedBuild
+	publishedGroup singleflight.Group
+}
+
+type cachedBuild struct {
+	build    Build
+	cachedAt time.Time
 }
 
 type stepKey struct {
@@ -160,14 +169,15 @@ func NewManager(db *chdb.DB, opts Options) (*Manager, error) {
 		logger = slog.Default()
 	}
 	return &Manager{
-		db:           db,
-		steps:        steps,
-		stepOrder:    order,
-		retention:    opts.Retention,
-		openBuildTTL: opts.OpenBuildTTL,
-		logger:       logger,
-		now:          time.Now,
-		running:      make(map[stepKey]struct{}),
+		db:            db,
+		steps:         steps,
+		stepOrder:     order,
+		retention:     opts.Retention,
+		openBuildTTL:  opts.OpenBuildTTL,
+		logger:        logger,
+		now:           time.Now,
+		running:       make(map[stepKey]struct{}),
+		publishedByID: make(map[string]cachedBuild),
 	}, nil
 }
 
@@ -333,7 +343,7 @@ func (m *Manager) Publish(ctx context.Context, buildID string) (Build, error) {
 	return current, nil
 }
 
-// Published returns the build queries read.
+// Published returns the build queries read, including its steps.
 func (m *Manager) Published(ctx context.Context) (Build, error) {
 	m.publishedMu.Lock()
 	cached, cachedAt := m.published, m.publishedAt
@@ -342,27 +352,129 @@ func (m *Manager) Published(ctx context.Context) (Build, error) {
 		return *cached, nil
 	}
 
-	var rows []buildRow
-	const query = `
+	// Deduplicate concurrent refreshes when the short TTL expires so a burst of
+	// reads hits ClickHouse once instead of once per in-flight query.
+	loaded, err, _ := m.publishedGroup.Do("published", func() (any, error) {
+		startedAt := m.now()
+		var rows []buildRow
+		const query = `
 SELECT build_id, status, created_at, published_at
 FROM builds FINAL
 WHERE status = 'published'
 ORDER BY published_at DESC, build_id DESC
 LIMIT 1`
-	if err := m.db.Select(ctx, &rows, query); err != nil {
-		return Build{}, fmt.Errorf("resolve published build: %w", err)
+		if err := m.db.Select(ctx, &rows, query); err != nil {
+			return Build{}, fmt.Errorf("resolve published build: %w", err)
+		}
+		if len(rows) == 0 {
+			return Build{}, ErrNothingPublished
+		}
+		found := rows[0].build()
+		steps, err := m.loadSteps(ctx, found.ID)
+		if err != nil {
+			return Build{}, err
+		}
+		found.Steps = steps
+		m.setPublishedIfNewer(&found, startedAt)
+		return found, nil
+	})
+	if err != nil {
+		return Build{}, err
 	}
-	if len(rows) == 0 {
-		return Build{}, ErrNothingPublished
+	found, ok := loaded.(Build)
+	if !ok {
+		return Build{}, fmt.Errorf("resolve build: unexpected result type %T", loaded)
 	}
-	found := rows[0].build()
-	m.setPublished(&found)
+	return found, nil
+}
+
+// PublishedByID returns a published build by identifier for pinned reads.
+// It checks the published cache first and avoids loading step rows on misses.
+func (m *Manager) PublishedByID(ctx context.Context, buildID string) (Build, error) {
+	now := m.now()
+	m.publishedMu.Lock()
+	if m.published != nil && m.published.ID == buildID && now.Sub(m.publishedAt) < publishedCacheTTL {
+		found := *m.published
+		m.publishedMu.Unlock()
+		return found, nil
+	}
+	if entry, ok := m.publishedByID[buildID]; ok && now.Sub(entry.cachedAt) < publishedCacheTTL {
+		m.publishedMu.Unlock()
+		return entry.build, nil
+	}
+	m.publishedMu.Unlock()
+
+	loaded, err, _ := m.publishedGroup.Do("id:"+buildID, func() (any, error) {
+		var rows []buildRow
+		const query = `
+SELECT build_id, status, created_at, published_at
+FROM builds FINAL
+WHERE build_id = ?`
+		if err := m.db.Select(ctx, &rows, query, buildID); err != nil {
+			return Build{}, fmt.Errorf("load build %s: %w", buildID, err)
+		}
+		if len(rows) == 0 {
+			return Build{}, fmt.Errorf("read build %s: %w", buildID, ErrNotFound)
+		}
+		found := rows[0].build()
+		if found.Status != StatusPublished {
+			return Build{}, fmt.Errorf("read build %s: %w", buildID, ErrNotFound)
+		}
+		m.cachePublishedByID(found)
+		return found, nil
+	})
+	if err != nil {
+		return Build{}, err
+	}
+	found, ok := loaded.(Build)
+	if !ok {
+		return Build{}, fmt.Errorf("resolve build: unexpected result type %T", loaded)
+	}
 	return found, nil
 }
 
 func (m *Manager) setPublished(published *Build) {
+	now := m.now()
 	m.publishedMu.Lock()
-	m.published, m.publishedAt = published, m.now()
+	m.published, m.publishedAt = published, now
+	if published != nil {
+		m.setPublishedByIDLocked(*published, now)
+	}
+	m.publishedMu.Unlock()
+}
+
+func (m *Manager) setPublishedIfNewer(published *Build, startedAt time.Time) {
+	now := m.now()
+	m.publishedMu.Lock()
+	if m.published == nil || !m.publishedAt.After(startedAt) {
+		m.published, m.publishedAt = published, now
+	}
+	if published != nil {
+		m.setPublishedByIDLocked(*published, now)
+	}
+	m.publishedMu.Unlock()
+}
+
+func (m *Manager) cachePublishedByID(b Build) {
+	now := m.now()
+	m.publishedMu.Lock()
+	m.setPublishedByIDLocked(b, now)
+	m.publishedMu.Unlock()
+}
+
+func (m *Manager) setPublishedByIDLocked(b Build, now time.Time) {
+	if m.publishedByID == nil {
+		m.publishedByID = make(map[string]cachedBuild)
+	}
+	if len(m.publishedByID) >= 16 {
+		clear(m.publishedByID)
+	}
+	m.publishedByID[b.ID] = cachedBuild{build: b, cachedAt: now}
+}
+
+func (m *Manager) clearPublishedByID() {
+	m.publishedMu.Lock()
+	clear(m.publishedByID)
 	m.publishedMu.Unlock()
 }
 

@@ -105,10 +105,9 @@ func TestSeasonalYearEndSpikeListSendsFilterScopeOrderAndPage(t *testing.T) {
 	require.Len(t, spikes, 1)
 	assert.Equal(t, seasonalTestID, spikes[0].ID, "the second row is the page")
 
-	require.Len(t, fake.queries, 2)
-	count, page := fake.queries[0], fake.queries[1]
-	assert.True(t, count.GetWithTotal())
-	assert.Zero(t, count.GetPage().GetLimit())
+	require.Len(t, fake.queries, 1)
+	page := fake.queries[0]
+	assert.True(t, page.GetWithTotal())
 	assert.Equal(t, uint32(1), page.GetPage().GetLimit())
 	assert.Equal(t, uint64(1), page.GetPage().GetOffset())
 	assert.Equal(t, []string{"december_sum asc", "december_share desc", "id asc"}, seasonalOrder(page.GetOrderBy()),
@@ -247,13 +246,12 @@ func TestSeasonalYearEndSpikeListReadsEveryRegionForAnUnrestrictedUser(t *testin
 	assert.NotNil(t, spikes)
 	assert.Empty(t, spikes)
 
-	require.Len(t, fake.queries, 2)
-	for _, request := range fake.queries {
-		assert.True(t, request.GetScope().GetAllRegions())
-		assert.Empty(t, request.GetWhere())
-	}
+	require.Len(t, fake.queries, 1)
+	assert.True(t, fake.queries[0].GetWithTotal())
+	assert.True(t, fake.queries[0].GetScope().GetAllRegions())
+	assert.Empty(t, fake.queries[0].GetWhere())
 	assert.Equal(t, []string{"december_share desc", "december_sum desc", "id asc"},
-		seasonalOrder(fake.queries[1].GetOrderBy()), "the identifier breaks the last ties")
+		seasonalOrder(fake.queries[0].GetOrderBy()), "the identifier breaks the last ties")
 	assert.Empty(t, fake.exports, "no payments are read for an empty page")
 }
 
@@ -337,7 +335,13 @@ func TestSeasonalYearEndSpikeListReadsAPageLargerThanAnalyticsAllows(t *testing.
 	require.Len(t, spikes, 2200)
 
 	require.Len(t, fake.queries, 4, "one count and three pages")
-	pages := fake.queries[1:]
+	var pages []*analyticsv1.QueryRequest
+	for _, q := range fake.queries {
+		if q.GetPage().GetLimit() > 0 {
+			pages = append(pages, q)
+		}
+	}
+	require.Len(t, pages, 3)
 	assert.Equal(t, []uint64{100, 1100, 2100},
 		[]uint64{pages[0].GetPage().GetOffset(), pages[1].GetPage().GetOffset(), pages[2].GetPage().GetOffset()})
 	assert.Equal(t, []uint32{1000, 1000, 200},

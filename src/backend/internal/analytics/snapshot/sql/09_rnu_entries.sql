@@ -20,7 +20,11 @@ LEFT JOIN (
         FROM ${build}.contracts
         WHERE NOT deleted
     )
-    WHERE bin IN (SELECT supplier_bin FROM ${base}.rnu_entry_snapshots)
+    WHERE bin IN (
+        SELECT supplier_bin
+        FROM ${base}.rnu_entry_snapshots
+        WHERE generation = (SELECT max(generation) FROM ${base}.rnu_generations)
+    )
     GROUP BY bin
 ) AS company_regions ON company_regions.bin = entry.supplier_bin
 WHERE entry.generation = (SELECT max(generation) FROM ${base}.rnu_generations)

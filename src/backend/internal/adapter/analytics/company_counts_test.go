@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -25,7 +27,9 @@ type tableFake struct {
 	analyticsv1connect.UnimplementedReadServiceHandler
 	analyticsv1connect.UnimplementedBuildServiceHandler
 
+	mu         sync.Mutex
 	responses  []*analyticsv1.QueryResponse
+	byKey      map[string]*analyticsv1.QueryResponse
 	queries    []*analyticsv1.QueryRequest
 	aggregates []*analyticsv1.AggregateRequest
 	// publishes are the builds successive callers find published; the last
@@ -40,6 +44,8 @@ func (f *tableFake) GetPublishedBuild(
 	context.Context,
 	*connect.Request[analyticsv1.GetPublishedBuildRequest],
 ) (*connect.Response[analyticsv1.GetPublishedBuildResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.pins++
 	id := "published"
 	if len(f.publishes) > 0 {
@@ -66,15 +72,26 @@ func (f *tableFake) next() *analyticsv1.QueryResponse {
 }
 
 func (f *tableFake) Query(_ context.Context, request *connect.Request[analyticsv1.QueryRequest]) (*connect.Response[analyticsv1.QueryResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.queries = append(f.queries, request.Msg)
 	if f.failure != nil {
 		return nil, f.failure
+	}
+	if resp, ok := f.byKey[request.Msg.GetTable()]; ok {
+		return connect.NewResponse(resp), nil
 	}
 	return connect.NewResponse(f.next()), nil
 }
 
 func (f *tableFake) Aggregate(_ context.Context, request *connect.Request[analyticsv1.AggregateRequest]) (*connect.Response[analyticsv1.AggregateResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.aggregates = append(f.aggregates, request.Msg)
+	key := request.Msg.GetTable() + ":" + strings.Join(request.Msg.GetGroupBy(), ",")
+	if resp, ok := f.byKey[key]; ok {
+		return connect.NewResponse(&analyticsv1.AggregateResponse{Columns: resp.GetColumns(), Rows: resp.GetRows(), Total: resp.GetTotal()}), nil
+	}
 	next := f.next()
 	return connect.NewResponse(&analyticsv1.AggregateResponse{Columns: next.GetColumns(), Rows: next.GetRows(), Total: next.GetTotal()}), nil
 }
@@ -246,13 +263,13 @@ func TestCompanySearchConditionsFollowPostgresMatching(t *testing.T) {
 
 func TestCompanySummaryOfARestrictedCallerCountsDistinctSignals(t *testing.T) {
 	t.Parallel()
-	fake := &tableFake{responses: []*analyticsv1.QueryResponse{
-		{Columns: []string{"indicator", "signals"}, Rows: []*analyticsv1.Row{
+	fake := &tableFake{byKey: map[string]*analyticsv1.QueryResponse{
+		"company_indicator_signals:indicator": {Columns: []string{"indicator", "signals"}, Rows: []*analyticsv1.Row{
 			row(textCell("joint_bidders_pairs"), integerCell(2)),
 			row(textCell("joint_bidders_triples"), integerCell(1)),
 			row(textCell("super_dumping"), integerCell(4)),
 		}},
-		{Columns: []string{"indicator", "year", "signals"}, Rows: []*analyticsv1.Row{
+		"company_indicator_signals:indicator,year": {Columns: []string{"indicator", "year", "signals"}, Rows: []*analyticsv1.Row{
 			row(textCell("super_dumping"), integerCell(2024), integerCell(1)),
 			row(textCell("super_dumping"), integerCell(2025), integerCell(3)),
 			row(textCell("joint_bidders_pairs"), integerCell(2025), integerCell(2)),
@@ -265,9 +282,13 @@ func TestCompanySummaryOfARestrictedCallerCountsDistinctSignals(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Len(t, fake.aggregates, 2)
-	assert.Equal(t, "company_indicator_signals", fake.aggregates[0].GetTable())
-	assert.Equal(t, analyticsv1.AggregateFunction_AGGREGATE_FUNCTION_COUNT_DISTINCT, fake.aggregates[0].GetMeasures()[0].GetFunction())
-	assert.Equal(t, []string{"indicator", "year"}, fake.aggregates[1].GetGroupBy())
+	var groups [][]string
+	for _, agg := range fake.aggregates {
+		assert.Equal(t, "company_indicator_signals", agg.GetTable())
+		assert.Equal(t, analyticsv1.AggregateFunction_AGGREGATE_FUNCTION_COUNT_DISTINCT, agg.GetMeasures()[0].GetFunction())
+		groups = append(groups, agg.GetGroupBy())
+	}
+	assert.ElementsMatch(t, [][]string{{"indicator"}, {"indicator", "year"}}, groups)
 	assert.Equal(t, int32(6), summary.SelectedYearCount)
 	assert.Equal(t, int32(3), summary.FrequentCobiddersCount)
 	assert.Equal(t, int32(3), summary.DumpingContractsCount)
@@ -275,9 +296,9 @@ func TestCompanySummaryOfARestrictedCallerCountsDistinctSignals(t *testing.T) {
 
 func TestCompanySummaryNationallyReadsTheStoredCounts(t *testing.T) {
 	t.Parallel()
-	fake := &tableFake{responses: []*analyticsv1.QueryResponse{
-		{Columns: []string{"bin", "super_dumping", "total_count"}, Rows: []*analyticsv1.Row{row(textCell("111"), integerCell(4), integerCell(4))}},
-		{Columns: []string{"bin", "year", "super_dumping", "total_count"}, Rows: []*analyticsv1.Row{
+	fake := &tableFake{byKey: map[string]*analyticsv1.QueryResponse{
+		"company_indicator_counts": {Columns: []string{"bin", "super_dumping", "total_count"}, Rows: []*analyticsv1.Row{row(textCell("111"), integerCell(4), integerCell(4))}},
+		"company_indicator_yearly_counts": {Columns: []string{"bin", "year", "super_dumping", "total_count"}, Rows: []*analyticsv1.Row{
 			row(textCell("111"), integerCell(2025), integerCell(3), integerCell(3)),
 			row(textCell("111"), integerCell(2024), integerCell(1), integerCell(1)),
 		}},
@@ -286,7 +307,7 @@ func TestCompanySummaryNationallyReadsTheStoredCounts(t *testing.T) {
 
 	summary, err := reads.GetCompanyIndicatorsSummary(withRegions(), "111", 0)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"company_indicator_counts", "company_indicator_yearly_counts"},
+	assert.ElementsMatch(t, []string{"company_indicator_counts", "company_indicator_yearly_counts"},
 		[]string{fake.queries[0].GetTable(), fake.queries[1].GetTable()})
 	assert.Equal(t, int32(4), summary.TotalCount)
 	assert.Equal(t, int32(4), summary.DumpingContractsCount)
@@ -297,12 +318,12 @@ func TestCompanyRiskOfARestrictedCallerCombinesItsRegions(t *testing.T) {
 	may := time.Date(2026, 5, 1, 0, 0, 0, 0, calendarZone)
 	june := time.Date(2026, 6, 1, 0, 0, 0, 0, calendarZone)
 	parts := []string{"region_id", "score_sum", "score_max", "contracts_count", "high_count", "medium_count", "low_count"}
-	fake := &tableFake{responses: []*analyticsv1.QueryResponse{
-		{Columns: parts, Rows: []*analyticsv1.Row{
+	fake := &tableFake{byKey: map[string]*analyticsv1.QueryResponse{
+		"company_regional_risk": {Columns: parts, Rows: []*analyticsv1.Row{
 			// 5 / 2 * 0.6 + 0 = 1.5, which rounds up.
 			row(integerCell(1), integerCell(5), integerCell(0), integerCell(2), integerCell(0), integerCell(0), integerCell(2)),
 		}},
-		{Columns: []string{"period", "score_sum", "score_max", "contracts_count"}, Rows: []*analyticsv1.Row{
+		"company_regional_risk_trend": {Columns: []string{"period", "score_sum", "score_max", "contracts_count"}, Rows: []*analyticsv1.Row{
 			row(&analyticsv1.Cell{Kind: &analyticsv1.Cell_Time{Time: timestamppb.New(june)}}, integerCell(80), integerCell(80), integerCell(1)),
 			row(&analyticsv1.Cell{Kind: &analyticsv1.Cell_Time{Time: timestamppb.New(may)}}, integerCell(10), integerCell(10), integerCell(1)),
 			row(&analyticsv1.Cell{Kind: &analyticsv1.Cell_Time{Time: timestamppb.New(june)}}, integerCell(20), integerCell(20), integerCell(1)),
@@ -314,9 +335,13 @@ func TestCompanyRiskOfARestrictedCallerCombinesItsRegions(t *testing.T) {
 	summary, err := reads.GetCompanyRiskSummary(withRegions(1, 2), "111", 0)
 	require.NoError(t, err)
 
-	assert.Equal(t, "company_regional_risk", fake.queries[0].GetTable())
-	assert.Equal(t, "company_regional_risk_trend", fake.queries[1].GetTable())
-	start := fake.queries[1].GetWhere()[2].GetAnyOf()[0].GetValues()[0].GetTime().AsTime()
+	byTable := make(map[string]*analyticsv1.QueryRequest, len(fake.queries))
+	for _, q := range fake.queries {
+		byTable[q.GetTable()] = q
+	}
+	require.Contains(t, byTable, "company_regional_risk")
+	require.Contains(t, byTable, "company_regional_risk_trend")
+	start := byTable["company_regional_risk_trend"].GetWhere()[2].GetAnyOf()[0].GetValues()[0].GetTime().AsTime()
 	assert.Equal(t, may, start.In(calendarZone), "the current month and the five before it")
 	assert.Equal(t, int32(2), summary.RiskScore)
 	assert.Equal(t, int32(2), summary.SuspiciousContracts)
@@ -330,16 +355,21 @@ func TestCompanyRiskOfARestrictedCallerCombinesItsRegions(t *testing.T) {
 
 func TestCompanyRiskNationallyReadsTheStoredRisk(t *testing.T) {
 	t.Parallel()
-	fake := &tableFake{responses: []*analyticsv1.QueryResponse{
-		{Columns: []string{"risk_score", "suspicious_contracts_count", "high_risk_contracts_count"},
+	fake := &tableFake{byKey: map[string]*analyticsv1.QueryResponse{
+		"company_risk": {Columns: []string{"risk_score", "suspicious_contracts_count", "high_risk_contracts_count"},
 			Rows: []*analyticsv1.Row{row(integerCell(70), integerCell(3), integerCell(2))}},
+		"company_risk_trend": {},
 	}}
 	reads := newTableClient(t, fake).CompanyRiskReads()
 
 	summary, err := reads.GetCompanyRiskSummary(withRegions(), "111", 2025)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"company_risk", "company_risk_trend"}, []string{fake.queries[0].GetTable(), fake.queries[1].GetTable()})
-	assert.Equal(t, int64(2025), fake.queries[0].GetWhere()[1].GetAnyOf()[0].GetValues()[0].GetInteger())
+	byTable := make(map[string]*analyticsv1.QueryRequest, len(fake.queries))
+	for _, q := range fake.queries {
+		byTable[q.GetTable()] = q
+	}
+	assert.ElementsMatch(t, []string{"company_risk", "company_risk_trend"}, []string{fake.queries[0].GetTable(), fake.queries[1].GetTable()})
+	assert.Equal(t, int64(2025), byTable["company_risk"].GetWhere()[1].GetAnyOf()[0].GetValues()[0].GetInteger())
 	assert.Equal(t, companyindicators.RiskSummary{RiskScore: 70, RiskLevel: companyindicators.RiskLevelHigh,
 		SuspiciousContracts: 3, HighRiskContracts: 2}, *summary)
 

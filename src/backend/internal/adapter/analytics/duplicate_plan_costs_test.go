@@ -92,10 +92,9 @@ func TestDuplicatePlanCostsListSendsFilterScopeOrderAndPage(t *testing.T) {
 	require.Len(t, costs, 1)
 	assert.Equal(t, int64(2105), costs[0].ID, "the second row is the page")
 
-	require.Len(t, fake.queries, 2)
-	count, page := fake.queries[0], fake.queries[1]
-	assert.True(t, count.GetWithTotal())
-	assert.Zero(t, count.GetPage().GetLimit())
+	require.Len(t, fake.queries, 1)
+	page := fake.queries[0]
+	assert.True(t, page.GetWithTotal())
 	assert.Equal(t, uint32(1), page.GetPage().GetLimit())
 	assert.Equal(t, uint64(1), page.GetPage().GetOffset())
 	assert.Equal(t, []string{"duplicate_sum desc", "duplicate_count desc", "id asc"}, seasonalOrder(page.GetOrderBy()))
@@ -233,13 +232,12 @@ func TestDuplicatePlanCostsListReadsEveryRegionForAnUnrestrictedUser(t *testing.
 	assert.NotNil(t, costs)
 	assert.Empty(t, costs)
 
-	require.Len(t, fake.queries, 2)
-	for _, request := range fake.queries {
-		assert.True(t, request.GetScope().GetAllRegions())
-		assert.Empty(t, request.GetWhere())
-	}
+	require.Len(t, fake.queries, 1)
+	assert.True(t, fake.queries[0].GetWithTotal())
+	assert.True(t, fake.queries[0].GetScope().GetAllRegions())
+	assert.Empty(t, fake.queries[0].GetWhere())
 	assert.Equal(t, []string{"duplicate_count desc", "duplicate_sum desc", "id asc"},
-		seasonalOrder(fake.queries[1].GetOrderBy()), "the identifier breaks the last ties")
+		seasonalOrder(fake.queries[0].GetOrderBy()), "the identifier breaks the last ties")
 	assert.Empty(t, fake.exports, "no items are read for an empty page")
 }
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	activetenders "github.com/QaraLabs/adalqarau/src/backend/internal/model/active_tenders"
@@ -238,12 +239,25 @@ func regionFromKato(codes []string) int32 {
 	return 0
 }
 
+var (
+	owsLocationOnce sync.Once
+	owsLocation     *time.Location
+	owsLocationErr  error
+)
+
+func loadOWSLocation() (*time.Location, error) {
+	owsLocationOnce.Do(func() {
+		owsLocation, owsLocationErr = time.LoadLocation("Asia/Almaty")
+	})
+	return owsLocation, owsLocationErr
+}
+
 func parseOWSTime(value string) (time.Time, error) {
 	parsed, parseErr := time.Parse(time.RFC3339, value)
 	if parseErr == nil {
 		return parsed, nil
 	}
-	location, err := time.LoadLocation("Asia/Almaty")
+	location, err := loadOWSLocation()
 	if err != nil {
 		return time.Time{}, fmt.Errorf("load OWS timezone: %w", err)
 	}

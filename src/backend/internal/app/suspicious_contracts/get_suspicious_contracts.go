@@ -52,9 +52,14 @@ func (impl *Implementation) GetSuspiciousContracts(
 		}
 		return nil, apperror.Wrap(err, apperror.ReasonSuspiciousContractsFailed, apperror.Internal)
 	}
-	backfillInProgress, err := impl.svc.ScoringBackfillInProgress(ctx)
-	if err != nil {
-		return nil, apperror.Wrap(err, apperror.ReasonRecalculationStatusFailed, apperror.Internal)
+	// A build is published whole: if ListContracts already returned freshness
+	// from the published build, no backfill is in progress and we skip a second RPC.
+	backfillInProgress := false
+	if freshness == nil {
+		backfillInProgress, err = impl.svc.ScoringBackfillInProgress(ctx)
+		if err != nil {
+			return nil, apperror.Wrap(err, apperror.ReasonRecalculationStatusFailed, apperror.Internal)
+		}
 	}
 
 	respItems := make([]*pb.SuspiciousContract, 0, len(items))

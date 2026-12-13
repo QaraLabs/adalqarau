@@ -2,6 +2,8 @@ package excel
 
 import (
 	"archive/zip"
+	"bufio"
+	"compress/flate"
 	"context"
 	"encoding/xml"
 	"errors"
@@ -50,9 +52,11 @@ type streamingXLSX struct {
 
 type streamingSheet struct {
 	workbook   *streamingXLSX
-	writer     io.Writer
+	writer     *bufio.Writer
 	id         int
 	row        int
+	colNames   []string
+	rowBuf     []byte
 	hyperlinks []xlsxHyperlink
 }
 
@@ -149,7 +153,13 @@ func writeAllIndicatorsWorkbook(ctx context.Context, writer io.Writer, sources A
 }
 
 func newStreamingXLSX(ctx context.Context, writer io.Writer) *streamingXLSX {
-	return &streamingXLSX{ctx: ctx, zip: zip.NewWriter(&contextWriter{ctx: ctx, writer: writer})}
+	zw := zip.NewWriter(&contextWriter{ctx: ctx, writer: writer})
+	// BestSpeed compresses repetitive worksheet XML ~3-5x faster CPU with only
+	// modest size growth, keeping exports fast under container CPU limits.
+	zw.RegisterCompressor(zip.Deflate, func(out io.Writer) (io.WriteCloser, error) {
+		return flate.NewWriter(out, flate.BestSpeed)
+	})
+	return &streamingXLSX{ctx: ctx, zip: zw}
 }
 
 func writeSheetSeries[T any](
@@ -221,25 +231,36 @@ func (w *streamingXLSX) NewSheet(name string, headers []string) (*streamingSheet
 	if err != nil {
 		return nil, fmt.Errorf("create sheet %s: %w", name, err)
 	}
-	sheet := &streamingSheet{workbook: w, writer: entry, id: id}
-	if _, err = io.WriteString(entry, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`); err != nil {
+	buffered := bufio.NewWriterSize(entry, 64*1024)
+	colNames := make([]string, len(headers))
+	for i := range headers {
+		colNames[i] = columnName(i + 1)
+	}
+	sheet := &streamingSheet{
+		workbook: w,
+		writer:   buffered,
+		id:       id,
+		colNames: colNames,
+		rowBuf:   make([]byte, 0, 2048),
+	}
+	if _, err = buffered.WriteString(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`); err != nil {
 		return nil, err
 	}
 	if len(headers) > 0 {
-		if _, err = io.WriteString(entry, `<cols>`); err != nil {
+		if _, err = buffered.WriteString(`<cols>`); err != nil {
 			return nil, err
 		}
 		for index, header := range headers {
 			width := max(float64(len([]rune(header))+ColumnPadding), float64(MinColumnWidth))
-			if _, err = fmt.Fprintf(entry, `<col min="%d" max="%d" width="%.2f" customWidth="1"/>`, index+1, index+1, width); err != nil {
+			if _, err = fmt.Fprintf(buffered, `<col min="%d" max="%d" width="%.2f" customWidth="1"/>`, index+1, index+1, width); err != nil {
 				return nil, err
 			}
 		}
-		if _, err = io.WriteString(entry, `</cols>`); err != nil {
+		if _, err = buffered.WriteString(`</cols>`); err != nil {
 			return nil, err
 		}
 	}
-	if _, err = io.WriteString(entry, `<sheetData>`); err != nil {
+	if _, err = buffered.WriteString(`<sheetData>`); err != nil {
 		return nil, err
 	}
 	w.sheets = append(w.sheets, xlsxSheet{name: name, id: id})
@@ -249,35 +270,43 @@ func (w *streamingXLSX) NewSheet(name string, headers []string) (*streamingSheet
 	return sheet, nil
 }
 
+func (s *streamingSheet) colName(index int) string {
+	for len(s.colNames) <= index {
+		s.colNames = append(s.colNames, columnName(len(s.colNames)+1))
+	}
+	return s.colNames[index]
+}
+
 func (s *streamingSheet) WriteRow(values []any, styles []xlsxCellStyle, hyperlinkColumns map[int]bool) error {
 	if err := s.workbook.ctx.Err(); err != nil {
 		return err
 	}
 	s.row++
-	if _, err := fmt.Fprintf(s.writer, `<row r="%d">`, s.row); err != nil {
-		return err
-	}
+	buf := s.rowBuf[:0]
+	buf = append(buf, `<row r="`...)
+	buf = strconv.AppendInt(buf, int64(s.row), 10)
+	buf = append(buf, `">`...)
 	for index, value := range values {
-		cell := columnName(index+1) + strconv.Itoa(s.row)
-		if err := writeXLSXCell(s.writer, cell, styles[index], value); err != nil {
-			return err
-		}
+		col := s.colName(index)
+		buf = appendXLSXCell(buf, col, s.row, styles[index], value)
 		if hyperlinkColumns[index+1] {
 			if url, ok := value.(string); ok && (strings.HasPrefix(url, "https://") || strings.HasPrefix(url, "http://")) {
-				s.hyperlinks = append(s.hyperlinks, xlsxHyperlink{cell: cell, url: url})
+				s.hyperlinks = append(s.hyperlinks, xlsxHyperlink{cell: col + strconv.Itoa(s.row), url: url})
 			}
 		}
 	}
-	_, err := io.WriteString(s.writer, `</row>`)
+	buf = append(buf, `</row>`...)
+	s.rowBuf = buf
+	_, err := s.writer.Write(buf)
 	return err
 }
 
 func (s *streamingSheet) Close() error {
-	if _, err := io.WriteString(s.writer, `</sheetData>`); err != nil {
+	if _, err := s.writer.WriteString(`</sheetData>`); err != nil {
 		return err
 	}
 	if len(s.hyperlinks) > 0 {
-		if _, err := io.WriteString(s.writer, `<hyperlinks>`); err != nil {
+		if _, err := s.writer.WriteString(`<hyperlinks>`); err != nil {
 			return err
 		}
 		for index, link := range s.hyperlinks {
@@ -285,11 +314,14 @@ func (s *streamingSheet) Close() error {
 				return err
 			}
 		}
-		if _, err := io.WriteString(s.writer, `</hyperlinks>`); err != nil {
+		if _, err := s.writer.WriteString(`</hyperlinks>`); err != nil {
 			return err
 		}
 	}
-	if _, err := io.WriteString(s.writer, `</worksheet>`); err != nil {
+	if _, err := s.writer.WriteString(`</worksheet>`); err != nil {
+		return err
+	}
+	if err := s.writer.Flush(); err != nil {
 		return err
 	}
 	if len(s.hyperlinks) == 0 {
@@ -384,27 +416,169 @@ func (w *streamingXLSX) workbookRelsXML() string {
 }
 
 func writeXLSXCell(writer io.Writer, reference string, style xlsxCellStyle, value any) error {
+	var buf []byte
+	buf = append(buf, `<c r="`...)
+	buf = append(buf, reference...)
+	buf = append(buf, `" s="`...)
+	buf = strconv.AppendInt(buf, int64(style), 10)
+	buf = appendXLSXCellBody(buf, style, value)
+	_, err := writer.Write(buf)
+	return err
+}
+
+func appendXLSXCell(dst []byte, col string, row int, style xlsxCellStyle, value any) []byte {
+	dst = append(dst, `<c r="`...)
+	dst = append(dst, col...)
+	dst = strconv.AppendInt(dst, int64(row), 10)
+	dst = append(dst, `" s="`...)
+	dst = strconv.AppendInt(dst, int64(style), 10)
+	return appendXLSXCellBody(dst, style, value)
+}
+
+func appendXLSXCellBody(dst []byte, style xlsxCellStyle, value any) []byte {
 	if value == nil {
-		_, err := fmt.Fprintf(writer, `<c r="%s" s="%d"/>`, reference, style)
-		return err
+		return append(dst, `"/>`...)
 	}
+
+	// Fast-path common pointer and scalar types to avoid reflect.ValueOf per cell.
+	switch typed := value.(type) {
+	case string:
+		if style != xlsxStyleText {
+			if _, err := strconv.ParseFloat(typed, 64); err == nil {
+				dst = append(dst, `"><v>`...)
+				dst = append(dst, typed...)
+				return append(dst, `</v></c>`...)
+			}
+		}
+		return appendInlineStrCell(dst, typed)
+	case *string:
+		if typed == nil {
+			return append(dst, `"/>`...)
+		}
+		return appendXLSXCellValue(dst, style, *typed)
+	case int:
+		return appendIntCell(dst, style, int64(typed))
+	case int32:
+		return appendIntCell(dst, style, int64(typed))
+	case int64:
+		return appendIntCell(dst, style, typed)
+	case *int:
+		if typed == nil {
+			return append(dst, `"/>`...)
+		}
+		return appendIntCell(dst, style, int64(*typed))
+	case *int32:
+		if typed == nil {
+			return append(dst, `"/>`...)
+		}
+		return appendIntCell(dst, style, int64(*typed))
+	case *int64:
+		if typed == nil {
+			return append(dst, `"/>`...)
+		}
+		return appendIntCell(dst, style, *typed)
+	case float64:
+		return appendFloatCell(dst, style, typed, 64)
+	case *float64:
+		if typed == nil {
+			return append(dst, `"/>`...)
+		}
+		return appendFloatCell(dst, style, *typed, 64)
+	case float32:
+		return appendFloatCell(dst, style, float64(typed), 32)
+	case *float32:
+		if typed == nil {
+			return append(dst, `"/>`...)
+		}
+		return appendFloatCell(dst, style, float64(*typed), 32)
+	case bool:
+		return appendInlineStrCell(dst, strconv.FormatBool(typed))
+	}
+
 	// An optional value is its pointee: printing the pointer would put a memory
 	// address in the sheet.
 	if reflected := reflect.ValueOf(value); reflected.Kind() == reflect.Pointer {
 		if reflected.IsNil() {
-			_, err := fmt.Fprintf(writer, `<c r="%s" s="%d"/>`, reference, style)
-			return err
+			return append(dst, `"/>`...)
 		}
 		value = reflected.Elem().Interface()
 	}
+	return appendXLSXCellValue(dst, style, value)
+}
+
+func appendXLSXCellValue(dst []byte, style xlsxCellStyle, value any) []byte {
 	if style != xlsxStyleText {
 		if number, ok := xlsxNumber(value); ok {
-			_, err := fmt.Fprintf(writer, `<c r="%s" s="%d"><v>%s</v></c>`, reference, style, number)
-			return err
+			dst = append(dst, `"><v>`...)
+			dst = append(dst, number...)
+			return append(dst, `</v></c>`...)
 		}
 	}
-	_, err := fmt.Fprintf(writer, `<c r="%s" s="%d" t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>`, reference, style, escapeXML(fmt.Sprint(value)))
-	return err
+	if s, ok := value.(string); ok {
+		return appendInlineStrCell(dst, s)
+	}
+	return appendInlineStrCell(dst, fmt.Sprint(value))
+}
+
+func appendIntCell(dst []byte, style xlsxCellStyle, number int64) []byte {
+	if style != xlsxStyleText {
+		dst = append(dst, `"><v>`...)
+		dst = strconv.AppendInt(dst, number, 10)
+		return append(dst, `</v></c>`...)
+	}
+	dst = append(dst, `" t="inlineStr"><is><t xml:space="preserve">`...)
+	dst = strconv.AppendInt(dst, number, 10)
+	return append(dst, `</t></is></c>`...)
+}
+
+func appendFloatCell(dst []byte, style xlsxCellStyle, number float64, bitSize int) []byte {
+	if style != xlsxStyleText && !math.IsNaN(number) && !math.IsInf(number, 0) {
+		dst = append(dst, `"><v>`...)
+		dst = strconv.AppendFloat(dst, number, 'f', -1, bitSize)
+		return append(dst, `</v></c>`...)
+	}
+	return appendInlineStrCell(dst, strconv.FormatFloat(number, 'g', -1, bitSize))
+}
+
+func appendInlineStrCell(dst []byte, value string) []byte {
+	dst = append(dst, `" t="inlineStr"><is><t xml:space="preserve">`...)
+	dst = appendEscapedXML(dst, value)
+	return append(dst, `</t></is></c>`...)
+}
+
+func appendEscapedXML(dst []byte, value string) []byte {
+	start := 0
+	for i := 0; i < len(value); i++ {
+		var esc string
+		switch value[i] {
+		case '&':
+			esc = "&amp;"
+		case '<':
+			esc = "&lt;"
+		case '>':
+			esc = "&gt;"
+		case '"':
+			esc = "&#34;"
+		case '\'':
+			esc = "&#39;"
+		case '\t':
+			esc = "&#x9;"
+		case '\n':
+			esc = "&#xA;"
+		case '\r':
+			esc = "&#xD;"
+		default:
+			if value[i] < 0x20 {
+				esc = "\uFFFD"
+				break
+			}
+			continue
+		}
+		dst = append(dst, value[start:i]...)
+		dst = append(dst, esc...)
+		start = i + 1
+	}
+	return append(dst, value[start:]...)
 }
 
 func xlsxNumber(value any) (string, bool) {

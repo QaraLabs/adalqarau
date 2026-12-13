@@ -259,17 +259,32 @@ func stripAddressPartPrefix(part string) string {
 	return part
 }
 
-func findRegionIDInAddress(address string, regionMap map[string]int32) int32 {
-	aliases := make([]string, 0, len(regionMap))
+func sortedLongRegionAliases(regionMap map[string]int32) []string {
+	type aliasLen struct {
+		alias string
+		runes int
+	}
+	items := make([]aliasLen, 0, len(regionMap))
 	for alias := range regionMap {
-		if len([]rune(alias)) >= 4 {
-			aliases = append(aliases, alias)
+		n := len([]rune(alias))
+		if n >= 4 {
+			items = append(items, aliasLen{alias: alias, runes: n})
 		}
 	}
-	sort.Slice(aliases, func(i, j int) bool {
-		return len([]rune(aliases[i])) > len([]rune(aliases[j]))
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].runes != items[j].runes {
+			return items[i].runes > items[j].runes
+		}
+		return items[i].alias < items[j].alias
 	})
+	aliases := make([]string, len(items))
+	for i, item := range items {
+		aliases[i] = item.alias
+	}
+	return aliases
+}
 
+func findRegionIDInAddressWithAliases(address string, regionMap map[string]int32, aliases []string) int32 {
 	paddedAddress := " " + address + " "
 	for _, alias := range aliases {
 		if strings.Contains(paddedAddress, " "+alias+" ") {

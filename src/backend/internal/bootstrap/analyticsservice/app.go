@@ -123,6 +123,7 @@ func newHandler(db *chdb.DB, cfg Config, logger *slog.Logger) (http.Handler, err
 	options := []connect.HandlerOption{
 		connect.WithInterceptors(rpc.NewAuthInterceptor(cfg.AuthToken)),
 		connect.WithReadMaxBytes(maxRequestBytes),
+		connect.WithCompressMinBytes(4096),
 	}
 
 	mux := http.NewServeMux()

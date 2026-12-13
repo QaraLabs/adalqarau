@@ -13,6 +13,7 @@ import (
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
 	"github.com/shopspring/decimal"
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -66,59 +67,106 @@ func (s *Store) Contracts(ctx context.Context, snapshots []*analyticsv1.Contract
 		hashes[i] = hash
 	}
 
-	if err := s.insert(ctx, "contract_plan_snapshots", func(batch driver.Batch) error {
-		for i, snapshot := range snapshots {
-			for ordinal, plan := range snapshot.GetPlans() {
-				if err := appendPlan(batch, snapshot.GetContract().GetId(), hashes[i], uint32(ordinal), ingestedAt, plan); err != nil {
-					return err
-				}
-			}
+	hasPlans, hasActs, hasPayments := false, false, false
+	type companyKey struct {
+		bin string
+		pid int64
+	}
+	companiesByKey := make(map[companyKey]*analyticsv1.Company, len(snapshots)*2)
+	companyOrder := make([]companyKey, 0, len(snapshots)*2)
+	for _, snapshot := range snapshots {
+		if len(snapshot.GetPlans()) > 0 {
+			hasPlans = true
 		}
-		return nil
-	}); err != nil {
-		return fmt.Errorf("ingest contracts: plans: %w", err)
+		if len(snapshot.GetActs()) > 0 {
+			hasActs = true
+		}
+		if len(snapshot.GetPayments()) > 0 {
+			hasPayments = true
+		}
+		for _, company := range []*analyticsv1.Company{snapshot.GetCustomer(), snapshot.GetSupplier()} {
+			if company.GetBin() == "" {
+				continue
+			}
+			key := companyKey{bin: company.GetBin(), pid: company.GetPid()}
+			if _, seen := companiesByKey[key]; !seen {
+				companyOrder = append(companyOrder, key)
+			}
+			companiesByKey[key] = company
+		}
 	}
 
-	if err := s.insert(ctx, "contract_act_snapshots", func(batch driver.Batch) error {
-		for i, snapshot := range snapshots {
-			for ordinal, act := range snapshot.GetActs() {
-				if err := appendAct(batch, snapshot.GetContract().GetId(), hashes[i], uint32(ordinal), ingestedAt, act); err != nil {
-					return err
+	// Child tables are independent of each other and must all be durable before
+	// contract_snapshots; inserting them concurrently overlaps async_insert waits.
+	g, gctx := errgroup.WithContext(ctx)
+	if hasPlans {
+		g.Go(func() error {
+			if err := s.insert(gctx, "contract_plan_snapshots", func(batch driver.Batch) error {
+				for i, snapshot := range snapshots {
+					for ordinal, plan := range snapshot.GetPlans() {
+						if err := appendPlan(batch, snapshot.GetContract().GetId(), hashes[i], uint32(ordinal), ingestedAt, plan); err != nil {
+							return err
+						}
+					}
 				}
+				return nil
+			}); err != nil {
+				return fmt.Errorf("ingest contracts: plans: %w", err)
 			}
-		}
-		return nil
-	}); err != nil {
-		return fmt.Errorf("ingest contracts: acts: %w", err)
+			return nil
+		})
 	}
-
-	if err := s.insert(ctx, "contract_payment_snapshots", func(batch driver.Batch) error {
-		for i, snapshot := range snapshots {
-			for ordinal, payment := range snapshot.GetPayments() {
-				if err := appendPayment(batch, snapshot.GetContract().GetId(), hashes[i], uint32(ordinal), ingestedAt, payment); err != nil {
-					return err
+	if hasActs {
+		g.Go(func() error {
+			if err := s.insert(gctx, "contract_act_snapshots", func(batch driver.Batch) error {
+				for i, snapshot := range snapshots {
+					for ordinal, act := range snapshot.GetActs() {
+						if err := appendAct(batch, snapshot.GetContract().GetId(), hashes[i], uint32(ordinal), ingestedAt, act); err != nil {
+							return err
+						}
+					}
 				}
+				return nil
+			}); err != nil {
+				return fmt.Errorf("ingest contracts: acts: %w", err)
 			}
-		}
-		return nil
-	}); err != nil {
-		return fmt.Errorf("ingest contracts: payments: %w", err)
+			return nil
+		})
 	}
-
-	if err := s.insert(ctx, "companies", func(batch driver.Batch) error {
-		for _, snapshot := range snapshots {
-			for _, company := range []*analyticsv1.Company{snapshot.GetCustomer(), snapshot.GetSupplier()} {
-				if company.GetBin() == "" {
-					continue
+	if hasPayments {
+		g.Go(func() error {
+			if err := s.insert(gctx, "contract_payment_snapshots", func(batch driver.Batch) error {
+				for i, snapshot := range snapshots {
+					for ordinal, payment := range snapshot.GetPayments() {
+						if err := appendPayment(batch, snapshot.GetContract().GetId(), hashes[i], uint32(ordinal), ingestedAt, payment); err != nil {
+							return err
+						}
+					}
 				}
-				if err := appendCompany(batch, ingestedAt, company); err != nil {
-					return err
-				}
+				return nil
+			}); err != nil {
+				return fmt.Errorf("ingest contracts: payments: %w", err)
 			}
-		}
-		return nil
-	}); err != nil {
-		return fmt.Errorf("ingest contracts: companies: %w", err)
+			return nil
+		})
+	}
+	if len(companyOrder) > 0 {
+		g.Go(func() error {
+			if err := s.insert(gctx, "companies", func(batch driver.Batch) error {
+				for _, key := range companyOrder {
+					if err := appendCompany(batch, ingestedAt, companiesByKey[key]); err != nil {
+						return err
+					}
+				}
+				return nil
+			}); err != nil {
+				return fmt.Errorf("ingest contracts: companies: %w", err)
+			}
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return err
 	}
 
 	if err := s.insert(ctx, "contract_snapshots", func(batch driver.Batch) error {
@@ -158,23 +206,32 @@ func (s *Store) TenderParticipants(ctx context.Context, snapshots []*analyticsv1
 		hashes[i] = hash
 	}
 
-	if err := s.insert(ctx, "tender_participant_snapshots", func(batch driver.Batch) error {
-		for i, snapshot := range snapshots {
-			for ordinal, participant := range snapshot.GetParticipants() {
-				err := batch.Append(
-					snapshot.GetTrdBuyId(), hashes[i], uint32(ordinal), ingestedAt,
-					participant.GetId(), participant.GetSupplierId(), participant.GetSupplierBin(),
-					participant.GetSupplierName(), participant.GetSupplierFullName(),
-					optionalTime(participant.GetDateApply()),
-				)
-				if err != nil {
-					return err
+	hasParticipants := false
+	for _, snapshot := range snapshots {
+		if len(snapshot.GetParticipants()) > 0 {
+			hasParticipants = true
+			break
+		}
+	}
+	if hasParticipants {
+		if err := s.insert(ctx, "tender_participant_snapshots", func(batch driver.Batch) error {
+			for i, snapshot := range snapshots {
+				for ordinal, participant := range snapshot.GetParticipants() {
+					err := batch.Append(
+						snapshot.GetTrdBuyId(), hashes[i], uint32(ordinal), ingestedAt,
+						participant.GetId(), participant.GetSupplierId(), participant.GetSupplierBin(),
+						participant.GetSupplierName(), participant.GetSupplierFullName(),
+						optionalTime(participant.GetDateApply()),
+					)
+					if err != nil {
+						return err
+					}
 				}
 			}
+			return nil
+		}); err != nil {
+			return fmt.Errorf("ingest tender participants: participants: %w", err)
 		}
-		return nil
-	}); err != nil {
-		return fmt.Errorf("ingest tender participants: participants: %w", err)
 	}
 
 	if err := s.insert(ctx, "tender_snapshots", func(batch driver.Batch) error {
@@ -242,21 +299,23 @@ func (s *Store) RNUEntries(ctx context.Context, generation *analyticsv1.Generati
 	}
 
 	ingestedAt := s.now().UTC()
-	err := s.insert(ctx, s.db.Base()+".rnu_entry_snapshots", func(batch driver.Batch) error {
-		for _, entry := range entries {
-			if appendErr := appendRNUEntry(batch, generation.GetId(), ingestedAt, entry); appendErr != nil {
-				return appendErr
+	if len(entries) > 0 {
+		err := s.insert(ctx, s.db.Base()+".rnu_entry_snapshots", func(batch driver.Batch) error {
+			for _, entry := range entries {
+				if appendErr := appendRNUEntry(batch, generation.GetId(), ingestedAt, entry); appendErr != nil {
+					return appendErr
+				}
 			}
+			return nil
+		})
+		if err != nil {
+			return fmt.Errorf("ingest RNU entries: %w", err)
 		}
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("ingest RNU entries: %w", err)
 	}
 	if !generation.GetComplete() {
 		return nil
 	}
-	if err = s.insert(ctx, s.db.Base()+".rnu_generations", func(batch driver.Batch) error {
+	if err := s.insert(ctx, s.db.Base()+".rnu_generations", func(batch driver.Batch) error {
 		return batch.Append(generation.GetId(), ingestedAt)
 	}); err != nil {
 		return fmt.Errorf("ingest RNU entries: complete generation: %w", err)
@@ -286,34 +345,45 @@ func (s *Store) ActiveTenders(
 	}
 
 	ingestedAt := s.now().UTC()
-	err := s.insert(ctx, s.db.Base()+".active_tender_item_snapshots", func(batch driver.Batch) error {
-		for _, tender := range tenders {
-			for ordinal, item := range tender.GetItems() {
-				if appendErr := appendActiveTenderItem(batch, generation.GetId(), tender.GetId(), uint32(ordinal), ingestedAt, item); appendErr != nil {
+	hasItems := false
+	for _, tender := range tenders {
+		if len(tender.GetItems()) > 0 {
+			hasItems = true
+			break
+		}
+	}
+	if hasItems {
+		err := s.insert(ctx, s.db.Base()+".active_tender_item_snapshots", func(batch driver.Batch) error {
+			for _, tender := range tenders {
+				for ordinal, item := range tender.GetItems() {
+					if appendErr := appendActiveTenderItem(batch, generation.GetId(), tender.GetId(), uint32(ordinal), ingestedAt, item); appendErr != nil {
+						return appendErr
+					}
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return fmt.Errorf("ingest active tenders: items: %w", err)
+		}
+	}
+	if len(tenders) > 0 {
+		err := s.insert(ctx, s.db.Base()+".active_tender_snapshots", func(batch driver.Batch) error {
+			for _, tender := range tenders {
+				if appendErr := appendActiveTender(batch, generation.GetId(), ingestedAt, tender); appendErr != nil {
 					return appendErr
 				}
 			}
+			return nil
+		})
+		if err != nil {
+			return fmt.Errorf("ingest active tenders: %w", err)
 		}
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("ingest active tenders: items: %w", err)
-	}
-	err = s.insert(ctx, s.db.Base()+".active_tender_snapshots", func(batch driver.Batch) error {
-		for _, tender := range tenders {
-			if appendErr := appendActiveTender(batch, generation.GetId(), ingestedAt, tender); appendErr != nil {
-				return appendErr
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("ingest active tenders: %w", err)
 	}
 	if !generation.GetComplete() {
 		return nil
 	}
-	if err = s.insert(ctx, s.db.Base()+".active_tender_generations", func(batch driver.Batch) error {
+	if err := s.insert(ctx, s.db.Base()+".active_tender_generations", func(batch driver.Batch) error {
 		return batch.Append(generation.GetId(), windowStart.AsTime(), ingestedAt)
 	}); err != nil {
 		return fmt.Errorf("ingest active tenders: complete generation: %w", err)

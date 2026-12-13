@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"sort"
+	"sync"
 	"testing"
 	"time"
 
@@ -32,6 +33,7 @@ type tablesFake struct {
 	answer      func(*analyticsv1.QueryRequest) tableRows
 	publishedAt *timestamppb.Timestamp
 
+	mu      sync.Mutex
 	queries []*analyticsv1.QueryRequest
 	exports []*analyticsv1.ExportRequest
 }
@@ -73,7 +75,9 @@ func (f *tablesFake) Query(
 	_ context.Context,
 	request *connect.Request[analyticsv1.QueryRequest],
 ) (*connect.Response[analyticsv1.QueryResponse], error) {
+	f.mu.Lock()
 	f.queries = append(f.queries, request.Msg)
+	f.mu.Unlock()
 	rows := f.tables[request.Msg.GetTable()]
 	if f.answer != nil {
 		rows = f.answer(request.Msg)
@@ -93,7 +97,9 @@ func (f *tablesFake) Export(
 	request *connect.Request[analyticsv1.ExportRequest],
 	stream *connect.ServerStream[analyticsv1.ExportResponse],
 ) error {
+	f.mu.Lock()
 	f.exports = append(f.exports, request.Msg)
+	f.mu.Unlock()
 	rows := f.tables[request.Msg.GetTable()]
 	if len(rows) == 0 {
 		return nil
@@ -459,16 +465,11 @@ func TestPartnershipIntensityContractsOfAPair(t *testing.T) {
 	contracts, total, err := reads.GetPartnershipContracts(t.Context(), "100", "200", 2025, []int32{4, 7}, 2, 0)
 	require.NoError(t, err)
 
-	require.Len(t, fake.queries, 2, "the page, then the count")
-	request, count := fake.queries[0], fake.queries[1]
-	assert.Equal(t, "partnership_intensity_contracts", count.GetTable())
-	assert.Equal(t, []int32{4, 7}, count.GetScope().GetAllowed().GetRegionIds())
-	assert.True(t, count.GetWithTotal())
-	assert.Zero(t, count.GetPage().GetLimit(), "a count asks for no rows")
-	assert.Len(t, count.GetWhere(), 3, "the count is of the same contracts")
+	require.Len(t, fake.queries, 1, "one query returns both the page and the total")
+	request := fake.queries[0]
 	assert.Equal(t, "partnership_intensity_contracts", request.GetTable())
 	assert.Equal(t, []int32{4, 7}, request.GetScope().GetAllowed().GetRegionIds())
-	assert.False(t, request.GetWithTotal())
+	assert.True(t, request.GetWithTotal())
 	assert.Equal(t, uint32(2), request.GetPage().GetLimit())
 	assert.Zero(t, request.GetPage().GetOffset())
 	where := request.GetWhere()
@@ -508,7 +509,8 @@ func TestPartnershipIntensityContractsOfAPair(t *testing.T) {
 	// A user without assigned regions reads every region.
 	_, _, err = reads.GetPartnershipContracts(t.Context(), "100", "200", 2025, nil, 20, 40)
 	require.NoError(t, err)
-	assert.True(t, fake.queries[2].GetScope().GetAllRegions())
-	assert.Equal(t, uint64(40), fake.queries[2].GetPage().GetOffset())
-	assert.True(t, fake.queries[3].GetScope().GetAllRegions())
+	require.Len(t, fake.queries, 2)
+	assert.True(t, fake.queries[1].GetScope().GetAllRegions())
+	assert.Equal(t, uint64(40), fake.queries[1].GetPage().GetOffset())
+	assert.True(t, fake.queries[1].GetWithTotal())
 }

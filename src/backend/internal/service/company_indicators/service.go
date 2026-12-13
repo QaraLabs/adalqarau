@@ -84,7 +84,10 @@ type cachedLastUpdated struct {
 	expiresAt time.Time
 }
 
-const summarySupportCacheTTL = 2 * time.Minute
+const (
+	summarySupportCacheTTL      = 2 * time.Minute
+	maxCompanyByBINCacheEntries = 4096
+)
 const CompanyReportDownloadURLTTL = 24 * time.Hour
 
 type ReportStorage interface {
@@ -194,13 +197,24 @@ func (s *Service) cacheCompanyInfo(item *company.Company) {
 		return
 	}
 
+	now := time.Now()
 	s.summaryCacheMu.Lock()
 	if s.companyByBINCache == nil {
 		s.companyByBINCache = make(map[string]cachedCompanyInfo)
 	}
+	if len(s.companyByBINCache) >= maxCompanyByBINCacheEntries {
+		for bin, entry := range s.companyByBINCache {
+			if now.After(entry.expiresAt) {
+				delete(s.companyByBINCache, bin)
+			}
+		}
+		if len(s.companyByBINCache) >= maxCompanyByBINCacheEntries {
+			clear(s.companyByBINCache)
+		}
+	}
 	s.companyByBINCache[item.BIN] = cachedCompanyInfo{
 		company:   item,
-		expiresAt: time.Now().Add(summarySupportCacheTTL),
+		expiresAt: now.Add(summarySupportCacheTTL),
 	}
 	s.summaryCacheMu.Unlock()
 }

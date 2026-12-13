@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
@@ -44,50 +46,84 @@ func (s *Service) GetCompanyIndicators(
 		return nil, apperror.BadRequest(nil, apperror.ReasonCompanyBINRequired)
 	}
 
-	companyInfo, ok := s.cachedCompanyInfo(req.BIN)
-	if !ok {
-		var err error
-		companyInfo, err = s.customerSupplierRepo.GetCompanyByBIN(ctx, req.BIN)
-		if err != nil || companyInfo == nil {
-			return nil, apperror.NotFound(err, apperror.ReasonCompanyInformationFailed)
-		}
-		s.cacheCompanyInfo(companyInfo)
-	}
-
 	normalized, err := normalizeIndicatorDetailsRequest(req)
 	if err != nil {
 		return nil, err
 	}
 
-	appearances, err := s.repo.GetCompanyIndicators(
-		ctx,
-		normalized.BIN,
-		normalized.Year,
-		normalized.IndicatorType,
-		uint64(normalized.Limit),
-		uint64((normalized.Page-1)*normalized.Limit),
+	var (
+		companyInfo        *company.Company
+		companyNotFoundErr error
+		appearances        []companyindicators.IndicatorAppearance
+		summary            *companyindicators.IndicatorSummary
+		lastUpdated        *time.Time
 	)
-	if err != nil {
-		return nil, apperror.Internal(err, apperror.ReasonCompanyAppearancesFailed)
+
+	g, gctx := errgroup.WithContext(ctx)
+
+	if cached, ok := s.cachedCompanyInfo(req.BIN); ok {
+		companyInfo = cached
+	} else {
+		g.Go(func() error {
+			info, getErr := s.customerSupplierRepo.GetCompanyByBIN(gctx, req.BIN)
+			if getErr != nil || info == nil {
+				companyNotFoundErr = apperror.NotFound(getErr, apperror.ReasonCompanyInformationFailed)
+				return companyNotFoundErr
+			}
+			s.cacheCompanyInfo(info)
+			companyInfo = info
+			return nil
+		})
 	}
 
-	appearances, err = s.enrichAppearancesWithCounterparties(ctx, appearances)
-	if err != nil {
-		return nil, fmt.Errorf("enrich appearances: %w", err)
-	}
-
-	summary, err := s.repo.GetCompanyIndicatorsSummary(ctx, normalized.BIN, normalized.Year)
-	if err != nil {
-		return nil, apperror.Internal(err, apperror.ReasonCompanySummaryFailed)
-	}
-
-	lastUpdated, ok := s.cachedLastUpdated()
-	if !ok {
-		lastUpdated, err = s.repo.GetLastUpdatedAt(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("freshness: %w", apperror.Internal(err, apperror.ReasonCompanySummaryFailed))
+	g.Go(func() error {
+		rows, listErr := s.repo.GetCompanyIndicators(
+			gctx,
+			normalized.BIN,
+			normalized.Year,
+			normalized.IndicatorType,
+			uint64(normalized.Limit),
+			uint64((normalized.Page-1)*normalized.Limit),
+		)
+		if listErr != nil {
+			return apperror.Internal(listErr, apperror.ReasonCompanyAppearancesFailed)
 		}
-		s.cacheLastUpdated(lastUpdated)
+		enriched, enrichErr := s.enrichAppearancesWithCounterparties(gctx, rows)
+		if enrichErr != nil {
+			return fmt.Errorf("enrich appearances: %w", enrichErr)
+		}
+		appearances = enriched
+		return nil
+	})
+
+	g.Go(func() error {
+		var sumErr error
+		summary, sumErr = s.repo.GetCompanyIndicatorsSummary(gctx, normalized.BIN, normalized.Year)
+		if sumErr != nil {
+			return apperror.Internal(sumErr, apperror.ReasonCompanySummaryFailed)
+		}
+		return nil
+	})
+
+	if cached, ok := s.cachedLastUpdated(); ok {
+		lastUpdated = cached
+	} else {
+		g.Go(func() error {
+			var tsErr error
+			lastUpdated, tsErr = s.repo.GetLastUpdatedAt(gctx)
+			if tsErr != nil {
+				return fmt.Errorf("freshness: %w", apperror.Internal(tsErr, apperror.ReasonCompanySummaryFailed))
+			}
+			s.cacheLastUpdated(lastUpdated)
+			return nil
+		})
+	}
+
+	if err = g.Wait(); err != nil {
+		if companyNotFoundErr != nil {
+			return nil, companyNotFoundErr
+		}
+		return nil, err
 	}
 
 	totalCount := s.calculateTotalCount(summary, normalized.IndicatorType)

@@ -6,6 +6,8 @@ import (
 	"slices"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
@@ -52,12 +54,40 @@ func (r *CompanyRiskReads) GetCompanyRiskSummary(
 	if national {
 		table, trendTable = "company_risk", "company_risk_trend"
 	}
-	// At most one row per region.
-	rows, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table: table, Scope: scope, Where: where, Page: &analyticsv1.Page{Limit: maxPageSize},
+	var (
+		rows  result
+		trend result
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		// At most one row per region.
+		rows, err = r.client.query(gctx, &analyticsv1.QueryRequest{
+			Table: table, Scope: scope, Where: where, Page: &analyticsv1.Page{Limit: maxPageSize},
+		})
+		if err != nil {
+			return fmt.Errorf("analytics: company %s risk: %w", bin, err)
+		}
+		return nil
 	})
-	if err != nil {
-		return nil, fmt.Errorf("analytics: company %s risk: %w", bin, err)
+	g.Go(func() error {
+		var err error
+		// At most one row per region and month of the window.
+		trend, err = r.client.query(gctx, &analyticsv1.QueryRequest{
+			Table: trendTable,
+			Scope: scope,
+			Where: append(slices.Clone(where), anyOf(condition("period", analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL,
+				timeValue(trendStart(r.now()))))),
+			OrderBy: []*analyticsv1.Order{order("period", false)},
+			Page:    &analyticsv1.Page{Limit: maxPageSize},
+		})
+		if err != nil {
+			return fmt.Errorf("analytics: company %s risk trend: %w", bin, err)
+		}
+		return nil
+	})
+	if err := g.Wait(); err != nil {
+		return nil, err
 	}
 	summary := &companyindicators.RiskSummary{}
 	if national {
@@ -84,18 +114,6 @@ func (r *CompanyRiskReads) GetCompanyRiskSummary(
 		summary.RiskLevel = companyindicators.CompanyRiskLevel(summary.RiskScore)
 	}
 
-	// At most one row per region and month of the window.
-	trend, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table: trendTable,
-		Scope: scope,
-		Where: append(where, anyOf(condition("period", analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL,
-			timeValue(trendStart(r.now()))))),
-		OrderBy: []*analyticsv1.Order{order("period", false)},
-		Page:    &analyticsv1.Page{Limit: maxPageSize},
-	})
-	if err != nil {
-		return nil, fmt.Errorf("analytics: company %s risk trend: %w", bin, err)
-	}
 	if national {
 		for _, row := range trend.records {
 			summary.Trend = append(summary.Trend, trendPoint(row.time("period"),

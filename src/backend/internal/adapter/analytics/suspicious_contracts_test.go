@@ -441,13 +441,17 @@ func TestSuspiciousContractsFilterOptions(t *testing.T) {
 	assert.Equal(t, []string{"Аукцион", "Тендер"}, methods)
 
 	require.Len(t, fake.queries, 2)
+	ordersByColumn := make(map[string][]*analyticsv1.Order, len(fake.queries))
 	for _, request := range fake.queries {
 		assert.Equal(t, "suspicious_contracts", request.GetTable())
 		assert.True(t, request.GetDistinct())
 		assert.True(t, request.GetScope().GetAllRegions())
+		if cols := request.GetColumns(); len(cols) > 0 {
+			ordersByColumn[cols[0]] = request.GetOrderBy()
+		}
 	}
-	assert.Equal(t, []*analyticsv1.Order{order("year", true)}, fake.queries[0].GetOrderBy())
-	assert.Equal(t, []*analyticsv1.Order{order("fakt_trade_name", false)}, fake.queries[1].GetOrderBy())
+	assert.Equal(t, []*analyticsv1.Order{order("year", true)}, ordersByColumn["year"])
+	assert.Equal(t, []*analyticsv1.Order{order("fakt_trade_name", false)}, ordersByColumn["fakt_trade_name"])
 }
 
 func TestSuspiciousContractsBackfillOnlyBeforeFirstBuild(t *testing.T) {

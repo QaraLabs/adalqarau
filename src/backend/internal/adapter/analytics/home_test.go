@@ -162,7 +162,11 @@ func TestIndicatorsSummaryCountsCountryOrCallerRegions(t *testing.T) {
 			summaries, err := newTablesClient(t, fake).HomeReads().GetIndicatorsSummary(t.Context(), test.regions, 2025)
 			require.NoError(t, err)
 
-			assert.Equal(t, test.table, fake.queries[0].GetTable())
+			gotTables := make([]string, 0, len(fake.queries))
+			for _, q := range fake.queries {
+				gotTables = append(gotTables, q.GetTable())
+			}
+			assert.Contains(t, gotTables, test.table)
 			definitions := home.DashboardIndicators()
 			require.Len(t, summaries, len(definitions))
 			// Every catalog indicator has a yearly count, so every one is

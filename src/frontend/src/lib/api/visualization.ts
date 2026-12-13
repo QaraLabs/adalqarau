@@ -70,13 +70,13 @@ export const getIndicatorsByYearFn = createServerFn({ method: "POST" })
     createGoClient(VisualizationService).getIndicatorsByYear({}),
   );
 
-export function useIndicatorsByYear() {
+export function useIndicatorsByYear(enabled = true) {
   const getIndicatorsByYear = useServerFn(getIndicatorsByYearFn);
   const authorization = useRoleVaryingQueryAuthorization();
   return useQuery({
     queryKey: privateKey("viz", "indicators-by-year", authorization.scope),
     queryFn: () => getIndicatorsByYear({ data: {} }),
-    enabled: authorization.ready,
+    enabled: enabled && authorization.ready,
     staleTime: STALE,
   });
 }

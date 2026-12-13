@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+import { useMemo } from "react";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,6 +62,32 @@ export function OverviewTab({
     ? getMarketGrowth(marketStats?.years ?? [], latestMarketYear.year)
     : undefined;
 
+  const marketYears = marketStats?.years;
+  const marketGrowthOption = useMemo(
+    () =>
+      marketYears?.length
+        ? buildMarketGrowthChart(
+            marketYears,
+            showCurrentYear,
+            currentYear,
+            copy,
+          )
+        : null,
+    [marketYears, showCurrentYear, currentYear, copy],
+  );
+  const cumulativeMarketOption = useMemo(
+    () =>
+      marketYears?.length
+        ? buildCumulativeMarketChart(
+            marketYears,
+            showCurrentYear,
+            currentYear,
+            copy,
+          )
+        : null,
+    [marketYears, showCurrentYear, currentYear, copy],
+  );
+
   return (
     <TabsContent value="overview" className="mt-4 space-y-4">
       <AggregatesFreshness lastUpdated={marketStats?.lastUpdated} />
@@ -106,28 +133,18 @@ export function OverviewTab({
         </div>
       ) : marketStats && marketStats.years.length === 0 ? (
         <EmptyState title={m.visualization_no_market_data()} />
-      ) : marketStats?.years.length ? (
+      ) : marketGrowthOption && cumulativeMarketOption ? (
         <div className="grid gap-6 lg:grid-cols-2">
           <ChartCard
             title={copy.marketByYearTitle}
             description={copy.marketByYearDescription}
-            option={buildMarketGrowthChart(
-              marketStats.years,
-              showCurrentYear,
-              currentYear,
-              copy,
-            )}
+            option={marketGrowthOption}
             height="380px"
           />
           <ChartCard
             title={copy.cumulativeMarketTitle}
             description={copy.cumulativeMarketDescription}
-            option={buildCumulativeMarketChart(
-              marketStats.years,
-              showCurrentYear,
-              currentYear,
-              copy,
-            )}
+            option={cumulativeMarketOption}
             height="380px"
           />
         </div>

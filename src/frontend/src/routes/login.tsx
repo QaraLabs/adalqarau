@@ -4,7 +4,7 @@ import { BrandLockup } from "@/components/brand-mark";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LoginForm } from "@/components/login-form";
 import ThemeToggle from "@/components/theme-toggle";
-import { getCurrentSessionFn } from "@/lib/api/auth";
+import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { resolveAuthRedirect, safeRedirectPath } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/login")({
@@ -12,8 +12,11 @@ export const Route = createFileRoute("/login")({
     // Page the user tried to open before sign-in; validated before use.
     redirect: z.string().optional().catch(undefined),
   }),
-  beforeLoad: async ({ search }) => {
-    const session = await getCurrentSessionFn();
+  beforeLoad: async ({ context, search }) => {
+    const session = await context.queryClient.ensureQueryData({
+      ...currentSessionQueryOptions(),
+      revalidateIfStale: true,
+    });
     if (session.user) {
       throw redirect({ href: resolveAuthRedirect(search.redirect) });
     }

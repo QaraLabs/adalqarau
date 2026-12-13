@@ -5,7 +5,7 @@ import { RetryableErrorState } from "@/components/data-state";
 import { IndicatorSignalList } from "@/components/indicators/indicator-signal-list";
 import { YearScrubber } from "@/components/indicators/year-scrubber";
 import { Page } from "@/components/page-shell";
-import { AggregatesFreshness } from "@/components/visualization/page/indicator-rate-panels";
+import { AggregatesFreshness } from "@/components/visualization/page/aggregates-freshness";
 import { useIndicatorYearCounts } from "@/lib/api/home";
 import { defaultSummaryYear } from "@/lib/overview";
 import { m } from "@/paraglide/messages.js";

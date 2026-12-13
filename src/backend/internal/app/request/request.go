@@ -7,7 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
@@ -32,10 +35,23 @@ func GetContextInfoSafely(
 	return contextInfo, nil
 }
 
+var (
+	almatyLocationOnce sync.Once
+	almatyLocation     *time.Location
+	almatyLocationErr  error
+)
+
+func loadAlmatyLocation() (*time.Location, error) {
+	almatyLocationOnce.Do(func() {
+		almatyLocation, almatyLocationErr = time.LoadLocation("Asia/Almaty")
+	})
+	return almatyLocation, almatyLocationErr
+}
+
 // ParseInclusiveCalendarDateRange parses YYYY-MM-DD bounds in Kazakhstan time.
 // The upper bound is advanced one day so repository predicates can remain exclusive.
 func ParseInclusiveCalendarDateRange(fromRaw, throughRaw string) (*time.Time, *time.Time, error) {
-	location, err := time.LoadLocation("Asia/Almaty")
+	location, err := loadAlmatyLocation()
 	if err != nil {
 		return nil, nil, fmt.Errorf("load Asia/Almaty timezone: %w", err)
 	}
@@ -137,14 +153,29 @@ func HandleFilterOptionsRequest(
 	getYears func(context.Context) ([]int32, error),
 	getTradeMethods func(context.Context) ([]string, error),
 ) (*pbshared.FilterOptions, error) {
-
-	years, err := getYears(ctx)
-	if err != nil {
-		return nil, apperror.Wrap(err, apperror.ReasonAvailableYearsFailed, apperror.Internal)
-	}
-	tradeMethods, err := getTradeMethods(ctx)
-	if err != nil {
-		return nil, apperror.Wrap(err, apperror.ReasonTradeMethodsFailed, apperror.Internal)
+	var (
+		years        []int32
+		tradeMethods []string
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		years, err = getYears(gctx)
+		if err != nil {
+			return apperror.Wrap(err, apperror.ReasonAvailableYearsFailed, apperror.Internal)
+		}
+		return nil
+	})
+	g.Go(func() error {
+		var err error
+		tradeMethods, err = getTradeMethods(gctx)
+		if err != nil {
+			return apperror.Wrap(err, apperror.ReasonTradeMethodsFailed, apperror.Internal)
+		}
+		return nil
+	})
+	if err := g.Wait(); err != nil {
+		return nil, err
 	}
 	if years == nil {
 		years = []int32{}

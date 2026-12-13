@@ -42,20 +42,54 @@ export function formatRelativeTime(
   return activeDayjs(value).fromNow();
 }
 
+const currencyFormatters = new Map<string, Intl.NumberFormat>();
+const numberFormatters = new Map<string, Intl.NumberFormat>();
+const monthFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getCurrencyFormatter(locale: string): Intl.NumberFormat {
+  let formatter = currencyFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "KZT",
+      maximumFractionDigits: 0,
+    });
+    currencyFormatters.set(locale, formatter);
+  }
+  return formatter;
+}
+
+function getNumberFormatter(locale: string): Intl.NumberFormat {
+  let formatter = numberFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale);
+    numberFormatters.set(locale, formatter);
+  }
+  return formatter;
+}
+
+function getMonthFormatter(locale: string): Intl.DateTimeFormat {
+  let formatter = monthFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      month: "long",
+      timeZone: "UTC",
+    });
+    monthFormatters.set(locale, formatter);
+  }
+  return formatter;
+}
+
 export function formatCurrency(
   amount: number | bigint | undefined | null,
 ): string {
   if (amount == null) return "—";
-  return new Intl.NumberFormat(activeIntlLocale(), {
-    style: "currency",
-    currency: "KZT",
-    maximumFractionDigits: 0,
-  }).format(Number(amount));
+  return getCurrencyFormatter(activeIntlLocale()).format(Number(amount));
 }
 
 export function formatNumber(value: number | undefined | null): string {
   if (value == null) return "—";
-  return new Intl.NumberFormat(activeIntlLocale()).format(value);
+  return getNumberFormatter(activeIntlLocale()).format(value);
 }
 
 export function formatPercent(
@@ -86,9 +120,8 @@ export function formatMonthName(month: number): string {
     return String(month);
   }
   const locale = activeIntlLocale();
-  const name = new Intl.DateTimeFormat(locale, {
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2000, month - 1, 1)));
+  const name = getMonthFormatter(locale).format(
+    new Date(Date.UTC(2000, month - 1, 1)),
+  );
   return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
 }

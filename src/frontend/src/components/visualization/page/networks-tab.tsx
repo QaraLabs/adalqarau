@@ -1,11 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { Page } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TabsContent } from "@/components/ui/tabs";
-import { CompanyGraphSection } from "@/components/visualization/company-graph";
 import type { VisualizationCopy } from "./visualization-model";
 import { ActionSummaryCard } from "./visualization-shared";
+
+const CompanyGraphSection = lazy(() =>
+  import("@/components/visualization/company-graph").then((mod) => ({
+    default: mod.CompanyGraphSection,
+  })),
+);
 
 export function NetworksTab({ copy }: { copy: VisualizationCopy }) {
   return (
@@ -28,7 +35,9 @@ export function NetworksTab({ copy }: { copy: VisualizationCopy }) {
         />
       </div>
 
-      <CompanyGraphSection />
+      <Suspense fallback={<Skeleton className="h-[700px] w-full rounded-xl" />}>
+        <CompanyGraphSection />
+      </Suspense>
     </TabsContent>
   );
 }

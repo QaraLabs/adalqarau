@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"connectrpc.com/connect"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/authctx"
 	companyindicators "github.com/QaraLabs/adalqarau/src/backend/internal/model/company_indicators"
@@ -101,30 +102,39 @@ func (r *CompanyCountReads) GetCompanyIndicatorsSummary(
 func (r *CompanyCountReads) nationalCounts(ctx context.Context, bin string) (
 	companyindicators.SignalCounts, []companyindicators.SignalCounts, error,
 ) {
-	page, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table: "company_indicator_counts",
-		Scope: allRegions(),
-		Where: []*analyticsv1.Clause{anyOf(condition("bin", analyticsv1.Operator_OPERATOR_IN, textValues(bin)...))},
-		Page:  &analyticsv1.Page{Limit: 1},
+	var (
+		page  result
+		years result
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		page, err = r.client.query(gctx, &analyticsv1.QueryRequest{
+			Table: "company_indicator_counts",
+			Scope: allRegions(),
+			Where: []*analyticsv1.Clause{anyOf(condition("bin", analyticsv1.Operator_OPERATOR_IN, textValues(bin)...))},
+			Page:  &analyticsv1.Page{Limit: 1},
+		})
+		return err
 	})
-	if err != nil {
+	g.Go(func() error {
+		var err error
+		// A company has one row per year it has signals in.
+		years, err = r.client.query(gctx, &analyticsv1.QueryRequest{
+			Table:   "company_indicator_yearly_counts",
+			Scope:   allRegions(),
+			Where:   []*analyticsv1.Clause{anyOf(condition("bin", analyticsv1.Operator_OPERATOR_IN, textValues(bin)...))},
+			OrderBy: []*analyticsv1.Order{order("year", true)},
+			Page:    &analyticsv1.Page{Limit: maxPageSize},
+		})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return companyindicators.SignalCounts{}, nil, err
 	}
 	var aggregate companyindicators.SignalCounts
 	if len(page.records) > 0 {
 		aggregate = signalCounts(page.records[0])
-	}
-
-	// A company has one row per year it has signals in.
-	years, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table:   "company_indicator_yearly_counts",
-		Scope:   allRegions(),
-		Where:   []*analyticsv1.Clause{anyOf(condition("bin", analyticsv1.Operator_OPERATOR_IN, textValues(bin)...))},
-		OrderBy: []*analyticsv1.Order{order("year", true)},
-		Page:    &analyticsv1.Page{Limit: maxPageSize},
-	})
-	if err != nil {
-		return companyindicators.SignalCounts{}, nil, err
 	}
 	yearly := make([]companyindicators.SignalCounts, 0, len(years.records))
 	for _, row := range years.records {
@@ -140,8 +150,8 @@ func (r *CompanyCountReads) nationalCounts(ctx context.Context, bin string) (
 func (r *CompanyCountReads) regionalCounts(ctx context.Context, bin string, scope *analyticsv1.Scope) (
 	companyindicators.SignalCounts, []companyindicators.SignalCounts, error,
 ) {
-	count := func(groupBy ...string) ([]record, error) {
-		page, err := r.client.aggregate(ctx, &analyticsv1.AggregateRequest{
+	count := func(qctx context.Context, groupBy ...string) ([]record, error) {
+		page, err := r.client.aggregate(qctx, &analyticsv1.AggregateRequest{
 			Table:   "company_indicator_signals",
 			Scope:   scope,
 			Where:   []*analyticsv1.Clause{anyOf(condition("bin", analyticsv1.Operator_OPERATOR_IN, textValues(bin)...))},
@@ -155,18 +165,27 @@ func (r *CompanyCountReads) regionalCounts(ctx context.Context, bin string, scop
 		return page.records, err
 	}
 
-	totals, err := count("indicator")
-	if err != nil {
+	var (
+		totals  []record
+		perYear []record
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		totals, err = count(gctx, "indicator")
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		perYear, err = count(gctx, "indicator", "year")
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return companyindicators.SignalCounts{}, nil, err
 	}
 	var aggregate companyindicators.SignalCounts
 	for _, row := range totals {
 		aggregate.AddSignals(row.text("indicator"), int32(row.integer("signals")))
-	}
-
-	perYear, err := count("indicator", "year")
-	if err != nil {
-		return companyindicators.SignalCounts{}, nil, err
 	}
 	byYear := make(map[int32]*companyindicators.SignalCounts)
 	var years []int32

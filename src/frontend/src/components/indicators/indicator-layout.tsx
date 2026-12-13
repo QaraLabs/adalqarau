@@ -27,7 +27,7 @@ import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { CreateUnloadButton } from "./create-unload-button";
 import { IndicatorFiltersPanel } from "./indicator-filters-panel";
-import { IndicatorMethodLink } from "./indicator-method";
+import { IndicatorMethodLink } from "./indicator-method-link";
 
 type SearchVariant = "id" | "customer" | "supplier";
 type IndicatorYear = number | "all";

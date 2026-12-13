@@ -197,25 +197,29 @@ func TestContractPaymentsMoveToTheNextPageOfContracts(t *testing.T) {
 func TestExecutionDetailsFollowTheChainInScope(t *testing.T) {
 	t.Parallel()
 	signed := time.Date(2025, 3, 1, 6, 0, 0, 0, time.UTC)
-	fake := &tableFake{responses: []*analyticsv1.QueryResponse{
-		{Columns: []string{"id", "root_id", "fakt_sum", "sign_date"}, Rows: []*analyticsv1.Row{
-			row(integerCell(2), integerCell(1), numberCell(50), instantCell(signed)),
-		}},
-		{Columns: []string{"id", "root_id", "sign_date"}, Rows: []*analyticsv1.Row{
-			row(integerCell(2), integerCell(1), instantCell(signed)),
-			row(integerCell(1), integerCell(0), instantCell(signed.Add(-time.Hour))),
-			row(integerCell(3), integerCell(1), &analyticsv1.Cell{}),
-			// Its identifier is the root, but it belongs to another chain.
-			row(integerCell(1), integerCell(9), instantCell(signed)),
-		}},
-		{Columns: []string{"id", "contract_id", "pay_date", "pay_sum"}, Rows: []*analyticsv1.Row{
-			row(integerCell(7), integerCell(1), instantCell(signed.Add(time.Hour)), numberCell(10)),
-		}},
-		{Columns: []string{"id", "contract_id", "approve_date", "number_act"}, Rows: []*analyticsv1.Row{
-			row(integerCell(8), integerCell(1), instantCell(signed), textCell("A-1")),
-			row(integerCell(9), integerCell(1), &analyticsv1.Cell{}, textCell("A-2")),
-		}},
-	}}
+	fake := &tableFake{
+		responses: []*analyticsv1.QueryResponse{
+			{Columns: []string{"id", "root_id", "fakt_sum", "sign_date"}, Rows: []*analyticsv1.Row{
+				row(integerCell(2), integerCell(1), numberCell(50), instantCell(signed)),
+			}},
+			{Columns: []string{"id", "root_id", "sign_date"}, Rows: []*analyticsv1.Row{
+				row(integerCell(2), integerCell(1), instantCell(signed)),
+				row(integerCell(1), integerCell(0), instantCell(signed.Add(-time.Hour))),
+				row(integerCell(3), integerCell(1), &analyticsv1.Cell{}),
+				// Its identifier is the root, but it belongs to another chain.
+				row(integerCell(1), integerCell(9), instantCell(signed)),
+			}},
+		},
+		byKey: map[string]*analyticsv1.QueryResponse{
+			contractPaymentsTable: {Columns: []string{"id", "contract_id", "pay_date", "pay_sum"}, Rows: []*analyticsv1.Row{
+				row(integerCell(7), integerCell(1), instantCell(signed.Add(time.Hour)), numberCell(10)),
+			}},
+			contractActsTable: {Columns: []string{"id", "contract_id", "approve_date", "number_act"}, Rows: []*analyticsv1.Row{
+				row(integerCell(8), integerCell(1), instantCell(signed), textCell("A-1")),
+				row(integerCell(9), integerCell(1), &analyticsv1.Cell{}, textCell("A-2")),
+			}},
+		},
+	}
 	reads := newTableClient(t, fake).FactReads()
 
 	details, err := reads.GetExecutionDetails(t.Context(), 2, []int64{7})
@@ -229,8 +233,12 @@ func TestExecutionDetailsFollowTheChainInScope(t *testing.T) {
 	assert.Equal(t, "payment", details.Events[1].Type)
 	assert.Equal(t, "A-2", details.Events[2].Number, "an event without a date comes last")
 	assert.Equal(t, []int32{7}, fake.queries[1].GetScope().GetAllowed().GetRegionIds())
-	assert.True(t, fake.queries[2].GetScope().GetAllRegions())
-	assert.Len(t, fake.queries[3].GetWhere(), 2, "deleted acts are left out")
+	byTable := make(map[string]*analyticsv1.QueryRequest, len(fake.queries))
+	for _, q := range fake.queries[2:] {
+		byTable[q.GetTable()] = q
+	}
+	assert.True(t, byTable[contractPaymentsTable].GetScope().GetAllRegions())
+	assert.Len(t, byTable[contractActsTable].GetWhere(), 2, "deleted acts are left out")
 }
 
 func TestExecutionDetailsCheckTheScopeOnTheBuildTheEvidenceComesFrom(t *testing.T) {

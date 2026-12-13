@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { z } from "zod";
 import { Page } from "@/components/page-shell";
 import { useAuth } from "@/lib/auth-context";
@@ -40,16 +41,26 @@ function CompanySearchPage() {
     void navigate({ to: "/organizations/$bin", params: { bin } });
   }
 
-  const indicatorConfig = getCompanySearchIndicatorConfig(isAdmin);
-  const allIndicatorKeys = indicatorConfig.map((config) => config.key);
-  const selectedIndicators = new Set<IndicatorKey>(
-    indicators === undefined
-      ? allIndicatorKeys
-      : indicators
-          .split(",")
-          .filter((key: string): key is IndicatorKey =>
-            allIndicatorKeys.includes(key as IndicatorKey),
-          ),
+  const indicatorConfig = useMemo(
+    () => getCompanySearchIndicatorConfig(isAdmin),
+    [isAdmin],
+  );
+  const allIndicatorKeys = useMemo(
+    () => indicatorConfig.map((config) => config.key),
+    [indicatorConfig],
+  );
+  const selectedIndicators = useMemo(
+    () =>
+      new Set<IndicatorKey>(
+        indicators === undefined
+          ? allIndicatorKeys
+          : indicators
+              .split(",")
+              .filter((key: string): key is IndicatorKey =>
+                allIndicatorKeys.includes(key as IndicatorKey),
+              ),
+      ),
+    [allIndicatorKeys, indicators],
   );
 
   function updateSearch(
@@ -81,7 +92,6 @@ function CompanySearchPage() {
 
       <CompanySearchTab
         indicatorConfig={indicatorConfig}
-        key={initialQuery ?? ""}
         onOpenIndicators={openCompany}
         initialQuery={initialQuery}
         page={page}

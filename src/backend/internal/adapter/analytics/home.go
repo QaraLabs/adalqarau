@@ -7,6 +7,8 @@ import (
 	"slices"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
@@ -271,18 +273,28 @@ func (r *HomeReads) GetIndicatorsSummary(
 	year int32,
 ) ([]home.IndicatorSummary, error) {
 	regionIDs, _ := regions.AccessFilterInt32s()
-	counts, err := r.signalCounts(ctx, year, regionIDs)
-	if err != nil {
-		return nil, err
-	}
-	counted, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table:    indicatorCountsByYearTable,
-		Scope:    allRegions(),
-		Columns:  []string{"indicator"},
-		Distinct: true,
-		Page:     &analyticsv1.Page{Limit: homeRowsLimit},
+	var (
+		counts  map[string]int64
+		counted result
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		counts, err = r.signalCounts(gctx, year, regionIDs)
+		return err
 	})
-	if err != nil {
+	g.Go(func() error {
+		var err error
+		counted, err = r.client.query(gctx, &analyticsv1.QueryRequest{
+			Table:    indicatorCountsByYearTable,
+			Scope:    allRegions(),
+			Columns:  []string{"indicator"},
+			Distinct: true,
+			Page:     &analyticsv1.Page{Limit: homeRowsLimit},
+		})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 	hasSignals := make(map[string]bool, len(counted.records))
@@ -450,14 +462,33 @@ func (r *HomeReads) GetIndicatorsByRegion(
 	year int32,
 	regions []home.RegionName,
 ) ([]home.RegionIndicatorData, error) {
-	countRows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table:   indicatorCountsByRegionTable,
-		Scope:   allRegions(),
-		Where:   []*analyticsv1.Clause{yearIs("year", year)},
-		Columns: []string{"indicator", "region_id", "signal_count"},
-		Page:    &analyticsv1.Page{Limit: homeRowsLimit},
+	var (
+		countRows []record
+		trendRows []record
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		countRows, err = r.client.queryRows(gctx, &analyticsv1.QueryRequest{
+			Table:   indicatorCountsByRegionTable,
+			Scope:   allRegions(),
+			Where:   []*analyticsv1.Clause{yearIs("year", year)},
+			Columns: []string{"indicator", "region_id", "signal_count"},
+			Page:    &analyticsv1.Page{Limit: homeRowsLimit},
+		})
+		return err
 	})
-	if err != nil {
+	g.Go(func() error {
+		var err error
+		trendRows, err = r.client.queryRows(gctx, &analyticsv1.QueryRequest{
+			Table: regionalTrendsTable,
+			Scope: allRegions(),
+			Where: []*analyticsv1.Clause{yearIs("fin_year", year)},
+			Page:  &analyticsv1.Page{Limit: homeRowsLimit},
+		})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 	counts := make(map[int32]map[string]int64)
@@ -467,15 +498,6 @@ func (r *HomeReads) GetIndicatorsByRegion(
 			counts[regionID] = make(map[string]int64)
 		}
 		counts[regionID][row.text("indicator")] = row.integer("signal_count")
-	}
-	trendRows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table: regionalTrendsTable,
-		Scope: allRegions(),
-		Where: []*analyticsv1.Clause{yearIs("fin_year", year)},
-		Page:  &analyticsv1.Page{Limit: homeRowsLimit},
-	})
-	if err != nil {
-		return nil, err
 	}
 	trends := make(map[int32]regionalTrend, len(trendRows))
 	for _, row := range trendRows {
@@ -612,19 +634,27 @@ func (r *HomeReads) GetHighRiskCobiddersByYear(
 	if err != nil {
 		return nil, err
 	}
-	result := make([]home.HighRiskCobiddersYearStats, 0, len(years))
-	for _, row := range years {
+	result := make([]home.HighRiskCobiddersYearStats, len(years))
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(6)
+	for idx, row := range years {
 		year := int32(row.integer("year"))
-		counted, countErr := r.client.query(ctx, &analyticsv1.QueryRequest{
-			Table:     table,
-			Scope:     allRegions(),
-			Where:     append(slices.Clone(where), yearIs("year", year)),
-			WithTotal: true,
+		g.Go(func() error {
+			counted, countErr := r.client.query(gctx, &analyticsv1.QueryRequest{
+				Table:     table,
+				Scope:     allRegions(),
+				Where:     append(slices.Clone(where), yearIs("year", year)),
+				WithTotal: true,
+			})
+			if countErr != nil {
+				return countErr
+			}
+			result[idx] = home.HighRiskCobiddersYearStats{Year: year, PairCount: int64(counted.total)}
+			return nil
 		})
-		if countErr != nil {
-			return nil, countErr
-		}
-		result = append(result, home.HighRiskCobiddersYearStats{Year: year, PairCount: int64(counted.total)})
+	}
+	if err = g.Wait(); err != nil {
+		return nil, err
 	}
 	return result, nil
 }
@@ -639,14 +669,34 @@ func (r *HomeReads) GetIndicatorsByYearAndRegion(
 	fromYear, toYear int32,
 ) (*home.RegionalTrendsResult, error) {
 	inRegion := anyOf(condition("region_id", analyticsv1.Operator_OPERATOR_IN, integerValues([]int32{regionID})...))
-	countRows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table:   indicatorCountsByRegionTable,
-		Scope:   allRegions(),
-		Where:   append(columnBetween("year", fromYear, toYear), inRegion),
-		OrderBy: []*analyticsv1.Order{order("indicator", false), order("year", false)},
-		Page:    &analyticsv1.Page{Limit: homeRowsLimit},
+	var (
+		countRows []record
+		trendRows []record
+	)
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		countRows, err = r.client.queryRows(gctx, &analyticsv1.QueryRequest{
+			Table:   indicatorCountsByRegionTable,
+			Scope:   allRegions(),
+			Where:   append(columnBetween("year", fromYear, toYear), inRegion),
+			OrderBy: []*analyticsv1.Order{order("indicator", false), order("year", false)},
+			Page:    &analyticsv1.Page{Limit: homeRowsLimit},
+		})
+		return err
 	})
-	if err != nil {
+	g.Go(func() error {
+		var err error
+		trendRows, err = r.client.queryRows(gctx, &analyticsv1.QueryRequest{
+			Table:   regionalTrendsTable,
+			Scope:   allRegions(),
+			Where:   append(columnBetween("fin_year", fromYear, toYear), inRegion),
+			OrderBy: []*analyticsv1.Order{order("fin_year", false)},
+			Page:    &analyticsv1.Page{Limit: homeRowsLimit},
+		})
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 	years := make(map[string][]home.YearCount)
@@ -669,16 +719,6 @@ func (r *HomeReads) GetIndicatorsByYearAndRegion(
 		}
 	}
 
-	trendRows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table:   regionalTrendsTable,
-		Scope:   allRegions(),
-		Where:   append(columnBetween("fin_year", fromYear, toYear), inRegion),
-		OrderBy: []*analyticsv1.Order{order("fin_year", false)},
-		Page:    &analyticsv1.Page{Limit: homeRowsLimit},
-	})
-	if err != nil {
-		return nil, err
-	}
 	for _, row := range trendRows {
 		year, trend := int32(row.integer("fin_year")), regionalTrendOf(row)
 		result.ContractsByYear = append(result.ContractsByYear, home.YearCount{Year: year, Count: trend.contracts})

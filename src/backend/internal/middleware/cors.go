@@ -60,6 +60,48 @@ func DefaultCORSConfig() *CORSConfig {
 	}
 }
 
+type precomputedCORS struct {
+	allowAllOrigins bool
+	allowedOrigins  map[string]struct{}
+	methodsHeader   string
+	allowAllHeaders bool
+	headersHeader   string
+	exposedHeader   string
+	allowCreds      bool
+	maxAgeHeader    string
+}
+
+func compileCORSConfig(cfg *CORSConfig) precomputedCORS {
+	compiled := precomputedCORS{
+		allowAllOrigins: slices.Contains(cfg.AllowedOrigins, "*"),
+		allowAllHeaders: slices.Contains(cfg.AllowedHeaders, "*"),
+		allowCreds:      cfg.AllowCredentials,
+	}
+	if !compiled.allowAllOrigins && len(cfg.AllowedOrigins) > 0 {
+		compiled.allowedOrigins = make(map[string]struct{}, len(cfg.AllowedOrigins))
+		for _, origin := range cfg.AllowedOrigins {
+			compiled.allowedOrigins[origin] = struct{}{}
+		}
+	}
+	if len(cfg.AllowedMethods) > 0 {
+		compiled.methodsHeader = strings.Join(cfg.AllowedMethods, ", ")
+	}
+	if !compiled.allowAllHeaders && len(cfg.AllowedHeaders) > 0 {
+		compiled.headersHeader = strings.Join(cfg.AllowedHeaders, ", ")
+	}
+	if len(cfg.ExposedHeaders) > 0 {
+		if slices.Contains(cfg.ExposedHeaders, "*") {
+			compiled.exposedHeader = "*"
+		} else {
+			compiled.exposedHeader = strings.Join(cfg.ExposedHeaders, ", ")
+		}
+	}
+	if cfg.MaxAge > 0 {
+		compiled.maxAgeHeader = strconv.Itoa(cfg.MaxAge)
+	}
+	return compiled
+}
+
 // CORSMiddleware creates a CORS middleware with the specified configuration.
 func CORSMiddleware(logger *slog.Logger, cfg *CORSConfig) func(http.Handler) http.Handler {
 	logging.Required(logger)
@@ -67,10 +109,11 @@ func CORSMiddleware(logger *slog.Logger, cfg *CORSConfig) func(http.Handler) htt
 	if cfg == nil {
 		cfg = DefaultCORSConfig()
 	}
+	compiled := compileCORSConfig(cfg)
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			setCORSHeaders(w, r, cfg)
+			setCORSHeaders(w, r, &compiled)
 
 			// Handle preflight requests
 			if r.Method == http.MethodOptions {
@@ -83,72 +126,43 @@ func CORSMiddleware(logger *slog.Logger, cfg *CORSConfig) func(http.Handler) htt
 	}
 }
 
-// setCORSHeaders sets all CORS headers based on configuration.
-func setCORSHeaders(w http.ResponseWriter, r *http.Request, cfg *CORSConfig) {
-	origin := r.Header.Get("Origin")
-	setOriginHeader(w, origin, cfg.AllowedOrigins)
-
-	// Set other CORS headers
-	if len(cfg.AllowedMethods) > 0 {
-		w.Header().Set("Access-Control-Allow-Methods", strings.Join(cfg.AllowedMethods, ", "))
-	}
-
-	setAllowedHeaders(w, r, cfg.AllowedHeaders)
-	setExposedHeaders(w, cfg.ExposedHeaders)
-
-	if cfg.AllowCredentials {
-		w.Header().Set("Access-Control-Allow-Credentials", "true")
-	}
-
-	if cfg.MaxAge > 0 {
-		w.Header().Set("Access-Control-Max-Age", strconv.Itoa(cfg.MaxAge))
-	}
-}
-
-// setAllowedHeaders sets Access-Control-Allow-Headers with wildcard support.
-func setAllowedHeaders(w http.ResponseWriter, r *http.Request, allowedHeaders []string) {
-	if len(allowedHeaders) == 0 {
-		return
-	}
-
-	if slices.Contains(allowedHeaders, "*") {
-		// For wildcard, echo back requested headers or use wildcard
-		requestedHeaders := r.Header.Get("Access-Control-Request-Headers")
-		if requestedHeaders != "" {
-			w.Header().Set("Access-Control-Allow-Headers", requestedHeaders)
-		} else {
-			w.Header().Set("Access-Control-Allow-Headers", "*")
+// setCORSHeaders sets all CORS headers based on precomputed configuration.
+func setCORSHeaders(w http.ResponseWriter, r *http.Request, cfg *precomputedCORS) {
+	headers := w.Header()
+	if cfg.allowAllOrigins {
+		headers.Set("Access-Control-Allow-Origin", "*")
+	} else if len(cfg.allowedOrigins) > 0 {
+		if origin := r.Header.Get("Origin"); origin != "" {
+			if _, ok := cfg.allowedOrigins[origin]; ok {
+				headers.Set("Access-Control-Allow-Origin", origin)
+			}
 		}
-		return
 	}
 
-	w.Header().Set("Access-Control-Allow-Headers", strings.Join(allowedHeaders, ", "))
-}
-
-// setExposedHeaders sets Access-Control-Expose-Headers with wildcard support.
-func setExposedHeaders(w http.ResponseWriter, exposedHeaders []string) {
-	if len(exposedHeaders) == 0 {
-		return
+	if cfg.methodsHeader != "" {
+		headers.Set("Access-Control-Allow-Methods", cfg.methodsHeader)
 	}
 
-	if slices.Contains(exposedHeaders, "*") {
-		w.Header().Set("Access-Control-Expose-Headers", "*")
-		return
+	if cfg.allowAllHeaders {
+		if requestedHeaders := r.Header.Get("Access-Control-Request-Headers"); requestedHeaders != "" {
+			headers.Set("Access-Control-Allow-Headers", requestedHeaders)
+		} else {
+			headers.Set("Access-Control-Allow-Headers", "*")
+		}
+	} else if cfg.headersHeader != "" {
+		headers.Set("Access-Control-Allow-Headers", cfg.headersHeader)
 	}
 
-	w.Header().Set("Access-Control-Expose-Headers", strings.Join(exposedHeaders, ", "))
-}
-
-// setOriginHeader sets the Access-Control-Allow-Origin header.
-func setOriginHeader(w http.ResponseWriter, origin string, allowedOrigins []string) {
-	if len(allowedOrigins) == 0 {
-		return
+	if cfg.exposedHeader != "" {
+		headers.Set("Access-Control-Expose-Headers", cfg.exposedHeader)
 	}
 
-	if slices.Contains(allowedOrigins, "*") {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-	} else if origin != "" && slices.Contains(allowedOrigins, origin) {
-		w.Header().Set("Access-Control-Allow-Origin", origin)
+	if cfg.allowCreds {
+		headers.Set("Access-Control-Allow-Credentials", "true")
+	}
+
+	if cfg.maxAgeHeader != "" {
+		headers.Set("Access-Control-Max-Age", cfg.maxAgeHeader)
 	}
 }
 

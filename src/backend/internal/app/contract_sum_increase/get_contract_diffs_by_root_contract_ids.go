@@ -2,9 +2,10 @@ package contractsumincrease
 
 import (
 	"context"
-	"fmt"
+	"log/slog"
 
 	"connectrpc.com/connect"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/protomapping"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/app/request"
@@ -17,71 +18,41 @@ func (impl *Implementation) GetContractSumIncreasesByRootContractIds(
 	req *connect.Request[pb.GetContractSumIncreasesByRootContractIdsRequest],
 ) (*connect.Response[pb.GetContractSumIncreasesByRootContractIdsResponse], error) {
 	rootContractIDs := req.Msg.GetRootContractIds()
-	impl.logger.DebugContext(
-		ctx,
-		fmt.Sprintf("START - Received request with %d root_contract_ids: %v",
-			len(rootContractIDs),
-			rootContractIDs,
-		))
+	impl.logger.DebugContext(ctx, "processing root contract ids", slog.Int("count", len(rootContractIDs)))
 
 	if len(rootContractIDs) == 0 {
 		impl.logger.WarnContext(ctx, "Empty root_contract_ids list received")
 		return nil, apperror.Wrap(nil, apperror.ReasonRootContractIDsRequired, apperror.BadRequest)
 	}
 
-	var responseItems []*pb.ContractSumIncreasesByRootContractIdResponse
-
+	results := make([]*pb.ContractSumIncreasesByRootContractIdResponse, len(rootContractIDs))
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(6)
 	for idx, rootContractID := range rootContractIDs {
-		impl.logger.DebugContext(
-			ctx,
-			fmt.Sprintf("Processing root_contract_id[%d/%d]: %d",
-				idx+1,
-				len(rootContractIDs),
-				rootContractID,
-			))
-		responseItem, err := impl.processRootContractID(ctx, rootContractID)
-		if err != nil {
-			return nil, apperror.Wrap(err, apperror.ReasonContractsFailed, apperror.Internal)
-		}
-		if responseItem != nil {
-			responseItems = append(responseItems, responseItem)
-			impl.logger.DebugContext(
-				ctx,
-				fmt.Sprintf("Successfully processed root_contract_id=%d, total responses so far: %d",
-					rootContractID,
-					len(responseItems),
-				))
-		} else {
-			impl.logger.DebugContext(
-				ctx,
-				fmt.Sprintf("No response item returned for root_contract_id=%d",
-					rootContractID,
-				))
-		}
+		g.Go(func() error {
+			responseItem, err := impl.processRootContractID(gctx, rootContractID)
+			if err != nil {
+				return err
+			}
+			results[idx] = responseItem
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return nil, apperror.Wrap(err, apperror.ReasonContractsFailed, apperror.Internal)
 	}
 
-	impl.logger.DebugContext(
-		ctx,
-		fmt.Sprintf("Finished processing all root_contract_ids. Total successful responses: %d out of %d",
-			len(responseItems),
-			len(rootContractIDs),
-		))
+	responseItems := make([]*pb.ContractSumIncreasesByRootContractIdResponse, 0, len(rootContractIDs))
+	for _, item := range results {
+		if item != nil {
+			responseItems = append(responseItems, item)
+		}
+	}
 
 	if len(responseItems) == 0 {
-		impl.logger.WarnContext(
-			ctx,
-			fmt.Sprintf("No contracts found for any of the %d root_contract_ids: %v",
-				len(rootContractIDs),
-				rootContractIDs,
-			))
+		impl.logger.WarnContext(ctx, "No contracts found for requested root contract ids", slog.Int("count", len(rootContractIDs)))
 		return nil, apperror.Wrap(nil, apperror.ReasonRootContractsNotFound, apperror.NotFound)
 	}
-
-	impl.logger.DebugContext(
-		ctx,
-		fmt.Sprintf("COMPLETE - Returning response with %d contract items",
-			len(responseItems),
-		))
 
 	return connect.NewResponse(&pb.GetContractSumIncreasesByRootContractIdsResponse{
 		Contracts:   responseItems,
@@ -96,26 +67,10 @@ func (impl *Implementation) processRootContractID(
 	ctx context.Context,
 	rootContractID int64,
 ) (*pb.ContractSumIncreasesByRootContractIdResponse, error) {
-	impl.logger.DebugContext(
-		ctx,
-		fmt.Sprintf("START - Processing rootContractID=%d",
-			rootContractID,
-		))
-
 	if rootContractID <= 0 {
-		impl.logger.ErrorContext(
-			ctx,
-			fmt.Sprintf("Invalid root_contract_id=%d (must be > 0)",
-				rootContractID,
-			))
+		impl.logger.ErrorContext(ctx, "Invalid root contract id", slog.Int64("root_contract_id", rootContractID))
 		return nil, nil
 	}
-
-	impl.logger.DebugContext(
-		ctx,
-		fmt.Sprintf("Calling service GetContractDiffsByRootContractID for rootContractID=%d",
-			rootContractID,
-		))
 
 	contractDiff, contracts, err := impl.svc.GetContractDiffsByRootContractID(ctx, rootContractID)
 	if err != nil {
@@ -123,42 +78,13 @@ func (impl *Implementation) processRootContractID(
 	}
 
 	if contractDiff == nil {
-		impl.logger.WarnContext(
-			ctx,
-			fmt.Sprintf("No contract diff found for root_contract_id=%d (service returned nil)",
-				rootContractID,
-			))
+		impl.logger.WarnContext(ctx, "No contract diff found for root contract id", slog.Int64("root_contract_id", rootContractID))
 		return nil, nil
 	}
-
-	impl.logger.DebugContext(
-		ctx,
-		fmt.Sprintf("SUCCESS - Found contractDiff ID=%d with %d contracts for rootContractID=%d",
-			contractDiff.ID,
-			len(contracts),
-			rootContractID,
-		))
-
-	// Log contract diff details
-	impl.logger.DebugContext(
-		ctx,
-		fmt.Sprintf("ContractDiff details - FirstID=%d, LastID=%d, ContractSumDiffPercent=%v",
-			contractDiff.FirstID,
-			contractDiff.LastID,
-			formatFloat64Ptr(contractDiff.ContractSumDiffPercent),
-		))
 
 	return &pb.ContractSumIncreasesByRootContractIdResponse{
 		RootContractId:       rootContractID,
 		ContractSumIncreases: []*pb.ContractSumIncrease{toProtoContractDiff(*contractDiff)},
 		Contracts:            protomapping.ContractsToProto(contracts),
 	}, nil
-}
-
-// formatFloat64Ptr formats a *float64 value for logging, returning "nil" if the pointer is nil.
-func formatFloat64Ptr(v *float64) string {
-	if v == nil {
-		return "nil"
-	}
-	return fmt.Sprintf("%.4f", *v)
 }

@@ -71,6 +71,7 @@ func connect(opts Options, database string) (driver.Conn, error) {
 			Password: opts.Password,
 		},
 		DialTimeout:     5 * time.Second,
+		ReadTimeout:     15 * time.Minute,
 		MaxOpenConns:    16,
 		MaxIdleConns:    8,
 		ConnMaxLifetime: time.Hour,

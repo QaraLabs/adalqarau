@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/chdb"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/module"
 )
@@ -107,32 +109,71 @@ func (r *Reader) Aggregate(ctx context.Context, buildID string, table module.Tab
 	}
 	result := Result{Columns: compiled.names}
 
-	if request.WithTotal {
+	runCount := func(qctx context.Context) (uint64, error) {
 		countSQL := r.db.Render("SELECT count() FROM ("+compiled.sql(table)+")", buildID)
-		if err = r.db.QueryRow(ctx, countSQL, compiled.args...).Scan(&result.Total); err != nil {
-			return Result{}, fmt.Errorf("aggregate %s: count: %w", table.Name, err)
+		var total uint64
+		if countErr := r.db.QueryRow(qctx, countSQL, compiled.args...).Scan(&total); countErr != nil {
+			return 0, fmt.Errorf("aggregate %s: count: %w", table.Name, countErr)
 		}
+		return total, nil
 	}
-	if request.Limit == 0 {
-		return result, nil
+	runPage := func(qctx context.Context) ([][]any, error) {
+		settings := ""
+		if compiled.perRow {
+			settings = " SETTINGS query_plan_max_limit_for_lazy_materialization = 0"
+		}
+		pageSQL := r.db.Render(fmt.Sprintf("%s%s LIMIT %d OFFSET %d%s",
+			compiled.sql(table), compiled.orderBy, request.Limit, request.Offset, settings), buildID)
+		rows, queryErr := r.db.Query(qctx, pageSQL, compiled.args...)
+		if queryErr != nil {
+			return nil, fmt.Errorf("aggregate %s: %w", table.Name, queryErr)
+		}
+		defer rows.Close()
+		scanner := compiled.newScanner()
+		out := make([][]any, 0, min(request.Limit, 64))
+		for rows.Next() {
+			row, scanErr := scanner.scan(rows.Scan)
+			if scanErr != nil {
+				return nil, fmt.Errorf("aggregate %s: scan: %w", table.Name, scanErr)
+			}
+			out = append(out, row)
+		}
+		if rowsErr := rows.Err(); rowsErr != nil {
+			return nil, fmt.Errorf("aggregate %s: %w", table.Name, rowsErr)
+		}
+		return out, nil
 	}
 
-	pageSQL := r.db.Render(fmt.Sprintf("%s%s LIMIT %d OFFSET %d",
-		compiled.sql(table), compiled.orderBy, request.Limit, request.Offset), buildID)
-	rows, err := r.db.Query(ctx, pageSQL, compiled.args...)
-	if err != nil {
-		return Result{}, fmt.Errorf("aggregate %s: %w", table.Name, err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		row, scanErr := compiled.scan(rows.Scan)
-		if scanErr != nil {
-			return Result{}, fmt.Errorf("aggregate %s: scan: %w", table.Name, scanErr)
+	switch {
+	case request.WithTotal && request.Limit > 0:
+		g, gctx := errgroup.WithContext(ctx)
+		g.Go(func() error {
+			total, countErr := runCount(gctx)
+			if countErr != nil {
+				return countErr
+			}
+			result.Total = total
+			return nil
+		})
+		g.Go(func() error {
+			pageRows, pageErr := runPage(gctx)
+			if pageErr != nil {
+				return pageErr
+			}
+			result.Rows = pageRows
+			return nil
+		})
+		if err = g.Wait(); err != nil {
+			return Result{}, err
 		}
-		result.Rows = append(result.Rows, row)
-	}
-	if err = rows.Err(); err != nil {
-		return Result{}, fmt.Errorf("aggregate %s: %w", table.Name, err)
+	case request.WithTotal:
+		if result.Total, err = runCount(ctx); err != nil {
+			return Result{}, err
+		}
+	default:
+		if result.Rows, err = runPage(ctx); err != nil {
+			return Result{}, err
+		}
 	}
 	return result, nil
 }

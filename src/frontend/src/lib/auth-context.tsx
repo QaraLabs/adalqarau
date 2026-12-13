@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { UserRole } from "@proto/shared/v1/shared_pb";
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import {
   isParticipantOnlyUser,
   isViewerOnlyUser,
@@ -27,34 +27,52 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const sessionQuery = useCurrentSession();
-  const logoutMutation = useLogout();
+  const { mutate: logoutMutate } = useLogout();
   const session = sessionQuery.data;
   const user = session?.user ?? null;
   const isAdmin = user?.roles?.includes(UserRole.ADMIN) ?? false;
   const isViewer = isViewerOnlyUser(user);
   const isParticipant = user?.roles?.includes(UserRole.PARTICIPANT) ?? false;
   const isParticipantOnly = isParticipantOnlyUser(user);
+  const canManageSelf = session?.canManageSelf ?? false;
+  const isLoading = sessionQuery.isPending;
+  const sessionRevision = sessionQuery.dataUpdatedAt;
 
   const logout = useCallback(() => {
-    logoutMutation.mutate();
-  }, [logoutMutation]);
+    logoutMutate();
+  }, [logoutMutate]);
+
+  const value = useMemo<AuthState>(
+    () => ({
+      user,
+      isAuthenticated: !!user,
+      isAdmin,
+      isViewer,
+      isParticipant,
+      isParticipantOnly,
+      canManageSelf,
+      isLoading,
+      sessionRevision,
+      logout,
+    }),
+    [
+      user,
+      isAdmin,
+      isViewer,
+      isParticipant,
+      isParticipantOnly,
+      canManageSelf,
+      isLoading,
+      sessionRevision,
+      logout,
+    ],
+  );
 
   return (
     <AuthContext.Provider
       // Remount observers so placeholderData cannot retain the previous viewer.
       key={privateSessionScope(session)}
-      value={{
-        user,
-        isAuthenticated: !!user,
-        isAdmin,
-        isViewer,
-        isParticipant,
-        isParticipantOnly,
-        canManageSelf: session?.canManageSelf ?? false,
-        isLoading: sessionQuery.isPending,
-        sessionRevision: sessionQuery.dataUpdatedAt,
-        logout,
-      }}
+      value={value}
     >
       {children}
     </AuthContext.Provider>

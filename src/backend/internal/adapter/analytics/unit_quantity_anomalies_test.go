@@ -84,11 +84,10 @@ func TestUnitQuantityAnomaliesListSendsFilterScopeOrderAndPage(t *testing.T) {
 	require.Len(t, anomalies, 1)
 	assert.Equal(t, int64(21), anomalies[0].ContractID, "the second row is the page")
 
-	require.Len(t, fake.queries, 2)
+	require.Len(t, fake.queries, 1)
 	assert.Empty(t, fake.exports, "the evidence of an anomaly is on its own row")
-	count, page := fake.queries[0], fake.queries[1]
-	assert.True(t, count.GetWithTotal())
-	assert.Zero(t, count.GetPage().GetLimit())
+	page := fake.queries[0]
+	assert.True(t, page.GetWithTotal())
 	assert.Equal(t, uint32(1), page.GetPage().GetLimit())
 	assert.Equal(t, uint64(1), page.GetPage().GetOffset())
 	assert.Equal(t, []string{"zscore asc", "zscore_abs desc", "id asc"}, seasonalOrder(page.GetOrderBy()))
@@ -241,12 +240,11 @@ func TestUnitQuantityAnomaliesListMapsEveryField(t *testing.T) {
 		"ref_units_code": "", "plan_quantity": 0, "plan_price": 0, "plan_sum": 0}`, string(missing.Evidence))
 	assert.Equal(t, indicator.UnitQuantityAnomaly{Evidence: missing.Evidence}, missing)
 
-	require.Len(t, fake.queries, 2)
-	for _, request := range fake.queries {
-		assert.True(t, request.GetScope().GetAllRegions(), "an empty region list is every region")
-		assert.Empty(t, request.GetWhere())
-	}
-	assert.Equal(t, []string{"zscore_abs desc", "id asc"}, seasonalOrder(fake.queries[1].GetOrderBy()),
+	require.Len(t, fake.queries, 1)
+	assert.True(t, fake.queries[0].GetWithTotal())
+	assert.True(t, fake.queries[0].GetScope().GetAllRegions(), "an empty region list is every region")
+	assert.Empty(t, fake.queries[0].GetWhere())
+	assert.Equal(t, []string{"zscore_abs desc", "id asc"}, seasonalOrder(fake.queries[0].GetOrderBy()),
 		"the identifier breaks the last ties")
 }
 

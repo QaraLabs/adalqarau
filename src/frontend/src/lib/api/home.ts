@@ -43,7 +43,8 @@ export function useIndicatorYearCounts(
   const summaryOptions = (year: number) => ({
     queryKey: [...summaryKey, year] as const,
     queryFn: () => getIndicatorsSummary({ data: { year } }),
-    staleTime: 2 * 60 * 1000,
+    // Closed historical financial years change at most once per nightly build.
+    staleTime: year < defaultYear ? 15 * 60 * 1000 : 2 * 60 * 1000,
   });
 
   // Any summary lists the available years, so the first request also tells
@@ -69,11 +70,24 @@ export function useIndicatorYearCounts(
     const summaries = new Map(
       years.map((key, index) => [key, loaded.data[index]?.indicators]),
     );
+    const anchorHasSignals =
+      anchor.data != null &&
+      latestYearWithSignals(
+        new Map([[anchorYear, anchor.data.indicators]]),
+        anchorYear,
+      ) != null;
     const year =
       requestedYear ??
-      (loaded.isLoading
+      (anchorHasSignals
         ? defaultYear
-        : (latestYearWithSignals(summaries, defaultYear) ?? defaultYear));
+        : loaded.isLoading
+          ? defaultYear
+          : (latestYearWithSignals(summaries, defaultYear) ?? defaultYear));
+    // Unblock rendering once the selected/anchor year has data instead of
+    // waiting on all 12 historical sparkline years.
+    const isLoading =
+      anchor.isLoading ||
+      (requestedYear == null && !anchorHasSignals && loaded.isLoading);
     return {
       year,
       /** Selectable years, oldest first; always contains `year`. */
@@ -82,13 +96,15 @@ export function useIndicatorYearCounts(
       lastUpdated: latestTimestamp(
         summaries.get(year)?.map((row) => row.lastUpdated),
       ),
-      isLoading: anchor.isLoading || loaded.isLoading,
+      isLoading,
       isError: anchor.isError || loaded.failed[years.indexOf(year)] === true,
       refetch: () => queryClient.refetchQueries({ queryKey: summaryKey }),
     };
   }, [
+    anchor.data,
     anchor.isLoading,
     anchor.isError,
+    anchorYear,
     loaded,
     years,
     requestedYear,
