@@ -1,0 +1,175 @@
+\chapter{Methodology of the Work}
+\label{chap:methodology}
+\setlength{\parskip}{1em}
+
+\section{Methodological Basis}
+
+The methodology of AdalQarau is built around a constraint that appears repeatedly in the procurement literature: reliable labels for confirmed corruption or collusion are usually scarce, incomplete, or institutionally sensitive \cite{torresberru2021rating,silveira2023unlabeled}. Because of this, the platform does not start from end-to-end classification. It starts from interpretable rules, red flags, and structured review logic.
+
+This methodological choice is also supported by the practical literature. The Open Contracting Partnership guide \cite{ocp2024redflags} shows that red flags can be defined through explicit formulas and data fields. Decarolis and Giorgiantonio \cite{decarolis2022redflags} show that indicators can be validated, but they also show that some obvious indicators lose value when they become too predictable. Fazekas and Toth \cite{fazekas2013cri} show that objective procurement signals can be combined into a composite corruption-risk measure. Together, these sources support a balanced position: indicator-based monitoring should be interpretable, configurable, and open to revision.
+
+For that reason, the methodology of AdalQarau follows four principles:
+
+\begin{enumerate}
+  \item \textbf{Explainability first.} Every signal must be traceable to explicit fields, thresholds, or aggregation rules.
+  \item \textbf{Layered processing.} Collection, normalization, indicator computation, and analyst review are treated as separate but connected stages.
+  \item \textbf{Specialized indicators.} Different risk patterns require different analytical logic.
+  \item \textbf{Human-in-the-loop review.} The system narrows the search space, but analysts remain responsible for the final interpretation.
+\end{enumerate}
+
+This approach also fits the Kazakhstan-specific legal and organizational context described by Kazbekova et al. \cite{kazbekova2025risk}. A monitoring system is useful only if its signals can be explained and reviewed inside a real institutional workflow.
+
+\section{Data Preparation and Normalization}
+
+Before any indicator can be computed, procurement data must be transformed into a stable analytical model. In AdalQarau this happens in the backend services and repositories that prepare contracts, participants, payments, acts, and plans for later processing.
+
+\subsection{Collection Scope}
+
+The current implementation collects contracts from Goszakup incrementally through `lastUpdateDate`. Synchronization is maintained separately for each year from 2016 onward. This improves fault tolerance and makes the collection process more suitable for long-running operation.
+
+The analytical scope is also filtered. The service excludes some suppliers classified as national companies, quasi-government entities, or organizers from the main review flow. This is a methodological choice, not only a technical one. The platform focuses on contract relationships where the selected indicators are most informative.
+
+\subsection{Entity Normalization}
+
+Several important fields are normalized before indicator processing begins:
+
+\begin{itemize}
+  \item BIN values are resolved from alternative identifiers when the preferred field is missing.
+  \item Region identifiers are derived from customer address information through a lookup process.
+  \item Tender participants are fetched separately and linked back to their trade identifier.
+  \item Contract plans, acts, and payments are stored together with the core contract object.
+\end{itemize}
+
+This stage is methodologically important because anomaly detection becomes weak when entity identity is unstable or when related procurement objects remain isolated. The structured-data and semantic-integration literature supports this emphasis on consistent representation \cite{kehler2020ocds,younsi2023knowledge}.
+
+\subsection{Supplementary Price Enrichment}
+
+Anomalous-price detection depends on ENSTRU price reports that are collected from an HTML-based reporting interface and parsed into structured records. This expands the methodological base of the platform beyond tender metadata alone. Instead of calling a price anomalous in isolation, the system can compare it with a contextual price reference.
+
+\section{Indicator-Based Detection Logic}
+
+AdalQarau does not treat procurement risk as one homogeneous phenomenon. It divides anomaly detection into several specialized modules, each aimed at a different class of suspicious behavior. This follows the logic found in the literature, where procurement risk is often decomposed into price screens, competition screens, relationship screens, and procedural red flags \cite{abrantesmetz2005variance,torresberru2021rating,potin2023pang}.
+
+\begin{table}[H]
+\centering  
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.20\textwidth}p{0.28\textwidth}X@{}}
+\toprule
+\textbf{Indicator} & \textbf{Main analytical object} & \textbf{Interpretation of the signal} \\
+\midrule
+Contract sum increase & Contract history and value changes & Highlights contracts whose sums increased materially over time \\
+Contract fragmentation & Similar contracts and contract plans & Highlights possible splitting of procurement volume across related records \\
+Accelerated payments & Payment timing and lifecycle data & Highlights unusually fast payment dynamics \\
+Super dumping & Price deviation & Highlights strong underbidding signals \\
+Minimal dumping & Price deviation & Highlights weaker but still relevant underbidding signals \\
+Anomalous prices & Contract prices and ENSTRU references & Highlights substantial divergence from contextual price baselines \\
+Partnership intensity & Customer-supplier relations & Highlights concentrated bilateral procurement relations \\
+Joint bidders & Repeated co-participation & Highlights recurring bidder combinations \\
+Suspicious contracts & Aggregated factor combination & Ranks contracts that accumulate multiple risk factors \\
+\bottomrule
+\end{tabularx}
+\caption{Implemented indicator catalogue in AdalQarau}
+\label{tab:indicator-catalogue}
+\end{table}
+
+\subsection{Contract-Centric Indicators}
+
+Contract sum increase, accelerated payments, anomalous prices, super dumping, and minimal dumping are contract-centric indicators. Their common feature is that they rely on the contract record and its close financial or temporal context.
+
+Contract sum increase follows the logic that material growth in contract value may deserve review, especially when later changes become large relative to the original agreement. This fits the general family of amendment-related red flags discussed in procurement-risk literature \cite{abdou2022priceimpact,latentmarkov2023redflags}.
+
+Accelerated payments focus on payment timing and contract lifecycle. The methodological assumption is simple: unusual payment behaviour may be analytically relevant even when the contract amount itself does not look extreme.
+
+Anomalous prices compare contract values with ENSTRU-based reference information. This is a context-aware approach. It avoids declaring a price suspicious only from isolated contract data.
+
+Super dumping and minimal dumping separate stronger and weaker downward price deviations into two modules. This is useful because not all underbidding cases deserve the same interpretation.
+
+\subsection{Relationship-Centric Indicators}
+
+Partnership intensity and joint bidders move the analytical focus from one contract to repeated patterns among organizations.
+
+Partnership intensity measures how concentrated procurement interaction becomes between a customer and a supplier. This fits the network-based intuition found in the work of Zhu et al. \cite{zhu2020bidder} and Potin et al. \cite{potin2023pang}, where repeated and dense relations can indicate behaviour that deserves closer review.
+
+Joint bidders extend the same idea to repeated co-participation. Instead of looking only at the winning firm, the system examines which actors repeatedly appear together across tenders. This helps analysts move from contract-level inspection to broader structure-oriented interpretation.
+
+\subsection{Portfolio-Level Prioritization}
+
+The suspicious-contract subsystem is not a raw detector in the same sense as the individual indicators. It is a prioritization layer. It combines weak signals from several analytical families into one ranked review list. This is important for practical work, because analysts usually need a starting point for deeper inspection rather than a disconnected set of indicator pages.
+
+\section{Thresholding and Configuration}
+
+The codebase confirms that AdalQarau uses explicit thresholds stored in configuration. This is methodologically important because it makes the system auditable and adjustable.
+
+\begin{lstlisting}[caption={Selected analytical thresholds from backend configuration},label={lst:indicator-config}]
+contract_diff_percentage_threshold: 15.0
+dumping_percentage_threshold: 30.0
+minimal_dumping_percentage_threshold: 5.0
+indicator_sum_threshold: 10000000.0
+anomalous_price_min_price: 100000.0
+\end{lstlisting}
+
+The thresholds shown in Listing~\ref{lst:indicator-config} define how strong a signal should be before it enters the analytical flow. Their methodological value is clear. If thresholds are too low, the system produces too many weak signals. If thresholds are too high, relevant cases remain hidden. Using explicit configuration keeps this trade-off visible and controllable.
+
+Table~\ref{tab:method-config} summarizes the same threshold logic in analytical terms.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.34\textwidth}p{0.18\textwidth}X@{}}
+\toprule
+\textbf{Configuration parameter} & \textbf{Current value} & \textbf{Methodological role} \\
+\midrule
+Contract sum increase threshold & 15.0 & Defines the minimum percentage change used for contract-value increase screening \\
+Super dumping threshold & 30.0 & Separates stronger underbidding cases from ordinary price differences \\
+Minimal dumping threshold & 5.0 & Captures weaker but still noteworthy underbidding cases \\
+Indicator sum threshold & 10\,000\,000.0 & Filters low-value records out of several indicator flows \\
+Anomalous price minimum & 100\,000.0 & Prevents small values from dominating price-anomaly logic \\
+\bottomrule
+\end{tabularx}
+\caption{Selected analytical thresholds from the current AdalQarau configuration}
+\label{tab:method-config}
+\end{table}
+
+\section{Composite Suspicious-Contract Scoring}
+
+The suspicious-contract subsystem uses weighted aggregation. The current backend normalizes factor weights across the available factors for each contract, then calculates a total score.
+
+\begin{lstlisting}[caption={Main suspicious-contract score factors and weights},label={lst:suspicious-weights}]
+weights := map[string]float64{
+  "low_competition":    25,
+  "price_deviation":    20,
+  "fragmentation_risk": 20,
+  "link_concentration": 20,
+  "historical_issues":  15,
+}
+\end{lstlisting}
+
+Listing~\ref{lst:suspicious-weights} is methodologically important because it shows that the final score is not opaque. The system explicitly states which factor families contribute to the ranking. This supports the same general idea that appears in indicator-based literature: risk signals should be explainable and inspectable \cite{ocp2024redflags,fazekas2013cri}.
+
+The value of this subsystem is twofold. First, it turns several weak signals into one operationally useful ranking. Second, it still preserves explainability, because the analyst can inspect each factor, its weight, and its contribution to the total.
+
+\section{Analyst Review Workflow}
+
+The methodology of the project does not stop at automated detection. AdalQarau is designed around a full review cycle:
+
+\begin{enumerate}
+  \item the system computes and stores indicator records;
+  \item analysts retrieve records through dashboards and filtered views;
+  \item selected records can be marked with statuses and supporting reasons;
+  \item review history contributes to later visibility and accountability;
+  \item exports can be requested for deeper offline analysis.
+\end{enumerate}
+
+This human-in-the-loop structure is one of the strongest methodological characteristics of the platform. It transforms anomaly detection from a passive list into a repeatable review process. It also keeps the system aligned with the institutional view of procurement monitoring discussed earlier \cite{kazbekova2025risk,latentmarkov2023redflags}.
+
+\section{Method Limitations}
+
+The rule-based methodology offers transparency, but it also has limits.
+
+First, it depends on data quality. Missing values, delayed updates, or unstable identifiers can weaken the precision of some indicators. Second, threshold-based logic requires periodic revision as procurement behaviour evolves. Third, relationship-based indicators depend on sufficiently rich participation data. Fourth, some subtle patterns may be captured better by more complex machine-learning methods under ideal conditions.
+
+At the same time, the literature suggests that transparent prioritization is a sound choice for procurement environments where operational trust matters as much as raw predictive sophistication \cite{silveira2023unlabeled,garcia2022collusion,huber2022transnationalscreens}. AdalQarau is therefore best understood as a review-oriented monitoring system, not as a final proof-generating engine.
+
+\section{Chapter Summary}
+
+The methodology of AdalQarau combines normalized data preparation, specialized rule-based indicators, explicit thresholds, weighted suspicious-contract scoring, and analyst review workflows. This combination is appropriate for procurement monitoring because it preserves explainability while still supporting large-scale operational prioritization. The next chapter moves from method to implementation by describing the MVP, UML diagrams, and architectural structure of the project.

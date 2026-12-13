@@ -1,0 +1,101 @@
+\chapter{Literature Review}
+\label{chap:literature-review}
+\setlength{\parskip}{1em}
+
+\section{Research Field and Review Logic}
+
+Research on procurement anomaly detection develops around one practical question: how can large procurement datasets be transformed into useful review signals for analysts, auditors, and anti-corruption institutions? Different authors answer this question in different ways, but most of them work with the same basic assumption. Procurement data contain recurring patterns that can reveal elevated risk, unusual coordination, or procedural weakness when the data are structured and interpreted correctly.
+
+For the present diploma project, the literature is grouped into five families. The first family covers red flags and corruption-risk indicators. The second focuses on structured-data anomaly detection and unlabeled settings. The third covers graph, network, and semantic-integration approaches. The fourth contains machine-learning and deep-learning methods. The fifth provides broader system and measurement context through international monitoring frameworks and cross-national corruption proxies. This structure is useful because it makes the position of AdalQarau clear. The platform belongs mainly to the explainable indicator-based family, while borrowing selected ideas from data normalization, relationship analysis, and workflow-oriented prioritization.
+
+\section{Red Flags and Indicator-Based Risk Modelling}
+
+Red flags are among the most important concepts in procurement integrity research. Instead of claiming to prove corruption directly, red-flag systems identify attributes that are repeatedly associated with higher risk. This makes them suitable for operational monitoring, because each signal can be interpreted in simple terms and discussed by a human reviewer.
+
+Abrantes-Metz et al. \cite{abrantesmetz2005variance} represent one of the early and still influential foundations of this logic. Their variance screen shows that suspicious behaviour may appear not only through extreme values, but also through price patterns that become unnaturally concentrated or stable. For the present diploma project, the value of this source lies in the general screening idea rather than in the exact market context.
+
+The practical side of red-flag work is developed further by the Open Contracting Partnership guide \cite{ocp2024redflags}. That guide treats red flags as indicators of possible irregularities, corruption, and wrongdoing across the contracting process, and it explains how these indicators can be calculated from procurement data. This is especially important for AdalQarau because the platform is also built around interpretable indicators, explicit formulas, and practical analyst use.
+
+Abdou et al. \cite{abdou2022priceimpact} connect corruption vulnerability with price impact. Their work is important because it shows that procurement risk can be operationalized from structured data and discussed in budget terms, not only in legal terms. This strengthens the practical relevance of procurement monitoring systems.
+
+Del Sarto et al. \cite{latentmarkov2023redflags} show that red flags are useful not only at the single-contract level. They aggregate indicators over time and cluster contracting authorities into risk profiles. This expands the meaning of red flags from one suspicious record to broader behavioural patterns. The same idea is valuable in AdalQarau, where the system supports both record-level review and more aggregated analytical views.
+
+Decarolis and Giorgiantonio \cite{decarolis2022redflags} add an important warning to this literature. Their study shows that red flags can be validated with detailed tender data, but it also shows that the most obvious and predictable indicators may lose value over time. For AdalQarau, this means that indicator design should stay practical and transparent, but it should also remain open to revision as procurement behaviour changes.
+
+Kazbekova et al. \cite{kazbekova2025risk} add local relevance by discussing corruption-risk diagnosis and legislation in Kazakhstan. Their work supports a key position of this diploma project: digital monitoring is useful only when it fits the legal and organizational environment in which public procurement control actually takes place.
+
+\section{Structured Data, Clustering, and Unlabeled Detection}
+
+Another large family of studies works directly with structured procurement records and tries to detect unusual cases without relying on complete fraud labels. These sources are especially relevant for AdalQarau because the current platform also works in an environment where confirmed corruption labels are limited.
+
+Torres-Berru and Lopez Batista \cite{torresberru2021rating} describe a multi-phase anomaly-detection workflow for procurement rating parameters. Their work shows that anomaly detection can be treated as a sequence of preparation, clustering, interpretation, and follow-up detection rather than as one monolithic prediction step. This staged logic is close to the engineering philosophy of AdalQarau.
+
+Silveira et al. \cite{silveira2023unlabeled} address the unlabeled-data problem directly. They combine statistical screens, unsupervised clustering, and later classification on pseudo-labels. The main lesson for this diploma project is methodological. When reliable labels are scarce, useful monitoring still remains possible if the system works with interpretable screens and carefully structured review logic.
+
+Niessen et al. \cite{kehler2020ocds} add a strong data-structure perspective. Their work on anomaly detection with the Open Contracting Data Standard shows that structured and standardized procurement records improve portability and repeatability. Even though AdalQarau does not implement OCDS directly, the same principle still applies: anomaly detection becomes more robust when contracts, participants, and related entities are stored in a consistent local model.
+
+Fazekas and Toth \cite{fazekas2013cri} deepen this discussion by proposing a composite corruption risk index based on objective procurement data. Their work is important because it shows that corruption-risk measurement can be based on observable procurement signals rather than on perception measures alone. This idea is close to the current logic of AdalQarau, where different indicator outputs are aggregated into operational prioritization rather than hidden inside one black-box score.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.23\textwidth}p{0.28\textwidth}p{0.18\textwidth}X@{}}
+\toprule
+\textbf{Method family} & \textbf{Representative works} & \textbf{Main strength} & \textbf{Main relevance for AdalQarau} \\
+\midrule
+Red flags and risk modelling & \cite{abrantesmetz2005variance,abdou2022priceimpact,latentmarkov2023redflags,ocp2024redflags,decarolis2022redflags} & Strong interpretability & Supports explainable indicators, formulas, and score aggregation \\
+Structured anomaly detection & \cite{torresberru2021rating,silveira2023unlabeled,kehler2020ocds,fazekas2013cri} & Useful in unlabeled settings & Supports transparent screening logic and normalized data preparation \\
+Graph and semantic approaches & \cite{zhu2020bidder,potin2023pang,younsi2023knowledge} & Captures relations and hidden structure & Supports relationship views, company analysis, and graph exploration \\
+ML, NLP, and deep learning & \cite{garcia2022collusion,bilstm2020procurementtexts,wallimann2023tracks,huber2023cnn,huber2022transnationalscreens} & Flexible predictive modelling & Useful as comparison background, but heavier and less transparent operationally \\
+Cross-national monitoring context & \cite{fazekas2015corruptionproxies,ec2016arachne} & Broader institutional framing & Supports system positioning and monitoring-platform comparison \\
+\bottomrule
+\end{tabularx}
+\caption{Main literature families relevant to procurement anomaly detection}
+\label{tab:literature-method-families}
+\end{table}
+
+\section{Graph, Network, and Semantic Approaches}
+
+Procurement data are not only tabular. The same customers, suppliers, and bidders often appear repeatedly across contracts and tenders. This has motivated graph and network approaches that treat procurement as an interconnected system.
+
+Zhu et al. \cite{zhu2020bidder} use bidder networks and community analysis to study collusion suspicion. Their work shows that repeated interaction and community structure can reveal patterns that are not visible in a single contract record. This is relevant to AdalQarau because the platform also includes relationship-oriented views and company-level analysis.
+
+Potin et al. \cite{potin2023pang} extend the graph perspective through pattern mining. Their work is especially useful because it connects anomaly detection with explainability. Instead of treating graph analysis only as prediction, they show how specific patterns can help explain why an anomalous result appears. This fits well with the design goal of AdalQarau, where each suspicious result should remain inspectable by an analyst.
+
+Younsi Dahbi et al. \cite{younsi2023knowledge} contribute a semantic-integration perspective through knowledge-graph modelling for public procurement data. Their work supports two important ideas. First, procurement data often come from heterogeneous sources and benefit from explicit data integration. Second, better representation of entities and relations can improve analysis even without moving toward a more complex prediction model.
+
+\section{Machine Learning and Deep-Learning Approaches}
+
+The literature also contains more complex machine-learning and deep-learning methods. These approaches are useful for comparison, because they show what becomes possible when richer labels, stronger feature sets, or more specialized training pipelines are available.
+
+Garcia Rodriguez et al. \cite{garcia2022collusion} compare machine-learning algorithms for collusion detection in public procurement auctions. Their study shows that predictive performance can improve when the data are suitable for this type of modelling. At the same time, it also highlights that such systems become more demanding in terms of data preparation and methodological control.
+
+Lima et al. \cite{bilstm2020procurementtexts} move the discussion toward official texts and Bi-LSTM-based modelling. Their work is useful as a contrast point. It demonstrates that procurement-risk signals can be extracted from text, but it also depends on language-specific preprocessing and a more difficult explanation pipeline.
+
+Wallimann and Sticher \cite{wallimann2023tracks} apply machine-learning screening in railway-infrastructure procurement. Huber and Imhof \cite{huber2023cnn} go further by using convolutional neural networks for cartel-participant flagging. These works show that procurement research is moving toward more powerful predictive architectures, but they also confirm that such methods are narrower, more data-hungry, and less naturally aligned with transparent operational review.
+
+Huber, Imhof, and Ishii \cite{huber2022transnationalscreens} add an especially important comparison. Their work combines statistical screens with machine learning and studies transfer across countries. The main lesson is not only that screens can be combined with ML, but also that transfer across contexts is difficult. This point is highly relevant for AdalQarau. A Kazakhstan-focused monitoring platform should prioritize local interpretability and local operational fit rather than assume that a complex predictive model can move between environments without loss.
+
+\section{Cross-National Monitoring and System Context}
+
+Some sources are useful not because they present one anomaly model, but because they show how procurement monitoring can be organized at broader institutional scale.
+
+Fazekas and Kocsis \cite{fazekas2015corruptionproxies} show that government contracting data can be used to build cross-national corruption proxies from objective measures. Their work supports the broader idea that procurement records are not only administrative traces. They can also function as a measurable basis for corruption-risk analysis at country and system level.
+
+The European Commission's Arachne platform \cite{ec2016arachne} provides a concrete system example. It presents procurement-risk monitoring as a tool for prevention and detection of errors, irregularities, and corruption. This type of institutional platform is a useful comparison for AdalQarau because it shows that practical oversight systems are expected to support operational review rather than only academic experimentation.
+
+\section{Synthesis and Positioning of AdalQarau}
+
+The reviewed literature leads to five conclusions that directly shape the design of AdalQarau.
+
+First, procurement anomaly detection is not a single-method field. It includes red flags, structured anomaly detection, graph analysis, semantic integration, and predictive modelling. Therefore, a practical system should choose the method family that matches its operational environment instead of copying the most complex approach.
+
+Second, unlabeled procurement environments favour explainable methods. The studies by Torres-Berru and Lopez Batista \cite{torresberru2021rating} and Silveira et al. \cite{silveira2023unlabeled} both support this point. This strengthens the choice of rule-based indicators in AdalQarau.
+
+Third, data structure matters as much as detection logic. OCDS-based work, knowledge-graph work, and graph-based anomaly studies all show that analytical quality depends on how contracts, entities, and relations are represented \cite{kehler2020ocds,younsi2023knowledge,potin2023pang}. This is reflected directly in the architecture of AdalQarau.
+
+Fourth, red flags remain useful, but they must be treated as review signals rather than proof. The practical guidance from OCP \cite{ocp2024redflags} and the validation-oriented caution from Decarolis and Giorgiantonio \cite{decarolis2022redflags} support this balanced position.
+
+Fifth, procurement monitoring must stay institutionally usable. The combination of local Kazakhstan-specific work, system-level monitoring platforms, and objective contracting-data studies shows that the real consumer of anomaly detection is usually a reviewer inside an institutional process rather than a benchmark dataset alone \cite{kazbekova2025risk,ec2016arachne,fazekas2015corruptionproxies}.
+
+For these reasons, AdalQarau is positioned as a rule-based and explainable monitoring platform. It is not designed as a deep-learning laboratory. It is designed as a practical system that transforms procurement data into interpretable review signals, analyst workflows, and exportable evidence for further examination.

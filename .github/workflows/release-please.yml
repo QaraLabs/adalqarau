@@ -44,3 +44,18 @@ jobs:
           branch: frontend-production
           force: true
           force_with_lease: false
+
+  # The server and its runner belong to a private repository. Only this job can
+  # start a deployment from here, and only with the DEPLOY_TOKEN secret, which
+  # pull requests and forks never receive.
+  deploy-backend:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.backend-release-created }}
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions: {}
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          VERSION: ${{ needs.release-please.outputs.backend-version }}
+        run: gh workflow run backend-docker.yml -R QaraLabs/adalqarau-backup -f version="$VERSION"

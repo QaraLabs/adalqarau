@@ -1,0 +1,17 @@
+%
+% File: abstract.tex
+% Author: Tengxiang Li
+%
+
+\chapter{Abstract}
+\begin{SingleSpace}
+Public procurement is one of the most financially significant activities of the state, but it is also one of the most vulnerable to hidden coordination, inflated prices, fragmented tenders, and other irregular practices. Kazakhstan already publishes large volumes of procurement data through the Goszakup ecosystem, yet the analytical burden still falls on specialists who must review contracts, counterparties, payments, and procedural histories under time pressure. This diploma project presents AdalQarau, an intelligent system for anomaly detection in tendering processes that transforms raw procurement data into explainable risk signals and analyst-oriented workspaces.
+
+The system is implemented as a multi-service web platform. It continuously collects procurement contracts from Goszakup through GraphQL, enriches them with participants, plans, payments, and ENSTRU-based price references, stores normalized data in PostgreSQL, and runs scheduled background processing to populate a family of anomaly indicators. The current implementation covers contract sum increase, contract fragmentation, accelerated payments, super dumping, minimal dumping, anomalous prices, partnership intensity, joint bidders, and a composite suspicious-contract ranking. Results are delivered through a React-based dashboard, filtered indicator views, company-level analytics, visualization modules, Excel unload generation, and Telegram notifications.
+
+The work emphasizes a rule-based and transparent methodology rather than black-box prediction. This choice is aligned with the realities of public procurement oversight, where labeled fraud data is limited and every signal must remain interpretable for human review. The diploma project therefore contributes not only a software product, but also a technical framework for integrating open procurement data, explainable detection logic, and operational decision support in the context of Kazakhstan's tendering processes.
+
+Keywords: AdalQarau; public procurement; anomaly detection; tendering processes; explainable analytics; Kazakhstan
+
+\end{SingleSpace}
+% \clearpage

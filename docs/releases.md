@@ -36,8 +36,8 @@ The existing workflow is also the production deployment path:
 
 - a frontend release advances the `frontend-production` branch, which triggers
   the configured Cloudflare build;
-- a backend release only tags the version; the maintainers then run a private
-  deployment workflow that builds a tagged
+- a backend release only tags the version; the release workflow then starts a
+  private deployment workflow that builds a tagged
   image into the deployment's local registry, performs migration preflight and
   backup preparation, applies forward migrations, and starts the candidate;
 - workload rollback is available only before a forward migration starts. After

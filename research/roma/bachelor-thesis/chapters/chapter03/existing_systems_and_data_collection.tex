@@ -1,0 +1,135 @@
+\chapter{Analysis of Existing Systems and Data Collection}
+\label{chap:existing-systems-data}
+\setlength{\parskip}{1em}
+
+\section{System Context}
+
+The development of AdalQarau should be understood in a broader context of digital procurement monitoring. The literature and institutional materials reviewed in the previous chapter show three recurring system patterns.
+
+The first pattern is the structured-data monitoring model. In this model, procurement data are organized in a standard or at least in a normalized schema so that later analytical work becomes possible \cite{kehler2020ocds}. The second pattern is the semantic or integration model, where heterogeneous data are linked through richer entity relationships and graph-like representations \cite{younsi2023knowledge}. The third pattern is the institutional risk platform, where the goal is not only publication of data, but also prevention and detection of errors, irregularities, and corruption \cite{ec2016arachne}.
+
+These patterns are useful because AdalQarau combines elements of all three. It is not only a publication layer. It is a monitoring system built on a normalized local data model, supported by explainable indicators, and connected to analyst workflows.
+
+\section{Comparison with Existing Monitoring Approaches}
+
+Table~\ref{tab:existing-systems-comparison} summarizes the main comparison points that are most relevant to AdalQarau.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}p{0.22\textwidth}p{0.24\textwidth}X@{}}
+\toprule
+\textbf{System or approach} & \textbf{Main focus} & \textbf{Main strength} & \textbf{Relevance for AdalQarau} \\
+\midrule
+OCDS-based anomaly monitoring \cite{kehler2020ocds} & Standardized procurement records and anomaly scoring & Better interoperability and repeatability & Supports the need for normalized local storage and stable analytical fields \\
+Knowledge-graph integration \cite{younsi2023knowledge} & Semantic linking of procurement entities & Better integration of heterogeneous sources & Supports company relations, graph views, and richer entity modelling \\
+Arachne platform \cite{ec2016arachne} & Prevention and detection of errors, irregularities, and corruption & Institutional risk-monitoring orientation & Shows that operational risk platforms are a normal form of public-sector oversight \\
+Cross-national corruption proxies \cite{fazekas2015corruptionproxies} & Objective measures from contracting data & System-level monitoring logic & Supports the idea that procurement data can sustain broader risk assessment \\
+AdalQarau & Kazakhstan-focused monitoring platform & Explainable indicators plus analyst workflow & Combines collection, scoring, review, visualization, and export in one project \\
+\bottomrule
+\end{tabularx}
+\caption{Comparative positioning of AdalQarau against relevant monitoring approaches}
+\label{tab:existing-systems-comparison}
+\end{table}
+
+This comparison shows that AdalQarau is closer to an operational monitoring platform than to a simple public portal or a narrow research prototype. Its value lies in combining data collection, indicator logic, review, and export inside one system that fits the Kazakhstan procurement context.
+
+\section{Local Relevance and Kazakhstan Context}
+
+Kazbekova et al. \cite{kazbekova2025risk} show that corruption-risk diagnosis in Kazakhstan depends on both legal and organizational practice. Their work is useful here because it supports the need for a locally grounded monitoring system instead of a purely abstract model. AdalQarau follows this logic. It is built around the real procurement environment exposed through Goszakup and related sources.
+
+Abdou et al. \cite{abdou2022priceimpact} add an economic perspective by linking procurement vulnerability to price impact. This matters for the present chapter because it clarifies why data collection quality matters so much. If procurement risk is supposed to be reviewed in financial and operational terms, the system must collect and normalize the relevant contract, payment, participant, and price fields in a reliable way.
+
+\section{Primary Data Sources}
+
+The current AdalQarau implementation is built around two main external data sources. Table~\ref{tab:data-sources} summarizes them.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}p{0.24\textwidth}X@{}}
+\toprule
+\textbf{Source} & \textbf{Access form} & \textbf{Main role in AdalQarau} \\
+\midrule
+Goszakup & GraphQL API and related procurement endpoints & Contract collection, related entities, tender participants, statuses, and lifecycle data \\
+ENSTRU price reports & HTML report endpoint parsed into structured values & Price-reference context for anomalous-price analysis \\
+\bottomrule
+\end{tabularx}
+\caption{Main external data sources used by AdalQarau}
+\label{tab:data-sources}
+\end{table}
+
+The primary operational source is Goszakup. In the current codebase, contracts are collected through the `/v3/graphql` endpoint with filtering by `lastUpdateDate`. The service uses cursor-based pagination and keeps synchronization state per year from 2016 onward. This design is important because procurement data are not static. Records can be updated later, so the monitoring layer must support continuous synchronization rather than a one-time import.
+
+The participant layer is collected separately. For tenders with a valid trade identifier, the service sends a `TrdApp` query to fetch additional bidder information. This is necessary because several analytical features, such as repeated co-participation and joint-bidder patterns, cannot be derived from the winning contract record alone.
+
+The price-reference layer comes from ENSTRU-related Goszakup reports returned as HTML. The platform parses those reports into structured records and stores them locally. This means that the data pipeline is not limited to one well-structured API. It also includes practical engineering work needed to turn difficult source formats into usable analytical context.
+
+\section{Collection Workflow}
+
+The main collection logic can be summarized through the following query shape used by the contract service.
+
+\begin{lstlisting}[caption={Simplified GraphQL contract query used in the sync flow},label={lst:contract-sync-query}]
+query Contract($limit: Int, $after: Int, $lastUpdateDate: [String!]) {
+  Contract(filter: { lastUpdateDate: $lastUpdateDate }, limit: $limit, after: $after) {
+    id
+    contractSum
+    faktSum
+    trdBuyId
+    lastUpdateDate
+  }
+}
+\end{lstlisting}
+
+The real query used in the backend is larger. It also requests customer and supplier objects, acts, payments, and contract plans. A separate `TrdApp` query is then used to collect tender participants. This two-stage design is useful because it keeps the main contract synchronization clear while still allowing richer bidder analysis later.
+
+In practical terms, the workflow implemented in the current codebase contains six steps:
+
+\begin{enumerate}
+  \item fetch contracts by year, cursor, and update date;
+  \item filter and validate records for analytical use;
+  \item persist contracts and nested entities in PostgreSQL;
+  \item fetch tender participants for relevant trade identifiers;
+  \item enrich BIN and region-related fields where possible;
+  \item collect and parse ENSTRU-based price references.
+\end{enumerate}
+
+This workflow reflects a central principle of the project. Anomaly detection should not start from raw external responses. It should start from a local data model where the main procurement objects have already been normalized.
+
+\section{Collected Entities and Stored Attributes}
+
+The platform stores more than one contract table. It builds a normalized analytical model that joins several kinds of procurement objects.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.20\textwidth}p{0.22\textwidth}X@{}}
+\toprule
+\textbf{Entity group} & \textbf{Source} & \textbf{Analytical value} \\
+\midrule
+Contracts & Goszakup GraphQL & Core procurement record for indicator processing \\
+Companies & Nested supplier and customer objects & Counterparty identity and aggregation by organization \\
+Acts and payments & Contract-related objects & Support for accelerated-payment and lifecycle analysis \\
+Contract plans & Nested plan records & Support for fragmentation and price-context analysis \\
+Tender participants & `TrdApp` query & Support for joint-bidder and competition-related review \\
+ENSTRU price records & Parsed report endpoint & Support for contextual price comparison \\
+Indicator events and statuses & Internal workflow tables & Support for analyst review, tracking, and history \\
+\bottomrule
+\end{tabularx}
+\caption{Main entity groups collected and maintained by AdalQarau}
+\label{tab:collected-entities}
+\end{table}
+
+The stored attributes include identifiers, financial values, timestamps, procedure fields, region-related data, and participant relationships. This is consistent with the broader literature on structured procurement monitoring, where analytical quality depends on how well contracts and related objects are represented \cite{kehler2020ocds,younsi2023knowledge}.
+
+\section{Data Quality and Scope Limits}
+
+The current collection architecture is operational, but it still has limits that must be stated clearly.
+
+First, the quality of the analytical layer depends on the quality of the source records. Missing fields, delayed updates, and inconsistent address strings can weaken later interpretation. Second, some enrichment steps, such as region derivation from address fields, use practical heuristics rather than an authoritative external registry. Third, the ENSTRU layer depends on an HTML report interface, which increases parser-maintenance risk. Fourth, repeated synchronization is necessary because procurement records may change after their first appearance.
+
+These limits do not reduce the value of the platform. Instead, they explain why AdalQarau is built as a system project rather than a narrow algorithmic prototype. The main challenge is not only to choose a method. It is also to maintain a data pipeline that stays usable as the procurement environment evolves.
+
+\section{Chapter Summary}
+
+The analysis of existing systems shows that effective procurement monitoring combines structured data, practical risk interpretation, and workflow support. AdalQarau follows this direction as a Kazakhstan-focused monitoring platform. Its data pipeline is built around continuous Goszakup synchronization, separate participant collection, ENSTRU-based price enrichment, and normalized local storage. This data foundation makes it possible to implement the explainable indicator methodology described in the next chapter.

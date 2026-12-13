@@ -1,0 +1,312 @@
+\chapter{MVP, UML Diagrams, and Architecture of the Project}
+\label{chap:mvp-architecture}
+\setlength{\parskip}{1em}
+
+\section{Minimum Viable Product Scope}
+
+The implemented AdalQarau MVP is not a visual prototype. It is a working procurement-monitoring platform with a defined set of production-oriented capabilities. The MVP combines data collection, indicator processing, analyst review workflows, export generation, and role-based access in one operational environment.
+
+Its minimum viable scope can be summarized as follows:
+
+\begin{enumerate}
+  \item continuous procurement-data collection from Goszakup;
+  \item normalized storage of contracts and related procurement entities;
+  \item a family of rule-based anomaly indicators;
+  \item dashboards and filtered workspaces for analyst review;
+  \item company-level and visualization views;
+  \item asynchronous Excel unload generation;
+  \item Telegram notifications;
+  \item user authentication and role-based access control.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.32\textwidth}X@{}}
+\toprule
+\textbf{Feature block} & \textbf{Purpose} \\
+\midrule
+Contract ingestion and synchronization & Keeps local analytical storage aligned with Goszakup updates \\
+Indicator processing jobs & Computes contract, price, and relationship-based anomaly signals \\
+Suspicious-contract ranking & Aggregates multiple factors into a prioritized review list \\
+Role-based access control & Separates analyst, admin, and viewer responsibilities \\
+Dashboards and activity views & Gives users summary-level visibility over monitoring activity \\
+Visualization module & Supports charts and relationship graphs for analytical exploration \\
+Excel unload generation & Allows export of selected records for external review \\
+Telegram notifications & Supports operational messaging and unload completion alerts \\
+\bottomrule
+\end{tabularx}
+\caption{MVP feature matrix of the current AdalQarau implementation}
+\label{tab:mvp-feature-matrix}
+\end{table}
+
+\section{User Roles and Use Cases}
+
+The current system supports several distinct interaction patterns. A viewer primarily observes dashboards and records. An analyst reviews indicator results, changes statuses, and requests exports. An administrator manages users, access, and operational views. These roles are easier to understand through a simple role-capability view shown in Figure~\ref{fig:role-capability}.
+
+\begin{figure}[H]
+\centering
+\small
+\begin{tabularx}{0.92\textwidth}{@{}X>{\centering\arraybackslash}p{0.14\textwidth}>{\centering\arraybackslash}p{0.14\textwidth}>{\centering\arraybackslash}p{0.16\textwidth}@{}}
+\toprule
+\textbf{Capability} & \textbf{Viewer} & \textbf{Analyst} & \textbf{Administrator} \\
+\midrule
+Authenticate & Yes & Yes & Yes \\
+View dashboard and analytics & Yes & Yes & Yes \\
+Review suspicious contracts & No & Yes & Yes \\
+Update review status & No & Yes & Yes \\
+Inspect company graph & No & Yes & Yes \\
+Request Excel unload & No & Yes & Yes \\
+Manage users and access & No & No & Yes \\
+\bottomrule
+\end{tabularx}
+\caption{Role-capability view of the AdalQarau MVP}
+\label{fig:role-capability}
+\end{figure}
+
+\section{Container and Component Architecture}
+
+Architecturally, AdalQarau follows a containerized multi-service model. The frontend is separated from the API server. Background processing is delegated to dedicated workers. Synchronization and messaging are isolated into their own runtime units. This improves maintainability and reduces coupling between collection, processing, and user interaction.
+
+Figure~\ref{fig:container-architecture} shows the high-level container architecture.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, minimum width=3.1cm, minimum height=1.4cm, align=center, fill=blue!5},
+  store/.style={draw, cylinder, shape border rotate=90, aspect=0.25, minimum height=1.5cm, minimum width=2.2cm, align=center, fill=green!8},
+  ext/.style={draw, rounded corners, minimum width=2.7cm, minimum height=1.2cm, align=center, fill=gray!10},
+  arr/.style={-Latex, thick}
+]
+\node[ext] (gos) at (0,6) {Goszakup \\ GraphQL + reports};
+\node[ext] (tg) at (0,1) {Telegram};
+
+\node[box] (sync) at (5,6) {Sync service \\ contracts + participants};
+\node[box] (jobs) at (5,3.5) {Cron jobs \\ indicators + analytics};
+\node[box] (bot) at (5,1) {Telegram bot};
+
+\node[store] (db) at (10,5) {PostgreSQL};
+\node[store] (minio) at (10,2) {MinIO};
+
+\node[box] (api) at (15,4.5) {API server \\ ConnectRPC + REST};
+\node[box] (frontend) at (20,4.5) {React frontend};
+
+\draw[arr] (gos) -- (sync);
+\draw[arr] (sync) -- (db);
+\draw[arr] (jobs) -- (db);
+\draw[arr] (jobs) -- (minio);
+\draw[arr] (bot) -- (tg);
+\draw[arr] (bot) -- (db);
+\draw[arr] (api) -- (db);
+\draw[arr] (api) -- (minio);
+\draw[arr] (frontend) -- (api);
+\draw[arr] (api) -- (tg);
+\draw[arr] (db) -- (api);
+\draw[arr] (db) -- (jobs);
+\end{tikzpicture}
+}
+\caption{Container architecture of AdalQarau}
+\label{fig:container-architecture}
+\end{figure}
+
+The database structure can also be described through its main operational entities. Figure~\ref{fig:postgres-entities} presents a PostgreSQL entity view focused on the tables that support contract processing, indicator calculation, and review workflows. The figure does not include the entire schema, but it covers the main tables used in the implemented MVP.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[
+  entity/.style={draw, rounded corners, minimum width=4.0cm, minimum height=1.25cm, align=left, fill=blue!5, inner sep=8pt},
+  core/.style={draw, rounded corners, minimum width=4.4cm, minimum height=1.45cm, align=left, fill=green!10, inner sep=8pt},
+  rel/.style={-Latex, thick},
+  logicrel/.style={-Latex, thick, dashed}
+]
+\node[core] (contracts) at (0,0) {\textbf{contracts}\\id, customer\_bin, supplier\_bin\\contract\_sum, fin\_year, trd\_buy\_id};
+
+\node[entity] (company) at (-7.8,4.2) {\textbf{company}\\pid, bin, name\_ru\\year, supplier/customer flags};
+\node[entity] (participants) at (-7.8,1.3) {\textbf{tender\_participants}\\id, trd\_buy\_id\\supplier\_bin, supplier\_name};
+\node[entity] (partnership) at (-7.8,-5.0) {\textbf{partnership\_intensity}\\id, customer\_bin, supplier\_bin\\count, status};
+
+\node[entity] (plans) at (7.8,4.2) {\textbf{contract\_plans}\\id, contract\_id\\trade method, amount};
+\node[entity] (payments) at (7.8,1.8) {\textbf{contract\_payments}\\id, contract\_id\\pay\_date, pay\_sum};
+\node[entity] (acts) at (7.8,-0.6) {\textbf{acts}\\id, contract\_id\\type\_act};
+\node[entity] (events) at (7.8,-5.4) {\textbf{indicator\_events}\\id, indicator, indicator\_id\\status, login};
+
+\node[entity] (scores) at (0,-5.0) {\textbf{suspicious\_contract\_scores}\\contract\_id, score\\risk\_level, calculated\_at};
+
+\draw[logicrel] (company.east) -- (contracts.west);
+\draw[logicrel] (participants.east) -- (contracts.west);
+\draw[logicrel] (partnership.east) -- (contracts.west);
+\draw[rel] (plans.west) -- (contracts.east);
+\draw[rel] (payments.west) -- (contracts.east);
+\draw[rel] (acts.west) -- (contracts.east);
+\draw[logicrel] (scores.north) -- (contracts.south);
+\draw[logicrel] (events.west) -- (scores.east);
+\end{tikzpicture}
+}
+\caption{Main operational entities in the PostgreSQL schema of AdalQarau}
+\label{fig:postgres-entities}
+\end{figure}
+
+At the internal level, the API server follows a layered structure:
+
+\begin{enumerate}
+  \item transport layer with Connect handlers and middleware;
+  \item service layer with indicator, auth, visualization, export, and admin logic;
+  \item repository layer with SQL and persistence logic;
+  \item adapter layer for external integrations such as MinIO, Telegram, and Goszakup;
+  \item shared domain models and protobuf contracts.
+\end{enumerate}
+
+This structure is important because it allows the platform to evolve indicator modules independently while still preserving one coherent API surface.
+
+\section{Contract-First Service Interfaces}
+
+One architectural characteristic of AdalQarau is the use of protobuf-first contracts for service boundaries. This is important because the platform contains many filters, paginated lists, status fields, and typed responses that must stay consistent across frontend and backend.
+
+\begin{lstlisting}[caption={Simplified protobuf service contract for suspicious contracts},label={lst:suspicious-proto}]
+service SuspiciousContractsService {
+  rpc GetSuspiciousContracts(GetSuspiciousContractsRequest)
+      returns (GetSuspiciousContractsResponse) {
+    option (google.api.http) = {get: "/private/suspicious-contracts"};
+  }
+}
+\end{lstlisting}
+
+Listing~\ref{lst:suspicious-proto} shows the architectural logic clearly. The platform does not expose ad hoc response shapes. It defines typed request and response messages at the contract level, then shares those structures across services and frontend clients.
+
+The same pattern appears in the unload subsystem, where export creation, listing, download, and cancellation are also expressed through protobuf service contracts. This architecture supports stable integration between the user interface, background jobs, and object storage.
+
+\section{System Workflows}
+
+The platform is easiest to understand through its main workflows.
+
+The first workflow is contract synchronization, shown in Figure~\ref{fig:sync-sequence}. It represents how the system queries Goszakup, validates records, stores them, and then collects participant data for richer analysis.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[font=\small]
+\node (svc) at (0,7) {\textbf{Sync service}};
+\node (gos) at (4,7) {\textbf{Goszakup}};
+\node (logic) at (8,7) {\textbf{Contract service}};
+\node (db) at (12,7) {\textbf{PostgreSQL}};
+
+\draw[dashed] (0,0) -- (0,6.5);
+\draw[dashed] (4,0) -- (4,6.5);
+\draw[dashed] (8,0) -- (8,6.5);
+\draw[dashed] (12,0) -- (12,6.5);
+
+\draw[-Latex, thick] (0,6) -- (4,6) node[midway, above] {query contracts by date range};
+\draw[-Latex, thick] (4,5.2) -- (0,5.2) node[midway, above] {paginated contract batch};
+\draw[-Latex, thick] (0,4.4) -- (8,4.4) node[midway, above] {filter, enrich, and validate};
+\draw[-Latex, thick] (8,3.6) -- (12,3.6) node[midway, above] {store contracts, plans, payments, acts};
+\draw[-Latex, thick] (0,2.8) -- (4,2.8) node[midway, above] {query participants by trade ID};
+\draw[-Latex, thick] (4,2.0) -- (0,2.0) node[midway, above] {participant data};
+\draw[-Latex, thick] (0,1.2) -- (12,1.2) node[midway, above] {persist participants and sync state};
+\end{tikzpicture}
+}
+\caption{Sequence diagram of the contract synchronization workflow}
+\label{fig:sync-sequence}
+\end{figure}
+
+The second workflow is analyst review of a suspicious record, shown in Figure~\ref{fig:review-sequence}. This connects anomaly detection to institutional action.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[font=\small]
+\node (user) at (0,7) {\textbf{Analyst}};
+\node (ui) at (4,7) {\textbf{Frontend}};
+\node (api) at (8,7) {\textbf{API service}};
+\node (repo) at (12,7) {\textbf{Repository}};
+
+\draw[dashed] (0,0) -- (0,6.5);
+\draw[dashed] (4,0) -- (4,6.5);
+\draw[dashed] (8,0) -- (8,6.5);
+\draw[dashed] (12,0) -- (12,6.5);
+
+\draw[-Latex, thick] (0,6) -- (4,6) node[midway, above] {open indicator workspace};
+\draw[-Latex, thick] (4,5.2) -- (8,5.2) node[midway, above] {request filtered records};
+\draw[-Latex, thick] (8,4.4) -- (12,4.4) node[midway, above] {query indicator data + statuses};
+\draw[-Latex, thick] (12,3.6) -- (8,3.6) node[midway, above] {records and history};
+\draw[-Latex, thick] (8,2.8) -- (4,2.8) node[midway, above] {render review details};
+\draw[-Latex, thick] (0,2.0) -- (4,2.0) node[midway, above] {submit status and reason};
+\draw[-Latex, thick] (4,1.2) -- (8,1.2) node[midway, above] {update request};
+\draw[-Latex, thick] (8,0.4) -- (12,0.4) node[midway, above] {persist status event};
+\end{tikzpicture}
+}
+\caption{Sequence diagram of the analyst review workflow}
+\label{fig:review-sequence}
+\end{figure}
+
+The third workflow is export generation, shown in Figure~\ref{fig:export-sequence}. It demonstrates how operational output is separated from synchronous user interaction.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[font=\small]
+\node (user) at (0,7) {\textbf{Analyst}};
+\node (ui) at (3.2,7) {\textbf{Frontend}};
+\node (api) at (6.4,7) {\textbf{API}};
+\node (job) at (9.6,7) {\textbf{Unload job}};
+\node (s3) at (12.8,7) {\textbf{MinIO}};
+\node (tg) at (16,7) {\textbf{Telegram}};
+
+\draw[dashed] (0,0) -- (0,6.5);
+\draw[dashed] (3.2,0) -- (3.2,6.5);
+\draw[dashed] (6.4,0) -- (6.4,6.5);
+\draw[dashed] (9.6,0) -- (9.6,6.5);
+\draw[dashed] (12.8,0) -- (12.8,6.5);
+\draw[dashed] (16,0) -- (16,6.5);
+
+\draw[-Latex, thick] (0,6) -- (3.2,6) node[midway, above] {request export};
+\draw[-Latex, thick] (3.2,5.2) -- (6.4,5.2) node[midway, above] {create unload request};
+\draw[-Latex, thick] (6.4,4.4) -- (9.6,4.4) node[midway, above] {background processing};
+\draw[-Latex, thick] (9.6,3.6) -- (12.8,3.6) node[midway, above] {upload Excel file};
+\draw[-Latex, thick] (12.8,2.8) -- (9.6,2.8) node[midway, above] {public download URL};
+\draw[-Latex, thick] (9.6,2.0) -- (16,2.0) node[midway, above] {send completion notice};
+\draw[-Latex, thick] (6.4,1.2) -- (3.2,1.2) node[midway, above] {expose export metadata};
+\end{tikzpicture}
+}
+\caption{Sequence diagram of the unload generation and notification workflow}
+\label{fig:export-sequence}
+\end{figure}
+
+\section{Service Inventory}
+
+The architecture can also be described through the main runtime responsibilities.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}p{0.22\textwidth}X@{}}
+\toprule
+\textbf{Runtime or module} & \textbf{Type} & \textbf{Primary responsibility} \\
+\midrule
+Frontend & Web client & User authentication, dashboards, indicator views, graphs, exports \\
+API server & Core backend service & Connect handlers, auth, business logic orchestration, REST transcoding \\
+Sync service & Long-running worker & Incremental procurement-data collection and persistence \\
+Cron jobs & Background workers & Indicator processing, analytics refresh, unload generation \\
+Telegram bot & Messaging worker & Operational communication and notification workflows \\
+PostgreSQL & Primary storage & Contracts, indicators, statuses, analytics, user state, exports \\
+MinIO & Object storage & Export files and generated download assets \\
+\bottomrule
+\end{tabularx}
+\caption{Service inventory of the AdalQarau platform}
+\label{tab:service-inventory}
+\end{table}
+
+\section{Architectural Characteristics}
+
+Three architectural characteristics are especially important.
+
+First, the platform is modular. Indicator families, exports, analytics, and authentication are implemented as separate services or modules. This reduces coupling and makes the system easier to evolve.
+
+Second, the platform is review-oriented. The architecture does not stop at data processing. It includes dashboards, status changes, event histories, export flows, and notification support. This means the system was designed for institutional use rather than only for batch scoring.
+
+Third, the platform is explainability-aware. Because the system is based on explicit indicators, stored statuses, and recoverable workflow events, it preserves an evidence trail that is more suitable for procurement oversight than a purely opaque prediction pipeline.
+
+\section{Chapter Summary}
+
+The MVP of AdalQarau already contains the main architectural elements required for an operational procurement-monitoring platform: continuous data collection, indicator processing, user roles, dashboards, graphs, exports, and notifications. The use-case model, container architecture, and workflow diagrams show that the project is organized around clear service boundaries and review processes rather than one monolithic program. The next chapter explains why the selected technology stack is appropriate for this architecture and shows the implemented user interface through real screenshots.

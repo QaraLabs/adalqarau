@@ -28,8 +28,8 @@ academic claims also require evidence and evaluation.
 
 - `src/`, `docs/`, and `infra/` own the product implementation, shared API
   contracts, product methodology, and operational documentation.
-- Thesis manuscripts, publication drafts, literature notes, and study evidence
-  are kept privately, outside this repository.
+- Published and defended work is in [`research/`](../research/README.md).
+  Manuscripts in progress, literature notes, and study evidence are private.
 - Research prototypes belong with the study until they are adopted into the
   product through its normal engineering and verification process.
 

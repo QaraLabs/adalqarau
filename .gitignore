@@ -23,8 +23,12 @@ Thumbs.db
 .local-data/
 AGENTS.override.md
 
-# Private research materials (theses, evidence, third-party PDFs): local only.
-/research/
+# Research is allow-listed: only published or defended work is tracked here.
+/research/**
+!/research/**/
+!/research/README.md
+!/research/publications/ieee-sist-2026/**
+!/research/roma/bachelor-thesis/**
 
 # Root pnpm state (scripts only, no dependencies)
 node_modules/

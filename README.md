@@ -40,6 +40,7 @@ public.
 ├── src/frontend/      React application
 ├── src/protobuf/      Shared API contracts
 ├── infra/             Self-hosting Compose and PostgreSQL configuration
+├── research/          Published and defended research
 ├── .agents/skills/    Project skills for coding agents
 └── package.json       Build, generation, and verification commands
 ```

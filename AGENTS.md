@@ -13,11 +13,10 @@ AdalQarau is also the empirical base for master's theses and publications. Read
 [the research guide](docs/research.md) when work affects research methods,
 visual analytics, evaluation, or claims used in academic writing.
 
-- Product behavior lives in `src/`. Thesis manuscripts and study evidence are
-  private and are not part of this repository.
-- A local `research/` directory is gitignored. It may contain personal data:
-  never commit it or copy from it into product code, fixtures, logs, or public
-  documents.
+- Product behavior lives in `src/`. [`research/`](research/README.md) holds only
+  published or defended work and is frozen: never edit it. Work in progress and
+  study evidence live in a separate private repository.
+- Never copy personal data from research evidence into this repository.
 - Preserve the distinction between a proposed method, implemented behavior,
   and an evaluated result; do not invent academic results.
 

@@ -1,0 +1,106 @@
+\chapter{Introduction}
+\label{chap:introduction}
+\setlength{\parskip}{1em}
+
+Public procurement is one of the most visible interfaces between public administration and the market. Through procurement procedures, the state purchases infrastructure, services, digital systems, maintenance works, medicines, and many other goods that directly affect the quality of life of citizens. For this reason, the integrity of tendering processes is not only a legal issue, but also an economic and technological one. When procurement procedures are distorted by hidden coordination, inflated prices, fragmented purchases, or weak competition, public budgets lose efficiency and oversight bodies are forced into reactive investigation instead of preventive monitoring \cite{abdou2022priceimpact,kazbekova2025risk}.
+
+The literature consistently shows that procurement systems are vulnerable to corruption risks precisely because they combine large transaction volumes, detailed documentation, many participating entities, and procedural discretion \cite{abdou2022priceimpact,latentmarkov2023redflags}. These features also make procurement an attractive field for data-driven control. If the underlying records are collected in a structured way and processed with clear analytical rules, they can reveal patterns that are difficult to notice during isolated manual review. Such patterns include abnormal contract growth, questionable supplier relationships, recurring low-competition situations, unusual price deviations, and other red flags that do not prove misconduct by themselves but indicate where analyst attention is most needed.
+
+Kazakhstan has already established a digital procurement environment through Goszakup, which means that large volumes of tendering information are available in electronic form. At the same time, the availability of data does not automatically produce operational transparency. As emphasized in recent Kazakhstani research, anti-corruption monitoring still depends on the quality of legal regulation, the consistency of data collection, and the practical ability of institutions to transform raw procurement records into decision-support instruments \cite{kazbekova2025risk}. In other words, the challenge is no longer only to publish procurement data, but to organize it into a system that supports continuous anomaly detection and expert review.
+
+This diploma project addresses that challenge through AdalQarau, an intelligent system for anomaly detection in tendering processes. The system is designed as an engineering platform rather than as an isolated academic model. It collects procurement data from Goszakup, normalizes the incoming records, computes explainable anomaly indicators, aggregates higher-risk contracts, and presents the results through analyst-oriented interfaces. The platform also supports export workflows, visual analytics, and access control, which makes it suitable for practical operational use in procurement monitoring.
+
+\section{Problem Statement}
+
+The core problem addressed in this work is the gap between digital availability of procurement data and its practical use for continuous oversight. Procurement records are published in large quantities and across multiple entity types, yet analysts still face several structural difficulties:
+
+\begin{enumerate}
+  \item raw data contain many interconnected objects such as contracts, participants, plans, payments, and status updates;
+  \item suspicious behaviour often appears as a combination of weak signals rather than one obvious violation;
+  \item procurement review requires explainable reasoning, because every flag must later be interpreted by specialists;
+  \item manual inspection does not scale well when the underlying dataset is large and updated continuously.
+\end{enumerate}
+
+These constraints limit the usefulness of purely manual oversight and also reduce the practical value of analytical approaches that rely on opaque models. In procurement monitoring, a highly accurate model is not sufficient if analysts cannot understand why a contract was flagged or what feature of the process triggered the alert. For this reason, rule-based and indicator-based approaches remain relevant even in a broader landscape that includes clustering, graph mining, and deep learning \cite{abrantesmetz2005variance,torresberru2021rating,silveira2023unlabeled,garcia2022collusion}.
+
+Table~\ref{tab:introduction-problem-map} summarizes the central problem areas and the response implemented in AdalQarau.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.29\textwidth}p{0.31\textwidth}X@{}}
+\toprule
+\textbf{Problem area} & \textbf{Operational consequence} & \textbf{Response in AdalQarau} \\
+\midrule
+Large and continuously updated procurement flow & Analysts cannot reliably inspect all records manually & Automated collection, scheduled processing, and filtered workspaces \\
+Heterogeneous procurement objects & Contracts, payments, plans, and participants remain disconnected & Normalized PostgreSQL storage and unified API layer \\
+Need for transparent reasoning & Black-box signals are hard to justify in oversight practice & Explainable rule-based indicators and composite scoring \\
+Different anomaly types require different logic & One generic score cannot represent all procurement risks & Family of specialized indicators plus suspicious-contract prioritization \\
+Need for follow-up action & Analysts must export, review, and communicate findings & Dashboards, status workflows, visual analytics, and Excel unloads \\
+\bottomrule
+\end{tabularx}
+\caption{Problem-to-solution mapping for the AdalQarau platform}
+\label{tab:introduction-problem-map}
+\end{table}
+
+\section{Research Goal and Objectives}
+
+The goal of the diploma project is to develop and describe an intelligent information system that detects anomalous patterns in tendering processes and supports human review through explainable analytical outputs.
+
+To achieve this goal, the work solves the following objectives:
+
+\begin{enumerate}
+  \item analyse the current approaches used in procurement anomaly detection and corruption-risk monitoring;
+  \item study the implementation context of Kazakhstan's public procurement data environment;
+  \item design a data pipeline that collects, stores, and enriches procurement information from operational sources;
+  \item implement rule-based indicators that highlight different classes of suspicious tender behaviour;
+  \item build an analyst-facing architecture with dashboards, exports, and review workflows;
+  \item justify the selected technology stack and document the system in the form of UML diagrams and real interface screenshots.
+\end{enumerate}
+
+\section{Object, Subject, and Research Methods}
+
+The \textit{object} of the research is the digital monitoring of public procurement and tendering processes in Kazakhstan. The \textit{subject} of the research is the set of methods, software components, and data-processing procedures required to detect anomalies in procurement records and present them in a form suitable for analyst review.
+
+The work combines several research and engineering methods:
+
+\begin{itemize}
+  \item comparative analysis of scientific and applied approaches to procurement anomaly detection;
+  \item system analysis of the current AdalQarau implementation and its data flows;
+  \item rule-based modelling of indicator logic and prioritisation;
+  \item architectural design using layered services, protobuf contracts, and web interfaces;
+  \item descriptive analysis of data collection and preprocessing from Goszakup and ENSTRU-related sources.
+\end{itemize}
+
+This combination is appropriate because the diploma project is not limited to theoretical modelling. Its main contribution lies in the design and implementation of a working system that connects literature-based risk concepts with a production-oriented monitoring workflow.
+
+\section{Scientific Novelty}
+
+The scientific novelty of the work is not based on proposing a new black-box anomaly model. Instead, it lies in the integration of several elements into a single explainable monitoring platform adapted to Kazakhstan's procurement context:
+
+\begin{enumerate}
+  \item a unified engineering solution that combines data ingestion, indicator processing, analyst review, exports, and visualization;
+  \item a family of explainable anomaly indicators designed for unlabeled procurement environments;
+  \item a composite suspicious-contract ranking that aggregates multiple operational risk factors;
+  \item a system architecture that connects open procurement data to practical oversight workflows.
+\end{enumerate}
+
+This positioning is important. Many studies in the literature explore machine-learning or graph-based detection techniques \cite{potin2023pang,bilstm2020procurementtexts,wallimann2023tracks,huber2023cnn}, but the practical constraints of procurement oversight still create strong demand for systems in which every signal can be interpreted, reviewed, and discussed by specialists. AdalQarau responds to that demand by prioritizing explainability and operational deployment.
+
+\section{Practical Significance}
+
+The practical significance of the diploma project lies in the fact that AdalQarau is organized as an applied monitoring platform. Its outputs are directly useful for the following activities:
+
+\begin{itemize}
+  \item prioritization of contracts that require closer attention;
+  \item comparison of procurement behaviour across years, regions, and trade methods;
+  \item investigation of customer-supplier relationships and repeated co-bidding patterns;
+  \item preparation of exportable evidence packages for further analytical work;
+  \item support for role-based access and review workflows inside an institutional environment.
+\end{itemize}
+
+From a broader perspective, the system also demonstrates how open procurement records can be transformed into an explainable digital control mechanism. This is aligned with the wider policy logic described in the literature on procurement transparency, corruption risk, and price impact \cite{abdou2022priceimpact,kazbekova2025risk}. Therefore, the diploma has significance both for software engineering practice and for digital governance.
+
+\section{Structure of the Diploma Work}
+
+The remainder of the diploma is organized as follows. Chapter~\ref{chap:literature-review} reviews the main scientific and applied approaches to procurement anomaly detection, including red-flag methods, clustering-based approaches, network analysis, and text-oriented methods. Chapter~\ref{chap:existing-systems-data} analyses existing monitoring approaches and describes the data collection logic used in AdalQarau. Chapter~\ref{chap:methodology} presents the methodology of the work, including preprocessing, indicator logic, scoring, and analyst review workflow. Chapter~\ref{chap:mvp-architecture} describes the implemented MVP, UML diagrams, and the system architecture. Chapter~\ref{chap:technology-comparison} compares the selected technologies and presents real screenshots of the implemented user interface. The diploma concludes with a summary of achieved results, current limitations, and future development directions.

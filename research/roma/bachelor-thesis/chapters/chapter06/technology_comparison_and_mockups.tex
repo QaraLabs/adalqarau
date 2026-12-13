@@ -1,0 +1,196 @@
+\chapter{Technology Comparison and Screenshots}
+\label{chap:technology-comparison}
+\setlength{\parskip}{1em}
+
+\section{Evaluation Criteria}
+
+The technology choices in AdalQarau were not made for novelty alone. Because the platform is intended for continuous procurement monitoring, the selected stack has to support reliability, explicit data contracts, maintainability, and interface responsiveness. This engineering view is consistent with the comparative literature reviewed earlier. More complex procurement-analysis systems often require heavier modelling pipelines, richer labels, or more specialized inputs \cite{garcia2022collusion,bilstm2020procurementtexts,huber2022transnationalscreens}. Table~\ref{tab:technology-criteria} presents the criteria used in this chapter.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.28\textwidth}X@{}}
+\toprule
+\textbf{Criterion} & \textbf{Meaning in the context of AdalQarau} \\
+\midrule
+Performance and concurrency & Ability to serve API traffic, background jobs, and data synchronization without excessive runtime overhead \\
+Type safety and interface clarity & Ability to define stable contracts between frontend and backend services \\
+Maintainability & Ease of evolving indicator modules, access-control logic, and export workflows over time \\
+Operational transparency & Support for explicit rules, observable service boundaries, and debuggable processing steps \\
+Frontend productivity & Ability to build dense dashboards, forms, filters, and visualization-heavy pages \\
+Deployment simplicity & Ability to run services predictably in a containerized environment \\
+\bottomrule
+\end{tabularx}
+\caption{Technology evaluation criteria used for the AdalQarau stack}
+\label{tab:technology-criteria}
+\end{table}
+
+\section{Backend Technology}
+
+The current backend is implemented in Go. For a system such as AdalQarau, Go is a strong fit because it combines efficient concurrency, explicit typing, mature networking support, and relatively low operational complexity. These properties are particularly useful when one codebase must support API endpoints, scheduled jobs, synchronization workers, and export generation.
+
+A realistic alternative would've been Node.js with a structured framework such as NestJS. That stack would provide rapid development and a large ecosystem, but it would also centralize more concerns around one event-loop runtime and would require additional discipline to achieve the same level of explicit service separation and background-processing clarity. Table~\ref{tab:backend-comparison} summarizes the comparison.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}p{0.32\textwidth}X@{}}
+\toprule
+\textbf{Option} & \textbf{Advantages} & \textbf{Limitations for AdalQarau} \\
+\midrule
+Go & Strong concurrency, compact binaries, explicit types, predictable performance, good fit for workers and API services & Slightly slower initial iteration for UI-heavy teams \\
+Node.js/NestJS & Fast application-layer development, rich ecosystem, good DTO tooling & More runtime overhead for worker-heavy architecture and weaker separation between synchronous API and background processing concerns \\
+\bottomrule
+\end{tabularx}
+\caption{Backend technology comparison}
+\label{tab:backend-comparison}
+\end{table}
+
+For AdalQarau, Go is preferable because the system behaves like an operational data platform, not only like a request-response web application. This choice also fits the broader project direction established in earlier chapters: practical monitoring requires maintainable services and clear review workflows more than experimental model complexity \cite{wallimann2023tracks,huber2023cnn}.
+
+\section{Frontend and API Layer}
+
+The current frontend uses React 19 with TanStack Start, TanStack Router, and TanStack Query. This stack is a strong match for AdalQarau because the interface is dominated by filtered tables, multi-step navigation, server-state synchronization, and dense analytical views. React also works naturally with component libraries, charts, and graph visualizations that appear in the current implementation.
+
+Vue 3 would also be a credible choice for a data-intensive dashboard, but the present codebase already benefits from a mature React ecosystem around routing, query state, and generated clients. In this context, the most important factor is not abstract framework popularity, but fit with the actual UI surfaces already implemented.
+
+The API layer uses protobuf-first contracts with ConnectRPC and REST transcoding. Compared with a conventional REST/OpenAPI-only approach, this gives AdalQarau stronger alignment between backend services and generated frontend clients. It also supports explicit schemas for pagination, sorting, statuses, and service boundaries. For a monitoring platform with many typed analytical responses, this is more practical than looser ad hoc interfaces.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.22\textwidth}p{0.28\textwidth}X@{}}
+\toprule
+\textbf{Layer} & \textbf{Chosen technology} & \textbf{Why it fits AdalQarau} \\
+\midrule
+Frontend framework & React 19 + TanStack Start & Well suited for routed analytical pages, server-state management, and interactive dashboard composition \\
+Alternative frontend & Vue 3 & Strong alternative, but not the current codebase and not necessary to re-justify after implementation \\
+Service contract layer & protobuf + ConnectRPC & Stable contracts, shared generated types, clearer service boundaries \\
+Alternative API style & REST + OpenAPI & Easier for simple CRUD systems, but weaker alignment with the current multi-service contract-first architecture \\
+\bottomrule
+\end{tabularx}
+\caption{Frontend and API technology comparison}
+\label{tab:frontend-api-comparison}
+\end{table}
+
+\section{Data Storage and Deployment Choices}
+
+AdalQarau uses PostgreSQL as the main database and MinIO as object storage. PostgreSQL is the correct choice for this system because procurement monitoring relies on structured entities, joins, status histories, analytical filtering, and evolving schemas. A document database would make some ingestion scenarios easier, but it would weaken the relational consistency needed for contracts, companies, participants, statuses, and exports.
+
+MinIO is also an appropriate choice because export files are binary artifacts that should not be stored directly inside primary transactional tables. Using an S3-compatible object layer keeps file handling explicit and deployment-portable.
+
+The deployment model is based on Docker Compose and several cooperating services. This is preferable to a single non-containerized deployment because it reflects the real structure of the system: frontend, API, workers, Telegram bot, PostgreSQL, and MinIO each have distinct responsibilities.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.22\textwidth}p{0.28\textwidth}X@{}}
+\toprule
+\textbf{Decision area} & \textbf{Chosen option} & \textbf{Rationale} \\
+\midrule
+Primary database & PostgreSQL & Strong relational model, mature indexing, transactional consistency, and suitability for analytical filters \\
+Alternative data store & MongoDB or mixed document store & More flexible for raw ingestion, but less natural for normalized procurement relationships \\
+File storage & MinIO & Clean separation of generated exports from transactional data, S3-compatible portability \\
+Alternative file handling & Local filesystem only & Simpler initially, but weaker for multi-service deployment and link-based download workflows \\
+Runtime orchestration & Docker Compose multi-service layout & Matches the actual architecture and simplifies reproducible deployment \\
+Alternative deployment & Single-process or manually managed services & Harder to scale and reason about operational boundaries \\
+\bottomrule
+\end{tabularx}
+\caption{Storage and deployment comparison}
+\label{tab:storage-deployment-comparison}
+\end{table}
+
+\section{Technology Selection Summary}
+
+The final stack of AdalQarau is justified not by trend-following, but by fit:
+
+\begin{itemize}
+  \item Go supports worker-oriented backend processing and explicit service boundaries.
+  \item React and TanStack tools support dense analytical user interfaces.
+  \item ConnectRPC and protobuf provide strong contract clarity across services.
+  \item PostgreSQL supports normalized procurement entities and historical status tracking.
+  \item MinIO supports asynchronous export generation and download delivery.
+  \item Docker Compose reflects the real operational shape of the platform.
+\end{itemize}
+
+This technology mix is therefore consistent with the main goal of the system: deliver explainable procurement anomaly monitoring in a maintainable production architecture. It also reflects the central position of this diploma project: the value of AdalQarau lies in engineering fit, workflow clarity, and operational use rather than in the complexity of the underlying modelling approach \cite{garcia2022collusion,huber2022transnationalscreens}.
+
+\section{Project Screenshots}
+
+This section uses real screenshots from the current AdalQarau frontend. The figures are taken from implemented project pages and therefore show the actual analyst workflows rather than illustrative wireframes.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.47\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../examples/media/AdalQarauScreenshots/login_page.png}
+\caption{Login page of the implemented system}
+\label{fig:screen-login}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.47\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../examples/media/AdalQarauScreenshots/main_page.png}
+\caption{Main dashboard with navigation and overview panels}
+\label{fig:screen-main}
+\end{subfigure}
+\caption{Core entry-point screenshots}
+\label{fig:screens-core}
+\end{figure}
+
+Figure~\ref{fig:screens-core} shows that the interface is already organized around operational tasks. Authentication is separated clearly from the main analytical workspace, and the main dashboard provides direct access to the core modules used in the review process.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.47\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../examples/media/AdalQarauScreenshots/accelerated-payments_page.png}
+\caption{Indicator analysis page with filters and result rows}
+\label{fig:screen-indicator}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.47\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../examples/media/AdalQarauScreenshots/suspicious-contracts_page.png}
+\caption{Suspicious-contract review workspace with ranked contracts}
+\label{fig:screen-suspicious}
+\end{subfigure}
+\caption{Review workflow screenshots}
+\label{fig:screens-review}
+\end{figure}
+
+Figure~\ref{fig:screens-review} presents two important review surfaces. The indicator page shows how the frontend supports filtering and detailed inspection of rule-based results. The suspicious-contract page shows how several factors are aggregated into one prioritization view for analyst review.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.47\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../examples/media/AdalQarauScreenshots/vizualization_graphs_page.png}
+\caption{Visualization page for graph-based analysis}
+\label{fig:screen-visualization}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.47\textwidth}
+\centering
+\includegraphics[width=\textwidth]{../../examples/media/AdalQarauScreenshots/company-report_page.png}
+\caption{Company report page with company-level analytics}
+\label{fig:screen-company}
+\end{subfigure}
+\caption{Analytical screenshots}
+\label{fig:screens-analytics}
+\end{figure}
+
+Figure~\ref{fig:screens-analytics} shows that the system is not limited to one table view. It also supports graph exploration and company-level analysis, which are useful when an analyst needs broader context around relationships, procurement history, and indicator concentration.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{../../examples/media/AdalQarauScreenshots/report_unload_page.png}
+\caption{Unload and export page used to generate downloadable reports}
+\label{fig:screen-export}
+\end{figure}
+
+Figure~\ref{fig:screen-export} demonstrates the operational value of the export layer. The platform does not end with on-screen review. It also supports report generation and delivery, which is important for practical analytical work.
+
+\section{Chapter Summary}
+
+The selected technology stack of AdalQarau is justified by architectural fit rather than by trend alone. Go, React, ConnectRPC, PostgreSQL, MinIO, and containerized service separation support the actual needs of a procurement-monitoring platform: stable contracts, background processing, explainable data flows, and dense analytical interfaces. The screenshots show how these engineering choices are expressed in the implemented product through authentication, dashboards, indicator review pages, suspicious-contract ranking, visualization, company inspection, and export workflows.
