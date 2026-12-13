@@ -58,4 +58,6 @@ jobs:
       - env:
           GH_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
           VERSION: ${{ needs.release-please.outputs.backend-version }}
-        run: gh workflow run backend-docker.yml -R QaraLabs/adalqarau-backup -f version="$VERSION"
+        run: >-
+          gh api -X POST repos/QaraLabs/adalqarau-backup/actions/workflows/backend-docker.yml/dispatches
+          -f ref=trunk -f "inputs[version]=$VERSION"
