@@ -1,6 +1,5 @@
 name: "CI"
 
-# Private repository on the GitHub Free plan: Actions minutes are limited, so
 # CI runs on pull requests only and skips the side a change does not touch.
 on:
   pull_request:
@@ -96,12 +95,6 @@ jobs:
       PG_DSN: postgres://postgres@localhost:5432/adalqarau_migration_ci?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-        with:
-          # research/ holds hundreds of megabytes of PDFs that CI never reads.
-          sparse-checkout: |
-            .github
-            infra
-            src
       - uses: ./.github/actions/setup-ci-deps
         with:
           stack: backend
@@ -197,11 +190,6 @@ jobs:
         working-directory: src/frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-        with:
-          # research/ holds hundreds of megabytes of PDFs that CI never reads.
-          sparse-checkout: |
-            .github
-            src
       - uses: ./.github/actions/setup-ci-deps
         with:
           stack: frontend

@@ -44,12 +44,3 @@ jobs:
           branch: frontend-production
           force: true
           force_with_lease: false
-
-  release-backend:
-    needs: release-please
-    if: ${{ needs.release-please.outputs.backend-release-created }}
-    uses: ./.github/workflows/backend-docker.yml
-    permissions:
-      contents: read
-    with:
-      version: ${{ needs.release-please.outputs.backend-version }}

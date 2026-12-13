@@ -9,25 +9,17 @@ invariants are requirements, not background information.
 
 ## Research context
 
-AdalQarau is the shared product and empirical base for Roman Vassilchenko's
-and Alexandr Tyulkov's master's theses and related publications. Read
+AdalQarau is also the empirical base for master's theses and publications. Read
 [the research guide](docs/research.md) when work affects research methods,
 visual analytics, evaluation, or claims used in academic writing.
 
-- Roman's thesis concerns anomaly analysis and detection.
-- Alexandr's thesis concerns data analysis and visual representation methods
-  for interpreting anomalies, including their academic evaluation.
-- Product behavior lives in `src/`. Thesis manuscripts, publications, reports,
-  and study-specific evidence live under [`research/`](research/README.md);
-  each thesis has its own `AGENTS.md` that applies in its subtree.
-- Never edit frozen material: the published IEEE SIST article in
-  `research/publications/ieee-sist-2026/` and Roman's bachelor thesis in
-  `research/roma/bachelor-thesis/`.
-- Judicial originals and other research evidence may contain personal data.
-  Never copy it into product code, fixtures, logs, or public documents.
+- Product behavior lives in `src/`. Thesis manuscripts and study evidence are
+  private and are not part of this repository.
+- A local `research/` directory is gitignored. It may contain personal data:
+  never commit it or copy from it into product code, fixtures, logs, or public
+  documents.
 - Preserve the distinction between a proposed method, implemented behavior,
-  and an evaluated result. Record data snapshots and implementation revisions
-  when a change affects reproducibility; do not invent academic results.
+  and an evaluated result; do not invent academic results.
 
 ## Before editing
 

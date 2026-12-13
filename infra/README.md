@@ -133,9 +133,7 @@ validate it before switching traffic when a database rollback is required.
 Exports use RustFS through its S3-compatible API in single-node, single-disk
 mode.
 
-The production deployment steps live in
-[`backend-docker.yml`](../.github/workflows/backend-docker.yml), which is
-rendered by hand when GitHub Actions cannot run it. The repository
+The production deployment workflow is kept in a private repository. This one
 intentionally contains no host cleanup daemon or separate staging topology.
 
 See the root [README](../README.md), [security policy](../SECURITY.md), and

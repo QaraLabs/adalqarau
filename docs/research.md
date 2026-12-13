@@ -7,10 +7,10 @@ findings can lead to improvements in AdalQarau.
 
 ## The two research directions
 
-| Researcher | Thesis | Primary focus | Research repository |
-| --- | --- | --- | --- |
-| Roman Vassilchenko | Intelligent Methods for Analyzing and Detecting Anomalies in Tender Procurement Data | Anomaly analysis and detection methods, their evidence and evaluation | [`research/roma/master-thesis`](../research/roma/master-thesis/README.md) |
-| Alexandr Tyulkov | Development of Visual Analytics Methods for Interpreting Anomalies in Tender Procurement Data | Data analysis and visual representation methods for interpreting anomalies, with academic justification and evaluation | [`research/alex/master-thesis`](../research/alex/master-thesis/README.md) |
+| Researcher | Thesis | Primary focus |
+| --- | --- | --- |
+| Roman Vassilchenko | Intelligent Methods for Analyzing and Detecting Anomalies in Tender Procurement Data | Anomaly analysis and detection methods, their evidence and evaluation |
+| Alexandr Tyulkov | Development of Visual Analytics Methods for Interpreting Anomalies in Tender Procurement Data | Data analysis and visual representation methods for interpreting anomalies, with academic justification and evaluation |
 
 Alexandr's research studies how analytical transformations and visual methods
 change what an analyst can infer from procurement data. This includes choices
@@ -28,11 +28,8 @@ academic claims also require evidence and evaluation.
 
 - `src/`, `docs/`, and `infra/` own the product implementation, shared API
   contracts, product methodology, and operational documentation.
-- Each thesis directory under `research/` owns its manuscript, related
-  publication drafts, literature notes, and research-specific analysis and
-  evaluation artifacts. See [`research/README.md`](../research/README.md).
-  The former `adalqarau-master-roma` and `adalqarau-master-alex` repositories
-  are superseded by these directories.
+- Thesis manuscripts, publication drafts, literature notes, and study evidence
+  are kept privately, outside this repository.
 - Research prototypes belong with the study until they are adopted into the
   product through its normal engineering and verification process.
 
@@ -49,7 +46,7 @@ indicator sets; their counts and findings are specific to those study inputs.
 
 Keep proposed methods, implemented features, and measured results distinct.
 Describe evaluation protocols and retain the evidence needed to support
-reported results in the research repository, subject to data access and privacy
+reported results with the study, subject to data access and privacy
 rules. Cite shared methods and prior publications where they are used.
 
 Risk indicators support human review. Neither a detection result nor a visual

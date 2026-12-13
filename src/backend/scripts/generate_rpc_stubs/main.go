@@ -480,8 +480,7 @@ func (i *{{.Receiver}}) {{.MethodName}}(
 	ctx context.Context,
 	req *pb.{{.RequestType}},
 ) (*pb.{{.ResponseType}}, error) {
-	// TODO: Implement {{.MethodName}} logic
-	// Replace this placeholder with actual implementation
+	// Generated stub: {{.MethodName}} is not implemented yet.
 
 	return nil, apperror.Wrap(nil, apperror.ReasonUnexpectedError, apperror.Internal)
 }

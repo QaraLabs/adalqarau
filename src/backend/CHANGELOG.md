@@ -5,52 +5,52 @@
 
 ### Bug Fixes
 
-* **backend:** stop operational Telegram alerts while error notifications are disabled ([#611](https://github.com/QaraLabs/adalqarau/issues/611)) ([dc7b732](https://github.com/QaraLabs/adalqarau/commit/dc7b7328e90c38719a52d65b8bb13cb09f7550e6))
+* **backend:** stop operational Telegram alerts while error notifications are disabled ([#611](https://github.com/QaraLabs/adalqarau/issues/611)) ([c31de8f](https://github.com/QaraLabs/adalqarau/commit/c31de8fc3e5929a8cb3a339a15e87e04694ed0b6))
 
 ## [3.0.5](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.4...backend-v3.0.5) (2026-11-20)
 
 
 ### Bug Fixes
 
-* **backend:** report a rejected Goszakup token once, with the reason the source gave ([#609](https://github.com/QaraLabs/adalqarau/issues/609)) ([d41b350](https://github.com/QaraLabs/adalqarau/commit/d41b3508162df8bd355b23cbd7ebbe486e62a126))
+* **backend:** report a rejected Goszakup token once, with the reason the source gave ([#609](https://github.com/QaraLabs/adalqarau/issues/609)) ([5221358](https://github.com/QaraLabs/adalqarau/commit/52213583baa1c8f4edae5e524a1d2d0f09783219))
 
 ## [3.0.4](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.3...backend-v3.0.4) (2026-11-18)
 
 
 ### Bug Fixes
 
-* **backend:** alert on a Goszakup outage only when it outlasts one run ([#605](https://github.com/QaraLabs/adalqarau/issues/605)) ([41182de](https://github.com/QaraLabs/adalqarau/commit/41182decf32a7f4bb0526e60dfb59f4ca4606261))
-* **backend:** count each supplier and customer once in the market totals ([#608](https://github.com/QaraLabs/adalqarau/issues/608)) ([7e120d0](https://github.com/QaraLabs/adalqarau/commit/7e120d009a3a6fe19cacbe3b768f0ac3213cc397))
+* **backend:** alert on a Goszakup outage only when it outlasts one run ([#605](https://github.com/QaraLabs/adalqarau/issues/605)) ([e27de8b](https://github.com/QaraLabs/adalqarau/commit/e27de8b7516dd641468f9322d87d016d6d42334c))
+* **backend:** count each supplier and customer once in the market totals ([#608](https://github.com/QaraLabs/adalqarau/issues/608)) ([a805a0a](https://github.com/QaraLabs/adalqarau/commit/a805a0ad1f77aa80beec6a0dd9ac2aa8828563f3))
 
 ## [3.0.3](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.2...backend-v3.0.3) (2026-11-12)
 
 
 ### Bug Fixes
 
-* **analytics:** choose active tender rows before reading them in full ([c7e3982](https://github.com/QaraLabs/adalqarau/commit/c7e3982767c585054415d7bd78631ad4d2592f1a))
-* **analytics:** list each company once in the company search ([#596](https://github.com/QaraLabs/adalqarau/issues/596)) ([7f9baf2](https://github.com/QaraLabs/adalqarau/commit/7f9baf2d9f26d321db2283ebefba86632cc0ed05))
-* **backend:** show indicators 10 and 11 on the overview ([#594](https://github.com/QaraLabs/adalqarau/issues/594)) ([9d58bc1](https://github.com/QaraLabs/adalqarau/commit/9d58bc11bb1d7828f4551bfa1ae7f9ca131593b4))
-* say when a paid-without-act contract has several ENSTRU codes ([#597](https://github.com/QaraLabs/adalqarau/issues/597)) ([eec79e0](https://github.com/QaraLabs/adalqarau/commit/eec79e08f51fddbd045d62bd5ef4a1450a7328a2))
-* show evidence for every indicator in a company's signals ([#598](https://github.com/QaraLabs/adalqarau/issues/598)) ([10edbb0](https://github.com/QaraLabs/adalqarau/commit/10edbb079191aef3b16fb6d0a95a46428bf0aae0))
+* **analytics:** choose active tender rows before reading them in full ([46f43c3](https://github.com/QaraLabs/adalqarau/commit/46f43c382dd192042c495daddd02b45fc487099d))
+* **analytics:** list each company once in the company search ([#596](https://github.com/QaraLabs/adalqarau/issues/596)) ([4079775](https://github.com/QaraLabs/adalqarau/commit/4079775ebf4a4295993e94dec999d090d8bea17e))
+* **backend:** show indicators 10 and 11 on the overview ([#594](https://github.com/QaraLabs/adalqarau/issues/594)) ([89b77e4](https://github.com/QaraLabs/adalqarau/commit/89b77e4e25c3dda89ea21917c16be7bb1805b2e2))
+* say when a paid-without-act contract has several ENSTRU codes ([#597](https://github.com/QaraLabs/adalqarau/issues/597)) ([60c1feb](https://github.com/QaraLabs/adalqarau/commit/60c1feb48087218c84e9c928424c6485d27ba211))
+* show evidence for every indicator in a company's signals ([#598](https://github.com/QaraLabs/adalqarau/issues/598)) ([b754373](https://github.com/QaraLabs/adalqarau/commit/b754373f1ae657952cd2ced4e72324c6e1a75f6d))
 
 
 ### Performance Improvements
 
-* **backend:** read each export in one pass instead of paging it ([#599](https://github.com/QaraLabs/adalqarau/issues/599)) ([3f89195](https://github.com/QaraLabs/adalqarau/commit/3f891952ad43fc72684d5836d807c5e9647de06c))
+* **backend:** read each export in one pass instead of paging it ([#599](https://github.com/QaraLabs/adalqarau/issues/599)) ([9394cee](https://github.com/QaraLabs/adalqarau/commit/9394cee8dbb99e953740add16a68b54c818d6e02))
 
 ## [3.0.2](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.1...backend-v3.0.2) (2026-11-05)
 
 
 ### Bug Fixes
 
-* **backend:** stop ClickHouse memory spikes that failed page loads ([#588](https://github.com/QaraLabs/adalqarau/issues/588)) ([985d0aa](https://github.com/QaraLabs/adalqarau/commit/985d0aae54089a4289ad3412337f1cfb1a6f0e5e))
+* **backend:** stop ClickHouse memory spikes that failed page loads ([#588](https://github.com/QaraLabs/adalqarau/issues/588)) ([689d269](https://github.com/QaraLabs/adalqarau/commit/689d26960ef80d53a3554ae885f3ea2cad61f76c))
 
 ## [3.0.1](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.0...backend-v3.0.1) (2026-11-05)
 
 
 ### Bug Fixes
 
-* **backend:** compare link concentration with share bands ([#585](https://github.com/QaraLabs/adalqarau/issues/585)) ([afaaf4e](https://github.com/QaraLabs/adalqarau/commit/afaaf4e69a88401008ceb355706457403a098f5f))
+* **backend:** compare link concentration with share bands ([#585](https://github.com/QaraLabs/adalqarau/issues/585)) ([152d319](https://github.com/QaraLabs/adalqarau/commit/152d31987b2dfb84ef24142fe66ca65a5edd9196))
 
 ## [3.0.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.22.0...backend-v3.0.0) (2026-11-05)
 
@@ -61,599 +61,599 @@
 
 ### Features
 
-* remove the anomalous prepayment indicator ([#582](https://github.com/QaraLabs/adalqarau/issues/582)) ([b1cdaf2](https://github.com/QaraLabs/adalqarau/commit/b1cdaf20e32e4a073f5d5bdce4fb4592a61442a6))
+* remove the anomalous prepayment indicator ([#582](https://github.com/QaraLabs/adalqarau/issues/582)) ([97ee594](https://github.com/QaraLabs/adalqarau/commit/97ee594e73c2f75dd7ac9414545475ec0e128784))
 
 
 ### Miscellaneous Chores
 
-* turn the repository into the research monorepo ([#580](https://github.com/QaraLabs/adalqarau/issues/580)) ([1dd543e](https://github.com/QaraLabs/adalqarau/commit/1dd543e1cf4f0670cbef4d649e9d042fcaefacaa))
+* turn the repository into the research monorepo ([#580](https://github.com/QaraLabs/adalqarau/issues/580)) ([c781884](https://github.com/QaraLabs/adalqarau/commit/c781884d5190d560c8171b3ca5e2c7ff1ee3ea7f))
 
 ## [2.22.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.2...backend-v2.22.0) (2026-11-05)
 
 
 ### Features
 
-* **backend:** run background jobs and exports on River instead of a custom engine ([#577](https://github.com/QaraLabs/adalqarau/issues/577)) ([e2ff618](https://github.com/QaraLabs/adalqarau/commit/e2ff6184e7f9cee64a90fdcd566249c0c9dd50a3))
+* **backend:** run background jobs and exports on River instead of a custom engine ([#577](https://github.com/QaraLabs/adalqarau/issues/577)) ([7a0463e](https://github.com/QaraLabs/adalqarau/commit/7a0463e0259bf012b76dd0ef9e834803e8b38633))
 
 ## [2.21.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.1...backend-v2.21.2) (2026-11-03)
 
 
 ### Bug Fixes
 
-* **backend:** key company search cards by BIN and participant ([#573](https://github.com/QaraLabs/adalqarau/issues/573)) ([3d751f9](https://github.com/QaraLabs/adalqarau/commit/3d751f9eb374a177d1f68e4070e28ff63c27dc23))
+* **backend:** key company search cards by BIN and participant ([#573](https://github.com/QaraLabs/adalqarau/issues/573)) ([da83760](https://github.com/QaraLabs/adalqarau/commit/da837609cfaeb3a2ecadd156d506bfb9c70f4706))
 
 ## [2.21.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.21.0...backend-v2.21.1) (2026-11-02)
 
 
 ### Bug Fixes
 
-* **backend:** make exports work end to end at production scale ([#572](https://github.com/QaraLabs/adalqarau/issues/572)) ([1e3c03e](https://github.com/QaraLabs/adalqarau/commit/1e3c03e5bb72c9cfbc6513831fe2aeec6a425564))
-* **backend:** retry slow active tender pages with smaller limits ([#568](https://github.com/QaraLabs/adalqarau/issues/568)) ([3bfdb1c](https://github.com/QaraLabs/adalqarau/commit/3bfdb1c829c7c5884e32d1cd25d3a39ae1df7d69))
+* **backend:** make exports work end to end at production scale ([#572](https://github.com/QaraLabs/adalqarau/issues/572)) ([936b3d6](https://github.com/QaraLabs/adalqarau/commit/936b3d6c2b50b49de27ef1754f1ecac242e367c5))
+* **backend:** retry slow active tender pages with smaller limits ([#568](https://github.com/QaraLabs/adalqarau/issues/568)) ([0743140](https://github.com/QaraLabs/adalqarau/commit/0743140b512daa1738fd88d9a269f08e6b9cd687))
 
 
 ### Documentation
 
-* correct the agent guides and stale comments ([#571](https://github.com/QaraLabs/adalqarau/issues/571)) ([17af8e7](https://github.com/QaraLabs/adalqarau/commit/17af8e776100863928843a004378a9f9674df0a3))
-* describe the backend as it runs now and prune unused configuration ([#570](https://github.com/QaraLabs/adalqarau/issues/570)) ([99703af](https://github.com/QaraLabs/adalqarau/commit/99703af035dcf1f3ede844bea0ed3bb0d2505875))
+* correct the agent guides and stale comments ([#571](https://github.com/QaraLabs/adalqarau/issues/571)) ([7806c0d](https://github.com/QaraLabs/adalqarau/commit/7806c0d66382663de758851b5dfe02adbdf7ad70))
+* describe the backend as it runs now and prune unused configuration ([#570](https://github.com/QaraLabs/adalqarau/issues/570)) ([b4df538](https://github.com/QaraLabs/adalqarau/commit/b4df538ceafee07d566c75ce85963b52e35e2eb7))
 
 
 ### Code Refactoring
 
-* **backend:** build indicator filters through one typed function ([#559](https://github.com/QaraLabs/adalqarau/issues/559)) ([cbb4f10](https://github.com/QaraLabs/adalqarau/commit/cbb4f100510d392fabac2ede77c77846b2edb529))
-* **backend:** delete internal/tools ([#565](https://github.com/QaraLabs/adalqarau/issues/565)) ([40732da](https://github.com/QaraLabs/adalqarau/commit/40732da11a0aba4c2548e7400c51c0bc0b1ab412))
-* **backend:** drop const op and finish the smaller cleanups ([#567](https://github.com/QaraLabs/adalqarau/issues/567)) ([7940799](https://github.com/QaraLabs/adalqarau/commit/79407995adf69f89c5c30150a57bf02352cebc67))
-* **backend:** group auth, admin, exports, Telegram and sync by feature ([#566](https://github.com/QaraLabs/adalqarau/issues/566)) ([b7de4e7](https://github.com/QaraLabs/adalqarau/commit/b7de4e7521764f52dddc2585e02f6644fb101b7b))
-* **backend:** make apperror the only error type and localize errors in the frontend ([#562](https://github.com/QaraLabs/adalqarau/issues/562)) ([7eb73f8](https://github.com/QaraLabs/adalqarau/commit/7eb73f8367700c82aabe0ac61de6bf806c9ad02a))
-* **backend:** pass loggers and contexts explicitly ([#564](https://github.com/QaraLabs/adalqarau/issues/564)) ([4191052](https://github.com/QaraLabs/adalqarau/commit/4191052fa055434ed783f73478820f2c5906221a))
-* **backend:** rename the Argus service to analytics and its database to procurement ([#554](https://github.com/QaraLabs/adalqarau/issues/554)) ([5e7dee9](https://github.com/QaraLabs/adalqarau/commit/5e7dee9fc0d89f7dcf1443d061e95a4dedecfb8d))
-* **backend:** serve table indicators through one generic path ([#560](https://github.com/QaraLabs/adalqarau/issues/560)) ([6b30693](https://github.com/QaraLabs/adalqarau/commit/6b306935738e8aa34610b676568dd96aeb2b019d))
-* **backend:** wire each API feature in its own function ([#561](https://github.com/QaraLabs/adalqarau/issues/561)) ([12dd14e](https://github.com/QaraLabs/adalqarau/commit/12dd14ebc13e93801a629dc7092077a5d429610f))
+* **backend:** build indicator filters through one typed function ([#559](https://github.com/QaraLabs/adalqarau/issues/559)) ([88d35a7](https://github.com/QaraLabs/adalqarau/commit/88d35a767323e1581a663caa71950fb2becd3073))
+* **backend:** delete internal/tools ([#565](https://github.com/QaraLabs/adalqarau/issues/565)) ([faab579](https://github.com/QaraLabs/adalqarau/commit/faab579ca40dbb74bfdf6d1e4a07b196ff9011bc))
+* **backend:** drop const op and finish the smaller cleanups ([#567](https://github.com/QaraLabs/adalqarau/issues/567)) ([a892f10](https://github.com/QaraLabs/adalqarau/commit/a892f10406a57cc90ac58cca97a58b006b59b9e4))
+* **backend:** group auth, admin, exports, Telegram and sync by feature ([#566](https://github.com/QaraLabs/adalqarau/issues/566)) ([0218c7d](https://github.com/QaraLabs/adalqarau/commit/0218c7d8ab2a55cd0c06a6cabb6c5d11c14457f4))
+* **backend:** make apperror the only error type and localize errors in the frontend ([#562](https://github.com/QaraLabs/adalqarau/issues/562)) ([4632fcc](https://github.com/QaraLabs/adalqarau/commit/4632fcc60f59c7ec62f15753496e4d377832ce54))
+* **backend:** pass loggers and contexts explicitly ([#564](https://github.com/QaraLabs/adalqarau/issues/564)) ([eb2729a](https://github.com/QaraLabs/adalqarau/commit/eb2729a2f4f6694e95e1761a309fe7df87271468))
+* **backend:** rename the Argus service to analytics and its database to procurement ([#554](https://github.com/QaraLabs/adalqarau/issues/554)) ([f8456c4](https://github.com/QaraLabs/adalqarau/commit/f8456c4418b07958ce30911cda43a4d0a8287189))
+* **backend:** serve table indicators through one generic path ([#560](https://github.com/QaraLabs/adalqarau/issues/560)) ([b6107bc](https://github.com/QaraLabs/adalqarau/commit/b6107bcaf8823a1921d96ee46bbe92271612c267))
+* **backend:** wire each API feature in its own function ([#561](https://github.com/QaraLabs/adalqarau/issues/561)) ([30eb2aa](https://github.com/QaraLabs/adalqarau/commit/30eb2aa0a3a885ac20280d7ae0a59a2f169d8c8a))
 
 
 ### Tests
 
-* **backend:** replace large mocks with fakes and fail on goroutine leaks ([#569](https://github.com/QaraLabs/adalqarau/issues/569)) ([6dfac09](https://github.com/QaraLabs/adalqarau/commit/6dfac0900681a76d4d70e1b6f073cb93e0b0d5b7))
+* **backend:** replace large mocks with fakes and fail on goroutine leaks ([#569](https://github.com/QaraLabs/adalqarau/issues/569)) ([8ed6972](https://github.com/QaraLabs/adalqarau/commit/8ed69720eb42296595d113e0beae9b2910ea9074))
 
 ## [2.21.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.20.0...backend-v2.21.0) (2026-11-02)
 
 
 ### Features
 
-* **backend:** keep procurement facts in ClickHouse only ([#550](https://github.com/QaraLabs/adalqarau/issues/550)) ([340c36d](https://github.com/QaraLabs/adalqarau/commit/340c36d4ce20f2125c641298809ddd9e296ebb10))
+* **backend:** keep procurement facts in ClickHouse only ([#550](https://github.com/QaraLabs/adalqarau/issues/550)) ([c922d0d](https://github.com/QaraLabs/adalqarau/commit/c922d0d8c171704f29d3aace836efc2ec8d599ca))
 
 
 ### Bug Fixes
 
-* **backend:** scope contract chains to the caller's regions ([#553](https://github.com/QaraLabs/adalqarau/issues/553)) ([009687c](https://github.com/QaraLabs/adalqarau/commit/009687c92426a7d2fc2b9336f7ae518775155187))
+* **backend:** scope contract chains to the caller's regions ([#553](https://github.com/QaraLabs/adalqarau/issues/553)) ([b97fb58](https://github.com/QaraLabs/adalqarau/commit/b97fb58173c1d444d9008af854aa445181986f49))
 
 ## [2.20.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.19.0...backend-v2.20.0) (2026-10-30)
 
 
 ### Features
 
-* **backend:** drop the PostgreSQL indicator and analytics tables ([#549](https://github.com/QaraLabs/adalqarau/issues/549)) ([817d8fe](https://github.com/QaraLabs/adalqarau/commit/817d8fea9244e4fc43773a3b37b9fa1d219d2f76))
+* **backend:** drop the PostgreSQL indicator and analytics tables ([#549](https://github.com/QaraLabs/adalqarau/issues/549)) ([82f52a1](https://github.com/QaraLabs/adalqarau/commit/82f52a10c4a4ba4ae9cf80938b02b94cb6d82468))
 
 
 ### Bug Fixes
 
-* **backend:** let large exports finish and record their failures ([#551](https://github.com/QaraLabs/adalqarau/issues/551)) ([c30b03a](https://github.com/QaraLabs/adalqarau/commit/c30b03aba3175f7b8ea932b5194829076bed21c8))
+* **backend:** let large exports finish and record their failures ([#551](https://github.com/QaraLabs/adalqarau/issues/551)) ([9182b86](https://github.com/QaraLabs/adalqarau/commit/9182b8666aad521d208da7abf919dfa8b2fb69df))
 
 ## [2.19.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.18.0...backend-v2.19.0) (2026-10-30)
 
 
 ### Features
 
-* **backend:** serve every indicator from Argus and stop computing them in PostgreSQL ([#547](https://github.com/QaraLabs/adalqarau/issues/547)) ([a9c539b](https://github.com/QaraLabs/adalqarau/commit/a9c539b5a22b56061b24ff1fd0f80ee91df47cbb))
+* **backend:** serve every indicator from Argus and stop computing them in PostgreSQL ([#547](https://github.com/QaraLabs/adalqarau/issues/547)) ([952b238](https://github.com/QaraLabs/adalqarau/commit/952b238ea998b84973c258a9ae1630c79031e29d))
 
 
 ### Bug Fixes
 
-* **backend:** fail instead of falling back on missing config and roles ([#546](https://github.com/QaraLabs/adalqarau/issues/546)) ([2c7f9bc](https://github.com/QaraLabs/adalqarau/commit/2c7f9bc5f938520fcd2ede09b109c6f18fae2e68))
+* **backend:** fail instead of falling back on missing config and roles ([#546](https://github.com/QaraLabs/adalqarau/issues/546)) ([5a084b6](https://github.com/QaraLabs/adalqarau/commit/5a084b677ae5403d2318066376de2b3e9e8260f8))
 
 ## [2.18.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.3...backend-v2.18.0) (2026-10-29)
 
 
 ### Features
 
-* **backend:** stop the PostgreSQL jobs whose tables Argus now serves ([#535](https://github.com/QaraLabs/adalqarau/issues/535)) ([642c517](https://github.com/QaraLabs/adalqarau/commit/642c51766a0edba00bfcc9b4017be71090e58afd))
+* **backend:** stop the PostgreSQL jobs whose tables Argus now serves ([#535](https://github.com/QaraLabs/adalqarau/issues/535)) ([790295f](https://github.com/QaraLabs/adalqarau/commit/790295f8a10d331b9ab9d4929cbe40f7dae292d2))
 
 
 ### Bug Fixes
 
-* **argus:** divide unit prices in decimals for unit quantity anomalies ([#540](https://github.com/QaraLabs/adalqarau/issues/540)) ([8412020](https://github.com/QaraLabs/adalqarau/commit/8412020e6af6effd0997df07245586076e1ff8f7))
-* **infra:** stop the deploy from skipping Argus on a SIGPIPE race ([#537](https://github.com/QaraLabs/adalqarau/issues/537)) ([8d1924d](https://github.com/QaraLabs/adalqarau/commit/8d1924d27cac312d21d54c8d2eb592a7dfafc1c3))
+* **argus:** divide unit prices in decimals for unit quantity anomalies ([#540](https://github.com/QaraLabs/adalqarau/issues/540)) ([da3984d](https://github.com/QaraLabs/adalqarau/commit/da3984dbc2acd1b5398448e7ba0ecadf358d59da))
+* **infra:** stop the deploy from skipping Argus on a SIGPIPE race ([#537](https://github.com/QaraLabs/adalqarau/issues/537)) ([31785ff](https://github.com/QaraLabs/adalqarau/commit/31785ff793fa28ef9c969e6355070ac8eb987f0c))
 
 ## [2.17.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.2...backend-v2.17.3) (2026-10-29)
 
 
 ### Bug Fixes
 
-* **backend:** read routed modules only from Argus, exports and company report included ([#533](https://github.com/QaraLabs/adalqarau/issues/533)) ([8bb5e66](https://github.com/QaraLabs/adalqarau/commit/8bb5e66c70ff53d1724522f6b0a3a0090460de4d))
+* **backend:** read routed modules only from Argus, exports and company report included ([#533](https://github.com/QaraLabs/adalqarau/issues/533)) ([8bdbc2d](https://github.com/QaraLabs/adalqarau/commit/8bdbc2d44f935626f4917ddd461ede74383371de))
 
 ## [2.17.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.1...backend-v2.17.2) (2026-10-29)
 
 
 ### Bug Fixes
 
-* **backend:** accept company_indicator_counts and company_risk in ARGUS_READ_MODULES ([#530](https://github.com/QaraLabs/adalqarau/issues/530)) ([05e6088](https://github.com/QaraLabs/adalqarau/commit/05e608823ff22af0bc2122009bc8554b1ac95273))
+* **backend:** accept company_indicator_counts and company_risk in ARGUS_READ_MODULES ([#530](https://github.com/QaraLabs/adalqarau/issues/530)) ([67a7f97](https://github.com/QaraLabs/adalqarau/commit/67a7f97ad211743de299d9965056b25e18c1bff6))
 
 ## [2.17.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.17.0...backend-v2.17.1) (2026-10-29)
 
 
 ### Bug Fixes
 
-* **backend:** clear cached indicator reads when an Argus build publishes ([#528](https://github.com/QaraLabs/adalqarau/issues/528)) ([cf41e22](https://github.com/QaraLabs/adalqarau/commit/cf41e225108fb2aa2427028912598bb3037a5878))
+* **backend:** clear cached indicator reads when an Argus build publishes ([#528](https://github.com/QaraLabs/adalqarau/issues/528)) ([28cd56f](https://github.com/QaraLabs/adalqarau/commit/28cd56f37ccad19b51c6e290bd67ad90658a5d24))
 
 ## [2.17.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.5...backend-v2.17.0) (2026-10-29)
 
 
 ### Features
 
-* **backend:** add Argus, a ClickHouse service to take analytics load off Postgres ([#527](https://github.com/QaraLabs/adalqarau/issues/527)) ([38136ac](https://github.com/QaraLabs/adalqarau/commit/38136ac0f421f9f736dd1fddff8da64744fe5dec))
-* **backend:** run background jobs on River with a nightly analysis pipeline ([#519](https://github.com/QaraLabs/adalqarau/issues/519)) ([37409df](https://github.com/QaraLabs/adalqarau/commit/37409df4b854d06017a15644cd5ed4abbf6e1c16))
+* **backend:** add Argus, a ClickHouse service to take analytics load off Postgres ([#527](https://github.com/QaraLabs/adalqarau/issues/527)) ([949e27c](https://github.com/QaraLabs/adalqarau/commit/949e27c3cc52267cbc0c9fbb6d962cdf7a814927))
+* **backend:** run background jobs on River with a nightly analysis pipeline ([#519](https://github.com/QaraLabs/adalqarau/issues/519)) ([f462b36](https://github.com/QaraLabs/adalqarau/commit/f462b36b6f97166a00f1b4ad690025122eb26ac4))
 
 ## [2.16.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.4...backend-v2.16.5) (2026-10-05)
 
 
 ### Bug Fixes
 
-* apply suspicious-contract date and status filters ([5a6fdc9](https://github.com/QaraLabs/adalqarau/commit/5a6fdc9589f05d32bbb21b16eb1568102a474ef8))
-* **backend:** make admin sync and export cleanup recoverable ([f974717](https://github.com/QaraLabs/adalqarau/commit/f974717fbe22da507ed0c81a1c0e887a9a04e071))
-* **backend:** preserve unload filters and execution dates ([5768c9d](https://github.com/QaraLabs/adalqarau/commit/5768c9d30bd7c6cd4cffe61c6b5814435be9fd66))
-* **backend:** round-trip inclusive unload date filters ([208f573](https://github.com/QaraLabs/adalqarau/commit/208f5737a627d11f4149876b2be08f4db3e7581e))
-* **backend:** version procurement scores and correct source eligibility ([4be5638](https://github.com/QaraLabs/adalqarau/commit/4be5638e96c6c837670794a88969e4b37c189c79))
+* apply suspicious-contract date and status filters ([600f6f8](https://github.com/QaraLabs/adalqarau/commit/600f6f82c25959743d6baac9e55b734b3cc19fcf))
+* **backend:** make admin sync and export cleanup recoverable ([00e5768](https://github.com/QaraLabs/adalqarau/commit/00e5768297ed3fbdc8edef55b07ca265632fd7fb))
+* **backend:** preserve unload filters and execution dates ([314a4dc](https://github.com/QaraLabs/adalqarau/commit/314a4dc284b1482088d78532fd3d8ca6e4ba48fe))
+* **backend:** round-trip inclusive unload date filters ([7c7c295](https://github.com/QaraLabs/adalqarau/commit/7c7c295b1fa9b75a9ae4bc1eac562cacc42f625b))
+* **backend:** version procurement scores and correct source eligibility ([0dc801b](https://github.com/QaraLabs/adalqarau/commit/0dc801b0fee4dc971632741af883f06914cac761))
 
 
 ### Miscellaneous Chores
 
-* **deps:** bump golang from `512690a` to `f44f6e8` in /src/backend in the backend-images group across 1 directory ([#481](https://github.com/QaraLabs/adalqarau/issues/481)) ([0ae77ba](https://github.com/QaraLabs/adalqarau/commit/0ae77bad73249c4d10f59931d66dc63b4066ff95))
-* **deps:** bump the backend-images group across 1 directory with 2 updates ([40e54df](https://github.com/QaraLabs/adalqarau/commit/40e54df3438ac9b141d7610f30587fabf08a1ec4))
+* **deps:** bump golang from `512690a` to `f44f6e8` in /src/backend in the backend-images group across 1 directory ([#481](https://github.com/QaraLabs/adalqarau/issues/481)) ([f63a142](https://github.com/QaraLabs/adalqarau/commit/f63a1429f35125932500173ff560be5b180adb25))
+* **deps:** bump the backend-images group across 1 directory with 2 updates ([01d65d1](https://github.com/QaraLabs/adalqarau/commit/01d65d1c724827702fc595ef39b8b4f1ee5d0a77))
 
 
 ### Code Refactoring
 
-* simplify codebase and dependencies ([#490](https://github.com/QaraLabs/adalqarau/issues/490)) ([1262d4e](https://github.com/QaraLabs/adalqarau/commit/1262d4e53b3b5c5178d7518871af824fb08ee919))
-* simplify development and backend infrastructure ([d7f5d7a](https://github.com/QaraLabs/adalqarau/commit/d7f5d7af26f013864d3e27d908e7a501886cccb4))
+* simplify codebase and dependencies ([#490](https://github.com/QaraLabs/adalqarau/issues/490)) ([77c24b6](https://github.com/QaraLabs/adalqarau/commit/77c24b6456e42efb3dc0bd749688765424f65613))
+* simplify development and backend infrastructure ([834c645](https://github.com/QaraLabs/adalqarau/commit/834c645aacd764819bb463a16b026a590ab57ff6))
 
 ## [2.16.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.3...backend-v2.16.4) (2026-09-10)
 
 
 ### Miscellaneous Chores
 
-* **deps:** bump golang from 1.27.0 to 1.27.1 in /src/backend in the backend-images group ([#463](https://github.com/QaraLabs/adalqarau/issues/463)) ([2df3c6b](https://github.com/QaraLabs/adalqarau/commit/2df3c6b642441d3e171c5c8fdfb68dff478c423b))
+* **deps:** bump golang from 1.27.0 to 1.27.1 in /src/backend in the backend-images group ([#463](https://github.com/QaraLabs/adalqarau/issues/463)) ([88cb060](https://github.com/QaraLabs/adalqarau/commit/88cb0600a6b287f257ffe075762ffdd43da54b20))
 
 ## [2.16.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.2...backend-v2.16.3) (2026-09-08)
 
 
 ### Bug Fixes
 
-* **backend:** invalidate joint bidder cache without evidence month ([3b01eca](https://github.com/QaraLabs/adalqarau/commit/3b01eca49755d92ba9917024fbbb67a43e01acc8))
-* **backend:** load joint bidder years from published counts ([8270ead](https://github.com/QaraLabs/adalqarau/commit/8270ead0315ec87a4efbfc686581a3ddca7cf2fc))
+* **backend:** invalidate joint bidder cache without evidence month ([d488b58](https://github.com/QaraLabs/adalqarau/commit/d488b582be211119c8f3e81d2d95b3e5bdf32312))
+* **backend:** load joint bidder years from published counts ([9f0a125](https://github.com/QaraLabs/adalqarau/commit/9f0a1256c31c5a258189175ad5cb469d207cd3ee))
 
 ## [2.16.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.1...backend-v2.16.2) (2026-09-08)
 
 
 ### Bug Fixes
 
-* **backend:** correct indicator evidence and accelerate company detail queries ([b5b672f](https://github.com/QaraLabs/adalqarau/commit/b5b672f1b7318a3549f7a24033096ff519341a17))
+* **backend:** correct indicator evidence and accelerate company detail queries ([cc9e690](https://github.com/QaraLabs/adalqarau/commit/cc9e69023a2d9703884977fe93c8b2c8a8ed0ae3))
 
 ## [2.16.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.16.0...backend-v2.16.1) (2026-09-08)
 
 
 ### Bug Fixes
 
-* **backend:** speed up company indicator lookups by BIN ([c9711cf](https://github.com/QaraLabs/adalqarau/commit/c9711cfdc7f825f11d4e8640a7ffc50d08e2c119))
+* **backend:** speed up company indicator lookups by BIN ([7ba756e](https://github.com/QaraLabs/adalqarau/commit/7ba756efb4a484e7780bbacebd94e2f22399e8bb))
 
 ## [2.16.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.4...backend-v2.16.0) (2026-09-07)
 
 
 ### Features
 
-* **backend:** support all-year company indicators ordered by year ([435e964](https://github.com/QaraLabs/adalqarau/commit/435e96412d5cc8cdd1541153fe6273e301835f37))
+* **backend:** support all-year company indicators ordered by year ([bcb4c72](https://github.com/QaraLabs/adalqarau/commit/bcb4c72abb291b11255f652e846fcfd183c98e66))
 
 ## [2.15.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.3...backend-v2.15.4) (2026-09-07)
 
 
 ### Bug Fixes
 
-* **backend:** preserve active tender lots and bound historical price queries ([5250b56](https://github.com/QaraLabs/adalqarau/commit/5250b56f8920322eeb8055ab195b5376e4aa4e5c))
-* **backend:** recover tender customers from consistent lot data ([16d1fbb](https://github.com/QaraLabs/adalqarau/commit/16d1fbb860d113ff34a4f284ace0cd676778e887))
+* **backend:** preserve active tender lots and bound historical price queries ([1893943](https://github.com/QaraLabs/adalqarau/commit/18939430dd9cf462583626044ba2a6df7d311264))
+* **backend:** recover tender customers from consistent lot data ([f914e3f](https://github.com/QaraLabs/adalqarau/commit/f914e3feceadcc19a5c305f19d05a8bd1cbd6568))
 
 ## [2.15.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.2...backend-v2.15.3) (2026-09-07)
 
 
 ### Bug Fixes
 
-* **backend:** handle descending OWS cursors and bound active tender scans ([fece49e](https://github.com/QaraLabs/adalqarau/commit/fece49e6189acbe66a7ceba9fff339514d622880))
-* **backend:** restore indexed company search for national access ([e5a91db](https://github.com/QaraLabs/adalqarau/commit/e5a91dbb9fe167d79fe9f8541065d0c1674c6241))
+* **backend:** handle descending OWS cursors and bound active tender scans ([47df10e](https://github.com/QaraLabs/adalqarau/commit/47df10ed750bda916f3e314647e44f64e9ee897f))
+* **backend:** restore indexed company search for national access ([26ad4ab](https://github.com/QaraLabs/adalqarau/commit/26ad4ab28987c6b2042124b4310a91d3a28fb5cf))
 
 ## [2.15.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.1...backend-v2.15.2) (2026-09-06)
 
 
 ### Bug Fixes
 
-* **backend:** consume OAuth handoff codes atomically ([#443](https://github.com/QaraLabs/adalqarau/issues/443)) ([dd23a43](https://github.com/QaraLabs/adalqarau/commit/dd23a4383a0856af4815a002845ee88d7c43507f))
-* **backend:** enforce PostgreSQL integration checks in CI ([#444](https://github.com/QaraLabs/adalqarau/issues/444)) ([9b7114c](https://github.com/QaraLabs/adalqarau/commit/9b7114c1d7895174f24b1848b3ba08b3c6686924))
-* **backend:** enforce regional company analytics and report inputs ([#447](https://github.com/QaraLabs/adalqarau/issues/447)) ([15b2501](https://github.com/QaraLabs/adalqarau/commit/15b2501e6ea8e6dd2b5910225205a562fe324f9a))
-* **backend:** include shared reports in each requester history ([#455](https://github.com/QaraLabs/adalqarau/issues/455)) ([11490d8](https://github.com/QaraLabs/adalqarau/commit/11490d85cee9cb3ccd442f82d7f98647d3c0d544))
-* **backend:** preserve cron cleanup statement ([8384a68](https://github.com/QaraLabs/adalqarau/commit/8384a68bfcaa485cc8d10cfb1aef843285bb5f4c))
-* **backend:** prevent gaps in new archival task cursors ([#454](https://github.com/QaraLabs/adalqarau/issues/454)) ([7be854e](https://github.com/QaraLabs/adalqarau/commit/7be854eeff37009666943669a5cfb76819b0d40b))
-* **backend:** reauthorize saved company report access ([#442](https://github.com/QaraLabs/adalqarau/issues/442)) ([c88474c](https://github.com/QaraLabs/adalqarau/commit/c88474cc291a10dc1c8e9931598d6970e6d8e413))
-* **backend:** recover legacy tender dead letters on fresh observations ([#441](https://github.com/QaraLabs/adalqarau/issues/441)) ([728c14c](https://github.com/QaraLabs/adalqarau/commit/728c14c1d8d0a7cf0ef3846cc52da5c940fbd16a))
-* **backend:** reject stale contract snapshots atomically ([#445](https://github.com/QaraLabs/adalqarau/issues/445)) ([06f5679](https://github.com/QaraLabs/adalqarau/commit/06f5679116ab93428c6029f04102574c15b52def))
-* **backend:** show financial year in company reports ([#448](https://github.com/QaraLabs/adalqarau/issues/448)) ([db9d6fc](https://github.com/QaraLabs/adalqarau/commit/db9d6fc65f000b467948e48327745da3f0478965))
+* **backend:** consume OAuth handoff codes atomically ([#443](https://github.com/QaraLabs/adalqarau/issues/443)) ([6360554](https://github.com/QaraLabs/adalqarau/commit/636055460c1967da081a9ed71e3810f39c6b2177))
+* **backend:** enforce PostgreSQL integration checks in CI ([#444](https://github.com/QaraLabs/adalqarau/issues/444)) ([36fd0af](https://github.com/QaraLabs/adalqarau/commit/36fd0af0e95ec8f88cdfe93857dd84454b482428))
+* **backend:** enforce regional company analytics and report inputs ([#447](https://github.com/QaraLabs/adalqarau/issues/447)) ([9a3a56f](https://github.com/QaraLabs/adalqarau/commit/9a3a56fb54e8328f5c4de0dbaf09a28cb8fa067f))
+* **backend:** include shared reports in each requester history ([#455](https://github.com/QaraLabs/adalqarau/issues/455)) ([122f0b3](https://github.com/QaraLabs/adalqarau/commit/122f0b39d87730c239c66e3c0beb1c46e9a4d841))
+* **backend:** preserve cron cleanup statement ([27ecbfb](https://github.com/QaraLabs/adalqarau/commit/27ecbfb09536938feb537048daf60700353089af))
+* **backend:** prevent gaps in new archival task cursors ([#454](https://github.com/QaraLabs/adalqarau/issues/454)) ([16d422f](https://github.com/QaraLabs/adalqarau/commit/16d422f3899084696050ceb0f160139359d9773a))
+* **backend:** reauthorize saved company report access ([#442](https://github.com/QaraLabs/adalqarau/issues/442)) ([471d189](https://github.com/QaraLabs/adalqarau/commit/471d1890b7c6613c85d1fb90427b2f11d9c91be7))
+* **backend:** recover legacy tender dead letters on fresh observations ([#441](https://github.com/QaraLabs/adalqarau/issues/441)) ([4dcdbdc](https://github.com/QaraLabs/adalqarau/commit/4dcdbdc8ccf3a43ca8c19557716dbe93b47794d5))
+* **backend:** reject stale contract snapshots atomically ([#445](https://github.com/QaraLabs/adalqarau/issues/445)) ([10af0ca](https://github.com/QaraLabs/adalqarau/commit/10af0cabf527a36b6e59e27a4f8ee3daae7f8dd9))
+* **backend:** show financial year in company reports ([#448](https://github.com/QaraLabs/adalqarau/issues/448)) ([6e261f4](https://github.com/QaraLabs/adalqarau/commit/6e261f46c774be46aa5982dcef16b4a52b3d8724))
 
 
 ### Miscellaneous Chores
 
-* **backend:** clear scheduled run history ([54aa7cf](https://github.com/QaraLabs/adalqarau/commit/54aa7cfc2071d7487861c08f752d41b4938562ad))
+* **backend:** clear scheduled run history ([5718883](https://github.com/QaraLabs/adalqarau/commit/57188836c2fc355fe97b9c49ec817168c878ca6f))
 
 
 ### Tests
 
-* **backend:** investigate active tender scan ceiling ([#453](https://github.com/QaraLabs/adalqarau/issues/453)) ([74549d9](https://github.com/QaraLabs/adalqarau/commit/74549d95b29c222a64f696000e55bbf1ca109605))
+* **backend:** investigate active tender scan ceiling ([#453](https://github.com/QaraLabs/adalqarau/issues/453)) ([b041721](https://github.com/QaraLabs/adalqarau/commit/b04172192400e54e049a0548c1c2ebe71866b3ff))
 
 ## [2.15.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.15.0...backend-v2.15.1) (2026-09-04)
 
 
 ### Miscellaneous Chores
 
-* **backend:** remove legacy cron checkpoints ([bd33035](https://github.com/QaraLabs/adalqarau/commit/bd33035e00e374c4a4fd3727fba1f4e0f6d05cfa))
+* **backend:** remove legacy cron checkpoints ([9815c23](https://github.com/QaraLabs/adalqarau/commit/9815c23a1cc052228550ede96939eddef5b3b21d))
 
 ## [2.15.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.6...backend-v2.15.0) (2026-09-04)
 
 
 ### Features
 
-* **backend:** harden production architecture ([234aec2](https://github.com/QaraLabs/adalqarau/commit/234aec2a7ffc0b73e0fdf0c3cc34e2bf82db3eac))
-* **backend:** strengthen procurement ingestion and operations ([415506a](https://github.com/QaraLabs/adalqarau/commit/415506ad54851bc0db01471095f16969893b250f))
+* **backend:** harden production architecture ([88a7ead](https://github.com/QaraLabs/adalqarau/commit/88a7eadb0a765824b3f69dd265b481a6377dab83))
+* **backend:** strengthen procurement ingestion and operations ([402f4bf](https://github.com/QaraLabs/adalqarau/commit/402f4bfaae6b5374ec5d7d3d35af256b6ee23210))
 
 
 ### Bug Fixes
 
-* **backend:** preserve migration statement boundaries ([f950044](https://github.com/QaraLabs/adalqarau/commit/f950044c0ce7f31c08bde9855afdd1a3b1a22b41))
-* **backend:** protect only released migration history ([f658c20](https://github.com/QaraLabs/adalqarau/commit/f658c200432763b81899672a293585e1ec73db72))
+* **backend:** preserve migration statement boundaries ([f4ffb38](https://github.com/QaraLabs/adalqarau/commit/f4ffb384c22a4a02e394e06902e985c3b0c33f37))
+* **backend:** protect only released migration history ([075142a](https://github.com/QaraLabs/adalqarau/commit/075142a86bd81d7856b431c6a1211c542b827787))
 
 ## [2.14.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.5...backend-v2.14.6) (2026-09-01)
 
 
 ### Miscellaneous Chores
 
-* **deps:** bump the backend-images group in /src/backend with 2 updates ([#433](https://github.com/QaraLabs/adalqarau/issues/433)) ([79c53dc](https://github.com/QaraLabs/adalqarau/commit/79c53dc368b8bf352add4f8d0e85df002f237902))
-* prepare repository for public release ([#431](https://github.com/QaraLabs/adalqarau/issues/431)) ([28511a5](https://github.com/QaraLabs/adalqarau/commit/28511a5e62f49d02c3e19187a56dc5f20e0db764))
+* **deps:** bump the backend-images group in /src/backend with 2 updates ([#433](https://github.com/QaraLabs/adalqarau/issues/433)) ([41ea81c](https://github.com/QaraLabs/adalqarau/commit/41ea81c8969454f065a5513558f22c9d92c36533))
+* prepare repository for public release ([#431](https://github.com/QaraLabs/adalqarau/issues/431)) ([e4be003](https://github.com/QaraLabs/adalqarau/commit/e4be003a6df545b6ad576a4ed6a4ba54820d4c83))
 
 ## [2.14.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.4...backend-v2.14.5) (2026-09-01)
 
 
 ### Bug Fixes
 
-* **backend:** use legacy goszakup links in exports ([0f7fcd7](https://github.com/QaraLabs/adalqarau/commit/0f7fcd70c2f2aadc5e42e93b13ebe23ff82d853e))
+* **backend:** use legacy goszakup links in exports ([040e700](https://github.com/QaraLabs/adalqarau/commit/040e700c1e70b66443f34bf388c14e38c9280fe2))
 
 ## [2.14.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.3...backend-v2.14.4) (2026-08-27)
 
 
 ### Bug Fixes
 
-* **backend:** optimize shared contact refresh ([e56c01c](https://github.com/QaraLabs/adalqarau/commit/e56c01c4ac2a6c03c88fea193d77996d76bc8a5b))
+* **backend:** optimize shared contact refresh ([fb5d127](https://github.com/QaraLabs/adalqarau/commit/fb5d127c6cc2c4f1081db953f2d9042c172985e2))
 
 ## [2.14.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.2...backend-v2.14.3) (2026-08-26)
 
 
 ### Bug Fixes
 
-* **backend:** restore shared contact contracts ([2ece1c2](https://github.com/QaraLabs/adalqarau/commit/2ece1c2986c23b0e7b0fb6c4db88a58e933e2d13))
+* **backend:** restore shared contact contracts ([bf2be99](https://github.com/QaraLabs/adalqarau/commit/bf2be9904821be297f9baa4c77f0cbb2b97ea3c1))
 
 ## [2.14.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.1...backend-v2.14.2) (2026-08-25)
 
 
 ### Bug Fixes
 
-* **backend:** remove stale cron definitions ([d1b03c0](https://github.com/QaraLabs/adalqarau/commit/d1b03c091316ce9fddd17005b8fffd32fbf600de))
+* **backend:** remove stale cron definitions ([3bd3e90](https://github.com/QaraLabs/adalqarau/commit/3bd3e909824e80f1ac7c08b45f253c768705697f))
 
 ## [2.14.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.14.0...backend-v2.14.1) (2026-08-25)
 
 
 ### Bug Fixes
 
-* **backend:** handle cron jobs without runs ([74c7345](https://github.com/QaraLabs/adalqarau/commit/74c7345c99564da532f6df5c415968cd94d7a552))
+* **backend:** handle cron jobs without runs ([67e9fd7](https://github.com/QaraLabs/adalqarau/commit/67e9fd79f72fd425f0fa18b48781f2bdd26d06ec))
 
 ## [2.14.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.13.0...backend-v2.14.0) (2026-08-25)
 
 
 ### Features
 
-* **backend:** use Telegram webhooks and isolate indicator crons ([4e52f58](https://github.com/QaraLabs/adalqarau/commit/4e52f587df9c1ee3cbf539832684f480745d8fc1))
+* **backend:** use Telegram webhooks and isolate indicator crons ([61e456f](https://github.com/QaraLabs/adalqarau/commit/61e456f8f424c4af3958cd8abfdbacebee8623bd))
 
 ## [2.13.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.3...backend-v2.13.0) (2026-08-24)
 
 
 ### Features
 
-* consolidate PostgreSQL indicator runtime ([#416](https://github.com/QaraLabs/adalqarau/issues/416)) ([1a21421](https://github.com/QaraLabs/adalqarau/commit/1a214210cbf245794535d9d2a83ac997ff0c4b80))
+* consolidate PostgreSQL indicator runtime ([#416](https://github.com/QaraLabs/adalqarau/issues/416)) ([3cbb0b8](https://github.com/QaraLabs/adalqarau/commit/3cbb0b89516445779f7a574fb265a9f936ee723f))
 
 ## [2.12.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.2...backend-v2.12.3) (2026-08-23)
 
 
 ### Bug Fixes
 
-* **backend:** simplify runtime dependencies ([13dd584](https://github.com/QaraLabs/adalqarau/commit/13dd584849febb3c24273d716342e321cd95dad2))
+* **backend:** simplify runtime dependencies ([1c9f463](https://github.com/QaraLabs/adalqarau/commit/1c9f463a7097f22b07f384cbb6c767bd7c7c0f4c))
 
 ## [2.12.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.1...backend-v2.12.2) (2026-08-23)
 
 
 ### Documentation
 
-* refresh public repository guides ([dc2bc17](https://github.com/QaraLabs/adalqarau/commit/dc2bc17168bb5c28134da336c1d3a293fe6c303a))
+* refresh public repository guides ([b7bc6bf](https://github.com/QaraLabs/adalqarau/commit/b7bc6bf1807041f7ac96724c87c02ef8e7410c63))
 
 ## [2.12.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.12.0...backend-v2.12.1) (2026-08-23)
 
 
 ### Bug Fixes
 
-* **backend:** align release image and simplify infrastructure ([533f5c9](https://github.com/QaraLabs/adalqarau/commit/533f5c96926237afef7b2df81b10ecacd6d9b575))
+* **backend:** align release image and simplify infrastructure ([bae1434](https://github.com/QaraLabs/adalqarau/commit/bae143459f8fc62e23e1b433130e901d385c645a))
 
 ## [2.12.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.11.1...backend-v2.12.0) (2026-08-23)
 
 
 ### Features
 
-* migrate object storage to RustFS ([c186afa](https://github.com/QaraLabs/adalqarau/commit/c186afabd807fd23c9b81f8f94739f761988fccc))
+* migrate object storage to RustFS ([8bc4a69](https://github.com/QaraLabs/adalqarau/commit/8bc4a691aaee03cfbfba49387587c93adc8e2365))
 
 ## [2.11.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.11.0...backend-v2.11.1) (2026-08-21)
 
 
 ### Bug Fixes
 
-* **backend:** harden runtime and sync correctness ([6471607](https://github.com/QaraLabs/adalqarau/commit/647160766cf920b1021e6206a38108e5da720ace))
+* **backend:** harden runtime and sync correctness ([e883220](https://github.com/QaraLabs/adalqarau/commit/e883220080af00571ea44c29dfe245f8d9308830))
 
 ## [2.11.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.10.0...backend-v2.11.0) (2026-08-21)
 
 
 ### Features
 
-* **backend:** establish production architecture ([201b183](https://github.com/QaraLabs/adalqarau/commit/201b1838b9ddca5c1e8edfe19585043f47956b4a))
+* **backend:** establish production architecture ([e4aa879](https://github.com/QaraLabs/adalqarau/commit/e4aa879ac4057c76ea53c784a27e0dc10fe02317))
 
 ## [2.10.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.2...backend-v2.10.0) (2026-08-21)
 
 
 ### Features
 
-* prepare source-available distribution ([ca5348d](https://github.com/QaraLabs/adalqarau/commit/ca5348d9694905bf8cad8a57d6911c113d9b87d2))
+* prepare source-available distribution ([c13b0bb](https://github.com/QaraLabs/adalqarau/commit/c13b0bb60253111ef46c341835f39090493cea97))
 
 ## [2.9.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.1...backend-v2.9.2) (2026-08-20)
 
 
 ### Bug Fixes
 
-* **indicators:** align export access and taxonomy ([0e1ae14](https://github.com/QaraLabs/adalqarau/commit/0e1ae14e52dc4ed8af6454a416ef41d63a12115f))
+* **indicators:** align export access and taxonomy ([2e94f37](https://github.com/QaraLabs/adalqarau/commit/2e94f37077433c0aed53f4c1356a1a1def113c98))
 
 ## [2.9.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.9.0...backend-v2.9.1) (2026-08-20)
 
 
 ### Bug Fixes
 
-* **backend:** remove legacy precision score field ([32ec0ec](https://github.com/QaraLabs/adalqarau/commit/32ec0ec76dd8c1696d9c016bb065979f8c174a8e))
+* **backend:** remove legacy precision score field ([a5a2298](https://github.com/QaraLabs/adalqarau/commit/a5a2298278f4f86be0b3cb4ce0066f9d5775e4bc))
 
 ## [2.9.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.6...backend-v2.9.0) (2026-08-14)
 
 
 ### Features
 
-* **frontend:** unify indicator dimensions ([#395](https://github.com/QaraLabs/adalqarau/issues/395)) ([d9be27c](https://github.com/QaraLabs/adalqarau/commit/d9be27c8ba6e2d988e0edb08702d501054ddf082))
-* **protobuf:** expose indicator dimensions ([#390](https://github.com/QaraLabs/adalqarau/issues/390)) ([3040808](https://github.com/QaraLabs/adalqarau/commit/3040808d51e689817dd69799c45569680fda8934))
+* **frontend:** unify indicator dimensions ([#395](https://github.com/QaraLabs/adalqarau/issues/395)) ([2e0b378](https://github.com/QaraLabs/adalqarau/commit/2e0b37826d61225ae0405d1ccb6b6301aa230227))
+* **protobuf:** expose indicator dimensions ([#390](https://github.com/QaraLabs/adalqarau/issues/390)) ([fc1697e](https://github.com/QaraLabs/adalqarau/commit/fc1697e4c1220d42a92806d8c7b037164eafea4b))
 
 
 ### Bug Fixes
 
-* **indicators:** normalize roadmap signal tables ([#391](https://github.com/QaraLabs/adalqarau/issues/391)) ([df7ce39](https://github.com/QaraLabs/adalqarau/commit/df7ce39a4b54a6450a05ce6d65c076339451a0df))
+* **indicators:** normalize roadmap signal tables ([#391](https://github.com/QaraLabs/adalqarau/issues/391)) ([b691ad4](https://github.com/QaraLabs/adalqarau/commit/b691ad4b54060dffb1fdfd60aeeca000a7f4f3dc))
 
 ## [2.8.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.5...backend-v2.8.6) (2026-08-13)
 
 
 ### Bug Fixes
 
-* **ci:** resume active joint bidder deployments ([486cfb8](https://github.com/QaraLabs/adalqarau/commit/486cfb8f1637651d152acab168f92cab1e988830))
+* **ci:** resume active joint bidder deployments ([0188ba3](https://github.com/QaraLabs/adalqarau/commit/0188ba3ee085e57f818ca2c641951acfc671c6e3))
 
 ## [2.8.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.4...backend-v2.8.5) (2026-08-13)
 
 
 ### Bug Fixes
 
-* **backend:** include empty roadmap filters ([3d6c328](https://github.com/QaraLabs/adalqarau/commit/3d6c32834e0601241444e0220b9616fa14e27deb))
+* **backend:** include empty roadmap filters ([afce2ee](https://github.com/QaraLabs/adalqarau/commit/afce2ee49765289426650a141613e2e83c6a5642))
 
 ## [2.8.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.3...backend-v2.8.4) (2026-08-13)
 
 
 ### Bug Fixes
 
-* **backend:** refresh market stats independently ([9199891](https://github.com/QaraLabs/adalqarau/commit/91998915cb8e356851a719ea5829e573ecfd0602))
+* **backend:** refresh market stats independently ([f25b5ed](https://github.com/QaraLabs/adalqarau/commit/f25b5ed055c9fdb6002d50b11fd2d38326aa01c4))
 
 ## [2.8.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.2...backend-v2.8.3) (2026-08-13)
 
 
 ### Bug Fixes
 
-* **backend:** unblock roadmap indicator refresh ([a6f1e8b](https://github.com/QaraLabs/adalqarau/commit/a6f1e8bfb528d01015638217284c7c0e15b57f20))
+* **backend:** unblock roadmap indicator refresh ([4362e91](https://github.com/QaraLabs/adalqarau/commit/4362e91d29511c7859086c1fbb6e9314d7886f7a))
 
 ## [2.8.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.1...backend-v2.8.2) (2026-08-12)
 
 
 ### Bug Fixes
 
-* **backend:** bound multi-supplier materialization ([eb3203a](https://github.com/QaraLabs/adalqarau/commit/eb3203a7549000b660633a178c63ffd09b69221c))
+* **backend:** bound multi-supplier materialization ([6db307b](https://github.com/QaraLabs/adalqarau/commit/6db307bde9eaea6707782c77bd6ffec0f880daa7))
 
 ## [2.8.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.8.0...backend-v2.8.1) (2026-08-11)
 
 
 ### Bug Fixes
 
-* **backend:** expose roadmap indicator access ([5e7b62a](https://github.com/QaraLabs/adalqarau/commit/5e7b62afa400c1c2fe5414296d80df666634740e))
+* **backend:** expose roadmap indicator access ([8abd16b](https://github.com/QaraLabs/adalqarau/commit/8abd16bbd8b5e89c98b0b84da203c7c35778c8c8))
 
 ## [2.8.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.2...backend-v2.8.0) (2026-08-11)
 
 
 ### Features
 
-* **backend:** publish roadmap risk indicators ([3a7f4ba](https://github.com/QaraLabs/adalqarau/commit/3a7f4ba642e1a070cd1a4ca183349c47c5467816))
+* **backend:** publish roadmap risk indicators ([e2a7de8](https://github.com/QaraLabs/adalqarau/commit/e2a7de838470a3111ebdf3ebfc655aaf5664e28a))
 
 ## [2.7.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.1...backend-v2.7.2) (2026-08-10)
 
 
 ### Bug Fixes
 
-* **backend:** report joint bidder packet progress ([c6c06b3](https://github.com/QaraLabs/adalqarau/commit/c6c06b32c525b96a76b2e55f6b5fabd387897459))
+* **backend:** report joint bidder packet progress ([6a87e70](https://github.com/QaraLabs/adalqarau/commit/6a87e70eb14b5b6a46cc067f18dfc96d7f8c8b12))
 
 ## [2.7.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.7.0...backend-v2.7.1) (2026-08-10)
 
 
 ### Bug Fixes
 
-* **backend:** allow roadmap recalculation to finish ([f6026c5](https://github.com/QaraLabs/adalqarau/commit/f6026c55e1dc6332c127815a00ee67a841a06b7a))
-* **company-search:** include published indicator counts ([c41ecad](https://github.com/QaraLabs/adalqarau/commit/c41ecad9aaf77ced856cceaa179f124e6014f97a))
+* **backend:** allow roadmap recalculation to finish ([8be3440](https://github.com/QaraLabs/adalqarau/commit/8be3440c0ea7db5b135c873c4f5774b6bcea0c59))
+* **company-search:** include published indicator counts ([236b0cf](https://github.com/QaraLabs/adalqarau/commit/236b0cfee94e432ac5d8ab0489ce3134e9b67bf6))
 
 ## [2.7.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.6.1...backend-v2.7.0) (2026-08-09)
 
 
 ### Features
 
-* **backend:** materialize roadmap corruption signals ([6838a08](https://github.com/QaraLabs/adalqarau/commit/6838a0896f7575859f5955d735aaabd5aa5750f7))
+* **backend:** materialize roadmap corruption signals ([1796b9a](https://github.com/QaraLabs/adalqarau/commit/1796b9aea5732718eaca7fdb0e94fef712416a0a))
 
 ## [2.6.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.6.0...backend-v2.6.1) (2026-08-09)
 
 
 ### Bug Fixes
 
-* **backend:** preserve indicator weight during migration ([3af7f5a](https://github.com/QaraLabs/adalqarau/commit/3af7f5a413b0644e7b25c723e6065b8f3d07cf02))
+* **backend:** preserve indicator weight during migration ([224d66b](https://github.com/QaraLabs/adalqarau/commit/224d66be273a73df6c79e5f6bcc896c02d4cd5a6))
 
 ## [2.6.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.8...backend-v2.6.0) (2026-08-09)
 
 
 ### Features
 
-* **backend:** detect dumping followed by early contract growth ([6e48511](https://github.com/QaraLabs/adalqarau/commit/6e485114bdcbc6367a5ca8ae316cdf660490b1f2))
+* **backend:** detect dumping followed by early contract growth ([e9c78e2](https://github.com/QaraLabs/adalqarau/commit/e9c78e26c878a12c70a1f437c7859387a5d26308))
 
 
 ### Bug Fixes
 
-* **frontend:** restore published indicator exports ([e609184](https://github.com/QaraLabs/adalqarau/commit/e609184acf829b76f7a7a51fe3da3c49c781206e))
+* **frontend:** restore published indicator exports ([b5f81d1](https://github.com/QaraLabs/adalqarau/commit/b5f81d1366d039051cd82767b7afd80bb8191764))
 
 ## [2.5.8](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.7...backend-v2.5.8) (2026-08-03)
 
 
 ### Bug Fixes
 
-* restore indicator pages after filter regressions ([edc28a0](https://github.com/QaraLabs/adalqarau/commit/edc28a0bd499dcef04c0022fc2731a3b5f02e7f3))
+* restore indicator pages after filter regressions ([132584b](https://github.com/QaraLabs/adalqarau/commit/132584b69cbacb1c8d86a9c8ba9b85a2e86b57e2))
 
 ## [2.5.7](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.6...backend-v2.5.7) (2026-08-03)
 
 
 ### Bug Fixes
 
-* **backend:** preserve timezone in operational timestamps ([7d6f63a](https://github.com/QaraLabs/adalqarau/commit/7d6f63a150dd21b01f289d44d6e032427f0ff5dc))
+* **backend:** preserve timezone in operational timestamps ([ff24447](https://github.com/QaraLabs/adalqarau/commit/ff244475637cf8269f94145945197a1200cce5d2))
 
 ## [2.5.6](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.5...backend-v2.5.6) (2026-08-03)
 
 
 ### Bug Fixes
 
-* **backend:** restore contract fragmentation results ([ea62df7](https://github.com/QaraLabs/adalqarau/commit/ea62df7e6351e4de323254b58f86f3f86dc9de15))
+* **backend:** restore contract fragmentation results ([f1b1b73](https://github.com/QaraLabs/adalqarau/commit/f1b1b73f9c7e20ec8833dab3e121a1296b2ebd49))
 
 ## [2.5.5](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.4...backend-v2.5.5) (2026-08-03)
 
 
 ### Bug Fixes
 
-* **backend:** honor e2e auth environment ([5969751](https://github.com/QaraLabs/adalqarau/commit/596975153d9cafc4fd8b3176c1ef95f7e3585341))
+* **backend:** honor e2e auth environment ([57cf31f](https://github.com/QaraLabs/adalqarau/commit/57cf31f50494cdb9b6b316ce1110a87c75ed7bd5))
 
 ## [2.5.4](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.3...backend-v2.5.4) (2026-08-03)
 
 
 ### Bug Fixes
 
-* **backend:** speed up fragmentation filter options ([d055fdf](https://github.com/QaraLabs/adalqarau/commit/d055fdf11b7ba0e8d32979cf6f5363ee232fbe8d))
+* **backend:** speed up fragmentation filter options ([ff0eef0](https://github.com/QaraLabs/adalqarau/commit/ff0eef08a9933b16b19757e7cf192c210545df2f))
 
 ## [2.5.3](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.2...backend-v2.5.3) (2026-08-02)
 
 
 ### Bug Fixes
 
-* **backend:** fix errors with indicators ([5ed4e80](https://github.com/QaraLabs/adalqarau/commit/5ed4e80c7cbc27358c317088ce3eb3501b7db1f5))
+* **backend:** fix errors with indicators ([567bc0c](https://github.com/QaraLabs/adalqarau/commit/567bc0c4cef97902102a17bb9cd116a3828e1d04))
 
 ## [2.5.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.1...backend-v2.5.2) (2026-08-02)
 
 
 ### Bug Fixes
 
-* **backend:** accept numeric contract payment sums ([062fb9f](https://github.com/QaraLabs/adalqarau/commit/062fb9f7ec7b680d99eb1d664427d12f9fd07a5c))
-* **backend:** allow deploy after workflow removal ([4026ce9](https://github.com/QaraLabs/adalqarau/commit/4026ce987c46b5b627cf3296b8232504b53afed4))
+* **backend:** accept numeric contract payment sums ([5f7fbb7](https://github.com/QaraLabs/adalqarau/commit/5f7fbb77ad6e22811e2e71204af4105c83f1cc3f))
+* **backend:** allow deploy after workflow removal ([a4a85c5](https://github.com/QaraLabs/adalqarau/commit/a4a85c52070d9db33acf68e9d9c5b9fc77831874))
 
 ## [2.5.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.5.0...backend-v2.5.1) (2026-08-02)
 
 
 ### Bug Fixes
 
-* **backend:** preserve generation operator variable binding ([a934201](https://github.com/QaraLabs/adalqarau/commit/a93420166379a31e1b747c3927800dcbd7d23534))
+* **backend:** preserve generation operator variable binding ([a57f2e7](https://github.com/QaraLabs/adalqarau/commit/a57f2e7dc07221ccb7eb0f8ed696bc265fff9e28))
 
 ## [2.5.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.4.0...backend-v2.5.0) (2026-08-02)
 
 
 ### Features
 
-* **backend:** ship read-only analytics data plane ([d7e2093](https://github.com/QaraLabs/adalqarau/commit/d7e2093c831cd4007d76f2b045763f4a8ca6d407))
+* **backend:** ship read-only analytics data plane ([c274fff](https://github.com/QaraLabs/adalqarau/commit/c274fff5a0436f56ae33cf7e9e3739da0d285aa5))
 
 ## [2.4.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.3.1...backend-v2.4.0) (2026-08-01)
 
 
 ### Features
 
-* **backend:** make analytics read-only and durable ([04e13a1](https://github.com/QaraLabs/adalqarau/commit/04e13a17121bddd90f35c2c1baf08489bc823026))
+* **backend:** make analytics read-only and durable ([35300e4](https://github.com/QaraLabs/adalqarau/commit/35300e4912942425308a3bfd564b2f86deda9e66))
 
 
 ### Tests
 
-* **backend:** cover forward migration prefixes ([ae479e1](https://github.com/QaraLabs/adalqarau/commit/ae479e1d4c5c3df939bd974bc9a19a0a703c6e92))
+* **backend:** cover forward migration prefixes ([87b5325](https://github.com/QaraLabs/adalqarau/commit/87b53254251479fa60db2060557391eee73648da))
 
 ## [2.3.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.3.0...backend-v2.3.1) (2026-08-01)
 
 
 ### Bug Fixes
 
-* update migrations setup ([accd3b0](https://github.com/QaraLabs/adalqarau/commit/accd3b0c0579ecaa458df4fa4f113d6519e25cb8))
+* update migrations setup ([1ca507c](https://github.com/QaraLabs/adalqarau/commit/1ca507c5d2f9045c0516a68a83692e0a4e7a4636))
 
 ## [2.3.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.2.0...backend-v2.3.0) (2026-08-01)
 
 
 ### Features
 
-* update auth ([ea226ed](https://github.com/QaraLabs/adalqarau/commit/ea226ed3740958e52c9aefabbb1be0622b43da4e))
+* update auth ([22a0dbd](https://github.com/QaraLabs/adalqarau/commit/22a0dbd8f737012557d5dd8a17631947c5b74005))
 
 ## [2.2.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.1.0...backend-v2.2.0) (2026-07-31)
 
 
 ### Features
 
-* update auth setup ([24ac23e](https://github.com/QaraLabs/adalqarau/commit/24ac23e00d68e10b9147dc9ab5951ec3b03b9af2))
+* update auth setup ([afb12aa](https://github.com/QaraLabs/adalqarau/commit/afb12aa15a6d284591f30bce462a809b396d07ef))
 
 ## [2.1.0](https://github.com/QaraLabs/adalqarau/compare/backend-v2.0.2...backend-v2.1.0) (2026-07-31)
 
 
 ### Features
 
-* publish three risk indicators ([967b1d0](https://github.com/QaraLabs/adalqarau/commit/967b1d027b96c999d433cc7824e43835654d5057))
+* publish three risk indicators ([fea5e1e](https://github.com/QaraLabs/adalqarau/commit/fea5e1ee7797523faf19b2a3cae413dcf72c4b9a))
 
 ## [2.0.2](https://github.com/QaraLabs/adalqarau/compare/backend-v2.0.1...backend-v2.0.2) (2026-07-26)
 
 
 ### Bug Fixes
 
-* **backend:** remove rollout transition artifacts ([c252e36](https://github.com/QaraLabs/adalqarau/commit/c252e362266b468543f7e4a45484488c418ff15f))
+* **backend:** remove rollout transition artifacts ([464ae76](https://github.com/QaraLabs/adalqarau/commit/464ae76f087bb402cfe1adfb6aecc1596757783a))
 
 ## [2.0.1](https://github.com/QaraLabs/adalqarau/compare/backend-v2.0.0...backend-v2.0.1) (2026-07-26)
 
 
 ### Bug Fixes
 
-* **backend:** preserve custom PostgreSQL image ([4f067f4](https://github.com/QaraLabs/adalqarau/commit/4f067f4f550ab70804fa0a3011ce9ed6558fa7e0))
+* **backend:** preserve custom PostgreSQL image ([17d8926](https://github.com/QaraLabs/adalqarau/commit/17d892689efcc6cca1c19c57cb35aadaad2113df))
 
 ## [2.0.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.3...backend-v2.0.0) (2026-07-25)
 
@@ -664,890 +664,890 @@
 
 ### Features
 
-* **protobuf:** remove retired pre-payment RPCs ([ff61c31](https://github.com/QaraLabs/adalqarau/commit/ff61c3176e1cd3f0b948cec174d92c68de456c92))
+* **protobuf:** remove retired pre-payment RPCs ([82bf3df](https://github.com/QaraLabs/adalqarau/commit/82bf3df6768e5ab2df2fd6e5a4254604cedb4175))
 
 
 ### Code Refactoring
 
-* **backend:** isolate persistence behind repositories ([6e0b84d](https://github.com/QaraLabs/adalqarau/commit/6e0b84df19a72ff110295a30ebd5365292e0e1c2))
+* **backend:** isolate persistence behind repositories ([d69ccf9](https://github.com/QaraLabs/adalqarau/commit/d69ccf908fb628706befd8c15ac098dfe1d4742a))
 
 ## [1.51.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.2...backend-v1.51.3) (2026-07-23)
 
 
 ### Bug Fixes
 
-* **backend:** document PostgreSQL activation recovery ([#335](https://github.com/QaraLabs/adalqarau/issues/335)) ([d75476d](https://github.com/QaraLabs/adalqarau/commit/d75476d4c5289488fe6a0e1b59c11e9db12772fd))
+* **backend:** document PostgreSQL activation recovery ([#335](https://github.com/QaraLabs/adalqarau/issues/335)) ([b1f6b80](https://github.com/QaraLabs/adalqarau/commit/b1f6b80f955753574fa8d034612e8a93a7120a95))
 
 ## [1.51.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.1...backend-v1.51.2) (2026-07-23)
 
 
 ### Performance Improvements
 
-* **backend:** bound PostgreSQL workloads and deployment risk ([#333](https://github.com/QaraLabs/adalqarau/issues/333)) ([b7366e4](https://github.com/QaraLabs/adalqarau/commit/b7366e452fb004c9ed79264f5de8a7f7208268d7))
-* bound interactive analysis latency ([#330](https://github.com/QaraLabs/adalqarau/issues/330)) ([e254858](https://github.com/QaraLabs/adalqarau/commit/e25485846791f482a6e263e357b922a6d2196efe))
+* **backend:** bound PostgreSQL workloads and deployment risk ([#333](https://github.com/QaraLabs/adalqarau/issues/333)) ([947bb1b](https://github.com/QaraLabs/adalqarau/commit/947bb1bcabfad620aa3e63cc250fc77893f9042c))
+* bound interactive analysis latency ([#330](https://github.com/QaraLabs/adalqarau/issues/330)) ([5334a4b](https://github.com/QaraLabs/adalqarau/commit/5334a4b8afd420a40b4700ad89d917a87dbcd812))
 
 ## [1.51.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.51.0...backend-v1.51.1) (2026-07-16)
 
 
 ### Bug Fixes
 
-* **backend:** default disabled E2E auth safely ([#328](https://github.com/QaraLabs/adalqarau/issues/328)) ([d4f27b2](https://github.com/QaraLabs/adalqarau/commit/d4f27b2acc4d4b9df5537a6b08207aa562bc0690))
-* **visualization:** restore protected yearly series ([#325](https://github.com/QaraLabs/adalqarau/issues/325)) ([80f5b36](https://github.com/QaraLabs/adalqarau/commit/80f5b36f04271c9ec2a7d3e9f39a5138524c2d91))
+* **backend:** default disabled E2E auth safely ([#328](https://github.com/QaraLabs/adalqarau/issues/328)) ([02d23f0](https://github.com/QaraLabs/adalqarau/commit/02d23f0bb87d7be2ddbf326a77531d72d880ae3c))
+* **visualization:** restore protected yearly series ([#325](https://github.com/QaraLabs/adalqarau/issues/325)) ([b8a3fa3](https://github.com/QaraLabs/adalqarau/commit/b8a3fa32541959ec700be1b5275191ea15bf5945))
 
 
 ### Performance Improvements
 
-* **api:** enforce latency SLO guardrails ([#329](https://github.com/QaraLabs/adalqarau/issues/329)) ([1b17f91](https://github.com/QaraLabs/adalqarau/commit/1b17f9122d5a7a3ab56fe42917a179419bdd6bfc))
+* **api:** enforce latency SLO guardrails ([#329](https://github.com/QaraLabs/adalqarau/issues/329)) ([def16e6](https://github.com/QaraLabs/adalqarau/commit/def16e66627050078c57d2b876feec2534227226))
 
 ## [1.51.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.50.0...backend-v1.51.0) (2026-07-16)
 
 
 ### Features
 
-* **e2e:** add isolated password-auth test harness ([#322](https://github.com/QaraLabs/adalqarau/issues/322)) ([e0a8368](https://github.com/QaraLabs/adalqarau/commit/e0a836897dcf1ec59fe83a1ba918f54ae64d9475))
+* **e2e:** add isolated password-auth test harness ([#322](https://github.com/QaraLabs/adalqarau/issues/322)) ([6ab3ed8](https://github.com/QaraLabs/adalqarau/commit/6ab3ed85fb47d6244d780af4fafaaa000c1da7d4))
 
 ## [1.50.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.2...backend-v1.50.0) (2026-07-16)
 
 
 ### Features
 
-* **visualization:** secure admin-only indicators across analytics ([#319](https://github.com/QaraLabs/adalqarau/issues/319)) ([f8941a8](https://github.com/QaraLabs/adalqarau/commit/f8941a89270ec507a3ebed6ecac263db091b1a4e))
+* **visualization:** secure admin-only indicators across analytics ([#319](https://github.com/QaraLabs/adalqarau/issues/319)) ([cc06049](https://github.com/QaraLabs/adalqarau/commit/cc06049e7369c5b9d67ee9b29c56cde05081f434))
 
 ## [1.49.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.1...backend-v1.49.2) (2026-07-15)
 
 
 ### Bug Fixes
 
-* **backend:** pass E2E marker configuration ([e3f9669](https://github.com/QaraLabs/adalqarau/commit/e3f96697524671bca4e2b09042aa3afefafca55f))
-* **backend:** retain E2E marker configuration ([3d108fb](https://github.com/QaraLabs/adalqarau/commit/3d108fb54aad0df81f5768ae40e5660e2305f690))
+* **backend:** pass E2E marker configuration ([9629ad6](https://github.com/QaraLabs/adalqarau/commit/9629ad6597520a1acb5b40c866120fec1fac576e))
+* **backend:** retain E2E marker configuration ([ee27cad](https://github.com/QaraLabs/adalqarau/commit/ee27cad39819c8583059465ce1ff425907a71b77))
 
 
 ### Miscellaneous Chores
 
-* **frontend:** restore 5.37.0 release metadata ([3ba0fc0](https://github.com/QaraLabs/adalqarau/commit/3ba0fc0efb4bb19410fe65eeb3d4ae6404295567))
+* **frontend:** restore 5.37.0 release metadata ([6e56bc3](https://github.com/QaraLabs/adalqarau/commit/6e56bc38b5c7a4fa625caa4f646237a4b8c1bdf7))
 
 ## [1.49.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.49.0...backend-v1.49.1) (2026-07-15)
 
 
 ### Bug Fixes
 
-* **backend:** apply mixed-role access in middleware ([9a97ac9](https://github.com/QaraLabs/adalqarau/commit/9a97ac963c3cc1af4ed5e518de46c58413739856))
+* **backend:** apply mixed-role access in middleware ([c0ac760](https://github.com/QaraLabs/adalqarau/commit/c0ac76075475bc94cf08ee6fbe708a708c63e6fd))
 
 ## [1.49.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.3...backend-v1.49.0) (2026-07-15)
 
 
 ### Features
 
-* **backend:** mark test-account notifications ([dde78f1](https://github.com/QaraLabs/adalqarau/commit/dde78f1680d3eed9e881db707cfa49778303d617))
+* **backend:** mark test-account notifications ([dadeaf4](https://github.com/QaraLabs/adalqarau/commit/dadeaf4a59c55e90709c893f99d0c87b0ef1ea89))
 
 
 ### Bug Fixes
 
-* **backend:** preserve write access for mixed roles ([ff0da91](https://github.com/QaraLabs/adalqarau/commit/ff0da91c654720555de87baf6e73bc02d545feb0))
+* **backend:** preserve write access for mixed roles ([ebae183](https://github.com/QaraLabs/adalqarau/commit/ebae1831f9efaefd449b7e41323beb9b29711147))
 
 
 ### Documentation
 
-* align architecture and test conventions ([1b300f4](https://github.com/QaraLabs/adalqarau/commit/1b300f439e71f8bd1c86a0b544d9e81a44d68b2f))
+* align architecture and test conventions ([fee40c6](https://github.com/QaraLabs/adalqarau/commit/fee40c6d08b1ed0a5ba01aa7aaa10524af96cc6e))
 
 
 ### Styles
 
-* **backend:** normalize cron bootstrap imports ([85771d5](https://github.com/QaraLabs/adalqarau/commit/85771d5d4611825aa9c786c7cab190ed2beb8d72))
+* **backend:** normalize cron bootstrap imports ([d1a4310](https://github.com/QaraLabs/adalqarau/commit/d1a4310127c306117286a2dbf69c1d5b6bbf28e9))
 
 
 ### Miscellaneous Chores
 
-* **build:** stop tracking generated and Nix files ([cfbfdda](https://github.com/QaraLabs/adalqarau/commit/cfbfdda70105e6bfef986a0e121ae812900c9151))
+* **build:** stop tracking generated and Nix files ([f4386fc](https://github.com/QaraLabs/adalqarau/commit/f4386fca8593a550a3b11e6e752aadf7cb4a8c04))
 
 
 ### Code Refactoring
 
-* **backend:** extract oversized function responsibilities ([fde5690](https://github.com/QaraLabs/adalqarau/commit/fde5690a8867d396ccee852b16c761f702009fc7))
-* **backend:** isolate command bootstrap adapters ([c5af1bf](https://github.com/QaraLabs/adalqarau/commit/c5af1bf04b9089b8639800bda4000e20a8a68c24))
-* **backend:** keep cron composition in bootstrap ([a26bc2d](https://github.com/QaraLabs/adalqarau/commit/a26bc2d1a2deb4770418a2c8be50c4fe4a4b95f9))
-* **backend:** move unload wiring to bootstrap ([f530155](https://github.com/QaraLabs/adalqarau/commit/f5301550cad6219d0f9e663869b627ef50333126))
-* **backend:** simplify suspicious contract scoring ([1fcc381](https://github.com/QaraLabs/adalqarau/commit/1fcc38183a8b35e6fa940483889e503dbde04423))
-* **backend:** split company and unload workflows ([db891ae](https://github.com/QaraLabs/adalqarau/commit/db891aedf293ee942df6fbc88af89b38b432436e))
+* **backend:** extract oversized function responsibilities ([97111ec](https://github.com/QaraLabs/adalqarau/commit/97111ec6e8ece14038b4c131ef332667a2c30e60))
+* **backend:** isolate command bootstrap adapters ([2b3d602](https://github.com/QaraLabs/adalqarau/commit/2b3d60295f07bf5b4118780009d04c11e36e050f))
+* **backend:** keep cron composition in bootstrap ([e8814e1](https://github.com/QaraLabs/adalqarau/commit/e8814e1fa09e535ba4367d0222dc0b5f9852d41c))
+* **backend:** move unload wiring to bootstrap ([0a6bf04](https://github.com/QaraLabs/adalqarau/commit/0a6bf0490368f3a01d5f58065b777fe39eecb295))
+* **backend:** simplify suspicious contract scoring ([2147aac](https://github.com/QaraLabs/adalqarau/commit/2147aacd5f09abc4816f73cfe8db00a32bc613a2))
+* **backend:** split company and unload workflows ([dd8304b](https://github.com/QaraLabs/adalqarau/commit/dd8304bc06514c09fd46952fbcc17644ed96eb22))
 
 
 ### Tests
 
-* tighten service and API probe contracts ([8c38c23](https://github.com/QaraLabs/adalqarau/commit/8c38c236b47b451c6fa17e5d94a55c6d98920b1c))
+* tighten service and API probe contracts ([859adf9](https://github.com/QaraLabs/adalqarau/commit/859adf94ddaa3fe40f5d75e2b8d544b6de9334ff))
 
 ## [1.48.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.2...backend-v1.48.3) (2026-07-15)
 
 
 ### Bug Fixes
 
-* **backend:** harden startup and deployment ([a08da0d](https://github.com/QaraLabs/adalqarau/commit/a08da0d1b9c4415429250d339ec0746e89d04a61))
-* **backend:** harden unload job processing ([fc6f2fa](https://github.com/QaraLabs/adalqarau/commit/fc6f2fa11a19112b442e5db7ce39c5d6da4de4be))
+* **backend:** harden startup and deployment ([73b28d6](https://github.com/QaraLabs/adalqarau/commit/73b28d6cd8992cfb8996ea0583a8942bd75c3853))
+* **backend:** harden unload job processing ([acbf2ed](https://github.com/QaraLabs/adalqarau/commit/acbf2ed550732511d3b47e71969c30a17b973b3b))
 
 
 ### Continuous Integration
 
-* enforce generation and full test gates ([2f3ae27](https://github.com/QaraLabs/adalqarau/commit/2f3ae27243a009c8bbd81e66f42924097c964a37))
+* enforce generation and full test gates ([2605214](https://github.com/QaraLabs/adalqarau/commit/26052149d32cfad5da4aaf74bb6073904c14a3d9))
 
 ## [1.48.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.1...backend-v1.48.2) (2026-07-14)
 
 
 ### Code Refactoring
 
-* **backend:** enforce sqlc-only database access ([#311](https://github.com/QaraLabs/adalqarau/issues/311)) ([d423382](https://github.com/QaraLabs/adalqarau/commit/d4233822f2feb6401a565ea8093b02aacddeda4e))
+* **backend:** enforce sqlc-only database access ([#311](https://github.com/QaraLabs/adalqarau/issues/311)) ([e55dbd4](https://github.com/QaraLabs/adalqarau/commit/e55dbd46fdebc66481557913b956aa6f7ebde995))
 
 ## [1.48.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.48.0...backend-v1.48.1) (2026-07-14)
 
 
 ### Performance Improvements
 
-* **risk-indicators:** bound comparison query work ([b707edd](https://github.com/QaraLabs/adalqarau/commit/b707edd1bb62705f1d1a3ac36653382be0d8ce6f))
+* **risk-indicators:** bound comparison query work ([2188e20](https://github.com/QaraLabs/adalqarau/commit/2188e205337acf9b04db44bad3497faceedb7369))
 
 ## [1.48.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.47.2...backend-v1.48.0) (2026-07-14)
 
 
 ### Features
 
-* **risk-indicators:** make admin signals explainable ([ba052a3](https://github.com/QaraLabs/adalqarau/commit/ba052a3756f1290fcc67069e057199d97bc12c75))
+* **risk-indicators:** make admin signals explainable ([a4b960e](https://github.com/QaraLabs/adalqarau/commit/a4b960eaf0766db81eadec90a1db640614a99de2))
 
 ## [1.47.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.47.1...backend-v1.47.2) (2026-07-14)
 
 
 ### Bug Fixes
 
-* restore admin indicator sorting and local e2e ([#304](https://github.com/QaraLabs/adalqarau/issues/304)) ([5708815](https://github.com/QaraLabs/adalqarau/commit/57088151f09c475398aac450718a3aa6689ff9ee))
+* restore admin indicator sorting and local e2e ([#304](https://github.com/QaraLabs/adalqarau/issues/304)) ([a842477](https://github.com/QaraLabs/adalqarau/commit/a8424770a0465ffcca48bb418614a47e1af31756))
 
 ## [1.47.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.47.0...backend-v1.47.1) (2026-07-13)
 
 
 ### Bug Fixes
 
-* harden admin-only risk indicators ([#301](https://github.com/QaraLabs/adalqarau/issues/301)) ([d31ff47](https://github.com/QaraLabs/adalqarau/commit/d31ff47c5b6833df32c552a6aa6d663da7a7a893))
+* harden admin-only risk indicators ([#301](https://github.com/QaraLabs/adalqarau/issues/301)) ([be585fe](https://github.com/QaraLabs/adalqarau/commit/be585fef74bbdaa2e02e37d83969c618c2f4a4a8))
 
 ## [1.47.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.46.1...backend-v1.47.0) (2026-07-09)
 
 
 ### Features
 
-* add admin-gated risk indicators ([1ee3945](https://github.com/QaraLabs/adalqarau/commit/1ee39451bf1b9fbda022feea19bce4c6e4e81605))
+* add admin-gated risk indicators ([6308700](https://github.com/QaraLabs/adalqarau/commit/6308700fcc79621d09bd11a380e59b381237b8dc))
 
 
 ### Bug Fixes
 
-* **backend:** restore contract sync pipeline ([0245fb7](https://github.com/QaraLabs/adalqarau/commit/0245fb7d3fbf73ef208c13f8e3522651e0a79218))
+* **backend:** restore contract sync pipeline ([d535441](https://github.com/QaraLabs/adalqarau/commit/d5354415c74a9a9c934fec49ecb06ec6961bebc3))
 
 ## [1.46.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.46.0...backend-v1.46.1) (2026-07-04)
 
 
 ### Bug Fixes
 
-* **backend:** prevent cron scheduler pool starvation ([2c12614](https://github.com/QaraLabs/adalqarau/commit/2c126147d42b00b0d90bd46edcb88fad509860f9))
+* **backend:** prevent cron scheduler pool starvation ([d47c3d2](https://github.com/QaraLabs/adalqarau/commit/d47c3d28bec659c94c47bad3b8bc4c7c4c673c8b))
 
 ## [1.46.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.7...backend-v1.46.0) (2026-07-02)
 
 
 ### Features
 
-* update frontend ([54c4704](https://github.com/QaraLabs/adalqarau/commit/54c4704bd0f20ac8a28feb5826842443e4bb0de2))
+* update frontend ([e99ab90](https://github.com/QaraLabs/adalqarau/commit/e99ab902a13d77abcda24ab5136efcebf77432bd))
 
 ## [1.45.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.6...backend-v1.45.7) (2026-07-01)
 
 
 ### Bug Fixes
 
-* **backend:** keep cron advisory locks session scoped ([d7d90d3](https://github.com/QaraLabs/adalqarau/commit/d7d90d3a1b8eb9f5fb149b18b05b55f4b29bc19a))
+* **backend:** keep cron advisory locks session scoped ([323ef83](https://github.com/QaraLabs/adalqarau/commit/323ef838eab001b22ece08a3eac12ccb628ef2c5))
 
 ## [1.45.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.5...backend-v1.45.6) (2026-07-01)
 
 
 ### Bug Fixes
 
-* **backend:** stabilize cron scheduling and locks ([88950ed](https://github.com/QaraLabs/adalqarau/commit/88950ed870ef34220983cdd79a48676938c7bed7))
+* **backend:** stabilize cron scheduling and locks ([313aa28](https://github.com/QaraLabs/adalqarau/commit/313aa28c73fcb1f11f2782afb3ce57fc71d4fc98))
 
 ## [1.45.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.4...backend-v1.45.5) (2026-06-30)
 
 
 ### Bug Fixes
 
-* **backend:** scope regional indicator analytics by year ([0593419](https://github.com/QaraLabs/adalqarau/commit/05934198fd05e61825a298258d85a8e408c28b5e))
+* **backend:** scope regional indicator analytics by year ([5258857](https://github.com/QaraLabs/adalqarau/commit/52588579a04dfd4c719211667a6a6418454283af))
 
 ## [1.45.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.3...backend-v1.45.4) (2026-06-30)
 
 
 ### Bug Fixes
 
-* **frontend:** hide misleading analytics charts ([a9e959e](https://github.com/QaraLabs/adalqarau/commit/a9e959e9ba364f98e9dd2ff740458f7906e4a0e8))
+* **frontend:** hide misleading analytics charts ([1f67033](https://github.com/QaraLabs/adalqarau/commit/1f67033178d8a11cce4d4022c694ab8cfa2f12da))
 
 ## [1.45.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.2...backend-v1.45.3) (2026-06-30)
 
 
 ### Bug Fixes
 
-* **backend:** preserve flusher in public cache middleware ([833eb3a](https://github.com/QaraLabs/adalqarau/commit/833eb3a121ef48832522977938f4c681a4868c14))
+* **backend:** preserve flusher in public cache middleware ([7878611](https://github.com/QaraLabs/adalqarau/commit/7878611e01b7d994e935d648d72b3d3ed889f0b8))
 
 ## [1.45.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.1...backend-v1.45.2) (2026-06-30)
 
 
 ### Bug Fixes
 
-* **backend:** return participant distribution for explicit year ([f7ac139](https://github.com/QaraLabs/adalqarau/commit/f7ac139a8616d5db373ecd39323eb124ddcf4a35))
+* **backend:** return participant distribution for explicit year ([070a093](https://github.com/QaraLabs/adalqarau/commit/070a0935ee8545db0669b327a776df71ff538fb3))
 
 ## [1.45.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.45.0...backend-v1.45.1) (2026-06-30)
 
 
 ### Bug Fixes
 
-* **backend:** call anomalous price processor without column alias ([05a6488](https://github.com/QaraLabs/adalqarau/commit/05a64883fd05bb51992f6f11721e98e18454960e))
+* **backend:** call anomalous price processor without column alias ([21baf41](https://github.com/QaraLabs/adalqarau/commit/21baf412378ea903d0a402e96328e9a5ded644ff))
 
 ## [1.45.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.44.0...backend-v1.45.0) (2026-06-30)
 
 
 ### Features
 
-* **backend:** support anomalous price thresholds ([f20b14d](https://github.com/QaraLabs/adalqarau/commit/f20b14dd336fac581c94e96e2fe03c18737de9a6))
+* **backend:** support anomalous price thresholds ([b79f2ed](https://github.com/QaraLabs/adalqarau/commit/b79f2ed334ff9f34733246d30ac4884293fcca3c))
 
 
 ### Bug Fixes
 
-* **backend:** run cron jobs from runtime ([8267fe7](https://github.com/QaraLabs/adalqarau/commit/8267fe759fae9548e9d918a651de0757b25694f3))
+* **backend:** run cron jobs from runtime ([4b76129](https://github.com/QaraLabs/adalqarau/commit/4b76129e858a69cd7f35e5ad7cf918dde5c430b1))
 
 ## [1.44.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.43.0...backend-v1.44.0) (2026-06-29)
 
 
 ### Features
 
-* **frontend:** explain extreme anomalous prices ([71da704](https://github.com/QaraLabs/adalqarau/commit/71da70446a0c45de4df056a32a735021755da4fc))
+* **frontend:** explain extreme anomalous prices ([06d8d8b](https://github.com/QaraLabs/adalqarau/commit/06d8d8b7668be5f89d29cd2bf95b7b6153822654))
 
 ## [1.43.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.20...backend-v1.43.0) (2026-06-29)
 
 
 ### Features
 
-* **backend:** remove realtime indicator recompute ([ced9409](https://github.com/QaraLabs/adalqarau/commit/ced9409ab4732bb383c3982c76958bd52747a2f2))
+* **backend:** remove realtime indicator recompute ([3acafba](https://github.com/QaraLabs/adalqarau/commit/3acafba3e0631a9f574e62bf4d73150a8e1ca2d8))
 
 ## [1.42.20](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.19...backend-v1.42.20) (2026-06-27)
 
 
 ### Bug Fixes
 
-* **backend:** defer realtime refresh during backfill ([ebe5ddf](https://github.com/QaraLabs/adalqarau/commit/ebe5ddf7f20e065ac1d79fd34ed24e388dfc3d35))
+* **backend:** defer realtime refresh during backfill ([59bf5bf](https://github.com/QaraLabs/adalqarau/commit/59bf5bfcc858b25883d9ee967c323ec1f4eb10da))
 
 ## [1.42.19](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.18...backend-v1.42.19) (2026-06-27)
 
 
 ### Miscellaneous Chores
 
-* **ci:** fix lint and test checks ([f7f108c](https://github.com/QaraLabs/adalqarau/commit/f7f108cc0fadc1c17d27df963da96dfb7c97051d))
+* **ci:** fix lint and test checks ([e3f59e3](https://github.com/QaraLabs/adalqarau/commit/e3f59e3a072f7fbc4397be59ca274d114d8b7f6b))
 
 ## [1.42.18](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.17...backend-v1.42.18) (2026-06-27)
 
 
 ### Bug Fixes
 
-* **backend:** gate sync worker realtime indicators ([ecf9259](https://github.com/QaraLabs/adalqarau/commit/ecf92599c14dff7f553e825b403174fa2ed7cea0))
+* **backend:** gate sync worker realtime indicators ([abc0637](https://github.com/QaraLabs/adalqarau/commit/abc0637a08edab150d46cab85a03462a187b1ca1))
 
 ## [1.42.17](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.16...backend-v1.42.17) (2026-06-27)
 
 
 ### Bug Fixes
 
-* **backend:** add anomalous price comparison ([9aebaa3](https://github.com/QaraLabs/adalqarau/commit/9aebaa338989e7cf7ce1d92d2cf76c75fe7dfb3e))
+* **backend:** add anomalous price comparison ([b540111](https://github.com/QaraLabs/adalqarau/commit/b540111c1187c735e540e54daf7484752a300d17))
 
 ## [1.42.16](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.15...backend-v1.42.16) (2026-06-27)
 
 
 ### Bug Fixes
 
-* **backend:** return joint bidder contracts ([08e50c7](https://github.com/QaraLabs/adalqarau/commit/08e50c7c5e7bf6c5669bb78515a6de460f52a908))
+* **backend:** return joint bidder contracts ([1465f42](https://github.com/QaraLabs/adalqarau/commit/1465f42dee50eafcc57c922035344e5ac4bdf2b0))
 
 ## [1.42.15](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.14...backend-v1.42.15) (2026-06-27)
 
 
 ### Bug Fixes
 
-* **backend:** optimize indicator API performance ([4f03671](https://github.com/QaraLabs/adalqarau/commit/4f036719abc6a0bd47b12416a50cb4ce8481fcb9))
+* **backend:** optimize indicator API performance ([8ff3311](https://github.com/QaraLabs/adalqarau/commit/8ff3311bea4e22736973e3922c260709c51556e0))
 
 ## [1.42.14](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.13...backend-v1.42.14) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** repair realtime indicator processing ([d4018bc](https://github.com/QaraLabs/adalqarau/commit/d4018bca4e82028f4ab3c29d4bbb6860c7fa8eba))
+* **backend:** repair realtime indicator processing ([56912eb](https://github.com/QaraLabs/adalqarau/commit/56912eb2db35a2eb69d98427d6da6e72a9f8d694))
 
 ## [1.42.13](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.12...backend-v1.42.13) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** run joint bidders before heavy indicators ([b0a534b](https://github.com/QaraLabs/adalqarau/commit/b0a534ba9606fff32c2e008ab2078f2e72b8d1c7))
+* **backend:** run joint bidders before heavy indicators ([9c1f4b2](https://github.com/QaraLabs/adalqarau/commit/9c1f4b2148eeae45ad6d496ad31f4620ca2cf690))
 
 ## [1.42.12](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.11...backend-v1.42.12) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** run suspicious recalculation before heavy indicators ([6c32de4](https://github.com/QaraLabs/adalqarau/commit/6c32de41d3422be02dd3f4286a9b40c29e9b8791))
+* **backend:** run suspicious recalculation before heavy indicators ([8f1436e](https://github.com/QaraLabs/adalqarau/commit/8f1436e39b3b7965ca1430065fe8cc18acf018e4))
 
 ## [1.42.11](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.10...backend-v1.42.11) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** run suspicious recalculation before partnership analytics ([9349bf4](https://github.com/QaraLabs/adalqarau/commit/9349bf495838fbe9e1b68758f63734cb546f6db8))
+* **backend:** run suspicious recalculation before partnership analytics ([2659db9](https://github.com/QaraLabs/adalqarau/commit/2659db956f2ed6c25360ab2c696e3224259e50c2))
 
 ## [1.42.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.9...backend-v1.42.10) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** recalculate suspicious contracts in sync worker ([fd868c4](https://github.com/QaraLabs/adalqarau/commit/fd868c4bcb5a96d7b19bcce37a7139fb94d88274))
+* **backend:** recalculate suspicious contracts in sync worker ([520a997](https://github.com/QaraLabs/adalqarau/commit/520a997236195c85a1a28eecb94cf1ed587178aa))
 
 ## [1.42.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.8...backend-v1.42.9) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** disable cache for realtime analytics ([9c89e4b](https://github.com/QaraLabs/adalqarau/commit/9c89e4b0ba3febc5b592ea6b522325c97de9e298))
+* **backend:** disable cache for realtime analytics ([8001f6b](https://github.com/QaraLabs/adalqarau/commit/8001f6b02a851872f668486c71b9526997c88ac1))
 
 ## [1.42.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.7...backend-v1.42.8) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** generate ids for anomalous indicators ([6d4d768](https://github.com/QaraLabs/adalqarau/commit/6d4d768f631ace82948a53734231ed3389aa0ffc))
+* **backend:** generate ids for anomalous indicators ([20c8cb2](https://github.com/QaraLabs/adalqarau/commit/20c8cb286d6fa6fe4ce0c8b5280f41106ba7a11d))
 
 ## [1.42.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.6...backend-v1.42.7) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** avoid locking analytics reads during refresh ([0b8cc60](https://github.com/QaraLabs/adalqarau/commit/0b8cc604861c317c7721826cd9009ff4bb6b3988))
+* **backend:** avoid locking analytics reads during refresh ([e5a8d8d](https://github.com/QaraLabs/adalqarau/commit/e5a8d8d502d0c95ce10f691201d097360679a1f3))
 
 ## [1.42.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.5...backend-v1.42.6) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** refresh analytics aggregates atomically ([c171a9b](https://github.com/QaraLabs/adalqarau/commit/c171a9bb84ba512c8187505f261f130adb807d15))
+* **backend:** refresh analytics aggregates atomically ([d485be8](https://github.com/QaraLabs/adalqarau/commit/d485be8c60cf59d4cad56092c2729682955323b4))
 
 ## [1.42.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.4...backend-v1.42.5) (2026-06-26)
 
 
 ### Bug Fixes
 
-* **backend:** run contract sync sources independently ([a7b9baa](https://github.com/QaraLabs/adalqarau/commit/a7b9baac2d238453dc797a7e5c0ff5544eeb8fbb))
+* **backend:** run contract sync sources independently ([8d09ee4](https://github.com/QaraLabs/adalqarau/commit/8d09ee499d5fdca259cfc293c604ff42c0051018))
 
 ## [1.42.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.3...backend-v1.42.4) (2026-06-25)
 
 
 ### Bug Fixes
 
-* **backend:** process unloads outside sync loop ([289a2f8](https://github.com/QaraLabs/adalqarau/commit/289a2f8ba53328d89d939bf75f0121d2aaae85f5))
+* **backend:** process unloads outside sync loop ([1d5d642](https://github.com/QaraLabs/adalqarau/commit/1d5d6428f929fe772eef5f000ae8278996287ac4))
 
 ## [1.42.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.2...backend-v1.42.3) (2026-06-25)
 
 
 ### Bug Fixes
 
-* **backend:** allow empty indicator facets ([ce86bae](https://github.com/QaraLabs/adalqarau/commit/ce86baed3b4247f99d2b0f60a56db8f131304135))
+* **backend:** allow empty indicator facets ([b0256f2](https://github.com/QaraLabs/adalqarau/commit/b0256f26022864484a23821603a77cff1ecba278))
 
 ## [1.42.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.1...backend-v1.42.2) (2026-06-25)
 
 
 ### Bug Fixes
 
-* **backend:** store unload request JSON as text ([3fae0b4](https://github.com/QaraLabs/adalqarau/commit/3fae0b4b3186b1e22e20f1477c0366de1e4b2e80))
+* **backend:** store unload request JSON as text ([b7b72f7](https://github.com/QaraLabs/adalqarau/commit/b7b72f72cc19ede1d3b9a84ed236a198cfe3d7ef))
 
 ## [1.42.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.42.0...backend-v1.42.1) (2026-06-25)
 
 
 ### Bug Fixes
 
-* **backend:** correct analytics indicator region labels ([200089d](https://github.com/QaraLabs/adalqarau/commit/200089d3883b8d7616fcba56c4b150b5284ec3b2))
+* **backend:** correct analytics indicator region labels ([bb028f3](https://github.com/QaraLabs/adalqarau/commit/bb028f340e6c9e4d068c6945c23daf6f1e1eb92e))
 
 ## [1.42.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.2...backend-v1.42.0) (2026-06-25)
 
 
 ### Features
 
-* **backend:** process analytics and exports in sync worker ([76612de](https://github.com/QaraLabs/adalqarau/commit/76612def7162e3a1b73d707b5012d73ccc95c4b2))
+* **backend:** process analytics and exports in sync worker ([47e7d87](https://github.com/QaraLabs/adalqarau/commit/47e7d87fb59d6c95aaa274f94aa331ffb6e30f46))
 
 ## [1.41.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.1...backend-v1.41.2) (2026-06-25)
 
 
 ### Bug Fixes
 
-* **backend:** populate company risk views without concurrent refresh ([d93101d](https://github.com/QaraLabs/adalqarau/commit/d93101d46f7d05ac22c68fb1af433bc8e8618354))
+* **backend:** populate company risk views without concurrent refresh ([463a681](https://github.com/QaraLabs/adalqarau/commit/463a681c3d33add1f9b198a74b6884d992252896))
 
 ## [1.41.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.41.0...backend-v1.41.1) (2026-06-25)
 
 
 ### Bug Fixes
 
-* **backend:** guard task and risk view queries against schema/runtime issues ([2b9524a](https://github.com/QaraLabs/adalqarau/commit/2b9524a8c8b3d5a564e7d5c4a30b54b526b60936))
+* **backend:** guard task and risk view queries against schema/runtime issues ([093dd78](https://github.com/QaraLabs/adalqarau/commit/093dd7815f59de5cfd4cbfc81552b3e1fde1659a))
 
 ## [1.41.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.40.0...backend-v1.41.0) (2026-06-25)
 
 
 ### Features
 
-* **backend:** process archival contracts in single sync worker loop ([279075b](https://github.com/QaraLabs/adalqarau/commit/279075b3f6b4f429a5c45e426c78e461e36d9b29))
+* **backend:** process archival contracts in single sync worker loop ([9485b7e](https://github.com/QaraLabs/adalqarau/commit/9485b7e90f8f2b144373c14b0f545491aecc98ec))
 
 ## [1.40.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.39.1...backend-v1.40.0) (2026-06-25)
 
 
 ### Features
 
-* **backend:** rebuild contract sync runtime ([e684fd8](https://github.com/QaraLabs/adalqarau/commit/e684fd8127850c03e4cd77858dab9ee90725c6a1))
+* **backend:** rebuild contract sync runtime ([039c6c0](https://github.com/QaraLabs/adalqarau/commit/039c6c0a0af28355a34725d2b854031060ca9bbf))
 
 ## [1.39.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.39.0...backend-v1.39.1) (2026-06-24)
 
 
 ### Bug Fixes
 
-* **backend:** release guarded hatchet deploy ([6a91202](https://github.com/QaraLabs/adalqarau/commit/6a91202d0c9fa1a8bcc2dbe93686ac32b6ec3ba4))
+* **backend:** release guarded hatchet deploy ([13a6b57](https://github.com/QaraLabs/adalqarau/commit/13a6b575a4185e493f8e7ceee6047f77b8dbd023))
 
 ## [1.39.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.38.1...backend-v1.39.0) (2026-06-24)
 
 
 ### Features
 
-* **backend:** consolidate production runtime ([2de104c](https://github.com/QaraLabs/adalqarau/commit/2de104c3fb61005495c302dfdd48d5943b7c0ee5))
+* **backend:** consolidate production runtime ([a97d5d6](https://github.com/QaraLabs/adalqarau/commit/a97d5d6f06ea5ba808b5ba9770758301f81e4a68))
 
 ## [1.38.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.38.0...backend-v1.38.1) (2026-06-24)
 
 
 ### Bug Fixes
 
-* **auth:** issue Authula session cookie after OAuth ([b9cbd66](https://github.com/QaraLabs/adalqarau/commit/b9cbd66f25f86509b467897d27097c823c892e4b))
+* **auth:** issue Authula session cookie after OAuth ([3dc407e](https://github.com/QaraLabs/adalqarau/commit/3dc407edd43aa532a1facefb9b0651bcf2f77a36))
 
 ## [1.38.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.7...backend-v1.38.0) (2026-06-24)
 
 
 ### Features
 
-* **auth:** make Authula sessions authoritative ([b19678e](https://github.com/QaraLabs/adalqarau/commit/b19678ecdbe047bdd5b963d670fc15c3f714c3cb))
+* **auth:** make Authula sessions authoritative ([d486366](https://github.com/QaraLabs/adalqarau/commit/d486366a69e4a10b8ae804cc2ee8a1b5b1aee63a))
 
 ## [1.37.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.6...backend-v1.37.7) (2026-06-24)
 
 
 ### Bug Fixes
 
-* **frontend:** simplify auth session handling ([ac0b7df](https://github.com/QaraLabs/adalqarau/commit/ac0b7df50552359476de07ab31e75646b9c985db))
+* **frontend:** simplify auth session handling ([af9de19](https://github.com/QaraLabs/adalqarau/commit/af9de19c19713e5966d6db73a68562e89687deec))
 
 ## [1.37.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.5...backend-v1.37.6) (2026-06-24)
 
 
 ### Miscellaneous Chores
 
-* **backend:** sync generated protobuf artifacts ([15c5424](https://github.com/QaraLabs/adalqarau/commit/15c542448809e9576bc79f931bc7d9ee7b104be8))
+* **backend:** sync generated protobuf artifacts ([93b6c35](https://github.com/QaraLabs/adalqarau/commit/93b6c355edc85a5bb23f8d3b34fb6616e8f2608a))
 
 ## [1.37.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.4...backend-v1.37.5) (2026-06-24)
 
 
 ### Bug Fixes
 
-* **auth:** preserve google user roles on login ([0ee7978](https://github.com/QaraLabs/adalqarau/commit/0ee7978edf16b795f1d56908647ea19562bb9caa))
-* **auth:** restore google viewer onboarding ([bc55f16](https://github.com/QaraLabs/adalqarau/commit/bc55f161ea4e2c3c5bbada6b369f7d4f1c7aaa97))
+* **auth:** preserve google user roles on login ([24bc500](https://github.com/QaraLabs/adalqarau/commit/24bc50096072a18db1d60656c2c737e79a1320c9))
+* **auth:** restore google viewer onboarding ([e59583b](https://github.com/QaraLabs/adalqarau/commit/e59583b49dbd202607adf455ec7cc0b2c8ea7374))
 
 ## [1.37.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.3...backend-v1.37.4) (2026-06-24)
 
 
 ### Miscellaneous Chores
 
-* remove duplicate ([fe20800](https://github.com/QaraLabs/adalqarau/commit/fe208002a6ad54f9783abb2f82a33a5f27640142))
+* remove duplicate ([85881ff](https://github.com/QaraLabs/adalqarau/commit/85881ff4811b7391939dfc5999fa8f00ce74c673))
 
 ## [1.37.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.2...backend-v1.37.3) (2026-06-24)
 
 
 ### Bug Fixes
 
-* **frontend:** use worker-safe connect transport ([de28bd0](https://github.com/QaraLabs/adalqarau/commit/de28bd03d0fca31f46a104ed30cbcf1d206c6599))
+* **frontend:** use worker-safe connect transport ([f75d31c](https://github.com/QaraLabs/adalqarau/commit/f75d31cf3dc9ba94c0385339e0486f8a15bb5172))
 
 ## [1.37.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.1...backend-v1.37.2) (2026-06-24)
 
 
 ### Bug Fixes
 
-* allow all regions by default ([e354188](https://github.com/QaraLabs/adalqarau/commit/e354188c913e486284101795cbcaaae32ba81258))
+* allow all regions by default ([b94c36b](https://github.com/QaraLabs/adalqarau/commit/b94c36bf453afc7c80ae0394ff6c6fbb60e8e482))
 
 ## [1.37.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.37.0...backend-v1.37.1) (2026-06-24)
 
 
 ### Bug Fixes
 
-* **auth:** support google-only viewer accounts ([eedeae0](https://github.com/QaraLabs/adalqarau/commit/eedeae0a6617baa8de8325d018ce49a0a5b4dea4))
+* **auth:** support google-only viewer accounts ([ff03e09](https://github.com/QaraLabs/adalqarau/commit/ff03e09722da67dc907c8e9afbed148ec0bdd6a8))
 
 ## [1.37.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.36.0...backend-v1.37.0) (2026-06-23)
 
 
 ### Features
 
-* **auth:** add Authula Google OAuth and server-side API session bridge ([1b7f60b](https://github.com/QaraLabs/adalqarau/commit/1b7f60bf427ef291037fa3ee2b9bdf75446eb371))
+* **auth:** add Authula Google OAuth and server-side API session bridge ([0fee17b](https://github.com/QaraLabs/adalqarau/commit/0fee17b5c4b9df062fd5855b9f4b3ca8cabbb4ad))
 
 ## [1.36.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.4...backend-v1.36.0) (2026-06-23)
 
 
 ### Features
 
-* **frontend:** expand public analytics period ([b473e8a](https://github.com/QaraLabs/adalqarau/commit/b473e8a560f3c47e5a8309cc28726e496c916a83))
+* **frontend:** expand public analytics period ([7a2b8a2](https://github.com/QaraLabs/adalqarau/commit/7a2b8a2ddc20937095c79ccf2fc8612b10722cd8))
 
 ## [1.35.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.3...backend-v1.35.4) (2026-06-22)
 
 
 ### Bug Fixes
 
-* **backend:** speed up archival contract sync ([550ddb3](https://github.com/QaraLabs/adalqarau/commit/550ddb38aa4160ffde076c405d70fb5a93e4518a))
+* **backend:** speed up archival contract sync ([a6e1736](https://github.com/QaraLabs/adalqarau/commit/a6e173629ac9d6de9a901c8ec661d80cc4342b36))
 
 ## [1.35.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.2...backend-v1.35.3) (2026-06-22)
 
 
 ### Bug Fixes
 
-* **backend:** serialize archival contract sync ([a90fa72](https://github.com/QaraLabs/adalqarau/commit/a90fa720ff11fce409c0e52924c824e677760269))
+* **backend:** serialize archival contract sync ([e1cc76d](https://github.com/QaraLabs/adalqarau/commit/e1cc76d5cf96826c8e967ea406d997f742347fee))
 
 ## [1.35.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.1...backend-v1.35.2) (2026-06-22)
 
 
 ### Bug Fixes
 
-* **backend:** sync archival contracts ([ece92ce](https://github.com/QaraLabs/adalqarau/commit/ece92ce94846e9f757594561e0cd37081b2a6ba0))
+* **backend:** sync archival contracts ([ab63788](https://github.com/QaraLabs/adalqarau/commit/ab63788d1d538f209b5d3b694eac76899a94475d))
 
 ## [1.35.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.35.0...backend-v1.35.1) (2026-06-22)
 
 
 ### Bug Fixes
 
-* **backend:** resync contracts by financial year ([5449551](https://github.com/QaraLabs/adalqarau/commit/54495517de4724fe7b6bd4787bb874364d4c6d4f))
+* **backend:** resync contracts by financial year ([0b80a97](https://github.com/QaraLabs/adalqarau/commit/0b80a97ecf36d2ccc79f81180220fd0779b4b9ad))
 
 ## [1.35.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.34.9...backend-v1.35.0) (2026-06-20)
 
 
 ### Features
 
-* **backend:** add durable contract sync pipeline ([d88356f](https://github.com/QaraLabs/adalqarau/commit/d88356f73860ec28bf376b79a333b70e807ed81d))
+* **backend:** add durable contract sync pipeline ([b44fffc](https://github.com/QaraLabs/adalqarau/commit/b44fffca6a6587feda1ab26424574f6c590c2eb2))
 
 
 ### Bug Fixes
 
-* **backend:** cast enstru price payload to jsonb ([bb80b6a](https://github.com/QaraLabs/adalqarau/commit/bb80b6ac4d2116cc4a0240342bcc98840c2aae87))
-* **backend:** decode enstru price json bytes ([8b6da55](https://github.com/QaraLabs/adalqarau/commit/8b6da55743121deb35b408915d380c66696860f3))
-* **backend:** increase contract backfill throughput ([34fd79b](https://github.com/QaraLabs/adalqarau/commit/34fd79bf298a4103fff7f1f69960affbc2f07b09))
-* **backend:** move maintenance crons to hatchet ([f205ed7](https://github.com/QaraLabs/adalqarau/commit/f205ed7d97062a2f11074bacf48b387e91462c58))
-* **backend:** repair pre-rebuild migrations ([1c7cdca](https://github.com/QaraLabs/adalqarau/commit/1c7cdcabde14604e61d0727118c3cbf1d14558ce))
-* **backend:** retry goszakup contract batch fetch ([ff113ad](https://github.com/QaraLabs/adalqarau/commit/ff113adabac502ea41b8ff1338b2a572323052dc))
-* **backend:** retry transient goszakup price errors ([3456c82](https://github.com/QaraLabs/adalqarau/commit/3456c82552cf23648842c8a8af9881400037c97e))
-* **backend:** stabilize contract backfill scheduling ([4dcca22](https://github.com/QaraLabs/adalqarau/commit/4dcca225fe883969698da042c6b90be1daa5c6be))
+* **backend:** cast enstru price payload to jsonb ([915ac13](https://github.com/QaraLabs/adalqarau/commit/915ac13dbf75eece677debc02c576fa2455b9a17))
+* **backend:** decode enstru price json bytes ([dc87419](https://github.com/QaraLabs/adalqarau/commit/dc87419acc02609bf0e48a3c652a7f9af430ac5f))
+* **backend:** increase contract backfill throughput ([53327c6](https://github.com/QaraLabs/adalqarau/commit/53327c695937ef46a7bbc717585c60375e0808eb))
+* **backend:** move maintenance crons to hatchet ([3518821](https://github.com/QaraLabs/adalqarau/commit/35188214fb317e86a097bb1aad7fbed4b1547242))
+* **backend:** repair pre-rebuild migrations ([299a52c](https://github.com/QaraLabs/adalqarau/commit/299a52c7495daf97f63d8474b9f3675b95b175ae))
+* **backend:** retry goszakup contract batch fetch ([5cb6fb0](https://github.com/QaraLabs/adalqarau/commit/5cb6fb0d6ecc19001744ee1740be3afac98b5cb3))
+* **backend:** retry transient goszakup price errors ([16034db](https://github.com/QaraLabs/adalqarau/commit/16034db4b088593c83ce7ce64b76cc910c56d337))
+* **backend:** stabilize contract backfill scheduling ([6182d44](https://github.com/QaraLabs/adalqarau/commit/6182d441920c121f5367d13d171ecbaac20bb844))
 
 
 ### Miscellaneous Chores
 
-* **release:** restore backend production image [skip ci] ([0a06f96](https://github.com/QaraLabs/adalqarau/commit/0a06f96b28d57797995c018fe938e66e78c4d99f))
-* **trunk:** release backend 1.32.10 ([#206](https://github.com/QaraLabs/adalqarau/issues/206)) ([8ecfba3](https://github.com/QaraLabs/adalqarau/commit/8ecfba3f2b0d5252025fff370c76abff614e50e0))
-* **trunk:** release backend 1.32.9 ([#203](https://github.com/QaraLabs/adalqarau/issues/203)) ([37f3c12](https://github.com/QaraLabs/adalqarau/commit/37f3c128ec3a06f7b30762b397fff306419826f9))
-* **trunk:** release backend 1.33.0 ([#207](https://github.com/QaraLabs/adalqarau/issues/207)) ([ec3f7a7](https://github.com/QaraLabs/adalqarau/commit/ec3f7a7dccdd72768727e44dc735cc53bde2e900))
-* **trunk:** release backend 1.34.0 ([#208](https://github.com/QaraLabs/adalqarau/issues/208)) ([888a02f](https://github.com/QaraLabs/adalqarau/commit/888a02fb97265745a4448065dbf0be7ced7fa932))
-* **trunk:** release backend 1.34.0 ([#209](https://github.com/QaraLabs/adalqarau/issues/209)) ([784da8b](https://github.com/QaraLabs/adalqarau/commit/784da8bbc3769016a619cfc068f294ab38a36ab1))
+* **release:** restore backend production image [skip ci] ([2dfad91](https://github.com/QaraLabs/adalqarau/commit/2dfad916aea724881d729ff3085857cc0b137cf5))
+* **trunk:** release backend 1.32.10 ([#206](https://github.com/QaraLabs/adalqarau/issues/206)) ([df7eadd](https://github.com/QaraLabs/adalqarau/commit/df7eadd812bce0d012470f64388b10879cfb1f0d))
+* **trunk:** release backend 1.32.9 ([#203](https://github.com/QaraLabs/adalqarau/issues/203)) ([893dd96](https://github.com/QaraLabs/adalqarau/commit/893dd96d97abfaf952a7ff384b0e04d16eda9afa))
+* **trunk:** release backend 1.33.0 ([#207](https://github.com/QaraLabs/adalqarau/issues/207)) ([0c05bd3](https://github.com/QaraLabs/adalqarau/commit/0c05bd30b5ab598c9988931d96e40471a5aa839c))
+* **trunk:** release backend 1.34.0 ([#208](https://github.com/QaraLabs/adalqarau/issues/208)) ([f7cbd99](https://github.com/QaraLabs/adalqarau/commit/f7cbd99a0843bdb6a10ae7c6c60860367704de16))
+* **trunk:** release backend 1.34.0 ([#209](https://github.com/QaraLabs/adalqarau/issues/209)) ([755549d](https://github.com/QaraLabs/adalqarau/commit/755549d66b2a5a30c003d737f170bb1f78c84547))
 
 
 ### Code Refactoring
 
-* **backend:** use sqlc in services ([1a0b5d1](https://github.com/QaraLabs/adalqarau/commit/1a0b5d12132473853839da8007c9c1b70b47bc48))
+* **backend:** use sqlc in services ([30a1394](https://github.com/QaraLabs/adalqarau/commit/30a13940e69f7acc3ce2c77401b12e3e47dd6eb7))
 
 ## [1.34.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.33.0...backend-v1.34.0) (2026-06-20)
 
 
 ### Features
 
-* **backend:** add durable contract sync pipeline ([d88356f](https://github.com/QaraLabs/adalqarau/commit/d88356f73860ec28bf376b79a333b70e807ed81d))
-* **backend:** collect kazakh procurement text ([77d1f29](https://github.com/QaraLabs/adalqarau/commit/77d1f2985e60f85eadc8064238e263851033589d))
-* **backend:** expose kazakh trade method analytics ([af4c1bc](https://github.com/QaraLabs/adalqarau/commit/af4c1bc45730ac7052c4db725bd84d635e45a0dc))
+* **backend:** add durable contract sync pipeline ([b44fffc](https://github.com/QaraLabs/adalqarau/commit/b44fffca6a6587feda1ab26424574f6c590c2eb2))
+* **backend:** collect kazakh procurement text ([6946ea9](https://github.com/QaraLabs/adalqarau/commit/6946ea9f2186879ef77cc2e019596713d1fe4fe7))
+* **backend:** expose kazakh trade method analytics ([d207709](https://github.com/QaraLabs/adalqarau/commit/d207709a214ac184ebd99c2663423c4d2c30a1ea))
 
 
 ### Bug Fixes
 
-* **backend:** align Go style guide linting ([74d5827](https://github.com/QaraLabs/adalqarau/commit/74d5827bac13fcc5e46a1a3f1e98f8c40fb07ec6))
-* **backend:** cast enstru price payload to jsonb ([bb80b6a](https://github.com/QaraLabs/adalqarau/commit/bb80b6ac4d2116cc4a0240342bcc98840c2aae87))
-* **backend:** decode enstru price json bytes ([8b6da55](https://github.com/QaraLabs/adalqarau/commit/8b6da55743121deb35b408915d380c66696860f3))
-* **backend:** increase contract backfill throughput ([34fd79b](https://github.com/QaraLabs/adalqarau/commit/34fd79bf298a4103fff7f1f69960affbc2f07b09))
-* **backend:** move maintenance crons to hatchet ([f205ed7](https://github.com/QaraLabs/adalqarau/commit/f205ed7d97062a2f11074bacf48b387e91462c58))
-* **backend:** prevent trade method identity exhaustion ([0c29960](https://github.com/QaraLabs/adalqarau/commit/0c2996009534aacbae3bfe7bee7b69acea962ad2))
-* **backend:** repair pre-rebuild migrations ([1c7cdca](https://github.com/QaraLabs/adalqarau/commit/1c7cdcabde14604e61d0727118c3cbf1d14558ce))
-* **backend:** retry goszakup contract batch fetch ([ff113ad](https://github.com/QaraLabs/adalqarau/commit/ff113adabac502ea41b8ff1338b2a572323052dc))
-* **backend:** retry transient goszakup price errors ([3456c82](https://github.com/QaraLabs/adalqarau/commit/3456c82552cf23648842c8a8af9881400037c97e))
-* **backend:** return nil after contract detail inserts ([a83464f](https://github.com/QaraLabs/adalqarau/commit/a83464f167babbcb85484ec0a46013153c97f630))
-* **backend:** return nil after partnership count scan ([18412dd](https://github.com/QaraLabs/adalqarau/commit/18412ddd704023eaaa3d9aa42a2f8838904ed735))
-* **backend:** split frequent cobidders jobs ([023da3f](https://github.com/QaraLabs/adalqarau/commit/023da3fe77f30ba3581cd0df565892cd57dfb266))
-* **backend:** stabilize contract backfill scheduling ([4dcca22](https://github.com/QaraLabs/adalqarau/commit/4dcca225fe883969698da042c6b90be1daa5c6be))
-* **backend:** stabilize hatchet heavy jobs ([8c8a0cf](https://github.com/QaraLabs/adalqarau/commit/8c8a0cf29d959363b307764817868509a0fdbf6b))
-* **backend:** stabilize kazakh text migration ([49d727e](https://github.com/QaraLabs/adalqarau/commit/49d727eca27cbf4ee8e0a239add2d81513400427))
-* **backend:** stop treating successful hatchet jobs as failed ([51c02e8](https://github.com/QaraLabs/adalqarau/commit/51c02e8e2311168ecf34dbcfdd2539b7d3c697a3))
+* **backend:** align Go style guide linting ([c6083c2](https://github.com/QaraLabs/adalqarau/commit/c6083c2c820684b5d6db4421f774eeb35a1c90d9))
+* **backend:** cast enstru price payload to jsonb ([915ac13](https://github.com/QaraLabs/adalqarau/commit/915ac13dbf75eece677debc02c576fa2455b9a17))
+* **backend:** decode enstru price json bytes ([dc87419](https://github.com/QaraLabs/adalqarau/commit/dc87419acc02609bf0e48a3c652a7f9af430ac5f))
+* **backend:** increase contract backfill throughput ([53327c6](https://github.com/QaraLabs/adalqarau/commit/53327c695937ef46a7bbc717585c60375e0808eb))
+* **backend:** move maintenance crons to hatchet ([3518821](https://github.com/QaraLabs/adalqarau/commit/35188214fb317e86a097bb1aad7fbed4b1547242))
+* **backend:** prevent trade method identity exhaustion ([e3726c8](https://github.com/QaraLabs/adalqarau/commit/e3726c8157a1b98249ff92eef7e17df0a6393836))
+* **backend:** repair pre-rebuild migrations ([299a52c](https://github.com/QaraLabs/adalqarau/commit/299a52c7495daf97f63d8474b9f3675b95b175ae))
+* **backend:** retry goszakup contract batch fetch ([5cb6fb0](https://github.com/QaraLabs/adalqarau/commit/5cb6fb0d6ecc19001744ee1740be3afac98b5cb3))
+* **backend:** retry transient goszakup price errors ([16034db](https://github.com/QaraLabs/adalqarau/commit/16034db4b088593c83ce7ce64b76cc910c56d337))
+* **backend:** return nil after contract detail inserts ([d395407](https://github.com/QaraLabs/adalqarau/commit/d3954073820d9643c7cc04b67a3ba2602c50cd20))
+* **backend:** return nil after partnership count scan ([27b72a4](https://github.com/QaraLabs/adalqarau/commit/27b72a47ce9a2023e733732164dc29671c1c6e85))
+* **backend:** split frequent cobidders jobs ([dd0a251](https://github.com/QaraLabs/adalqarau/commit/dd0a251b2f5954fdd11df32331906ad1758dad18))
+* **backend:** stabilize contract backfill scheduling ([6182d44](https://github.com/QaraLabs/adalqarau/commit/6182d441920c121f5367d13d171ecbaac20bb844))
+* **backend:** stabilize hatchet heavy jobs ([e433964](https://github.com/QaraLabs/adalqarau/commit/e433964ade545a40d2ac46bc7d0b9747a4708aa4))
+* **backend:** stabilize kazakh text migration ([23ec66d](https://github.com/QaraLabs/adalqarau/commit/23ec66d6fa81292dc9cc379f7d6ef11171ed4acf))
+* **backend:** stop treating successful hatchet jobs as failed ([2149080](https://github.com/QaraLabs/adalqarau/commit/214908092043a67894ab708c7bc5a1c5626d9f42))
 
 
 ### Documentation
 
-* improve agent instructions ([064f8ea](https://github.com/QaraLabs/adalqarau/commit/064f8eaa2f7804566bfe26ad8e7b229cb5962fdb))
+* improve agent instructions ([c2cce7a](https://github.com/QaraLabs/adalqarau/commit/c2cce7a6b6467212465290f4cca6dc2c8f5ecb08))
 
 
 ### Miscellaneous Chores
 
-* **release:** restore backend production image [skip ci] ([0a06f96](https://github.com/QaraLabs/adalqarau/commit/0a06f96b28d57797995c018fe938e66e78c4d99f))
-* **trunk:** release backend 1.30.3 ([#149](https://github.com/QaraLabs/adalqarau/issues/149)) ([ac71ca2](https://github.com/QaraLabs/adalqarau/commit/ac71ca20f3172777e64a85c0155ca11611eba428))
-* **trunk:** release backend 1.31.0 ([#150](https://github.com/QaraLabs/adalqarau/issues/150)) ([5a42709](https://github.com/QaraLabs/adalqarau/commit/5a427090ecad7b8cf08929e6cdf8c7a8eb0e318f))
-* **trunk:** release backend 1.31.1 ([#152](https://github.com/QaraLabs/adalqarau/issues/152)) ([0e02f21](https://github.com/QaraLabs/adalqarau/commit/0e02f21082d33d38372031a8e96b22cf2bcf6e68))
-* **trunk:** release backend 1.32.0 ([#153](https://github.com/QaraLabs/adalqarau/issues/153)) ([53700e0](https://github.com/QaraLabs/adalqarau/commit/53700e0fdd67aa8ef842e0b2471dea8f8f9f4f1a))
-* **trunk:** release backend 1.32.1 ([#156](https://github.com/QaraLabs/adalqarau/issues/156)) ([d1529d0](https://github.com/QaraLabs/adalqarau/commit/d1529d02a57d639efa3a8b512559e50844acddad))
-* **trunk:** release backend 1.32.10 ([#206](https://github.com/QaraLabs/adalqarau/issues/206)) ([8ecfba3](https://github.com/QaraLabs/adalqarau/commit/8ecfba3f2b0d5252025fff370c76abff614e50e0))
-* **trunk:** release backend 1.32.2 ([#157](https://github.com/QaraLabs/adalqarau/issues/157)) ([0ca1fb6](https://github.com/QaraLabs/adalqarau/commit/0ca1fb687673dc96d2ccce612ddeefe29afaa486))
-* **trunk:** release backend 1.32.3 ([#163](https://github.com/QaraLabs/adalqarau/issues/163)) ([fa2cc45](https://github.com/QaraLabs/adalqarau/commit/fa2cc45059972492a5dce9a97c151a3c3a03496e))
-* **trunk:** release backend 1.32.4 ([#165](https://github.com/QaraLabs/adalqarau/issues/165)) ([7b1be81](https://github.com/QaraLabs/adalqarau/commit/7b1be8182bf17a576b5ac335c7110188469f6868))
-* **trunk:** release backend 1.32.5 ([#166](https://github.com/QaraLabs/adalqarau/issues/166)) ([f20831a](https://github.com/QaraLabs/adalqarau/commit/f20831a6853e182f5253dcdc869b524cfefe9597))
-* **trunk:** release backend 1.32.6 ([#172](https://github.com/QaraLabs/adalqarau/issues/172)) ([4f6e377](https://github.com/QaraLabs/adalqarau/commit/4f6e377c81d3ddab990be2faa2283b1b021811ac))
-* **trunk:** release backend 1.32.7 ([#173](https://github.com/QaraLabs/adalqarau/issues/173)) ([0420afc](https://github.com/QaraLabs/adalqarau/commit/0420afc19143a67c6464ee0a9d7798eed748a7d9))
-* **trunk:** release backend 1.32.8 ([#174](https://github.com/QaraLabs/adalqarau/issues/174)) ([ca5e03c](https://github.com/QaraLabs/adalqarau/commit/ca5e03cefb6c0242cb0c448a1203b4e6c7cc4149))
-* **trunk:** release backend 1.32.9 ([#203](https://github.com/QaraLabs/adalqarau/issues/203)) ([37f3c12](https://github.com/QaraLabs/adalqarau/commit/37f3c128ec3a06f7b30762b397fff306419826f9))
-* **trunk:** release backend 1.33.0 ([#207](https://github.com/QaraLabs/adalqarau/issues/207)) ([ec3f7a7](https://github.com/QaraLabs/adalqarau/commit/ec3f7a7dccdd72768727e44dc735cc53bde2e900))
-* **trunk:** release backend 1.34.0 ([#208](https://github.com/QaraLabs/adalqarau/issues/208)) ([888a02f](https://github.com/QaraLabs/adalqarau/commit/888a02fb97265745a4448065dbf0be7ced7fa932))
+* **release:** restore backend production image [skip ci] ([2dfad91](https://github.com/QaraLabs/adalqarau/commit/2dfad916aea724881d729ff3085857cc0b137cf5))
+* **trunk:** release backend 1.30.3 ([#149](https://github.com/QaraLabs/adalqarau/issues/149)) ([4dde382](https://github.com/QaraLabs/adalqarau/commit/4dde38245190833f6174dc5f53971a938dcd5f01))
+* **trunk:** release backend 1.31.0 ([#150](https://github.com/QaraLabs/adalqarau/issues/150)) ([bbe19a4](https://github.com/QaraLabs/adalqarau/commit/bbe19a4d721150b5497cbc8cec926e7e17a96069))
+* **trunk:** release backend 1.31.1 ([#152](https://github.com/QaraLabs/adalqarau/issues/152)) ([29650a1](https://github.com/QaraLabs/adalqarau/commit/29650a1566c13a337ca666cf8e8ae7d7b45dcca7))
+* **trunk:** release backend 1.32.0 ([#153](https://github.com/QaraLabs/adalqarau/issues/153)) ([607081d](https://github.com/QaraLabs/adalqarau/commit/607081d5c0fa34510d724bec815710c2923c4d66))
+* **trunk:** release backend 1.32.1 ([#156](https://github.com/QaraLabs/adalqarau/issues/156)) ([2049ef3](https://github.com/QaraLabs/adalqarau/commit/2049ef3faee10f62f075c6bdd3d354a8b47fe8f9))
+* **trunk:** release backend 1.32.10 ([#206](https://github.com/QaraLabs/adalqarau/issues/206)) ([df7eadd](https://github.com/QaraLabs/adalqarau/commit/df7eadd812bce0d012470f64388b10879cfb1f0d))
+* **trunk:** release backend 1.32.2 ([#157](https://github.com/QaraLabs/adalqarau/issues/157)) ([63d993a](https://github.com/QaraLabs/adalqarau/commit/63d993a7220d11a2f5f897bef26e8cfd86bcbb7b))
+* **trunk:** release backend 1.32.3 ([#163](https://github.com/QaraLabs/adalqarau/issues/163)) ([d726e9b](https://github.com/QaraLabs/adalqarau/commit/d726e9b17fc8fed71de7b22bd00f533c1a7abd59))
+* **trunk:** release backend 1.32.4 ([#165](https://github.com/QaraLabs/adalqarau/issues/165)) ([1cbc357](https://github.com/QaraLabs/adalqarau/commit/1cbc357d63803fc9caf3d33a4679827a049d6319))
+* **trunk:** release backend 1.32.5 ([#166](https://github.com/QaraLabs/adalqarau/issues/166)) ([c01d88f](https://github.com/QaraLabs/adalqarau/commit/c01d88f23b41868f61a4301fe5a5166dd4e7e19e))
+* **trunk:** release backend 1.32.6 ([#172](https://github.com/QaraLabs/adalqarau/issues/172)) ([bd46991](https://github.com/QaraLabs/adalqarau/commit/bd46991f0906d05a6c541eac4cd75cbe596cb5c7))
+* **trunk:** release backend 1.32.7 ([#173](https://github.com/QaraLabs/adalqarau/issues/173)) ([b898672](https://github.com/QaraLabs/adalqarau/commit/b8986728ca336fdc9751e0b6f1af23e652cbb7ac))
+* **trunk:** release backend 1.32.8 ([#174](https://github.com/QaraLabs/adalqarau/issues/174)) ([fde778f](https://github.com/QaraLabs/adalqarau/commit/fde778f8ac60a9bedbad15a559141517b5cfbfa9))
+* **trunk:** release backend 1.32.9 ([#203](https://github.com/QaraLabs/adalqarau/issues/203)) ([893dd96](https://github.com/QaraLabs/adalqarau/commit/893dd96d97abfaf952a7ff384b0e04d16eda9afa))
+* **trunk:** release backend 1.33.0 ([#207](https://github.com/QaraLabs/adalqarau/issues/207)) ([0c05bd3](https://github.com/QaraLabs/adalqarau/commit/0c05bd30b5ab598c9988931d96e40471a5aa839c))
+* **trunk:** release backend 1.34.0 ([#208](https://github.com/QaraLabs/adalqarau/issues/208)) ([f7cbd99](https://github.com/QaraLabs/adalqarau/commit/f7cbd99a0843bdb6a10ae7c6c60860367704de16))
 
 
 ### Code Refactoring
 
-* **backend:** add package docs and lint-related fixes ([b163659](https://github.com/QaraLabs/adalqarau/commit/b163659bef3e596ceef1365d1a61c58fd37e50b3))
-* **backend:** use sqlc in services ([1a0b5d1](https://github.com/QaraLabs/adalqarau/commit/1a0b5d12132473853839da8007c9c1b70b47bc48))
+* **backend:** add package docs and lint-related fixes ([012cbb8](https://github.com/QaraLabs/adalqarau/commit/012cbb889d2bb29ac7e6d754a7212b2e594dccf9))
+* **backend:** use sqlc in services ([30a1394](https://github.com/QaraLabs/adalqarau/commit/30a13940e69f7acc3ce2c77401b12e3e47dd6eb7))
 
 
 ### Build System
 
-* **backend:** generate artifacts during deploy ([13df898](https://github.com/QaraLabs/adalqarau/commit/13df898f5b487109e07ef1995c3272b5143a9137))
+* **backend:** generate artifacts during deploy ([d3c12ab](https://github.com/QaraLabs/adalqarau/commit/d3c12ab2d125de9042f0674e8a688684a1cd8125))
 
 ## [1.33.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.10...backend-v1.33.0) (2026-06-19)
 
 
 ### Features
 
-* **backend:** add durable contract sync pipeline ([d88356f](https://github.com/QaraLabs/adalqarau/commit/d88356f73860ec28bf376b79a333b70e807ed81d))
+* **backend:** add durable contract sync pipeline ([b44fffc](https://github.com/QaraLabs/adalqarau/commit/b44fffca6a6587feda1ab26424574f6c590c2eb2))
 
 
 ### Code Refactoring
 
-* **backend:** use sqlc in services ([1a0b5d1](https://github.com/QaraLabs/adalqarau/commit/1a0b5d12132473853839da8007c9c1b70b47bc48))
+* **backend:** use sqlc in services ([30a1394](https://github.com/QaraLabs/adalqarau/commit/30a13940e69f7acc3ce2c77401b12e3e47dd6eb7))
 
 ## [1.32.10](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.9...backend-v1.32.10) (2026-06-19)
 
 
 ### Bug Fixes
 
-* **backend:** retry goszakup contract batch fetch ([ff113ad](https://github.com/QaraLabs/adalqarau/commit/ff113adabac502ea41b8ff1338b2a572323052dc))
+* **backend:** retry goszakup contract batch fetch ([5cb6fb0](https://github.com/QaraLabs/adalqarau/commit/5cb6fb0d6ecc19001744ee1740be3afac98b5cb3))
 
 ## [1.32.9](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.8...backend-v1.32.9) (2026-06-18)
 
 
 ### Bug Fixes
 
-* **backend:** cast enstru price payload to jsonb ([bb80b6a](https://github.com/QaraLabs/adalqarau/commit/bb80b6ac4d2116cc4a0240342bcc98840c2aae87))
-* **backend:** decode enstru price json bytes ([8b6da55](https://github.com/QaraLabs/adalqarau/commit/8b6da55743121deb35b408915d380c66696860f3))
-* **backend:** increase contract backfill throughput ([34fd79b](https://github.com/QaraLabs/adalqarau/commit/34fd79bf298a4103fff7f1f69960affbc2f07b09))
-* **backend:** repair pre-rebuild migrations ([1c7cdca](https://github.com/QaraLabs/adalqarau/commit/1c7cdcabde14604e61d0727118c3cbf1d14558ce))
-* **backend:** retry transient goszakup price errors ([3456c82](https://github.com/QaraLabs/adalqarau/commit/3456c82552cf23648842c8a8af9881400037c97e))
-* **backend:** stabilize contract backfill scheduling ([4dcca22](https://github.com/QaraLabs/adalqarau/commit/4dcca225fe883969698da042c6b90be1daa5c6be))
+* **backend:** cast enstru price payload to jsonb ([915ac13](https://github.com/QaraLabs/adalqarau/commit/915ac13dbf75eece677debc02c576fa2455b9a17))
+* **backend:** decode enstru price json bytes ([dc87419](https://github.com/QaraLabs/adalqarau/commit/dc87419acc02609bf0e48a3c652a7f9af430ac5f))
+* **backend:** increase contract backfill throughput ([53327c6](https://github.com/QaraLabs/adalqarau/commit/53327c695937ef46a7bbc717585c60375e0808eb))
+* **backend:** repair pre-rebuild migrations ([299a52c](https://github.com/QaraLabs/adalqarau/commit/299a52c7495daf97f63d8474b9f3675b95b175ae))
+* **backend:** retry transient goszakup price errors ([16034db](https://github.com/QaraLabs/adalqarau/commit/16034db4b088593c83ce7ce64b76cc910c56d337))
+* **backend:** stabilize contract backfill scheduling ([6182d44](https://github.com/QaraLabs/adalqarau/commit/6182d441920c121f5367d13d171ecbaac20bb844))
 
 ## [1.32.8](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.7...backend-v1.32.8) (2026-06-10)
 
 
 ### Bug Fixes
 
-* **backend:** return nil after contract detail inserts ([a83464f](https://github.com/QaraLabs/adalqarau/commit/a83464f167babbcb85484ec0a46013153c97f630))
+* **backend:** return nil after contract detail inserts ([d395407](https://github.com/QaraLabs/adalqarau/commit/d3954073820d9643c7cc04b67a3ba2602c50cd20))
 
 ## [1.32.7](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.6...backend-v1.32.7) (2026-06-10)
 
 
 ### Bug Fixes
 
-* **backend:** stop treating successful hatchet jobs as failed ([51c02e8](https://github.com/QaraLabs/adalqarau/commit/51c02e8e2311168ecf34dbcfdd2539b7d3c697a3))
+* **backend:** stop treating successful hatchet jobs as failed ([2149080](https://github.com/QaraLabs/adalqarau/commit/214908092043a67894ab708c7bc5a1c5626d9f42))
 
 ## [1.32.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.5...backend-v1.32.6) (2026-06-10)
 
 
 ### Code Refactoring
 
-* **backend:** add package docs and lint-related fixes ([b163659](https://github.com/QaraLabs/adalqarau/commit/b163659bef3e596ceef1365d1a61c58fd37e50b3))
+* **backend:** add package docs and lint-related fixes ([012cbb8](https://github.com/QaraLabs/adalqarau/commit/012cbb889d2bb29ac7e6d754a7212b2e594dccf9))
 
 ## [1.32.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.4...backend-v1.32.5) (2026-06-08)
 
 
 ### Bug Fixes
 
-* **backend:** return nil after partnership count scan ([18412dd](https://github.com/QaraLabs/adalqarau/commit/18412ddd704023eaaa3d9aa42a2f8838904ed735))
+* **backend:** return nil after partnership count scan ([27b72a4](https://github.com/QaraLabs/adalqarau/commit/27b72a47ce9a2023e733732164dc29671c1c6e85))
 
 ## [1.32.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.3...backend-v1.32.4) (2026-06-06)
 
 
 ### Bug Fixes
 
-* **backend:** align Go style guide linting ([74d5827](https://github.com/QaraLabs/adalqarau/commit/74d5827bac13fcc5e46a1a3f1e98f8c40fb07ec6))
-* **backend:** split frequent cobidders jobs ([023da3f](https://github.com/QaraLabs/adalqarau/commit/023da3fe77f30ba3581cd0df565892cd57dfb266))
+* **backend:** align Go style guide linting ([c6083c2](https://github.com/QaraLabs/adalqarau/commit/c6083c2c820684b5d6db4421f774eeb35a1c90d9))
+* **backend:** split frequent cobidders jobs ([dd0a251](https://github.com/QaraLabs/adalqarau/commit/dd0a251b2f5954fdd11df32331906ad1758dad18))
 
 
 ### Documentation
 
-* improve agent instructions ([064f8ea](https://github.com/QaraLabs/adalqarau/commit/064f8eaa2f7804566bfe26ad8e7b229cb5962fdb))
+* improve agent instructions ([c2cce7a](https://github.com/QaraLabs/adalqarau/commit/c2cce7a6b6467212465290f4cca6dc2c8f5ecb08))
 
 ## [1.32.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.2...backend-v1.32.3) (2026-06-06)
 
 
 ### Build System
 
-* **backend:** generate artifacts during deploy ([13df898](https://github.com/QaraLabs/adalqarau/commit/13df898f5b487109e07ef1995c3272b5143a9137))
+* **backend:** generate artifacts during deploy ([d3c12ab](https://github.com/QaraLabs/adalqarau/commit/d3c12ab2d125de9042f0674e8a688684a1cd8125))
 
 ## [1.32.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.1...backend-v1.32.2) (2026-06-01)
 
 
 ### Bug Fixes
 
-* **backend:** stabilize hatchet heavy jobs ([8c8a0cf](https://github.com/QaraLabs/adalqarau/commit/8c8a0cf29d959363b307764817868509a0fdbf6b))
+* **backend:** stabilize hatchet heavy jobs ([e433964](https://github.com/QaraLabs/adalqarau/commit/e433964ade545a40d2ac46bc7d0b9747a4708aa4))
 
 ## [1.32.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.32.0...backend-v1.32.1) (2026-06-01)
 
 
 ### Bug Fixes
 
-* **backend:** prevent trade method identity exhaustion ([0c29960](https://github.com/QaraLabs/adalqarau/commit/0c2996009534aacbae3bfe7bee7b69acea962ad2))
+* **backend:** prevent trade method identity exhaustion ([e3726c8](https://github.com/QaraLabs/adalqarau/commit/e3726c8157a1b98249ff92eef7e17df0a6393836))
 
 ## [1.32.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.31.1...backend-v1.32.0) (2026-05-29)
 
 
 ### Features
 
-* **backend:** expose kazakh trade method analytics ([af4c1bc](https://github.com/QaraLabs/adalqarau/commit/af4c1bc45730ac7052c4db725bd84d635e45a0dc))
+* **backend:** expose kazakh trade method analytics ([d207709](https://github.com/QaraLabs/adalqarau/commit/d207709a214ac184ebd99c2663423c4d2c30a1ea))
 
 ## [1.31.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.31.0...backend-v1.31.1) (2026-05-29)
 
 
 ### Bug Fixes
 
-* **backend:** stabilize kazakh text migration ([49d727e](https://github.com/QaraLabs/adalqarau/commit/49d727eca27cbf4ee8e0a239add2d81513400427))
+* **backend:** stabilize kazakh text migration ([23ec66d](https://github.com/QaraLabs/adalqarau/commit/23ec66d6fa81292dc9cc379f7d6ef11171ed4acf))
 
 ## [1.31.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.3...backend-v1.31.0) (2026-05-29)
 
 
 ### Features
 
-* **backend:** collect kazakh procurement text ([77d1f29](https://github.com/QaraLabs/adalqarau/commit/77d1f2985e60f85eadc8064238e263851033589d))
+* **backend:** collect kazakh procurement text ([6946ea9](https://github.com/QaraLabs/adalqarau/commit/6946ea9f2186879ef77cc2e019596713d1fe4fe7))
 
 ## [1.30.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.2...backend-v1.30.3) (2026-05-27)
 
 
 ### Bug Fixes
 
-* **backend:** expose partnership intensity year ([5d420f6](https://github.com/QaraLabs/adalqarau/commit/5d420f63bd2f9f97d1d6b0856cf1565e15fd4a69))
+* **backend:** expose partnership intensity year ([5194259](https://github.com/QaraLabs/adalqarau/commit/51942596a1084c3efda0b1adcda362f602e41bec))
 
 ## [1.30.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.1...backend-v1.30.2) (2026-05-25)
 
 
 ### Bug Fixes
 
-* **backend:** default anomalous price status explicitly ([6750e4a](https://github.com/QaraLabs/adalqarau/commit/6750e4a90c595f1c7ace7de6b676ebf1711cc373))
+* **backend:** default anomalous price status explicitly ([d279317](https://github.com/QaraLabs/adalqarau/commit/d279317f954f994f168c156c372859c51ae3f676))
 
 ## [1.30.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.30.0...backend-v1.30.1) (2026-05-25)
 
 
 ### Bug Fixes
 
-* **backend:** skip cache for anomalous price lists ([7215415](https://github.com/QaraLabs/adalqarau/commit/7215415b13c5fbd5de1dd283a4f92b61bf610818))
+* **backend:** skip cache for anomalous price lists ([a1f8c23](https://github.com/QaraLabs/adalqarau/commit/a1f8c23ca58787b7940946c31997baf97fd17af2))
 
 ## [1.30.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.29.2...backend-v1.30.0) (2026-05-25)
 
 
 ### Features
 
-* **backend:** migrate scheduled jobs to hatchet ([#95](https://github.com/QaraLabs/adalqarau/issues/95)) ([89952d1](https://github.com/QaraLabs/adalqarau/commit/89952d1a6b4ed9536474cae1d091433937542266))
-* **frontend:** add e2e status workflow coverage ([7e67ea2](https://github.com/QaraLabs/adalqarau/commit/7e67ea27619377b65199aa019a1e8a4fba2c7ffd))
-* **frontend:** expose linked contracts in risk indicators ([ded914d](https://github.com/QaraLabs/adalqarau/commit/ded914dd297a94c9e2ca8ab04300cd6bb3cd7359))
+* **backend:** migrate scheduled jobs to hatchet ([#95](https://github.com/QaraLabs/adalqarau/issues/95)) ([ad511de](https://github.com/QaraLabs/adalqarau/commit/ad511ded3a9e414bc067f1554925dfb7bb4731ed))
+* **frontend:** add e2e status workflow coverage ([bcf706c](https://github.com/QaraLabs/adalqarau/commit/bcf706c948060a952b4ad5782c72ac36f1028f19))
+* **frontend:** expose linked contracts in risk indicators ([c93ce28](https://github.com/QaraLabs/adalqarau/commit/c93ce285763cbb0c66065edcf6c0a1d2c0125bbf))
 
 
 ### Bug Fixes
 
-* align anomalous price deviation source ([11f682d](https://github.com/QaraLabs/adalqarau/commit/11f682d0608223a33a6523a1e712684f422a5628))
-* **backend:** allow long running hatchet indicator jobs ([463c610](https://github.com/QaraLabs/adalqarau/commit/463c61038c49b579959404f7a534daefcaf74069))
-* **backend:** avoid pg cron function in telemetry drop migration ([8f66a0e](https://github.com/QaraLabs/adalqarau/commit/8f66a0e099c95f4891eb678b00dc5a56f974bf07))
-* **backend:** backfill contract region ids ([c975554](https://github.com/QaraLabs/adalqarau/commit/c97555418ad6850eb53dee13254de7cfc69c7f58))
-* **backend:** cap status notification latency ([f1dd719](https://github.com/QaraLabs/adalqarau/commit/f1dd7193fd69d3fc5f2ce26573520e909b6b53eb))
-* **backend:** chunk hatchet contract sync ([bc43f99](https://github.com/QaraLabs/adalqarau/commit/bc43f999760a66d7664d1e472858f078513fc8b2))
-* **backend:** correct hatchet singleton expression ([5b8238d](https://github.com/QaraLabs/adalqarau/commit/5b8238d2db209bd441b23d6f25c9ebef68c1c7ec))
-* **backend:** drop telemetry table without cron cleanup ([2b26404](https://github.com/QaraLabs/adalqarau/commit/2b264042614b22fcf6e7342eb5057e48ed9e9699))
-* **backend:** enforce hatchet singleton concurrency ([a4e4a76](https://github.com/QaraLabs/adalqarau/commit/a4e4a76bb670af921c99c13ed84447aab4512ff5))
-* **backend:** extend hatchet worker statement timeout ([8ffd6e5](https://github.com/QaraLabs/adalqarau/commit/8ffd6e54284ef465c020960217fe3aa3818c8a4f))
-* **backend:** ignore telegram notification failures ([9dc1617](https://github.com/QaraLabs/adalqarau/commit/9dc1617ec3ddfe61d4365285fc526b6122047ea3))
-* **backend:** insert unload requests as json text ([33986e4](https://github.com/QaraLabs/adalqarau/commit/33986e422d0ebb45cddf1ab97b09503912cd59f9))
-* **backend:** keep search requests under one second ([b6e436d](https://github.com/QaraLabs/adalqarau/commit/b6e436d60719cb32feb75f7359f18eafae118eb1))
-* **backend:** let hatchet manage cron runs ([901929a](https://github.com/QaraLabs/adalqarau/commit/901929a134b0109068e7bda8e714299a801f0727))
-* **backend:** make trade method migration goose-safe ([5646105](https://github.com/QaraLabs/adalqarau/commit/564610538a41c91c1c6bb720cdd5abd5a377fcba))
-* **backend:** optimize status workflow endpoints ([3fd5b84](https://github.com/QaraLabs/adalqarau/commit/3fd5b8471d8bbfc06676b300ca2d465f254cbff9))
-* **backend:** process unloads in background ([ba01a82](https://github.com/QaraLabs/adalqarau/commit/ba01a82a9e6cb340eae86542e3eb871345d57a4f))
-* **backend:** recover failed hatchet indicator jobs ([6562d04](https://github.com/QaraLabs/adalqarau/commit/6562d04069a541f44681e3a32951de8a37242a43))
-* **backend:** reduce e2e workflow latency ([492311a](https://github.com/QaraLabs/adalqarau/commit/492311addf5f9efcd0c2f9e1cf0a3ec72b60524e))
-* **backend:** relax hatchet worker lock timeout ([d3376e9](https://github.com/QaraLabs/adalqarau/commit/d3376e9a68bda9ebca4b9f9a282a43dbc217d2f6))
-* **backend:** remove job telemetry usage ([61e9f0b](https://github.com/QaraLabs/adalqarau/commit/61e9f0b5a28f2767d0d443ecef2fdc06e4356f6f))
-* **backend:** repair contract fragmentation and region flows ([fdc071b](https://github.com/QaraLabs/adalqarau/commit/fdc071bb2839a43d54147bd2631d77a5057ed6db))
-* **backend:** return trade method for related contracts ([5b9fcc9](https://github.com/QaraLabs/adalqarau/commit/5b9fcc9daf4ea67b09a1a0197792af3dcfd1fe12))
-* **backend:** speed up background unload polling ([0c8d1aa](https://github.com/QaraLabs/adalqarau/commit/0c8d1aa0cd55e958a9f23b1675080823564a8944))
-* **backend:** stabilize hatchet jobs and unload dispatch ([7d9aa7b](https://github.com/QaraLabs/adalqarau/commit/7d9aa7b011c26eecf97a808a6aaf24ac5f7a9fc7))
-* **backend:** stabilize joint bidder contracts release ([a009638](https://github.com/QaraLabs/adalqarau/commit/a0096386b4ec4e64273258aff3196b1d4ebf8875))
-* **backend:** stop writing hatchet job telemetry ([ab07531](https://github.com/QaraLabs/adalqarau/commit/ab07531087e9fedeed99ef6a1c057cac7b019077))
-* **backend:** sync only contracts updated in the last day ([2234108](https://github.com/QaraLabs/adalqarau/commit/22341082742b0251a24ba399aed57731b579b6a8))
-* **backend:** use string concurrency keys in hatchet sync ([1d0c798](https://github.com/QaraLabs/adalqarau/commit/1d0c798f638eafd5d52eb5e7e8042520c150e839))
+* align anomalous price deviation source ([63632a1](https://github.com/QaraLabs/adalqarau/commit/63632a11b6099ef9065ed71dd3c14e217d8a0318))
+* **backend:** allow long running hatchet indicator jobs ([861af68](https://github.com/QaraLabs/adalqarau/commit/861af68d8e3efd888f60640607cac209913cbe3f))
+* **backend:** avoid pg cron function in telemetry drop migration ([1db0fb5](https://github.com/QaraLabs/adalqarau/commit/1db0fb5e609569eec068118ad522931520c66e35))
+* **backend:** backfill contract region ids ([0c8822f](https://github.com/QaraLabs/adalqarau/commit/0c8822f5447fa767375922840b1a7c9965aa6a3f))
+* **backend:** cap status notification latency ([ae6a1d3](https://github.com/QaraLabs/adalqarau/commit/ae6a1d39315bf9cdd92ee9cb3a8c4af21af13102))
+* **backend:** chunk hatchet contract sync ([c7a5cdb](https://github.com/QaraLabs/adalqarau/commit/c7a5cdb68c3600827dc915d3af0a71da55fcfe67))
+* **backend:** correct hatchet singleton expression ([f8e54a6](https://github.com/QaraLabs/adalqarau/commit/f8e54a63ae7b8879fac12a6acbf8c1c57fda7845))
+* **backend:** drop telemetry table without cron cleanup ([2b14839](https://github.com/QaraLabs/adalqarau/commit/2b148395e7b602349c81e4153294d349319031f8))
+* **backend:** enforce hatchet singleton concurrency ([efee2f2](https://github.com/QaraLabs/adalqarau/commit/efee2f24bf1752fe3f834283a70afced8d2a364e))
+* **backend:** extend hatchet worker statement timeout ([8b91a0c](https://github.com/QaraLabs/adalqarau/commit/8b91a0c44dfbc1fe49a4655d89ff19952761bff0))
+* **backend:** ignore telegram notification failures ([0e83855](https://github.com/QaraLabs/adalqarau/commit/0e83855f97d0fdc7cbdb87517304cbd544ac0829))
+* **backend:** insert unload requests as json text ([64381c9](https://github.com/QaraLabs/adalqarau/commit/64381c984c7768fd40f4538fd1710b4650c820ec))
+* **backend:** keep search requests under one second ([cbbca43](https://github.com/QaraLabs/adalqarau/commit/cbbca4393df1287bfd9fd3d899d1837611d6dfb9))
+* **backend:** let hatchet manage cron runs ([8701d44](https://github.com/QaraLabs/adalqarau/commit/8701d441944ded41ae800aa8118f1efe80824dc2))
+* **backend:** make trade method migration goose-safe ([28f0288](https://github.com/QaraLabs/adalqarau/commit/28f028823c31477ec3e63930ed2bdd7aa55c9387))
+* **backend:** optimize status workflow endpoints ([c5cbd32](https://github.com/QaraLabs/adalqarau/commit/c5cbd3264851084a68ab1f14a67371d2b6171273))
+* **backend:** process unloads in background ([f2df08f](https://github.com/QaraLabs/adalqarau/commit/f2df08f02d08a7de13a46a77f5cec0fbebfa1088))
+* **backend:** recover failed hatchet indicator jobs ([fcd55f3](https://github.com/QaraLabs/adalqarau/commit/fcd55f326549fb01bb1936990454fe73303e1786))
+* **backend:** reduce e2e workflow latency ([fba53dc](https://github.com/QaraLabs/adalqarau/commit/fba53dc2f80d19c7a7c03d6d40953ef722e0939c))
+* **backend:** relax hatchet worker lock timeout ([44c7364](https://github.com/QaraLabs/adalqarau/commit/44c7364940470a64e6c269b70cf3e4ac34b4561b))
+* **backend:** remove job telemetry usage ([228cdf4](https://github.com/QaraLabs/adalqarau/commit/228cdf4b2bcdc4c3d712a2751b633607d27f10d4))
+* **backend:** repair contract fragmentation and region flows ([7634a31](https://github.com/QaraLabs/adalqarau/commit/7634a31549a17837fdfbbf517427883102480ffc))
+* **backend:** return trade method for related contracts ([790e9a5](https://github.com/QaraLabs/adalqarau/commit/790e9a55087ee1128780b167583cfeb95f74d1de))
+* **backend:** speed up background unload polling ([9865213](https://github.com/QaraLabs/adalqarau/commit/986521398d21a99390857cd8d80ecfcedec278a1))
+* **backend:** stabilize hatchet jobs and unload dispatch ([a0695ec](https://github.com/QaraLabs/adalqarau/commit/a0695ec8bf591cfacc04667a1f7b1ced7a0f80ba))
+* **backend:** stabilize joint bidder contracts release ([e0c7bdf](https://github.com/QaraLabs/adalqarau/commit/e0c7bdfdd216db7e7e1f9c479569095e751183e2))
+* **backend:** stop writing hatchet job telemetry ([749f161](https://github.com/QaraLabs/adalqarau/commit/749f16183f3d67b91c4fb5c34fb1da8e3a118de6))
+* **backend:** sync only contracts updated in the last day ([1ef1ba4](https://github.com/QaraLabs/adalqarau/commit/1ef1ba4b301824a91118e3fa7df8ae869886b2ce))
+* **backend:** use string concurrency keys in hatchet sync ([aaa71ca](https://github.com/QaraLabs/adalqarau/commit/aaa71ca702ce43ae1122ba5425244152314b32ab))
 
 
 ### Performance Improvements
 
-* **backend:** cache company risk summaries ([d3fa168](https://github.com/QaraLabs/adalqarau/commit/d3fa1681df65502d6a9e6be0107ea57451a1a97e))
-* **backend:** parallelize anomalous prices in hatchet ([3080e59](https://github.com/QaraLabs/adalqarau/commit/3080e5916ad892415ab45062fb6da9c8fb18b19f))
-* **backend:** speed up company indicator summaries ([fb703ae](https://github.com/QaraLabs/adalqarau/commit/fb703aeabd75b76e2425245eb0c330f049d94997))
-* **backend:** speed up top company search ([6d69a8d](https://github.com/QaraLabs/adalqarau/commit/6d69a8df07b7d9bbc9a53500edbdace7bd55fd5f))
+* **backend:** cache company risk summaries ([d208a71](https://github.com/QaraLabs/adalqarau/commit/d208a7157a00822b96afc8ea5e98077a3809309b))
+* **backend:** parallelize anomalous prices in hatchet ([8a15066](https://github.com/QaraLabs/adalqarau/commit/8a150669344e8759493c802a5bae073a08e54e4f))
+* **backend:** speed up company indicator summaries ([744bdd6](https://github.com/QaraLabs/adalqarau/commit/744bdd60119abd517e59a322d576488211d5f26e))
+* **backend:** speed up top company search ([ad2dcae](https://github.com/QaraLabs/adalqarau/commit/ad2dcaebdf19013ded6f719ce187248b4b3621f9))
 
 
 ### Styles
 
-* **backend:** format remaining backend files ([8df7ce0](https://github.com/QaraLabs/adalqarau/commit/8df7ce0e7a2e0a32a900a046a873931460d89058))
+* **backend:** format remaining backend files ([95a0b61](https://github.com/QaraLabs/adalqarau/commit/95a0b61011f17311274d2debc0d844517d0638b8))
 
 
 ### Miscellaneous Chores
 
-* **trunk:** release backend 1.26.2 ([#93](https://github.com/QaraLabs/adalqarau/issues/93)) ([3b73d88](https://github.com/QaraLabs/adalqarau/commit/3b73d889f68234c838e865fa01846bf9597b78b1))
-* **trunk:** release backend 1.27.0 ([#97](https://github.com/QaraLabs/adalqarau/issues/97)) ([853e419](https://github.com/QaraLabs/adalqarau/commit/853e419cb117b5b65b9560460d77af326131f2d2))
-* **trunk:** release backend 1.27.1 ([#98](https://github.com/QaraLabs/adalqarau/issues/98)) ([0a7238d](https://github.com/QaraLabs/adalqarau/commit/0a7238d8d2f617dffd0bebf7c1552927e2e89d41))
-* **trunk:** release backend 1.27.10 ([#109](https://github.com/QaraLabs/adalqarau/issues/109)) ([7b69ce2](https://github.com/QaraLabs/adalqarau/commit/7b69ce29aa6e9dba3368eaad360beded9fd2a998))
-* **trunk:** release backend 1.27.2 ([#99](https://github.com/QaraLabs/adalqarau/issues/99)) ([d26bee3](https://github.com/QaraLabs/adalqarau/commit/d26bee3526b1a1ed5c91b2ccde5ce9ba14a4aeac))
-* **trunk:** release backend 1.27.3 ([#100](https://github.com/QaraLabs/adalqarau/issues/100)) ([a5dba77](https://github.com/QaraLabs/adalqarau/commit/a5dba77ca5aa4c36e2dd3e9c194ce8e1357c679d))
-* **trunk:** release backend 1.27.4 ([#101](https://github.com/QaraLabs/adalqarau/issues/101)) ([e64dea3](https://github.com/QaraLabs/adalqarau/commit/e64dea34b10974bab7ef18a9509a072a06c72399))
-* **trunk:** release backend 1.27.5 ([#102](https://github.com/QaraLabs/adalqarau/issues/102)) ([b378f58](https://github.com/QaraLabs/adalqarau/commit/b378f58004c16e2eb7dffa33b469d56a11e1e2bc))
-* **trunk:** release backend 1.27.6 ([#104](https://github.com/QaraLabs/adalqarau/issues/104)) ([476f135](https://github.com/QaraLabs/adalqarau/commit/476f135deca83df66cdbc064399f650d3014d5dd))
-* **trunk:** release backend 1.27.7 ([#105](https://github.com/QaraLabs/adalqarau/issues/105)) ([38cd7e7](https://github.com/QaraLabs/adalqarau/commit/38cd7e7ce44694565b579632779a023c3a3728cc))
-* **trunk:** release backend 1.27.8 ([#107](https://github.com/QaraLabs/adalqarau/issues/107)) ([5314fba](https://github.com/QaraLabs/adalqarau/commit/5314fba82ed1bc22960982062acda81449fa4fff))
-* **trunk:** release backend 1.27.9 ([#108](https://github.com/QaraLabs/adalqarau/issues/108)) ([5415301](https://github.com/QaraLabs/adalqarau/commit/5415301bee7194bd8b65ccafa393e6a0c82ddb73))
-* **trunk:** release backend 1.28.0 ([#111](https://github.com/QaraLabs/adalqarau/issues/111)) ([19b573e](https://github.com/QaraLabs/adalqarau/commit/19b573e919ae934f3b02047946c0778e4e4717b2))
-* **trunk:** release backend 1.28.1 ([#112](https://github.com/QaraLabs/adalqarau/issues/112)) ([a10d528](https://github.com/QaraLabs/adalqarau/commit/a10d52886a97200e26fd2236ee8c8ef8cb788d51))
-* **trunk:** release backend 1.28.10 ([#126](https://github.com/QaraLabs/adalqarau/issues/126)) ([77bbfc5](https://github.com/QaraLabs/adalqarau/commit/77bbfc58c9fd0b0616f47525b8238bf21ea8b591))
-* **trunk:** release backend 1.28.11 ([#129](https://github.com/QaraLabs/adalqarau/issues/129)) ([fe53cb1](https://github.com/QaraLabs/adalqarau/commit/fe53cb170ebfc62833d3059f2b0b2c095005453f))
-* **trunk:** release backend 1.28.12 ([#132](https://github.com/QaraLabs/adalqarau/issues/132)) ([de4fd96](https://github.com/QaraLabs/adalqarau/commit/de4fd96648e807b0c3be8a1a845974eca268bc2e))
-* **trunk:** release backend 1.28.12 ([#133](https://github.com/QaraLabs/adalqarau/issues/133)) ([d43a4a6](https://github.com/QaraLabs/adalqarau/commit/d43a4a691d7c98cac17b538164138ee6678997af))
-* **trunk:** release backend 1.28.13 ([#135](https://github.com/QaraLabs/adalqarau/issues/135)) ([08487c7](https://github.com/QaraLabs/adalqarau/commit/08487c7893ca1b197ffffbef9de7a340cb462720))
-* **trunk:** release backend 1.28.2 ([#114](https://github.com/QaraLabs/adalqarau/issues/114)) ([32bf60b](https://github.com/QaraLabs/adalqarau/commit/32bf60b4775fc879ed3b87bfb492aa0be4b63bc7))
-* **trunk:** release backend 1.28.3 ([#115](https://github.com/QaraLabs/adalqarau/issues/115)) ([4313016](https://github.com/QaraLabs/adalqarau/commit/4313016690c74cbd94edd89c96b6269d7e97fc05))
-* **trunk:** release backend 1.28.4 ([#116](https://github.com/QaraLabs/adalqarau/issues/116)) ([4150e38](https://github.com/QaraLabs/adalqarau/commit/4150e3815a8019943c4d5f01116f1edc721e415d))
-* **trunk:** release backend 1.28.5 ([#118](https://github.com/QaraLabs/adalqarau/issues/118)) ([a4ba335](https://github.com/QaraLabs/adalqarau/commit/a4ba3359aff3a17b70db2020de2a8b333e635d93))
-* **trunk:** release backend 1.28.6 ([#119](https://github.com/QaraLabs/adalqarau/issues/119)) ([d477412](https://github.com/QaraLabs/adalqarau/commit/d477412d22bb15dd62b353360d53f56a8c17f367))
-* **trunk:** release backend 1.28.7 ([#121](https://github.com/QaraLabs/adalqarau/issues/121)) ([c676c42](https://github.com/QaraLabs/adalqarau/commit/c676c4265030ac3e92508066e61186e7560d1a05))
-* **trunk:** release backend 1.28.8 ([#122](https://github.com/QaraLabs/adalqarau/issues/122)) ([be71de6](https://github.com/QaraLabs/adalqarau/commit/be71de6612f33d7ca4ca00db555639b95963f132))
-* **trunk:** release backend 1.28.9 ([#124](https://github.com/QaraLabs/adalqarau/issues/124)) ([2303b02](https://github.com/QaraLabs/adalqarau/commit/2303b029b194a94063eb683856f971f32aa68e48))
-* **trunk:** release backend 1.29.0 ([b122d4f](https://github.com/QaraLabs/adalqarau/commit/b122d4f11cb36667695381ecf60ad3f94c60f8a7))
-* **trunk:** release backend 1.29.1 ([44f75f4](https://github.com/QaraLabs/adalqarau/commit/44f75f4143dcc3180c6c75bc6fae306704ec89c3))
-* **trunk:** release backend 1.29.2 ([3725b98](https://github.com/QaraLabs/adalqarau/commit/3725b98ba2b75e08b1c04c6d251f17c6beb7b82b))
+* **trunk:** release backend 1.26.2 ([#93](https://github.com/QaraLabs/adalqarau/issues/93)) ([e25e6fc](https://github.com/QaraLabs/adalqarau/commit/e25e6fc1c409e9e12ecdb4b656aba0d0e3ce5a1b))
+* **trunk:** release backend 1.27.0 ([#97](https://github.com/QaraLabs/adalqarau/issues/97)) ([d33d4b2](https://github.com/QaraLabs/adalqarau/commit/d33d4b2f7ec9bbc7bae4ac14df85d6245d2cb6a6))
+* **trunk:** release backend 1.27.1 ([#98](https://github.com/QaraLabs/adalqarau/issues/98)) ([1818ef4](https://github.com/QaraLabs/adalqarau/commit/1818ef4b5c73cb50b2e5b36bced5bc483abdcf06))
+* **trunk:** release backend 1.27.10 ([#109](https://github.com/QaraLabs/adalqarau/issues/109)) ([b274129](https://github.com/QaraLabs/adalqarau/commit/b274129872597560363b3b7c5a7e9ee253c09d71))
+* **trunk:** release backend 1.27.2 ([#99](https://github.com/QaraLabs/adalqarau/issues/99)) ([80bce28](https://github.com/QaraLabs/adalqarau/commit/80bce28a4d2244aa6e3600b241a62369c5fcdca0))
+* **trunk:** release backend 1.27.3 ([#100](https://github.com/QaraLabs/adalqarau/issues/100)) ([8e6ddf2](https://github.com/QaraLabs/adalqarau/commit/8e6ddf2d9c7b7c5368b373c6235cdc7706d73f71))
+* **trunk:** release backend 1.27.4 ([#101](https://github.com/QaraLabs/adalqarau/issues/101)) ([c4de033](https://github.com/QaraLabs/adalqarau/commit/c4de033c355921359956505e8c7bebfad219d181))
+* **trunk:** release backend 1.27.5 ([#102](https://github.com/QaraLabs/adalqarau/issues/102)) ([0abc011](https://github.com/QaraLabs/adalqarau/commit/0abc011adbde4a2e559428b825fcfc67b78f81d8))
+* **trunk:** release backend 1.27.6 ([#104](https://github.com/QaraLabs/adalqarau/issues/104)) ([6a625e4](https://github.com/QaraLabs/adalqarau/commit/6a625e4ac33e35ac3c510388788d8302c9dfe9b4))
+* **trunk:** release backend 1.27.7 ([#105](https://github.com/QaraLabs/adalqarau/issues/105)) ([d7ace9b](https://github.com/QaraLabs/adalqarau/commit/d7ace9b0703b73d9965e9e0ccb6edd3e93e6efcb))
+* **trunk:** release backend 1.27.8 ([#107](https://github.com/QaraLabs/adalqarau/issues/107)) ([b2294c7](https://github.com/QaraLabs/adalqarau/commit/b2294c78c41c903247ec25f41557a98785b26109))
+* **trunk:** release backend 1.27.9 ([#108](https://github.com/QaraLabs/adalqarau/issues/108)) ([06f2f49](https://github.com/QaraLabs/adalqarau/commit/06f2f49b6337ccf1cc49820695c8165f67d2ce8e))
+* **trunk:** release backend 1.28.0 ([#111](https://github.com/QaraLabs/adalqarau/issues/111)) ([1e36136](https://github.com/QaraLabs/adalqarau/commit/1e36136825bb3dc0106c51a7191406a730b3a3bb))
+* **trunk:** release backend 1.28.1 ([#112](https://github.com/QaraLabs/adalqarau/issues/112)) ([e304af7](https://github.com/QaraLabs/adalqarau/commit/e304af703dc9c45672c08bd4a09167c55abd6896))
+* **trunk:** release backend 1.28.10 ([#126](https://github.com/QaraLabs/adalqarau/issues/126)) ([e766626](https://github.com/QaraLabs/adalqarau/commit/e7666266030fd5106f37448a2a6f786d1e48a704))
+* **trunk:** release backend 1.28.11 ([#129](https://github.com/QaraLabs/adalqarau/issues/129)) ([a5f4eca](https://github.com/QaraLabs/adalqarau/commit/a5f4eca66508fc07ebd4d3b82c693b4ff411d38b))
+* **trunk:** release backend 1.28.12 ([#132](https://github.com/QaraLabs/adalqarau/issues/132)) ([ff87d5e](https://github.com/QaraLabs/adalqarau/commit/ff87d5e9fd43caf7bf0c8f1c446f41007e2af867))
+* **trunk:** release backend 1.28.12 ([#133](https://github.com/QaraLabs/adalqarau/issues/133)) ([e1cdbcf](https://github.com/QaraLabs/adalqarau/commit/e1cdbcf625824206d2104f63d2a53a83e6674e30))
+* **trunk:** release backend 1.28.13 ([#135](https://github.com/QaraLabs/adalqarau/issues/135)) ([25f75d9](https://github.com/QaraLabs/adalqarau/commit/25f75d971a2fdb4f8a6a70a62281973fc2f2df4e))
+* **trunk:** release backend 1.28.2 ([#114](https://github.com/QaraLabs/adalqarau/issues/114)) ([bad58bf](https://github.com/QaraLabs/adalqarau/commit/bad58bfb7bb2d4b5dc6507be6d97b231405ce8de))
+* **trunk:** release backend 1.28.3 ([#115](https://github.com/QaraLabs/adalqarau/issues/115)) ([90a60a5](https://github.com/QaraLabs/adalqarau/commit/90a60a5edcb501eb022c7f220d1ecb99e454eb5a))
+* **trunk:** release backend 1.28.4 ([#116](https://github.com/QaraLabs/adalqarau/issues/116)) ([a19dd70](https://github.com/QaraLabs/adalqarau/commit/a19dd70b88fde4ea004300e2c44f0eb2334ff145))
+* **trunk:** release backend 1.28.5 ([#118](https://github.com/QaraLabs/adalqarau/issues/118)) ([da95e7d](https://github.com/QaraLabs/adalqarau/commit/da95e7d8ac797cb117c5248765bc18048b157d97))
+* **trunk:** release backend 1.28.6 ([#119](https://github.com/QaraLabs/adalqarau/issues/119)) ([e5e912b](https://github.com/QaraLabs/adalqarau/commit/e5e912ba279103a5337a70d167127b0b73497c4c))
+* **trunk:** release backend 1.28.7 ([#121](https://github.com/QaraLabs/adalqarau/issues/121)) ([212e850](https://github.com/QaraLabs/adalqarau/commit/212e8501de670332ea6842e73b412aeb30bfbc68))
+* **trunk:** release backend 1.28.8 ([#122](https://github.com/QaraLabs/adalqarau/issues/122)) ([cb158c7](https://github.com/QaraLabs/adalqarau/commit/cb158c76462fb2b8f0179e1074a07bccac015c43))
+* **trunk:** release backend 1.28.9 ([#124](https://github.com/QaraLabs/adalqarau/issues/124)) ([e0adc39](https://github.com/QaraLabs/adalqarau/commit/e0adc3905f3c3856e6f9ec4ea232adf59ad97c02))
+* **trunk:** release backend 1.29.0 ([76a2853](https://github.com/QaraLabs/adalqarau/commit/76a2853edb5f7d308c7d1a96c1a2187e89d41af3))
+* **trunk:** release backend 1.29.1 ([b399c2a](https://github.com/QaraLabs/adalqarau/commit/b399c2a61fd0b18a3be41e9f3e7aa11e73cf49c6))
+* **trunk:** release backend 1.29.2 ([4a4804c](https://github.com/QaraLabs/adalqarau/commit/4a4804c7bf54754f2a321aa0db9b3a78422a2d42))
 
 
 ### Build System
 
-* **backend:** update go to 1.26.1 ([de284ad](https://github.com/QaraLabs/adalqarau/commit/de284adb400eb34868933ef0f0d463a18bf87e35))
-* rename GitHub org and repo to QaraLabs/adalqarau ([2a1c38d](https://github.com/QaraLabs/adalqarau/commit/2a1c38d2da78255e53390c7b0562d3f11a3bc212))
+* **backend:** update go to 1.26.1 ([6e09a04](https://github.com/QaraLabs/adalqarau/commit/6e09a048538c682590e26764e2b2a131b606f7a9))
+* rename GitHub org and repo to QaraLabs/adalqarau ([7abd8ef](https://github.com/QaraLabs/adalqarau/commit/7abd8efad4111c44fc51899c8f92da0b818edb4f))
 
 ## [1.29.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.29.1...backend-v1.29.2) (2026-05-25)
 
@@ -1790,34 +1790,34 @@
 
 ### Features
 
-* **backend:** add procurement method filter to suspicious contracts ([17e05f0](https://github.com/QaraLabs/adalqarau/commit/17e05f0c920407f82fc0609cc8b378f83677d16e))
+* **backend:** add procurement method filter to suspicious contracts ([5a19426](https://github.com/QaraLabs/adalqarau/commit/5a194265b183f97e16d9f1fa20379a7c7a862509))
 * **backend:** add suspicious contract feedback learning ([#77](https://github.com/QaraLabs/adalqarau/issues/77)) ([75c3a3a](https://github.com/QaraLabs/adalqarau/commit/75c3a3a89bddc21eee1b94f3e3bbb15431bce7bd))
 * **backend:** extend access token to 1h, make refresh token indefinite, remove remember me ([1289450](https://github.com/QaraLabs/adalqarau/commit/1289450e4e8d397e6c7b3a54af26ec697d6707f0))
-* **backend:** harden suspicious contracts access and enrich case data ([e08fd41](https://github.com/QaraLabs/adalqarau/commit/e08fd41d08933be75d7a2652b9baa834bd39fbba))
+* **backend:** harden suspicious contracts access and enrich case data ([6ef65b1](https://github.com/QaraLabs/adalqarau/commit/6ef65b13d2ea9806247a6829a640f75051132b7e))
 * **frontend:** add company risk score ([#74](https://github.com/QaraLabs/adalqarau/issues/74)) ([ed86c5e](https://github.com/QaraLabs/adalqarau/commit/ed86c5e3ba6ec4bb6474c9804522c43e32f12505))
 * **frontend:** add public 2016-2019 analytics workspace ([#81](https://github.com/QaraLabs/adalqarau/issues/81)) ([0a6f4df](https://github.com/QaraLabs/adalqarau/commit/0a6f4dfd72eff72544680cea0f3e5458de2c0a71))
-* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/QaraLabs/adalqarau/issues/58)) ([a566f17](https://github.com/QaraLabs/adalqarau/commit/a566f174c8b6956272cc5b9cec09cea101430adb))
+* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/QaraLabs/adalqarau/issues/58)) ([6b6b8c3](https://github.com/QaraLabs/adalqarau/commit/6b6b8c356140db88d0cf70ebd308a805407cbf48))
 
 
 ### Bug Fixes
 
 * **backend:** cache public analytics responses in memory ([b5e8d10](https://github.com/QaraLabs/adalqarau/commit/b5e8d1070b2bce2288af7bce74177c5210ca09e7))
-* **backend:** correct suspicious history cleanup interval query ([6774229](https://github.com/QaraLabs/adalqarau/commit/67742295435349195a459dcf1ec8f881d5e5c38f))
+* **backend:** correct suspicious history cleanup interval query ([63841f3](https://github.com/QaraLabs/adalqarau/commit/63841f3c393d888ff17c5749b3048c49d0eba8e0))
 * **backend:** disable statement timeout for anomalous price refresh ([98b10a3](https://github.com/QaraLabs/adalqarau/commit/98b10a32d1784719d2a96ade1a8496df4c40f68b))
 * **backend:** filter unreliable anomalous price medians and restore id search ([eef8a64](https://github.com/QaraLabs/adalqarau/commit/eef8a64c0e4394c311b903fffc3efac1c0bf3874))
 * **backend:** fix nil pointer panic in RequestIDConnectInterceptor on error responses ([031c4ab](https://github.com/QaraLabs/adalqarau/commit/031c4ab39095d81a9a7a571fa53b1c49451c4377))
 * **backend:** fix swagger path in Dockerfile ([f0be5f7](https://github.com/QaraLabs/adalqarau/commit/f0be5f7d2a29cce94fc87f06bcb594236f798ead))
-* **backend:** register process_suspicious_contracts in cron job registry switches ([adc8b39](https://github.com/QaraLabs/adalqarau/commit/adc8b39e87c552c400adb7c20be8ce5d4c1502bf))
-* **backend:** restrict suspicious contracts to preventive statuses ([a215028](https://github.com/QaraLabs/adalqarau/commit/a2150280d301e0f68eeac2774f6eeeaf0bb4614e))
-* **backend:** return auth token errors as unauthenticated ([479cd10](https://github.com/QaraLabs/adalqarau/commit/479cd10ea8099cda792eabbcecde056a3c17a1e1))
+* **backend:** register process_suspicious_contracts in cron job registry switches ([b80177e](https://github.com/QaraLabs/adalqarau/commit/b80177e145b6f387cba0f61469ae70b9e68eb4af))
+* **backend:** restrict suspicious contracts to preventive statuses ([8986bfc](https://github.com/QaraLabs/adalqarau/commit/8986bfc7da78a49d69ddeff20723b8132fe5abd7))
+* **backend:** return auth token errors as unauthenticated ([2d18695](https://github.com/QaraLabs/adalqarau/commit/2d186957c438cad662cf8fd8ad19fbcf037b7ef9))
 * update backend indicator queries ([5c34f25](https://github.com/QaraLabs/adalqarau/commit/5c34f25443ecbe55ea4187ec7cce93e749b9c85b))
 
 
 ### Performance Improvements
 
-* **backend:** cap suspicious recalculation batch size ([eeb34c1](https://github.com/QaraLabs/adalqarau/commit/eeb34c1f703f323cffcc917b480b95d38dd51907))
+* **backend:** cap suspicious recalculation batch size ([842b319](https://github.com/QaraLabs/adalqarau/commit/842b319a22907e0ad35528e5fc3f779dd5ef0dca))
 * **backend:** optimize postgres queries and caching ([2ce632e](https://github.com/QaraLabs/adalqarau/commit/2ce632e4a70c5cb2cb4c34a9985fd6ad445d8834))
-* **backend:** optimize suspicious recalculation with candidate CTE ([5510054](https://github.com/QaraLabs/adalqarau/commit/5510054a6d7f1626eb3218f6681bc8ad1754c4ec))
+* **backend:** optimize suspicious recalculation with candidate CTE ([2e89894](https://github.com/QaraLabs/adalqarau/commit/2e89894c883a1afd3b689d22d7b8598384eef0ad))
 
 
 ### Documentation
@@ -1828,7 +1828,7 @@
 
 ### Styles
 
-* **backend:** format connect_interceptors_test.go ([2a11ee0](https://github.com/QaraLabs/adalqarau/commit/2a11ee0218bdda9665a03ea52275c114cdc0b8f4))
+* **backend:** format connect_interceptors_test.go ([b28f12f](https://github.com/QaraLabs/adalqarau/commit/b28f12f1cc9cabc36a3de70fae926622df971445))
 
 
 ### Miscellaneous Chores
@@ -1836,11 +1836,11 @@
 * **backend:** remove leftover swagger config ([8333bf6](https://github.com/QaraLabs/adalqarau/commit/8333bf66c026e47c710f34133715e1f6ed23ebb4))
 * move protobuf definitions outside backend ([#68](https://github.com/QaraLabs/adalqarau/issues/68)) ([44ba4cf](https://github.com/QaraLabs/adalqarau/commit/44ba4cf7af97dcf439fd1a32c3ad223e5af86ce6))
 * remove leftovers ([65d9fbe](https://github.com/QaraLabs/adalqarau/commit/65d9fbe9c334d37a741b82859d8b912e07afbc4e))
-* **trunk:** release backend 1.18.1 ([#56](https://github.com/QaraLabs/adalqarau/issues/56)) ([08f1183](https://github.com/QaraLabs/adalqarau/commit/08f11834b2cb88f8f985e3f8f5597aa894249a82))
-* **trunk:** release backend 1.19.0 ([#59](https://github.com/QaraLabs/adalqarau/issues/59)) ([4384842](https://github.com/QaraLabs/adalqarau/commit/43848424599330a3e5f28d3ae498889211c222da))
-* **trunk:** release backend 1.20.0 ([#60](https://github.com/QaraLabs/adalqarau/issues/60)) ([8cf6893](https://github.com/QaraLabs/adalqarau/commit/8cf68933431ad92bb173c69921dae17959e358a9))
-* **trunk:** release backend 1.21.0 ([#63](https://github.com/QaraLabs/adalqarau/issues/63)) ([cfa0c4e](https://github.com/QaraLabs/adalqarau/commit/cfa0c4e911895346531912c9cef04ec08db2a039))
-* **trunk:** release backend 1.21.1 ([#64](https://github.com/QaraLabs/adalqarau/issues/64)) ([30b6bd1](https://github.com/QaraLabs/adalqarau/commit/30b6bd1dadaa15ec8e118ceeba1023399f606d21))
+* **trunk:** release backend 1.18.1 ([#56](https://github.com/QaraLabs/adalqarau/issues/56)) ([5797583](https://github.com/QaraLabs/adalqarau/commit/5797583cf89b84b94181014bcc905886c45065ae))
+* **trunk:** release backend 1.19.0 ([#59](https://github.com/QaraLabs/adalqarau/issues/59)) ([11b2170](https://github.com/QaraLabs/adalqarau/commit/11b217042f038d2135967488c6a609bb7f5f276e))
+* **trunk:** release backend 1.20.0 ([#60](https://github.com/QaraLabs/adalqarau/issues/60)) ([b9626b9](https://github.com/QaraLabs/adalqarau/commit/b9626b97dfe7390ca24456a5bfc802ae3cdd7fdd))
+* **trunk:** release backend 1.21.0 ([#63](https://github.com/QaraLabs/adalqarau/issues/63)) ([d1a74c0](https://github.com/QaraLabs/adalqarau/commit/d1a74c01e49feb99e63de1d49ca5e6792c3a416e))
+* **trunk:** release backend 1.21.1 ([#64](https://github.com/QaraLabs/adalqarau/issues/64)) ([3c6c974](https://github.com/QaraLabs/adalqarau/commit/3c6c974fc958923b9c87a14487023a21f0600059))
 * **trunk:** release backend 1.22.0 ([#67](https://github.com/QaraLabs/adalqarau/issues/67)) ([73135af](https://github.com/QaraLabs/adalqarau/commit/73135af92644aca9f70d1691ffaf86eb028b0da2))
 * **trunk:** release backend 1.23.0 ([#76](https://github.com/QaraLabs/adalqarau/issues/76)) ([3482a89](https://github.com/QaraLabs/adalqarau/commit/3482a893723fa2c77bb0f9ad1b7fb5e0bc25a60f))
 * **trunk:** release backend 1.23.1 ([#83](https://github.com/QaraLabs/adalqarau/issues/83)) ([231adb0](https://github.com/QaraLabs/adalqarau/commit/231adb0f1f5baaf1763b0da2c690636badfff905))
@@ -1939,244 +1939,244 @@
 
 ### Bug Fixes
 
-* **backend:** restrict suspicious contracts to preventive statuses ([a215028](https://github.com/QaraLabs/adalqarau/commit/a2150280d301e0f68eeac2774f6eeeaf0bb4614e))
+* **backend:** restrict suspicious contracts to preventive statuses ([8986bfc](https://github.com/QaraLabs/adalqarau/commit/8986bfc7da78a49d69ddeff20723b8132fe5abd7))
 
 ## [1.21.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.20.0...backend-v1.21.0) (2026-03-10)
 
 
 ### Features
 
-* **backend:** add procurement method filter to suspicious contracts ([17e05f0](https://github.com/QaraLabs/adalqarau/commit/17e05f0c920407f82fc0609cc8b378f83677d16e))
+* **backend:** add procurement method filter to suspicious contracts ([5a19426](https://github.com/QaraLabs/adalqarau/commit/5a194265b183f97e16d9f1fa20379a7c7a862509))
 
 ## [1.20.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.19.0...backend-v1.20.0) (2026-03-10)
 
 
 ### Features
 
-* **backend:** harden suspicious contracts access and enrich case data ([e08fd41](https://github.com/QaraLabs/adalqarau/commit/e08fd41d08933be75d7a2652b9baa834bd39fbba))
+* **backend:** harden suspicious contracts access and enrich case data ([6ef65b1](https://github.com/QaraLabs/adalqarau/commit/6ef65b13d2ea9806247a6829a640f75051132b7e))
 
 
 ### Bug Fixes
 
-* **backend:** register process_suspicious_contracts in cron job registry switches ([adc8b39](https://github.com/QaraLabs/adalqarau/commit/adc8b39e87c552c400adb7c20be8ce5d4c1502bf))
+* **backend:** register process_suspicious_contracts in cron job registry switches ([b80177e](https://github.com/QaraLabs/adalqarau/commit/b80177e145b6f387cba0f61469ae70b9e68eb4af))
 
 ## [1.19.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.18.1...backend-v1.19.0) (2026-03-10)
 
 
 ### Features
 
-* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/QaraLabs/adalqarau/issues/58)) ([a566f17](https://github.com/QaraLabs/adalqarau/commit/a566f174c8b6956272cc5b9cec09cea101430adb))
+* suspicious contracts — region access, 12h cron, standard export, improved UI ([#58](https://github.com/QaraLabs/adalqarau/issues/58)) ([6b6b8c3](https://github.com/QaraLabs/adalqarau/commit/6b6b8c356140db88d0cf70ebd308a805407cbf48))
 
 
 ### Styles
 
-* **backend:** format connect_interceptors_test.go ([2a11ee0](https://github.com/QaraLabs/adalqarau/commit/2a11ee0218bdda9665a03ea52275c114cdc0b8f4))
+* **backend:** format connect_interceptors_test.go ([b28f12f](https://github.com/QaraLabs/adalqarau/commit/b28f12f1cc9cabc36a3de70fae926622df971445))
 
 ## [1.18.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.18.0...backend-v1.18.1) (2026-03-01)
 
 
 ### Bug Fixes
 
-* **backend:** correct suspicious history cleanup interval query ([6774229](https://github.com/QaraLabs/adalqarau/commit/67742295435349195a459dcf1ec8f881d5e5c38f))
-* **backend:** handle missing customer supplier pairs in scoring ([2c47ca8](https://github.com/QaraLabs/adalqarau/commit/2c47ca8fe8454625281c7961a88d390c7695df1d))
-* **backend:** make suspicious refresh fail fast and fallback on empty ([f7df1af](https://github.com/QaraLabs/adalqarau/commit/f7df1af61ecdc9494e84eda0c2013c5c1e1a165e))
-* **backend:** return auth token errors as unauthenticated ([479cd10](https://github.com/QaraLabs/adalqarau/commit/479cd10ea8099cda792eabbcecde056a3c17a1e1))
+* **backend:** correct suspicious history cleanup interval query ([63841f3](https://github.com/QaraLabs/adalqarau/commit/63841f3c393d888ff17c5749b3048c49d0eba8e0))
+* **backend:** handle missing customer supplier pairs in scoring ([a4b9ff2](https://github.com/QaraLabs/adalqarau/commit/a4b9ff223dc37990e9de2d2ef1a38e764e75a4ef))
+* **backend:** make suspicious refresh fail fast and fallback on empty ([ca60079](https://github.com/QaraLabs/adalqarau/commit/ca60079ed03dfeec8304aafc70f1d996f131577f))
+* **backend:** return auth token errors as unauthenticated ([2d18695](https://github.com/QaraLabs/adalqarau/commit/2d186957c438cad662cf8fd8ad19fbcf037b7ef9))
 
 
 ### Performance Improvements
 
-* **backend:** cap suspicious recalculation batch size ([eeb34c1](https://github.com/QaraLabs/adalqarau/commit/eeb34c1f703f323cffcc917b480b95d38dd51907))
-* **backend:** limit suspicious recalculation to recent contracts ([db41852](https://github.com/QaraLabs/adalqarau/commit/db4185241661609e5164d21bcc03cd5138e09c6c))
-* **backend:** optimize suspicious recalculation with candidate CTE ([5510054](https://github.com/QaraLabs/adalqarau/commit/5510054a6d7f1626eb3218f6681bc8ad1754c4ec))
+* **backend:** cap suspicious recalculation batch size ([842b319](https://github.com/QaraLabs/adalqarau/commit/842b319a22907e0ad35528e5fc3f779dd5ef0dca))
+* **backend:** limit suspicious recalculation to recent contracts ([796b546](https://github.com/QaraLabs/adalqarau/commit/796b54693a7d0d82863fd1287ed2cda9c7978648))
+* **backend:** optimize suspicious recalculation with candidate CTE ([2e89894](https://github.com/QaraLabs/adalqarau/commit/2e89894c883a1afd3b689d22d7b8598384eef0ad))
 
 ## [1.18.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.17.0...backend-v1.18.0) (2026-02-24)
 
 
 ### Features
 
-* **admin:** add suspicious contracts manual refresh target ([f157661](https://github.com/QaraLabs/adalqarau/commit/f15766136102a8e6be77fbdb94f6b985c0f0f720))
+* **admin:** add suspicious contracts manual refresh target ([db7fe69](https://github.com/QaraLabs/adalqarau/commit/db7fe69248798f089606d569fb0a2ec96f665c90))
 
 ## [1.17.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.16.3...backend-v1.17.0) (2026-02-24)
 
 
 ### Features
 
-* **backend:** implement suspicious contracts backend pipeline ([#50](https://github.com/QaraLabs/adalqarau/issues/50)) ([e38fca3](https://github.com/QaraLabs/adalqarau/commit/e38fca37726b2680bc045af1da72b2b1471958ab))
+* **backend:** implement suspicious contracts backend pipeline ([#50](https://github.com/QaraLabs/adalqarau/issues/50)) ([eef7c00](https://github.com/QaraLabs/adalqarau/commit/eef7c004232ba57df4d5bf992c65990ddd74a532))
 
 ## [1.16.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.16.2...backend-v1.16.3) (2026-02-19)
 
 
 ### Build System
 
-* **backend,frontend:** update Go to 1.25.5, bump all dependencies ([4e03928](https://github.com/QaraLabs/adalqarau/commit/4e0392896aefea18cbfa8a7a29175dc7d43217a1))
+* **backend,frontend:** update Go to 1.25.5, bump all dependencies ([e854fdd](https://github.com/QaraLabs/adalqarau/commit/e854fdd3e15c9eeaab0f89097dd40d0098ab6a3d))
 
 ## [1.16.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.16.1...backend-v1.16.2) (2026-02-19)
 
 
 ### Bug Fixes
 
-* **backend,frontend:** ignore stale running jobs and show last update date ([22157b7](https://github.com/QaraLabs/adalqarau/commit/22157b7d04989dc268fd560eb7953dfd63da480f))
+* **backend,frontend:** ignore stale running jobs and show last update date ([dc1cb83](https://github.com/QaraLabs/adalqarau/commit/dc1cb83051091ed0b7ce97bf082ece698dfea6e8))
 
 ## [1.16.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.16.0...backend-v1.16.1) (2026-02-19)
 
 
 ### Bug Fixes
 
-* **backend:** replace unbounded isFetchAll export with paginated limit ([2a45fe1](https://github.com/QaraLabs/adalqarau/commit/2a45fe1e983ae7171581782763fee4ad19320794))
+* **backend:** replace unbounded isFetchAll export with paginated limit ([3358034](https://github.com/QaraLabs/adalqarau/commit/33580345cabfcc14db71722930e2e47c4949d758))
 
 ## [1.16.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.15.1...backend-v1.16.0) (2026-02-16)
 
 
 ### Features
 
-* **backend:** add admin-triggered refresh status flow for indicators ([6fc016b](https://github.com/QaraLabs/adalqarau/commit/6fc016b86fa3fae2acbba8c3b00ad28503456fa0))
-* **backend:** add sync-contracts service and reset yearly sync ([1892322](https://github.com/QaraLabs/adalqarau/commit/1892322cd44b1224b28e9ab34a3cb86afc7521ce))
-* **backend:** migrate auth token lifecycle to postgres ([b4ec3e1](https://github.com/QaraLabs/adalqarau/commit/b4ec3e10c4c3e6e9e138c50e776f97c8bcd0ce2f))
+* **backend:** add admin-triggered refresh status flow for indicators ([02c573f](https://github.com/QaraLabs/adalqarau/commit/02c573f3e6773900e86c54ad06fe68b340dd1e96))
+* **backend:** add sync-contracts service and reset yearly sync ([466373c](https://github.com/QaraLabs/adalqarau/commit/466373c18a7030487eb8cc4ec870bc2c25062f18))
+* **backend:** migrate auth token lifecycle to postgres ([1d30b48](https://github.com/QaraLabs/adalqarau/commit/1d30b481d3ce24bb40b4248d9cdcec823f5f2795))
 
 
 ### Code Refactoring
 
-* **backend:** replace valkey with postgres key-value storage ([48b7b5f](https://github.com/QaraLabs/adalqarau/commit/48b7b5f76f0fc67d6e7917d7863301b6b46b7724))
+* **backend:** replace valkey with postgres key-value storage ([3265c48](https://github.com/QaraLabs/adalqarau/commit/3265c48b18b313904440cec88bb2d91b4f404f6e))
 
 ## [1.15.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.15.0...backend-v1.15.1) (2026-02-15)
 
 
 ### Performance Improvements
 
-* **backend:** optimize analytics refresh and postgres tuning ([6915f92](https://github.com/QaraLabs/adalqarau/commit/6915f92d7a307d59f719f58b7113a17cf3945616))
+* **backend:** optimize analytics refresh and postgres tuning ([f7722f0](https://github.com/QaraLabs/adalqarau/commit/f7722f01eaa8ee61598603a9a6ea2ed03b7bf8be))
 
 ## [1.15.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.14.0...backend-v1.15.0) (2026-02-14)
 
 
 ### Features
 
-* **backend:** add admin export cleanup endpoints ([f3bcaf9](https://github.com/QaraLabs/adalqarau/commit/f3bcaf90c946d30541fd9fe539570887c7a1f173))
+* **backend:** add admin export cleanup endpoints ([7b364c5](https://github.com/QaraLabs/adalqarau/commit/7b364c50b9b4ea67814c8bc5e414a8ac74cee88f))
 
 
 ### Bug Fixes
 
-* **backend:** enforce viewer role restrictions on exports and reports ([e4be8c3](https://github.com/QaraLabs/adalqarau/commit/e4be8c360f008cc0cc3ab386ef38ed20ed2b3c9a))
-* **backend:** make contract sync cyclical and exhaust pagination ([096f5aa](https://github.com/QaraLabs/adalqarau/commit/096f5aa86cfd683777be352202952b5d2c40a07c))
+* **backend:** enforce viewer role restrictions on exports and reports ([8e8b1ad](https://github.com/QaraLabs/adalqarau/commit/8e8b1ad0bcf2dbd61ae0c69205e7765088662fd8))
+* **backend:** make contract sync cyclical and exhaust pagination ([915b40c](https://github.com/QaraLabs/adalqarau/commit/915b40c800991bc28bb3750b1f03b08000123dde))
 
 ## [1.14.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.13.0...backend-v1.14.0) (2026-02-13)
 
 
 ### Features
 
-* **backend:** include company names and indicator counts in unload reports ([a32e85b](https://github.com/QaraLabs/adalqarau/commit/a32e85b38e8c0ab354ea2ec2107d67debde3e321))
-* **backend:** include company reports in unload list response ([10025ef](https://github.com/QaraLabs/adalqarau/commit/10025ef4609c39c842df82404ffd89ce957e405d))
-* **backend:** send company report completion notifications to users ([1f11c9c](https://github.com/QaraLabs/adalqarau/commit/1f11c9cf8953b1bd94b651a27b4f28019f306a9e))
-* **frontend:** unify unloads and reports in a single polling view ([1d8a762](https://github.com/QaraLabs/adalqarau/commit/1d8a76289ceee47c2e5f8d6336350a45bafa187d))
+* **backend:** include company names and indicator counts in unload reports ([4fd77a0](https://github.com/QaraLabs/adalqarau/commit/4fd77a0160c1a84c229642ff27674a95ff845591))
+* **backend:** include company reports in unload list response ([89ee0e9](https://github.com/QaraLabs/adalqarau/commit/89ee0e9b836e6dc67dcffa665de30e102ee70a6e))
+* **backend:** send company report completion notifications to users ([1184c8a](https://github.com/QaraLabs/adalqarau/commit/1184c8a13cc11c8fe900da62f63b7472b830eef4))
+* **frontend:** unify unloads and reports in a single polling view ([3c873d0](https://github.com/QaraLabs/adalqarau/commit/3c873d099aa7f2687f13fa60fde2e1502e76d157))
 
 
 ### Bug Fixes
 
-* **backend:** version company report links and validate cached files ([785bf6f](https://github.com/QaraLabs/adalqarau/commit/785bf6f4f3bf639369a7e4bcfe32c8d69969942a))
-* **frontend:** restore download actions and single-page unload option ([60243a9](https://github.com/QaraLabs/adalqarau/commit/60243a9e1f210c20bd56415e4619013339cc3c87))
-* **frontend:** show full indicator count breakdown in report modal ([c7bc6da](https://github.com/QaraLabs/adalqarau/commit/c7bc6dae898b96f17df4b0b3856e0c692d7bf9dd))
+* **backend:** version company report links and validate cached files ([02ad886](https://github.com/QaraLabs/adalqarau/commit/02ad886b13cf3764965db3aeb657a066b17dd986))
+* **frontend:** restore download actions and single-page unload option ([bc59a03](https://github.com/QaraLabs/adalqarau/commit/bc59a03687749e95db08c5db0535e79c8521305f))
+* **frontend:** show full indicator count breakdown in report modal ([1a93f59](https://github.com/QaraLabs/adalqarau/commit/1a93f598712b51b8030566efce45c1cb9af4ce1d))
 
 ## [1.13.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.12.3...backend-v1.13.0) (2026-02-13)
 
 
 ### Features
 
-* **backend:** add ListMyCompanyReports RPC for server-backed reports ([66f1b14](https://github.com/QaraLabs/adalqarau/commit/66f1b1456e92e7e0742a09d99ac812de705b8913))
-* **backend:** remove report row limit and add report generation UX ([599d749](https://github.com/QaraLabs/adalqarau/commit/599d7491981fe9159ddef6cb30b51b3bbddfd3cc))
+* **backend:** add ListMyCompanyReports RPC for server-backed reports ([56928fc](https://github.com/QaraLabs/adalqarau/commit/56928fc9515df32475dbed1f96d0b4af66a4a6df))
+* **backend:** remove report row limit and add report generation UX ([22a3acf](https://github.com/QaraLabs/adalqarau/commit/22a3acffc1078d0d63549fbefa8241e3e067da8f))
 
 
 ### Miscellaneous Chores
 
-* **backend:** regenerate protobuf, openapi and frontend types ([b9929fe](https://github.com/QaraLabs/adalqarau/commit/b9929fe4351f82329f8a5b6e29892725fd4bca76))
+* **backend:** regenerate protobuf, openapi and frontend types ([c815e99](https://github.com/QaraLabs/adalqarau/commit/c815e99e98694272b6823dff367f1c3b3efd2a4f))
 
 ## [1.12.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.12.2...backend-v1.12.3) (2026-02-13)
 
 
 ### Bug Fixes
 
-* **frontend:** show BIN instead of company name on graph nodes ([5b6cd8f](https://github.com/QaraLabs/adalqarau/commit/5b6cd8fa7f7af4f4a6bc3ad7fbf1cb73ceae66cc))
+* **frontend:** show BIN instead of company name on graph nodes ([e24a084](https://github.com/QaraLabs/adalqarau/commit/e24a0849a369f29348dd435b910ee38b382ed9d0))
 
 ## [1.12.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.12.1...backend-v1.12.2) (2026-02-11)
 
 
 ### Bug Fixes
 
-* **backend:** convert partnership percentages from fractions to 0-100 ([1edbaaa](https://github.com/QaraLabs/adalqarau/commit/1edbaaa6069b0f884170aadbfe0a5a8931379233))
+* **backend:** convert partnership percentages from fractions to 0-100 ([82e44bc](https://github.com/QaraLabs/adalqarau/commit/82e44bcd064052ae8a41c9e3152bb448b1ace190))
 
 ## [1.12.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.12.0...backend-v1.12.1) (2026-02-11)
 
 
 ### Bug Fixes
 
-* **backend:** let frontend control minPercentage default ([75d189d](https://github.com/QaraLabs/adalqarau/commit/75d189df2b6600ba83b99da87f1f3b9c99405f75))
+* **backend:** let frontend control minPercentage default ([50a5b5a](https://github.com/QaraLabs/adalqarau/commit/50a5b5ae810e1b2281293e8518d5bffe31936f54))
 
 ## [1.12.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.11.0...backend-v1.12.0) (2026-02-11)
 
 
 ### Features
 
-* **backend:** add percentage filtering for partnership graph ([ce7a4b8](https://github.com/QaraLabs/adalqarau/commit/ce7a4b8a7c6f104a4376dc7f3712cbb4cf6ca0f0))
+* **backend:** add percentage filtering for partnership graph ([ae2e355](https://github.com/QaraLabs/adalqarau/commit/ae2e3557e208ada2442c962215eb11a4d7f85d90))
 
 
 ### Bug Fixes
 
-* **frontend:** prevent browser freeze on large company graphs ([1af0660](https://github.com/QaraLabs/adalqarau/commit/1af0660d027b10f9f887b3923982861c9d3e7bd7))
+* **frontend:** prevent browser freeze on large company graphs ([3b62111](https://github.com/QaraLabs/adalqarau/commit/3b621110ca444e0c4ef3eb03286da5acf147d10b))
 
 ## [1.11.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.10.0...backend-v1.11.0) (2026-02-11)
 
 
 ### Features
 
-* **backend:** add company relationship graph visualization API ([d77fbcc](https://github.com/QaraLabs/adalqarau/commit/d77fbcce6bf4c5fd7973f0ed0baaeb1c671772bb))
+* **backend:** add company relationship graph visualization API ([a14c29b](https://github.com/QaraLabs/adalqarau/commit/a14c29bbea830663803dc4537317aa93fa513f93))
 
 ## [1.10.0](https://github.com/QaraLabs/adalqarau/compare/backend-v1.9.6...backend-v1.10.0) (2026-02-11)
 
 
 ### Features
 
-* **backend:** generate company reports as DOCX using godocx ([83ba091](https://github.com/QaraLabs/adalqarau/commit/83ba091efb4e22d8415b9316fe7a73a727bf49b2))
+* **backend:** generate company reports as DOCX using godocx ([8c0195a](https://github.com/QaraLabs/adalqarau/commit/8c0195aba71ce81d44f3953096a3c010d62ed9a2))
 
 ## [1.9.6](https://github.com/QaraLabs/adalqarau/compare/backend-v1.9.5...backend-v1.9.6) (2026-02-11)
 
 
 ### Bug Fixes
 
-* **backend:** include build type in release-please changelog config ([68cafd3](https://github.com/QaraLabs/adalqarau/commit/68cafd3403b162aae79addd0cb7a76e21396f2cc))
+* **backend:** include build type in release-please changelog config ([c539a05](https://github.com/QaraLabs/adalqarau/commit/c539a05d2a4de7812920da7b499408e22295ee85))
 
 ## [1.9.5](https://github.com/QaraLabs/adalqarau/compare/backend-v1.9.4...backend-v1.9.5) (2026-02-07)
 
 
 ### Miscellaneous Chores
 
-* cleanup backend and add codeowners ([c30fad0](https://github.com/QaraLabs/adalqarau/commit/c30fad0a57e8028b8f2c9a67c3155f106e8ad8a1))
-* consolidate monorepo and update backend stack ([27bd325](https://github.com/QaraLabs/adalqarau/commit/27bd325e3f96c209f8defdacd8217ae24c21afb1))
+* cleanup backend and add codeowners ([f8c3ed8](https://github.com/QaraLabs/adalqarau/commit/f8c3ed87192200cb265b4ce70c34348b23e0824a))
+* consolidate monorepo and update backend stack ([41d4cd8](https://github.com/QaraLabs/adalqarau/commit/41d4cd818c2322228e97bcffbb7c74021b09a09d))
 
 ## [1.9.4](https://github.com/QaraLabs/adalqarau/compare/backend-v1.9.3...backend-v1.9.4) (2026-02-07)
 
 
 ### Miscellaneous Chores
 
-* update docs ([63a57fc](https://github.com/QaraLabs/adalqarau/commit/63a57fc088c17fafaab05d5ddac99d6896c9ccf7))
+* update docs ([c639005](https://github.com/QaraLabs/adalqarau/commit/c639005373ffa791615af74ae0f7e6fd666dedf4))
 
 ## [1.9.3](https://github.com/QaraLabs/adalqarau/compare/backend-v1.9.2...backend-v1.9.3) (2026-02-07)
 
 
 ### Miscellaneous Chores
 
-* update docker compose ([051c533](https://github.com/QaraLabs/adalqarau/commit/051c533dcaf3e6cb433b1c38c3e0015106800877))
+* update docker compose ([106fe21](https://github.com/QaraLabs/adalqarau/commit/106fe2106c4996dd4a44d775844a87097b8e889b))
 
 ## [1.9.2](https://github.com/QaraLabs/adalqarau/compare/backend-v1.9.1...backend-v1.9.2) (2026-02-07)
 
 
 ### Documentation
 
-* update README to clarify project focus ([#6](https://github.com/QaraLabs/adalqarau/issues/6)) ([236d87c](https://github.com/QaraLabs/adalqarau/commit/236d87c7306e2c356488709868d1d27973d15e06))
+* update README to clarify project focus ([#6](https://github.com/QaraLabs/adalqarau/issues/6)) ([4fdc045](https://github.com/QaraLabs/adalqarau/commit/4fdc045e6c66b8664099431042e77f56e0a94219))
 
 ## [1.9.1](https://github.com/QaraLabs/adalqarau/compare/backend-v1.9.0...backend-v1.9.1) (2026-02-07)
 
 
 ### Documentation
 
-* change project title from 'DACA API' to 'DACA' ([627ae38](https://github.com/QaraLabs/adalqarau/commit/627ae387f4cf52c3e466c065dca4cc6f2b42ad32))
+* change project title from 'DACA API' to 'DACA' ([8d6afff](https://github.com/QaraLabs/adalqarau/commit/8d6afffa6312c758882cd10cf96b9c13c2ebe816))
 
 ## [1.7.0](https://github.com/QaraLabs/adalqarau-api/compare/v1.6.0...v1.7.0) (2026-01-30)
 

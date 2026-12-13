@@ -23,5 +23,8 @@ Thumbs.db
 .local-data/
 AGENTS.override.md
 
+# Private research materials (theses, evidence, third-party PDFs): local only.
+/research/
+
 # Root pnpm state (scripts only, no dependencies)
 node_modules/

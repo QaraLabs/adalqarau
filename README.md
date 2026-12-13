@@ -30,7 +30,6 @@ public.
 | Frontend  | React 19, TanStack Start/Router/Query/Form, Tailwind CSS 4, shadcn/ui |
 | Contracts | Protocol Buffers, Buf                                                 |
 | Tooling   | pnpm, Docker Compose                                                  |
-| Research  | LaTeX (LuaLaTeX, Biber), Typst, Python                                |
 
 ## Repository layout
 
@@ -41,9 +40,8 @@ public.
 ├── src/frontend/      React application
 ├── src/protobuf/      Shared API contracts
 ├── infra/             Self-hosting Compose and PostgreSQL configuration
-├── research/          Theses, publications, reports, and research data
 ├── .agents/skills/    Project skills for coding agents
-└── package.json       Build, generation, verification, and thesis commands
+└── package.json       Build, generation, and verification commands
 ```
 
 See [`CONTEXT.md`](CONTEXT.md) for the domain language and invariants. More
@@ -55,7 +53,6 @@ focused documentation lives beside each part of the codebase:
 - [`src/frontend/AGENTS.md`](src/frontend/AGENTS.md)
 - [`src/protobuf/AGENTS.md`](src/protobuf/AGENTS.md)
 - [`infra/README.md`](infra/README.md)
-- [`research/README.md`](research/README.md)
 
 ## Getting started
 
@@ -76,9 +73,6 @@ go install golang.org/x/tools/cmd/goimports@v0.50.0
 mkdir -p ~/.local/bin
 gh release download -R sbdchd/squawk -p squawk-darwin-arm64 -O ~/.local/bin/squawk
 chmod +x ~/.local/bin/squawk
-
-# Research: theses and publications
-brew install typst cairo poppler python shellcheck latexindent
 ```
 
 Put `$(go env GOPATH)/bin` and `~/.local/bin` on `PATH`. CI pins the same
@@ -86,12 +80,6 @@ generator versions and golangci-lint v2.13.2 in
 [`setup-ci-deps`](.github/actions/setup-ci-deps/action.yml); a newer local
 golangci-lint may report additional findings. Docker Desktop can replace
 Colima (`colima start` before using Compose).
-
-Roman's thesis also needs a TeX distribution with LuaLaTeX and Biber: either
-`brew install texlive` (about 4.5 GB) or a minimal
-[TinyTeX](https://yihui.org/tinytex/) with the packages listed in
-[its README](research/roma/master-thesis/README.md#build). Then create the
-thesis Python environment with `pnpm research:setup`.
 
 The versions in use are Go 1.26+, Node.js 26, and pnpm 11.
 
@@ -161,20 +149,6 @@ pnpm generate
 pnpm backend:lint
 pnpm frontend:type-check
 ```
-
-## Research
-
-[`research/`](research/README.md) holds the master's theses, publications,
-reports, and research data built on AdalQarau. Thesis commands:
-
-| Command                  | Purpose                                              |
-| ------------------------ | ---------------------------------------------------- |
-| `pnpm research:setup`    | Create the Python environment for Roman's thesis     |
-| `pnpm thesis:roma`       | Build Roman's dissertation PDF and CSV supplements   |
-| `pnpm thesis:roma:watch` | Rebuild Roman's dissertation on change               |
-| `pnpm thesis:alex`       | Build Alexandr's thesis PDF                          |
-| `pnpm thesis:alex:watch` | Rebuild Alexandr's thesis on change                  |
-| `pnpm research:build`    | Build both theses                                    |
 
 ## Contributing
 

@@ -9,6 +9,12 @@ license applies only where the AdalQarau licensors hold the necessary rights.
 - Generated files under `src/frontend/proto/google` derive from Google API
   definitions, Copyright Google LLC, under the Apache License 2.0 below.
 
+- Agent skills under `.agents/skills`: `clickhouse-best-practices` and
+  `clickhouse-architecture-advisor` from ClickHouse/agent-skills, Copyright
+  ClickHouse, Inc., Apache License 2.0; `shadcn` from shadcn-ui/ui, Copyright
+  (c) 2023 shadcn, MIT License; `go-best-practices` from poteto/noodle,
+  Copyright (c) 2026 Lauren Tan, MIT License.
+
 Dependency packages installed through Go, pnpm, Buf, or container tooling
 retain their own licenses and are not relicensed by this repository.
 

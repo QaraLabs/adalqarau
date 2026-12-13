@@ -10,9 +10,9 @@ Use this skill for AdalQarau release follow-through.
 ## Decision
 
 - Frontend-only change: run frontend preflight, commit with `feat(frontend): ...` or `fix(frontend): ...`, push `trunk`, wait for release-please, merge the frontend release PR, then wait for the release workflow to push `frontend-production`.
-- Backend-only change: run backend preflight, commit with `feat(backend): ...` or `fix(backend): ...`, push `trunk`, wait for release-please, merge the backend release PR, then wait for `[backend] Docker Build`.
-- Mixed change: run combined preflight, use the narrowest valid conventional scopes or split commits, push `trunk`, merge all relevant release-please PRs, then wait for both frontend and backend release jobs.
-- Do not create manual `trunk -> frontend-production` or `trunk -> backend-production` PRs unless the user explicitly asks. Current deploy topology is release-please driven: frontend release pushes `frontend-production`; backend release calls `backend-docker.yml`.
+- Backend-only change: run backend preflight, commit with `feat(backend): ...` or `fix(backend): ...`, push `trunk`, wait for release-please, merge the backend release PR, then start the backend deployment (see Verify Deploy).
+- Mixed change: run combined preflight, use the narrowest valid conventional scopes or split commits, push `trunk`, merge all relevant release-please PRs, then wait for the release workflow, then start the backend deployment.
+- Do not create manual `trunk -> frontend-production` or `trunk -> backend-production` PRs unless the user explicitly asks. Current deploy topology is release-please driven: frontend release pushes `frontend-production`; a backend release only tags; the deployment runs from the private `QaraLabs/adalqarau-backup` repository.
 
 ## Preflight
 
@@ -111,7 +111,7 @@ gh run list --branch trunk --limit 10
 gh run watch <run-id> --exit-status
 ```
 
-For frontend deploy, the successful release run must include `release-frontend`, which pushes `frontend-production`. For backend deploy, it must include `release-backend`, which calls `[backend] Docker Build`.
+For frontend deploy, the successful release run must include `release-frontend`, which pushes `frontend-production`. For backend deploy, it must publish the `backend-v<version>` release.
 
 ## Verify Deploy
 
@@ -127,8 +127,9 @@ Confirm the release workflow reported `release-frontend` success. If Cloudflare 
 Backend:
 
 ```bash
-gh run list --workflow "backend-docker.yml" --limit 10
-gh run watch <backend-docker-run-id> --exit-status
+gh workflow run backend-docker.yml -R QaraLabs/adalqarau-backup -f version=<version>
+gh run list -R QaraLabs/adalqarau-backup --workflow backend-docker.yml --limit 10
+gh run watch -R QaraLabs/adalqarau-backup <run-id> --exit-status
 curl -fsS https://api.adalqarau.kz/health
 ```
 
