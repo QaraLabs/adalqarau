@@ -197,7 +197,7 @@ function AcceleratedPaymentsPage() {
           sort={sort}
           onSort={(s) => update({ sort: s })}
         >
-          {copy.createdAt}
+          {copy.contractDate}
         </SortableHeader>
       ),
       cell: ({ row }) => formatDate(row.original.crdate),
