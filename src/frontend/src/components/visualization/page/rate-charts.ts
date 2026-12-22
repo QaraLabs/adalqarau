@@ -18,8 +18,7 @@ const BAR_RADIUS_RIGHT: [number, number, number, number] = [0, 4, 4, 0];
 
 export type RateChartCopy = {
   countAxis: string;
-  baseAxis: string;
-  rateAxis: string;
+  /** Short names: they title the axes, the full definition is page text. */
   count: string;
   base: string;
   rate: string;
@@ -80,7 +79,7 @@ export function buildCountRateYearChart(
     yAxis: grids.map((_, index) => ({
       type: "value" as const,
       gridIndex: index,
-      name: index === 0 ? copy.countAxis : copy.rateAxis,
+      name: index === 0 ? copy.countAxis : copy.rate,
       nameLocation: "end" as const,
       nameGap: 10,
       nameTextStyle: { fontSize: 11, align: "left" },
@@ -148,9 +147,9 @@ export function buildRegionComparisonChart(
   const hasRate = contract.status === "available";
   const panels = hasRate
     ? [
-        { name: copy.countAxis, pick: (row: RateRow) => row.count },
-        { name: copy.baseAxis, pick: (row: RateRow) => row.base },
-        { name: copy.rateAxis, pick: (row: RateRow) => row.rate },
+        { name: copy.count, pick: (row: RateRow) => row.count },
+        { name: copy.base, pick: (row: RateRow) => row.base },
+        { name: copy.rate, pick: (row: RateRow) => row.rate },
       ]
     : [{ name: copy.countAxis, pick: (row: RateRow) => row.count }];
   const labelWidth = 25;
@@ -331,7 +330,7 @@ export function buildRegionFunnelChart(
       type: "log",
       min: nMin,
       max: nMax,
-      name: copy.baseAxis,
+      name: copy.base,
       nameLocation: "middle",
       nameGap: 30,
       nameTextStyle: { fontSize: 11 },
@@ -346,7 +345,7 @@ export function buildRegionFunnelChart(
       type: "value",
       min: 0,
       max: yMax,
-      name: copy.rateAxis,
+      name: copy.rate,
       nameTextStyle: { fontSize: 11, align: "left" },
       axisLabel: {
         fontSize: 10,

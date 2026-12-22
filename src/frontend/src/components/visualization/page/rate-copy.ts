@@ -45,8 +45,6 @@ export function getRateCopy(contract: RateContract) {
     contract.status === "available" ? RATE_BASE_LABELS[contract.base]() : null;
   const chart: RateChartCopy = {
     countAxis: m.visualization_count_axis({ unit }),
-    baseAxis: base ?? "",
-    rateAxis: base ? m.visualization_normalized_axis_single({ base }) : "",
     count: m.visualization_count_label(),
     base: m.visualization_base_label(),
     rate: m.visualization_rate_label(),

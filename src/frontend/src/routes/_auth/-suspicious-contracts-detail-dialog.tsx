@@ -422,10 +422,7 @@ function ExecutionSection({
         <h3 id="execution-title" className="text-sm font-medium">
           {labels.title}
         </h3>
-        <RetryableErrorState
-          title={m.admin_load_error()}
-          onRetry={onRetry}
-        />
+        <RetryableErrorState title={m.admin_load_error()} onRetry={onRetry} />
       </section>
     );
   }
