@@ -108,6 +108,24 @@ func TestRunBuildsTheOccurrenceWithConfiguredThresholds(t *testing.T) {
 	assert.Equal(t, map[string]float64{"sum_threshold": 1_000_000, "percentage_threshold": 20}, builder.params["super_dumping"])
 }
 
+// A deployment whose configuration names only the two older thresholds of the
+// anomalous prices builds with the defaults of the other two.
+func TestAnomalousPricesUseDefaultsForSettingsThatAreNotConfigured(t *testing.T) {
+	t.Parallel()
+
+	business, err := serviceconfig.NewBusinessConfigFromMap(serviceconfig.ConfigMap{
+		serviceconfig.KeyAnomalousPriceMinPrice:            {Value: "50000"},
+		serviceconfig.KeyAnomalousPricePercentageThreshold: {Value: "25"},
+	})
+	require.NoError(t, err)
+	builder := &builderStub{}
+	scheduledAt := time.Date(2026, 10, 13, 18, 0, 0, 0, time.UTC)
+	require.NoError(t, Run(t.Context(), enabledConfig(), builder, configRepositoryStub{cfg: business}, scheduledAt))
+	assert.Equal(t, map[string]float64{
+		"min_price": 50_000, "percentage_threshold": 25, "min_group_size": 30, "fence_multiplier": 1.5,
+	}, builder.params["anomalous_prices"])
+}
+
 func TestKeyedSettingsUseTheirDefaultUntilSet(t *testing.T) {
 	t.Parallel()
 

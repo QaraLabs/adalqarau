@@ -241,6 +241,8 @@ func StepParams(in StepInputs) (analytics.StepParams, error) {
 		"anomalous_prices": {
 			"min_price":            cfg.AnomalousPriceMinPrice,
 			"percentage_threshold": cfg.AnomalousPricePercentageThreshold,
+			"min_group_size":       float64(cfg.AnomalousPriceMinGroupSize),
+			"fence_multiplier":     cfg.AnomalousPriceFenceMultiplier,
 		},
 		"accelerated_payments": {
 			"sum_threshold": cfg.IndicatorSumThreshold,
