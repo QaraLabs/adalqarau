@@ -73,8 +73,10 @@ SELECT
     arrayJoin(members) AS supplier_bin
 FROM (
     -- Collecting stops at eleven: a larger group is dropped whatever its size.
+    -- A site such as "http://" and a blank address leave no contact to share.
     SELECT contact_type, contact, groupUniqArray(11)(supplier_bin) AS members
     FROM contacts
+    WHERE contact != ''
     GROUP BY contact_type, contact
     HAVING length(members) BETWEEN 2 AND 10
 );

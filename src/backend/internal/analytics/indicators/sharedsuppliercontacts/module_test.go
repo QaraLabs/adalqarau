@@ -182,6 +182,27 @@ func TestLinksSuppliersThatShareAContact(t *testing.T) {
 			},
 		},
 		{
+			name: "a web site without a host links nobody",
+			build: func(w *world, n int) []string {
+				w.contract(bin(n, 1), website("http://"))
+				w.contract(bin(n, 2), website("www."))
+				w.contract(bin(n, 3), website(" https:///about "))
+				return nil
+			},
+		},
+		{
+			name: "blank addresses with a customer in common link nobody",
+			build: func(w *world, n int) []string {
+				for i := 1; i <= 2; i++ {
+					w.contract(bin(n, i), func(s *analyticsv1.ContractSnapshot) {
+						s.Contract.SupplierLegalAddress = "  "
+						s.Contract.CustomerBin = "199999999999"
+					})
+				}
+				return nil
+			},
+		},
+		{
 			name: "ten suppliers are still a group",
 			build: func(w *world, n int) []string {
 				members := make([]string, 0, 10)
