@@ -67,6 +67,8 @@ describe("getRequestChips", () => {
 
   it.each([
     ["DUMPING_PERCENTAGE", "Sort: dumping descending, Significant discount"],
+    ["AMOUNT", "Sort: amounts descending, Significant discount"],
+    ["SHARE", "Sort: shares descending, Significant discount"],
     ["ACTUAL_PRICE", "Sort: price descending, Significant discount"],
     [
       "DEVIATION_PERCENTAGE",

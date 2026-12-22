@@ -17,10 +17,7 @@ export function buildSortCriteria(
 
 /**
  * The sort of an indicator table for its export. The two enums number the
- * indicators differently, and the export service ignores a sort that names
- * another indicator, so the export value is translated here. The service has
- * no sortable fields for the signals of the shared list page and rejects any
- * sort of them; those exports use the server order.
+ * indicators differently, so the export value is translated here.
  */
 export function buildExportSort(
   sort: string,
@@ -29,8 +26,5 @@ export function buildExportSort(
   const indicator = PRODUCT_INDICATORS.find(
     (item) => item.unloadIndicator === unloadIndicator,
   );
-  if (!indicator || indicator.route === "/indicators/roadmap-signals") {
-    return undefined;
-  }
-  return buildSortCriteria(sort, indicator.sortIndicator);
+  return indicator && buildSortCriteria(sort, indicator.sortIndicator);
 }

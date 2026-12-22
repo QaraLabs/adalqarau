@@ -46,6 +46,8 @@ const sortFieldLabels: Record<string, (() => string) | undefined> = {
   SUPPLIER_PERCENTAGE: m.public_indicators_supplier_percent,
   JOINT_TENDER_COUNT: m.public_indicators_joint_tenders,
   CONTRACT_COUNT: m.risk_indicator_contracts,
+  AMOUNT: m.roadmap_signals_amounts,
+  SHARE: m.roadmap_signals_shares,
   SPIKE_MONTH_SUM: m.risk_indicator_spike_sum,
   AVERAGE_MONTH_SUM: m.risk_indicator_average_month_sum,
   SPIKE_RATIO: m.risk_indicator_ratio,
