@@ -58,6 +58,7 @@ message SuspiciousContractsMeta {
   int32 page_size = 3 [(google.api.field_behavior) = REQUIRED];
   optional google.protobuf.Timestamp data_freshness = 4;
   bool stale = 5 [(google.api.field_behavior) = REQUIRED];
+  // Version of the algorithm that computed the listed scores; 0 when none is listed.
   int32 scoring_version = 6 [(google.api.field_behavior) = REQUIRED];
   bool backfill_in_progress = 7 [(google.api.field_behavior) = REQUIRED];
 }

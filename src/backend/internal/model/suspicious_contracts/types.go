@@ -50,6 +50,8 @@ type Contract struct {
 	RiskLevel       string            `json:"riskLevel"`
 	TopReasons      []string          `json:"topReasons"`
 	FactorBreakdown []FactorBreakdown `json:"factorBreakdown"`
+	// AlgorithmVersion is the version of the formula that gave the score.
+	AlgorithmVersion int `json:"algorithmVersion"`
 }
 
 type ScoreHistoryPoint struct {

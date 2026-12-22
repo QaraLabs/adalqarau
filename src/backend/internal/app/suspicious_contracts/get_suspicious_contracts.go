@@ -72,8 +72,11 @@ func (impl *Implementation) GetSuspiciousContracts(
 		Page:               int32(filter.Page),
 		PageSize:           int32(filter.PageSize),
 		Stale:              stale,
-		ScoringVersion:     2,
 		BackfillInProgress: backfillInProgress,
+	}
+	if len(items) > 0 {
+		// Every score of a build comes from the same formula.
+		meta.ScoringVersion = int32(items[0].AlgorithmVersion)
 	}
 	if freshness != nil {
 		meta.DataFreshness = timestamppb.New(*freshness)

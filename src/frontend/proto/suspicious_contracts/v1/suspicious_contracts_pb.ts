@@ -135,6 +135,8 @@ export type SuspiciousContractsMeta = Message<"suspicious_contracts.v1.Suspiciou
   stale: boolean;
 
   /**
+   * Version of the algorithm that computed the listed scores; 0 when none is listed.
+   *
    * @generated from field: int32 scoring_version = 6;
    */
   scoringVersion: number;
