@@ -13,6 +13,9 @@ import {
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { IndicatorLayout } from "@/components/indicators/indicator-layout";
+import { m } from "@/paraglide/messages.js";
+import { AdminExportsTab } from "@/routes/_auth/-admin-tabs";
 import {
   getAdminCompanyReportsFn,
   getAdminUnloadsFn,
@@ -166,11 +169,7 @@ describe("admin export pagination", () => {
     client.clear();
   });
 
-  it("renders accessible pagination controls for both export lists", async () => {
-    const { AdminExportsTab } = await import("@/routes/_auth/-admin-tabs");
-    const { IndicatorLayout } =
-      await import("@/components/indicators/indicator-layout");
-    const { m } = await import("@/paraglide/messages.js");
+  it("renders accessible pagination controls for both export lists", () => {
     const client = new QueryClient();
     const page = {
       currentPage: 1,
