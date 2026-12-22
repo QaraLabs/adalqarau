@@ -388,21 +388,22 @@ export type Request = Message<"unload_excel.v1.Request"> & {
   pagination?: PaginationRequest | undefined;
 
   /**
-   * Anomalous-price deviation direction.
+   * Anomalous-price deviation direction. Kept for released clients; only high
+   * prices are listed, see DeviationType.
    *
    * @generated from field: indicators.v1.DeviationType deviation_type = 15;
    */
   deviationType: DeviationType;
 
   /**
-   * Minimum absolute price deviation percentage.
+   * Minimum percentage above the Goszakup median.
    *
    * @generated from field: optional double min_deviation = 16;
    */
   minDeviation?: number | undefined;
 
   /**
-   * Maximum absolute price deviation percentage.
+   * Maximum percentage above the Goszakup median.
    *
    * @generated from field: optional double max_deviation = 17;
    */

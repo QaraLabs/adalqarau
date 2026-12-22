@@ -399,9 +399,10 @@ message AnomalousPricesDetails {
   string ref_enstru_code = 2 [(google.api.field_behavior) = REQUIRED];
   // Actual price in the contract.
   double actual_price = 3 [(google.api.field_behavior) = REQUIRED];
-  // Percentage deviation from ENS-TRU median (optional).
+  // Percentage deviation from ENS-TRU median (optional). Negative when the
+  // compared price is below that median, which has no part in listing the item.
   optional double enstru_deviation_percentage = 4;
-  // Percentage deviation from Goszakup median (optional).
+  // Percentage by which the compared price is above the Goszakup median (optional).
   optional double goszakup_deviation_percentage = 5;
 }
 
