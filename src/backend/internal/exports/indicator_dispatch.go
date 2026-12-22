@@ -388,7 +388,7 @@ func (s *Service) handleSeasonalYearEndSpikes(ctx context.Context, unload export
 	if s.riskIndicators == nil {
 		return nil, "", errors.New("risk indicator export source is not configured")
 	}
-	filter := riskExportFilter(unload.Request, "seasonal")
+	filter := riskExportFilter(unload.Request)
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.SeasonalYearEndSpikeRecord) error) error {
 		if unload.Request.IsFetchAll {
 			return sources.RiskIndicators.StreamSeasonal(ctx, filter, int(allIndicatorsExportBatchSize), yield)
@@ -407,7 +407,7 @@ func (s *Service) handleDuplicatePlanCosts(ctx context.Context, unload export.Un
 	if s.riskIndicators == nil {
 		return nil, "", errors.New("risk indicator export source is not configured")
 	}
-	filter := riskExportFilter(unload.Request, "duplicate")
+	filter := riskExportFilter(unload.Request)
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.DuplicatePlanCost) error) error {
 		if unload.Request.IsFetchAll {
 			return sources.RiskIndicators.StreamDuplicate(ctx, filter, int(allIndicatorsExportBatchSize), yield)
@@ -426,7 +426,7 @@ func (s *Service) handleUnitQuantityAnomalies(ctx context.Context, unload export
 	if s.riskIndicators == nil {
 		return nil, "", errors.New("risk indicator export source is not configured")
 	}
-	filter := riskExportFilter(unload.Request, "unit")
+	filter := riskExportFilter(unload.Request)
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.UnitQuantityAnomaly) error) error {
 		if unload.Request.IsFetchAll {
 			return sources.RiskIndicators.StreamUnitQuantity(ctx, filter, int(allIndicatorsExportBatchSize), yield)
@@ -445,7 +445,7 @@ func (s *Service) handleRoadmapIndicator(ctx context.Context, unload export.Unlo
 	if s.riskIndicators == nil {
 		return nil, "", errors.New("risk indicator export source is not configured")
 	}
-	filter := riskExportFilter(unload.Request, "")
+	filter := riskExportFilter(unload.Request)
 	source := withIndicatorSnapshot(s, func(ctx context.Context, sources IndicatorExportSources, yield func([]indicatormodel.RoadmapExportRow) error) error {
 		if unload.Request.IsFetchAll {
 			return sources.RiskIndicators.StreamRoadmapExport(ctx, indicator, filter, int(allIndicatorsExportBatchSize), yield)
@@ -464,7 +464,7 @@ func (s *Service) handleRoadmapIndicator(ctx context.Context, unload export.Unlo
 	return reader, fileName, err
 }
 
-func riskExportFilter(filter export.GetIndicatorFilter, indicator string) indicatormodel.RiskListFilter {
+func riskExportFilter(filter export.GetIndicatorFilter) indicatormodel.RiskListFilter {
 	idSearch := optionalString(filter.SearchText.ID)
 	result := indicatormodel.RiskListFilter{
 		Years: append([]int32(nil), filter.Years...), Months: filter.Months, TradeMethods: filter.TradeMethods,
@@ -474,11 +474,13 @@ func riskExportFilter(filter export.GetIndicatorFilter, indicator string) indica
 		IDSearch: idSearch, IDSearchID: parseOptionalInt64(filter.SearchText.ID),
 		ContractID: optionalString(filter.SearchText.ContractID), TenderID: optionalString(filter.SearchText.TenderID),
 	}
-	result.SortField, result.SortAsc = riskExportSort(filter.SortCriteria, indicator)
+	result.SortField, result.SortAsc = riskExportSort(filter.SortCriteria)
 	return result
 }
 
-func riskExportSort(criteria []string, indicator string) (*string, *bool) {
+// riskExportSort reads back the criterion the request handler checked against
+// the sort fields of the exported indicator.
+func riskExportSort(criteria []string) (*string, *bool) {
 	if len(criteria) == 0 {
 		return nil, nil
 	}
@@ -486,17 +488,8 @@ func riskExportSort(criteria []string, indicator string) (*string, *bool) {
 	if len(parts) < 2 {
 		return nil, nil
 	}
-	allowed := map[string]map[string]struct{}{
-		"seasonal":  {"ID": {}, "SPIKE_MONTH": {}, "SPIKE_MONTH_SUM": {}, "AVERAGE_MONTH_SUM": {}, "SPIKE_RATIO": {}, "CONTRACT_COUNT": {}},
-		"duplicate": {"ID": {}, "REF_ENSTRU_CODE": {}, "DUPLICATE_PRICE": {}, "DUPLICATE_COUNT": {}, "DUPLICATE_SUM": {}},
-		"unit":      {"ID": {}, "REF_ENSTRU_CODE": {}, "QUANTITY": {}, "UNIT_PRICE": {}, "GROUP_AVG_UNIT_PRICE": {}, "ZSCORE": {}, "GROUP_SIZE": {}},
-	}
-	field := parts[0]
-	if _, ok := allowed[indicator][field]; !ok {
-		return nil, nil
-	}
 	ascending := strings.EqualFold(parts[1], "ASC")
-	return &field, &ascending
+	return &parts[0], &ascending
 }
 
 func streamPagedRiskExport[T any](

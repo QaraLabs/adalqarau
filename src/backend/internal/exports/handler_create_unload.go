@@ -95,8 +95,14 @@ func buildCreateUnloadFilter(
 		logger.ErrorContext(ctx, "Failed to extract sort criteria", logging.WithError(err))
 		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidSort)
 	}
+	sortIndicator := unloadSortIndicator(req.GetIndicator())
 	var sortCriteria []export.SortCriteria
 	if sort != nil {
+		// The sort of a one-indicator export is the sort of its list, whatever
+		// indicator the client numbers it with.
+		if sortIndicator != shared.SortIndicator_SORT_INDICATOR_ALL {
+			sort.Indicator = export.SortIndicator(sortIndicator)
+		}
 		sortCriteria = []export.SortCriteria{*sort}
 	}
 
@@ -119,7 +125,7 @@ func buildCreateUnloadFilter(
 		logger.ErrorContext(ctx, "Failed to normalize request pagination", logging.WithError(err))
 		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidRequest)
 	}
-	sortQueries, err := request.IndicatorSortQueries(sortCriteria, unloadSortIndicator(req.GetIndicator()))
+	sortQueries, err := request.IndicatorSortQueries(sortCriteria, sortIndicator)
 	if err != nil {
 		logger.ErrorContext(ctx, "Failed to render request sort", logging.WithError(err))
 		return export.GetIndicatorFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidRequest)
