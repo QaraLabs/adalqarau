@@ -28,7 +28,7 @@
 -- next to an anomaly where the price report has one with at least three
 -- records, and never makes an item an anomaly.
 
--- Helper: every price that takes part in a market median, stored by group
+-- Helper: every price that takes part in a group, stored by group
 -- and price so that a group is finished before the next one starts.
 CREATE OR REPLACE TABLE ${build}.anomalous_prices_items
 ENGINE = MergeTree
@@ -113,7 +113,7 @@ FROM (
 -- are passed on in small blocks.
 SETTINGS optimize_aggregation_in_order = 1, aggregation_in_order_max_block_bytes = 5000000;
 
--- Helper: the item that stands for each market median, shown next to an
+-- Helper: the item that stands for the median of each group, shown next to an
 -- anomaly as the comparable purchase. It is the item priced nearest to the
 -- median. The two middle prices are equally near, and among the items at
 -- those prices the one with the smallest identifier is taken.
@@ -143,7 +143,7 @@ FROM (
     GROUP BY ref_enstru_code, ref_units_code, year
 );
 
--- Helper: one row per market median with its comparable purchase described,
+-- Helper: one row per group with its comparable purchase described,
 -- so the step below reads everything about a group from one small table.
 CREATE OR REPLACE TABLE ${build}.anomalous_prices_medians
 ENGINE = MergeTree
