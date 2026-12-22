@@ -193,6 +193,7 @@ SELECT
     c.fin_year AS year,
     c.region_id AS region_id,
     c.id AS id,
+    m.own AS own,
     c.fakt_trade_name AS fakt_trade_name,
     c.month AS month,
     c.trd_buy_id AS trd_buy_id,
@@ -208,7 +209,7 @@ FROM (
       AND region_id > 0
 ) AS c
 INNER JOIN (
-    SELECT evidence_key, arrayJoin(supplier_bins) AS member_bin
+    SELECT evidence_key, arrayJoin(supplier_bins) AS member_bin, member_bin = supplier_bin AS own
     FROM ${build}.shared_supplier_contacts
 ) AS m ON m.member_bin = c.supplier_bin
 SETTINGS max_threads = 2, min_insert_block_size_rows = 131072, min_insert_block_size_bytes = 67108864;
@@ -229,6 +230,7 @@ SELECT
     s.group_size AS group_size,
     s.supplier_bins AS supplier_bins,
     s.supplier_names AS supplier_names,
+    d.supplier_present AS supplier_present,
     d.contract_ids AS contract_ids,
     d.trade_methods AS trade_methods,
     d.months AS months,
@@ -240,6 +242,7 @@ FROM (
         evidence_key,
         year,
         region_id,
+        CAST(max(own) AS Bool) AS supplier_present,
         arraySort(groupArray(id)) AS contract_ids,
         arraySort(groupUniqArray(toString(fakt_trade_name))) AS trade_methods,
         arraySort(groupUniqArray(month)) AS months,

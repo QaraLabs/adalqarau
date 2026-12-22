@@ -68,6 +68,10 @@ func matching(rows tableRows, where []*analyticsv1.Clause) tableRows {
 		for _, value := range condition.GetValues() {
 			var compared int
 			switch {
+			case value.GetFlag() || cell.GetFlag():
+				if value.GetFlag() != cell.GetFlag() {
+					compared = 1
+				}
 			case value.GetText() != "" || cell.GetText() != "":
 				compared = strings.Compare(cell.GetText(), value.GetText())
 			case value.GetNumber() != 0 || cell.GetNumber() != 0:
@@ -223,6 +227,40 @@ func TestIndicatorsSummaryCountsADirectAwardSignalOfTwoRegionsOnce(t *testing.T)
 			assert.Equal(t, []int32{1, 2}, query.GetScope().GetAllowed().GetRegionIds())
 		}
 	}
+}
+
+// A contacts signal has a count in every region where its supplier holds a
+// contract, so a reader of two regions must not see it twice. A region where
+// only another member of the group holds one does not report the signal.
+func TestIndicatorsSummaryCountsASharedContactSignalOfTwoRegionsOnce(t *testing.T) {
+	t.Parallel()
+	place := func(id, year int64, own bool) map[string]*analyticsv1.Cell {
+		return map[string]*analyticsv1.Cell{
+			"id": integerCell(id), "year": integerCell(year),
+			"supplier_present": {Kind: &analyticsv1.Cell_Flag{Flag: own}},
+		}
+	}
+	fake := filteringFake(map[string]tableRows{
+		indicatorCountsByRegionTable: {
+			countRow(indicatormodel.SharedSupplierContacts, 2025, 1, 1),
+			countRow(indicatormodel.SharedSupplierContacts, 2025, 2, 2),
+		},
+		"shared_supplier_contact_dimensions": {
+			place(7, 2025, true), place(7, 2025, true), place(8, 2025, true),
+			place(9, 2025, false), place(10, 2024, true),
+		},
+	})
+	summaries, err := newTablesClient(t, fake).HomeReads().
+		GetIndicatorsSummary(t.Context(), region.Regions{region.Astana, region.Almaty}, 2025)
+	require.NoError(t, err)
+
+	position := slices.IndexFunc(summaries, func(summary home.IndicatorSummary) bool {
+		return summary.Indicator == indicatormodel.SharedSupplierContacts
+	})
+	require.GreaterOrEqual(t, position, 0)
+	assert.Equal(t, int64(2), summaries[position].Total)
+	require.Len(t, fake.aggregates, 1)
+	assert.Equal(t, []int32{1, 2}, fake.aggregates[0].GetScope().GetAllowed().GetRegionIds())
 }
 
 func TestYearlyIndicatorReads(t *testing.T) {

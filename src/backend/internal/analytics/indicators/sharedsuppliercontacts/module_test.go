@@ -499,6 +499,11 @@ func TestDimensionsListWhereAndWhenTheGroupHoldsContracts(t *testing.T) {
 		}
 		equal(t, label, row, "supplier_bins", []string{supplierBIN, other})
 		equal(t, label, row, "supplier_names", []string{"ТОО " + supplierBIN, "ТОО " + other})
+		// Only the first supplier's signal has its own contract in 2025/7
+		// alone; the second supplier holds one in every place.
+		if own := supplierBIN == second || (year == 2025 && region == 7); row["supplier_present"] != own {
+			t.Errorf("%s: supplier_present = %v, want %v", label, row["supplier_present"], own)
+		}
 		if row["contact_type"] != "phone" || row["group_size"] != int64(2) || row["supplier_name"] != "ТОО "+supplierBIN {
 			t.Errorf("%s: signal columns = %v, %v, %v", label, row["contact_type"], row["group_size"], row["supplier_name"])
 		}
