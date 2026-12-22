@@ -31,7 +31,7 @@ import type { SearchFilterInput } from "@/lib/api/proto";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
-import { formatCurrency, formatPercent } from "@/lib/formatters";
+import { formatPercent, formatPrice } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
@@ -42,68 +42,12 @@ import { procurementUnitLabel } from "@/lib/procurement-units";
 import { buildSortCriteria } from "@/lib/sort";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-
-type AnomalousPriceComparison = {
-  label: string;
-  medianPrice: number;
-  deviationPercent: number;
-  comparedPrice?: number;
-  comparedTo?: string;
-};
-
-function getAnomalousPriceComparison(row: {
-  comparedPrice?: number;
-  comparedToSource?: string;
-  comparedTo?: string;
-  goszakupMedianPrice?: number;
-  enstruMedianPrice?: number;
-  goszakupDeviationPercentage?: number;
-  enstruDeviationPercentage?: number;
-}) {
-  const options = [
-    {
-      label: "Goszakup",
-      medianPrice: row.goszakupMedianPrice,
-      deviationPercent: row.goszakupDeviationPercentage,
-    },
-    {
-      label: "ENS-TRU",
-      medianPrice: row.enstruMedianPrice,
-      deviationPercent: row.enstruDeviationPercentage,
-    },
-  ];
-
-  const matched =
-    options.find(
-      (option) =>
-        option.label.toLowerCase() === row.comparedToSource &&
-        option.medianPrice != null &&
-        option.deviationPercent != null,
-    ) ??
-    options.find(
-      (option) => option.medianPrice != null && option.deviationPercent != null,
-    );
-
-  if (
-    !matched ||
-    matched.medianPrice == null ||
-    matched.deviationPercent == null
-  ) {
-    return null;
-  }
-
-  return {
-    label: matched.label,
-    medianPrice: matched.medianPrice,
-    deviationPercent: matched.deviationPercent,
-    comparedPrice: row.comparedPrice,
-    comparedTo: row.comparedTo,
-  } satisfies AnomalousPriceComparison;
-}
-
-function isOverpricedPrice(actualPrice: number, medianPrice: number) {
-  return actualPrice >= medianPrice;
-}
+import {
+  ExplainedHeader,
+  ItemPrice,
+  PriceDecision,
+  UsualRange,
+} from "./-anomalous-price-group";
 
 export const Route = createFileRoute("/_auth/indicators/anomalous-prices")({
   validateSearch: z.object({
@@ -133,14 +77,12 @@ function getComparisonCopy() {
     description: m.anomalous_comparison_description(),
     actual: m.anomalous_comparison_actual(),
     median: m.anomalous_comparison_median(),
-    referenceMedian: m.anomalous_comparison_reference_median(),
-    source: m.anomalous_comparison_source(),
-    deviation: m.indicator_copy_deviation(),
     comparedPrice: m.anomalous_comparison_compared_price(),
     unit: m.anomalous_comparison_unit(),
     customer: m.public_indicators_customer(),
     supplier: m.public_indicators_supplier(),
     emptyMedian: m.anomalous_comparison_empty_median(),
+    caution: m.anomalous_comparison_caution(),
     quantityHint: m.anomalous_comparison_quantity_hint(),
   };
 }
@@ -151,8 +93,10 @@ function toBigInt(value: bigint | number | string) {
 
 function AnomalousPriceComparisonDialog({
   id,
+  referencePrice,
 }: {
   id: bigint | number | string;
+  referencePrice?: number;
 }) {
   const copy = getComparisonCopy();
   const [open, setOpen] = useState(false);
@@ -185,7 +129,7 @@ function AnomalousPriceComparisonDialog({
             />
           </div>
           <p className="shrink-0 text-sm font-medium tabular-nums">
-            {formatCurrency(contract.price)}
+            {formatPrice(contract.price)}
           </p>
         </div>
         <div className="mt-3">
@@ -216,7 +160,7 @@ function AnomalousPriceComparisonDialog({
             <p>
               {copy.comparedPrice}:{" "}
               <span className="font-mono">
-                {formatCurrency(contract.comparedPrice)}
+                {formatPrice(contract.comparedPrice)}
               </span>
             </p>
           )}
@@ -246,30 +190,13 @@ function AnomalousPriceComparisonDialog({
             </div>
           ) : data ? (
             <div className="space-y-4">
-              <div className="grid gap-3 rounded-md border bg-muted/30 p-4 text-sm sm:grid-cols-3">
-                <p>
-                  <span className="text-muted-foreground">{copy.source}: </span>
-                  <span className="font-medium">{data.comparedToSource}</span>
-                </p>
-                <p>
-                  <span className="text-muted-foreground">
-                    {copy.referenceMedian}:{" "}
-                  </span>
-                  <span className="font-medium tabular-nums">
-                    {formatCurrency(data.medianPrice)}
-                  </span>
-                </p>
-                <p>
-                  <span className="text-muted-foreground">
-                    {copy.deviation}:{" "}
-                  </span>
-                  <span className="font-medium tabular-nums">
-                    {formatPercent(data.deviationPercentage)}
-                  </span>
-                </p>
-              </div>
+              <PriceDecision
+                comparison={data}
+                referencePrice={referencePrice}
+              />
               <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-100">
-                {copy.quantityHint}
+                <p>{copy.caution}</p>
+                <p className="mt-2">{copy.quantityHint}</p>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 {renderContract(copy.actual, data.actual)}
@@ -376,43 +303,59 @@ function createAnomalousPriceColumns({
           onSort={onSort}
           className="justify-end"
         >
-          {copy.sum}
+          {m.risk_indicator_price()}
         </SortableHeader>
       ),
       meta: {
         headerClassName: "text-right whitespace-nowrap",
         cellClassName: "text-right text-sm font-medium",
       },
-      cell: ({ row }) =>
-        row.original.actualPrice != null
-          ? formatCurrency(row.original.actualPrice)
-          : "—",
+      cell: ({ row }) => <ItemPrice item={row.original} />,
+    },
+    {
+      id: "usualRange",
+      header: () => (
+        <ExplainedHeader explanation={m.anomalous_usual_range_hint()}>
+          {m.anomalous_usual_range()}
+        </ExplainedHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right text-sm whitespace-nowrap",
+      },
+      cell: ({ row }) => <UsualRange item={row.original} />,
+    },
+    {
+      id: "boundary",
+      header: () => (
+        <ExplainedHeader explanation={m.anomalous_boundary_hint()}>
+          {m.anomalous_boundary()}
+        </ExplainedHeader>
+      ),
+      meta: {
+        headerClassName: "text-right whitespace-nowrap",
+        cellClassName: "text-right text-sm tabular-nums whitespace-nowrap",
+      },
+      cell: ({ row }) => formatPrice(row.original.goszakupBoundaryPrice),
     },
     {
       id: "deviation",
-      header: copy.deviation,
+      header: () => (
+        <SortableHeader
+          field="DEVIATION_PERCENTAGE"
+          sort={sort}
+          onSort={onSort}
+          className="justify-end"
+        >
+          {m.anomalous_above_median()}
+        </SortableHeader>
+      ),
       meta: {
         headerClassName: "text-right whitespace-nowrap",
-        cellClassName: "text-right",
+        cellClassName: "text-right text-sm font-medium tabular-nums",
       },
-      cell: ({ row }) => {
-        const comparison = getAnomalousPriceComparison(row.original);
-        const medianPrice = comparison?.medianPrice;
-        const deviation = comparison?.deviationPercent;
-        const isOverpriced =
-          row.original.actualPrice != null &&
-          medianPrice != null &&
-          isOverpricedPrice(row.original.actualPrice, medianPrice);
-        return deviation != null ? (
-          <span
-            className={`text-xs font-medium ${isOverpriced ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"}`}
-          >
-            {`${isOverpriced ? "+" : "-"}${formatPercent(deviation).replace(/^[+-]/, "")}`}
-          </span>
-        ) : (
-          "—"
-        );
-      },
+      cell: ({ row }) =>
+        formatPercent(row.original.goszakupDeviationPercentage),
     },
     {
       id: "comparison",
@@ -421,12 +364,12 @@ function createAnomalousPriceColumns({
         headerClassName: "w-40 whitespace-nowrap text-right",
         cellClassName: "text-right",
       },
-      cell: ({ row }) => {
-        const comparison = getAnomalousPriceComparison(row.original);
-        if (!comparison) return "—";
-
-        return <AnomalousPriceComparisonDialog id={row.original.id} />;
-      },
+      cell: ({ row }) => (
+        <AnomalousPriceComparisonDialog
+          id={row.original.id}
+          referencePrice={row.original.enstruMedianPrice}
+        />
+      ),
     },
   ] as DataTableColumnDef<AnomalousPrice>[];
 }

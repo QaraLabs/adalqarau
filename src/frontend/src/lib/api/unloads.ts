@@ -45,7 +45,6 @@ export type UnloadRequestInput = {
   participantBins?: string[];
   minRiskScore?: number;
   maxRiskScore?: number;
-  deviationType?: number;
   minDeviation?: number;
   maxDeviation?: number;
   minimumJointTenderCount?: number;
@@ -70,7 +69,6 @@ const unloadRequestSchema: z.ZodType<UnloadRequestInput> = z.object({
   participantBins: z.array(binSchema).max(10).optional(),
   minRiskScore: percentageSchema.optional(),
   maxRiskScore: percentageSchema.optional(),
-  deviationType: z.number().int().nonnegative().optional(),
   minDeviation: z.number().finite().optional(),
   maxDeviation: z.number().finite().optional(),
   minimumJointTenderCount: positiveIntegerSchema.optional(),
@@ -112,7 +110,6 @@ export function buildRepeatUnloadParams(
       participantBins: request?.participantBins,
       minRiskScore: request?.minRiskScore,
       maxRiskScore: request?.maxRiskScore,
-      deviationType: request?.deviationType,
       minDeviation: request?.minDeviation,
       maxDeviation: request?.maxDeviation,
       minimumJointTenderCount:

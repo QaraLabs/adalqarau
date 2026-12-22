@@ -38,6 +38,26 @@ describe("IndicatorDetailsCell", () => {
     expect(html).toContain("802010.000.000003");
   });
 
+  it("shows on which side of the reference price an unusually high price is", () => {
+    overwriteGetLocale(() => "en");
+    const html = renderToStaticMarkup(
+      <IndicatorDetailsCell
+        details={create(IndicatorDetailsSchema, {
+          anomalousPrices: {
+            actualPrice: 500_000,
+            goszakupDeviationPercentage: 212.2,
+            enstruDeviationPercentage: -20,
+          },
+        })}
+        copy={{ goszakupDeviation: "Goszakup", enstruDeviation: "ENS-TRU" }}
+        locale="en"
+      />,
+    );
+
+    expect(html).toContain("212.2%");
+    expect(html).toMatch(/[-−]20\.0%/);
+  });
+
   it("keeps a dash when a signal carries no value", () => {
     const html = renderToStaticMarkup(
       <IndicatorDetailsCell

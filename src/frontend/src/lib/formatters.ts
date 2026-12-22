@@ -125,3 +125,29 @@ export function formatMonthName(month: number): string {
   );
   return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
 }
+
+const priceFormatters = new Map<string, Intl.NumberFormat>();
+
+/**
+ * A price as it is stored, with its tiyn. A price at a boundary and one just
+ * below it must not look the same.
+ */
+export function formatPrice(value: number | undefined | null): string {
+  if (value == null) return "—";
+  const locale = activeIntlLocale();
+  const withTiyn = !Number.isInteger(value);
+  const key = `${locale}:${withTiyn}`;
+  let formatter = priceFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "KZT",
+      // The Russian data has no sign for the tenge, only "KZT".
+      currencyDisplay: locale === intlLocales.en ? "symbol" : "narrowSymbol",
+      minimumFractionDigits: withTiyn ? 2 : 0,
+      maximumFractionDigits: withTiyn ? 2 : 0,
+    });
+    priceFormatters.set(key, formatter);
+  }
+  return formatter.format(value);
+}
