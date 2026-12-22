@@ -21,6 +21,7 @@ import { formatSignedPercent } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
@@ -270,6 +271,7 @@ function ContractSumIncreasePage() {
       onTradeMethodChange={(v) => update({ faktTradeMethod: v })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}

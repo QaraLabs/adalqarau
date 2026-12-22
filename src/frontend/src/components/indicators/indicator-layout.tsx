@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { LoadingRows, RetryableErrorState } from "@/components/data-state";
+import { DebouncedInput } from "@/components/debounced-input";
 import { ActiveFilters } from "@/components/filter-layout";
 import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -56,6 +55,8 @@ interface IndicatorLayoutProps {
   tradeMethods?: string[];
   tradeMethod?: string;
   onTradeMethodChange?: (v: string | undefined) => void;
+  /** Drops every filter of the list, the page-specific ones included. */
+  onClearFilters: () => void;
   page: number;
   totalPages: number;
   onPageChange: (p: number) => void;
@@ -90,7 +91,6 @@ interface IndicatorSearchControlsProps {
   searchText: string;
   onSearchVariantChange: (v: SearchVariant) => void;
   onSearchTextChange: (v: string) => void;
-  onPageReset?: () => void;
 }
 
 interface IndicatorYearFilterProps {
@@ -99,7 +99,6 @@ interface IndicatorYearFilterProps {
   allowAllYears?: boolean;
   onYearChange?: (v: IndicatorYear) => void;
   isLoading?: boolean;
-  onPageReset?: () => void;
 }
 
 interface IndicatorFiltersProps {
@@ -197,41 +196,17 @@ function IndicatorSearchControls({
   searchText,
   onSearchVariantChange,
   onSearchTextChange,
-  onPageReset,
 }: IndicatorSearchControlsProps) {
-  const [draftSearchText, setDraftSearchText] = useState(searchText);
-  const onSearchTextChangeRef = useRef(onSearchTextChange);
-  const onPageResetRef = useRef(onPageReset);
-
-  useEffect(() => {
-    onSearchTextChangeRef.current = onSearchTextChange;
-    onPageResetRef.current = onPageReset;
-  }, [onPageReset, onSearchTextChange]);
-
-  useEffect(() => {
-    setDraftSearchText(searchText);
-  }, [searchText]);
-
-  useEffect(() => {
-    if (draftSearchText === searchText) return;
-    const timeout = window.setTimeout(() => {
-      onSearchTextChangeRef.current(draftSearchText);
-      onPageResetRef.current?.();
-    }, 300);
-    return () => window.clearTimeout(timeout);
-  }, [draftSearchText, searchText]);
-
   return (
     <>
       <Select
         value={searchVariant}
-        onValueChange={(value: SearchVariant) => {
-          onSearchVariantChange(value);
-          onPageReset?.();
-        }}
+        onValueChange={(value: SearchVariant) => onSearchVariantChange(value)}
       >
-        <SelectTrigger className="w-auto shrink-0">
-          <span className="sr-only">{m.indicator_layout_search_by()}</span>
+        <SelectTrigger
+          className="w-auto shrink-0"
+          aria-label={m.indicator_layout_search_by()}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -242,12 +217,12 @@ function IndicatorSearchControls({
           ))}
         </SelectContent>
       </Select>
-      <Input
+      <DebouncedInput
         className="min-w-48 flex-1 lg:max-w-[34rem]"
         aria-label={m.indicator_layout_search_value()}
         placeholder={searchPlaceholderByVariant[searchVariant]()}
-        value={draftSearchText}
-        onChange={(event) => setDraftSearchText(event.target.value)}
+        value={searchText}
+        onValueChange={onSearchTextChange}
       />
     </>
   );
@@ -259,7 +234,6 @@ function IndicatorYearFilter({
   allowAllYears = false,
   onYearChange,
   isLoading = false,
-  onPageReset,
 }: IndicatorYearFilterProps) {
   if (!onYearChange || (!isLoading && (!years || years.length === 0))) {
     return null;
@@ -269,12 +243,14 @@ function IndicatorYearFilter({
     <Select
       value={year?.toString() ?? ""}
       disabled={isLoading}
-      onValueChange={(value) => {
-        onYearChange(value === "all" ? "all" : Number(value));
-        onPageReset?.();
-      }}
+      onValueChange={(value) =>
+        onYearChange(value === "all" ? "all" : Number(value))
+      }
     >
-      <SelectTrigger className="w-auto shrink-0">
+      <SelectTrigger
+        className="w-auto shrink-0"
+        aria-label={m.indicator_layout_year()}
+      >
         <span className="text-muted-foreground">
           {m.indicator_layout_year()}
         </span>
@@ -414,6 +390,7 @@ export function IndicatorLayout({
   tradeMethods,
   tradeMethod,
   onTradeMethodChange,
+  onClearFilters,
   page,
   totalPages,
   onPageChange,
@@ -431,7 +408,6 @@ export function IndicatorLayout({
   children,
 }: IndicatorLayoutProps) {
   const locale = getLocale();
-  const resetPage = () => onPageChange(1);
   const numericYear = typeof year === "number" ? year : undefined;
   const { user } = useAuth();
   const regionLabels = useRegionLabels();
@@ -531,7 +507,6 @@ export function IndicatorLayout({
             searchText={searchText}
             onSearchVariantChange={onSearchVariantChange}
             onSearchTextChange={onSearchTextChange}
-            onPageReset={resetPage}
           />
           <IndicatorYearFilter
             years={years}
@@ -539,7 +514,6 @@ export function IndicatorLayout({
             allowAllYears={allowAllYears}
             onYearChange={onYearChange}
             isLoading={isLoading}
-            onPageReset={resetPage}
           />
           {months?.length && onMonthChange ? (
             <Select
@@ -548,7 +522,10 @@ export function IndicatorLayout({
                 onMonthChange(value === "all" ? undefined : Number(value))
               }
             >
-              <SelectTrigger className="w-auto shrink-0">
+              <SelectTrigger
+                className="w-auto shrink-0"
+                aria-label={m.risk_indicator_month()}
+              >
                 <span className="text-muted-foreground">
                   {m.risk_indicator_month()}
                 </span>
@@ -571,7 +548,10 @@ export function IndicatorLayout({
                 onRegionChange(value === "all" ? undefined : Number(value))
               }
             >
-              <SelectTrigger className="w-auto shrink-0">
+              <SelectTrigger
+                className="w-auto shrink-0"
+                aria-label={m.suspicious_contracts_region()}
+              >
                 <span className="text-muted-foreground">
                   {m.suspicious_contracts_region()}
                 </span>
@@ -594,7 +574,10 @@ export function IndicatorLayout({
                 onTradeMethodChange(value === "all" ? undefined : value)
               }
             >
-              <SelectTrigger className="w-auto shrink-0">
+              <SelectTrigger
+                className="w-auto shrink-0"
+                aria-label={m.public_indicators_procurement_method()}
+              >
                 <span className="text-muted-foreground">
                   {m.public_indicators_procurement_method()}
                 </span>
@@ -620,13 +603,7 @@ export function IndicatorLayout({
           filters={activeFilters}
           appliedLabel={m.indicator_layout_applied_filters()}
           clearAllLabel={m.indicator_layout_clear_all()}
-          onClearAll={() => {
-            onSearchTextChange("");
-            onYearChange?.("all");
-            onMonthChange?.(undefined);
-            onRegionChange?.(undefined);
-            onTradeMethodChange?.(undefined);
-          }}
+          onClearAll={onClearFilters}
         />
       </IndicatorFilters>
 

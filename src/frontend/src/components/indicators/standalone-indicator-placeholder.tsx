@@ -90,6 +90,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   onMonthChange?: (value: number | undefined) => void;
   onRegionChange?: (value: number | undefined) => void;
   onTradeMethodChange?: (value: string | undefined) => void;
+  onClearFilters: () => void;
   onSortChange: (value: string) => void;
 } & EvidenceRendererProps<TItem>;
 
@@ -131,6 +132,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   onMonthChange,
   onRegionChange,
   onTradeMethodChange,
+  onClearFilters,
   onSortChange,
 }: StandaloneIndicatorTableProps<TItem>) {
   const locale = getLocale();
@@ -243,6 +245,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
       tradeMethods={tradeMethods}
       tradeMethod={tradeMethod}
       onTradeMethodChange={onTradeMethodChange}
+      onClearFilters={onClearFilters}
       unloadIndicator={unloadIndicator}
       unloadRequest={unloadRequest}
       sort={sort}

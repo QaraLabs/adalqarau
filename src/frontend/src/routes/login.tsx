@@ -6,6 +6,7 @@ import { LoginForm } from "@/components/login-form";
 import ThemeToggle from "@/components/theme-toggle";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { resolveAuthRedirect, safeRedirectPath } from "@/lib/auth-redirect";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({

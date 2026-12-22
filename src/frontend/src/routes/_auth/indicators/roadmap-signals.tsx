@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { RoadmapSignalsTable } from "@/components/indicators/roadmap-signals-table";
-import { Input } from "@/components/ui/input";
+import { TruCodeFilter } from "@/components/indicators/tru-code-filter";
 import {
   ROADMAP_INDICATORS,
   useRoadmapFilterOptions,
@@ -15,6 +15,7 @@ import type { IndicatorSlug } from "@/lib/indicator-evidence";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { m } from "@/paraglide/messages.js";
@@ -145,6 +146,7 @@ function RoadmapSignalsPage() {
       onRegionChange={(value) => update({ region: value })}
       page={page}
       totalPages={query.data?.page?.totalPages ?? 1}
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(value) => update({ page: value }, false)}
       isLoading={filterOptions.isPending || query.isLoading}
       isFetching={query.isFetching}
@@ -158,14 +160,9 @@ function RoadmapSignalsPage() {
       sort={sort}
       filters={
         indicatorConfig.hasTru ? (
-          <Input
-            className="w-44"
-            aria-label={m.roadmap_signals_tru_filter()}
+          <TruCodeFilter
             value={truCode}
-            placeholder={m.risk_indicator_tru_code_placeholder()}
-            onChange={(event) =>
-              update({ truCode: event.target.value || undefined })
-            }
+            onValueChange={(value) => update({ truCode: value })}
           />
         ) : null
       }

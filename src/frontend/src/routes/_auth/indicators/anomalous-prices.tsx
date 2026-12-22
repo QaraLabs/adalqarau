@@ -3,12 +3,14 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Files, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { RetryableErrorState } from "@/components/data-state";
 import { CompanyLink } from "@/components/indicators/company-link";
 import { ContractLink } from "@/components/indicators/contract-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
+import { TruCodeFilter } from "@/components/indicators/tru-code-filter";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import { Button } from "@/components/ui/button";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
@@ -35,6 +37,7 @@ import { formatCurrency, formatSignedPercent } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName } from "@/lib/localized-domain";
@@ -156,7 +159,10 @@ function AnomalousPriceComparisonDialog({
 }) {
   const copy = getComparisonCopy();
   const [open, setOpen] = useState(false);
-  const { data, isLoading } = useAnomalousPriceComparison(toBigInt(id), open);
+  const { data, isLoading, isError, refetch } = useAnomalousPriceComparison(
+    toBigInt(id),
+    open,
+  );
 
   const renderContract = (
     title: string,
@@ -276,6 +282,11 @@ function AnomalousPriceComparisonDialog({
                 {renderContract(copy.median, data.median)}
               </div>
             </div>
+          ) : isError ? (
+            <RetryableErrorState
+              title={m.risk_indicator_comparison_load_error()}
+              onRetry={() => void refetch()}
+            />
           ) : null}
         </div>
       </DialogContent>
@@ -436,7 +447,6 @@ function createAnomalousPriceColumns({
 type AnomalousPricesSearch = ReturnType<typeof Route.useSearch>;
 
 type AnomalousPricesFiltersProps = {
-  copy: ReturnType<typeof useIndicatorCopy>;
   truCode: string;
   minDeviation?: number;
   maxDeviation?: number;
@@ -444,13 +454,11 @@ type AnomalousPricesFiltersProps = {
 };
 
 function AnomalousPricesFilters({
-  copy,
   truCode,
   minDeviation,
   maxDeviation,
   onUpdate,
 }: AnomalousPricesFiltersProps) {
-  const [truCodeInput, setTruCodeInput] = useState(truCode);
   const [minDeviationInput, setMinDeviationInput] = useState(
     minDeviation?.toString() ?? "",
   );
@@ -477,36 +485,16 @@ function AnomalousPricesFilters({
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="flex items-center gap-1">
-        <Input
-          className="w-52 font-mono"
-          placeholder={copy.truCodePlaceholder}
-          value={truCodeInput}
-          onChange={(event) => setTruCodeInput(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              onUpdate({ truCode: truCodeInput.trim() || undefined });
-            }
-          }}
-        />
-        {truCode && (
-          <button
-            className="h-8 rounded-lg border px-3 text-sm text-muted-foreground hover:bg-muted"
-            onClick={() => {
-              setTruCodeInput("");
-              onUpdate({ truCode: undefined });
-            }}
-          >
-            ×
-          </button>
-        )}
-      </div>
+      <TruCodeFilter
+        value={truCode}
+        onValueChange={(value) => onUpdate({ truCode: value })}
+      />
       <Input
         className="w-32"
         type="number"
         min={0}
         value={minDeviationInput}
+        aria-label={m.anomalous_min_deviation()}
         placeholder={m.anomalous_min_deviation()}
         onChange={(event) => setMinDeviationInput(event.target.value)}
         onBlur={() => commitDeviation("minDeviation", minDeviationInput)}
@@ -519,6 +507,7 @@ function AnomalousPricesFilters({
         type="number"
         min={0}
         value={maxDeviationInput}
+        aria-label={m.anomalous_max_deviation()}
         placeholder={m.anomalous_max_deviation()}
         onChange={(event) => setMaxDeviationInput(event.target.value)}
         onBlur={() => commitDeviation("maxDeviation", maxDeviationInput)}
@@ -635,7 +624,6 @@ function AnomalousPricesPage() {
       onTradeMethodChange={(v) => update({ tradeMethod: v })}
       filters={
         <AnomalousPricesFilters
-          copy={copy}
           truCode={truCode}
           minDeviation={minDeviation}
           maxDeviation={maxDeviation}
@@ -644,6 +632,7 @@ function AnomalousPricesPage() {
       }
       page={page}
       totalPages={pagination?.totalPages ?? 1}
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}

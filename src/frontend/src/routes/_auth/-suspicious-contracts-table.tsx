@@ -24,6 +24,7 @@ import {
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
 import { explainScore, formatSignedPoints } from "@/lib/score-explanation";
+import { m } from "@/paraglide/messages.js";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   customerName,
@@ -71,9 +72,26 @@ export function SuspiciousContractsTable({
     totalPages,
   } = view;
   const { toggleSort, selectContract } = actions;
-  const sortIcon = (field: string) => {
-    if (sortBy !== field) return "↕";
-    return sortOrder === "desc" ? "↓" : "↑";
+  const sortHeader = (field: string, label: string) => {
+    const active = sortBy === field;
+    const descending = sortOrder === "desc";
+    return (
+      <button
+        type="button"
+        className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
+        onClick={() => toggleSort(field)}
+      >
+        {label}
+        <span aria-hidden className="text-muted-foreground">
+          {active ? (descending ? "↓" : "↑") : "↕"}
+        </span>
+        {active ? (
+          <span className="sr-only">
+            {descending ? m.unloads_sort_desc() : m.unloads_sort_asc()}
+          </span>
+        ) : null}
+      </button>
+    );
   };
   const columns: DataTableColumnDef<SuspiciousContract>[] = [
     {
@@ -146,17 +164,7 @@ export function SuspiciousContractsTable({
     },
     {
       accessorKey: "contractSum",
-      header: () => (
-        <button
-          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-          onClick={() => toggleSort("contractSum")}
-        >
-          {copy.sum}
-          <span className="text-muted-foreground">
-            {sortIcon("contractSum")}
-          </span>
-        </button>
-      ),
+      header: () => sortHeader("contractSum", copy.sum),
       meta: {
         headerClassName: "min-w-[140px]",
         cellClassName:
@@ -169,15 +177,7 @@ export function SuspiciousContractsTable({
     },
     {
       accessorKey: "score",
-      header: () => (
-        <button
-          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-          onClick={() => toggleSort("score")}
-        >
-          {copy.score}
-          <span className="text-muted-foreground">{sortIcon("score")}</span>
-        </button>
-      ),
+      header: () => sortHeader("score", copy.score),
       meta: {
         headerClassName: "min-w-[120px]",
         cellClassName: "table-cell-nowrap",
@@ -259,17 +259,7 @@ export function SuspiciousContractsTable({
     },
     {
       accessorKey: "lastUpdateDate",
-      header: () => (
-        <button
-          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-          onClick={() => toggleSort("lastUpdateDate")}
-        >
-          {copy.updated}
-          <span className="text-muted-foreground">
-            {sortIcon("lastUpdateDate")}
-          </span>
-        </button>
-      ),
+      header: () => sortHeader("lastUpdateDate", copy.updated),
       meta: {
         headerClassName: "min-w-[120px]",
         cellClassName:
@@ -349,6 +339,7 @@ export function SuspiciousContractsTable({
           <Button
             variant="outline"
             size="sm"
+            aria-label={m.related_contracts_previous()}
             onClick={() => actions.changePage(Math.max(1, page - 1))}
             disabled={page <= 1}
           >
@@ -357,6 +348,7 @@ export function SuspiciousContractsTable({
           <Button
             variant="outline"
             size="sm"
+            aria-label={m.related_contracts_next()}
             onClick={() => actions.changePage(Math.min(totalPages, page + 1))}
             disabled={page >= totalPages}
           >

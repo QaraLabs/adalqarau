@@ -17,6 +17,7 @@ import {
   PRODUCT_INDICATORS,
   PRODUCT_INDICATORS_BY_FAMILY,
 } from "@/lib/product-catalog";
+import { m } from "@/paraglide/messages.js";
 
 const INDICATOR_FAMILIES = Object.keys(PRODUCT_INDICATORS_BY_FAMILY) as [
   keyof typeof PRODUCT_INDICATORS_BY_FAMILY,

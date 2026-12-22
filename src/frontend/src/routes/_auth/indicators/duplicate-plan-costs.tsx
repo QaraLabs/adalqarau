@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { z } from "zod";
 import { ContractLink } from "@/components/indicators/contract-link";
 import {
@@ -8,9 +7,8 @@ import {
   sortableMetricColumn,
   StandaloneIndicatorTable,
 } from "@/components/indicators/standalone-indicator-placeholder";
+import { TruCodeFilter } from "@/components/indicators/tru-code-filter";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import type { DuplicatePlanCost } from "@/lib/api/indicators/risk-indicators";
 import {
   useRiskIndicatorFilterOptions,
@@ -22,6 +20,7 @@ import { Indicator } from "@/lib/api/unloads";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { buildSortCriteria } from "@/lib/sort";
@@ -60,8 +59,6 @@ function DuplicatePlanCostsPage() {
     sort = "",
     truCode = "",
   } = Route.useSearch();
-  const [truCodeInput, setTruCodeInput] = useState(truCode);
-  useEffect(() => setTruCodeInput(truCode), [truCode]);
 
   type RouteSearch = ReturnType<typeof Route.useSearch>;
   function update(updates: Partial<RouteSearch>, resetPage = true) {
@@ -189,35 +186,12 @@ function DuplicatePlanCostsPage() {
         );
       }}
       filters={
-        <div className="flex items-center gap-2">
-          <Input
-            className="w-40 font-mono"
-            aria-label={m.risk_indicator_tru_code_search_label()}
-            placeholder={m.risk_indicator_tru_code_placeholder()}
-            value={truCodeInput}
-            onChange={(event) => setTruCodeInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                update({ truCode: truCodeInput.trim() || undefined });
-              }
-            }}
-          />
-          {truCode ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label={m.risk_indicator_tru_code_clear_label()}
-              onClick={() => {
-                setTruCodeInput("");
-                update({ truCode: undefined });
-              }}
-            >
-              ×
-            </Button>
-          ) : null}
-        </div>
+        <TruCodeFilter
+          value={truCode}
+          onValueChange={(value) => update({ truCode: value })}
+        />
       }
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(nextPage) => update({ page: nextPage }, false)}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       onSearchVariantChange={(value) => update({ searchVariant: value })}

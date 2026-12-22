@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { InlinePending } from "@/components/data-state";
+import { DebouncedInput } from "@/components/debounced-input";
 import {
   ActiveFilters,
   FilterField,
@@ -23,7 +24,6 @@ import {
 } from "@/components/reui/number-field";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -198,7 +198,7 @@ export function SuspiciousContractsFilters({
                 update({ regionId: v === "all" ? undefined : Number(v) })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={copy.region}>
                 <SelectValue placeholder={copy.allRegions} />
               </SelectTrigger>
               <SelectContent>
@@ -219,7 +219,7 @@ export function SuspiciousContractsFilters({
             value={riskLevel ?? "any"}
             onValueChange={(v) => update({ riskLevel: parseRiskBand(v) })}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={copy.riskLevel}>
               <SelectValue placeholder={copy.any} />
             </SelectTrigger>
             <SelectContent>
@@ -235,24 +235,28 @@ export function SuspiciousContractsFilters({
 
         {/* Customer BIN */}
         <FilterField label={copy.customerBin}>
-          <Input
+          <DebouncedInput
+            aria-label={copy.customerBin}
+            inputMode="numeric"
             placeholder={copy.enterBin}
             maxLength={12}
             value={customerBin}
-            onChange={(e) =>
-              update({ customerBin: e.target.value || undefined })
+            onValueChange={(value) =>
+              update({ customerBin: value.trim() || undefined })
             }
           />
         </FilterField>
 
         {/* Supplier BIN */}
         <FilterField label={copy.supplierBin}>
-          <Input
+          <DebouncedInput
+            aria-label={copy.supplierBin}
+            inputMode="numeric"
             placeholder={copy.enterBin}
             maxLength={12}
             value={supplierBin}
-            onChange={(e) =>
-              update({ supplierBin: e.target.value || undefined })
+            onValueChange={(value) =>
+              update({ supplierBin: value.trim() || undefined })
             }
           />
         </FilterField>
@@ -285,7 +289,10 @@ export function SuspiciousContractsFilters({
             >
               <NumberFieldGroup>
                 <NumberFieldDecrement />
-                <NumberFieldInput placeholder="0-100" />
+                <NumberFieldInput
+                  aria-label={copy.minScore}
+                  placeholder="0–100"
+                />
                 <NumberFieldIncrement />
               </NumberFieldGroup>
             </NumberField>
@@ -304,7 +311,10 @@ export function SuspiciousContractsFilters({
             >
               <NumberFieldGroup>
                 <NumberFieldDecrement />
-                <NumberFieldInput placeholder="0-100" />
+                <NumberFieldInput
+                  aria-label={copy.maxScore}
+                  placeholder="0–100"
+                />
                 <NumberFieldIncrement />
               </NumberFieldGroup>
             </NumberField>
@@ -312,12 +322,14 @@ export function SuspiciousContractsFilters({
 
           <FilterField label={copy.updatedFrom}>
             <DatePicker
+              label={copy.updatedFrom}
               value={fromDate}
               onChange={(value) => update({ fromDate: value || undefined })}
             />
           </FilterField>
           <FilterField label={copy.updatedTo}>
             <DatePicker
+              label={copy.updatedTo}
               value={toDate}
               onChange={(value) => update({ toDate: value || undefined })}
             />
@@ -331,7 +343,7 @@ export function SuspiciousContractsFilters({
                 update({ contractStatus: v === "all" ? undefined : v })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={copy.contractStatus}>
                 <SelectValue placeholder={copy.allStatuses} />
               </SelectTrigger>
               <SelectContent>
@@ -354,7 +366,7 @@ export function SuspiciousContractsFilters({
                   update({ faktTradeMethod: v === "all" ? undefined : v })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label={copy.procurementType}>
                   <SelectValue placeholder={copy.allTypes} />
                 </SelectTrigger>
                 <SelectContent>
@@ -375,7 +387,7 @@ export function SuspiciousContractsFilters({
               value={String(pageSize)}
               onValueChange={(v) => update({ pageSize: Number(v) })}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={copy.pageSize}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

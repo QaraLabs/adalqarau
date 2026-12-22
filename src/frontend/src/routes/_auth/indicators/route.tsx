@@ -18,7 +18,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getActiveIndicatorNavItem, useIndicatorNav } from "@/lib/bindings";
+import {
+  getActiveIndicatorNavItem,
+  getIndicatorNav,
+  useIndicatorNav,
+} from "@/lib/bindings";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 

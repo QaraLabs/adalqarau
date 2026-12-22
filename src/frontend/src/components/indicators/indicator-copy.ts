@@ -18,7 +18,6 @@ export function useIndicatorCopy() {
     sumChange: m.public_indicators_sum_change(),
     count: m.public_indicators_count(),
     truCode: m.public_indicators_tru_code(),
-    truCodePlaceholder: m.public_indicators_tru_code_placeholder(),
     contractNumber: m.public_indicators_contract_number(),
     contractDate: m.public_indicators_contract_date(),
     paymentDate: m.public_indicators_payment_date(),
