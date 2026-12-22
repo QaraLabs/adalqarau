@@ -15,7 +15,7 @@ become additional independent contracts in the score.
 | Low competition | 25 | Distinct non-empty bidder BINs from a completed participant fetch, for explicitly recognized competitive methods. Zero captured bidders is unavailable evidence. |
 | Repeated buyer–supplier contracts | 20 | Other non-deleted root contracts between the same parties in the financial year. This is recurrence, not a finding of unlawful fragmentation. |
 | Relationship concentration | 20 | The greater of the pair's two shares in the financial year: its joint ordinary one-year contracts as a share of all such contracts of the customer, and of the supplier. A share of at least 40%, 60%, or 80% gives 40, 70, or 100. A party with few contracts has a high share by construction; specialization and narrow markets can also explain a high value. |
-| Discount followed by early amount growth | 15 | The existing compound rule combines the initial discount with an early amendment increase. Review both amounts, dates, and scope. |
+| Discount followed by early amount growth | 15 | The existing compound rule combines the initial discount with an early amendment increase: a super-dumping discount of at least 20%, a reported sum increase of at least 15%, and a first amendment above the original sum no later than 120 days after the contract. The limit is the same time of day 120 days later in Asia/Almaty, not the end of that day. Review both amounts, dates, and scope. |
 
 With the default configuration, the score is the rounded, bounded sum
 `(25 × competition + 20 × recurrence + 20 × concentration + 15 × amendment) / 80`,
