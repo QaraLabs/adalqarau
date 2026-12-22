@@ -195,6 +195,36 @@ func TestIndicatorsSummaryCountsCountryOrCallerRegions(t *testing.T) {
 	}
 }
 
+// One direct-award signal of contracts in both regions has a count in each,
+// but the indicator's list shows a reader of both regions one signal.
+func TestIndicatorsSummaryCountsADirectAwardSignalOfTwoRegionsOnce(t *testing.T) {
+	t.Parallel()
+	fake := filteringFake(map[string]tableRows{
+		indicatorCountsByRegionTable: {
+			countRow(indicatormodel.DirectAwardConcentration, 2025, 1, 1),
+			countRow(indicatormodel.DirectAwardConcentration, 2025, 2, 1),
+		},
+		"direct_award_concentration": {
+			{"id": integerCell(7), "fin_year": integerCell(2025)},
+			{"id": integerCell(8), "fin_year": integerCell(2024)},
+		},
+	})
+	summaries, err := newTablesClient(t, fake).HomeReads().
+		GetIndicatorsSummary(t.Context(), region.Regions{region.Astana, region.Almaty}, 2025)
+	require.NoError(t, err)
+
+	position := slices.IndexFunc(summaries, func(summary home.IndicatorSummary) bool {
+		return summary.Indicator == indicatormodel.DirectAwardConcentration
+	})
+	require.GreaterOrEqual(t, position, 0)
+	assert.Equal(t, int64(1), summaries[position].Total)
+	for _, query := range fake.queries {
+		if query.GetTable() == "direct_award_concentration" {
+			assert.Equal(t, []int32{1, 2}, query.GetScope().GetAllowed().GetRegionIds())
+		}
+	}
+}
+
 func TestYearlyIndicatorReads(t *testing.T) {
 	t.Parallel()
 	fake := filteringFake(map[string]tableRows{indicatorCountsByYearTable: {

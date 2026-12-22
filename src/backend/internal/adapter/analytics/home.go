@@ -239,6 +239,10 @@ func columnBetween(column string, fromYear, toYear int32) []*analyticsv1.Clause 
 // signalCounts returns the signals of each indicator in a year: the country's
 // when regionIDs is empty, otherwise the sum over those regions. Either read
 // holds at most one row per indicator and region.
+//
+// A direct-award signal has a count in every region of its contracts, so the
+// sum over several regions would repeat it. It is counted from its own table
+// then, as its list counts it.
 func (r *HomeReads) signalCounts(ctx context.Context, year int32, regionIDs []int32) (map[string]int64, error) {
 	request := &analyticsv1.QueryRequest{
 		Table:   indicatorCountsByYearTable,
@@ -259,6 +263,20 @@ func (r *HomeReads) signalCounts(ctx context.Context, year int32, regionIDs []in
 	counts := make(map[string]int64, len(rows))
 	for _, row := range rows {
 		counts[row.text("indicator")] += row.integer("signal_count")
+	}
+	if len(regionIDs) > 1 {
+		signals, countErr := r.client.query(ctx, &analyticsv1.QueryRequest{
+			Table:     indicatormodel.KeyDirectAwardConcentration,
+			Scope:     &analyticsv1.Scope{Regions: &analyticsv1.Scope_Allowed{Allowed: &analyticsv1.RegionList{RegionIds: regionIDs}}},
+			Where:     []*analyticsv1.Clause{yearIs("fin_year", year)},
+			Columns:   []string{"id"},
+			Page:      &analyticsv1.Page{Limit: 1},
+			WithTotal: true,
+		})
+		if countErr != nil {
+			return nil, countErr
+		}
+		counts[indicatormodel.DirectAwardConcentration] = int64(signals.total)
 	}
 	return counts, nil
 }
