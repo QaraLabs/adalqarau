@@ -18,9 +18,9 @@ var futureAdminOnlySuspiciousFactors = map[string]string{
 
 func toProtoContract(item model.Contract, isAdmin bool) *pb.SuspiciousContract {
 	factors := make([]*pb.FactorBreakdown, 0, len(item.FactorBreakdown))
-	topReasons := item.TopReasons
+	topReasons, reasons := item.TopReasons, toProtoReasons(item.Reasons)
 	if !isAdmin {
-		topReasons = nil
+		topReasons, reasons = nil, nil
 	}
 
 	for _, factor := range item.FactorBreakdown {
@@ -52,10 +52,19 @@ func toProtoContract(item model.Contract, isAdmin bool) *pb.SuspiciousContract {
 		Score:            int32(item.Score),
 		RiskLevel:        item.RiskLevel,
 		TopReasons:       topReasons,
+		Reasons:          reasons,
 		FactorBreakdowns: factors,
 		Participants:     toProtoParticipants(item.Participants),
 	}
 	return contract
+}
+
+func toProtoReasons(items []model.Reason) []*pb.ScoreReason {
+	reasons := make([]*pb.ScoreReason, 0, len(items))
+	for _, item := range items {
+		reasons = append(reasons, &pb.ScoreReason{Code: item.Code, Numbers: item.Numbers, ContactTypes: item.ContactTypes})
+	}
+	return reasons
 }
 
 func isAdminOnlyFutureWorkFactor(factor string) bool {

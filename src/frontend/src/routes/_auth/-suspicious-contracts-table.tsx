@@ -29,6 +29,7 @@ import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   customerName,
   getFactorLabel,
+  getReasons,
   getRiskInfo,
   supplierName,
 } from "./-suspicious-contracts.view-model";
@@ -213,7 +214,8 @@ export function SuspiciousContractsTable({
         ).factors;
         const topFactor =
           firstFactor?.status === "contributing" ? firstFactor : undefined;
-        if (contract.topReasons.length === 0 && !topFactor) {
+        const reasons = getReasons(contract, copy);
+        if (reasons.length === 0 && !topFactor) {
           return <span className="text-sm text-muted-foreground">—</span>;
         }
         return (
@@ -228,23 +230,21 @@ export function SuspiciousContractsTable({
                 </span>
               </div>
             ) : null}
-            {contract.topReasons.length > 0 ? (
+            {reasons.length > 0 ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex cursor-default items-center gap-1 text-sm">
-                    <span className="leading-5 break-words">
-                      {contract.topReasons[0]}
-                    </span>
-                    {contract.topReasons.length > 1 ? (
+                    <span className="leading-5 break-words">{reasons[0]}</span>
+                    {reasons.length > 1 ? (
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        +{contract.topReasons.length - 1}
+                        +{reasons.length - 1}
                       </span>
                     ) : null}
                   </div>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
                   <ul className="space-y-1">
-                    {contract.topReasons.map((reason, index) => (
+                    {reasons.map((reason, index) => (
                       <li key={index} className="text-xs">
                         {reason}
                       </li>

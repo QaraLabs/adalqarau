@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -181,6 +182,26 @@ func (r scored) level() string {
 func (r scored) reasons() []string {
 	reasons, _ := r.row["top_reasons"].([]string)
 	return reasons
+}
+
+type detail struct {
+	Code         string             `json:"code"`
+	Numbers      map[string]float64 `json:"numbers"`
+	ContactTypes []string           `json:"contact_types"`
+}
+
+// details returns the reasons without their wording.
+func (r scored) details(t *testing.T) []detail {
+	t.Helper()
+	text, _ := r.row["reason_details"].(string)
+	var details []detail
+	if err := json.Unmarshal([]byte(text), &details); err != nil {
+		t.Fatalf("reason details %q: %v", text, err)
+	}
+	if len(details) != len(r.reasons()) {
+		t.Fatalf("%d reason details %+v for the reasons %q", len(details), details, r.reasons())
+	}
+	return details
 }
 
 func (r scored) breakdown(t *testing.T) []factor {
@@ -577,6 +598,19 @@ func TestScoreIsTheWeightedSumOverAllConfiguredWeights(t *testing.T) {
 	if reasons := got[all.GetId()].reasons(); !slices.Equal(reasons, wantReasons) {
 		t.Errorf("reasons %q, want them by contribution: %q", reasons, wantReasons)
 	}
+	wantDetails := []detail{
+		{Code: "low_competition", Numbers: map[string]float64{"participant_count": 1}},
+		{Code: "fragmentation_risk", Numbers: map[string]float64{"contract_count": 6}},
+		{Code: "link_concentration", Numbers: map[string]float64{"share": 1}},
+	}
+	if details := got[all.GetId()].details(t); !reflect.DeepEqual(details, wantDetails) {
+		t.Errorf("reason details %+v, want %+v", details, wantDetails)
+	}
+	for id, code := range map[int64]string{none.GetId(): "no_risk_factors", unknown.GetId(): "insufficient_data"} {
+		if details := got[id].details(t); details[0].Code != code {
+			t.Errorf("reason details %+v, want the code %s", details, code)
+		}
+	}
 	if entry := got[onlyCompetition.GetId()].factor(t, "dumping_early_sum_increase"); entry.Weight != 0 {
 		t.Errorf("unavailable factor: %+v, want no weight", entry)
 	}
@@ -704,6 +738,15 @@ func TestSignalsOfOtherIndicatorsAreContextWithoutWeight(t *testing.T) {
 		t.Errorf("reasons %q, want %q", reasons, wantReasons)
 	}
 
+	wantDetails := []detail{
+		{Code: "collusive_competition", Numbers: map[string]float64{"tender_count": 6, "winner_count": 2, "winner_switch_count": 3}},
+		{Code: "direct_award_concentration", Numbers: map[string]float64{"share": 0.6125, "contract_count": 7}},
+		{Code: "multi_supplier_fragmentation", Numbers: map[string]float64{"contract_count": 5, "supplier_count": 4, "sum": 1234567.5}},
+	}
+	if details := row.details(t); !reflect.DeepEqual(details, wantDetails) {
+		t.Errorf("reason details %+v, want %+v", details, wantDetails)
+	}
+
 	wantReasons = []string{
 		"Единственный участник закупки",
 		"Оплата без сведений об акте: оплачено 80.0%, покрытие актами в группе 100.0%",
@@ -716,6 +759,22 @@ func TestSignalsOfOtherIndicatorsAreContextWithoutWeight(t *testing.T) {
 	wantReasons = []string{"Общие контакты поставщиков: типы email, phone, группа до 5 поставщиков"}
 	if reasons := got[sameSupplier.GetId()].reasons(); !slices.Equal(reasons, wantReasons) {
 		t.Errorf("contract of a flagged supplier: reasons %q, want %q", reasons, wantReasons)
+	}
+
+	wantDetails = []detail{
+		{Code: "low_competition", Numbers: map[string]float64{"participant_count": 1}},
+		{Code: "payment_without_act", Numbers: map[string]float64{"share": 0.8, "act_coverage": 1}},
+		{Code: "repeated_need", Numbers: map[string]float64{"contract_count": 2, "supplier_count": 2}},
+	}
+	if details := got[weighted.GetId()].details(t); !reflect.DeepEqual(details, wantDetails) {
+		t.Errorf("weighted contract: reason details %+v, want %+v", details, wantDetails)
+	}
+	wantDetails = []detail{{
+		Code: "shared_supplier_contacts", Numbers: map[string]float64{"supplier_count": 5},
+		ContactTypes: []string{"email", "phone"},
+	}}
+	if details := got[sameSupplier.GetId()].details(t); !reflect.DeepEqual(details, wantDetails) {
+		t.Errorf("contract of a flagged supplier: reason details %+v, want %+v", details, wantDetails)
 	}
 
 	if factors, _ := got[plain.GetId()].row["signal_factors"].([]string); len(factors) != 0 {

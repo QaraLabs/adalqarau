@@ -41,6 +41,7 @@ import { ScoreComposition, segmentShade } from "./-score-composition";
 import {
   customerName,
   getFactorLabel,
+  getReasons,
   getRiskInfo,
   groupScoreHistory,
   participantSupplierName,
@@ -94,6 +95,7 @@ export function SuspiciousContractsDetailDialog({
 
   const riskInfo = getRiskInfo(selectedContract.riskLevel, copy);
   const scoreUnknown = selectedContract.riskLevel.toLowerCase() === "unknown";
+  const reasons = getReasons(selectedContract, copy);
   const explanation = explainScore(
     selectedContract.factorBreakdowns,
     selectedContract.score,
@@ -218,7 +220,7 @@ export function SuspiciousContractsDetailDialog({
               </p>
             </section>
 
-            {selectedContract.topReasons.length > 0 ? (
+            {reasons.length > 0 ? (
               <section
                 aria-labelledby="reasons-title"
                 className="flex flex-col gap-3"
@@ -234,7 +236,7 @@ export function SuspiciousContractsDetailDialog({
                   ) : null}
                 </div>
                 <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                  {selectedContract.topReasons.map((reason) => (
+                  {reasons.map((reason) => (
                     <li key={reason}>{reason}</li>
                   ))}
                 </ul>

@@ -32,6 +32,14 @@ type Participant struct {
 	SupplierPID  int64  `json:"supplierPid"`
 }
 
+// Reason is a reason of a score as a code and the numbers it names, without
+// wording. See ScoreReason of the API for the codes and their numbers.
+type Reason struct {
+	Code         string             `json:"code"`
+	Numbers      map[string]float64 `json:"numbers"`
+	ContactTypes []string           `json:"contact_types"`
+}
+
 type Contract struct {
 	ContractID      int64             `json:"contractId"`
 	ContractNumber  string            `json:"contractNumber"`
@@ -49,6 +57,7 @@ type Contract struct {
 	Score           int               `json:"score"`
 	RiskLevel       string            `json:"riskLevel"`
 	TopReasons      []string          `json:"topReasons"`
+	Reasons         []Reason          `json:"reasons"`
 	FactorBreakdown []FactorBreakdown `json:"factorBreakdown"`
 	// AlgorithmVersion is the version of the formula that gave the score.
 	AlgorithmVersion int `json:"algorithmVersion"`

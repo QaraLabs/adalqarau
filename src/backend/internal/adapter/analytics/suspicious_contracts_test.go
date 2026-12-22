@@ -75,7 +75,7 @@ func suspiciousContractsRow(participantTotal int64) ([]string, *analyticsv1.Row)
 	columns := []string{
 		"id", "contract_number", "trd_buy_id", "customer_bin", "customer_name", "customer_pid",
 		"supplier_bin", "supplier_name", "supplier_pid", "contract_sum", "status_id",
-		"last_update_date", "score", "risk_level", "top_reasons", "factor_breakdown", "algorithm_version",
+		"last_update_date", "score", "risk_level", "top_reasons", "reason_details", "factor_breakdown", "algorithm_version",
 		"participant_bins", "participant_names", "participant_pids", "participant_total",
 	}
 	cells := []*analyticsv1.Cell{
@@ -83,6 +83,8 @@ func suspiciousContractsRow(participantTotal int64) ([]string, *analyticsv1.Row)
 		textCell("222"), textCell("Поставщик"), integerCell(6), numberCell(1500.5), integerCell(190),
 		suspiciousContractsTimeCell(suspiciousContractsChanged), integerCell(73), textCell("high"),
 		suspiciousContractsTextsCell("Единственный участник закупки", "Повторные договоры"),
+		textCell(`[{"code":"low_competition","numbers":{"participant_count":1}},` +
+			`{"code":"shared_supplier_contacts","numbers":{"supplier_count":3},"contact_types":["phone"]}]`),
 		textCell(`[{"factor":"low_competition","weight":0.3,"value":100,"contribution":30,"available":true},` +
 			`{"factor":"price_deviation","weight":0,"value":0,"contribution":0,"available":false}]`), integerCell(3),
 		suspiciousContractsTextsCell("333", "222"), suspiciousContractsTextsCell("Альфа", "Бета"),
@@ -211,6 +213,10 @@ func TestSuspiciousContractsListMapsRows(t *testing.T) {
 		ContractSum: 1500.5, StatusID: 190, LastUpdateDate: suspiciousContractsChanged,
 		Score: 73, RiskLevel: "high",
 		TopReasons: []string{"Единственный участник закупки", "Повторные договоры"},
+		Reasons: []suspiciouscontracts.Reason{
+			{Code: "low_competition", Numbers: map[string]float64{"participant_count": 1}},
+			{Code: "shared_supplier_contacts", Numbers: map[string]float64{"supplier_count": 3}, ContactTypes: []string{"phone"}},
+		},
 		FactorBreakdown: []suspiciouscontracts.FactorBreakdown{
 			{Factor: "low_competition", Weight: 0.3, Value: 100, Contribution: 30, Available: true},
 			{Factor: "price_deviation"},
@@ -222,6 +228,7 @@ func TestSuspiciousContractsListMapsRows(t *testing.T) {
 		ContractID:      18,
 		Participants:    []suspiciouscontracts.Participant{},
 		TopReasons:      []string{},
+		Reasons:         []suspiciouscontracts.Reason{},
 		FactorBreakdown: []suspiciouscontracts.FactorBreakdown{},
 	}, items[1])
 }

@@ -448,6 +448,13 @@ func suspiciousContract(row record) (suspiciouscontracts.Contract, error) {
 		}
 	}
 
+	reasons := []suspiciouscontracts.Reason{}
+	if text := row.text("reason_details"); text != "" {
+		if err := json.Unmarshal([]byte(text), &reasons); err != nil {
+			return suspiciouscontracts.Contract{}, fmt.Errorf("analytics: decode reasons of suspicious contract %d: %w", id, err)
+		}
+	}
+
 	return suspiciouscontracts.Contract{
 		ContractID:       id,
 		ContractNumber:   row.text("contract_number"),
@@ -465,6 +472,7 @@ func suspiciousContract(row record) (suspiciouscontracts.Contract, error) {
 		Score:            int(row.integer("score")),
 		RiskLevel:        row.text("risk_level"),
 		TopReasons:       suspiciousContractsTexts(row.texts("top_reasons")),
+		Reasons:          reasons,
 		FactorBreakdown:  breakdown,
 		AlgorithmVersion: int(row.integer("algorithm_version")),
 	}, nil

@@ -101,19 +101,19 @@ LEFT JOIN (
 ) AS pair ON pair.customer_bin = c.customer_bin AND pair.supplier_bin = c.supplier_bin AND pair.fin_year = c.fin_year
 LEFT JOIN ${build}.suspicious_contracts_compositions AS composition ON composition.contract_id = c.id
 LEFT JOIN (
-    SELECT id, groupArray((factor, reason)) AS signals
+    SELECT id, groupArray((factor, reason, detail)) AS signals
     FROM ${build}.suspicious_contracts_signals
     WHERE subject = 'contract'
     GROUP BY id
 ) AS contract_signals ON contract_signals.id = c.id
 LEFT JOIN (
-    SELECT bin, groupArray((factor, reason)) AS signals
+    SELECT bin, groupArray((factor, reason, detail)) AS signals
     FROM ${build}.suspicious_contracts_signals
     WHERE subject = 'supplier'
     GROUP BY bin
 ) AS supplier_signals ON supplier_signals.bin = c.supplier_bin
 LEFT JOIN (
-    SELECT id, groupArray((factor, reason)) AS signals
+    SELECT id, groupArray((factor, reason, detail)) AS signals
     FROM ${build}.suspicious_contracts_signals
     WHERE subject = 'tender'
     GROUP BY id
