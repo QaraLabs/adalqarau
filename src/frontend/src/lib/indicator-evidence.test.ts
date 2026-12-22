@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { m } from "@/paraglide/messages.js";
+import type { IndicatorSlug } from "./indicator-evidence";
+import type { Locale } from "./locale";
 import {
   getFaqEvidence,
   getIndicatorRule,
-  type IndicatorSlug,
   indicatorSlugs,
 } from "./indicator-evidence";
-import { LOCALES, type Locale } from "./locale";
+import { LOCALES } from "./locale";
 import { PRODUCT_INDICATORS } from "./product-catalog";
 
 describe("indicator evidence", () => {
