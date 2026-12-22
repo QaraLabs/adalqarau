@@ -287,7 +287,10 @@ export function RegionsTab({
             value={String(selectedRegion)}
             onValueChange={(next) => onSearchChange({ region: Number(next) })}
           >
-            <SelectTrigger id="regions-region" className="w-[260px] min-w-0 shrink">
+            <SelectTrigger
+              id="regions-region"
+              className="w-[260px] min-w-0 shrink"
+            >
               <SelectValue placeholder={copy.selectRegion} />
             </SelectTrigger>
             <SelectContent>

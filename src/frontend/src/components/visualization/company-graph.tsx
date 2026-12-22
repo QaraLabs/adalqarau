@@ -665,7 +665,7 @@ const GraphCanvas = forwardRef<
   const resetView = useCallback(() => {
     fit();
     setTooltip(null);
-  }, [fit]);
+  }, [fit, setTooltip]);
 
   useImperativeHandle(
     ref,
@@ -722,11 +722,10 @@ const GraphCanvas = forwardRef<
 
   // React listens to the wheel passively, so its handler cannot stop the page
   // from scrolling while the graph zooms.
-  const handleWheelRef = useRef<(event: WheelEvent) => void>(() => undefined);
   useEffect(() => {
-    handleWheelRef.current = (event) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const rect = canvas.getBoundingClientRect();
       zoomAtPoint(
@@ -736,14 +735,9 @@ const GraphCanvas = forwardRef<
       );
       setTooltip(null);
     };
-  });
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const onWheel = (event: WheelEvent) => handleWheelRef.current(event);
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [zoomAtPoint]);
 
   return (
     <div
