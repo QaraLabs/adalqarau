@@ -49,7 +49,10 @@ SELECT
     -- -1 when a party or the year is unknown.
     if(c.customer_bin != '' AND c.supplier_bin != '' AND c.fin_year > 0,
         greatest(toInt32(pair.root_count) - 1, 0), -1) AS siblings_count,
-    greatest(pair.customer_share, pair.supplier_share) AS concentration,
+    -- The greater share of the pair, or 0 when a party is unknown: contracts
+    -- without a BIN are not contracts of one and the same party.
+    if(c.customer_bin != '' AND c.supplier_bin != '',
+        greatest(pair.customer_share, pair.supplier_share), 0.) AS concentration,
     composition.contract_id != 0 AS has_composition,
     composition.dumping_percentage AS dumping_percentage,
     composition.sum_increase_percentage AS sum_increase_percentage,

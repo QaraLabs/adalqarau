@@ -421,6 +421,17 @@ func TestConcentrationBandsAreSharesOfThePair(t *testing.T) {
 		counted(c)
 		c.RefContractYearTypeId = 2
 	}), 0, 0, false, "")
+	// Contracts without a supplier or a customer are not a pair with one
+	// another, however many they are.
+	for name, unnamed := range map[string]func(*analyticsv1.Contract){
+		"unknown supplier": func(c *analyticsv1.Contract) { c.CustomerBin, c.SupplierBin = "NAMED", "" },
+		"unknown customer": func(c *analyticsv1.Contract) { c.CustomerBin, c.SupplierBin = "", "NAMED" },
+		"unknown parties":  func(c *analyticsv1.Contract) { c.CustomerBin, c.SupplierBin = "", "" },
+	} {
+		for range 2 {
+			add(name, s.root(func(c *analyticsv1.Contract) { counted(c); unnamed(c) }), 0, 0, false, "")
+		}
+	}
 
 	got := s.compute(t)
 
