@@ -166,8 +166,8 @@ func requireSharedJWTLookupOutlivesItsFirstCaller(t *testing.T, authulaAuth *aut
 	validate := func(ctx context.Context) <-chan error {
 		done := make(chan error, 1)
 		go func() {
-			_, err := validator.ValidateToken(ctx, "shared-token")
-			done <- err
+			_, validateErr := validator.ValidateToken(ctx, "shared-token")
+			done <- validateErr
 		}()
 		return done
 	}

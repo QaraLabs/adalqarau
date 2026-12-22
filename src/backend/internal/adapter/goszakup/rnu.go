@@ -79,25 +79,25 @@ func (c *ProcurementClient) FetchRNUPage(ctx context.Context, after int64, limit
 			continue
 		}
 		if len(source.Details) == 0 {
-			entry, err := makeRNUEntry(
+			entry, entryErr := makeRNUEntry(
 				"rnu:"+strconv.FormatInt(source.ID, 10), source.ID, source.SupplierBIN,
 				source.SupplierNameRu, source.SupplierNameKk, 0, source.SystemID,
 				source.StartDate, source.EndDate, source.IndexDate,
 			)
-			if err != nil {
-				return nil, after, false, err
+			if entryErr != nil {
+				return nil, after, false, entryErr
 			}
 			result = append(result, entry)
 			continue
 		}
 		for _, detail := range source.Details {
-			entry, err := makeRNUEntry(
+			entry, entryErr := makeRNUEntry(
 				detail.ID, source.ID, source.SupplierBIN, source.SupplierNameRu,
 				source.SupplierNameKk, detail.ReasonID, detail.SystemID,
 				detail.StartDate, detail.EndDate, detail.IndexDate,
 			)
-			if err != nil {
-				return nil, after, false, err
+			if entryErr != nil {
+				return nil, after, false, entryErr
 			}
 			result = append(result, entry)
 		}
