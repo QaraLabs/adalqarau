@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overwriteGetLocale } from "@/paraglide/runtime.js";
 import {
   almatyCalendar,
+  almatyDaysBetween,
   formatCurrency,
   formatDate,
   formatDateTime,
@@ -61,6 +62,57 @@ describe.each(["UTC", "America/New_York", "Asia/Tokyo"])(
     });
   },
 );
+
+/** Of the strings that start with a year, parses only those ECMAScript defines. */
+const StrictDate = new Proxy(Date, {
+  construct(target, args: unknown[], newTarget) {
+    const [value] = args;
+    const isRejected =
+      typeof value === "string" &&
+      /^\d{4}-/.test(value) &&
+      !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?(Z|[+-]\d{2}:\d{2})?)?$/.test(
+        value,
+      );
+    return Reflect.construct(
+      target,
+      isRejected ? [Number.NaN] : args,
+      newTarget,
+    );
+  },
+});
+
+describe("date strings of the API in a browser with a strict parser", () => {
+  beforeEach(() => void vi.stubGlobal("Date", StrictDate));
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it.each([
+    ["a contract date", "2025-01-29 20:22:26+00", "30.01.2025 01:22"],
+    [
+      "a fraction of a second",
+      "2025-01-29 20:22:26.123456+00",
+      "30.01.2025 01:22",
+    ],
+    ["an execution date", "2025-01-29T20:22:26+00:00", "30.01.2025 01:22"],
+    ["RFC 3339 in UTC", "2025-01-29T20:22:26Z", "30.01.2025 01:22"],
+    [
+      "RFC 3339 with nanoseconds",
+      "2025-01-29T20:22:26.123456789Z",
+      "30.01.2025 01:22",
+    ],
+    ["another offset", "2025-01-29T20:22:26+05:00", "29.01.2025 20:22"],
+    ["a time without a zone", "2025-01-29 20:22:26", "29.01.2025 20:22"],
+    ["a date", "2025-01-29", "29.01.2025 00:00"],
+  ])("reads %s", (_name, value, expected) => {
+    expect(formatDateTime(value)).toBe(expected);
+  });
+
+  it("counts the days between a contract and its payment", () => {
+    // 18:30 UTC is still the 29th in Kazakhstan, 19:30 is the 30th.
+    expect(
+      almatyDaysBetween("2025-01-29 18:30:00+00", "2025-01-29 19:30:00.5+00"),
+    ).toBe(1);
+  });
+});
 
 describe("numbers in the active locale", () => {
   it.each([

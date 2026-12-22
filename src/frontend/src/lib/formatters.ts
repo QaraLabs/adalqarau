@@ -29,8 +29,25 @@ function activeIntlLocale() {
 /** A date or a clock time written without a zone is already local. */
 const ZONELESS = /^\d{4}-\d{2}-\d{2}([T ][\d:.]+)?$/;
 
+/**
+ * An instant as the API writes it: a space or a T before the time, a fraction
+ * of any length, and an offset that may have no minutes, as in
+ * "2025-01-29 10:22:26+00".
+ */
+const API_INSTANT =
+  /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2})(?::?(\d{2}))?$/;
+
+/** Rewrites an instant to the one format every browser has to parse. */
+function parseDate(value: string | Date | number) {
+  const parts = typeof value === "string" ? API_INSTANT.exec(value) : null;
+  if (!parts) return dayjs(value);
+  const [, date, time, fraction = "", offset, offsetMinutes = "00"] = parts;
+  const zone = offset === "Z" ? offset : `${offset}:${offsetMinutes}`;
+  return dayjs(`${date}T${time}.${fraction.slice(0, 3).padEnd(3, "0")}${zone}`);
+}
+
 function activeDayjs(value: string | Date | number) {
-  const parsed = dayjs(value);
+  const parsed = parseDate(value);
   const isInstant = !(typeof value === "string" && ZONELESS.test(value));
   return (isInstant ? parsed.tz(CALENDAR_ZONE) : parsed).locale(getLocale());
 }
@@ -43,10 +60,10 @@ export function almatyCalendar(instant: Date) {
 
 /** Calendar days in Kazakhstan from one instant to another. */
 export function almatyDaysBetween(from: string, to: string) {
-  const start = dayjs(from).tz(CALENDAR_ZONE).startOf("day");
+  const start = parseDate(from).tz(CALENDAR_ZONE).startOf("day");
   // The day an offset changes is not 24 hours long.
   return Math.round(
-    dayjs(to).tz(CALENDAR_ZONE).startOf("day").diff(start, "day", true),
+    parseDate(to).tz(CALENDAR_ZONE).startOf("day").diff(start, "day", true),
   );
 }
 
