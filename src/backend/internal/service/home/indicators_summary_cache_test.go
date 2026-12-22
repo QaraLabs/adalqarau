@@ -1,12 +1,16 @@
 package home
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	homemodel "github.com/QaraLabs/adalqarau/src/backend/internal/model/home"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 )
 
@@ -57,4 +61,37 @@ func TestIndicatorsSummaryMemoryCacheDoesNotShareMutableResults(t *testing.T) {
 	assert.Equal(t, []int32{2024, 2025}, second.AvailableYears)
 	assert.NotSame(t, first, second)
 	assert.NotSame(t, first.Indicators[0].LastUpdated, second.Indicators[0].LastUpdated)
+}
+
+// failingYears loses its first read of the available years.
+type failingYears struct {
+	Repository
+	yearReads int
+}
+
+func (r *failingYears) GetIndicatorsSummary(context.Context, region.Regions, int32) ([]homemodel.IndicatorSummary, error) {
+	return []homemodel.IndicatorSummary{{Indicator: "super_dumping", Total: 7}}, nil
+}
+
+func (r *failingYears) GetAvailableYears(context.Context) ([]int32, error) {
+	r.yearReads++
+	if r.yearReads == 1 {
+		return nil, errors.New("analytics unavailable")
+	}
+	return []int32{2024, 2025}, nil
+}
+
+func TestIndicatorsSummaryDoesNotCacheAFailedYearsRead(t *testing.T) {
+	t.Parallel()
+
+	service := NewService(&failingYears{}, nil, nil)
+
+	first, err := service.GetIndicatorsSummary(t.Context(), nil, 2025)
+	require.NoError(t, err)
+	assert.Empty(t, first.AvailableYears)
+	require.Len(t, first.Indicators, 1)
+
+	second, err := service.GetIndicatorsSummary(t.Context(), nil, 2025)
+	require.NoError(t, err)
+	assert.Equal(t, []int32{2024, 2025}, second.AvailableYears)
 }
