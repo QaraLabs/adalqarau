@@ -243,12 +243,15 @@ func TestStepComparesTheWholeItem(t *testing.T) {
 	// descriptions.
 	_, same := f.pair("same-item")
 	same.Plans[0].DescRu, same.Plans[0].ExtraDescRu = "  БУМАГА \t", "формат  А4 "
+	_, breaks := f.pair("line-breaks")
+	breaks.Plans[0].DescRu, breaks.Plans[0].ExtraDescRu = "\r\nБумага", "формат А4\r\n"
 
 	rows := compute(t, f, 0)
 	for name := range differences {
 		expectNone(t, rows, name)
 	}
 	only(t, rows, "same-item")
+	only(t, rows, "line-breaks")
 }
 
 func TestStepSumsAContractsItemsPerSpelling(t *testing.T) {

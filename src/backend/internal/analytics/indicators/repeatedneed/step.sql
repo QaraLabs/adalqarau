@@ -31,15 +31,15 @@ SELECT
     c.trd_buy_number_anno AS trd_buy_number_anno,
     p.ref_enstru_code AS ref_enstru_code,
     CAST(p.ref_units_code AS String) AS ref_units_code,
-    -- Spaces are trimmed, then every run of whitespace becomes one space. The
+    -- Every run of whitespace becomes one space, then spaces are trimmed. The
     -- class lists the characters PostgreSQL's \s matches; a no-break space is
     -- not one of them. Single spaces are left alone, which is what makes the
     -- pattern two alternatives: replacing each of them costs most of the time.
-    lowerUTF8(replaceRegexpAll(
-        trimBoth(concat(p.desc_ru, ' ', p.extra_desc_ru)),
+    lowerUTF8(trimBoth(replaceRegexpAll(
+        concat(p.desc_ru, ' ', p.extra_desc_ru),
         '[\\t\\n\\x0B\\f\\r \\x{1680}\\x{2000}-\\x{2006}\\x{2008}-\\x{200A}\\x{2028}\\x{2029}\\x{205F}\\x{3000}]{2,}|[\\t\\n\\x0B\\f\\r\\x{1680}\\x{2000}-\\x{2006}\\x{2008}-\\x{200A}\\x{2028}\\x{2029}\\x{205F}\\x{3000}]',
         ' '
-    )) AS normalized_description,
+    ))) AS normalized_description,
     -- The quantity to six decimals, as an integer: converting a float to a
     -- decimal truncates, rounding it first does not.
     toInt64(round(p.count * 1000000)) AS quantity_millionths,
