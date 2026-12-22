@@ -4,8 +4,15 @@ import type { useRegionLabels, useSortIndicatorLabels } from "@/lib/bindings";
 import { CONCRETE_REGIONS } from "@/lib/bindings";
 import { formatDate, formatMonthName } from "@/lib/formatters";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
+import { parseRiskBand } from "@/lib/risk-band";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+
+const riskLevelLabels = {
+  high: m.suspicious_contracts_risk_high,
+  medium: m.suspicious_contracts_risk_medium,
+  low: m.suspicious_contracts_risk_low,
+};
 
 const statusGroups = [
   { ids: [190n, 290n, 310n], label: m.suspicious_contracts_status_active },
@@ -96,6 +103,7 @@ export function getRequestChips(
   const labelled = (label: string, value: string | number | undefined) =>
     value ? `${label}: ${value}` : null;
   const regions = common?.regions ?? [];
+  const riskLevel = parseRiskBand(request.suspiciousPriorityLevel);
   // An export with no regions chosen is saved with every region the author
   // may see; all of them together are no limit.
   const allRegions = CONCRETE_REGIONS.every((id) => regions.includes(id));
@@ -149,6 +157,9 @@ export function getRequestChips(
       request.minDeviation,
       request.maxDeviation,
     ),
+    riskLevel
+      ? `${m.suspicious_contracts_risk_level()}: ${riskLevelLabels[riskLevel]()}`
+      : null,
     boundsLabel(
       m.suspicious_contracts_score(),
       request.minRiskScore,

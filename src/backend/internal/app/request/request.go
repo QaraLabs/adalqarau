@@ -128,6 +128,18 @@ func BuildSearchText(searchText *pbshared.SearchFilter) export.SortOption {
 	return result
 }
 
+// PriorityLevel reads a review level of the suspicious contracts: low,
+// medium, or high, or empty for every contract.
+func PriorityLevel(raw string) (string, error) {
+	level := strings.ToLower(strings.TrimSpace(raw))
+	switch level {
+	case "", "low", "medium", "high":
+		return level, nil
+	default:
+		return "", apperror.BadRequest(fmt.Errorf("unknown priority level %q", level), apperror.ReasonInvalidFilter)
+	}
+}
+
 // SearchedContractID returns the contract that a search of the suspicious
 // contracts names, in its contract field or else in its general one, or nil
 // without one. Their list and their export read a search alike.

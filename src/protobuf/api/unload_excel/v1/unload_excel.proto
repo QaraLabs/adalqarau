@@ -184,6 +184,8 @@ message Request {
   optional string suspicious_updated_through = 21 [(google.api.field_behavior) = OPTIONAL];
   // Preventive status IDs for suspicious-contract exports. Empty means all supported preventive statuses.
   repeated int64 suspicious_contract_status_ids = 22 [(google.api.field_behavior) = OPTIONAL];
+  // Review level of suspicious-contract exports: low, medium, or high, as the list filters it. Contracts without a level match none of them.
+  optional string suspicious_priority_level = 23 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UnloadStatus tracks the current state of an export request.

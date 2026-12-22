@@ -11,6 +11,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { z } from "zod";
+import type { RiskBand } from "@/lib/risk-band";
+import { RISK_BANDS } from "@/lib/risk-band";
 import { m } from "@/paraglide/messages.js";
 import type {
   CommonFiltersInput,
@@ -51,6 +53,7 @@ export type UnloadRequestInput = {
   suspiciousUpdatedFrom?: string;
   suspiciousUpdatedThrough?: string;
   suspiciousContractStatusIds?: bigint[];
+  suspiciousPriorityLevel?: RiskBand;
 };
 export type CreateUnloadParams = {
   indicator: Indicator;
@@ -75,6 +78,7 @@ const unloadRequestSchema: z.ZodType<UnloadRequestInput> = z.object({
   suspiciousUpdatedFrom: z.string().date().optional(),
   suspiciousUpdatedThrough: z.string().date().optional(),
   suspiciousContractStatusIds: z.array(z.bigint().positive()).optional(),
+  suspiciousPriorityLevel: z.enum(RISK_BANDS).optional(),
 });
 
 const createUnloadParamsSchema: z.ZodType<CreateUnloadParams> = z.object({
@@ -119,6 +123,7 @@ export function buildRepeatUnloadParams(
       suspiciousUpdatedFrom: request?.suspiciousUpdatedFrom,
       suspiciousUpdatedThrough: request?.suspiciousUpdatedThrough,
       suspiciousContractStatusIds: request?.suspiciousContractStatusIds,
+      suspiciousPriorityLevel: request?.suspiciousPriorityLevel,
     },
   });
 }

@@ -340,6 +340,7 @@ func suspiciousExportFilter(request export.GetIndicatorFilter) suspiciouscontrac
 		MinScore:   floatToInt(request.MinRiskScore), MaxScore: floatToInt(request.MaxRiskScore),
 		FromDate: request.SuspiciousFromDate, ToDate: request.SuspiciousToDate,
 		StatusIDs: append([]int64(nil), request.SuspiciousStatusIDs...),
+		RiskLevel: request.SuspiciousRiskLevel,
 	}
 	filter.SortBy, filter.SortOrder = suspiciousExportSort(request.SortCriteria)
 	filter.AllowedRegionIDs = make([]int64, 0, len(request.Regions))

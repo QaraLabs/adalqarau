@@ -119,12 +119,15 @@ func parseListFilter(
 		TenderID:     strings.TrimSpace(search.GetTenderId()),
 		SortBy:       strings.TrimSpace(req.GetSort().GetSortField()),
 		SortOrder:    sortOrderName(req.GetSort().GetSortOrder()),
-		RiskLevel:    strings.ToLower(strings.TrimSpace(req.GetPriorityLevel())),
 		StatusIDs:    append([]int64(nil), req.GetContractStatusIds()...),
 	}
 	fromDate, toDate, err := request.ParseInclusiveCalendarDateRange(req.GetUpdatedFrom(), req.GetUpdatedThrough())
 	if err != nil {
 		return suspicious_contracts.ListFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidUpdateDateRange)
+	}
+	filter.RiskLevel, err = request.PriorityLevel(req.GetPriorityLevel())
+	if err != nil {
+		return suspicious_contracts.ListFilter{}, err
 	}
 	filter.ContractID, err = request.SearchedContractID(search)
 	if err != nil {
@@ -135,9 +138,6 @@ func parseListFilter(
 	filter.RegionIDs = make([]int32, 0, len(commonFilters.GetRegions()))
 	for _, regionID := range commonFilters.GetRegions() {
 		filter.RegionIDs = append(filter.RegionIDs, int32(regionID))
-	}
-	if !isAllowedRiskLevel(filter.RiskLevel) {
-		return suspicious_contracts.ListFilter{}, fmt.Errorf("unknown riskLevel %q", filter.RiskLevel)
 	}
 	if !isAllowedSortBy(filter.SortBy) {
 		return suspicious_contracts.ListFilter{}, fmt.Errorf("unknown sortBy %q", filter.SortBy)
@@ -187,15 +187,6 @@ func sortOrderName(order pbshared.SortOrder) string {
 		return "desc"
 	}
 	return ""
-}
-
-func isAllowedRiskLevel(riskLevel string) bool {
-	switch riskLevel {
-	case "", "low", "medium", "high":
-		return true
-	default:
-		return false
-	}
 }
 
 func isAllowedSortBy(sortBy string) bool {

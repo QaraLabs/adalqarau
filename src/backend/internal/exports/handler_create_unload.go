@@ -180,6 +180,10 @@ func buildCreateUnloadFilter(
 	}
 	filter.SuspiciousFromDate = fromDate
 	filter.SuspiciousToDate = toDate
+	filter.SuspiciousRiskLevel, err = request.PriorityLevel(req.GetRequest().GetSuspiciousPriorityLevel())
+	if err != nil {
+		return export.GetIndicatorFilter{}, err
+	}
 	filter.SuspiciousStatusIDs = append([]int64(nil), req.GetRequest().GetSuspiciousContractStatusIds()...)
 	return filter, nil
 }

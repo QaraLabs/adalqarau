@@ -15,6 +15,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	suspiciouscontracts "github.com/QaraLabs/adalqarau/src/backend/internal/model/suspicious_contracts"
 	"github.com/stretchr/testify/require"
 )
 
@@ -226,4 +227,24 @@ func processPeakRSSBytes(t *testing.T) int64 {
 	require.NoError(t, scanner.Err())
 	t.Fatal("VmHWM was not found in /proc/self/status")
 	return 0
+}
+
+// The number of an unscored contract is a placeholder, not a score of zero.
+func TestSuspiciousContractWorkbookShowsAMissingScoreAsMissing(t *testing.T) {
+	reader, err := GenerateSuspiciousContractBatchesExcelStream(t.Context(),
+		func(_ context.Context, yield func([]suspiciouscontracts.Contract) error) error {
+			return yield([]suspiciouscontracts.Contract{
+				{ContractID: 1, Score: 0, RiskLevel: "low"},
+				{ContractID: 2, Score: 0, RiskLevel: "unknown"},
+			})
+		})
+	require.NoError(t, err)
+	defer reader.Close()
+	workbook := openTestXLSX(t, reader)
+	rows, err := workbook.rows(workbook.sheetList()[0])
+	require.NoError(t, err)
+	require.Len(t, rows, 3)
+	require.Equal(t, []string{"Балл риска", "Уровень риска"}, rows[0][6:8])
+	require.Equal(t, []string{"0", "Низкий"}, rows[1][6:8])
+	require.Equal(t, []string{"-", "Недостаточно данных"}, rows[2][6:8])
 }

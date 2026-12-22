@@ -409,3 +409,32 @@ func TestCreateUnloadRejectsSearchThatNamesNoContract(t *testing.T) {
 	assert.Equal(t, apperror.ReasonInvalidContractID, appErr.Reason())
 	assert.Empty(t, svc.created)
 }
+
+func TestCreateUnloadCarriesTheReviewLevelOfTheList(t *testing.T) {
+	t.Parallel()
+
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
+		UserID: 1, Username: "author", Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+	create := func(level string) (*createUnloadServiceStub, error) {
+		svc := &createUnloadServiceStub{}
+		impl := &Handler{logger: slog.New(slog.DiscardHandler), svc: svc}
+		_, err := impl.CreateUnload(ctx, connect.NewRequest(&pb.CreateUnloadRequest{
+			Author: "author", Indicator: pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS,
+			Request: &pb.Request{IsFetchAll: true, SuspiciousPriorityLevel: &level},
+		}))
+		return svc, err
+	}
+
+	svc, err := create("LOW")
+	require.NoError(t, err)
+	require.Len(t, svc.created, 1)
+	assert.Equal(t, "low", suspiciousExportFilter(svc.created[0].Request).RiskLevel)
+	assert.Equal(t, "low", requestToProto(svc.created[0].Request).GetSuspiciousPriorityLevel())
+
+	svc, err = create("critical")
+	var appErr *apperror.Error
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, apperror.ReasonInvalidFilter, appErr.Reason())
+	assert.Empty(t, svc.created)
+}

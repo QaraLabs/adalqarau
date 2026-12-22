@@ -119,6 +119,7 @@ describe("suspicious contracts export", () => {
       commonFilters: list.commonFilters,
       minRiskScore: 10,
       maxRiskScore: undefined,
+      suspiciousPriorityLevel: undefined,
       suspiciousUpdatedFrom: "2026-09-01",
       suspiciousUpdatedThrough: "2026-09-29",
       suspiciousContractStatusIds: [455n],
@@ -130,26 +131,18 @@ describe("suspicious contracts export", () => {
     });
   });
 
-  // The export contract has no risk level field; without the score range the
-  // file would contain contracts of every level.
-  it.each([
-    ["high", 80, 100],
-    ["medium", 60, 79],
-    ["low", 0, 59],
-  ])("exports only %s contracts", (priorityLevel, min, max) => {
-    expect(
-      buildSuspiciousContractsExportRequest({ ...list, priorityLevel }),
-    ).toMatchObject({ minRiskScore: min, maxRiskScore: max });
-  });
-
-  it("keeps a narrower score range inside the risk level", () => {
-    expect(
-      buildSuspiciousContractsExportRequest({
+  // A score range would let in the unscored contracts, whose number is 0.
+  it.each(["high", "medium", "low"])(
+    "exports only %s contracts",
+    (priorityLevel) => {
+      const request = buildSuspiciousContractsExportRequest({
         ...list,
-        priorityLevel: "medium",
-        minRiskScore: 65,
+        priorityLevel,
         maxRiskScore: 95,
-      }),
-    ).toMatchObject({ minRiskScore: 65, maxRiskScore: 79 });
-  });
+      });
+      expect(request.suspiciousPriorityLevel).toBe(priorityLevel);
+      expect(request.minRiskScore).toBeUndefined();
+      expect(request.maxRiskScore).toBe(95);
+    },
+  );
 });

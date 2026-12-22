@@ -38,6 +38,7 @@ describe("getRequestChips", () => {
       maxRiskScore: 79,
       suspiciousUpdatedThrough: "2025-03-27",
       suspiciousContractStatusIds: [190n, 455n],
+      suspiciousPriorityLevel: "medium",
     });
     expect(labels).toEqual([
       "All found records",
@@ -51,6 +52,7 @@ describe("getRequestChips", () => {
       "Number of participants: 3",
       "Minimum joint tender count: 5",
       "Deviation, %: ≥ 20, ≤ 60",
+      "Risk level: Medium",
       "Score: ≥ 60, ≤ 79",
       "Updated to: 27.03.2025",
       "Contract status: Active, Changed",
