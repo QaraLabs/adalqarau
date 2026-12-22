@@ -11,7 +11,7 @@ any research result.
 | `CONTRACT_SUM_INCREASE` | Compares the initial root-contract amount with the latest amendment-chain amount. The current signal uses growth of at least 15% and an initial amount of at least KZT 10 million. Review the root and latest contracts, amendment dates, sums, and scope. | Additional work, inflation, scope or design corrections may lawfully change the amount. |
 | `SUPER_DUMPING` | Compares the root contract amount with the sum of its active, non-deleted plan items. The current signal uses a discount of at least 20% and a contract amount of at least KZT 10 million; deleted contracts and amendment rows are excluded. Review the estimate, delivery, quality, and later amendments. | An inaccurate estimate, a scope change, or a new technology may explain a large discount. Outside competitive methods this is an estimate-comparison cue, not bidding evidence. |
 | `MINIMAL_DUMPING` | For known competitive methods, uses the same active-plan-to-contract discount and selects values strictly above 0% and below 5% for non-deleted root contracts of at least KZT 10 million. Direct awards and unknown methods are excluded. Review participation and estimate quality. | An accurate estimate and ordinary competition can produce a near-zero discount. Unknown methods require classification before this rule is applicable. |
-| `ANOMALOUS_PRICES` | Compares an active, non-deleted item priced at least KZT 100,000 with a positive median for the same TRU, unit, and contract financial year; at least three values are required and the current deviation threshold is 15%. Both targets and internal medians exclude deleted contracts and inactive or deleted items. The named comparator must actually cross the threshold; Goszakup takes precedence when both do. | Quality, configuration, logistics, quantity, and unit errors can make superficially similar items incomparable. |
+| `ANOMALOUS_PRICES` | Compares an active, non-deleted item priced at least KZT 100,000 with its group: the prices of the same TRU, unit, and contract financial year, of which there must be at least 30. The current signal requires a price of at least `Q3 × (Q3 / Q1)^1.5` and at least 15% above the group's median. Only high prices are selected. Review the quartiles, the median, the boundary, and the number of prices stored with the signal, then the item descriptions. See [Unusually high prices](#unusually-high-prices). | One TRU code can cover different goods. Quality, configuration, logistics, quantity, and unit errors also make superficially similar items incomparable. |
 | `UNIT_QUANTITY_ANOMALIES` | Compares unit price with the mean for the same TRU, unit, and year. The current signal requires at least 30 items and an absolute distance of at least three standard deviations. Review the comparison distribution and item details. | Prices need not be normally distributed; the 3-sigma rule is a heuristic, not an estimated corruption risk. |
 | `CONTRACT_FRAGMENTATION` | Groups at least two contracts up to KZT 3 million between the same buyer and supplier for one TRU in a calendar three-month block. Review grouped contracts and payments. | Repeat delivery, staged funding, or urgent demand may lawfully create a group. |
 | `DUPLICATE_PLAN_COSTS` | Within one contract, finds at least two active plan items identical by TRU, unit, description, price, quantity, and amount. Review the original plan lines and funding or delivery structure. | Identical batches may intentionally be separated by stage, location, or funding source. |
@@ -29,6 +29,67 @@ any research result.
 plan items, was retired in November 2026 because its observed signal volume
 was negligible. Results calculated before that release may include it; record
 the implementation revision with any such extract.
+
+## Unusually high prices
+
+`ANOMALOUS_PRICES` examines active, non-deleted items of non-deleted root
+contracts. When the description of a single piece, set, or lot names a number
+of pieces, the price per piece is compared instead of the price. With Q1 and Q3
+the quartiles of the group, an item is a signal when its compared price is at
+least
+
+- `Q3 × (Q3 / Q1)^1.5`, and
+- 15% above the median.
+
+The first condition is Tukey's upper fence, `Q3 + 1.5 × IQR`, on the logarithm
+of the price, because prices are strongly skewed. The second decides when the
+prices of a group hardly differ: with equal quartiles the fence is the upper
+quartile itself. The greater of the two values, rounded up to the tiyn, is the
+boundary. It is stored with both quartiles, the median, and the number of
+prices, and the comparison uses exactly the stored boundary, so a reviewer can
+repeat the decision from the numbers shown.
+
+The quartiles are prices of the group: of `n` prices in ascending order, the
+one at the zero-based position `floor(n × 0.25)` or `floor(n × 0.75)`
+(ClickHouse `quantilesExact`). The median of an even number of prices is the
+mean of the two middle ones.
+
+Low prices are not signals of this indicator. `SUPER_DUMPING` and
+`MINIMAL_DUMPING` examine the discount of a contract from its planned amount.
+The portal's ENS-TRU reference price is a median without a distribution. It is
+shown beside the comparison where it exists and never creates a signal.
+
+The settings `anomalous_price_min_price` (100,000),
+`anomalous_price_percentage_threshold` (15), `anomalous_price_min_group_size`
+(30), and `anomalous_price_fence_multiplier` (1.5) hold the thresholds; a
+setting that is absent has the default given here.
+
+### Why the rule changed
+
+Until December 2026 an item was a signal when its price was at least 15% away,
+in either direction, from the median of a group of at least three prices, or
+from the reference price. One TRU code mixes kinds of goods. The upper quartile
+of a group is typically 2–3 times the lower one for goods and 5–7 times for
+services and works, so a distance of 15% is ordinary. The rule selected nearly
+everything it could evaluate:
+
+| Contracts of 2016–2024 | Previous rule | Current rule |
+| --- | --- | --- |
+| Contracts that can be evaluated | 3,431,589 | 3,200,735 |
+| Contracts with a signal | 2,922,711 (85.2%) | 155,346 (4.9%) |
+| Goods | 75.7% | 13.7% |
+| Works | 87.8% | 1.8% |
+| Services | 87.7% | 3.6% |
+| Review queue, share of all contracts | 29.8% | 7.5% |
+
+Source: contracts of 2016–2024 in the registry copy of 21 December 2026. The
+current rule was evaluated there without the price per piece. The previous rule
+alone made up 87% of the review queue.
+
+These figures show that the current rule separates fewer and more extreme
+prices. They do not show that the contracts it selects are more often problem
+contracts. Results computed with earlier revisions are not comparable with
+current ones; record the implementation revision with any extract.
 
 ## Evidence standard
 
