@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 )
@@ -479,13 +480,15 @@ func TestAnomalousPricesComparisonWithTheMarketMedian(t *testing.T) {
 	fake := anomalousPricesFake(anomalousPricesMarketRow())
 	reads := newTablesClient(t, fake).AnomalousPricesReads()
 
-	comparison, err := reads.Comparison(t.Context(), 9007199254740991)
+	comparison, err := reads.Comparison(withRegions(region.Astana, region.Almaty), 9007199254740991)
 	require.NoError(t, err)
 
 	require.Len(t, fake.queries, 1)
 	request := fake.queries[0]
 	assert.Equal(t, "anomalous_prices", request.GetTable())
-	assert.True(t, request.GetScope().GetAllRegions(), "an anomaly is looked up by identifier alone")
+	assert.False(t, request.GetScope().GetAllRegions())
+	assert.Equal(t, []int32{int32(region.Astana), int32(region.Almaty)}, request.GetScope().GetAllowed().GetRegionIds(),
+		"the identifier of an anomaly does not open it outside the caller's regions")
 	assert.Equal(t, uint32(1), request.GetPage().GetLimit())
 	assert.Zero(t, request.GetPage().GetOffset())
 	assert.Empty(t, request.GetOrderBy())
@@ -540,7 +543,7 @@ func TestAnomalousPricesComparisonWithTheReferencePrice(t *testing.T) {
 	fake := anomalousPricesFake(anomalousPricesReferenceRow())
 	reads := newTablesClient(t, fake).AnomalousPricesReads()
 
-	comparison, err := reads.Comparison(t.Context(), 5)
+	comparison, err := reads.Comparison(withRegions(), 5)
 	require.NoError(t, err)
 
 	assert.Equal(t, anomalousprices.PriceComparison{
@@ -575,7 +578,7 @@ func TestAnomalousPricesComparisonOfAComparablePurchaseWithMissingValues(t *test
 	delete(row, "compared_to")
 	reads := newTablesClient(t, anomalousPricesFake(row)).AnomalousPricesReads()
 
-	comparison, err := reads.Comparison(t.Context(), 1)
+	comparison, err := reads.Comparison(withRegions(), 1)
 	require.NoError(t, err)
 
 	assert.Nil(t, comparison.ComparedTo)
@@ -588,7 +591,7 @@ func TestAnomalousPricesComparisonOfAComparablePurchaseWithMissingValues(t *test
 
 	// A purchase is identified by both of its identifiers.
 	row["median_contract_plan_id"] = integerCell(0)
-	comparison, err = newTablesClient(t, anomalousPricesFake(row)).AnomalousPricesReads().Comparison(t.Context(), 1)
+	comparison, err = newTablesClient(t, anomalousPricesFake(row)).AnomalousPricesReads().Comparison(withRegions(), 1)
 	require.NoError(t, err)
 	assert.Nil(t, comparison.Median)
 }
@@ -597,8 +600,17 @@ func TestAnomalousPricesComparisonOfAnUnknownAnomalyFails(t *testing.T) {
 	t.Parallel()
 	reads := newTablesClient(t, anomalousPricesFake()).AnomalousPricesReads()
 
-	_, err := reads.Comparison(t.Context(), 404)
+	_, err := reads.Comparison(withRegions(), 404)
 	require.ErrorContains(t, err, "anomalous price 404: not found")
+}
+
+func TestAnomalousPricesComparisonNeedsTheCallersRegions(t *testing.T) {
+	t.Parallel()
+	fake := anomalousPricesFake(anomalousPricesMarketRow())
+
+	_, err := newTablesClient(t, fake).AnomalousPricesReads().Comparison(t.Context(), 1)
+	require.ErrorContains(t, err, "caller regions not found")
+	assert.Empty(t, fake.queries)
 }
 
 func TestAnomalousPricesYearsAndLastUpdate(t *testing.T) {

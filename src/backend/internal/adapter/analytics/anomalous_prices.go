@@ -149,13 +149,16 @@ func (r *AnomalousPricesReads) ListExportBatch(
 }
 
 // Comparison returns an anomaly with the basis that made it one and, when
-// that basis is the market median, the purchase that stands for the median.
+// that basis is the market median, the purchase that stands for the median. An
+// anomaly outside the caller's regions is not found.
 func (r *AnomalousPricesReads) Comparison(ctx context.Context, id int64) (anomalousprices.PriceComparison, error) {
+	scope, err := callerScope(ctx)
+	if err != nil {
+		return anomalousprices.PriceComparison{}, err
+	}
 	found, err := r.client.query(ctx, &analyticsv1.QueryRequest{
 		Table: anomalousPricesTable,
-		// The port carries no regions and the PostgreSQL query applies no
-		// region filter: an anomaly is looked up by identifier alone.
-		Scope: allRegions(),
+		Scope: scope,
 		Where: []*analyticsv1.Clause{
 			anyOf(condition("id", analyticsv1.Operator_OPERATOR_IN, integerValues([]int64{id})...)),
 		},
