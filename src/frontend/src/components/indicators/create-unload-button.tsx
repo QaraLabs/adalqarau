@@ -30,10 +30,9 @@ interface CreateUnloadButtonProps {
   indicator: number;
   disabled?: boolean;
   page: number;
-  year?: number;
-  searchText?: string;
-  searchVariant?: "id" | "customer" | "supplier";
-  commonFilters?: CommonFiltersInput;
+  /** The table's search, shown in the dialog under its field name. */
+  search?: { field: string; text: string };
+  commonFilters: CommonFiltersInput;
   sort?: SortCriteriaInput;
   request?: UnloadRequestInput;
 }
@@ -42,9 +41,7 @@ export function CreateUnloadButton({
   indicator,
   disabled,
   page,
-  year,
-  searchText,
-  searchVariant,
+  search,
   commonFilters,
   sort,
   request,
@@ -58,41 +55,24 @@ export function CreateUnloadButton({
   });
 
   const handleSubmit = () => {
-    if (!user || year == null) return;
+    if (!user) return;
     const isCurrentPage = tab === "current";
-    mutation.mutate(
-      {
-        indicator,
-        author: user.username,
-        request: {
-          ...request,
-          pagination: {
-            page: isCurrentPage ? page : 1,
-            limit: isCurrentPage
-              ? PAGE_SIZE
-              : Math.min(selectedPages, MAX_PAGES) * PAGE_SIZE,
-          },
-          isFetchAll: false,
-          commonFilters: request?.commonFilters ??
-            commonFilters ?? {
-              years: [year],
-              search: searchText
-                ? {
-                    id: searchVariant === "id" ? searchText : undefined,
-                    customer:
-                      searchVariant === "customer" ? searchText : undefined,
-                    supplier:
-                      searchVariant === "supplier" ? searchText : undefined,
-                  }
-                : undefined,
-            },
-          sort: request?.sort ?? sort,
+    mutation.mutate({
+      indicator,
+      author: user.username,
+      request: {
+        ...request,
+        pagination: {
+          page: isCurrentPage ? page : 1,
+          limit: isCurrentPage
+            ? PAGE_SIZE
+            : Math.min(selectedPages, MAX_PAGES) * PAGE_SIZE,
         },
+        isFetchAll: false,
+        commonFilters,
+        sort,
       },
-      {
-        onSuccess: () => setOpen(false),
-      },
-    );
+    });
   };
 
   return (
@@ -100,7 +80,7 @@ export function CreateUnloadButton({
       <Button
         size="sm"
         variant="outline"
-        disabled={disabled || year == null}
+        disabled={disabled}
         onClick={() => setOpen(true)}
       >
         <Download data-icon="inline-start" />
@@ -116,14 +96,14 @@ export function CreateUnloadButton({
             </DialogDescription>
           </DialogHeader>
 
-          {searchText && (
+          {search ? (
             <p className="text-sm text-muted-foreground">
               {m.create_unload_button_request()}{" "}
               <code className="rounded bg-muted px-1 py-0.5 text-xs">
-                {searchVariant}:{searchText}
+                {search.field}: {search.text}
               </code>
             </p>
-          )}
+          ) : null}
 
           <div className="space-y-3">
             <p className="text-sm font-medium">

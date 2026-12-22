@@ -21,7 +21,7 @@ import { formatMonthName } from "@/lib/formatters";
 import type { IndicatorSlug } from "@/lib/indicator-evidence";
 import { getIndicatorRule } from "@/lib/indicator-evidence";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
-import { buildSortCriteria } from "@/lib/sort";
+import { buildExportSort } from "@/lib/sort";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -128,6 +128,12 @@ const searchPlaceholderByVariant = {
   id: m.indicator_layout_search_placeholder_id,
 } as const;
 
+const searchFieldByVariant = {
+  customer: m.indicator_layout_customer_field,
+  supplier: m.indicator_layout_supplier_field,
+  id: m.indicator_layout_id_field,
+} as const;
+
 function IndicatorLayoutRoot({
   className,
   children,
@@ -229,13 +235,11 @@ function IndicatorSearchControls({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="customer">
-            {m.indicator_layout_customer_field()}
-          </SelectItem>
-          <SelectItem value="supplier">
-            {m.indicator_layout_supplier_field()}
-          </SelectItem>
-          <SelectItem value="id">{m.indicator_layout_id_field()}</SelectItem>
+          {(["customer", "supplier", "id"] as const).map((variant) => (
+            <SelectItem key={variant} value={variant}>
+              {searchFieldByVariant[variant]()}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
       <Input
@@ -488,13 +492,14 @@ export function IndicatorLayout({
               indicator={unloadIndicator}
               disabled={isLoading || isError}
               page={page}
-              year={numericYear}
-              searchText={
-                searchVariant !== "customer"
-                  ? searchText
-                  : searchText || undefined
+              search={
+                searchText
+                  ? {
+                      field: searchFieldByVariant[searchVariant](),
+                      text: searchText,
+                    }
+                  : undefined
               }
-              searchVariant={searchVariant}
               commonFilters={{
                 years: numericYear ? [numericYear] : [],
                 months: month ? [month] : [],
@@ -510,11 +515,7 @@ export function IndicatorLayout({
                     }
                   : undefined,
               }}
-              sort={
-                unloadIndicator != null
-                  ? buildSortCriteria(sort ?? "", unloadIndicator)
-                  : undefined
-              }
+              sort={buildExportSort(sort ?? "", unloadIndicator)}
               request={unloadRequest}
             />
           ) : null

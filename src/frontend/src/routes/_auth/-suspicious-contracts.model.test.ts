@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import { safeRedirectPath } from "@/lib/auth-redirect";
 import {
   applySuspiciousContractsSearchPatch,
   buildSuspiciousContractsDateStatusFilters,
+  buildSuspiciousContractsExportRequest,
   suspiciousContractsSearchSchema,
 } from "./-suspicious-contracts.model";
 
@@ -89,5 +91,65 @@ describe("suspicious contracts search", () => {
       updatedThrough: undefined,
       contractStatusIds: undefined,
     });
+  });
+});
+
+describe("suspicious contracts export", () => {
+  const list = {
+    pagination: { page: 3, limit: 50 },
+    commonFilters: { regions: [1], tradeMethods: [], search: {} },
+    sort: {
+      sortField: "contractSum",
+      indicator: SortIndicator.ALL,
+      sortOrder: SortOrder.ASC,
+    },
+  };
+
+  it("carries the queue's filters and its sort for the exported table", () => {
+    expect(
+      buildSuspiciousContractsExportRequest({
+        ...list,
+        updatedFrom: "2026-09-01",
+        updatedThrough: "2026-09-29",
+        contractStatusIds: [455n],
+        minRiskScore: 10,
+      }),
+    ).toEqual({
+      isFetchAll: true,
+      commonFilters: list.commonFilters,
+      minRiskScore: 10,
+      maxRiskScore: undefined,
+      suspiciousUpdatedFrom: "2026-09-01",
+      suspiciousUpdatedThrough: "2026-09-29",
+      suspiciousContractStatusIds: [455n],
+      sort: {
+        sortField: "contractSum",
+        indicator: SortIndicator.SUSPICIOUS_CONTRACTS,
+        sortOrder: SortOrder.ASC,
+      },
+    });
+  });
+
+  // The export contract has no risk level field; without the score range the
+  // file would contain contracts of every level.
+  it.each([
+    ["high", 80, 100],
+    ["medium", 60, 79],
+    ["low", 0, 59],
+  ])("exports only %s contracts", (priorityLevel, min, max) => {
+    expect(
+      buildSuspiciousContractsExportRequest({ ...list, priorityLevel }),
+    ).toMatchObject({ minRiskScore: min, maxRiskScore: max });
+  });
+
+  it("keeps a narrower score range inside the risk level", () => {
+    expect(
+      buildSuspiciousContractsExportRequest({
+        ...list,
+        priorityLevel: "medium",
+        minRiskScore: 65,
+        maxRiskScore: 95,
+      }),
+    ).toMatchObject({ minRiskScore: 65, maxRiskScore: 79 });
   });
 });

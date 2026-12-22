@@ -30,6 +30,7 @@ import {
   getQueueModeConfig,
   applySuspiciousContractsSearchPatch,
   buildSuspiciousContractsDateStatusFilters,
+  buildSuspiciousContractsExportRequest,
   suspiciousContractsSearchSchema,
 } from "./-suspicious-contracts.model";
 import { formatCount } from "./-suspicious-contracts.view-model";
@@ -247,13 +248,7 @@ function SuspiciousContractsPage() {
             exportMutation.mutate({
               indicator: Indicator.SUSPICIOUS_CONTRACTS,
               author: user?.username ?? "",
-              request: {
-                ...listRequest,
-                suspiciousUpdatedFrom: listRequest.updatedFrom,
-                suspiciousUpdatedThrough: listRequest.updatedThrough,
-                suspiciousContractStatusIds: listRequest.contractStatusIds,
-                isFetchAll: true,
-              },
+              request: buildSuspiciousContractsExportRequest(listRequest),
             });
           },
         }}

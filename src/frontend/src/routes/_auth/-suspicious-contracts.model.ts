@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { RISK_BANDS } from "@/lib/risk-band";
+import { SortIndicator } from "@/lib/api/proto";
+import type { SuspiciousContractsParams } from "@/lib/api/suspicious-contracts";
+import type { UnloadRequestInput } from "@/lib/api/unloads";
+import type { RiskBand } from "@/lib/risk-band";
+import {
+  parseRiskBand,
+  RISK_BANDS,
+  RISK_BAND_THRESHOLDS,
+} from "@/lib/risk-band";
 
 export const QUEUE_MODES = ["risk", "fresh", "amount"] as const;
 export type QueueMode = (typeof QUEUE_MODES)[number];
@@ -63,6 +71,45 @@ export function buildSuspiciousContractsDateStatusFilters(
     updatedFrom: fromDate || undefined,
     updatedThrough: toDate || undefined,
     contractStatusIds: status?.statusIds.map(BigInt),
+  };
+}
+
+/** Whole-number score range that the server gives each risk level. */
+const RISK_BAND_SCORES: Record<RiskBand, { min: number; max: number }> = {
+  high: { min: RISK_BAND_THRESHOLDS.high, max: 100 },
+  medium: {
+    min: RISK_BAND_THRESHOLDS.medium,
+    max: RISK_BAND_THRESHOLDS.high - 1,
+  },
+  low: { min: 0, max: RISK_BAND_THRESHOLDS.medium - 1 },
+};
+
+/**
+ * Export of everything the queue shows. The export contract has no risk
+ * level, so the level becomes the score range that defines it, and its sort
+ * must name the suspicious contracts table.
+ */
+export function buildSuspiciousContractsExportRequest(
+  list: SuspiciousContractsParams,
+): UnloadRequestInput {
+  const band = parseRiskBand(list.priorityLevel);
+  const scores = band ? RISK_BAND_SCORES[band] : undefined;
+  return {
+    isFetchAll: true,
+    commonFilters: list.commonFilters,
+    minRiskScore: scores
+      ? Math.max(scores.min, list.minRiskScore ?? scores.min)
+      : list.minRiskScore,
+    maxRiskScore: scores
+      ? Math.min(scores.max, list.maxRiskScore ?? scores.max)
+      : list.maxRiskScore,
+    suspiciousUpdatedFrom: list.updatedFrom,
+    suspiciousUpdatedThrough: list.updatedThrough,
+    suspiciousContractStatusIds: list.contractStatusIds,
+    sort: list.sort && {
+      ...list.sort,
+      indicator: SortIndicator.SUSPICIOUS_CONTRACTS,
+    },
   };
 }
 
