@@ -116,7 +116,7 @@ function OverviewPage() {
           </div>
           {indicators.isError ? (
             <RetryableErrorState
-              title={m.route_error_description()}
+              title={m.admin_load_error()}
               onRetry={() => void indicators.refetch()}
             />
           ) : (
@@ -233,6 +233,9 @@ function QueueSummary() {
   const low = useSuspiciousContracts(bandRequest("low"));
   const queries = { high, medium, low };
   const freshness = high.data?.meta?.dataFreshness;
+  const failed = RISK_BANDS.map((band) => queries[band]).filter(
+    (query) => query.isError && !query.data,
+  );
 
   return (
     <Card>
@@ -277,6 +280,13 @@ function QueueSummary() {
             );
           })}
         </div>
+        {failed.length > 0 ? (
+          <RetryableErrorState
+            className="mt-3"
+            title={m.admin_load_error()}
+            onRetry={() => failed.forEach((query) => void query.refetch())}
+          />
+        ) : null}
         {freshness ? (
           <p className="mt-3 text-xs text-muted-foreground">
             {m.suspicious_contracts_scores_calculated_at({
@@ -313,7 +323,7 @@ function TopContracts() {
       <CardContent>
         {query.isError ? (
           <RetryableErrorState
-            title={m.route_error_description()}
+            title={m.admin_load_error()}
             onRetry={() => void query.refetch()}
           />
         ) : query.isLoading ? (
@@ -342,7 +352,9 @@ function TopContracts() {
                     className="flex items-start gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <RiskBadge tone={riskInfo.tone} className="mt-0.5 shrink-0">
-                      {contract.score}
+                      {contract.riskLevel.toLowerCase() === "unknown"
+                        ? m.common_none()
+                        : contract.score}
                     </RiskBadge>
                     <span className="min-w-0 flex-1 space-y-1">
                       <span className="line-clamp-2 text-sm font-medium">
@@ -398,7 +410,7 @@ function TopCompanies() {
       <CardContent>
         {query.isError ? (
           <RetryableErrorState
-            title={m.route_error_description()}
+            title={m.admin_load_error()}
             onRetry={() => void query.refetch()}
           />
         ) : query.isLoading ? (

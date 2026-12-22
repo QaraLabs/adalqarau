@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
+import { RetryableErrorState } from "@/components/data-state";
 import { OrganizationLink } from "@/components/indicators/company-link";
 import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
 import { RiskBadge } from "@/components/risk-badge";
@@ -58,11 +59,15 @@ export type SuspiciousContractsDetailViewModel = {
     algorithmVersion: number;
   }>;
   execution?: ContractExecutionDetails;
+  historyFailed: boolean;
   executionLoading: boolean;
+  executionFailed: boolean;
 };
 
 type SuspiciousContractsDetailActions = {
   close: () => void;
+  retryHistory: () => void;
+  retryExecution: () => void;
 };
 
 export function SuspiciousContractsDetailDialog({
@@ -79,7 +84,9 @@ export function SuspiciousContractsDetailDialog({
     contract: selectedContract,
     historyItems,
     execution,
+    historyFailed,
     executionLoading,
+    executionFailed,
   } = view;
   if (!selectedContract) {
     return null;
@@ -283,6 +290,8 @@ export function SuspiciousContractsDetailDialog({
             <ExecutionSection
               details={execution}
               loading={executionLoading}
+              failed={executionFailed}
+              onRetry={actions.retryExecution}
               locale={locale}
               copy={copy}
             />
@@ -363,6 +372,16 @@ export function SuspiciousContractsDetailDialog({
                   })}
                 </div>
               </section>
+            ) : historyFailed ? (
+              <section aria-labelledby="history-title" className="space-y-3">
+                <h3 id="history-title" className="text-sm font-medium">
+                  {copy.scoreHistory}
+                </h3>
+                <RetryableErrorState
+                  title={m.admin_load_error()}
+                  onRetry={actions.retryHistory}
+                />
+              </section>
             ) : null}
           </div>
         </div>
@@ -374,11 +393,15 @@ export function SuspiciousContractsDetailDialog({
 function ExecutionSection({
   details,
   loading,
+  failed,
+  onRetry,
   locale,
   copy,
 }: {
   details?: ContractExecutionDetails;
   loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
   locale: Locale;
   copy: SuspiciousContractsCopy;
 }) {
@@ -390,6 +413,19 @@ function ExecutionSection({
           {labels.title}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">{labels.loading}</p>
+      </section>
+    );
+  }
+  if (failed && !details) {
+    return (
+      <section aria-labelledby="execution-title" className="space-y-3">
+        <h3 id="execution-title" className="text-sm font-medium">
+          {labels.title}
+        </h3>
+        <RetryableErrorState
+          title={m.admin_load_error()}
+          onRetry={onRetry}
+        />
       </section>
     );
   }

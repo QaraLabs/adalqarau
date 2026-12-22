@@ -455,7 +455,7 @@ function ListSection({
         <LoadingRows rows={3} />
       ) : missing ? (
         <RetryableErrorState
-          title={m.route_error_description()}
+          title={m.admin_load_error()}
           onRetry={() => void query.refetch()}
         />
       ) : (

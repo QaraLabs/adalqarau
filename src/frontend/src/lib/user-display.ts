@@ -11,9 +11,7 @@ export function getUserInitials(user: User | null | undefined) {
 
   const parts = displayName.split(/\s+/).filter(Boolean);
   const initials =
-    parts.length > 1
-      ? parts.map((part) => part[0]).join("")
-      : displayName.slice(0, 2);
+    parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : displayName.slice(0, 2);
 
   return initials.toUpperCase();
 }
