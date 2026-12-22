@@ -11,8 +11,6 @@ import {
 } from "./-admin-tabs";
 
 export const Route = createFileRoute("/_auth/admin")({
-  head: () => pageHead(m.common_admin()),
-  staticData: { wide: true },
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.ensureQueryData({
       ...currentSessionQueryOptions(),
@@ -22,6 +20,8 @@ export const Route = createFileRoute("/_auth/admin")({
       throw redirect({ to: "/home" });
     }
   },
+  staticData: { wide: true },
+  head: () => pageHead(m.common_admin()),
   component: AdminPage,
 });
 

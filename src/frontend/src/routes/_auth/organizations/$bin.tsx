@@ -12,7 +12,6 @@ import {
 } from "./-organization-profile";
 
 export const Route = createFileRoute("/_auth/organizations/$bin")({
-  head: ({ params }) => pageHead(params.bin),
   validateSearch: z.object({
     tab: z.enum(ORGANIZATION_TABS).optional().catch(undefined),
     /** Financial year; absent means all years. */
@@ -21,6 +20,7 @@ export const Route = createFileRoute("/_auth/organizations/$bin")({
     indicator: z.coerce.string().optional().catch(undefined),
     page: z.number().int().positive().optional().catch(undefined),
   }),
+  head: ({ params }) => pageHead(params.bin),
   component: OrganizationPage,
 });
 

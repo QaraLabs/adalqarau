@@ -38,8 +38,8 @@ export const statisticsSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_auth/statistics")({
-  head: () => pageHead(m.common_visualization()),
   validateSearch: statisticsSearchSchema,
+  head: () => pageHead(m.common_visualization()),
   component: StatisticsPage,
 });
 

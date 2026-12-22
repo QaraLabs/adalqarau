@@ -10,7 +10,6 @@ import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/login")({
-  head: () => pageHead(m.common_sign_in()),
   validateSearch: z.object({
     // Page the user tried to open before sign-in; validated before use.
     redirect: z.string().optional().catch(undefined),
@@ -24,6 +23,7 @@ export const Route = createFileRoute("/login")({
       throw redirect({ href: resolveAuthRedirect(search.redirect) });
     }
   },
+  head: () => pageHead(m.common_sign_in()),
   component: LoginPage,
 });
 

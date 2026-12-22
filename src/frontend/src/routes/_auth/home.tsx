@@ -54,10 +54,10 @@ import {
 } from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/home")({
-  head: () => pageHead(m.common_overview()),
   validateSearch: z.object({
     year: z.number().int().optional().catch(undefined),
   }),
+  head: () => pageHead(m.common_overview()),
   component: OverviewPage,
 });
 

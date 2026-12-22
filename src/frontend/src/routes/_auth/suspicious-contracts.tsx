@@ -37,9 +37,9 @@ import {
 import { formatCount } from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
-  head: () => pageHead(m.common_suspicious_contracts()),
-  staticData: { wide: true },
   validateSearch: suspiciousContractsSearchSchema,
+  staticData: { wide: true },
+  head: () => pageHead(m.common_suspicious_contracts()),
   component: SuspiciousContractsPage,
 });
 

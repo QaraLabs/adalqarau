@@ -14,7 +14,6 @@ import {
 } from "./-company-search.config";
 
 export const Route = createFileRoute("/_auth/organizations/")({
-  head: () => pageHead(m.common_company_search()),
   validateSearch: z.object({
     query: z.coerce.string().optional(),
     page: z.coerce.number().int().positive().optional().catch(undefined),
@@ -22,6 +21,7 @@ export const Route = createFileRoute("/_auth/organizations/")({
     indicators: z.coerce.string().optional(),
     minimumSignals: z.coerce.number().int().min(0).optional().catch(undefined),
   }),
+  head: () => pageHead(m.common_company_search()),
   component: CompanySearchPage,
 });
 
