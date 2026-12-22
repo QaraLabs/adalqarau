@@ -82,7 +82,7 @@ func Catalog() []Definition {
 			Access: AccessPublic, Dashboard: true, Task: true, LegacyEvent: LegacyEventAcceleratedPayments,
 		},
 		{
-			Indicator: AnomalousPrices, Label: "Отклонение от медианной цены",
+			Indicator: AnomalousPrices, Label: "Необычно высокая цена ТРУ",
 			Route: "/indicators/ANOMALOUS_PRICES", JobName: "anomalous_prices",
 			Access: AccessPublic, Dashboard: true, Task: true, LegacyEvent: LegacyEventAnomalousPrices,
 		},
