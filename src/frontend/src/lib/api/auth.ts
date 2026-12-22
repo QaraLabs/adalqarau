@@ -263,7 +263,7 @@ export const updateUserRegionsFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
       username: nonEmptyTextSchema,
-      regions: z.array(regionSchema).max(21),
+      regions: z.array(regionSchema).min(1).max(21),
     }),
   )
   .handler(async ({ data }) => {

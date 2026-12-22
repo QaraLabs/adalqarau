@@ -146,7 +146,8 @@ func TestService_UpdateUserRegions(t *testing.T) {
 			expectedReason: apperror.ReasonInvalidUserRegions,
 		},
 		{
-			name:     "success_update_empty_regions",
+			// An empty list opens every region, so it must be chosen explicitly.
+			name:     "error_empty_regions",
 			username: "testuser",
 			regions:  region.Regions{},
 			setupContext: func() context.Context {
@@ -155,7 +156,7 @@ func TestService_UpdateUserRegions(t *testing.T) {
 					Roles:    auth.UserRoles{auth.UserRoleAdmin},
 				})
 			},
-			expectedResult: region.Regions{},
+			expectedReason: apperror.ReasonUserRegionsRequired,
 		},
 		{
 			name:     "error_user_not_found",
@@ -252,10 +253,6 @@ func TestValidateUserRegions(t *testing.T) {
 			name:          "invalid_region",
 			regions:       region.Regions{region.Region(999)},
 			expectedError: "недопустим",
-		},
-		{
-			name:    "empty_regions",
-			regions: region.Regions{},
 		},
 		{
 			name:    "unspecified_region",

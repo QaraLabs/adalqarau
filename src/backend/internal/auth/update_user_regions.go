@@ -21,6 +21,12 @@ func (s *Service) UpdateUserRegions(
 		return nil, err
 	}
 
+	// An empty list means every region wherever access is checked, so clearing
+	// the list would widen access. Every region is granted by naming it.
+	if len(regions) == 0 {
+		return nil, apperror.BadRequest(nil, apperror.ReasonUserRegionsRequired)
+	}
+
 	// Validate regions array
 	if validationErr := validateUserRegions(regions); validationErr != nil {
 		return nil, apperror.BadRequest(

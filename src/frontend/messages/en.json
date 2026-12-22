@@ -1145,6 +1145,7 @@
   "error_reason_self_deletion_forbidden": "You cannot delete your own account",
   "error_reason_new_name_required": "A new name is required",
   "error_reason_invalid_user_regions": "Invalid regions",
+  "error_reason_user_regions_required": "Select at least one region or “All regions”",
   "error_reason_unknown_indicator": "Unknown indicator",
   "error_reason_invalid_indicator": "Invalid indicator",
   "error_reason_indicator_unavailable": "The indicator is disabled or unavailable for your role",

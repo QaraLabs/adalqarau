@@ -186,7 +186,8 @@ export type UpdateUserRegionsRequest = Message<"auth.v1.UpdateUserRegionsRequest
 
   /**
    * New regions to assign to the user (replaces existing regions).
-   * Must contain valid Region enum values, no duplicates allowed.
+   * Must contain valid Region enum values, no duplicates allowed. The list must
+   * not be empty: REGION_UNSPECIFIED gives access to every region.
    *
    * @generated from field: repeated shared.v1.Region regions = 2;
    */

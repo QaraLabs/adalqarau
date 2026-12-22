@@ -1,3 +1,4 @@
+import { Region } from "@proto/shared/v1/shared_pb";
 import {
   AlertTriangle,
   Pause,
@@ -57,6 +58,7 @@ import {
 import type { JobState } from "@/lib/api/admin";
 import { useDeleteUser, useGetUsers } from "@/lib/api/auth";
 import {
+  getRegionAccessChoice,
   useRegionLabels,
   useRoleLabels,
   useUnloadIndicatorTokenLabels,
@@ -258,10 +260,14 @@ export function AdminUsersTab() {
       },
       cell: ({ row }) => (
         <p className="text-xs text-muted-foreground">
-          {row.original.regions
-            .map((region) => regionLabels[region])
+          {getRegionAccessChoice(row.original.regions)
+            .map((region) =>
+              region === Region.UNSPECIFIED
+                ? m.account_regions_all()
+                : regionLabels[region],
+            )
             .filter(Boolean)
-            .join(", ") || "—"}
+            .join(", ")}
         </p>
       ),
     },

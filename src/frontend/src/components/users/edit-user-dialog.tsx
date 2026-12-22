@@ -1,3 +1,4 @@
+import { Region } from "@proto/shared/v1/shared_pb";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
+  FieldError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
@@ -22,8 +24,9 @@ import {
   useUpdateUserRegions,
 } from "@/lib/api/auth";
 import {
-  ALL_REGIONS,
   ALL_ROLES,
+  CONCRETE_REGIONS,
+  getRegionAccessChoice,
   useRegionLabels,
   useRoleLabels,
 } from "@/lib/bindings";
@@ -47,8 +50,11 @@ export function EditUserDialog({
   const regionLabels = useRegionLabels();
   const [name, setName] = useState(user.name);
   const [roles, setRoles] = useState<number[]>(user.roles);
-  const [regions, setRegions] = useState<number[]>(user.regions);
-  const [saved, setSaved] = useState(user);
+  const [regions, setRegions] = useState<number[]>(() =>
+    getRegionAccessChoice(user.regions),
+  );
+  const [saved, setSaved] = useState(() => ({ ...user, regions }));
+  const hasAllRegions = regions.includes(Region.UNSPECIFIED);
 
   const nameMutation = useUpdateUserName();
   const rolesMutation = useSetUserRoles();
@@ -135,11 +141,21 @@ export function EditUserDialog({
           </FieldSet>
           <FieldSet>
             <FieldLegend variant="label">{m.account_regions()}</FieldLegend>
+            <FieldLabel className="text-xs">
+              <Checkbox
+                checked={hasAllRegions}
+                onCheckedChange={(checked) =>
+                  setRegions(checked ? [Region.UNSPECIFIED] : [])
+                }
+              />
+              {m.account_regions_all()}
+            </FieldLabel>
             <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto">
-              {ALL_REGIONS.map((region) => (
+              {CONCRETE_REGIONS.map((region) => (
                 <FieldLabel key={region} className="text-xs">
                   <Checkbox
-                    checked={regions.includes(region)}
+                    checked={hasAllRegions || regions.includes(region)}
+                    disabled={hasAllRegions}
                     onCheckedChange={(checked) =>
                       setRegions((current) =>
                         checked
@@ -152,13 +168,20 @@ export function EditUserDialog({
                 </FieldLabel>
               ))}
             </div>
+            {regions.length === 0 && (
+              <FieldError>{m.error_reason_user_regions_required()}</FieldError>
+            )}
           </FieldSet>
         </FieldGroup>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             {m.common_cancel()}
           </Button>
-          <Button type="button" onClick={handleSave} disabled={isPending}>
+          <Button
+            type="button"
+            onClick={handleSave}
+            disabled={isPending || regions.length === 0}
+          >
             {isPending ? m.common_saving() : m.common_save()}
           </Button>
         </DialogFooter>

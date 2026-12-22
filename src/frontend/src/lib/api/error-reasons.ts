@@ -12,6 +12,7 @@ export const ERROR_REASON_MESSAGES: ReadonlyMap<string, () => string> = new Map(
     self_deletion_forbidden: m.error_reason_self_deletion_forbidden,
     new_name_required: m.error_reason_new_name_required,
     invalid_user_regions: m.error_reason_invalid_user_regions,
+    user_regions_required: m.error_reason_user_regions_required,
     unknown_indicator: m.error_reason_unknown_indicator,
     invalid_indicator: m.error_reason_invalid_indicator,
     indicator_unavailable: m.error_reason_indicator_unavailable,

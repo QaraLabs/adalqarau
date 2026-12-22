@@ -1136,6 +1136,7 @@
   "error_reason_self_deletion_forbidden": "Нельзя удалить собственный аккаунт",
   "error_reason_new_name_required": "Новое имя обязательно",
   "error_reason_invalid_user_regions": "Неверные регионы",
+  "error_reason_user_regions_required": "Выберите хотя бы один регион или «Все регионы»",
   "error_reason_unknown_indicator": "Неизвестный индикатор",
   "error_reason_invalid_indicator": "Недопустимый индикатор",
   "error_reason_indicator_unavailable": "Индикатор отключен или недоступен для вашей роли",

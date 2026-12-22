@@ -42,6 +42,7 @@ const (
 	ReasonSelfDeletionForbidden           Reason = "self_deletion_forbidden"
 	ReasonNewNameRequired                 Reason = "new_name_required"
 	ReasonInvalidUserRegions              Reason = "invalid_user_regions"
+	ReasonUserRegionsRequired             Reason = "user_regions_required"
 	ReasonUnknownIndicator                Reason = "unknown_indicator"
 	ReasonInvalidIndicator                Reason = "invalid_indicator"
 	ReasonIndicatorUnavailable            Reason = "indicator_unavailable"
