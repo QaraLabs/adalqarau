@@ -10,7 +10,11 @@ import type {
   TradeMethodData,
   YearCount,
 } from "@/lib/api/visualization";
-import { formatNumber } from "@/lib/formatters";
+import {
+  formatCompactNumber,
+  formatNumber,
+  formatPercent,
+} from "@/lib/formatters";
 import type { BaseCounts } from "@/lib/indicator-rates";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
@@ -292,7 +296,7 @@ export function buildMarketGrowthChart(
     },
     xAxis: categoryAxis(sorted.map((item) => item.year)),
     yAxis: valueAxis({
-      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+      axisLabel: { color: AXIS_COLOR, formatter: formatCompactNumber },
     }),
     series: [
       {
@@ -346,7 +350,7 @@ export function buildCumulativeMarketChart(
       },
     ),
     yAxis: valueAxis({
-      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+      axisLabel: { color: AXIS_COLOR, formatter: formatCompactNumber },
     }),
     series: [
       {
@@ -404,7 +408,7 @@ export function buildTradeMethodStackedBarChart(
     },
     xAxis: categoryAxis(years),
     yAxis: valueAxis({
-      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+      axisLabel: { color: AXIS_COLOR, formatter: formatCompactNumber },
     }),
     series: methods.map((method, index) => ({
       name:
@@ -663,13 +667,6 @@ export function getTradeMethodDisplayName(
   );
 }
 
-export function formatSignedPercent(value: number) {
-  const formatted = `${Math.abs(value).toFixed(1)}%`;
-  if (value > 0) return `+${formatted}`;
-  if (value < 0) return `-${formatted}`;
-  return "0%";
-}
-
 export function sumYearCounts(
   years: YearCount[],
   showCurrentYear: boolean,
@@ -708,12 +705,6 @@ export function categoricalColor(index: number): string {
   return CATEGORICAL_COLORS[index] ?? OTHER_SERIES_COLOR;
 }
 
-function formatCompactAxis(value: number) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
-  return String(value);
-}
-
 function formatTradeMethodTooltip(
   params: unknown,
   isPercent: boolean,
@@ -744,7 +735,7 @@ function formatTradeMethodTooltip(
 
   visibleItems.forEach((item) => {
     const formattedValue = isPercent
-      ? `${item.value.toFixed(2)}%`
+      ? formatPercent(item.value, 2)
       : formatNumber(item.value);
     html += `${item.marker} ${item.seriesName}: ${formattedValue}<br/>`;
   });

@@ -10,7 +10,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useContractSumIncreaseHistory } from "@/lib/api/indicators/contract-sum-increase";
-import { formatCurrency, formatDate } from "@/lib/formatters";
+import {
+  formatCurrency,
+  formatDate,
+  formatSignedPercent,
+} from "@/lib/formatters";
 import { createContractURL } from "@/lib/goszakup";
 import { m } from "@/paraglide/messages.js";
 
@@ -104,8 +108,7 @@ export function ContractSumIncreaseHistoryDialog({
                                 : "text-xs text-red-600"
                             }
                           >
-                            {delta >= 0 ? "+" : ""}
-                            {delta.toFixed(1)}%
+                            {formatSignedPercent(delta)}
                           </span>
                         )}
                       </div>

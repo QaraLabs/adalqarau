@@ -11,6 +11,7 @@ import type {
 } from "@/components/visualization/page/visualization-route";
 import { VISUALIZATION_PAGE_TABS } from "@/components/visualization/page/visualization-route";
 import { VisualizationTabs } from "@/components/visualization/page/visualization-tabs";
+import { almatyCalendar } from "@/lib/formatters";
 import type { IndicatorAnalyticsKey } from "@/lib/product-catalog";
 import {
   PRODUCT_INDICATORS,
@@ -43,12 +44,12 @@ function StatisticsPage() {
   // Changing the locale reloads the page, so the copy is fixed for its life
   // and stays referentially stable for memoized chart options.
   const copy = useMemo(() => getVisualizationCopy(), []);
-  const [currentYear] = useState(() => new Date().getFullYear());
+  const [currentYear] = useState(() => almatyCalendar(new Date()).year);
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const activePageTab = search.tab ?? "overview";
   const [showCurrentYear, setShowCurrentYear] = useState(
-    () => new Date().getMonth() >= 3,
+    () => almatyCalendar(new Date()).month >= 4,
   );
 
   return (

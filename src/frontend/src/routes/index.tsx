@@ -30,6 +30,7 @@ import {
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth-context";
 import { appVersion } from "@/lib/build-info";
+import { almatyCalendar } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import {
@@ -439,7 +440,7 @@ function FooterLinks({
 }
 
 function LandingFooter() {
-  const [currentYear] = useState(() => new Date().getFullYear());
+  const [currentYear] = useState(() => almatyCalendar(new Date()).year);
 
   return (
     <footer>

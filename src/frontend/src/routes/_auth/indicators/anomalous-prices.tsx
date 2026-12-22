@@ -31,7 +31,7 @@ import type { SearchFilterInput } from "@/lib/api/proto";
 import { SortIndicator } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
-import { formatCurrency, formatPercent } from "@/lib/formatters";
+import { formatCurrency, formatSignedPercent } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
@@ -264,7 +264,7 @@ function AnomalousPriceComparisonDialog({
                     {copy.deviation}:{" "}
                   </span>
                   <span className="font-medium tabular-nums">
-                    {formatPercent(data.deviationPercentage)}
+                    {formatSignedPercent(data.deviationPercentage)}
                   </span>
                 </p>
               </div>
@@ -407,7 +407,9 @@ function createAnomalousPriceColumns({
           <span
             className={`text-xs font-medium ${isOverpriced ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"}`}
           >
-            {`${isOverpriced ? "+" : "-"}${formatPercent(deviation).replace(/^[+-]/, "")}`}
+            {formatSignedPercent(
+              isOverpriced ? Math.abs(deviation) : -Math.abs(deviation),
+            )}
           </span>
         ) : (
           "—"

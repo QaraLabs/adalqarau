@@ -44,6 +44,7 @@ import {
   useUnloadIndicatorTokenLabels,
 } from "@/lib/bindings";
 import {
+  almatyCalendar,
   formatRelativeTime,
   formatTimestamp,
   timestampToDate,
@@ -61,8 +62,6 @@ const CREATE_UNLOAD_INDICATORS = [
   Indicator.ALL,
   Indicator.SUSPICIOUS_CONTRACTS,
 ] as const;
-
-const DEFAULT_UNLOAD_YEAR = new Date().getFullYear() - 1;
 
 function getUnloadsCopy() {
   return {
@@ -817,7 +816,7 @@ function UnloadsPage() {
             author: user?.username ?? "",
             request: {
               isFetchAll: true,
-              commonFilters: { years: [DEFAULT_UNLOAD_YEAR] },
+              commonFilters: { years: [almatyCalendar(new Date()).year - 1] },
             },
           })
         }

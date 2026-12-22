@@ -17,6 +17,7 @@ import type {
 import {
   formatCurrency,
   formatDateTime,
+  formatDecimal,
   formatNumber,
   formatRelativeTime,
   timestampToDate,
@@ -190,7 +191,7 @@ export function SuspiciousContractsDetailDialog({
                 <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
                   <TotalRow
                     label={copy.listedTotal}
-                    value={explanation.listedTotal.toFixed(1)}
+                    value={formatDecimal(explanation.listedTotal, 1)}
                   />
                   {explanation.unlisted !== 0 ? (
                     <TotalRow

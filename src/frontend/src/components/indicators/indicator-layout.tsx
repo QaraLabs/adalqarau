@@ -17,7 +17,7 @@ import {
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
-import { formatMonthName } from "@/lib/formatters";
+import { formatMonthName, formatNumber } from "@/lib/formatters";
 import type { IndicatorSlug } from "@/lib/indicator-evidence";
 import { getIndicatorRule } from "@/lib/indicator-evidence";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
@@ -356,7 +356,9 @@ function IndicatorPagination({
       <p className="text-sm text-muted-foreground">
         {[
           totalCount != null
-            ? `${totalCount.toString()} ${m.indicator_layout_records()}`
+            ? m.indicator_layout_records({
+                count: formatNumber(Number(totalCount)),
+              })
             : null,
           paged ? m.indicator_layout_page({ page, totalPages }) : null,
         ]

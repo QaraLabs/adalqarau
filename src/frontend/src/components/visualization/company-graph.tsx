@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCompanyGraph, useIndicatorsByYear } from "@/lib/api/visualization";
+import { formatNumber } from "@/lib/formatters";
 import {
   getLatestAvailableYear,
   getSortedYearsDesc,
@@ -502,7 +503,7 @@ function MetricCard({ label, value }: { label: string; value: number }) {
   return (
     <Card size="sm">
       <CardContent>
-        <div className="text-2xl font-bold">{value.toLocaleString()}</div>
+        <div className="text-2xl font-bold">{formatNumber(value)}</div>
         <div className="text-xs text-muted-foreground">{label}</div>
       </CardContent>
     </Card>
@@ -830,7 +831,7 @@ const GraphCanvas = forwardRef<
             {copy.links}: {tooltip.node.degree}
           </p>
           <p className="text-muted-foreground">
-            {copy.contracts}: {tooltip.node.value.toLocaleString()}
+            {copy.contracts}: {formatNumber(tooltip.node.value)}
           </p>
         </div>
       ) : null}

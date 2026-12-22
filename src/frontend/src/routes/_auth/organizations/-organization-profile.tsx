@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/company-indicators";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
+import { almatyCalendar } from "@/lib/formatters";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { CompanyIndicatorAppearances } from "./-company-indicator-appearances";
@@ -132,7 +133,7 @@ export function OrganizationProfile({
   const risk = summaryData?.risk;
   const summaryLoaded = summaryQuery.isSuccess;
 
-  const [currentYear] = useState(() => new Date().getFullYear());
+  const [currentYear] = useState(() => almatyCalendar(new Date()).year);
   const years = Array.from(
     { length: currentYear - FIRST_DATA_YEAR + 1 },
     (_, index) => currentYear - index,

@@ -30,7 +30,7 @@ import {
   useGenerateCompanyReport,
 } from "@/lib/api/company-indicators";
 import { useIndicatorLabels } from "@/lib/bindings";
-import { formatNumber } from "@/lib/formatters";
+import { formatDate, formatNumber, timestampToDate } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
@@ -272,15 +272,11 @@ export function RnuEntries({
             {(entry.startDate || entry.endDate) && (
               <div className="mt-1 text-muted-foreground">
                 {entry.startDate
-                  ? new Date(
-                      Number(entry.startDate.seconds) * 1000,
-                    ).toLocaleDateString(locale)
+                  ? formatDate(timestampToDate(entry.startDate))
                   : "…"}
                 {" — "}
                 {entry.endDate
-                  ? new Date(
-                      Number(entry.endDate.seconds) * 1000,
-                    ).toLocaleDateString(locale)
+                  ? formatDate(timestampToDate(entry.endDate))
                   : "…"}
               </div>
             )}

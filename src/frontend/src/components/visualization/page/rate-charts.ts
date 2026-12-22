@@ -1,5 +1,5 @@
 import type { EChartsOption } from "echarts";
-import { formatNumber } from "@/lib/formatters";
+import { formatCompactNumber, formatNumber } from "@/lib/formatters";
 import type { FunnelUnit } from "@/lib/funnel";
 import { controlLimits, limitCurve, Z_95, Z_998 } from "@/lib/funnel";
 import type { RateContract, RateRow } from "@/lib/indicator-rates";
@@ -85,7 +85,11 @@ export function buildCountRateYearChart(
       nameLocation: "end" as const,
       nameGap: 10,
       nameTextStyle: { color: AXIS_COLOR, fontSize: 11, align: "left" },
-      axisLabel: { color: AXIS_COLOR, fontSize: 11, formatter: formatAxis },
+      axisLabel: {
+        color: AXIS_COLOR,
+        fontSize: 11,
+        formatter: formatCompactNumber,
+      },
       splitLine: { lineStyle: { color: GRID_COLOR } },
       minInterval: index === 0 ? 1 : undefined,
     })),
@@ -203,7 +207,7 @@ export function buildRegionComparisonChart(
       axisLabel: {
         color: AXIS_COLOR,
         fontSize: 10,
-        formatter: formatAxis,
+        formatter: formatCompactNumber,
         hideOverlap: true,
       },
       splitLine: { lineStyle: { color: GRID_COLOR } },
@@ -260,12 +264,6 @@ function formatRowTooltip(
 /** Formats a rate per 1,000 with enough precision for small values. */
 export function formatRate(value: number) {
   return formatNumber(Number(value.toFixed(value < 10 ? 2 : 1)));
-}
-
-function formatAxis(value: number) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
-  return String(Number(value.toFixed(2)));
 }
 
 function escapeHtml(value: string) {
@@ -347,7 +345,7 @@ export function buildRegionFunnelChart(
       axisLabel: {
         color: AXIS_COLOR,
         fontSize: 10,
-        formatter: formatAxis,
+        formatter: formatCompactNumber,
         showMinLabel: false,
         showMaxLabel: false,
       },
@@ -360,7 +358,11 @@ export function buildRegionFunnelChart(
       max: yMax,
       name: copy.rateAxis,
       nameTextStyle: { color: AXIS_COLOR, fontSize: 11, align: "left" },
-      axisLabel: { color: AXIS_COLOR, fontSize: 10, formatter: formatAxis },
+      axisLabel: {
+        color: AXIS_COLOR,
+        fontSize: 10,
+        formatter: formatCompactNumber,
+      },
       splitLine: { lineStyle: { color: GRID_COLOR } },
     },
     series: [

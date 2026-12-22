@@ -18,6 +18,7 @@ import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
+import { formatPercent } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
@@ -230,9 +231,7 @@ function PartnershipIntensityPage() {
       },
       cell: ({ row }) => (
         <span className="text-xs font-medium">
-          {row.original.customerPercentage != null
-            ? `${row.original.customerPercentage.toFixed(1)}%`
-            : "—"}
+          {formatPercent(row.original.customerPercentage)}
         </span>
       ),
     },
@@ -254,9 +253,7 @@ function PartnershipIntensityPage() {
       },
       cell: ({ row }) => (
         <span className="text-xs font-medium">
-          {row.original.supplierPercentage != null
-            ? `${row.original.supplierPercentage.toFixed(1)}%`
-            : "—"}
+          {formatPercent(row.original.supplierPercentage)}
         </span>
       ),
     },

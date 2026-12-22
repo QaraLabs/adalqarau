@@ -1,3 +1,4 @@
+import { formatDecimal } from "@/lib/formatters";
 import type { RiskBand } from "@/lib/risk-band";
 import { bandForHypotheticalScore } from "@/lib/risk-band";
 
@@ -168,5 +169,5 @@ export function factorCounterfactuals(
 /** Formats a contribution with an explicit sign and one decimal. */
 export function formatSignedPoints(value: number) {
   const rounded = roundOne(value);
-  return `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded).toFixed(1)}`;
+  return `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${formatDecimal(Math.abs(rounded), 1)}`;
 }

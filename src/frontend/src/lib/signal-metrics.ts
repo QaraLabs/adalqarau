@@ -1,3 +1,4 @@
+import { formatPercent } from "@/lib/formatters";
 import { m } from "@/paraglide/messages.js";
 
 /**
@@ -45,5 +46,5 @@ export function signalMetricLabel(key: string) {
 
 /** A share between 0 and 1 as a percentage. */
 export function formatShareMetric(value: number | bigint) {
-  return `${(Number(value) * 100).toFixed(1)}%`;
+  return formatPercent(Number(value) * 100);
 }

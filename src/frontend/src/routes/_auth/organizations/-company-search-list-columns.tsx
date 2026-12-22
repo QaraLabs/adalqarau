@@ -11,12 +11,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useGenerateCompanyReport } from "@/lib/api/company-indicators";
+import { almatyCalendar } from "@/lib/formatters";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
-import {
-  COMPANY_SEARCH_COPY,
-  DEFAULT_COMPANY_YEAR,
-} from "./-company-search.config";
+import { COMPANY_SEARCH_COPY } from "./-company-search.config";
 
 type CompanySearchColumnsProps = {
   locale: keyof typeof COMPANY_SEARCH_COPY;
@@ -167,7 +165,7 @@ export function useCompanySearchColumns({
                       if (bin) {
                         reportMutation.mutate({
                           bin,
-                          year: DEFAULT_COMPANY_YEAR,
+                          year: almatyCalendar(new Date()).year,
                         });
                       }
                     }}

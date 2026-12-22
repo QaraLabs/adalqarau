@@ -31,6 +31,7 @@ import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
 import { useAuth } from "@/lib/auth-context";
 import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
 import {
+  almatyCalendar,
   formatCurrency,
   formatNumber,
   formatTimestamp,
@@ -107,7 +108,7 @@ function OverviewPage() {
                 })
               }
             />
-            {year >= now.getFullYear() ? (
+            {year >= almatyCalendar(now).year ? (
               <p className="text-xs text-muted-foreground">
                 {m.overview_indicators_partial_year({ year })}
               </p>

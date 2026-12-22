@@ -22,6 +22,7 @@ import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
+import { formatPercent } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
@@ -378,9 +379,7 @@ function JointBiddersPage() {
       },
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground">
-          {row.original.participant1Percentage != null
-            ? `${row.original.participant1Percentage.toFixed(1)}%`
-            : "—"}
+          {formatPercent(row.original.participant1Percentage)}
         </span>
       ),
     },
@@ -402,9 +401,7 @@ function JointBiddersPage() {
       },
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground">
-          {row.original.participant2Percentage != null
-            ? `${row.original.participant2Percentage.toFixed(1)}%`
-            : "—"}
+          {formatPercent(row.original.participant2Percentage)}
         </span>
       ),
     },
@@ -419,9 +416,7 @@ function JointBiddersPage() {
             },
             cell: ({ row }) => (
               <span className="text-xs text-muted-foreground">
-                {row.original.participant3Percentage != null
-                  ? `${row.original.participant3Percentage.toFixed(1)}%`
-                  : "—"}
+                {formatPercent(row.original.participant3Percentage)}
               </span>
             ),
           } satisfies DataTableColumnDef<(typeof items)[number]>,

@@ -11,7 +11,12 @@ import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
-import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
+import {
+  formatCurrency,
+  formatDate,
+  formatDecimal,
+  formatNumber,
+} from "@/lib/formatters";
 import type { IndicatorSlug } from "@/lib/indicator-evidence";
 import { localizedName } from "@/lib/localized-domain";
 import { procurementUnitLabel } from "@/lib/procurement-units";
@@ -293,7 +298,7 @@ export function moneyCell(value: number | undefined | null) {
 
 export function numberCell(value: number | undefined | null, digits = 0) {
   if (value == null) return "—";
-  return digits > 0 ? value.toFixed(digits) : formatNumber(value);
+  return digits > 0 ? formatDecimal(value, digits) : formatNumber(value);
 }
 
 function EvidenceCell({ evidence }: { evidence: RiskIndicatorPlanEvidence[] }) {

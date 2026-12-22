@@ -6,14 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { TabsContent } from "@/components/ui/tabs";
 import type { useMarketStats } from "@/lib/api/visualization";
-import { formatNumber } from "@/lib/formatters";
+import { formatNumber, formatSignedPercent } from "@/lib/formatters";
 import { m } from "@/paraglide/messages.js";
 import type { VisualizationCopy } from "./visualization-model";
 import { AggregatesFreshness } from "./indicator-rate-panels";
 import {
   buildCumulativeMarketChart,
   buildMarketGrowthChart,
-  formatSignedPercent,
   getLatestMarketYear,
   getMarketGrowth,
 } from "./visualization-model";

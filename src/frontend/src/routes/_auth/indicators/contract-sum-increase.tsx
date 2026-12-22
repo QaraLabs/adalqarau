@@ -17,6 +17,7 @@ import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
+import { formatSignedPercent } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
@@ -218,9 +219,7 @@ function ContractSumIncreasePage() {
         </SortableHeader>
       ),
       cell: ({ row }) =>
-        row.original.contractSumDiffPercent != null
-          ? `+${row.original.contractSumDiffPercent.toFixed(1)}%`
-          : "—",
+        formatSignedPercent(row.original.contractSumDiffPercent),
       meta: {
         headerClassName: "text-right whitespace-nowrap",
         cellClassName: "table-cell-nowrap text-right text-sm font-medium",
