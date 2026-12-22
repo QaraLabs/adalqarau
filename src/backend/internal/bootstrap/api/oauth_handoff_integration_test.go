@@ -21,6 +21,9 @@ import (
 	postgrescontainer "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/auth"
+	appauth "github.com/QaraLabs/adalqarau/src/backend/internal/model/auth"
 )
 
 func TestOAuthExchange_PostgreSQL(t *testing.T) {
@@ -65,6 +68,9 @@ func TestOAuthExchange_PostgreSQL(t *testing.T) {
 		handoff.exchangeCode(rc.ResponseWriter, r)
 		return rc
 	}
+	t.Run("shared JWT lookup outlives its first caller", func(t *testing.T) {
+		requireSharedJWTLookupOutlivesItsFirstCaller(t, auth, user.ID)
+	})
 	createCode := func(t *testing.T, code string, typ authulamodels.VerificationType, sessionID string, ttl time.Duration) {
 		t.Helper()
 		_, createErr := auth.CoreServices().VerificationService.Create(ctx, user.ID, auth.CoreServices().TokenService.Hash(code), typ, sessionID, ttl)
@@ -142,6 +148,62 @@ func TestOAuthExchange_PostgreSQL(t *testing.T) {
 	}
 	require.Equal(t, http.StatusUnauthorized, exchange(ctx, "unknown").ResponseStatus)
 	require.Equal(t, http.StatusBadRequest, exchange(ctx, "").ResponseStatus)
+}
+
+func requireSharedJWTLookupOutlivesItsFirstCaller(t *testing.T, authulaAuth *authula.Auth, authulaUserID string) {
+	t.Helper()
+	users := &blockedUserSync{entered: make(chan struct{}, 2), release: make(chan struct{})}
+	authSvc, err := auth.NewAuthService(auth.Dependencies{
+		Repository: unusedUserRepository{}, GoogleUsers: users, AdminEmail: "admin@example.test",
+	})
+	require.NoError(t, err)
+	validator := &AuthulaJWTValidator{
+		auth:       authulaAuth,
+		authSvc:    authSvc,
+		jwtService: userJWTService(authulaUserID),
+		userByHash: make(map[string]cachedAuthulaJWT),
+	}
+	validate := func(ctx context.Context) <-chan error {
+		done := make(chan error, 1)
+		go func() {
+			_, err := validator.ValidateToken(ctx, "shared-token")
+			done <- err
+		}()
+		return done
+	}
+
+	firstCtx, disconnectFirst := context.WithCancel(t.Context())
+	first := validate(firstCtx)
+	<-users.entered
+	second := validate(t.Context())
+	// The second request has to join the lookup of the first one. If it is
+	// late, it looks the user up itself and the test passes without proof.
+	time.Sleep(100 * time.Millisecond)
+	disconnectFirst()
+	close(users.release)
+	<-first
+	require.NoError(t, <-second, "a disconnected client must not reject another request with the same token")
+}
+
+type unusedUserRepository struct{ auth.Repository }
+
+type userJWTService string
+
+func (s userJWTService) ValidateToken(context.Context, string) (*authulamodels.Actor, error) {
+	return &authulamodels.Actor{
+		ID: string(s), Type: authulamodels.ActorUser, Claims: map[string]any{"session_id": "session"},
+	}, nil
+}
+
+type blockedUserSync struct {
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (s *blockedUserSync) UpsertGoogleUser(ctx context.Context, user appauth.User) (appauth.User, error) {
+	s.entered <- struct{}{}
+	<-s.release
+	return user, ctx.Err()
 }
 
 type oauthDeleteBarrierKey struct{}
