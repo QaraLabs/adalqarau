@@ -93,7 +93,10 @@ func (v *AuthulaJWTValidator) ValidateToken(
 			return user, nil
 		}
 		authulaUser, getErr := v.auth.CoreServices().UserService.GetByID(lookupCtx, authulaUserID)
-		if getErr != nil || authulaUser == nil {
+		if getErr != nil {
+			return appauth.User{}, fmt.Errorf("load authula user: %w", getErr)
+		}
+		if authulaUser == nil {
 			return appauth.User{}, invalidAuthulaJWT("authula user not found")
 		}
 		user, upsertErr := v.authSvc.UpsertGoogleUser(
