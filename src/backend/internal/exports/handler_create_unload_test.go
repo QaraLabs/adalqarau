@@ -387,3 +387,25 @@ func TestRiskExportsKeepEverySortOfTheirList(t *testing.T) {
 		}
 	}
 }
+
+func TestCreateUnloadRejectsSearchThatNamesNoContract(t *testing.T) {
+	t.Parallel()
+
+	svc := &createUnloadServiceStub{}
+	impl := &Handler{logger: slog.New(slog.DiscardHandler), svc: svc}
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
+		UserID: 1, Username: "author", Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+
+	_, err := impl.CreateUnload(ctx, connect.NewRequest(&pb.CreateUnloadRequest{
+		Author: "author", Indicator: pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS,
+		Request: &pb.Request{IsFetchAll: true, CommonFilters: &pbshared.CommonFilters{
+			Search: &pbshared.SearchFilter{ContractId: "21-345"},
+		}},
+	}))
+
+	var appErr *apperror.Error
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, apperror.ReasonInvalidContractID, appErr.Reason())
+	assert.Empty(t, svc.created)
+}

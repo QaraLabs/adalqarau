@@ -54,6 +54,29 @@ func TestParseListFilterRejectsInvalidDateRange(t *testing.T) {
 	}
 }
 
+// The export of the list applies a search by contract, so the list must too.
+func TestParseListFilterSearchesByContract(t *testing.T) {
+	for name, search := range map[string]*pbshared.SearchFilter{
+		"contract identifier":                   {ContractId: " 21345678 "},
+		"identifier":                            {Id: "21345678"},
+		"contract identifier before identifier": {ContractId: "21345678", Id: "9"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			filter, err := parseListFilter(&pb.GetSuspiciousContractsRequest{
+				CommonFilters: &pbshared.CommonFilters{Search: search},
+			})
+			require.NoError(t, err)
+			require.NotNil(t, filter.ContractID)
+			require.Equal(t, int64(21345678), *filter.ContractID)
+		})
+	}
+
+	_, err := parseListFilter(&pb.GetSuspiciousContractsRequest{
+		CommonFilters: &pbshared.CommonFilters{Search: &pbshared.SearchFilter{Id: "21-345"}},
+	})
+	require.Error(t, err, "a search that names no contract must not list every contract")
+}
+
 func TestToProtoContractFiltersAdminOnlyFactors(t *testing.T) {
 	contract := suspicious_contracts.Contract{
 		FactorBreakdown: []suspicious_contracts.FactorBreakdown{

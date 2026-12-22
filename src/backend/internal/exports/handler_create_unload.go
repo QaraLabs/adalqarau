@@ -152,6 +152,11 @@ func buildCreateUnloadFilter(
 		filter.Limit = requestedLimit
 		filter.Offset = offset
 	}
+	if sortIndicator == shared.SortIndicator_SORT_INDICATOR_SUSPICIOUS_CONTRACTS {
+		if _, err = request.SearchedContractID(commonFilters.GetSearch()); err != nil {
+			return export.GetIndicatorFilter{}, err
+		}
+	}
 	filter.ExactID = req.GetRequest().ExactId
 	filter.TruCode = req.GetRequest().GetTruCode()
 	filter.Years = append([]int32(nil), commonFilters.GetYears()...)

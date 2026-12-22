@@ -126,6 +126,10 @@ func parseListFilter(
 	if err != nil {
 		return suspicious_contracts.ListFilter{}, apperror.BadRequest(err, apperror.ReasonInvalidUpdateDateRange)
 	}
+	filter.ContractID, err = request.SearchedContractID(search)
+	if err != nil {
+		return suspicious_contracts.ListFilter{}, err
+	}
 	filter.FromDate = fromDate
 	filter.ToDate = toDate
 	filter.RegionIDs = make([]int32, 0, len(commonFilters.GetRegions()))

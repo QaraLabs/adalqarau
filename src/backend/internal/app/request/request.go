@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -124,6 +126,24 @@ func BuildSearchText(searchText *pbshared.SearchFilter) export.SortOption {
 		}
 	}
 	return result
+}
+
+// SearchedContractID returns the contract that a search of the suspicious
+// contracts names, in its contract field or else in its general one, or nil
+// without one. Their list and their export read a search alike.
+func SearchedContractID(search *pbshared.SearchFilter) (*int64, error) {
+	raw := strings.TrimSpace(search.GetContractId())
+	if raw == "" {
+		raw = strings.TrimSpace(search.GetId())
+	}
+	if raw == "" {
+		return nil, nil
+	}
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return nil, apperror.BadRequest(err, apperror.ReasonInvalidContractID)
+	}
+	return &id, nil
 }
 
 func BuildPageDescriptor(
