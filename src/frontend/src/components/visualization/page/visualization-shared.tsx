@@ -2,6 +2,10 @@ import type { ECharts, EChartsOption } from "echarts";
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ChartValuesTable,
+  getChartValues,
+} from "@/components/charts/chart-values-table";
+import {
   applyLegendSelection,
   getLegendItems,
   WrappedChartLegend,
@@ -23,7 +27,9 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatNumber } from "@/lib/formatters";
 import type { IndicatorFamily } from "@/lib/product-catalog";
+import { m } from "@/paraglide/messages.js";
 import type { VisualizationCopy } from "./visualization-model";
 import { init } from "./echarts-runtime";
 import { categoricalColor } from "./visualization-model";
@@ -101,6 +107,7 @@ export function ChartCard({
   height,
   loading,
   defaultHiddenNames,
+  formatValue = formatNumber,
 }: {
   title: string;
   description: string;
@@ -108,6 +115,8 @@ export function ChartCard({
   height: string;
   loading?: boolean;
   defaultHiddenNames?: readonly string[];
+  /** How the table of the values, one row per year, writes a value. */
+  formatValue?: (value: number) => string;
 }) {
   return (
     <Card>
@@ -119,13 +128,19 @@ export function ChartCard({
         {loading ? (
           <ChartSkeleton height={height} />
         ) : (
-          <LegendAwareChart
-            option={option}
-            ariaLabel={`${title}. ${description}`}
-            className="w-full"
-            style={{ height }}
-            defaultHiddenNames={defaultHiddenNames}
-          />
+          <>
+            <LegendAwareChart
+              option={option}
+              ariaLabel={`${title}. ${description}`}
+              className="w-full"
+              style={{ height }}
+              defaultHiddenNames={defaultHiddenNames}
+            />
+            <ChartValuesTable
+              categoryLabel={m.visualization_year_label()}
+              values={getChartValues(option, formatValue)}
+            />
+          </>
         )}
       </CardContent>
     </Card>

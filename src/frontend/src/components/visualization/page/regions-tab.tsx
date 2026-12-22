@@ -1,5 +1,6 @@
 import { Info } from "lucide-react";
 import { useMemo } from "react";
+import { ChartValuesTable } from "@/components/charts/chart-values-table";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Page } from "@/components/page-shell";
 import {
@@ -43,7 +44,7 @@ import {
   RateUnavailablePanel,
   YearSelect,
 } from "./indicator-rate-panels";
-import { buildRegionComparisonChart } from "./rate-charts";
+import { buildRegionComparisonChart, getRateChartValues } from "./rate-charts";
 import { getRateCopy } from "./rate-copy";
 import { RegionFunnel } from "./region-funnel";
 import {
@@ -353,6 +354,15 @@ export function RegionsTab({
                     onSearchChange({ region: region.key });
                   }
                 }}
+              />
+              <ChartValuesTable
+                categoryLabel={m.suspicious_contracts_region()}
+                values={getRateChartValues(
+                  comparison.rows,
+                  categories.map((category) => category.label),
+                  contract,
+                  rateCopy.chart,
+                )}
               />
               {contract.status === "unavailable" ? (
                 <RateUnavailablePanel rateCopy={rateCopy} />

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Info } from "lucide-react";
 import { useMemo } from "react";
+import { ChartValuesTable } from "@/components/charts/chart-values-table";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,7 +27,11 @@ import type { IndicatorAnalyticsKey } from "@/lib/product-catalog";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import type { RateCopy } from "./rate-copy";
-import { buildCountRateYearChart, formatRate } from "./rate-charts";
+import {
+  buildCountRateYearChart,
+  formatRate,
+  getRateChartValues,
+} from "./rate-charts";
 import { getRateCopy } from "./rate-copy";
 import { EChart } from "./visualization-shared";
 
@@ -203,16 +208,10 @@ export function IndicatorYearPanels({
   region?: { id: number; name: string };
 }) {
   const contract = getRateContract(indicator);
-  const rateCopy = getRateCopy(contract);
+  const rateCopy = useMemo(() => getRateCopy(contract), [contract]);
   const option = useMemo(
-    () =>
-      buildCountRateYearChart(
-        rows,
-        contract,
-        getRateCopy(contract).chart,
-        selectedYear,
-      ),
-    [rows, contract, selectedYear],
+    () => buildCountRateYearChart(rows, contract, rateCopy.chart, selectedYear),
+    [rows, contract, rateCopy, selectedYear],
   );
   const selectedRow = rows.find((row) => row.key === selectedYear);
   const hasRate = contract.status === "available";
@@ -241,6 +240,15 @@ export function IndicatorYearPanels({
             const year = Number(name);
             if (Number.isInteger(year)) onSelectYear(year);
           }}
+        />
+        <ChartValuesTable
+          categoryLabel={m.visualization_year_label()}
+          values={getRateChartValues(
+            rows,
+            rows.map((row) => String(row.key)),
+            contract,
+            rateCopy.chart,
+          )}
         />
         {hasRate ? (
           <p className="text-xs text-muted-foreground">{rateCopy.definition}</p>

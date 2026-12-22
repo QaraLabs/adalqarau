@@ -51,6 +51,7 @@ import type {
   LinkDatum,
   NodeDatum,
 } from "./graph-model";
+import { CompanyGraphTables } from "./company-graph-tables";
 import {
   buildGraphModel,
   hasPosition,
@@ -97,9 +98,6 @@ function getCompanyGraphCopy() {
     resetView: m.company_graph_reset_view(),
     empty: m.company_graph_empty(),
     loadError: m.company_graph_load_error(),
-    customer: m.company_graph_customer(),
-    supplier: m.company_graph_supplier(),
-    both: m.company_graph_both(),
     customerContracts: m.company_graph_customer_contracts(),
     supplierContracts: m.company_graph_supplier_contracts(),
     uniquePartners: m.company_graph_unique_partners(),
@@ -118,6 +116,12 @@ const NODE_COLORS: Record<string, string> = {
   both: "#199e70",
 };
 const MIN_COMPANY_GRAPH_EDGE_COUNT = 10;
+
+function getNodeTypeLabel(nodeType: string) {
+  if (nodeType === "customer") return m.company_graph_customer();
+  if (nodeType === "supplier") return m.company_graph_supplier();
+  return m.company_graph_both();
+}
 
 function getNodeColor(nodeType: string) {
   return NODE_COLORS[nodeType] ?? "#8a8986";
@@ -164,6 +168,8 @@ export function CompanyGraphSection() {
   const [focusBin, setFocusBin] = useState<string>();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedNode, setSelectedNode] = useState<NodeDatum | null>(null);
+  // The dialog has no trigger of its own to give the focus back to.
+  const dialogOpenerRef = useRef<Element | null>(null);
   const graphRef = useRef<GraphCanvasHandle | null>(null);
 
   const { data, isError, isLoading, refetch } = useCompanyGraph({
@@ -424,7 +430,15 @@ export function CompanyGraphSection() {
               ref={graphRef}
               nodes={nodes}
               edges={edges}
-              onNodeClick={setSelectedNode}
+              linkWeightLabel={
+                graphType === GraphType.JOINT_BIDDERS
+                  ? m.public_indicators_joint_tenders()
+                  : copy.contracts
+              }
+              onNodeClick={(node) => {
+                dialogOpenerRef.current = document.activeElement;
+                setSelectedNode(node);
+              }}
             />
           )}
         </CardContent>
@@ -434,7 +448,13 @@ export function CompanyGraphSection() {
         open={!!selectedNode}
         onOpenChange={(open) => !open && setSelectedNode(null)}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent
+          className="max-w-md"
+          onCloseAutoFocus={() => {
+            const opener = dialogOpenerRef.current;
+            if (opener instanceof HTMLElement) opener.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle className="text-base">
               {selectedNode?.name || selectedNode?.id}
@@ -447,11 +467,7 @@ export function CompanyGraphSection() {
                   {selectedNode.id}
                 </code>
                 <Badge variant="outline">
-                  {selectedNode.nodeType === "customer"
-                    ? copy.customer
-                    : selectedNode.nodeType === "supplier"
-                      ? copy.supplier
-                      : copy.both}
+                  {getNodeTypeLabel(selectedNode.nodeType)}
                 </Badge>
               </div>
 
@@ -522,9 +538,13 @@ const GraphCanvas = forwardRef<
   {
     nodes: GraphNodeInput[];
     edges: GraphEdgeInput[];
-    onNodeClick?: (node: NodeDatum) => void;
+    linkWeightLabel: string;
+    onNodeClick: (node: NodeDatum) => void;
   }
->(function GraphCanvas({ nodes: rawNodes, edges: rawEdges, onNodeClick }, ref) {
+>(function GraphCanvas(
+  { nodes: rawNodes, edges: rawEdges, linkWeightLabel, onNodeClick },
+  ref,
+) {
   const copy = getCompanyGraphCopy();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -740,119 +760,124 @@ const GraphCanvas = forwardRef<
   }, [zoomAtPoint]);
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full overflow-hidden rounded-md"
-    >
-      <div className="absolute top-4 left-4 z-10 flex gap-4 text-xs text-foreground">
-        {Object.entries(NODE_COLORS).map(([type, color]) => (
-          <span key={type} className="flex items-center gap-1">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-            {type === "customer"
-              ? copy.customer
-              : type === "supplier"
-                ? copy.supplier
-                : copy.both}
-          </span>
-        ))}
-      </div>
-
-      <Button
-        type="button"
-        variant="outline"
-        size="icon-xs"
-        className="absolute top-4 right-4 z-10 bg-background/80"
-        aria-label={copy.resetView}
-        onClick={() => {
-          simulationRef.current?.alpha(1).restart();
-          resetView();
-        }}
+    <>
+      <div
+        ref={containerRef}
+        className="relative w-full overflow-hidden rounded-md"
       >
-        <RotateCcw />
-      </Button>
-
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label={`${copy.graphTitle}. ${copy.nodesEdges(rawNodes.length, rawEdges.length)}`}
-        className="block w-full cursor-grab rounded-md active:cursor-grabbing"
-        style={{ height: dimensions.height }}
-        onMouseDown={(event) => {
-          dragStateRef.current = {
-            active: true,
-            moved: false,
-            startX: event.clientX,
-            startY: event.clientY,
-          };
-          setTooltip(null);
-        }}
-        onMouseLeave={() => {
-          dragStateRef.current.active = false;
-          setTooltip(null);
-        }}
-        onMouseMove={(event) => {
-          if (dragStateRef.current.active) {
-            const dx = event.clientX - dragStateRef.current.startX;
-            const dy = event.clientY - dragStateRef.current.startY;
-            if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-              dragStateRef.current.moved = true;
-            }
-            transformRef.current = {
-              ...transformRef.current,
-              x: transformRef.current.x + dx,
-              y: transformRef.current.y + dy,
-            };
-            dragStateRef.current.startX = event.clientX;
-            dragStateRef.current.startY = event.clientY;
-            draw();
-            return;
-          }
-          const node = findNodeAtPoint(event.clientX, event.clientY);
-          setTooltip(
-            node
-              ? {
-                  x: event.clientX,
-                  y: event.clientY,
-                  node,
-                }
-              : null,
-          );
-        }}
-        onMouseUp={() => {
-          dragStateRef.current.active = false;
-        }}
-        onClick={(event) => {
-          if (dragStateRef.current.moved) {
-            dragStateRef.current.moved = false;
-            return;
-          }
-          const node = findNodeAtPoint(event.clientX, event.clientY);
-          if (node && onNodeClick) onNodeClick(node);
-        }}
-      />
-
-      {tooltip ? (
-        <div
-          className="pointer-events-none fixed z-50 max-w-56 rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
-          style={{ left: tooltip.x + 12, top: tooltip.y - 40 }}
-        >
-          <p className="line-clamp-2 leading-tight font-medium">
-            {tooltip.node.name || tooltip.node.id}
-          </p>
-          <p className="mt-0.5 text-muted-foreground">
-            {copy.bin}: {tooltip.node.id}
-          </p>
-          <p className="text-muted-foreground">
-            {copy.links}: {tooltip.node.degree}
-          </p>
-          <p className="text-muted-foreground">
-            {copy.contracts}: {formatNumber(tooltip.node.value)}
-          </p>
+        <div className="absolute top-4 left-4 z-10 flex gap-4 text-xs text-foreground">
+          {Object.entries(NODE_COLORS).map(([type, color]) => (
+            <span key={type} className="flex items-center gap-1">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              {getNodeTypeLabel(type)}
+            </span>
+          ))}
         </div>
-      ) : null}
-    </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-xs"
+          className="absolute top-4 right-4 z-10 bg-background/80"
+          aria-label={copy.resetView}
+          onClick={() => {
+            simulationRef.current?.alpha(1).restart();
+            resetView();
+          }}
+        >
+          <RotateCcw />
+        </Button>
+
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label={`${copy.graphTitle}. ${copy.nodesEdges(rawNodes.length, rawEdges.length)}`}
+          className="block w-full cursor-grab rounded-md active:cursor-grabbing"
+          style={{ height: dimensions.height }}
+          onMouseDown={(event) => {
+            dragStateRef.current = {
+              active: true,
+              moved: false,
+              startX: event.clientX,
+              startY: event.clientY,
+            };
+            setTooltip(null);
+          }}
+          onMouseLeave={() => {
+            dragStateRef.current.active = false;
+            setTooltip(null);
+          }}
+          onMouseMove={(event) => {
+            if (dragStateRef.current.active) {
+              const dx = event.clientX - dragStateRef.current.startX;
+              const dy = event.clientY - dragStateRef.current.startY;
+              if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+                dragStateRef.current.moved = true;
+              }
+              transformRef.current = {
+                ...transformRef.current,
+                x: transformRef.current.x + dx,
+                y: transformRef.current.y + dy,
+              };
+              dragStateRef.current.startX = event.clientX;
+              dragStateRef.current.startY = event.clientY;
+              draw();
+              return;
+            }
+            const node = findNodeAtPoint(event.clientX, event.clientY);
+            setTooltip(
+              node
+                ? {
+                    x: event.clientX,
+                    y: event.clientY,
+                    node,
+                  }
+                : null,
+            );
+          }}
+          onMouseUp={() => {
+            dragStateRef.current.active = false;
+          }}
+          onClick={(event) => {
+            if (dragStateRef.current.moved) {
+              dragStateRef.current.moved = false;
+              return;
+            }
+            const node = findNodeAtPoint(event.clientX, event.clientY);
+            if (node) onNodeClick(node);
+          }}
+        />
+
+        {tooltip ? (
+          <div
+            className="pointer-events-none fixed z-50 max-w-56 rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md"
+            style={{ left: tooltip.x + 12, top: tooltip.y - 40 }}
+          >
+            <p className="line-clamp-2 leading-tight font-medium">
+              {tooltip.node.name || tooltip.node.id}
+            </p>
+            <p className="mt-0.5 text-muted-foreground">
+              {copy.bin}: {tooltip.node.id}
+            </p>
+            <p className="text-muted-foreground">
+              {copy.links}: {tooltip.node.degree}
+            </p>
+            <p className="text-muted-foreground">
+              {copy.contracts}: {formatNumber(tooltip.node.value)}
+            </p>
+          </div>
+        ) : null}
+      </div>
+      <CompanyGraphTables
+        nodes={model.nodes}
+        links={model.links}
+        linkWeightLabel={linkWeightLabel}
+        getNodeTypeLabel={getNodeTypeLabel}
+        onOpenNode={onNodeClick}
+      />
+    </>
   );
 });

@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/popover";
 import { TabsContent } from "@/components/ui/tabs";
 import { useProcurementByTradeMethod } from "@/lib/api/visualization";
-import { formatNumber } from "@/lib/formatters";
+import { formatNumber, formatPercent } from "@/lib/formatters";
 import { useLocale } from "@/lib/locale-context";
 import { m } from "@/paraglide/messages.js";
 import type { VisualizationCopy } from "./visualization-model";
@@ -270,6 +270,7 @@ export function MethodsTab({
           description={copy.methodShareDescription}
           option={areaOption}
           height="400px"
+          formatValue={(value) => formatPercent(value, 2)}
           loading={tradeLoading}
         />
       </div>

@@ -1,4 +1,5 @@
 import type { EChartsOption } from "echarts";
+import type { ChartValues } from "@/components/charts/chart-values-table";
 import { formatCompactNumber, formatNumber } from "@/lib/formatters";
 import type { FunnelUnit } from "@/lib/funnel";
 import { controlLimits, limitCurve, Z_95, Z_998 } from "@/lib/funnel";
@@ -238,19 +239,50 @@ function formatRowTooltip(
 ) {
   const row = rows[index];
   if (!row) return "";
-  const lines = [
+  return [
     `<strong>${escapeHtml(labels[index] ?? "")}</strong>`,
-    `${escapeHtml(copy.count)}: ${row.count == null ? escapeHtml(copy.noRow) : formatNumber(row.count)}`,
-  ];
-  if (contract.status === "available") {
-    lines.push(
-      `${escapeHtml(copy.base)}: ${row.base == null ? "—" : formatNumber(row.base)}`,
-      `${escapeHtml(copy.rate)}: ${row.rate == null ? escapeHtml(copy.rateUnavailable) : formatRate(row.rate)}`,
-    );
-  } else {
-    lines.push(`${escapeHtml(copy.rate)}: ${escapeHtml(copy.rateUnavailable)}`);
+    ...formatRow(row, contract, copy).map(
+      ({ name, value }) => `${escapeHtml(name)}: ${escapeHtml(value)}`,
+    ),
+  ].join("<br/>");
+}
+
+function formatRow(row: RateRow, contract: RateContract, copy: RateChartCopy) {
+  const count = {
+    name: copy.count,
+    value: row.count == null ? copy.noRow : formatNumber(row.count),
+  };
+  if (contract.status !== "available") {
+    return [count, { name: copy.rate, value: copy.rateUnavailable }];
   }
-  return lines.join("<br/>");
+  return [
+    count,
+    {
+      name: copy.base,
+      value: row.base == null ? "—" : formatNumber(row.base),
+    },
+    {
+      name: copy.rate,
+      value: row.rate == null ? copy.rateUnavailable : formatRate(row.rate),
+    },
+  ];
+}
+
+/** The rows of a count and rate chart as text, worded as in its tooltip. */
+export function getRateChartValues(
+  rows: readonly RateRow[],
+  labels: readonly string[],
+  contract: RateContract,
+  copy: RateChartCopy,
+): ChartValues {
+  const texts = rows.map((row) => formatRow(row, contract, copy));
+  return {
+    columns: texts[0]?.map(({ name }) => name) ?? [],
+    rows: texts.map((row, index) => ({
+      label: labels[index] ?? "",
+      values: row.map(({ value }) => value),
+    })),
+  };
 }
 
 /** Formats a rate per 1,000 with enough precision for small values. */
