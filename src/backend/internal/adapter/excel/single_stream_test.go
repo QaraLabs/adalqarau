@@ -2,6 +2,7 @@ package excel
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -38,6 +39,29 @@ func TestSingleIndicatorStreamingWorkbookPreservesRowsStylesAndHyperlinks(t *tes
 	style, err := workbook.cellStyle("Sheet1_1", "F2")
 	require.NoError(t, err)
 	require.NotZero(t, style)
+}
+
+// Excel opens a worksheet with more than 65,530 hyperlinks as a damaged file.
+func TestLinkedWorkbooksStayWithinTheHyperlinkLimitOfASheet(t *testing.T) {
+	const excelHyperlinkLimit = 65530
+	const rowCount = excelHyperlinkLimit + 1
+
+	reader, err := GenerateDumpingContractBatchesExcelStream(t.Context(),
+		func(_ context.Context, yield func([]analysis.DumpingContract) error) error {
+			return yield(make([]analysis.DumpingContract, rowCount))
+		})
+	require.NoError(t, err)
+	defer reader.Close()
+	workbook := openTestXLSX(t, reader)
+
+	links := 0
+	for _, name := range workbook.sheetList() {
+		// Counting in the raw part spares parsing every cell of 65,531 rows.
+		sheetLinks := bytes.Count(workbook.files[workbook.sheetPath(name)], []byte("<hyperlink "))
+		require.LessOrEqual(t, sheetLinks, excelHyperlinkLimit, "sheet %s", name)
+		links += sheetLinks
+	}
+	require.Equal(t, rowCount, links)
 }
 
 // The workbook goes to object storage as it is written, so it takes no spool.

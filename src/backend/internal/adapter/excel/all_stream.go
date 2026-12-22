@@ -19,8 +19,13 @@ import (
 )
 
 const (
+	// maxSheetHyperlinks is Excel's limit for one worksheet. A sheet with more
+	// links opens as a damaged file.
+	maxSheetHyperlinks = 65530
+
+	// A contract difference row has two links, a dumping row has one.
 	contractDiffRowsPerSheet = 32000
-	dumpingRowsPerSheet      = 66530
+	dumpingRowsPerSheet      = maxSheetHyperlinks
 	dataRowsPerSheet         = maxExcelRows - 1
 )
 
