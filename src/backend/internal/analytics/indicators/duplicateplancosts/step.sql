@@ -77,9 +77,9 @@ FROM (
             description != '', description,
             extra_description
         ) AS ref_enstru_name,
-        lowerUTF8(replaceRegexpAll(
-            trim(BOTH ' ' FROM concat(description, ' ', extra_description)), '\\s+', ' '
-        )) AS normalized_description,
+        lowerUTF8(trim(BOTH ' ' FROM replaceRegexpAll(
+            concat(description, ' ', extra_description), '\\s+', ' '
+        ))) AS normalized_description,
         count() OVER same_item AS duplicate_count,
         -- A group is named by its first item.
         min(contract_plan_id) OVER same_item AS group_plan_id

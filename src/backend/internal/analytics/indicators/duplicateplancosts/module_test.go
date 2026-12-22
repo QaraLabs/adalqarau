@@ -80,6 +80,9 @@ func TestSelectsItemsRepeatedInOneContract(t *testing.T) {
 		{"description differing in case and spacing only", func(id int64) *analyticsv1.ContractSnapshot {
 			return contract(id, pair(func(p *analyticsv1.ContractPlan) { p.DescRu, p.ExtraDescRu = " бумага\t", "а4 \n БЕЛАЯ " })...)
 		}, true},
+		{"description ending in a line break", func(id int64) *analyticsv1.ContractSnapshot {
+			return contract(id, pair(func(p *analyticsv1.ContractPlan) { p.DescRu, p.ExtraDescRu = "\r\nБумага", "А4 белая\r\n" })...)
+		}, true},
 		{"another price", func(id int64) *analyticsv1.ContractSnapshot {
 			return contract(id, pair(func(p *analyticsv1.ContractPlan) { p.Price = 100.01 })...)
 		}, false},
