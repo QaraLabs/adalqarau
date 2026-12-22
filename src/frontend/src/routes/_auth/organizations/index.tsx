@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { z } from "zod";
 import { Page } from "@/components/page-shell";
 import { useAuth } from "@/lib/auth-context";
+import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { IndicatorKey } from "./-company-search.config";
@@ -13,6 +14,7 @@ import {
 } from "./-company-search.config";
 
 export const Route = createFileRoute("/_auth/organizations/")({
+  head: () => pageHead(m.common_company_search()),
   validateSearch: z.object({
     query: z.coerce.string().optional(),
     page: z.coerce.number().int().positive().optional().catch(undefined),

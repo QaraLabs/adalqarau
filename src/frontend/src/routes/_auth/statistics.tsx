@@ -12,6 +12,7 @@ import type {
 import { VISUALIZATION_PAGE_TABS } from "@/components/visualization/page/visualization-route";
 import { VisualizationTabs } from "@/components/visualization/page/visualization-tabs";
 import { almatyCalendar } from "@/lib/formatters";
+import { pageHead } from "@/lib/page-title";
 import type { IndicatorAnalyticsKey } from "@/lib/product-catalog";
 import {
   PRODUCT_INDICATORS,
@@ -37,6 +38,7 @@ export const statisticsSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_auth/statistics")({
+  head: () => pageHead(m.common_visualization()),
   validateSearch: statisticsSearchSchema,
   component: StatisticsPage,
 });

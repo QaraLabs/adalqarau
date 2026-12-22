@@ -4,10 +4,12 @@ import { RefreshCw, Wrench } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { publicKey } from "@/lib/api/query-keys";
+import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 import { API_HEALTH_URL } from "@/shared/config";
 
 export const Route = createFileRoute("/maintenance")({
+  head: () => pageHead(m.maintenance_title()),
   component: MaintenancePage,
 });
 

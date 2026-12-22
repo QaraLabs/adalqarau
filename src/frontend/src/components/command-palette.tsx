@@ -98,6 +98,8 @@ export function CommandPalette() {
 
   return (
     <CommandDialog
+      title={m.nav_search()}
+      description={m.common_quick_jump_placeholder()}
       open={open}
       onOpenChange={(next) => {
         setOpen(next);

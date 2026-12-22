@@ -38,6 +38,7 @@ import {
 } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
 import { defaultSummaryYear, topCompanyIndicators } from "@/lib/overview";
+import { pageHead } from "@/lib/page-title";
 import type { RiskBand } from "@/lib/risk-band";
 import { RISK_BAND_THRESHOLDS, RISK_BANDS } from "@/lib/risk-band";
 import { explainScore } from "@/lib/score-explanation";
@@ -53,6 +54,7 @@ import {
 } from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/home")({
+  head: () => pageHead(m.common_overview()),
   validateSearch: z.object({
     year: z.number().int().optional().catch(undefined),
   }),

@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { Page } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
+import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 import type { OrganizationSearch } from "./-organization-profile";
 import {
@@ -11,6 +12,7 @@ import {
 } from "./-organization-profile";
 
 export const Route = createFileRoute("/_auth/organizations/$bin")({
+  head: ({ params }) => pageHead(params.bin),
   validateSearch: z.object({
     tab: z.enum(ORGANIZATION_TABS).optional().catch(undefined),
     /** Financial year; absent means all years. */

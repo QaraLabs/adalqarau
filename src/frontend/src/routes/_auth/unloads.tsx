@@ -51,12 +51,14 @@ import {
   formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
+import { pageHead } from "@/lib/page-title";
 import { PRODUCT_INDICATORS } from "@/lib/product-catalog";
 import { UNLOAD_STATUS_COLORS } from "@/lib/unload-status";
 import { m } from "@/paraglide/messages.js";
 import { getRequestChips } from "./-unload-request-chips";
 
 export const Route = createFileRoute("/_auth/unloads")({
+  head: () => pageHead(m.unloads_page_title()),
   component: UnloadsPage,
 });
 

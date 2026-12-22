@@ -14,6 +14,7 @@ import {
 import { Indicator, useCreateUnload } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { ALL_REGIONS, useRegionLabels } from "@/lib/bindings";
+import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type {
@@ -36,6 +37,7 @@ import {
 import { formatCount } from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
+  head: () => pageHead(m.common_suspicious_contracts()),
   staticData: { wide: true },
   validateSearch: suspiciousContractsSearchSchema,
   component: SuspiciousContractsPage,
