@@ -12,14 +12,10 @@ const bandParams = {
 
 export function getSuspiciousContractsCopy() {
   return {
-    title: m.suspicious_contracts_title(),
     subtitle: (total: string) => m.suspicious_contracts_subtitle({ total }),
     preventiveControlDescription:
       m.suspicious_contracts_preventive_description(),
-    averageScoreOnPage: m.suspicious_contracts_average_score_on_page(),
     investigationQueue: m.suspicious_contracts_investigation_queue(),
-    investigationQueueDescription:
-      m.suspicious_contracts_investigation_queue_description(),
     region: m.suspicious_contracts_region(),
     allRegions: m.suspicious_contracts_all_regions(),
     riskLevel: m.suspicious_contracts_risk_level(),
@@ -41,8 +37,6 @@ export function getSuspiciousContractsCopy() {
     procurementType: m.suspicious_contracts_procurement_type(),
     allTypes: m.suspicious_contracts_all_types(),
     pageSize: m.suspicious_contracts_page_size(),
-    quick: m.suspicious_contracts_quick(),
-    highRisk: m.suspicious_contracts_high_risk(),
     reset: m.suspicious_contracts_reset(),
     copied: m.suspicious_contracts_copied(),
     copyFilterLink: m.suspicious_contracts_copy_filter_link(),
@@ -53,7 +47,6 @@ export function getSuspiciousContractsCopy() {
     supplier: m.suspicious_contracts_supplier(),
     sum: m.suspicious_contracts_sum(),
     score: m.suspicious_contracts_score(),
-    status: m.suspicious_contracts_status(),
     mainRisks: m.suspicious_contracts_main_risks(),
     updated: m.suspicious_contracts_updated(),
     pagination: (
@@ -70,10 +63,7 @@ export function getSuspiciousContractsCopy() {
     contractSum: m.suspicious_contracts_contract_sum(),
     procurementParticipants: m.suspicious_contracts_procurement_participants(),
     noParticipantData: m.suspicious_contracts_no_participant_data(),
-    check: m.suspicious_contracts_check(),
     riskFactorBreakdown: m.suspicious_contracts_risk_factor_breakdown(),
-    contribution: (value: string) =>
-      m.suspicious_contracts_contribution({ value }),
     value: (value: number) => m.suspicious_contracts_value({ value }),
     weight: (value: string) => m.suspicious_contracts_weight({ value }),
     factorMethod: m.suspicious_contracts_factor_method(),
@@ -112,14 +102,8 @@ export function getSuspiciousContractsCopy() {
       amendments: m.contract_execution_amendments(),
       noAmendments: m.contract_execution_no_amendments(),
     },
-    contributionShort: (value: string) =>
-      m.suspicious_contracts_contribution_short({ value }),
     riskEvaluation: m.suspicious_contracts_risk_evaluation(),
-    scoreByActiveFactors: m.suspicious_contracts_score_by_active_factors(),
-    scoreNoActiveFactors: m.suspicious_contracts_score_no_active_factors(),
     factorUnavailable: m.suspicious_contracts_factor_unavailable(),
-    activeFactors: m.suspicious_contracts_active_factors(),
-    participants: m.suspicious_contracts_participants(),
     undefinedRisk: m.suspicious_contracts_undefined_risk(),
     queueModes: {
       risk: {
@@ -158,13 +142,6 @@ export function getSuspiciousContractsCopy() {
         m.suspicious_contracts_factor_shared_supplier_contacts(),
       collusive_competition:
         m.suspicious_contracts_factor_collusive_competition(),
-      single_bidder: m.suspicious_contracts_factor_single_bidder(),
-      direct_award: m.suspicious_contracts_factor_direct_award(),
-      short_deadline: m.suspicious_contracts_factor_short_deadline(),
-      suspicious_supplier: m.suspicious_contracts_factor_suspicious_supplier(),
-      supplier_dominance: m.suspicious_contracts_factor_supplier_dominance(),
-      customer_supplier_link:
-        m.suspicious_contracts_factor_customer_supplier_link(),
     },
     risks: {
       high: m.suspicious_contracts_risk_high(),
