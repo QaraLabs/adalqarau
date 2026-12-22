@@ -328,3 +328,45 @@ func TestActiveTendersPageLeavesARetryAfterPastTheDeadlineToTheJob(t *testing.T)
 		t.Fatalf("requests = %d, retry after = %s", requests, syncing.ProcurementRetryAfter(err))
 	}
 }
+
+func TestActiveTendersPageRejectsAMissingCollection(t *testing.T) {
+	for _, body := range []string{
+		`{"data":{}}`,
+		`{"data":{"TrdBuy":null}}`,
+		`{"data":{"TrdBuy":null},"extensions":{"pageInfo":{"hasNextPage":true}}}`,
+	} {
+		t.Run(body, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(body))
+			}))
+			t.Cleanup(server.Close)
+			client := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "test-token", server.Client())
+			client.activeTendersRetryDelay = 0
+			now := time.Date(2026, 9, 6, 12, 0, 0, 0, time.UTC)
+
+			page, err := client.FetchActiveTendersPage(t.Context(), now.AddDate(-1, 0, 0), now, 7)
+			if err == nil {
+				t.Fatalf("a missing collection must not end the listing: %+v", page)
+			}
+			if !syncing.IsProcurementRetryable(err) || !strings.Contains(err.Error(), "missing TrdBuy collection") {
+				t.Fatalf("error = %v", err)
+			}
+		})
+	}
+}
+
+func TestActiveTendersPageTreatsAConfirmedNullCollectionAsTheEnd(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"TrdBuy":null},"extensions":{"pageInfo":{"hasNextPage":false}}}`))
+	}))
+	t.Cleanup(server.Close)
+	now := time.Date(2026, 9, 6, 12, 0, 0, 0, time.UTC)
+
+	page, err := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "test-token", server.Client()).FetchActiveTendersPage(t.Context(), now.AddDate(-1, 0, 0), now, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.HasMore || len(page.Tenders) != 0 {
+		t.Fatalf("page = %+v", page)
+	}
+}

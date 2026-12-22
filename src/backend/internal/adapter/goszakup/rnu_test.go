@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 )
 
 func TestFetchRNUPageKeepsOnlyVerifiedOrganizationBIN(t *testing.T) {
@@ -55,4 +57,37 @@ func TestFetchRNUPageCursor(t *testing.T) {
 			require.True(t, more, "a page filtered for privacy must still advance")
 		})
 	}
+}
+
+func TestFetchRNUPageRejectsMissingCollection(t *testing.T) {
+	for _, body := range []string{
+		`{"data":{}}`,
+		`{"data":{"Rnu":null}}`,
+		`{"data":{"Rnu":null},"extensions":{"pageInfo":{"hasNextPage":true}}}`,
+	} {
+		t.Run(body, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(body))
+			}))
+			t.Cleanup(server.Close)
+
+			_, _, _, err := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client()).FetchRNUPage(t.Context(), 17253, 200)
+
+			require.ErrorContains(t, err, "missing Rnu collection")
+			require.True(t, syncing.IsProcurementRetryable(err))
+		})
+	}
+}
+
+func TestFetchRNUPageTreatsConfirmedNullCollectionAsEnd(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"Rnu":null},"extensions":{"pageInfo":{"hasNextPage":false}}}`))
+	}))
+	t.Cleanup(server.Close)
+
+	entries, _, more, err := NewProcurementClient(slog.New(slog.DiscardHandler), server.URL, "token", server.Client()).FetchRNUPage(t.Context(), 17253, 200)
+
+	require.NoError(t, err)
+	require.Empty(t, entries)
+	require.False(t, more)
 }

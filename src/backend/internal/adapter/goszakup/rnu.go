@@ -2,12 +2,14 @@ package goszakup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 )
 
 const maxRNUPageSize = 200
@@ -56,8 +58,12 @@ func (c *ProcurementClient) FetchRNUPage(ctx context.Context, after int64, limit
 	var response struct {
 		Entries []rnuWire `json:"Rnu"`
 	}
-	if _, err := c.runGraphQL(ctx, rnuQuery, map[string]any{"limit": limit, "after": after}, &response); err != nil {
+	page, err := c.runGraphQL(ctx, rnuQuery, map[string]any{"limit": limit, "after": after}, &response)
+	if err != nil {
 		return nil, after, false, fmt.Errorf("fetch RNU page: %w", err)
+	}
+	if response.Entries == nil && !page.confirmsEnd() {
+		return nil, after, false, syncing.NewProcurementError(errors.New("fetch RNU page: missing Rnu collection"), true, 0, false)
 	}
 	if len(response.Entries) == 0 {
 		return nil, after, false, nil
