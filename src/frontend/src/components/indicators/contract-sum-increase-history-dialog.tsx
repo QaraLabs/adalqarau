@@ -104,8 +104,8 @@ export function ContractSumIncreaseHistoryDialog({
                           <span
                             className={
                               delta >= 0
-                                ? "text-xs text-green-600"
-                                : "text-xs text-red-600"
+                                ? "text-xs text-green-700 dark:text-green-400"
+                                : "text-xs text-red-700 dark:text-red-400"
                             }
                           >
                             {formatSignedPercent(delta)}

@@ -8,8 +8,9 @@ import type { RateContract, RateRow } from "@/lib/indicator-rates";
 // single series; the accent marks only the selected year or region.
 const MEASURE_COLOR = "#2a78d6";
 const SELECTED_COLOR = "#d95926";
-const AXIS_COLOR = "#9ca3af";
-const GRID_COLOR = "rgba(156,163,175,0.2)";
+// Reference lines; 3:1 on both surfaces. Axis, grid and label colors come from
+// the page theme, see `EChart`.
+const REFERENCE_COLOR = "#8a8986";
 const TOOLTIP_BG = "rgba(17,24,39,0.96)";
 const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
 const BAR_RADIUS_UP: [number, number, number, number] = [4, 4, 0, 0];
@@ -52,7 +53,7 @@ export function buildCountRateYearChart(
   return {
     backgroundColor: "transparent",
     animationDuration: 300,
-    textStyle: { color: AXIS_COLOR, fontFamily: "inherit" },
+    textStyle: { fontFamily: "inherit" },
     axisPointer: { link: [{ xAxisIndex: "all" }] },
     tooltip: {
       trigger: "axis",
@@ -69,10 +70,8 @@ export function buildCountRateYearChart(
       type: "category" as const,
       gridIndex: index,
       data: years,
-      axisLine: { lineStyle: { color: AXIS_COLOR } },
       axisTick: { show: false },
       axisLabel: {
-        color: AXIS_COLOR,
         fontSize: 11,
         // Only the bottom panel labels the shared axis.
         show: index === grids.length - 1,
@@ -84,13 +83,11 @@ export function buildCountRateYearChart(
       name: index === 0 ? copy.countAxis : copy.rateAxis,
       nameLocation: "end" as const,
       nameGap: 10,
-      nameTextStyle: { color: AXIS_COLOR, fontSize: 11, align: "left" },
+      nameTextStyle: { fontSize: 11, align: "left" },
       axisLabel: {
-        color: AXIS_COLOR,
         fontSize: 11,
         formatter: formatCompactNumber,
       },
-      splitLine: { lineStyle: { color: GRID_COLOR } },
       minInterval: index === 0 ? 1 : undefined,
     })),
     series: [
@@ -168,7 +165,7 @@ export function buildRegionComparisonChart(
   return {
     backgroundColor: "transparent",
     animationDuration: 300,
-    textStyle: { color: AXIS_COLOR, fontFamily: "inherit" },
+    textStyle: { fontFamily: "inherit" },
     axisPointer: { link: [{ yAxisIndex: "all" }] },
     tooltip: {
       trigger: "axis",
@@ -186,11 +183,9 @@ export function buildRegionComparisonChart(
       gridIndex: index,
       data: labels,
       inverse: true,
-      axisLine: { lineStyle: { color: AXIS_COLOR } },
       axisTick: { show: false },
       axisLabel: {
         show: index === 0,
-        color: AXIS_COLOR,
         fontSize: 11,
         width: 150,
         overflow: "truncate" as const,
@@ -203,14 +198,12 @@ export function buildRegionComparisonChart(
       name: panel.name,
       nameLocation: "middle" as const,
       nameGap: 24,
-      nameTextStyle: { color: AXIS_COLOR, fontSize: 11 },
+      nameTextStyle: { fontSize: 11 },
       axisLabel: {
-        color: AXIS_COLOR,
         fontSize: 10,
         formatter: formatCompactNumber,
         hideOverlap: true,
       },
-      splitLine: { lineStyle: { color: GRID_COLOR } },
       splitNumber: 3,
     })),
     series: panels.map((panel, index) => ({
@@ -303,7 +296,7 @@ export function buildRegionFunnelChart(
     showSymbol: false,
     silent: true,
     lineStyle: {
-      color: AXIS_COLOR,
+      color: REFERENCE_COLOR,
       width,
       type: "dashed" as const,
       opacity: z === Z_998 ? 0.9 : 0.6,
@@ -314,7 +307,7 @@ export function buildRegionFunnelChart(
   return {
     backgroundColor: "transparent",
     animationDuration: 300,
-    textStyle: { color: AXIS_COLOR, fontFamily: "inherit" },
+    textStyle: { fontFamily: "inherit" },
     grid: { left: 56, right: 24, top: 24, bottom: 48 },
     tooltip: {
       trigger: "item",
@@ -341,29 +334,24 @@ export function buildRegionFunnelChart(
       name: copy.baseAxis,
       nameLocation: "middle",
       nameGap: 30,
-      nameTextStyle: { color: AXIS_COLOR, fontSize: 11 },
+      nameTextStyle: { fontSize: 11 },
       axisLabel: {
-        color: AXIS_COLOR,
         fontSize: 10,
         formatter: formatCompactNumber,
         showMinLabel: false,
         showMaxLabel: false,
       },
-      axisLine: { lineStyle: { color: AXIS_COLOR } },
-      splitLine: { lineStyle: { color: GRID_COLOR } },
     },
     yAxis: {
       type: "value",
       min: 0,
       max: yMax,
       name: copy.rateAxis,
-      nameTextStyle: { color: AXIS_COLOR, fontSize: 11, align: "left" },
+      nameTextStyle: { fontSize: 11, align: "left" },
       axisLabel: {
-        color: AXIS_COLOR,
         fontSize: 10,
         formatter: formatCompactNumber,
       },
-      splitLine: { lineStyle: { color: GRID_COLOR } },
     },
     series: [
       {
@@ -378,7 +366,6 @@ export function buildRegionFunnelChart(
         label: {
           show: true,
           position: "right",
-          color: AXIS_COLOR,
           fontSize: 11,
           formatter: (params: unknown) => {
             const unit = units[(params as { dataIndex: number }).dataIndex];
@@ -395,7 +382,7 @@ export function buildRegionFunnelChart(
         ],
         showSymbol: false,
         silent: true,
-        lineStyle: { color: AXIS_COLOR, width: 1 },
+        lineStyle: { color: REFERENCE_COLOR, width: 1 },
         tooltip: { show: false },
       },
       curve(Z_95, "upper", 1),

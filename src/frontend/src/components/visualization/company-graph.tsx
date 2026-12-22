@@ -242,12 +242,14 @@ export function CompanyGraphSection() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-[180px_140px_minmax(0,1fr)_auto]">
             <div className="space-y-2">
-              <Label className="text-xs">{copy.graphType}</Label>
+              <Label htmlFor="company-graph-type" className="text-xs">
+                {copy.graphType}
+              </Label>
               <Select
                 value={String(graphType)}
                 onValueChange={(value) => setGraphType(Number(value))}
               >
-                <SelectTrigger>
+                <SelectTrigger id="company-graph-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -262,13 +264,15 @@ export function CompanyGraphSection() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs">{copy.year}</Label>
+              <Label htmlFor="company-graph-year" className="text-xs">
+                {copy.year}
+              </Label>
               <Select
                 value={year != null ? String(year) : undefined}
                 onValueChange={(value) => setYear(Number(value))}
                 disabled={years.length === 0}
               >
-                <SelectTrigger>
+                <SelectTrigger id="company-graph-year">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -282,9 +286,12 @@ export function CompanyGraphSection() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs">{copy.companyFocus}</Label>
+              <Label htmlFor="company-graph-bin" className="text-xs">
+                {copy.companyFocus}
+              </Label>
               <div className="flex gap-2">
                 <Input
+                  id="company-graph-bin"
                   className="font-mono"
                   placeholder={copy.companyBin}
                   value={focusBinInput}
@@ -348,9 +355,10 @@ export function CompanyGraphSection() {
               )}
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="relative w-72">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative w-72 max-w-full">
                 <Input
+                  aria-label={copy.searchPlaceholder}
                   placeholder={copy.searchPlaceholder}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
@@ -478,18 +486,17 @@ export function CompanyGraphSection() {
                 >
                   {copy.showNetwork}
                 </Button>
-                <Link
-                  to="/organizations/$bin"
-                  params={{ bin: selectedNode.id }}
-                  target="_blank"
-                  className="flex-1"
-                  onClick={() => setSelectedNode(null)}
-                >
-                  <Button variant="outline" size="sm" className="w-full">
-                    <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                <Button asChild variant="outline" size="sm" className="flex-1">
+                  <Link
+                    to="/organizations/$bin"
+                    params={{ bin: selectedNode.id }}
+                    target="_blank"
+                    onClick={() => setSelectedNode(null)}
+                  >
+                    <ExternalLink data-icon="inline-start" />
                     {copy.companyProfile}
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -713,6 +720,31 @@ const GraphCanvas = forwardRef<
     );
   }, []);
 
+  // React listens to the wheel passively, so its handler cannot stop the page
+  // from scrolling while the graph zooms.
+  const handleWheelRef = useRef<(event: WheelEvent) => void>(() => undefined);
+  useEffect(() => {
+    handleWheelRef.current = (event) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      event.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      zoomAtPoint(
+        event.deltaY > 0 ? 1 / 1.12 : 1.12,
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+      );
+      setTooltip(null);
+    };
+  });
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (event: WheelEvent) => handleWheelRef.current(event);
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, []);
+
   return (
     <div
       ref={containerRef}
@@ -750,6 +782,8 @@ const GraphCanvas = forwardRef<
 
       <canvas
         ref={canvasRef}
+        role="img"
+        aria-label={`${copy.graphTitle}. ${copy.nodesEdges(rawNodes.length, rawEdges.length)}`}
         className="block w-full cursor-grab rounded-md active:cursor-grabbing"
         style={{ height: dimensions.height }}
         onMouseDown={(event) => {
@@ -795,16 +829,6 @@ const GraphCanvas = forwardRef<
         }}
         onMouseUp={() => {
           dragStateRef.current.active = false;
-        }}
-        onWheel={(event) => {
-          event.preventDefault();
-          const canvas = canvasRef.current;
-          if (!canvas) return;
-          const rect = canvas.getBoundingClientRect();
-          const centerX = event.clientX - rect.left;
-          const centerY = event.clientY - rect.top;
-          zoomAtPoint(event.deltaY > 0 ? 1 / 1.12 : 1.12, centerX, centerY);
-          setTooltip(null);
         }}
         onClick={(event) => {
           if (dragStateRef.current.moved) {
