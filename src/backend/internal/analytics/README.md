@@ -247,4 +247,6 @@ not measured beyond K = 10.
 Reads of a published K = 10 build: the backend's read test takes 4 ms at the
 median and 86 ms at the 95th percentile per query; a filtered, sorted list
 page over 6.1M anomalous prices takes 0.2 to 1 s, because list tables are
-stored by contract, not by region or by the sort column.
+stored by contract, not by region or by the sort column. The 6.1M rows come
+from the rule of that time, which selected most items; the current rule selects
+a small share of them.

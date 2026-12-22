@@ -215,18 +215,19 @@ func TestCompanyAppearancesOfOneIndicatorMapRequestAndFields(t *testing.T) {
 			}),
 		},
 		{
-			// A deviation the row does not have stays missing.
+			// Every anomaly has a deviation from its group; one from the
+			// reference price is missing where there is none.
 			indicator: companyindicators.IndicatorAnomalousPrices, table: "anomalous_prices",
 			row: companyAppearancesRow("id", 14, map[string]*analyticsv1.Cell{
 				"contract_id": integerCell(22229727), "ref_enstru_code": textCell("712019.000.000005"),
-				"actual_price": numberCell(298044.6), "enstru_deviation_pct": numberCell(2.2),
+				"actual_price": numberCell(298044.6), "goszakup_deviation_pct": numberCell(212.2),
 			}),
 			wantWhere: []string{pair, "year IN 2025"}, wantOrder: []string{"year DESC", "id ASC"},
 			wantColumns: append(append([]string{}, pairColumns...),
 				"contract_id", "ref_enstru_code", "actual_price", "enstru_deviation_pct", "goszakup_deviation_pct"),
 			want: customerOf200(14, "", companyindicators.AnomalousPricesAppearance{
 				ContractID: 22229727, RefEnstruCode: "712019.000.000005", ActualPrice: 298044.6,
-				EnstruDeviationPct: new(2.2),
+				GoszakupDeviationPct: new(212.2),
 			}),
 		},
 		{

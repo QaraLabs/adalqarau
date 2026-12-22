@@ -2,10 +2,13 @@ package anomalousprices
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/service/cache"
 )
 
@@ -64,6 +67,9 @@ func (s *Service) GetAnomalousPriceComparison(
 ) (PriceComparison, error) {
 	result, err := s.repository.Comparison(ctx, id)
 	if err != nil {
+		if errors.Is(err, indicator.ErrRiskIndicatorNotFound) {
+			return PriceComparison{}, apperror.NotFound(err, apperror.ReasonAnomalyNotFound)
+		}
 		return PriceComparison{}, fmt.Errorf("get price comparison: %w", err)
 	}
 	return result, nil

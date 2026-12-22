@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/analysis"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 	"github.com/stretchr/testify/require"
 )
 
@@ -87,6 +88,43 @@ func TestSingleIndicatorWorkbookIsNotChargedToTheSpoolQuota(t *testing.T) {
 	written, err := io.Copy(io.Discard, reader)
 	require.NoError(t, err)
 	require.Greater(t, written, int64(1024))
+}
+
+// A reader of the workbook repeats the decision from one row: the compared
+// price is at or above the boundary, which follows from the quartiles.
+func TestAnomalousPriceWorkbookShowsTheGroupAndTheBoundary(t *testing.T) {
+	source := func(_ context.Context, yield func([]export.AnomalousPrice) error) error {
+		return yield([]export.AnomalousPrice{{
+			ID: 1, ContractID: 2, RefEnstruCode: "code", RefUnitsCode: "839", ActualPrice: 64_000,
+			ComparedPrice: new(3200.0), ComparedUnitCode: "796",
+			EnstruMedianPrice: new(4000.0), EnstruDeviationPct: new(-20.0),
+			GoszakupMedianPrice: new(200.0), GoszakupDeviationPct: new(1500.0),
+			GoszakupLowerQuartile: new(100.0), GoszakupUpperQuartile: new(400.0),
+			GoszakupBoundaryPrice: new(3199.99), GoszakupGroupSize: new(int64(30)), Year: 2025,
+		}})
+	}
+	reader, err := GenerateAnomalousPriceBatchesExcelStream(t.Context(), source)
+	require.NoError(t, err)
+	defer reader.Close()
+	workbook := openTestXLSX(t, reader)
+	rows, err := workbook.rows(workbook.sheetList()[0])
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.Len(t, rows[1], len(rows[0]))
+
+	row := make(map[string]string, len(rows[0]))
+	for i, header := range rows[0] {
+		row[header] = rows[1][i]
+	}
+	for header, want := range map[string]string{
+		"Медиана ЕНС-ТРУ": "4000.00", "Отклонение ЕНС-ТРУ %": "-20.00",
+		"Медиана Госзакуп": "200.00", "Отклонение Госзакуп %": "1500.00",
+		"Сравниваемая цена": "3200.00", "Ед. изм. сравнения": "796",
+		"Нижний квартиль Госзакуп (Q1)": "100.00", "Верхний квартиль Госзакуп (Q3)": "400.00",
+		"Граница сигнала": "3199.99", "Количество цен в группе": "30",
+	} {
+		require.Equal(t, want, row[header], header)
+	}
 }
 
 func TestOptionalCellsShowTheirValueNotAnAddress(t *testing.T) {

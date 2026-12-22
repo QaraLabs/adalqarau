@@ -29,11 +29,24 @@ func buildAnomalousPriceRow(price export.AnomalousPrice) []any {
 		floatValueOrDash(price.EnstruDeviationPct),
 		floatValueOrDash(price.GoszakupMedianPrice),
 		floatValueOrDash(price.GoszakupDeviationPct),
+		floatValueOrDash(price.ComparedPrice),
+		price.ComparedUnitCode,
+		floatValueOrDash(price.GoszakupLowerQuartile),
+		floatValueOrDash(price.GoszakupUpperQuartile),
+		floatValueOrDash(price.GoszakupBoundaryPrice),
+		anomalousPriceGroupSize(price),
 		price.CustomerBin,
 		price.SupplierBin,
 		region.FromInt32(int32(price.RegionID)).String(),
 		price.Year,
 	}
+}
+
+func anomalousPriceGroupSize(price export.AnomalousPrice) any {
+	if price.GoszakupGroupSize == nil {
+		return "-"
+	}
+	return *price.GoszakupGroupSize
 }
 
 func buildContractDiffRow(diff analysis.ContractDiff) []any {

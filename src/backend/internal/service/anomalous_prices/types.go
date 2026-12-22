@@ -24,9 +24,12 @@ type PriceContract struct {
 type PriceComparison struct {
 	Actual              PriceContract
 	Median              *PriceContract
-	ComparedToSource    string
 	MedianPrice         float64
 	DeviationPercentage float64
+	LowerQuartile       *float64
+	UpperQuartile       *float64
+	BoundaryPrice       *float64
+	GroupSize           *int64
 	ComparedTo          *string
 }
 

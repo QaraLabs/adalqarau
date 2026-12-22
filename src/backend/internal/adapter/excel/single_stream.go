@@ -116,11 +116,16 @@ func GenerateAnomalousPriceBatchesExcelStream(ctx context.Context, source BatchS
 		"ID", "ID Договора", "Ссылка", "Код ТРУ", "Наименование ТРУ", "Ед. изм.",
 		"Цена договора", "Медиана ЕНС-ТРУ", "Отклонение ЕНС-ТРУ %",
 		"Медиана Госзакуп", "Отклонение Госзакуп %",
+		"Сравниваемая цена", "Ед. изм. сравнения", "Нижний квартиль Госзакуп (Q1)",
+		"Верхний квартиль Госзакуп (Q3)", "Граница сигнала", "Количество цен в группе",
 		"БИН Заказчика", "БИН Исполнителя", "Регион", "Год",
 	}, source, buildAnomalousPriceRow, []xlsxCellStyle{
 		xlsxStyleText, xlsxStyleNumber, xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleText, xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleFloat,
-		xlsxStyleCurrency, xlsxStyleFloat, xlsxStyleText, xlsxStyleText, xlsxStyleText,
+		xlsxStyleCurrency, xlsxStyleFloat,
+		xlsxStyleCurrency, xlsxStyleText, xlsxStyleCurrency,
+		xlsxStyleCurrency, xlsxStyleCurrency, xlsxStyleNumber,
+		xlsxStyleText, xlsxStyleText, xlsxStyleText,
 		xlsxStyleNumber,
 	}, map[int]bool{3: true})
 }
