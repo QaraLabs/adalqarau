@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { Page } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
+import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 import type { OrganizationSearch } from "./-organization-profile";
 import {
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_auth/organizations/$bin")({
     indicator: z.coerce.string().optional().catch(undefined),
     page: z.number().int().positive().optional().catch(undefined),
   }),
+  head: ({ params }) => pageHead(params.bin),
   component: OrganizationPage,
 });
 

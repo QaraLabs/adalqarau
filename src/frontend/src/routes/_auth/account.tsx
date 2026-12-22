@@ -25,11 +25,13 @@ import {
   useRegionLabels,
   useRoleLabels,
 } from "@/lib/bindings";
+import { pageHead } from "@/lib/page-title";
 import { getUserDisplayName, getUserInitials } from "@/lib/user-display";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/account")({
+  head: () => pageHead(m.common_account()),
   component: AccountPage,
 });
 

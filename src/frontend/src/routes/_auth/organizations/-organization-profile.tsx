@@ -15,9 +15,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useCompanyIndicators,
   useCompanyIndicatorsSummary,
+  RiskLevel,
 } from "@/lib/api/company-indicators";
 import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import { useSuspiciousContracts } from "@/lib/api/suspicious-contracts";
+import { almatyCalendar } from "@/lib/formatters";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { CompanyIndicatorAppearances } from "./-company-indicator-appearances";
@@ -130,9 +132,14 @@ export function OrganizationProfile({
     [customerQuery.data, supplierQuery.data],
   );
   const risk = summaryData?.risk;
-  const summaryLoaded = summaryQuery.isSuccess;
+  // Same rule for the summary: a skeleton while loading, a dash after a
+  // failure, and no score without a level.
+  const riskScore =
+    risk && risk.riskLevel !== RiskLevel.UNSPECIFIED ? risk.riskScore : null;
+  const summaryValue = (value: number | null) =>
+    summaryQuery.isError ? null : summaryQuery.isSuccess ? value : undefined;
 
-  const [currentYear] = useState(() => new Date().getFullYear());
+  const [currentYear] = useState(() => almatyCalendar(new Date()).year);
   const years = Array.from(
     { length: currentYear - FIRST_DATA_YEAR + 1 },
     (_, index) => currentYear - index,
@@ -196,7 +203,7 @@ export function OrganizationProfile({
         items={[
           {
             label: m.organization_kpi_risk(),
-            value: summaryLoaded ? (risk?.riskScore ?? null) : undefined,
+            value: summaryValue(riskScore),
             detail: risk ? (
               <RiskScore
                 score={risk.riskScore}
@@ -207,22 +214,16 @@ export function OrganizationProfile({
           },
           {
             label: m.organization_kpi_signals(),
-            value: summaryLoaded
-              ? (summaryData?.summary?.totalCount ?? 0)
-              : undefined,
+            value: summaryValue(summaryData?.summary?.totalCount ?? 0),
           },
           { label: m.organization_kpi_queue(), value: suspiciousTotal },
           {
             label: m.organization_kpi_high(),
-            value: summaryLoaded
-              ? (risk?.highRiskContractsCount ?? 0)
-              : undefined,
+            value: summaryValue(risk?.highRiskContractsCount ?? null),
           },
           {
             label: m.organization_kpi_medium(),
-            value: summaryLoaded
-              ? (risk?.mediumRiskContractsCount ?? 0)
-              : undefined,
+            value: summaryValue(risk?.mediumRiskContractsCount ?? null),
           },
         ]}
       />
@@ -329,7 +330,7 @@ export function OrganizationProfile({
             <CompanyRiskTrend trend={risk} locale={locale} />
           ) : summaryQuery.isPending ? (
             <LoadingRows />
-          ) : (
+          ) : summaryQuery.isError ? null : (
             <p className="text-sm text-muted-foreground">{copy.noData}</p>
           )}
         </TabsContent>

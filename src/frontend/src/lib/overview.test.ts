@@ -104,8 +104,8 @@ describe("topCompanyIndicators", () => {
 
 describe("defaultSummaryYear", () => {
   it("uses the previous year until April", () => {
-    expect(defaultSummaryYear(new Date(2026, 2, 31))).toBe(2025);
-    expect(defaultSummaryYear(new Date(2026, 3, 1))).toBe(2026);
+    expect(defaultSummaryYear(new Date("2026-03-31T18:59:00Z"))).toBe(2025);
+    expect(defaultSummaryYear(new Date("2026-03-31T19:00:00Z"))).toBe(2026);
   });
 });
 

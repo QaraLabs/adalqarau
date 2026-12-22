@@ -1,7 +1,9 @@
 import type { UnloadInfo } from "@proto/unload_excel/v1/unload_excel_pb";
+import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download, List, Loader2, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
+import { LoadingRows, RetryableErrorState } from "@/components/data-state";
 import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,7 @@ import { DataTable } from "@/components/ui/data-table";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -21,13 +24,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useListMyCompanyReports } from "@/lib/api/company-indicators";
 import type {
   IndicatorCounts,
   MyCompanyReport,
 } from "@/lib/api/company-indicators";
-import { SortOrder } from "@/lib/api/proto";
 import {
   buildRepeatUnloadParams,
   useUnloadList,
@@ -36,23 +37,28 @@ import {
   useDownloadUnload,
   Indicator,
 } from "@/lib/api/unloads";
-import type { UnloadRequest } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import {
   useIndicatorLabels,
+  useRegionLabels,
   useSortIndicatorLabels,
   useUnloadIndicatorTokenLabels,
 } from "@/lib/bindings";
 import {
+  almatyCalendar,
+  formatNumber,
   formatRelativeTime,
   formatTimestamp,
   timestampToDate,
 } from "@/lib/formatters";
+import { pageHead } from "@/lib/page-title";
 import { PRODUCT_INDICATORS } from "@/lib/product-catalog";
 import { UNLOAD_STATUS_COLORS } from "@/lib/unload-status";
 import { m } from "@/paraglide/messages.js";
+import { getRequestChips } from "./-unload-request-chips";
 
 export const Route = createFileRoute("/_auth/unloads")({
+  head: () => pageHead(m.unloads_page_title()),
   component: UnloadsPage,
 });
 
@@ -61,8 +67,6 @@ const CREATE_UNLOAD_INDICATORS = [
   Indicator.ALL,
   Indicator.SUSPICIOUS_CONTRACTS,
 ] as const;
-
-const DEFAULT_UNLOAD_YEAR = new Date().getFullYear() - 1;
 
 function getUnloadsCopy() {
   return {
@@ -76,36 +80,6 @@ function getUnloadsCopy() {
     indicatorUnknown: m.unloads_indicator_unknown(),
     allIndicators: m.indicator_all(),
     suspiciousContracts: m.common_suspicious_contracts(),
-    noSavedParams: m.unloads_no_saved_params(),
-    allFoundRecords: m.unloads_all_found_records(),
-    pageLimit: (page: number, limit: number | string) =>
-      m.unloads_page_limit({ page, limit }),
-    year: (year: number) => m.unloads_year({ year }),
-    customer: (value: string) => m.unloads_customer({ value }),
-    supplier: (value: string) => m.unloads_supplier({ value }),
-    updatedFrom: m.suspicious_contracts_updated_from(),
-    updatedTo: m.suspicious_contracts_updated_to(),
-    contractStatus: m.suspicious_contracts_contract_status(),
-    contractStatuses: {
-      active: m.suspicious_contracts_status_active(),
-      changed: m.suspicious_contracts_status_changed(),
-      extraAgreement: m.suspicious_contracts_status_extra_agreement(),
-      terminationPending: m.suspicious_contracts_status_termination_pending(),
-    },
-    sortAsc: m.unloads_sort_asc(),
-    // Column names of the sorts the suspicious contracts queue offers.
-    sortFields: new Map([
-      ["score", m.suspicious_contracts_score()],
-      ["contractSum", m.suspicious_contracts_sum()],
-      ["lastUpdateDate", m.suspicious_contracts_updated()],
-    ]),
-    sortDesc: m.unloads_sort_desc(),
-    sort: (field: string, direction: string, indicator?: string) =>
-      indicator
-        ? m.unloads_sort_with_indicator({ field, direction, indicator })
-        : m.unloads_sort({ field, direction }),
-    moreSorts: (count: number) => m.unloads_more_sorts({ count }),
-    noExtraFilters: m.unloads_no_extra_filters(),
     noUpdateTime: m.unloads_no_update_time(),
     noUpdates: (time: string) => m.unloads_no_updates({ time }),
     updated: (time: string) => m.unloads_updated({ time }),
@@ -192,7 +166,7 @@ function reportIndicators(
   copy: UnloadsCopy,
   indicatorLabels: ReturnType<typeof useIndicatorLabels>,
   unloadIndicatorTokenLabels: ReturnType<typeof useUnloadIndicatorTokenLabels>,
-): Array<{ name: string; count: number }> {
+): Array<{ name: string; count?: number }> {
   const indicatorCountFields = PRODUCT_INDICATORS.map((indicator) => ({
     label: indicatorLabels[indicator.labelKey],
     key: indicator.companyCountKey,
@@ -205,98 +179,13 @@ function reportIndicators(
   }
   const scope = report.indicatorsScope.trim();
   if (!scope) return [];
-  if (scope === "all") return [{ name: copy.allIndicators, count: 1 }];
+  if (scope === "all") return [{ name: copy.allIndicators }];
   return scope
     .split(",")
     .filter(Boolean)
     .map((t) => ({
       name: indicatorLabel(t, unloadIndicatorTokenLabels),
-      count: 1,
     }));
-}
-
-function formatSortField(field: string, copy: UnloadsCopy): string {
-  return (
-    copy.sortFields.get(field)?.toLocaleLowerCase() ??
-    field.replaceAll("_", " ")
-  );
-}
-
-function getRequestChips(
-  request: UnloadRequest | undefined,
-  copy: UnloadsCopy,
-  sortIndicatorLabels: ReturnType<typeof useSortIndicatorLabels>,
-): Array<{ label: string; muted?: boolean }> {
-  if (!request) return [{ label: copy.noSavedParams, muted: true }];
-
-  const chips: Array<{ label: string; muted?: boolean }> = [];
-  if (request.isFetchAll) {
-    chips.push({ label: copy.allFoundRecords });
-  } else if (request.pagination?.page || request.pagination?.limit) {
-    chips.push({
-      label: copy.pageLimit(
-        request.pagination?.page || 1,
-        request.pagination?.limit || "—",
-      ),
-    });
-  }
-
-  request.commonFilters?.years.forEach((year) =>
-    chips.push({ label: copy.year(year) }),
-  );
-
-  const search = request.commonFilters?.search;
-  if (search?.customer) chips.push({ label: copy.customer(search.customer) });
-  if (search?.supplier) chips.push({ label: copy.supplier(search.supplier) });
-  if (search?.id) chips.push({ label: `ID: ${search.id}` });
-
-  if (request.suspiciousUpdatedFrom) {
-    chips.push({
-      label: `${copy.updatedFrom}: ${request.suspiciousUpdatedFrom}`,
-    });
-  }
-  if (request.suspiciousUpdatedThrough) {
-    chips.push({
-      label: `${copy.updatedTo}: ${request.suspiciousUpdatedThrough}`,
-    });
-  }
-  if (request.suspiciousContractStatusIds?.length) {
-    const statusIds = new Set(request.suspiciousContractStatusIds);
-    const statuses: string[] = [];
-    if ([190n, 290n, 310n].some((id) => statusIds.has(id))) {
-      statuses.push(copy.contractStatuses.active);
-    }
-    if (statusIds.has(455n)) statuses.push(copy.contractStatuses.changed);
-    if (statusIds.has(450n)) {
-      statuses.push(copy.contractStatuses.extraAgreement);
-    }
-    if (statusIds.has(345n)) {
-      statuses.push(copy.contractStatuses.terminationPending);
-    }
-    const knownIds = new Set([190n, 290n, 310n, 455n, 450n, 345n]);
-    for (const id of statusIds) {
-      if (!knownIds.has(id)) statuses.push(String(id));
-    }
-    chips.push({
-      label: `${copy.contractStatus}: ${statuses.join(", ")}`,
-    });
-  }
-
-  if (request.sort) {
-    const criteria = request.sort;
-    const direction =
-      criteria.sortOrder === SortOrder.ASC ? copy.sortAsc : copy.sortDesc;
-    const indicator = sortIndicatorLabels[criteria.indicator];
-    chips.push({
-      label: copy.sort(
-        formatSortField(criteria.sortField, copy),
-        direction,
-        indicator,
-      ),
-    });
-  }
-
-  return chips.length ? chips : [{ label: copy.noExtraFilters }];
 }
 
 function createCompanyReportColumns(
@@ -384,6 +273,7 @@ function createCompanyReportColumns(
 function createDataUnloadColumns({
   copy,
   unloadIndicatorLabels,
+  regionLabels,
   sortIndicatorLabels,
   createPending,
   cancelPending,
@@ -394,6 +284,7 @@ function createDataUnloadColumns({
 }: {
   copy: UnloadsCopy;
   unloadIndicatorLabels: Readonly<Partial<Record<number, string>>>;
+  regionLabels: ReturnType<typeof useRegionLabels>;
   sortIndicatorLabels: ReturnType<typeof useSortIndicatorLabels>;
   createPending: boolean;
   cancelPending: boolean;
@@ -422,20 +313,18 @@ function createDataUnloadColumns({
       meta: { cellClassName: "max-w-md" },
       cell: ({ row }) => (
         <div className="flex flex-wrap gap-1.5">
-          {getRequestChips(row.original.request, copy, sortIndicatorLabels).map(
-            (chip) => (
-              <span
-                key={chip.label}
-                className={`rounded border px-2 py-0.5 text-xs ${
-                  chip.muted
-                    ? "border-dashed text-muted-foreground"
-                    : "bg-muted/40"
-                }`}
-              >
-                {chip.label}
-              </span>
-            ),
-          )}
+          {getRequestChips(
+            row.original.request,
+            regionLabels,
+            sortIndicatorLabels,
+          ).map((chip) => (
+            <span
+              key={chip}
+              className="rounded border bg-muted/40 px-2 py-0.5 text-xs"
+            >
+              {chip}
+            </span>
+          ))}
         </div>
       ),
     },
@@ -536,52 +425,44 @@ function createDataUnloadColumns({
   ];
 }
 
-function CompanyReportsSection({
-  copy,
-  reports,
-  columns,
-}: {
-  copy: UnloadsCopy;
-  reports: MyCompanyReport[];
-  columns: DataTableColumnDef<MyCompanyReport>[];
-}) {
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center gap-3">
-        <Page.SectionHeading>{copy.companyReports}</Page.SectionHeading>
-        <Badge variant="secondary">{reports.length}</Badge>
-      </div>
-      <DataTable
-        columns={columns}
-        data={reports}
-        getRowId={(report) => String(report.id)}
-        emptyMessage={copy.noCompanyReports}
-      />
-    </section>
-  );
-}
+type ListQuery = {
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => unknown;
+};
 
-function DataUnloadsSection({
-  copy,
-  unloads,
-  columns,
+/** One list of the page. A failed or running request is not an empty list. */
+function ListSection({
+  title,
+  count,
+  query,
+  children,
 }: {
-  copy: UnloadsCopy;
-  unloads: UnloadInfo[];
-  columns: DataTableColumnDef<UnloadInfo>[];
+  title: string;
+  count: number;
+  query: ListQuery;
+  children: ReactNode;
 }) {
+  // A failed background refresh keeps the rows loaded before it.
+  const missing = count === 0 && query.isError;
   return (
     <section className="space-y-3">
       <div className="flex items-center gap-3">
-        <Page.SectionHeading>{copy.dataUnloads}</Page.SectionHeading>
-        <Badge variant="secondary">{unloads.length}</Badge>
+        <Page.SectionHeading>{title}</Page.SectionHeading>
+        {query.isLoading || missing ? null : (
+          <Badge variant="secondary">{formatNumber(count)}</Badge>
+        )}
       </div>
-      <DataTable
-        columns={columns}
-        data={unloads}
-        getRowId={(unload) => String(unload.unloadId)}
-        emptyMessage={copy.noDataUnloads}
-      />
+      {query.isLoading ? (
+        <LoadingRows rows={3} />
+      ) : missing ? (
+        <RetryableErrorState
+          title={m.admin_load_error()}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        children
+      )}
     </section>
   );
 }
@@ -640,7 +521,11 @@ function CompanyReportDetailsDialog({
                     <span className="mr-3 flex min-w-0 items-center gap-2">
                       <span>{item.name}</span>
                     </span>
-                    <Badge variant="secondary">{item.count}</Badge>
+                    {item.count == null ? null : (
+                      <Badge variant="secondary">
+                        {formatNumber(item.count)}
+                      </Badge>
+                    )}
                   </div>
                 ))}
               </div>
@@ -655,6 +540,7 @@ function CompanyReportDetailsDialog({
 function CreateUnloadDialog({
   open,
   copy,
+  year,
   unloadIndicatorLabels,
   isPending,
   onOpenChange,
@@ -662,6 +548,8 @@ function CreateUnloadDialog({
 }: {
   open: boolean;
   copy: UnloadsCopy;
+  /** The year whose rows the export holds. */
+  year: number;
   unloadIndicatorLabels: Readonly<Partial<Record<number, string>>>;
   isPending: boolean;
   onOpenChange: (open: boolean) => void;
@@ -674,15 +562,23 @@ function CreateUnloadDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{copy.createUnload}</DialogTitle>
+          <DialogDescription>
+            {m.unloads_create_description({ year })}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <label className="text-sm font-medium">{copy.indicator}</label>
+            <label
+              htmlFor="create-unload-indicator"
+              className="text-sm font-medium"
+            >
+              {copy.indicator}
+            </label>
             <Select
               value={selectedIndicator}
               onValueChange={setSelectedIndicator}
             >
-              <SelectTrigger>
+              <SelectTrigger id="create-unload-indicator">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -723,30 +619,31 @@ function UnloadsPage() {
   );
   const { user } = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
+  const [exportYear] = useState(() => almatyCalendar(new Date()).year - 1);
   const [selectedReport, setSelectedReport] = useState<MyCompanyReport | null>(
     null,
   );
 
-  const { data: unloadData, isLoading: unloadsLoading } = useUnloadList(
-    user?.username ?? "",
-    true,
-  );
-  const { data: reportsData, isLoading: reportsLoading } =
-    useListMyCompanyReports(true);
+  const unloadsQuery = useUnloadList(user?.username ?? "", true);
+  const reportsQuery = useListMyCompanyReports(true);
   const createMutation = useCreateUnload({
     onSuccess: () => setCreateOpen(false),
   });
   const cancelMutation = useCancelUnload();
   const downloadMutation = useDownloadUnload();
 
-  const unloads = unloadData?.unloads ?? [];
-  const reports = reportsData?.reports ?? [];
+  const unloads = unloadsQuery.data?.unloads ?? [];
+  const reports = reportsQuery.data?.reports ?? [];
   const isEmpty =
-    !unloads.length && !reports.length && !unloadsLoading && !reportsLoading;
+    unloadsQuery.data != null &&
+    reportsQuery.data != null &&
+    !unloads.length &&
+    !reports.length;
   const reportColumns = createCompanyReportColumns(copy, setSelectedReport);
   const unloadColumns = createDataUnloadColumns({
     copy,
     unloadIndicatorLabels,
+    regionLabels: useRegionLabels(),
     sortIndicatorLabels,
     createPending: createMutation.isPending,
     cancelPending: cancelMutation.isPending,
@@ -773,28 +670,36 @@ function UnloadsPage() {
         </Page.Actions>
       </Page.Header>
 
-      {unloadsLoading && reportsLoading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full" />
-          ))}
-        </div>
-      ) : isEmpty ? (
+      {isEmpty ? (
         <div className="py-16 text-center text-sm text-muted-foreground">
           {copy.emptyAll}
         </div>
       ) : (
         <div className="space-y-6">
-          <CompanyReportsSection
-            copy={copy}
-            reports={reports}
-            columns={reportColumns}
-          />
-          <DataUnloadsSection
-            copy={copy}
-            unloads={unloads}
-            columns={unloadColumns}
-          />
+          <ListSection
+            title={copy.companyReports}
+            count={reports.length}
+            query={reportsQuery}
+          >
+            <DataTable
+              columns={reportColumns}
+              data={reports}
+              getRowId={(report) => String(report.id)}
+              emptyMessage={copy.noCompanyReports}
+            />
+          </ListSection>
+          <ListSection
+            title={copy.dataUnloads}
+            count={unloads.length}
+            query={unloadsQuery}
+          >
+            <DataTable
+              columns={unloadColumns}
+              data={unloads}
+              getRowId={(unload) => String(unload.unloadId)}
+              emptyMessage={copy.noDataUnloads}
+            />
+          </ListSection>
         </div>
       )}
 
@@ -808,6 +713,7 @@ function UnloadsPage() {
       <CreateUnloadDialog
         open={createOpen}
         copy={copy}
+        year={exportYear}
         unloadIndicatorLabels={unloadIndicatorLabels}
         isPending={createMutation.isPending}
         onOpenChange={setCreateOpen}
@@ -817,7 +723,7 @@ function UnloadsPage() {
             author: user?.username ?? "",
             request: {
               isFetchAll: true,
-              commonFilters: { years: [DEFAULT_UNLOAD_YEAR] },
+              commonFilters: { years: [exportYear] },
             },
           })
         }

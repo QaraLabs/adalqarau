@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import { z } from "zod";
 import { Page } from "@/components/page-shell";
 import { useAuth } from "@/lib/auth-context";
+import { pageHead } from "@/lib/page-title";
+import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { IndicatorKey } from "./-company-search.config";
 import { CompanySearchTab } from "./-company-search-list";
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/_auth/organizations/")({
     indicators: z.coerce.string().optional(),
     minimumSignals: z.coerce.number().int().min(0).optional().catch(undefined),
   }),
+  head: () => pageHead(m.common_company_search()),
   component: CompanySearchPage,
 });
 
@@ -105,6 +108,13 @@ function CompanySearchPage() {
         onSortChange={(nextSort) => updateSearch({ sort: nextSort })}
         onMinimumSignalsChange={(value) =>
           updateSearch({ minimumSignals: value })
+        }
+        onClearFilters={() =>
+          updateSearch({
+            query: undefined,
+            minimumSignals: undefined,
+            indicators: undefined,
+          })
         }
         onEnabledChange={(nextEnabled) =>
           updateSearch({

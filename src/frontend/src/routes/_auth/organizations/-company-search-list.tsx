@@ -24,6 +24,7 @@ export function CompanySearchTab({
   onSortChange,
   onEnabledChange,
   onMinimumSignalsChange,
+  onClearFilters,
 }: {
   indicatorConfig: readonly CompanySearchIndicatorConfig[];
   onOpenIndicators: (bin: string) => void;
@@ -37,6 +38,7 @@ export function CompanySearchTab({
   onSortChange: (sort: CompanySearchSort) => void;
   onEnabledChange: (enabled: Set<IndicatorKey>) => void;
   onMinimumSignalsChange: (value: number | undefined) => void;
+  onClearFilters: () => void;
 }) {
   const locale = getLocale();
   const [query, setQuery] = useState(initialQuery ?? "");
@@ -44,7 +46,7 @@ export function CompanySearchTab({
     sort === CompanySearchSort.RISK_SCORE
       ? CompanySearchSort.RISK_SCORE
       : CompanySearchSort.TOTAL_INDICATORS;
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastEmittedQueryRef = useRef<string>(initialQuery?.trim() ?? "");
   const [debouncedQuery, setDebouncedQuery] = useState(
@@ -81,6 +83,15 @@ export function CompanySearchTab({
     }, 500);
   }
 
+  // Clears the draft too: a pending pause would put the old query back.
+  function handleClearFilters() {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    lastEmittedQueryRef.current = "";
+    setQuery("");
+    setDebouncedQuery("");
+    onClearFilters();
+  }
+
   const isQueryValid =
     debouncedQuery.length === 0 || debouncedQuery.length >= 2;
   const hasInput = query.trim().length > 0;
@@ -114,6 +125,7 @@ export function CompanySearchTab({
         minimumSignals={minimumSignals}
         onEnabledChange={onEnabledChange}
         onMinimumSignalsChange={onMinimumSignalsChange}
+        onClearFilters={handleClearFilters}
         query={query}
         onQueryChange={handleQueryChange}
         sortBy={sortBy}

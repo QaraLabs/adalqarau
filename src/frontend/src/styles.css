@@ -43,7 +43,8 @@
   --muted-foreground: #6f6d6b;
   --accent: #f6f4ef;
   --accent-foreground: #121212;
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Dark enough for 4.5:1 as text on its own 10% tint over every panel. */
+  --destructive: oklch(0.52 0.21 27.325);
   --border: #efedea;
   --input: #eae6dd;
   --ring: #848281;
@@ -85,7 +86,7 @@
   --muted-foreground: #a3a09c;
   --accent: #242423;
   --accent-foreground: #f6f4ef;
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: oklch(0.72 0.18 22.216);
   --border: #2a2928;
   --input: #353432;
   --ring: #848281;

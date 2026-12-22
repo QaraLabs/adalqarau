@@ -1,13 +1,14 @@
+import { formatDecimal } from "@/lib/formatters";
 import type { RiskBand } from "@/lib/risk-band";
 import { bandForHypotheticalScore } from "@/lib/risk-band";
 
 /**
  * Builds a checkable explanation of a weighted risk score.
  *
- * The backend normalizes factor weights over the factors that had data for a
- * contract, multiplies each weight by the factor value (0-100), and rounds the
- * sum to an integer score. A factor without data is returned with
- * `available: false` and weight 0.
+ * The backend divides each configured weight by the sum of all of them,
+ * multiplies it by the factor value (0-100), and rounds the sum to an integer
+ * score. A factor without data is returned with `available: false` and adds
+ * nothing; its weight is not passed to the others.
  * Contributions are rounded to two decimals, and factors the caller may not
  * see are removed from the response while their contribution stays in the
  * score. The explanation therefore lists every returned factor and reports
@@ -168,5 +169,5 @@ export function factorCounterfactuals(
 /** Formats a contribution with an explicit sign and one decimal. */
 export function formatSignedPoints(value: number) {
   const rounded = roundOne(value);
-  return `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${Math.abs(rounded).toFixed(1)}`;
+  return `${rounded > 0 ? "+" : rounded < 0 ? "−" : ""}${formatDecimal(Math.abs(rounded), 1)}`;
 }

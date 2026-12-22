@@ -75,10 +75,10 @@ describe("explainScore", () => {
 
 describe("formatSignedPoints", () => {
   it.each([
-    [12.345, "+12.3"],
-    [0, "0.0"],
-    [-0.04, "0.0"],
-    [-0.4, "−0.4"],
+    [12.345, "+12,3"],
+    [0, "0,0"],
+    [-0.04, "0,0"],
+    [-0.4, "−0,4"],
   ])("formats %d as %s", (value, expected) => {
     expect(formatSignedPoints(value)).toBe(expected);
   });

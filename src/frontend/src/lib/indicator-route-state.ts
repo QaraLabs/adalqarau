@@ -21,7 +21,7 @@ export function buildIndicatorSearchOptions(
 
 type IndicatorSearchState = Record<string, unknown> & {
   page?: number;
-  year?: number;
+  year?: number | "all";
   region?: number;
   sort?: string;
 };
@@ -38,7 +38,8 @@ export function updateIndicatorSearch<TSearch extends IndicatorSearchState>(
   };
 
   const [sortField] = next.sort?.split("::") ?? [];
-  if (next.year && sortField === "YEAR") {
+  // The year column is on screen while the list covers all years.
+  if (typeof next.year === "number" && sortField === "YEAR") {
     next.sort = undefined;
   }
   if (next.region && sortField === "REGION") {
@@ -46,4 +47,18 @@ export function updateIndicatorSearch<TSearch extends IndicatorSearchState>(
   }
 
   return next;
+}
+
+/** Search params that say what is shown and how, not which rows match. */
+const viewParams = new Set(["indicator", "searchVariant", "sort"]);
+
+/** Drops every filter of an indicator list, so one navigation clears them. */
+export function clearIndicatorFilters<TSearch extends IndicatorSearchState>(
+  previous: TSearch,
+): TSearch {
+  const filters = Object.keys(previous).filter((key) => !viewParams.has(key));
+  return updateIndicatorSearch(previous, {
+    ...Object.fromEntries(filters.map((key) => [key, undefined])),
+    year: "all",
+  });
 }

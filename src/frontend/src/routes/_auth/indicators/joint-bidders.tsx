@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
+import { DebouncedInput } from "@/components/debounced-input";
 import { CompanyLink } from "@/components/indicators/company-link";
 import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
@@ -22,9 +23,11 @@ import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
+import { formatPercent } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName } from "@/lib/localized-domain";
@@ -99,18 +102,23 @@ function JointBidderContractsDialog({
 function BinFilter({
   bins,
   onChange,
+  label,
   placeholder,
 }: {
   bins: string[];
   onChange: (bins: string[]) => void;
+  label: string;
   placeholder: string;
 }) {
   const [input, setInput] = useState("");
 
+  const bin = input.trim();
+  // The export accepts only whole BINs, and a partial one matches nothing.
+  const canAdd = /^\d{12}$/.test(bin) && !bins.includes(bin);
+
   const addBin = () => {
-    const trimmed = input.trim();
-    if (!trimmed || bins.includes(trimmed) || bins.length >= MAX_BINS) return;
-    onChange([...bins, trimmed]);
+    if (!canAdd) return;
+    onChange([...bins, bin]);
     setInput("");
   };
 
@@ -135,6 +143,9 @@ function BinFilter({
         <div className="flex gap-1">
           <Input
             className="w-40"
+            inputMode="numeric"
+            maxLength={12}
+            aria-label={label}
             placeholder={placeholder}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -145,8 +156,14 @@ function BinFilter({
               }
             }}
           />
-          <Button variant="outline" onClick={addBin} disabled={!input.trim()}>
-            +
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={placeholder}
+            onClick={addBin}
+            disabled={!canAdd}
+          >
+            <Plus />
           </Button>
         </div>
       )}
@@ -378,9 +395,7 @@ function JointBiddersPage() {
       },
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground">
-          {row.original.participant1Percentage != null
-            ? `${row.original.participant1Percentage.toFixed(1)}%`
-            : "—"}
+          {formatPercent(row.original.participant1Percentage)}
         </span>
       ),
     },
@@ -402,9 +417,7 @@ function JointBiddersPage() {
       },
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground">
-          {row.original.participant2Percentage != null
-            ? `${row.original.participant2Percentage.toFixed(1)}%`
-            : "—"}
+          {formatPercent(row.original.participant2Percentage)}
         </span>
       ),
     },
@@ -419,9 +432,7 @@ function JointBiddersPage() {
             },
             cell: ({ row }) => (
               <span className="text-xs text-muted-foreground">
-                {row.original.participant3Percentage != null
-                  ? `${row.original.participant3Percentage.toFixed(1)}%`
-                  : "—"}
+                {formatPercent(row.original.participant3Percentage)}
               </span>
             ),
           } satisfies DataTableColumnDef<(typeof items)[number]>,
@@ -478,11 +489,16 @@ function JointBiddersPage() {
   const countToggle = (
     <div className="flex flex-col gap-1">
       <p className="text-xs text-muted-foreground">{copy.participantCount}</p>
-      <div className="flex gap-1">
+      <div
+        className="flex gap-1"
+        role="group"
+        aria-label={copy.participantCount}
+      >
         {[2, 3].map((n) => (
           <Button
             key={n}
             variant={displayedParticipantCount === n ? "default" : "outline"}
+            aria-pressed={displayedParticipantCount === n}
             onClick={() => update({ participantCount: n })}
           >
             {n}
@@ -498,6 +514,7 @@ function JointBiddersPage() {
       <BinFilter
         bins={filterBins}
         onChange={(bins) => update({ filterBins: bins.join(",") || undefined })}
+        label={copy.binFilter}
         placeholder={copy.addBin}
       />
     </div>
@@ -533,24 +550,27 @@ function JointBiddersPage() {
             <p className="text-xs text-muted-foreground">
               {m.joint_bidders_minimum_joint_tenders()}
             </p>
-            <Input
+            <DebouncedInput
               className="w-40"
               type="number"
               min={1}
-              value={minimumJointTenderCount ?? ""}
-              onChange={(event) =>
+              step={1}
+              aria-label={m.joint_bidders_minimum_joint_tenders()}
+              value={minimumJointTenderCount?.toString() ?? ""}
+              onValueChange={(value) => {
+                const count = Number(value);
                 update({
-                  minimumJointTenderCount: event.target.value
-                    ? Number(event.target.value)
-                    : undefined,
-                })
-              }
+                  minimumJointTenderCount:
+                    Number.isInteger(count) && count > 0 ? count : undefined,
+                });
+              }}
             />
           </div>
         </div>
       }
       page={page}
       totalPages={pagination?.totalPages ?? 1}
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}

@@ -3,10 +3,12 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import type { IndicatorDetails } from "@/lib/api/company-indicators";
 import {
+  almatyDaysBetween,
   formatCurrency,
   formatMonthName,
   formatNumber,
   formatPercent,
+  formatSignedPercent,
 } from "@/lib/formatters";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethod } from "@/lib/localized-domain";
@@ -60,7 +62,7 @@ function IndicatorDetailsCell({
     return (
       <DetailPanel>
         <DetailRow label={`${indicatorCopy.dumping}:`} emphasis>
-          {formatPercent(d.dumpingPercentage)}
+          {formatSignedPercent(-d.dumpingPercentage)}
         </DetailRow>
         <DetailRow label={`${indicatorCopy.plannedSum}:`}>
           {formatCurrency(d.totalPlannedSum)}
@@ -77,7 +79,7 @@ function IndicatorDetailsCell({
     return (
       <DetailPanel>
         <DetailRow label={copy.amountIncrease} emphasis>
-          {formatPercent(d.contractSumDiffPercent)}
+          {formatSignedPercent(d.contractSumDiffPercent)}
         </DetailRow>
         <DetailRow label={copy.contractCount}>{d.contractCount}</DetailRow>
       </DetailPanel>
@@ -104,14 +106,7 @@ function IndicatorDetailsCell({
   if (details.problematicContract) {
     const d = details.problematicContract;
     const days =
-      d.crdate && d.payDate
-        ? Math.abs(
-            Math.round(
-              (new Date(d.payDate).getTime() - new Date(d.crdate).getTime()) /
-                (1000 * 60 * 60 * 24),
-            ),
-          )
-        : null;
+      d.crdate && d.payDate ? almatyDaysBetween(d.crdate, d.payDate) : null;
     return (
       <DetailPanel>
         {d.contractNumberSys && (
@@ -157,12 +152,12 @@ function IndicatorDetailsCell({
         </DetailRow>
         {d.enstruDeviationPercentage != null && (
           <DetailRow label={copy.enstruDeviation}>
-            {formatPercent(d.enstruDeviationPercentage)}
+            {formatSignedPercent(d.enstruDeviationPercentage)}
           </DetailRow>
         )}
         {d.goszakupDeviationPercentage != null && (
           <DetailRow label={copy.goszakupDeviation}>
-            {formatPercent(d.goszakupDeviationPercentage)}
+            {formatSignedPercent(d.goszakupDeviationPercentage)}
           </DetailRow>
         )}
         {d.refEnstruCode && (

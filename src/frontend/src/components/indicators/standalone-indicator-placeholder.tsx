@@ -11,7 +11,12 @@ import { DataTable } from "@/components/ui/data-table";
 import type { RiskIndicatorPlanEvidence } from "@/lib/api/indicators/risk-indicators";
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
-import { formatCurrency, formatDate, formatNumber } from "@/lib/formatters";
+import {
+  formatCurrency,
+  formatDate,
+  formatDecimal,
+  formatNumber,
+} from "@/lib/formatters";
 import type { IndicatorSlug } from "@/lib/indicator-evidence";
 import { localizedName } from "@/lib/localized-domain";
 import { procurementUnitLabel } from "@/lib/procurement-units";
@@ -85,6 +90,7 @@ type StandaloneIndicatorTableProps<TItem extends StandaloneIndicatorRow> = {
   onMonthChange?: (value: number | undefined) => void;
   onRegionChange?: (value: number | undefined) => void;
   onTradeMethodChange?: (value: string | undefined) => void;
+  onClearFilters: () => void;
   onSortChange: (value: string) => void;
 } & EvidenceRendererProps<TItem>;
 
@@ -126,6 +132,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
   onMonthChange,
   onRegionChange,
   onTradeMethodChange,
+  onClearFilters,
   onSortChange,
 }: StandaloneIndicatorTableProps<TItem>) {
   const locale = getLocale();
@@ -238,6 +245,7 @@ export function StandaloneIndicatorTable<TItem extends StandaloneIndicatorRow>({
       tradeMethods={tradeMethods}
       tradeMethod={tradeMethod}
       onTradeMethodChange={onTradeMethodChange}
+      onClearFilters={onClearFilters}
       unloadIndicator={unloadIndicator}
       unloadRequest={unloadRequest}
       sort={sort}
@@ -293,7 +301,7 @@ export function moneyCell(value: number | undefined | null) {
 
 export function numberCell(value: number | undefined | null, digits = 0) {
   if (value == null) return "—";
-  return digits > 0 ? value.toFixed(digits) : formatNumber(value);
+  return digits > 0 ? formatDecimal(value, digits) : formatNumber(value);
 }
 
 function EvidenceCell({ evidence }: { evidence: RiskIndicatorPlanEvidence[] }) {

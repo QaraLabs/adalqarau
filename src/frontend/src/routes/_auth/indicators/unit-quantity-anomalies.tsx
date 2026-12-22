@@ -20,6 +20,7 @@ import { Indicator } from "@/lib/api/unloads";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { buildSortCriteria } from "@/lib/sort";
@@ -192,6 +193,7 @@ function UnitQuantityAnomaliesPage() {
           <UnitQuantityComparisonDialog anomaly={item} />
         </div>
       )}
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(nextPage) => update({ page: nextPage }, false)}
       onSearchTextChange={(value) => update({ searchText: value || undefined })}
       onSearchVariantChange={(value) => update({ searchVariant: value })}

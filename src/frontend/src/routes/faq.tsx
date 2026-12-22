@@ -15,10 +15,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getFaqEvidence } from "@/lib/indicator-evidence";
 import { useLocale } from "@/lib/locale-context";
 import { parseMessageJson } from "@/lib/message-json";
+import { pageHead } from "@/lib/page-title";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/faq")({
+  head: () => pageHead(m.faq_title()),
   component: FaqPage,
 });
 

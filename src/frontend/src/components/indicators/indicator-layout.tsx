@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { LoadingRows, RetryableErrorState } from "@/components/data-state";
+import { DebouncedInput } from "@/components/debounced-input";
 import { ActiveFilters } from "@/components/filter-layout";
 import { Page } from "@/components/page-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -17,11 +16,11 @@ import {
 import type { UnloadRequestInput } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { getEffectiveUserRegions, useRegionLabels } from "@/lib/bindings";
-import { formatMonthName } from "@/lib/formatters";
+import { formatMonthName, formatNumber } from "@/lib/formatters";
 import type { IndicatorSlug } from "@/lib/indicator-evidence";
 import { getIndicatorRule } from "@/lib/indicator-evidence";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
-import { buildSortCriteria } from "@/lib/sort";
+import { buildExportSort } from "@/lib/sort";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -56,6 +55,8 @@ interface IndicatorLayoutProps {
   tradeMethods?: string[];
   tradeMethod?: string;
   onTradeMethodChange?: (v: string | undefined) => void;
+  /** Drops every filter of the list, the page-specific ones included. */
+  onClearFilters: () => void;
   page: number;
   totalPages: number;
   onPageChange: (p: number) => void;
@@ -90,7 +91,6 @@ interface IndicatorSearchControlsProps {
   searchText: string;
   onSearchVariantChange: (v: SearchVariant) => void;
   onSearchTextChange: (v: string) => void;
-  onPageReset?: () => void;
 }
 
 interface IndicatorYearFilterProps {
@@ -99,7 +99,6 @@ interface IndicatorYearFilterProps {
   allowAllYears?: boolean;
   onYearChange?: (v: IndicatorYear) => void;
   isLoading?: boolean;
-  onPageReset?: () => void;
 }
 
 interface IndicatorFiltersProps {
@@ -126,6 +125,12 @@ const searchPlaceholderByVariant = {
   customer: m.indicator_layout_search_placeholder_customer,
   supplier: m.indicator_layout_search_placeholder_supplier,
   id: m.indicator_layout_search_placeholder_id,
+} as const;
+
+const searchFieldByVariant = {
+  customer: m.indicator_layout_customer_field,
+  supplier: m.indicator_layout_supplier_field,
+  id: m.indicator_layout_id_field,
 } as const;
 
 function IndicatorLayoutRoot({
@@ -191,59 +196,33 @@ function IndicatorSearchControls({
   searchText,
   onSearchVariantChange,
   onSearchTextChange,
-  onPageReset,
 }: IndicatorSearchControlsProps) {
-  const [draftSearchText, setDraftSearchText] = useState(searchText);
-  const onSearchTextChangeRef = useRef(onSearchTextChange);
-  const onPageResetRef = useRef(onPageReset);
-
-  useEffect(() => {
-    onSearchTextChangeRef.current = onSearchTextChange;
-    onPageResetRef.current = onPageReset;
-  }, [onPageReset, onSearchTextChange]);
-
-  useEffect(() => {
-    setDraftSearchText(searchText);
-  }, [searchText]);
-
-  useEffect(() => {
-    if (draftSearchText === searchText) return;
-    const timeout = window.setTimeout(() => {
-      onSearchTextChangeRef.current(draftSearchText);
-      onPageResetRef.current?.();
-    }, 300);
-    return () => window.clearTimeout(timeout);
-  }, [draftSearchText, searchText]);
-
   return (
     <>
       <Select
         value={searchVariant}
-        onValueChange={(value: SearchVariant) => {
-          onSearchVariantChange(value);
-          onPageReset?.();
-        }}
+        onValueChange={(value: SearchVariant) => onSearchVariantChange(value)}
       >
-        <SelectTrigger className="w-auto shrink-0">
-          <span className="sr-only">{m.indicator_layout_search_by()}</span>
+        <SelectTrigger
+          className="w-auto shrink-0"
+          aria-label={m.indicator_layout_search_by()}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="customer">
-            {m.indicator_layout_customer_field()}
-          </SelectItem>
-          <SelectItem value="supplier">
-            {m.indicator_layout_supplier_field()}
-          </SelectItem>
-          <SelectItem value="id">{m.indicator_layout_id_field()}</SelectItem>
+          {(["customer", "supplier", "id"] as const).map((variant) => (
+            <SelectItem key={variant} value={variant}>
+              {searchFieldByVariant[variant]()}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
-      <Input
+      <DebouncedInput
         className="min-w-48 flex-1 lg:max-w-[34rem]"
         aria-label={m.indicator_layout_search_value()}
         placeholder={searchPlaceholderByVariant[searchVariant]()}
-        value={draftSearchText}
-        onChange={(event) => setDraftSearchText(event.target.value)}
+        value={searchText}
+        onValueChange={onSearchTextChange}
       />
     </>
   );
@@ -255,7 +234,6 @@ function IndicatorYearFilter({
   allowAllYears = false,
   onYearChange,
   isLoading = false,
-  onPageReset,
 }: IndicatorYearFilterProps) {
   if (!onYearChange || (!isLoading && (!years || years.length === 0))) {
     return null;
@@ -265,12 +243,14 @@ function IndicatorYearFilter({
     <Select
       value={year?.toString() ?? ""}
       disabled={isLoading}
-      onValueChange={(value) => {
-        onYearChange(value === "all" ? "all" : Number(value));
-        onPageReset?.();
-      }}
+      onValueChange={(value) =>
+        onYearChange(value === "all" ? "all" : Number(value))
+      }
     >
-      <SelectTrigger className="w-auto shrink-0">
+      <SelectTrigger
+        className="w-auto shrink-0"
+        aria-label={m.indicator_layout_year()}
+      >
         <span className="text-muted-foreground">
           {m.indicator_layout_year()}
         </span>
@@ -352,7 +332,9 @@ function IndicatorPagination({
       <p className="text-sm text-muted-foreground">
         {[
           totalCount != null
-            ? `${totalCount.toString()} ${m.indicator_layout_records()}`
+            ? m.indicator_layout_records({
+                count: formatNumber(Number(totalCount)),
+              })
             : null,
           paged ? m.indicator_layout_page({ page, totalPages }) : null,
         ]
@@ -408,6 +390,7 @@ export function IndicatorLayout({
   tradeMethods,
   tradeMethod,
   onTradeMethodChange,
+  onClearFilters,
   page,
   totalPages,
   onPageChange,
@@ -425,7 +408,6 @@ export function IndicatorLayout({
   children,
 }: IndicatorLayoutProps) {
   const locale = getLocale();
-  const resetPage = () => onPageChange(1);
   const numericYear = typeof year === "number" ? year : undefined;
   const { user } = useAuth();
   const regionLabels = useRegionLabels();
@@ -488,13 +470,14 @@ export function IndicatorLayout({
               indicator={unloadIndicator}
               disabled={isLoading || isError}
               page={page}
-              year={numericYear}
-              searchText={
-                searchVariant !== "customer"
-                  ? searchText
-                  : searchText || undefined
+              search={
+                searchText
+                  ? {
+                      field: searchFieldByVariant[searchVariant](),
+                      text: searchText,
+                    }
+                  : undefined
               }
-              searchVariant={searchVariant}
               commonFilters={{
                 years: numericYear ? [numericYear] : [],
                 months: month ? [month] : [],
@@ -510,11 +493,7 @@ export function IndicatorLayout({
                     }
                   : undefined,
               }}
-              sort={
-                unloadIndicator != null
-                  ? buildSortCriteria(sort ?? "", unloadIndicator)
-                  : undefined
-              }
+              sort={buildExportSort(sort ?? "", unloadIndicator)}
               request={unloadRequest}
             />
           ) : null
@@ -528,7 +507,6 @@ export function IndicatorLayout({
             searchText={searchText}
             onSearchVariantChange={onSearchVariantChange}
             onSearchTextChange={onSearchTextChange}
-            onPageReset={resetPage}
           />
           <IndicatorYearFilter
             years={years}
@@ -536,7 +514,6 @@ export function IndicatorLayout({
             allowAllYears={allowAllYears}
             onYearChange={onYearChange}
             isLoading={isLoading}
-            onPageReset={resetPage}
           />
           {months?.length && onMonthChange ? (
             <Select
@@ -545,7 +522,10 @@ export function IndicatorLayout({
                 onMonthChange(value === "all" ? undefined : Number(value))
               }
             >
-              <SelectTrigger className="w-auto shrink-0">
+              <SelectTrigger
+                className="w-auto shrink-0"
+                aria-label={m.risk_indicator_month()}
+              >
                 <span className="text-muted-foreground">
                   {m.risk_indicator_month()}
                 </span>
@@ -568,7 +548,10 @@ export function IndicatorLayout({
                 onRegionChange(value === "all" ? undefined : Number(value))
               }
             >
-              <SelectTrigger className="w-auto shrink-0">
+              <SelectTrigger
+                className="w-auto shrink-0"
+                aria-label={m.suspicious_contracts_region()}
+              >
                 <span className="text-muted-foreground">
                   {m.suspicious_contracts_region()}
                 </span>
@@ -591,7 +574,10 @@ export function IndicatorLayout({
                 onTradeMethodChange(value === "all" ? undefined : value)
               }
             >
-              <SelectTrigger className="w-auto shrink-0">
+              <SelectTrigger
+                className="w-auto shrink-0"
+                aria-label={m.public_indicators_procurement_method()}
+              >
                 <span className="text-muted-foreground">
                   {m.public_indicators_procurement_method()}
                 </span>
@@ -617,13 +603,7 @@ export function IndicatorLayout({
           filters={activeFilters}
           appliedLabel={m.indicator_layout_applied_filters()}
           clearAllLabel={m.indicator_layout_clear_all()}
-          onClearAll={() => {
-            onSearchTextChange("");
-            onYearChange?.("all");
-            onMonthChange?.(undefined);
-            onRegionChange?.(undefined);
-            onTradeMethodChange?.(undefined);
-          }}
+          onClearAll={onClearFilters}
         />
       </IndicatorFilters>
 

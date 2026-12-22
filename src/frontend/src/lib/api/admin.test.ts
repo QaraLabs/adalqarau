@@ -227,7 +227,7 @@ describe("admin export pagination", () => {
         onPageChange: vi.fn(),
       }),
     );
-    expect(singlePage).toContain(`1 ${m.indicator_layout_records()}`);
+    expect(singlePage).toContain(m.indicator_layout_records({ count: "1" }));
     expect(singlePage).not.toContain("aria-label");
     client.clear();
   });

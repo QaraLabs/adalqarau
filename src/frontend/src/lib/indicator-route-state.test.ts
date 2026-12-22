@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "./indicator-route-state";
 
@@ -45,5 +46,29 @@ describe("indicator route state", () => {
     expect(
       updateIndicatorSearch({ sort: "YEAR::DESC" }, { region: 3 }),
     ).toMatchObject({ region: 3, sort: "YEAR::DESC" });
+    expect(
+      updateIndicatorSearch({ year: "all" }, { sort: "YEAR::DESC" }),
+    ).toMatchObject({ year: "all", sort: "YEAR::DESC" });
+  });
+
+  it("clears every filter in one step and keeps the view", () => {
+    expect(
+      clearIndicatorFilters({
+        indicator: "repeated_need",
+        page: 3,
+        searchText: "Buyer",
+        searchVariant: "customer",
+        year: 2025,
+        region: 3,
+        sort: "COUNT::DESC",
+        truCode: "2620",
+        minDeviation: 40,
+      }),
+    ).toEqual({
+      indicator: "repeated_need",
+      searchVariant: "customer",
+      year: "all",
+      sort: "COUNT::DESC",
+    });
   });
 });

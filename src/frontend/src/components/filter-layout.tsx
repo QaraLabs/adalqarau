@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages.js";
 
 interface FilterGridProps {
   className?: string;
@@ -81,6 +82,7 @@ function ActiveFilters({
 
   return (
     <div
+      role="group"
       className={cn("flex flex-wrap items-center gap-2", className)}
       aria-label={appliedLabel}
     >
@@ -94,7 +96,10 @@ function ActiveFilters({
           variant="outline"
           size="xs"
           onClick={filter.onRemove}
-          aria-label={`${filter.label}: ${filter.value}`}
+          aria-label={m.filter_remove({
+            label: filter.label,
+            value: filter.value,
+          })}
         >
           <span className="font-medium">{filter.label}:</span> {filter.value}
           <X data-icon="inline-end" />

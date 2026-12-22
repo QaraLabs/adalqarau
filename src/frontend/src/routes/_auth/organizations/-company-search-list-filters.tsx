@@ -1,4 +1,5 @@
 import { AlertTriangle, ChevronDown, ListFilter } from "lucide-react";
+import { DebouncedInput } from "@/components/debounced-input";
 import { ActiveFilters } from "@/components/filter-layout";
 import { IndicatorCode } from "@/components/indicators/indicator-code";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ type CompanySearchFiltersProps = {
   minimumSignals?: number;
   onEnabledChange: (enabled: Set<IndicatorKey>) => void;
   onMinimumSignalsChange: (value: number | undefined) => void;
+  onClearFilters: () => void;
   query: string;
   onQueryChange: (value: string) => void;
   sortBy: CompanySearchSort;
@@ -49,6 +51,7 @@ export function CompanySearchFilters({
   minimumSignals,
   onEnabledChange,
   onMinimumSignalsChange,
+  onClearFilters,
   query,
   onQueryChange,
   sortBy,
@@ -73,6 +76,7 @@ export function CompanySearchFilters({
       <div className="flex flex-wrap items-center gap-3">
         <Input
           className="w-full sm:w-80"
+          aria-label={copy.companySearchPlaceholder}
           placeholder={copy.companySearchPlaceholder}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
@@ -147,7 +151,10 @@ export function CompanySearchFilters({
           value={String(sortBy)}
           onValueChange={(value) => onSortChange(Number(value))}
         >
-          <SelectTrigger className="w-full sm:w-[16rem]">
+          <SelectTrigger
+            className="w-full sm:w-[16rem]"
+            aria-label={copy.sortPlaceholder}
+          >
             <SelectValue placeholder={copy.sortPlaceholder} />
           </SelectTrigger>
           <SelectContent>
@@ -159,17 +166,22 @@ export function CompanySearchFilters({
             </SelectItem>
           </SelectContent>
         </Select>
-        <Input
+        <DebouncedInput
           className="w-full sm:w-44"
           type="number"
           min={0}
-          value={minimumSignals ?? ""}
+          step={1}
+          aria-label={m.company_search_minimum_signals()}
           placeholder={m.company_search_minimum_signals()}
-          onChange={(event) =>
+          value={minimumSignals?.toString() ?? ""}
+          onValueChange={(value) => {
+            const count = Number(value);
             onMinimumSignalsChange(
-              event.target.value ? Number(event.target.value) : undefined,
-            )
-          }
+              value && Number.isInteger(count) && count >= 0
+                ? count
+                : undefined,
+            );
+          }}
         />
         {isFetching && !isPending ? (
           <span className="text-xs text-muted-foreground">
@@ -220,11 +232,7 @@ export function CompanySearchFilters({
               ]
             : []),
         ]}
-        onClearAll={() => {
-          onQueryChange("");
-          onMinimumSignalsChange(undefined);
-          onEnabledChange(new Set(indicatorConfig.map((item) => item.key)));
-        }}
+        onClearAll={onClearFilters}
       />
     </>
   );

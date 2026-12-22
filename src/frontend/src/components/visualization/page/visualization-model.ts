@@ -10,7 +10,11 @@ import type {
   TradeMethodData,
   YearCount,
 } from "@/lib/api/visualization";
-import { formatNumber } from "@/lib/formatters";
+import {
+  formatCompactNumber,
+  formatNumber,
+  formatPercent,
+} from "@/lib/formatters";
 import type { BaseCounts } from "@/lib/indicator-rates";
 import type { Locale } from "@/lib/locale";
 import { localizedTradeMethodName } from "@/lib/localized-domain";
@@ -209,8 +213,8 @@ export type VisualizationCopy = {
   indicators: Record<IndicatorKey, string>;
 };
 
-const AXIS_COLOR = "#9ca3af";
-const SPLIT_LINE_COLOR = "rgba(255,255,255,0.12)";
+// Axis, grid and label colors come from the page theme, see `EChart`.
+const TOOLTIP_MUTED = "#9ca3af";
 const TOOLTIP_BG = "rgba(17,24,39,0.96)";
 const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
 
@@ -218,20 +222,16 @@ function getChartBaseOption(): EChartsOption {
   return {
     backgroundColor: "transparent",
     animationDuration: 300,
-    textStyle: {
-      color: AXIS_COLOR,
-      fontFamily: "inherit",
-    },
+    textStyle: { fontFamily: "inherit" },
     tooltip: {
       backgroundColor: TOOLTIP_BG,
       borderColor: TOOLTIP_BORDER,
       textStyle: { color: "#f8fafc" },
     },
     legend: {
-      textStyle: { color: AXIS_COLOR, fontSize: 12 },
+      textStyle: { fontSize: 12 },
       icon: "roundRect",
       itemGap: 16,
-      pageTextStyle: { color: AXIS_COLOR },
     },
     grid: {
       left: "3%",
@@ -249,8 +249,7 @@ function categoryAxis(
   return {
     type: "category",
     data,
-    axisLine: { lineStyle: { color: AXIS_COLOR } },
-    axisLabel: { color: AXIS_COLOR, fontSize: 11 },
+    axisLabel: { fontSize: 11 },
     axisTick: { show: false },
     splitLine: { show: false },
     ...extra,
@@ -261,9 +260,8 @@ function valueAxis(extra: Record<string, unknown> = {}) {
   return {
     type: "value",
     axisLine: { show: false },
-    axisLabel: { color: AXIS_COLOR, fontSize: 11 },
+    axisLabel: { fontSize: 11 },
     axisTick: { show: false },
-    splitLine: { lineStyle: { color: SPLIT_LINE_COLOR } },
     ...extra,
   } as YAxisComponentOption;
 }
@@ -292,7 +290,7 @@ export function buildMarketGrowthChart(
     },
     xAxis: categoryAxis(sorted.map((item) => item.year)),
     yAxis: valueAxis({
-      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+      axisLabel: { formatter: formatCompactNumber },
     }),
     series: [
       {
@@ -346,7 +344,7 @@ export function buildCumulativeMarketChart(
       },
     ),
     yAxis: valueAxis({
-      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+      axisLabel: { formatter: formatCompactNumber },
     }),
     series: [
       {
@@ -404,7 +402,7 @@ export function buildTradeMethodStackedBarChart(
     },
     xAxis: categoryAxis(years),
     yAxis: valueAxis({
-      axisLabel: { color: AXIS_COLOR, formatter: formatCompactAxis },
+      axisLabel: { formatter: formatCompactNumber },
     }),
     series: methods.map((method, index) => ({
       name:
@@ -465,7 +463,7 @@ export function buildTradeMethodAreaChart(
     xAxis: categoryAxis(years, { boundaryGap: false }),
     yAxis: valueAxis({
       max: 100,
-      axisLabel: { color: AXIS_COLOR, formatter: "{value}%" },
+      axisLabel: { formatter: "{value}%" },
     }),
     series: methods.map((method, index) => ({
       name:
@@ -663,13 +661,6 @@ export function getTradeMethodDisplayName(
   );
 }
 
-export function formatSignedPercent(value: number) {
-  const formatted = `${Math.abs(value).toFixed(1)}%`;
-  if (value > 0) return `+${formatted}`;
-  if (value < 0) return `-${formatted}`;
-  return "0%";
-}
-
 export function sumYearCounts(
   years: YearCount[],
   showCurrentYear: boolean,
@@ -708,12 +699,6 @@ export function categoricalColor(index: number): string {
   return CATEGORICAL_COLORS[index] ?? OTHER_SERIES_COLOR;
 }
 
-function formatCompactAxis(value: number) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
-  return String(value);
-}
-
 function formatTradeMethodTooltip(
   params: unknown,
   isPercent: boolean,
@@ -744,13 +729,13 @@ function formatTradeMethodTooltip(
 
   visibleItems.forEach((item) => {
     const formattedValue = isPercent
-      ? `${item.value.toFixed(2)}%`
+      ? formatPercent(item.value, 2)
       : formatNumber(item.value);
     html += `${item.marker} ${item.seriesName}: ${formattedValue}<br/>`;
   });
 
   if (items.length > visibleItems.length) {
-    html += `<span style="color:${AXIS_COLOR}">${copy.moreItems(items.length - visibleItems.length)}</span>`;
+    html += `<span style="color:${TOOLTIP_MUTED}">${copy.moreItems(items.length - visibleItems.length)}</span>`;
   }
 
   return html;

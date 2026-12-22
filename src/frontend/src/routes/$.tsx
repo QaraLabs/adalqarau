@@ -9,9 +9,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/$")({
+  head: () => pageHead(m.not_found_title()),
   component: NotFoundPage,
 });
 

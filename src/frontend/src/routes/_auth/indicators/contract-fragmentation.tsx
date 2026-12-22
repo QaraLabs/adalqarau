@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 import { z } from "zod";
 import { CompanyLink } from "@/components/indicators/company-link";
 import { ContractFragmentationContractsDialog } from "@/components/indicators/contract-fragmentation-contracts-dialog";
@@ -7,10 +6,10 @@ import { useIndicatorCopy } from "@/components/indicators/indicator-copy";
 import { buildIndicatorDimensionColumns } from "@/components/indicators/indicator-dimension-column";
 import { IndicatorLayout } from "@/components/indicators/indicator-layout";
 import { SortableHeader } from "@/components/indicators/sortable-header";
+import { TruCodeFilter } from "@/components/indicators/tru-code-filter";
 import { TruCodeLabel } from "@/components/indicators/tru-code-label";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
 import {
   useContractFragmentations,
   useContractFragmentationFilterOptions,
@@ -23,6 +22,7 @@ import { formatCurrency } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
@@ -80,7 +80,6 @@ function ContractFragmentationPage() {
   const searchText = exactId == null ? (routeSearchText ?? "") : exactId;
   const searchVariant =
     exactId == null ? (routeSearchVariant ?? "customer") : "id";
-  const [truCodeInput, setTruCodeInput] = useState(truCode);
 
   type RouteSearch = ReturnType<typeof Route.useSearch>;
   function update(updates: Partial<RouteSearch>, resetPage = true) {
@@ -260,36 +259,6 @@ function ContractFragmentationPage() {
     },
   ];
 
-  const truFilter = (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-1">
-        <Input
-          className="w-32 font-mono"
-          placeholder={copy.truCodePlaceholder}
-          value={truCodeInput}
-          onChange={(e) => setTruCodeInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              update({ truCode: truCodeInput.trim() || undefined });
-            }
-          }}
-        />
-        {truCode && (
-          <button
-            className="h-8 rounded-lg border px-3 text-sm text-muted-foreground hover:bg-muted"
-            onClick={() => {
-              setTruCodeInput("");
-              update({ truCode: undefined });
-            }}
-          >
-            ×
-          </button>
-        )}
-      </div>
-    </div>
-  );
-
   return (
     <IndicatorLayout
       indicator="contract-fragmentation"
@@ -318,6 +287,7 @@ function ContractFragmentationPage() {
       onTradeMethodChange={(v) => update({ faktTradeMethod: v })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}
@@ -333,7 +303,10 @@ function ContractFragmentationPage() {
         exactId: exactId == null ? undefined : BigInt(exactId),
       }}
       filters={
-        <div className="flex flex-wrap items-end gap-3">{truFilter}</div>
+        <TruCodeFilter
+          value={truCode}
+          onValueChange={(value) => update({ truCode: value })}
+        />
       }
     >
       <DataTable

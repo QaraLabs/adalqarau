@@ -62,7 +62,7 @@ function search(isError: boolean, cached = false, isPending = false) {
         page: 1,
         onPageChange: vi.fn(),
         enabled: new Set<IndicatorKey>(),
-        expandedRows: new Set<number>(),
+        expandedRows: new Set<string>(),
         setExpandedRows: vi.fn(),
         queryEnabled: true,
         hasInput: false,

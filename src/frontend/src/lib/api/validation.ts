@@ -5,6 +5,7 @@ import {
   UserRole,
 } from "@proto/shared/v1/shared_pb";
 import { z } from "zod";
+import { almatyCalendar } from "@/lib/formatters";
 import type {
   CommonFiltersInput,
   PaginationInput,
@@ -24,7 +25,7 @@ export const yearSchema = z
   .int()
   .min(1991)
   // Workers report epoch time during module initialization; read the request clock.
-  .refine((year) => year <= new Date().getFullYear() + 1);
+  .refine((year) => year <= almatyCalendar(new Date()).year + 1);
 export const percentageSchema = z.number().finite().min(0).max(100);
 
 export function numericEnumSchema<T extends number>(

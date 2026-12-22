@@ -11,11 +11,14 @@ import type {
 } from "@/components/visualization/page/visualization-route";
 import { VISUALIZATION_PAGE_TABS } from "@/components/visualization/page/visualization-route";
 import { VisualizationTabs } from "@/components/visualization/page/visualization-tabs";
+import { almatyCalendar } from "@/lib/formatters";
+import { pageHead } from "@/lib/page-title";
 import type { IndicatorAnalyticsKey } from "@/lib/product-catalog";
 import {
   PRODUCT_INDICATORS,
   PRODUCT_INDICATORS_BY_FAMILY,
 } from "@/lib/product-catalog";
+import { m } from "@/paraglide/messages.js";
 
 const INDICATOR_FAMILIES = Object.keys(PRODUCT_INDICATORS_BY_FAMILY) as [
   keyof typeof PRODUCT_INDICATORS_BY_FAMILY,
@@ -36,6 +39,7 @@ export const statisticsSearchSchema = z.object({
 
 export const Route = createFileRoute("/_auth/statistics")({
   validateSearch: statisticsSearchSchema,
+  head: () => pageHead(m.common_visualization()),
   component: StatisticsPage,
 });
 
@@ -43,12 +47,12 @@ function StatisticsPage() {
   // Changing the locale reloads the page, so the copy is fixed for its life
   // and stays referentially stable for memoized chart options.
   const copy = useMemo(() => getVisualizationCopy(), []);
-  const [currentYear] = useState(() => new Date().getFullYear());
+  const [currentYear] = useState(() => almatyCalendar(new Date()).year);
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const activePageTab = search.tab ?? "overview";
   const [showCurrentYear, setShowCurrentYear] = useState(
-    () => new Date().getMonth() >= 3,
+    () => almatyCalendar(new Date()).month >= 4,
   );
 
   return (

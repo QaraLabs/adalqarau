@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { m } from "@/paraglide/messages.js";
 
 interface SortableHeaderProps {
   field: string;
@@ -37,6 +38,7 @@ export function SortableHeader({
 
   return (
     <button
+      type="button"
       className={cn(
         "flex w-full items-center gap-1 transition-colors hover:text-foreground",
         className,
@@ -44,6 +46,13 @@ export function SortableHeader({
       onClick={handleClick}
     >
       {children}
+      {isActive ? (
+        <span className="sr-only">
+          {currentOrder === "DESC"
+            ? m.unloads_sort_desc()
+            : m.unloads_sort_asc()}
+        </span>
+      ) : null}
       <Icon
         className={cn(
           "h-3.5 w-3.5 shrink-0",

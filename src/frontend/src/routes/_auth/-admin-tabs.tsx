@@ -276,7 +276,7 @@ export function AdminUsersTab() {
         <span
           className={`text-xs ${
             row.original.telegramConnected
-              ? "text-green-600 dark:text-green-400"
+              ? "text-green-700 dark:text-green-400"
               : "text-muted-foreground"
           }`}
         >
@@ -325,6 +325,7 @@ export function AdminUsersTab() {
       <div className="space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Input
+            aria-label={copy.users.searchPlaceholder}
             placeholder={copy.users.searchPlaceholder}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
