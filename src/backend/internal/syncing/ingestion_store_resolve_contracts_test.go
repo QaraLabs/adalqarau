@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,6 +34,41 @@ func TestResolveFillsRegionAndBinsOfTheNewestSnapshot(t *testing.T) {
 	require.Len(t, resolved, 1)
 	assert.Equal(t, int32(7), resolved[0].RegionID)
 	assert.Equal(t, "new", resolved[0].Customer.BIN)
+}
+
+// The contract row names its parties by BIN and the company card is found by the
+// same BIN, so a BIN resolved for the card has to reach the row.
+func TestResolveGivesTheContractRowTheResolvedBins(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		row, card         string
+		iin               string
+		wantRow, wantCard string
+	}{
+		"spaces around the BIN":           {row: " 100 ", wantRow: "100", wantCard: "100"},
+		"a BIN only the company has":      {card: " 100", wantRow: "100", wantCard: "100"},
+		"a person known by IIN":           {iin: "200", wantRow: "200", wantCard: "200"},
+		"no BIN anywhere":                 {row: "  "},
+		"two BINs: each keeps its source": {row: "100", card: "300", wantRow: "100", wantCard: "300"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			party := company.Company{BIN: test.card, IIN: test.iin}
+			resolved, err := NewIngestionStore(resolveQueriesStub{}).Resolve(t.Context(), []contract.Contract{{
+				ID: 1, CustomerBIN: test.row, SupplierBIN: test.row, Customer: party, Supplier: party,
+			}})
+
+			require.NoError(t, err)
+			require.Len(t, resolved, 1)
+			assert.Equal(t, test.wantRow, resolved[0].CustomerBIN)
+			assert.Equal(t, test.wantRow, resolved[0].SupplierBIN)
+			assert.Equal(t, test.wantCard, resolved[0].Customer.BIN)
+			assert.Equal(t, test.wantCard, resolved[0].Supplier.BIN)
+		})
+	}
 }
 
 func TestResolveFailsWithoutRegions(t *testing.T) {
