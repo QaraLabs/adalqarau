@@ -631,6 +631,8 @@ type reportStore struct {
 	files      map[string]bool
 	published  string
 	requesters map[string][]string
+	// existsErr fails the check of a stored file.
+	existsErr error
 }
 
 func (s *reportStore) UploadFile(_ context.Context, _, key string, _ []byte, _ string) (string, error) {
@@ -652,7 +654,7 @@ func (s *reportStore) DeleteFile(_ context.Context, _, key string) error {
 func (s *reportStore) FileExists(_ context.Context, _, key string) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.files[key], nil
+	return s.files[key] && s.existsErr == nil, s.existsErr
 }
 
 func (*reportStore) PresignFileDownload(_ context.Context, _, key string, _ time.Duration) (string, error) {
@@ -761,4 +763,49 @@ func TestAMissingFileOfACompanyReportIsReplaced(t *testing.T) {
 	assert.NotEqual(t, "lost.docx", result.URL)
 	assert.Equal(t, store.published, result.URL)
 	assert.Equal(t, map[string]bool{store.published: true}, store.files)
+}
+
+// A request that loses the race for the report of the day has generated a file
+// that is dropped. When the storage cannot confirm the published one just then,
+// the report exists all the same, and the request must not end as a failure.
+func TestAReportPublishedMeanwhileIsSharedWhenTheStorageCheckFails(t *testing.T) {
+	t.Parallel()
+	const requests = 2
+	store, service := newReportStore(requests)
+	store.existsErr = errors.New("storage unavailable")
+
+	urls := make([]string, requests)
+	g, ctx := errgroup.WithContext(t.Context())
+	for i := range requests {
+		g.Go(func() error {
+			result, err := requestReport(ctx, service, fmt.Sprintf("user-%d", i))
+			if err == nil {
+				urls[i] = result.URL
+			}
+			return err
+		})
+	}
+	require.NoError(t, g.Wait())
+
+	assert.Equal(t, []string{store.published, store.published}, urls)
+	assert.Equal(t, map[string]bool{store.published: true}, store.files)
+	assert.ElementsMatch(t, []string{"user-0", "user-1"}, store.requesters[store.published])
+}
+
+// Without the check nothing tells that the recorded file is gone, so a new one
+// could not replace it: the recorded report is shared instead of generating one
+// in vain.
+func TestARecordedReportIsSharedWhenTheStorageCheckFails(t *testing.T) {
+	t.Parallel()
+	store, service := newReportStore(0)
+	store.published = "recorded.docx"
+	store.files["recorded.docx"] = true
+	store.existsErr = errors.New("storage unavailable")
+
+	result, err := requestReport(t.Context(), service, "analyst")
+	require.NoError(t, err)
+
+	assert.Equal(t, "recorded.docx", result.URL)
+	assert.Equal(t, map[string]bool{"recorded.docx": true}, store.files)
+	assert.Equal(t, []string{"analyst"}, store.requesters["recorded.docx"])
 }
