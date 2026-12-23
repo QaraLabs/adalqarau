@@ -68,7 +68,10 @@ func (r *Repository) ListUserReports(
 	return reports, nil
 }
 
-func (r *Repository) UpsertDailyCompanyReport(
+// PublishDailyCompanyReport makes a stored file the report of the day. It
+// reports false when another file already is, unless that one is
+// missingObjectKey, which the caller knows to be gone from the storage.
+func (r *Repository) PublishDailyCompanyReport(
 	ctx context.Context,
 	bin string,
 	reportDate time.Time,
@@ -77,24 +80,26 @@ func (r *Repository) UpsertDailyCompanyReport(
 	bucket string,
 	objectKey string,
 	createdBy string,
-) error {
-	err := r.queries.UpsertDailyCompanyReport(
+	missingObjectKey string,
+) (bool, error) {
+	rows, err := r.queries.PublishDailyCompanyReport(
 		ctx,
-		db.UpsertDailyCompanyReportParams{
-			Bin:             bin,
-			ReportDate:      pgtype.Date{Time: reportDate, Valid: true},
-			RegionsScope:    regionsScope,
-			IndicatorsScope: indicatorsScope,
-			Bucket:          bucket,
-			ObjectKey:       objectKey,
-			CreatedBy:       createdBy,
+		db.PublishDailyCompanyReportParams{
+			Bin:              bin,
+			ReportDate:       pgtype.Date{Time: reportDate, Valid: true},
+			RegionsScope:     regionsScope,
+			IndicatorsScope:  indicatorsScope,
+			Bucket:           bucket,
+			ObjectKey:        objectKey,
+			CreatedBy:        createdBy,
+			MissingObjectKey: missingObjectKey,
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("upsert daily company report: %w", err)
+		return false, fmt.Errorf("publish daily company report: %w", err)
 	}
 
-	return nil
+	return rows > 0, nil
 }
 
 // AddCompanyReportRequester records access without changing the artifact's author or expiry.

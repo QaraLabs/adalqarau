@@ -99,6 +99,7 @@ type ReportStorage interface {
 	) (string, error)
 	PresignFileDownload(ctx context.Context, bucket, key string, expires time.Duration) (string, error)
 	FileExists(ctx context.Context, bucket, key string) (bool, error)
+	DeleteFile(ctx context.Context, bucket, key string) error
 	GetBucket() string
 }
 
@@ -111,7 +112,9 @@ type ReportCacheRepository interface {
 		regionsScope string,
 		indicatorsScope string,
 	) (bucket string, objectKey string, createdAt time.Time, err error)
-	UpsertDailyCompanyReport(
+	// PublishDailyCompanyReport reports false when another file already is the
+	// report of the day and is not missingObjectKey.
+	PublishDailyCompanyReport(
 		ctx context.Context,
 		bin string,
 		reportDate time.Time,
@@ -120,7 +123,8 @@ type ReportCacheRepository interface {
 		bucket string,
 		objectKey string,
 		createdBy string,
-	) error
+		missingObjectKey string,
+	) (published bool, err error)
 	ListUserReports(
 		ctx context.Context,
 		createdBy string,

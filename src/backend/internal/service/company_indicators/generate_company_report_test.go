@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sync/errgroup"
 )
 
 func TestNormalizeRequestedIndicators(t *testing.T) {
@@ -390,6 +392,8 @@ func (s *stubReportStorage) FileExists(_ context.Context, _, _ string) (bool, er
 	return true, nil
 }
 
+func (s *stubReportStorage) DeleteFile(context.Context, string, string) error { return nil }
+
 func (s *stubReportStorage) GetBucket() string {
 	return s.bucket
 }
@@ -439,7 +443,7 @@ func (s *stubReportCacheRepo) ListUserReports(
 	return nil, nil
 }
 
-func (s *stubReportCacheRepo) UpsertDailyCompanyReport(
+func (s *stubReportCacheRepo) PublishDailyCompanyReport(
 	_ context.Context,
 	bin string,
 	_ time.Time,
@@ -448,13 +452,14 @@ func (s *stubReportCacheRepo) UpsertDailyCompanyReport(
 	_ string,
 	_ string,
 	_ string,
-) error {
+	_ string,
+) (bool, error) {
 	s.upsertCalls++
 	s.capturedBin = bin
 	s.capturedRegionsScope = regionsScope
 	s.capturedIndicatorsScope = indicatorsScope
 
-	return nil
+	return true, nil
 }
 
 type stubRepository struct {
@@ -612,4 +617,148 @@ func TestCachedCompanyReportHistoryFailurePreventsLink(t *testing.T) {
 	result, err := service.GenerateCompanyReport(authctx.SetContextInfo(t.Context(), authctx.ContextInfo{Username: "second", Regions: region.Regions{1}}), GenerateReportCommand{BIN: "123", Year: 2024})
 	require.ErrorContains(t, err, "history unavailable")
 	require.Nil(t, result)
+}
+
+// reportStore is a storage and the table of daily reports, with the rules of
+// PublishDailyCompanyReport.
+type reportStore struct {
+	*stubReportCacheRepo
+	// uploading holds the first uploads back until all of them have started,
+	// so that every request has missed the cache.
+	uploading sync.WaitGroup
+
+	mu         sync.Mutex
+	files      map[string]bool
+	published  string
+	requesters map[string][]string
+}
+
+func (s *reportStore) UploadFile(_ context.Context, _, key string, _ []byte, _ string) (string, error) {
+	s.uploading.Done()
+	s.uploading.Wait()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.files[key] = true
+	return key, nil
+}
+
+func (s *reportStore) DeleteFile(_ context.Context, _, key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.files, key)
+	return nil
+}
+
+func (s *reportStore) FileExists(_ context.Context, _, key string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.files[key], nil
+}
+
+func (*reportStore) PresignFileDownload(_ context.Context, _, key string, _ time.Duration) (string, error) {
+	return key, nil
+}
+
+func (*reportStore) GetBucket() string { return "reports" }
+
+func (s *reportStore) GetDailyCompanyReport(
+	context.Context, string, time.Time, string, string,
+) (string, string, time.Time, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return "reports", s.published, time.Now(), nil
+}
+
+func (s *reportStore) PublishDailyCompanyReport(
+	_ context.Context, _ string, _ time.Time, _, _, _, objectKey, _, missingObjectKey string,
+) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.published != "" && s.published != missingObjectKey {
+		return false, nil
+	}
+	s.published = objectKey
+	return true, nil
+}
+
+func (s *reportStore) AddCompanyReportRequester(_ context.Context, _, objectKey, requester string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if objectKey != s.published {
+		return errors.New("no such report")
+	}
+	s.requesters[objectKey] = append(s.requesters[objectKey], requester)
+	return nil
+}
+
+func newReportStore(uploads int) (*reportStore, *Service) {
+	store := &reportStore{
+		stubReportCacheRepo: &stubReportCacheRepo{},
+		files:               make(map[string]bool),
+		requesters:          make(map[string][]string),
+	}
+	store.uploading.Add(uploads)
+	return store, &Service{
+		logger: slog.New(slog.DiscardHandler),
+		repo: &stubRepository{getCompanyIndicatorsSummary: func(context.Context, string, int32) (*modelcompanyindicators.IndicatorSummary, error) {
+			return &modelcompanyindicators.IndicatorSummary{}, nil
+		}},
+		customerSupplierRepo: &stubCustomerSupplierRepository{getCompanyByBIN: func(_ context.Context, bin string) (*company.Company, error) {
+			return &company.Company{BIN: bin}, nil
+		}},
+		reportStorage: store, reportCacheRepo: store,
+		reportNotifier: NoopCompanyReportNotifier{}, reportRenderer: plainReportRenderer{},
+	}
+}
+
+type plainReportRenderer struct{}
+
+func (plainReportRenderer) RenderCompanyReport(CompanyReportDocument) ([]byte, error) {
+	return []byte("docx"), nil
+}
+
+func requestReport(ctx context.Context, service *Service, username string) (*GenerateReportResult, error) {
+	return service.GenerateCompanyReport(authctx.SetContextInfo(ctx, authctx.ContextInfo{
+		Username: username, Regions: region.Regions{1},
+	}), GenerateReportCommand{BIN: "000000000001", Year: 2024})
+}
+
+// Requests that all miss the cache render the report at the same time. One of
+// them publishes it, the others share it, and no other file is left.
+func TestSimultaneousRequestsShareOneCompanyReport(t *testing.T) {
+	t.Parallel()
+	const requests = 4
+	store, service := newReportStore(requests)
+
+	urls := make([]string, requests)
+	g, ctx := errgroup.WithContext(t.Context())
+	for i := range requests {
+		g.Go(func() error {
+			result, err := requestReport(ctx, service, fmt.Sprintf("user-%d", i))
+			if err == nil {
+				urls[i] = result.URL
+			}
+			return err
+		})
+	}
+	require.NoError(t, g.Wait())
+
+	assert.Equal(t, map[string]bool{store.published: true}, store.files)
+	for _, url := range urls {
+		assert.Equal(t, store.published, url)
+	}
+	assert.ElementsMatch(t, []string{"user-0", "user-1", "user-2", "user-3"}, store.requesters[store.published])
+}
+
+func TestAMissingFileOfACompanyReportIsReplaced(t *testing.T) {
+	t.Parallel()
+	store, service := newReportStore(1)
+	store.published = "lost.docx"
+
+	result, err := requestReport(t.Context(), service, "analyst")
+	require.NoError(t, err)
+
+	assert.NotEqual(t, "lost.docx", result.URL)
+	assert.Equal(t, store.published, result.URL)
+	assert.Equal(t, map[string]bool{store.published: true}, store.files)
 }

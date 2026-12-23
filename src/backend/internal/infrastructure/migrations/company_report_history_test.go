@@ -84,7 +84,16 @@ func TestCompanyReportRequesterHistory(t *testing.T) {
 	require.NoError(t, database.QueryRowContext(ctx, `SELECT count(*) FROM company_report_requesters`).Scan(&count))
 	require.Zero(t, count)
 
-	require.NoError(t, repo.UpsertDailyCompanyReport(ctx, "456", time.Now().UTC(), "2", "2024:public:4", "reports", "new.docx", "new-author"))
+	publish := func(objectKey, missingObjectKey string) bool {
+		published, publishErr := repo.PublishDailyCompanyReport(ctx, "456", time.Now().UTC(), "2", "2024:public:4",
+			"reports", objectKey, "new-author", missingObjectKey)
+		require.NoError(t, publishErr)
+		return published
+	}
+	require.True(t, publish("first.docx", ""))
+	require.False(t, publish("second.docx", ""), "the report already published stays")
+	require.False(t, publish("second.docx", "other.docx"))
+	require.True(t, publish("new.docx", "first.docx"), "a report whose file is gone is replaced")
 	require.NoError(t, repo.AddCompanyReportRequester(ctx, "reports", "new.docx", "new-requester"))
 	cached, err := queries.GetDailyCompanyReport(ctx, db.GetDailyCompanyReportParams{Bin: "456", ReportDate: pgtype.Date{Time: time.Now().UTC(), Valid: true}, RegionsScope: "2", IndicatorsScope: "2024:public:4"})
 	require.NoError(t, err)

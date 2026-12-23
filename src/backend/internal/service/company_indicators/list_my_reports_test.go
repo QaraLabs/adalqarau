@@ -26,8 +26,8 @@ type listReportsCache struct {
 func (*listReportsCache) GetDailyCompanyReport(context.Context, string, time.Time, string, string) (string, string, time.Time, error) {
 	return "", "", time.Time{}, nil
 }
-func (*listReportsCache) UpsertDailyCompanyReport(context.Context, string, time.Time, string, string, string, string, string) error {
-	return nil
+func (*listReportsCache) PublishDailyCompanyReport(context.Context, string, time.Time, string, string, string, string, string, string) (bool, error) {
+	return true, nil
 }
 func (s *listReportsCache) ListUserReports(context.Context, string) ([]companyindicatorsmodel.UserReport, error) {
 	return s.rows, s.err
@@ -45,6 +45,8 @@ func (s *listReportsStorage) PresignFileDownload(ctx context.Context, bucket, ke
 	s.calls++
 	return s.presign(ctx, bucket, key, expires)
 }
+func (*listReportsStorage) DeleteFile(context.Context, string, string) error { return nil }
+
 func (*listReportsStorage) FileExists(context.Context, string, string) (bool, error) {
 	return false, nil
 }
