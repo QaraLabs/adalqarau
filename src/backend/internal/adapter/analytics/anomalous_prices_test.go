@@ -101,7 +101,14 @@ func anomalousPricesPlainRow() map[string]*analyticsv1.Cell {
 }
 
 func anomalousPricesFake(rows ...map[string]*analyticsv1.Cell) *tablesFake {
-	return &tablesFake{tables: map[string]tableRows{anomalousPricesTable: rows}}
+	return &tablesFake{
+		tables: map[string]tableRows{
+			anomalousPricesTable: rows,
+			// The contract of the comparable purchase, where the scope allows it.
+			contractsTable: {{"id": integerCell(21), "supplier_bin": textCell("400")}},
+		},
+		publishedAt: timestamppb.Now(),
+	}
 }
 
 func TestAnomalousPricesListSendsFilterScopeSortAndPage(t *testing.T) {
@@ -473,7 +480,7 @@ func TestAnomalousPricesComparisonDescribesTheGroupAndTheBoundary(t *testing.T) 
 	comparison, err := reads.Comparison(withRegions(region.Astana, region.Almaty), 9007199254740991)
 	require.NoError(t, err)
 
-	require.Len(t, fake.queries, 1)
+	require.Len(t, fake.queries, 2)
 	request := fake.queries[0]
 	assert.Equal(t, "anomalous_prices", request.GetTable())
 	assert.False(t, request.GetScope().GetAllRegions())
@@ -529,6 +536,32 @@ func TestAnomalousPricesComparisonDescribesTheGroupAndTheBoundary(t *testing.T) 
 		GroupSize:           new(int64(37)),
 		ComparedTo:          new("effective compared price from description"),
 	}, comparison)
+}
+
+// A group spans the country. Its median is a number of the group, while the
+// purchase behind it belongs to somebody's region.
+func TestAnomalousPricesComparisonLeavesOutAPurchaseOfAnotherRegion(t *testing.T) {
+	t.Parallel()
+	fake := anomalousPricesFake(anomalousPricesMarketRow())
+	fake.tables[contractsTable] = nil
+	reads := newTablesClient(t, fake).AnomalousPricesReads()
+
+	comparison, err := reads.Comparison(withRegions(region.Astana), 1)
+	require.NoError(t, err)
+
+	assert.Nil(t, comparison.Median)
+	assert.InDelta(t, 200, comparison.MedianPrice, 0)
+	require.Len(t, fake.queries, 2)
+	contracts := fake.queries[1]
+	assert.Equal(t, contractsTable, contracts.GetTable())
+	assert.Equal(t, []int32{int32(region.Astana)}, contracts.GetScope().GetAllowed().GetRegionIds())
+	assert.Equal(t, []string{"id IN 21"}, roadmapSignalWhere(contracts.GetWhere()))
+	assert.Equal(t, "b1", fake.queries[0].GetBuildId())
+	assert.Equal(t, "b1", contracts.GetBuildId(), "both reads are of one build")
+
+	comparison, err = reads.Comparison(withRegions(), 1)
+	require.NoError(t, err)
+	assert.NotNil(t, comparison.Median, "a caller of every region sees the purchase")
 }
 
 func TestAnomalousPricesComparisonOfAComparablePurchaseWithMissingValues(t *testing.T) {
@@ -616,7 +649,7 @@ func TestAnomalousPricesYearsAndLastUpdate(t *testing.T) {
 
 func TestAnomalousPricesLastUpdateBeforeTheFirstBuildIsUnknown(t *testing.T) {
 	t.Parallel()
-	reads := newTablesClient(t, anomalousPricesFake()).AnomalousPricesReads()
+	reads := newTablesClient(t, &tablesFake{}).AnomalousPricesReads()
 
 	updatedAt, err := reads.LastUpdatedAt(t.Context())
 	require.NoError(t, err)

@@ -473,7 +473,7 @@
   "anomalous_comparison_reference_median": "Медианная цена",
   "anomalous_comparison_compared_price": "Цена для сравнения",
   "anomalous_comparison_unit": "Ед. изм.",
-  "anomalous_comparison_empty_median": "Договор с медианной ценой группы не найден",
+  "anomalous_comparison_empty_median": "Договор с медианной ценой группы не найден или относится к недоступному вам региону",
   "anomalous_comparison_quantity_hint": "У сверхвысоких значений количество часто видно в описании закупки, но не всегда. Сверьте его с единицей измерения и ценой договора.",
   "anomalous_min_deviation": "Мин. отклонение, %",
   "anomalous_max_deviation": "Макс. отклонение, %",

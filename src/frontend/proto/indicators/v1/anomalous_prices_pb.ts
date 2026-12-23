@@ -161,6 +161,9 @@ export type GetAnomalousPriceComparisonResponse = Message<"indicators.v1.GetAnom
   actual?: AnomalousPriceContract | undefined;
 
   /**
+   * The purchase nearest to the median. Absent when it is outside the caller's
+   * regions; the numbers of the group are given either way.
+   *
    * @generated from field: optional indicators.v1.AnomalousPriceContract median = 2;
    */
   median?: AnomalousPriceContract | undefined;

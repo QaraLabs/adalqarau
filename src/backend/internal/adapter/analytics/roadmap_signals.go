@@ -59,6 +59,9 @@ type roadmapSignalSource struct {
 	// amount, share, and count are the columns the API's AMOUNT, SHARE, and
 	// COUNT sort fields order by; empty when the indicator has no such value.
 	amount, share, count string
+	// spansRegions tells that a row can name contracts of other regions than
+	// the one it is read by; see visible.
+	spansRegions bool
 	// describe fills what is specific to the indicator.
 	describe func(row record, signal *indicatormodel.RoadmapSignal)
 }
@@ -66,7 +69,7 @@ type roadmapSignalSource struct {
 var roadmapSignalSources = map[string]roadmapSignalSource{
 	indicatormodel.KeyDirectAwardConcentration: {
 		// Rows can span regions: The analytics service applies the scope to region_ids.
-		table: "direct_award_concentration", year: "fin_year", id: "id",
+		table: "direct_award_concentration", year: "fin_year", id: "id", spansRegions: true,
 		truCode: "ref_enstru_prefix", customer: true,
 		supplierBIN: "supplier_bin", supplierName: "supplier_name",
 		months: "contract_months",
@@ -80,7 +83,9 @@ var roadmapSignalSources = map[string]roadmapSignalSource{
 		},
 	},
 	indicatormodel.KeyRepeatedNeed: {
-		table: "repeated_need", year: "year", id: "id",
+		// A row has the region of its last contract; the earlier ones can be
+		// of another.
+		table: "repeated_need", year: "year", id: "id", spansRegions: true,
 		truCode: "ref_enstru_code", customer: true,
 		supplierBIN: "supplier_bins", supplierName: "supplier_names",
 		months: "contract_months",
@@ -165,11 +170,19 @@ func (r *RoadmapSignalReads) ListRoadmapSignals(
 		return []indicatormodel.RoadmapSignal{}, 0, nil
 	}
 	request.WithTotal = true
-	page, err := r.client.query(ctx, request)
+	client, err := source.reader(ctx, r.client, request.GetScope())
 	if err != nil {
 		return nil, 0, err
 	}
-	return source.signals(indicator, page.records), int64(page.total), nil
+	page, err := client.query(ctx, request)
+	if err != nil {
+		return nil, 0, err
+	}
+	signals, err := source.visible(ctx, client, request.GetScope(), source.signals(indicator, page.records))
+	if err != nil {
+		return nil, 0, err
+	}
+	return signals, int64(page.total), nil
 }
 
 // ListRoadmapExport returns one page of an indicator's signals as export
@@ -189,11 +202,19 @@ func (r *RoadmapSignalReads) ListRoadmapExport(
 		return []indicatormodel.RoadmapExportRow{}, nil
 	}
 	// An export batch is larger than one analytics service page.
-	rows, err := r.client.queryRows(ctx, request)
+	client, err := source.reader(ctx, r.client, request.GetScope())
 	if err != nil {
 		return nil, err
 	}
-	return roadmapExportRows(indicator, source.signals(indicator, rows))
+	rows, err := client.queryRows(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	signals, err := source.visible(ctx, client, request.GetScope(), source.signals(indicator, rows))
+	if err != nil {
+		return nil, err
+	}
+	return roadmapExportRows(indicator, signals)
 }
 
 // StreamRoadmapExport reads every signal of an indicator the filter matches,
@@ -214,13 +235,21 @@ func (r *RoadmapSignalReads) StreamRoadmapExport(
 	if !matchable {
 		return nil
 	}
-	return r.client.exportBatches(ctx, &analyticsv1.ExportRequest{
+	client, err := source.reader(ctx, r.client, request.GetScope())
+	if err != nil {
+		return err
+	}
+	return client.exportBatches(ctx, &analyticsv1.ExportRequest{
 		Table:   request.GetTable(),
 		Scope:   request.GetScope(),
 		Where:   request.GetWhere(),
 		OrderBy: request.GetOrderBy(),
 	}, size, func(rows []record) error {
-		items, encodeErr := roadmapExportRows(indicator, source.signals(indicator, rows))
+		signals, readErr := source.visible(ctx, client, request.GetScope(), source.signals(indicator, rows))
+		if readErr != nil {
+			return readErr
+		}
+		items, encodeErr := roadmapExportRows(indicator, signals)
 		if encodeErr != nil {
 			return encodeErr
 		}
@@ -470,6 +499,56 @@ func (s roadmapSignalSource) signals(indicator string, rows []record) []indicato
 		signals = append(signals, s.signal(indicator, row))
 	}
 	return signals
+}
+
+// needsVisible reports whether signals read under the scope can name contracts
+// outside it.
+func (s roadmapSignalSource) needsVisible(scope *analyticsv1.Scope) bool {
+	return s.spansRegions && !scope.GetAllRegions()
+}
+
+// reader returns the client to read signals with: one pinned to a build when
+// visible will read the contracts of the same build.
+func (s roadmapSignalSource) reader(ctx context.Context, client *Client, scope *analyticsv1.Scope) (*Client, error) {
+	if !s.needsVisible(scope) {
+		return client, nil
+	}
+	return client.consistent(ctx)
+}
+
+// visible leaves in each signal the contracts of the caller's regions and the
+// suppliers of those contracts. The counts and sums stay those of the whole
+// signal: they are what makes it one.
+func (s roadmapSignalSource) visible(
+	ctx context.Context,
+	client *Client,
+	scope *analyticsv1.Scope,
+	signals []indicatormodel.RoadmapSignal,
+) ([]indicatormodel.RoadmapSignal, error) {
+	if !s.needsVisible(scope) {
+		return signals, nil
+	}
+	var ids []int64
+	for _, signal := range signals {
+		ids = append(ids, signal.ContractIDs...)
+	}
+	supplierOf, err := client.contractSuppliers(ctx, scope, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range signals {
+		signal := &signals[i]
+		suppliers := make(map[string]bool, len(signal.Suppliers))
+		signal.ContractIDs = slices.DeleteFunc(signal.ContractIDs, func(id int64) bool {
+			supplier, ok := supplierOf[id]
+			suppliers[supplier] = suppliers[supplier] || ok
+			return !ok
+		})
+		signal.Suppliers = slices.DeleteFunc(signal.Suppliers, func(supplier indicatormodel.CompanyIdentity) bool {
+			return !suppliers[supplier.BIN]
+		})
+	}
+	return signals, nil
 }
 
 // signal maps one row. Lists and metrics an indicator does not have are

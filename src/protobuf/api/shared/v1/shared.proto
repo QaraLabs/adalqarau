@@ -304,6 +304,8 @@ message RoadmapSignal {
   repeated Supplier suppliers = 4 [(google.api.field_behavior) = OPTIONAL];
   int32 year = 5 [(google.api.field_behavior) = OPTIONAL];
   int32 region_id = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Contracts of the signal in the caller's regions, and only their suppliers
+  // are listed above. The counts and sums describe the whole signal.
   repeated int64 contract_ids = 7 [(google.api.field_behavior) = OPTIONAL];
   repeated int64 contract_plan_ids = 8 [(google.api.field_behavior) = OPTIONAL];
   string ref_enstru_code = 9 [(google.api.field_behavior) = OPTIONAL];

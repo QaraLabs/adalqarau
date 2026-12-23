@@ -154,12 +154,22 @@ func (r *AnomalousPricesReads) ListExportBatch(
 // Comparison returns an anomaly with the group and the boundary that made it
 // one, and the purchase that stands for the group's median. An anomaly outside
 // the caller's regions is not found: indicator.ErrRiskIndicatorNotFound.
+//
+// Groups span the whole country. Their numbers are shown to every caller, but
+// the median purchase is a record of its own and is left out when its contract
+// is outside the caller's regions.
 func (r *AnomalousPricesReads) Comparison(ctx context.Context, id int64) (anomalousprices.PriceComparison, error) {
 	scope, err := callerScope(ctx)
 	if err != nil {
 		return anomalousprices.PriceComparison{}, err
 	}
-	found, err := r.client.query(ctx, &analyticsv1.QueryRequest{
+	client := r.client
+	if !scope.GetAllRegions() {
+		if client, err = client.consistent(ctx); err != nil {
+			return anomalousprices.PriceComparison{}, err
+		}
+	}
+	found, err := client.query(ctx, &analyticsv1.QueryRequest{
 		Table: anomalousPricesTable,
 		Scope: scope,
 		Where: []*analyticsv1.Clause{
@@ -173,7 +183,17 @@ func (r *AnomalousPricesReads) Comparison(ctx context.Context, id int64) (anomal
 	if len(found.records) == 0 {
 		return anomalousprices.PriceComparison{}, fmt.Errorf("analytics: anomalous price %d: %w", id, indicator.ErrRiskIndicatorNotFound)
 	}
-	return anomalousPricesComparison(found.records[0]), nil
+	comparison := anomalousPricesComparison(found.records[0])
+	if comparison.Median != nil && !scope.GetAllRegions() {
+		visible, visibleErr := client.contractSuppliers(ctx, scope, []int64{comparison.Median.ContractID})
+		if visibleErr != nil {
+			return anomalousprices.PriceComparison{}, visibleErr
+		}
+		if _, ok := visible[comparison.Median.ContractID]; !ok {
+			comparison.Median = nil
+		}
+	}
+	return comparison, nil
 }
 
 // AvailableYears returns the financial years that have an anomaly, newest

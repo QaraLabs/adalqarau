@@ -93,6 +93,8 @@ message GetAnomalousPriceComparisonRequest {
 
 message GetAnomalousPriceComparisonResponse {
   AnomalousPriceContract actual = 1 [(google.api.field_behavior) = REQUIRED];
+  // The purchase nearest to the median. Absent when it is outside the caller's
+  // regions; the numbers of the group are given either way.
   optional AnomalousPriceContract median = 2 [(google.api.field_behavior) = OPTIONAL];
   // Always "goszakup": the reference price of the ENS-TRU registry does not
   // decide. Kept for released clients.

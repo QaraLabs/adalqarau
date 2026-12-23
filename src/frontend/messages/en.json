@@ -473,7 +473,7 @@
   "anomalous_comparison_reference_median": "Median price",
   "anomalous_comparison_compared_price": "Compared price",
   "anomalous_comparison_unit": "Unit",
-  "anomalous_comparison_empty_median": "No contract found at the median of the group",
+  "anomalous_comparison_empty_median": "The contract at the median of the group was not found or is in a region you cannot access",
   "anomalous_comparison_quantity_hint": "For extreme values, quantity is often visible in the procurement description, but not always. Check it against the unit and contract price.",
   "anomalous_min_deviation": "Minimum deviation, %",
   "anomalous_max_deviation": "Maximum deviation, %",
