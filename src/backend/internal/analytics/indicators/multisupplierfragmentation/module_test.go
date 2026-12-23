@@ -223,6 +223,36 @@ func TestStepTakesSmallOneYearDirectAwardRootContracts(t *testing.T) {
 	only(t, rows, "actual-sum-in-range")
 }
 
+// The lower limit is 0 by default, and a sum the source does not have is stored
+// as 0: such a sum must not bring a contract under the upper limit.
+func TestASumTheSourceDoesNotHaveIsNotUnderTheLimit(t *testing.T) {
+	cases := map[string]struct {
+		signed, actual float64
+		qualifies      bool
+	}{
+		"signed-below-no-actual":    {1_000_000, 0, true},
+		"signed-above-no-actual":    {10_000_000, 0, false},
+		"signed-above-actual-below": {10_000_000, 2_000_000, true},
+		"signed-below-actual-above": {1_000_000, 10_000_000, true},
+		"no-signed-actual-below":    {0, 2_000_000, true},
+		"no-signed-actual-above":    {0, 10_000_000, false},
+		"neither":                   {0, 0, false},
+	}
+	f := &fixtures{}
+	for name, c := range cases {
+		earlier, _ := f.pair(name)
+		earlier.Contract.ContractSum, earlier.Contract.FaktSum = c.signed, c.actual
+	}
+	rows := compute(t, f, 0)
+	for name, c := range cases {
+		if c.qualifies {
+			only(t, rows, name)
+		} else {
+			expectNone(t, rows, name)
+		}
+	}
+}
+
 func TestStepLeavesOutWithdrawnItems(t *testing.T) {
 	withdrawn := map[string]func(plan *analyticsv1.ContractPlan){
 		"deleted-item":  func(plan *analyticsv1.ContractPlan) { plan.IsDeleted = true },

@@ -197,6 +197,41 @@ func TestGroupsOnlyEligibleContractsOfOneCustomerSupplierCodeAndBlock(t *testing
 	}
 }
 
+// The lower limit is 0 by default, and a sum the source does not have is stored
+// as 0: such a sum must not bring a contract under the upper limit.
+func TestASumTheSourceDoesNotHaveIsNotUnderTheLimit(t *testing.T) {
+	cases := []struct {
+		name           string
+		signed, actual float64
+		grouped        bool
+	}{
+		{"signed below the limit, no actual sum", 1_000_000, 0, true},
+		{"signed above the limit, no actual sum", 10_000_000, 0, false},
+		{"signed above the limit, actual below it", 10_000_000, 2_000_000, true},
+		{"signed below the limit, actual above it", 1_000_000, 10_000_000, true},
+		{"no signed sum, actual below the limit", 0, 2_000_000, true},
+		{"no signed sum, actual above the limit", 0, 10_000_000, false},
+		{"neither sum", 0, 0, false},
+	}
+	var snapshots []*analyticsv1.ContractSnapshot
+	for i, c := range cases {
+		snapshots = append(snapshots, pair(i+1, func(s *analyticsv1.ContractSnapshot) {
+			s.Contract.ContractSum, s.Contract.FaktSum = c.signed, c.actual
+		})...)
+	}
+	built := compute(t, map[string]float64{"min_sum": 0, "max_sum": 3_000_000, "month_range": 3}, snapshots...)
+
+	grouped := make(map[any]bool)
+	for _, row := range built.Rows(t, groups) {
+		grouped[row["customer_bin"]] = true
+	}
+	for i, c := range cases {
+		if grouped[customerBIN(i+1)] != c.grouped {
+			t.Errorf("%s: grouped = %v, want %v", c.name, grouped[customerBIN(i+1)], c.grouped)
+		}
+	}
+}
+
 func TestEveryDirectAwardMethodIsEligible(t *testing.T) {
 	methods := []string{
 		directAward,
