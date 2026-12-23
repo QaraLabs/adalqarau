@@ -80,11 +80,14 @@ everything it could evaluate:
 | Goods | 75.7% | 13.7% |
 | Works | 87.8% | 1.8% |
 | Services | 87.7% | 3.6% |
-| Review queue, share of all contracts | 29.8% | 7.5% |
+| Original contracts with at least one direct signal of any indicator | 29.8% | 7.5% |
 
 Source: contracts of 2016–2024 in the registry copy of 21 December 2026. The
 current rule was evaluated there without the price per piece. The previous rule
-alone made up 87% of the review queue.
+accounted for 87% of the original contracts with a direct signal. This share
+is not the size of the review queue, which holds only contracts in a preventive
+status and is ordered by the [priority score](priority-score.md); that score
+does not use this indicator.
 
 These figures show that the current rule separates fewer and more extreme
 prices. They do not show that the contracts it selects are more often problem
