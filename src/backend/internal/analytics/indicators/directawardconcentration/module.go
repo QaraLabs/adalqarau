@@ -19,8 +19,16 @@ var Module = module.Module{
 	Name: "direct_award_concentration",
 	SQL:  stepSQL,
 	Tables: []module.Table{{
-		Name:     "direct_award_concentration",
-		Regions:  "region_ids",
+		Name:    "direct_award_concentration",
+		Regions: "region_ids",
+		Members: &module.Members{List: "contract_ids", Key: "id", Values: map[string]module.MemberValue{
+			"region_ids":           {Expression: "region_id"},
+			"contract_ids":         {Expression: "id"},
+			"methods":              {Expression: "fakt_trade_name"},
+			"contract_months":      {Expression: "toMonth(toTimeZone(crdate, 'Asia/Almaty'))"},
+			"trd_buy_ids":          {Expression: "trd_buy_id"},
+			"trd_buy_number_annos": {Expression: "trd_buy_number_anno"},
+		}},
 		Key:      []string{"evidence_key"},
 		UniqueID: "id",
 		Columns: []module.Column{

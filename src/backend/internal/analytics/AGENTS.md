@@ -24,7 +24,8 @@ first: it describes how data moves and the rules below in context.
   retried.
 - A table declaration is its read surface. Declare `Region` whenever rows
   belong to a region; mark a table `National` only when every analyst may see
-  all of it.
+  all of it. Declare `Members` when a row's lists can hold values of contracts
+  outside the region it is read by, or a search reveals that they exist.
 - Database names are substituted with `${base}` and `${build}`; every value is
   a bound parameter. Never build SQL from request text.
 - Every read carries a scope that `query` applies in SQL. Store the

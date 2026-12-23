@@ -18,8 +18,18 @@ var Module = module.Module{
 	Name: "repeated_need",
 	SQL:  stepSQL,
 	Tables: []module.Table{{
-		Name:     "repeated_need",
-		Region:   "region_id",
+		Name:   "repeated_need",
+		Region: "region_id",
+		// A row has the region of its last contract; the earlier ones can be of
+		// another.
+		Members: &module.Members{List: "contract_ids", Key: "id", Values: map[string]module.MemberValue{
+			"contract_ids":         {Expression: "id"},
+			"supplier_bins":        {Expression: "supplier_bin"},
+			"supplier_names":       {Expression: "supplier_bin", CompanyName: true},
+			"contract_months":      {Expression: "toMonth(toTimeZone(crdate, 'Asia/Almaty'))"},
+			"trd_buy_ids":          {Expression: "trd_buy_id"},
+			"trd_buy_number_annos": {Expression: "trd_buy_number_anno"},
+		}},
 		Key:      []string{"evidence_key"},
 		UniqueID: "id",
 		Columns: []module.Column{

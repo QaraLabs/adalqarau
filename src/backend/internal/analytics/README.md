@@ -101,6 +101,11 @@ declared national.
 
 - **Scope is mandatory.** A query without a scope is rejected. Region
   restrictions are SQL conditions on every read, never a filter in Go.
+- **A search tells only of what the caller may see.** A row can be read by one
+  region and still list contracts of others. Such a table declares its
+  `Members`, and a condition of a restricted caller on a list holds only when a
+  contract in its regions meets it. Counts derived from the lists follow the
+  same rule.
 - **No SQL from callers.** Identifiers come from module declarations and
   values are bound as parameters.
 - **Schema files are forward-only.** A released file in

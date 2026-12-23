@@ -180,3 +180,120 @@ func TestListColumnsMatchWhenAnyElementMatches(t *testing.T) {
 		})
 	}
 }
+
+// A caller restricted to some regions reads a row through one of its contracts.
+// The row's lists also name contracts of other regions, whose values the caller
+// is not shown; a condition must not find the row by them either.
+func TestARestrictedCallerSearchesListsByVisibleContractsOnly(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db := chtest.Open(t)
+	const buildID = "t"
+	for _, statement := range []string{
+		"CREATE DATABASE ${build}",
+		`CREATE TABLE ${build}.contracts (id Int64, region_id UInt16, number String, supplier_bin String)
+			ENGINE = MergeTree ORDER BY id`,
+		`INSERT INTO ${build}.contracts VALUES
+			(5001, 1, 'АБВ-1', '100000000001'), (6002, 2, 'где-2', '100000000002'),
+			(7003, 3, 'xyz-3', '100000000003'), (8004, 1, 'other-4', '100000000004')`,
+		"CREATE TABLE ${build}.companies (bin String, name_ru String) ENGINE = MergeTree ORDER BY bin",
+		`INSERT INTO ${build}.companies VALUES
+			('100000000001', 'Поставщик один'), ('100000000002', 'Поставщик два'), ('100000000003', 'Третий')`,
+		`CREATE TABLE ${build}.signals (
+			id Int64, region_ids Array(UInt16), contract_ids Array(Int64), numbers Array(String), supplier_names Array(String)
+		) ENGINE = MergeTree ORDER BY id`,
+		// Contract 8004 is of region 1 but of no row.
+		`INSERT INTO ${build}.signals VALUES
+			(1, [1, 2], [5001, 6002], ['АБВ-1', 'где-2'], ['Поставщик один', 'Поставщик два']),
+			(2, [3], [7003], ['xyz-3'], ['Третий'])`,
+	} {
+		if err := db.Exec(ctx, db.Render(statement, buildID)); err != nil {
+			t.Fatalf("prepare: %v", err)
+		}
+	}
+	table := module.Table{
+		Name: "signals", Regions: "region_ids", Key: []string{"id"},
+		Columns: []module.Column{
+			{Name: "id", Kind: module.Integer},
+			{Name: "region_ids", Kind: module.Integers},
+			{Name: "contract_ids", Kind: module.Integers},
+			{Name: "numbers", Kind: module.Texts},
+			{Name: "supplier_names", Kind: module.Texts},
+		},
+		Members: &module.Members{List: "contract_ids", Key: "id", Values: map[string]module.MemberValue{
+			"region_ids":     {Expression: "region_id"},
+			"contract_ids":   {Expression: "id"},
+			"numbers":        {Expression: "number"},
+			"supplier_names": {Expression: "supplier_bin", CompanyName: true},
+		}},
+	}
+
+	tests := []struct {
+		name string
+		// own is met by the row's contract of region 1, hidden by that of region 2.
+		own, hidden query.Condition
+	}{
+		{
+			"exact number",
+			query.Condition{Column: "contract_ids", Op: query.HasAny, Values: []any{int64(5001)}},
+			query.Condition{Column: "contract_ids", Op: query.HasAny, Values: []any{int64(6002), int64(8004)}},
+		},
+		{
+			"prefix of a number",
+			query.Condition{Column: "contract_ids", Op: query.StartsWith, Values: []any{"50"}},
+			query.Condition{Column: "contract_ids", Op: query.StartsWith, Values: []any{"60"}},
+		},
+		{
+			"exact text",
+			query.Condition{Column: "numbers", Op: query.HasAny, Values: []any{"АБВ-1"}},
+			query.Condition{Column: "numbers", Op: query.HasAny, Values: []any{"где-2"}},
+		},
+		{
+			"prefix of a text",
+			query.Condition{Column: "numbers", Op: query.StartsWith, Values: []any{"абв"}},
+			query.Condition{Column: "numbers", Op: query.StartsWith, Values: []any{"ГДЕ"}},
+		},
+		{
+			"substring of a text",
+			query.Condition{Column: "numbers", Op: query.Contains, Values: []any{"-1"}},
+			query.Condition{Column: "numbers", Op: query.Contains, Values: []any{"-2"}},
+		},
+		{
+			"company name",
+			query.Condition{Column: "supplier_names", Op: query.Contains, Values: []any{"ОДИН"}},
+			query.Condition{Column: "supplier_names", Op: query.Contains, Values: []any{"два"}},
+		},
+		{
+			"region",
+			query.Condition{Column: "region_ids", Op: query.HasAny, Values: []any{int64(1)}},
+			query.Condition{Column: "region_ids", Op: query.HasAny, Values: []any{int64(2)}},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			for _, read := range []struct {
+				name      string
+				scope     query.Scope
+				condition query.Condition
+				want      []int64
+			}{
+				{"own contract", query.Scope{Regions: []int32{1}}, test.own, []int64{1}},
+				{"hidden contract", query.Scope{Regions: []int32{1}}, test.hidden, nil},
+				{"the other region's caller", query.Scope{Regions: []int32{2}}, test.hidden, []int64{1}},
+				{"both regions", query.Scope{Regions: []int32{1, 2}}, test.hidden, []int64{1}},
+				{"every region", query.Scope{AllRegions: true}, test.hidden, []int64{1}},
+			} {
+				got, err := queryIDs(t, db, buildID, table, query.Request{
+					Scope: read.scope, Where: []query.Clause{{read.condition}},
+				})
+				if err != nil {
+					t.Fatalf("%s: %v", read.name, err)
+				}
+				if !slices.Equal(got, read.want) {
+					t.Errorf("%s: got %v, want %v", read.name, got, read.want)
+				}
+			}
+		})
+	}
+}

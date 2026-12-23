@@ -10,6 +10,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/directawardconcentration"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/modtest"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/query"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -260,5 +261,40 @@ func TestRowsKeepADistinctIdentifierAcrossBuilds(t *testing.T) {
 	}
 	if !slices.Equal(first, second) {
 		t.Errorf("identifiers changed between builds of the same facts: %v, then %v", first, second)
+	}
+}
+
+// The row is read by a caller of any of its regions, who is shown only the
+// contracts of their own. A search must not tell of the others.
+func TestARestrictedCallerDoesNotFindARowByAContractOfAnotherRegion(t *testing.T) {
+	f := &fixtures{}
+	hidden := f.category("regions", 2_800_000, 5_600_000, 6_000_000)[1].Contract
+	hidden.RegionId, hidden.TrdBuyNumberAnno, hidden.FaktTradeName = 2, "HIDDEN-1", directFood
+	hidden.Crdate = timestamppb.New(time.Date(2025, 5, 10, 6, 0, 0, 0, time.UTC))
+
+	built := modtest.Run(t, modtest.Fixtures{Contracts: f.contracts},
+		modtest.Step{Module: directawardconcentration.Module})
+	table := directawardconcentration.Module.Tables[0]
+	for _, test := range []struct {
+		column      string
+		op          query.Operator
+		own, hidden any
+	}{
+		{"contract_ids", query.StartsWith, "1", "2"},
+		{"trd_buy_ids", query.HasAny, int64(9001), int64(9002)},
+		{"trd_buy_number_annos", query.StartsWith, "anno", "hidden"},
+		{"methods", query.HasAny, direct, directFood},
+		{"contract_months", query.HasAny, int64(3), int64(5)},
+		{"region_ids", query.HasAny, int64(1), int64(2)},
+	} {
+		if !built.Found(t, table, 1, query.Condition{Column: test.column, Op: test.op, Values: []any{test.own}}) {
+			t.Errorf("%s: the caller's own contract does not find the row", test.column)
+		}
+		if built.Found(t, table, 1, query.Condition{Column: test.column, Op: test.op, Values: []any{test.hidden}}) {
+			t.Errorf("%s: a contract of another region finds the row", test.column)
+		}
+		if !built.Found(t, table, 2, query.Condition{Column: test.column, Op: test.op, Values: []any{test.hidden}}) {
+			t.Errorf("%s: a caller of the other region does not find the row", test.column)
+		}
 	}
 }

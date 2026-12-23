@@ -79,3 +79,34 @@ func TestBatchedStatementMustCreateATable(t *testing.T) {
 		t.Errorf("Validate() = %v, want an error about reserved parameters", err)
 	}
 }
+
+func TestMembersMustNameEveryListColumn(t *testing.T) {
+	t.Parallel()
+	const table = "CREATE OR REPLACE TABLE ${build}.x ENGINE = MergeTree ORDER BY id AS SELECT 1 AS id;"
+	columns := []Column{
+		{Name: "id", Kind: Integer}, {Name: "contract_ids", Kind: Integers}, {Name: "numbers", Kind: Texts},
+	}
+	id, number := MemberValue{Expression: "id"}, MemberValue{Expression: "number"}
+	tests := []struct {
+		name    string
+		members Members
+		want    string
+	}{
+		{"every list", Members{List: "contract_ids", Key: "id", Values: map[string]MemberValue{"contract_ids": id, "numbers": number}}, ""},
+		{"a list is missing", Members{List: "contract_ids", Key: "id", Values: map[string]MemberValue{"contract_ids": id}}, "numbers"},
+		{"not a list", Members{List: "contract_ids", Key: "id", Values: map[string]MemberValue{"contract_ids": id, "numbers": number, "id": id}}, "id"},
+		{"no such column", Members{List: "contract_ids", Key: "id", Values: map[string]MemberValue{"contract_ids": id, "numbers": number, "y": id}}, "no column"},
+		{"no identifiers", Members{Key: "id", Values: map[string]MemberValue{"contract_ids": id, "numbers": number}}, "need a list"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			err := Module{Name: "x", SQL: table, Tables: []Table{{
+				Name: "x", Key: []string{"id"}, Columns: columns, Members: &test.members,
+			}}}.Validate()
+			if test.want == "" && err != nil || test.want != "" && (err == nil || !strings.Contains(err.Error(), test.want)) {
+				t.Errorf("Validate() = %v, want an error about %q", err, test.want)
+			}
+		})
+	}
+}
