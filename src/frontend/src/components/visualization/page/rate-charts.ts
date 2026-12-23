@@ -12,6 +12,8 @@ const SELECTED_COLOR = "#d95926";
 // Reference lines; 3:1 on both surfaces. Axis, grid and label colors come from
 // the page theme, see `EChart`.
 const REFERENCE_COLOR = "#8a8986";
+/** Charts up to this many pixels wide use the layout of a phone. */
+const NARROW_CHART_WIDTH = 720;
 const TOOLTIP_BG = "rgba(17,24,39,0.96)";
 const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
 const BAR_RADIUS_UP: [number, number, number, number] = [4, 4, 0, 0];
@@ -153,14 +155,16 @@ export function buildRegionComparisonChart(
         { name: copy.rate, pick: (row: RateRow) => row.rate },
       ]
     : [{ name: copy.countAxis, pick: (row: RateRow) => row.count }];
-  const labelWidth = 25;
-  const panelWidth = (100 - labelWidth - 2) / panels.length;
-  const grids = panels.map((_, index) => ({
-    left: `${labelWidth + index * panelWidth}%`,
-    width: `${panelWidth - 3}%`,
-    top: 44,
-    bottom: 12,
-  }));
+  const layOut = (labelWidth: number, top: number) => {
+    const panelWidth = (100 - labelWidth - 2) / panels.length;
+    return panels.map((_, index) => ({
+      left: `${labelWidth + index * panelWidth}%`,
+      width: `${panelWidth - 3}%`,
+      top,
+      bottom: 12,
+    }));
+  };
+  const grids = layOut(25, 44);
 
   return {
     backgroundColor: "transparent",
@@ -187,8 +191,6 @@ export function buildRegionComparisonChart(
       axisLabel: {
         show: index === 0,
         fontSize: 11,
-        width: 150,
-        overflow: "truncate" as const,
       },
     })),
     xAxis: panels.map((panel, index) => ({
@@ -220,6 +222,34 @@ export function buildRegionComparisonChart(
         },
       })),
     })),
+    // On a phone a panel is about 50 px wide. The region names get more room
+    // and a second line, and each axis keeps only its last value. The lines
+    // are broken here, because the library takes a Cyrillic letter for a wide
+    // one and breaks or cuts names that fit.
+    media: [
+      {
+        query: { maxWidth: NARROW_CHART_WIDTH },
+        option: {
+          grid: layOut(42, 64),
+          yAxis: grids.map(() => ({
+            axisLabel: {
+              fontSize: 10,
+              lineHeight: 11,
+              formatter: (name: string) => name.replace(/ (?=\S+$)/, "\n"),
+            },
+          })),
+          xAxis: panels.map((panel) => ({
+            name: panel.name.replaceAll(/ (?=\p{L})/gu, "\n"),
+            nameTextStyle: { fontSize: 10, lineHeight: 12 },
+            splitNumber: 1,
+            axisLabel: {
+              showMinLabel: false,
+              alignMaxLabel: "right" as const,
+            },
+          })),
+        },
+      },
+    ],
   };
 }
 
@@ -387,7 +417,14 @@ export function buildRegionFunnelChart(
     series: [
       {
         type: "scatter",
-        data: units.map((unit) => [unit.n, unit.rate * 1000]),
+        data: units.map((unit) => ({
+          value: [unit.n, unit.rate * 1000],
+          // The name of a unit goes towards the middle of the axis, where it
+          // has room.
+          label: {
+            position: unit.n > Math.sqrt(nMin * nMax) ? "left" : "right",
+          },
+        })),
         symbolSize: 9,
         itemStyle: {
           color: MEASURE_COLOR,
@@ -396,7 +433,6 @@ export function buildRegionFunnelChart(
         },
         label: {
           show: true,
-          position: "right",
           fontSize: 11,
           formatter: (params: unknown) => {
             const unit = units[(params as { dataIndex: number }).dataIndex];
