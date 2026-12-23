@@ -192,7 +192,7 @@ export function SuspiciousContractsTable({
             <RiskBadge tone={riskInfo.tone}>
               {scoreUnknown ? "—" : contract.score}
             </RiskBadge>
-            <span className="hidden text-xs text-muted-foreground md:block">
+            <span className="hidden max-w-[130px] text-xs whitespace-normal text-muted-foreground md:block">
               {riskInfo.label}
             </span>
           </div>
