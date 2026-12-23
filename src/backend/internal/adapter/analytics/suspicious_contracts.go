@@ -30,15 +30,8 @@ const (
 // shown with a silently shortened list, as PostgreSQL refuses it.
 var ErrSuspiciousContractHydrationLimitExceeded = errors.New("suspicious contract hydration limit exceeded")
 
-// suspiciousContractsExportColumns are what the export batch shows.
-var suspiciousContractsExportColumns = []string{
-	"id", "contract_number", "customer_bin", "supplier_bin", "contract_sum",
-	"status_id", "score", "risk_level", "top_reasons", "last_update_date",
-}
-
 // SuspiciousContractReads serves the reads of the review-priority score from
-// the published analytics build: the scored list, its export, and its filter
-// options. Score history, execution details, and indicator weights are not
+// the published analytics build: the scored list and its filter options. Score history, execution details, and indicator weights are not
 // in the build.
 type SuspiciousContractReads struct {
 	client *Client
@@ -94,111 +87,6 @@ func (r *SuspiciousContractReads) ListContracts(
 		items = append(items, item)
 	}
 	return items, int64(page.total), page.publishedAt, nil
-}
-
-// ListExportBatch returns up to limit scored contracts after the contract
-// afterID in the order highest score, latest change, then lowest identifier,
-// with the fields the export shows. It applies the filters PostgreSQL's
-// export applies, which are fewer than the list's: no requested statuses,
-// review band, exact BINs, dates, or single region.
-func (r *SuspiciousContractReads) ListExportBatch(
-	ctx context.Context,
-	filter suspiciouscontracts.ListFilter,
-	allowedRegionIDs []int64,
-	afterID int64,
-	limit int32,
-	preventiveStatusIDs []int64,
-	finalStatusIDs []int64,
-) ([]suspiciouscontracts.Contract, error) {
-	scope, matchable := suspiciousContractsScope(allowedRegionIDs, suspiciousContractsInt64s(filter.RegionIDs))
-	if !matchable || limit <= 0 {
-		return []suspiciouscontracts.Contract{}, nil
-	}
-
-	where := suspiciousContractsExportClauses(filter, preventiveStatusIDs, finalStatusIDs)
-	if afterID != 0 {
-		after, found, err := r.exportCursor(ctx, scope, afterID)
-		if err != nil {
-			return nil, err
-		}
-		if !found {
-			// PostgreSQL compares with the missing cursor's values, which
-			// matches nothing.
-			return []suspiciouscontracts.Contract{}, nil
-		}
-		where = append(where, after...)
-	}
-
-	rows, err := r.client.queryRows(ctx, &analyticsv1.QueryRequest{
-		Table:   suspiciousContractsTable,
-		Scope:   scope,
-		Where:   where,
-		Columns: suspiciousContractsExportColumns,
-		OrderBy: []*analyticsv1.Order{order("score", true), order("last_update_date", true)},
-		Page:    &analyticsv1.Page{Limit: uint32(limit)},
-	})
-	if err != nil {
-		return nil, err
-	}
-	items := make([]suspiciouscontracts.Contract, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, suspiciouscontracts.Contract{
-			ContractID:     row.integer("id"),
-			ContractNumber: row.text("contract_number"),
-			CustomerBIN:    row.text("customer_bin"),
-			SupplierBIN:    row.text("supplier_bin"),
-			ContractSum:    row.number("contract_sum"),
-			StatusID:       row.integer("status_id"),
-			Score:          int(row.integer("score")),
-			RiskLevel:      row.text("risk_level"),
-			TopReasons:     suspiciousContractsTexts(row.texts("top_reasons")),
-			LastUpdateDate: suspiciousContractsInstant(row.time("last_update_date")),
-		})
-	}
-	return items, nil
-}
-
-// exportCursor returns the clauses that select the contracts ordered after
-// the contract afterID, or false when that contract is not in the table. The
-// order is score descending, last change descending, then identifier
-// ascending, written as clauses that must all hold:
-//
-//	score <= s
-//	score < s OR changed <= c
-//	score < s OR changed < c OR id > afterID
-func (r *SuspiciousContractReads) exportCursor(
-	ctx context.Context,
-	scope *analyticsv1.Scope,
-	afterID int64,
-) ([]*analyticsv1.Clause, bool, error) {
-	page, err := r.client.query(ctx, &analyticsv1.QueryRequest{
-		Table:   suspiciousContractsTable,
-		Scope:   scope,
-		Where:   []*analyticsv1.Clause{anyOf(condition("id", analyticsv1.Operator_OPERATOR_IN, integerValues([]int64{afterID})...))},
-		Columns: []string{"score", "last_update_date"},
-		Page:    &analyticsv1.Page{Limit: 1},
-	})
-	if err != nil {
-		return nil, false, err
-	}
-	if len(page.records) == 0 {
-		return nil, false, nil
-	}
-	cursor := page.records[0]
-	score := integerValues([]int64{cursor.integer("score")})
-	changed := suspiciousContractsTimeValue(suspiciousContractsInstant(cursor.time("last_update_date")))
-	return []*analyticsv1.Clause{
-		anyOf(condition("score", analyticsv1.Operator_OPERATOR_LESS_OR_EQUAL, score...)),
-		anyOf(
-			condition("score", analyticsv1.Operator_OPERATOR_LESS, score...),
-			condition("last_update_date", analyticsv1.Operator_OPERATOR_LESS_OR_EQUAL, changed),
-		),
-		anyOf(
-			condition("score", analyticsv1.Operator_OPERATOR_LESS, score...),
-			condition("last_update_date", analyticsv1.Operator_OPERATOR_LESS, changed),
-			condition("id", analyticsv1.Operator_OPERATOR_GREATER, integerValues([]int64{afterID})...),
-		),
-	}, true, nil
 }
 
 // ListFilterOptions returns the financial years, newest first, and the
@@ -308,10 +196,57 @@ func suspiciousContractsListClauses(
 	preventiveStatusIDs []int64,
 	finalStatusIDs []int64,
 ) []*analyticsv1.Clause {
-	in := analyticsv1.Operator_OPERATOR_IN
-	clauses := suspiciousContractsSharedClauses(filter, preventiveStatusIDs, finalStatusIDs,
-		strings.TrimSpace(filter.CustomerName), strings.TrimSpace(filter.SupplierName))
+	in, contains := analyticsv1.Operator_OPERATOR_IN, analyticsv1.Operator_OPERATOR_CONTAINS
+	var clauses []*analyticsv1.Clause
 
+	switch {
+	case len(preventiveStatusIDs) > 0:
+		clauses = append(clauses, anyOf(condition("status_id", in, integerValues(preventiveStatusIDs)...)))
+	case len(finalStatusIDs) > 0:
+		clauses = append(clauses, anyOf(condition("status_id", analyticsv1.Operator_OPERATOR_NOT_IN, integerValues(finalStatusIDs)...)))
+	}
+	if len(filter.Years) > 0 {
+		clauses = append(clauses, anyOf(condition("year", in, integerValues(filter.Years)...)))
+	}
+	if len(filter.Months) > 0 {
+		clauses = append(clauses, anyOf(condition("contract_date", analyticsv1.Operator_OPERATOR_MONTH_IN, integerValues(filter.Months)...)))
+	}
+	if len(filter.TradeMethods) > 0 {
+		clauses = append(clauses, anyOf(condition("fakt_trade_name", in, textValues(filter.TradeMethods...)...)))
+	}
+	if filter.MinScore != nil {
+		clauses = append(clauses, anyOf(condition("score", analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL,
+			integerValues([]int{*filter.MinScore})...)))
+	}
+	if filter.MaxScore != nil {
+		clauses = append(clauses, anyOf(condition("score", analyticsv1.Operator_OPERATOR_LESS_OR_EQUAL,
+			integerValues([]int{*filter.MaxScore})...)))
+	}
+	if customerSearch := strings.TrimSpace(filter.CustomerName); customerSearch != "" {
+		clauses = append(clauses, anyOf(
+			condition("customer_bin", contains, textValues(customerSearch)...),
+			condition("customer_name", contains, textValues(customerSearch)...),
+		))
+	}
+	if supplierSearch := strings.TrimSpace(filter.SupplierName); supplierSearch != "" {
+		clauses = append(clauses, anyOf(
+			condition("supplier_bin", contains, textValues(supplierSearch)...),
+			condition("supplier_name", contains, textValues(supplierSearch)...),
+		))
+	}
+	if filter.ContractID != nil {
+		// The identifier is the contract's or its tender's.
+		id := integerValues([]int64{*filter.ContractID})
+		clauses = append(clauses, anyOf(condition("id", in, id...), condition("trd_buy_id", in, id...)))
+	}
+	if tender := strings.TrimSpace(filter.TenderID); tender != "" {
+		// Part of the contract's identifier, its tender's, or its number.
+		clauses = append(clauses, anyOf(
+			condition("id_text", contains, textValues(tender)...),
+			condition("trd_buy_id_text", contains, textValues(tender)...),
+			condition("contract_number", contains, textValues(tender)...),
+		))
+	}
 	if len(filter.StatusIDs) > 0 {
 		clauses = append(clauses, anyOf(condition("status_id", in, integerValues(filter.StatusIDs)...)))
 	}
@@ -341,84 +276,11 @@ func suspiciousContractsListClauses(
 	return clauses
 }
 
-// suspiciousContractsExportClauses converts the export's filter, in which a
-// BIN searches like a name when no name is given.
-func suspiciousContractsExportClauses(
-	filter suspiciouscontracts.ListFilter,
-	preventiveStatusIDs []int64,
-	finalStatusIDs []int64,
-) []*analyticsv1.Clause {
-	return suspiciousContractsSharedClauses(filter, preventiveStatusIDs, finalStatusIDs,
-		suspiciousContractsFirstText(filter.CustomerName, filter.CustomerBIN),
-		suspiciousContractsFirstText(filter.SupplierName, filter.SupplierBIN))
-}
-
-// suspiciousContractsSharedClauses converts what the list and the export
-// filter alike.
-func suspiciousContractsSharedClauses(
-	filter suspiciouscontracts.ListFilter,
-	preventiveStatusIDs []int64,
-	finalStatusIDs []int64,
-	customerSearch string,
-	supplierSearch string,
-) []*analyticsv1.Clause {
-	in, contains := analyticsv1.Operator_OPERATOR_IN, analyticsv1.Operator_OPERATOR_CONTAINS
-	var clauses []*analyticsv1.Clause
-
-	switch {
-	case len(preventiveStatusIDs) > 0:
-		clauses = append(clauses, anyOf(condition("status_id", in, integerValues(preventiveStatusIDs)...)))
-	case len(finalStatusIDs) > 0:
-		clauses = append(clauses, anyOf(condition("status_id", analyticsv1.Operator_OPERATOR_NOT_IN, integerValues(finalStatusIDs)...)))
-	}
-	if len(filter.Years) > 0 {
-		clauses = append(clauses, anyOf(condition("year", in, integerValues(filter.Years)...)))
-	}
-	if len(filter.Months) > 0 {
-		clauses = append(clauses, anyOf(condition("contract_date", analyticsv1.Operator_OPERATOR_MONTH_IN, integerValues(filter.Months)...)))
-	}
-	if len(filter.TradeMethods) > 0 {
-		clauses = append(clauses, anyOf(condition("fakt_trade_name", in, textValues(filter.TradeMethods...)...)))
-	}
-	if filter.MinScore != nil {
-		clauses = append(clauses, anyOf(condition("score", analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL,
-			integerValues([]int{*filter.MinScore})...)))
-	}
-	if filter.MaxScore != nil {
-		clauses = append(clauses, anyOf(condition("score", analyticsv1.Operator_OPERATOR_LESS_OR_EQUAL,
-			integerValues([]int{*filter.MaxScore})...)))
-	}
-	if customerSearch != "" {
-		clauses = append(clauses, anyOf(
-			condition("customer_bin", contains, textValues(customerSearch)...),
-			condition("customer_name", contains, textValues(customerSearch)...),
-		))
-	}
-	if supplierSearch != "" {
-		clauses = append(clauses, anyOf(
-			condition("supplier_bin", contains, textValues(supplierSearch)...),
-			condition("supplier_name", contains, textValues(supplierSearch)...),
-		))
-	}
-	if filter.ContractID != nil {
-		// The identifier is the contract's or its tender's.
-		id := integerValues([]int64{*filter.ContractID})
-		clauses = append(clauses, anyOf(condition("id", in, id...), condition("trd_buy_id", in, id...)))
-	}
-	if tender := strings.TrimSpace(filter.TenderID); tender != "" {
-		// Part of the contract's identifier, its tender's, or its number.
-		clauses = append(clauses, anyOf(
-			condition("id_text", contains, textValues(tender)...),
-			condition("trd_buy_id_text", contains, textValues(tender)...),
-			condition("contract_number", contains, textValues(tender)...),
-		))
-	}
-	return clauses
-}
-
-// suspiciousContractsOrder sorts by the field asked for, score by default
-// and descending unless ascending is asked for, then latest change first.
-// The analytics service appends the identifier, ascending, as PostgreSQL's last key.
+// suspiciousContractsOrder sorts by the field asked for, score by default,
+// and descending unless ascending is asked for. Many contracts share a score,
+// so within a score the largest contract sum comes first, whatever the
+// direction. The analytics service appends the identifier, ascending, as the
+// last key.
 func suspiciousContractsOrder(sortBy, sortOrder string) []*analyticsv1.Order {
 	descending := !strings.EqualFold(sortOrder, "asc")
 	switch sortBy {
@@ -427,7 +289,7 @@ func suspiciousContractsOrder(sortBy, sortOrder string) []*analyticsv1.Order {
 	case "contractSum":
 		return []*analyticsv1.Order{order("contract_sum", descending), order("last_update_date", true)}
 	default:
-		return []*analyticsv1.Order{order("score", descending), order("last_update_date", true)}
+		return []*analyticsv1.Order{order("score", descending), order("contract_sum", true)}
 	}
 }
 
@@ -513,15 +375,4 @@ func suspiciousContractsInstant(at *time.Time) time.Time {
 
 func suspiciousContractsTimeValue(at time.Time) *analyticsv1.Value {
 	return &analyticsv1.Value{Kind: &analyticsv1.Value_Time{Time: timestamppb.New(at)}}
-}
-
-// suspiciousContractsFirstText returns the first value that is not blank,
-// trimmed.
-func suspiciousContractsFirstText(values ...string) string {
-	for _, value := range values {
-		if trimmed := strings.TrimSpace(value); trimmed != "" {
-			return trimmed
-		}
-	}
-	return ""
 }

@@ -274,7 +274,7 @@ func TestSuspiciousContractsListDefaults(t *testing.T) {
 			name:       "first page by score",
 			preventive: suspiciousContractsPreventive, final: suspiciousContractsFinal,
 			limit: 50,
-			order: []*analyticsv1.Order{order("score", true), order("last_update_date", true)},
+			order: []*analyticsv1.Order{order("score", true), order("contract_sum", true)},
 			where: []*analyticsv1.Clause{anyOf(condition("status_id", analyticsv1.Operator_OPERATOR_IN, integerValues(suspiciousContractsPreventive)...))},
 		},
 		{
@@ -282,7 +282,7 @@ func TestSuspiciousContractsListDefaults(t *testing.T) {
 			filter: suspiciouscontracts.ListFilter{Page: 3, PageSize: 500, SortBy: "score", SortOrder: "ASC"},
 			final:  suspiciousContractsFinal,
 			limit:  100, offset: 200,
-			order: []*analyticsv1.Order{order("score", false), order("last_update_date", true)},
+			order: []*analyticsv1.Order{order("score", false), order("contract_sum", true)},
 			where: []*analyticsv1.Clause{anyOf(condition("status_id", analyticsv1.Operator_OPERATOR_NOT_IN, integerValues(suspiciousContractsFinal)...))},
 		},
 		{
@@ -332,105 +332,6 @@ func TestSuspiciousContractsListWithoutCommonRegionReadsNothing(t *testing.T) {
 	assert.Zero(t, total)
 	require.NotNil(t, freshness)
 	assert.True(t, suspiciousContractsPublished.Equal(*freshness))
-}
-
-func TestSuspiciousContractsExportBatchFromStart(t *testing.T) {
-	t.Parallel()
-	fake := &tablesFake{tables: map[string]tableRows{"suspicious_contracts": {
-		{
-			"id": integerCell(17), "contract_number": textCell("N-17"), "customer_bin": textCell("111"),
-			"supplier_bin": textCell("222"), "contract_sum": numberCell(10), "status_id": integerCell(190),
-			"score": integerCell(73), "risk_level": textCell("high"),
-			"top_reasons":      suspiciousContractsTextsCell("a", "b"),
-			"last_update_date": suspiciousContractsTimeCell(suspiciousContractsChanged),
-		},
-		{"id": integerCell(18)},
-	}}}
-	reads := newTablesClient(t, fake).SuspiciousContractReads()
-
-	contractID, minScore := int64(5), 40
-	items, err := reads.ListExportBatch(t.Context(), suspiciouscontracts.ListFilter{
-		Years: []int32{2025}, RegionIDs: []int32{1, 2}, MinScore: &minScore,
-		CustomerBIN: "111", SupplierName: "пост", SupplierBIN: "222", ContractID: &contractID,
-		// Not applied by the export.
-		RiskLevel: "high", StatusIDs: []int64{190},
-	}, []int64{2, 3}, 0, 1500, suspiciousContractsPreventive, nil)
-	require.NoError(t, err)
-
-	require.Len(t, items, 2)
-	assert.Equal(t, suspiciouscontracts.Contract{
-		ContractID: 17, ContractNumber: "N-17", CustomerBIN: "111", SupplierBIN: "222",
-		ContractSum: 10, StatusID: 190, Score: 73, RiskLevel: "high",
-		TopReasons: []string{"a", "b"}, LastUpdateDate: suspiciousContractsChanged,
-	}, items[0])
-	assert.Equal(t, suspiciouscontracts.Contract{ContractID: 18, TopReasons: []string{}}, items[1])
-
-	// A batch above one analytics service page is asked for one page at a time.
-	require.Len(t, fake.queries, 1)
-	request := fake.queries[0]
-	assert.Equal(t, uint32(1000), request.GetPage().GetLimit())
-	assert.Equal(t, []int32{2}, request.GetScope().GetAllowed().GetRegionIds())
-	assert.Equal(t, suspiciousContractsExportColumns, request.GetColumns())
-	assert.Equal(t, []*analyticsv1.Order{order("score", true), order("last_update_date", true)}, request.GetOrderBy())
-	contains, in := analyticsv1.Operator_OPERATOR_CONTAINS, analyticsv1.Operator_OPERATOR_IN
-	assert.Equal(t, []*analyticsv1.Clause{
-		anyOf(condition("status_id", in, integerValues(suspiciousContractsPreventive)...)),
-		anyOf(condition("year", in, integerValues([]int32{2025})...)),
-		anyOf(condition("score", analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL, integerValues([]int{40})...)),
-		anyOf(condition("customer_bin", contains, textValues("111")...), condition("customer_name", contains, textValues("111")...)),
-		anyOf(condition("supplier_bin", contains, textValues("пост")...), condition("supplier_name", contains, textValues("пост")...)),
-		anyOf(condition("id", in, integerValues([]int64{5})...), condition("trd_buy_id", in, integerValues([]int64{5})...)),
-	}, request.GetWhere())
-}
-
-func TestSuspiciousContractsExportBatchContinuesAfterCursor(t *testing.T) {
-	t.Parallel()
-	fake := &tablesFake{answer: func(request *analyticsv1.QueryRequest) tableRows {
-		if request.GetPage().GetLimit() == 1 {
-			return tableRows{{"score": integerCell(73), "last_update_date": suspiciousContractsTimeCell(suspiciousContractsChanged)}}
-		}
-		return tableRows{{"id": integerCell(19)}}
-	}}
-	reads := newTablesClient(t, fake).SuspiciousContractReads()
-
-	items, err := reads.ListExportBatch(t.Context(), suspiciouscontracts.ListFilter{}, nil, 17, 100, nil, suspiciousContractsFinal)
-	require.NoError(t, err)
-	require.Len(t, items, 1)
-	assert.Equal(t, int64(19), items[0].ContractID)
-
-	require.Len(t, fake.queries, 2)
-	cursor := fake.queries[0]
-	assert.True(t, cursor.GetScope().GetAllRegions())
-	assert.Equal(t, []string{"score", "last_update_date"}, cursor.GetColumns())
-	assert.Equal(t, []*analyticsv1.Clause{anyOf(condition("id", analyticsv1.Operator_OPERATOR_IN, integerValues([]int64{17})...))}, cursor.GetWhere())
-
-	score := integerValues([]int64{73})
-	changed := suspiciousContractsTimeValue(suspiciousContractsChanged)
-	assert.Equal(t, []*analyticsv1.Clause{
-		anyOf(condition("status_id", analyticsv1.Operator_OPERATOR_NOT_IN, integerValues(suspiciousContractsFinal)...)),
-		anyOf(condition("score", analyticsv1.Operator_OPERATOR_LESS_OR_EQUAL, score...)),
-		anyOf(
-			condition("score", analyticsv1.Operator_OPERATOR_LESS, score...),
-			condition("last_update_date", analyticsv1.Operator_OPERATOR_LESS_OR_EQUAL, changed),
-		),
-		anyOf(
-			condition("score", analyticsv1.Operator_OPERATOR_LESS, score...),
-			condition("last_update_date", analyticsv1.Operator_OPERATOR_LESS, changed),
-			condition("id", analyticsv1.Operator_OPERATOR_GREATER, integerValues([]int64{17})...),
-		),
-	}, fake.queries[1].GetWhere())
-	assert.Equal(t, uint32(100), fake.queries[1].GetPage().GetLimit())
-}
-
-func TestSuspiciousContractsExportBatchAfterMissingCursorIsEmpty(t *testing.T) {
-	t.Parallel()
-	fake := &tablesFake{}
-	reads := newTablesClient(t, fake).SuspiciousContractReads()
-
-	items, err := reads.ListExportBatch(t.Context(), suspiciouscontracts.ListFilter{}, nil, 17, 100, nil, nil)
-	require.NoError(t, err)
-	assert.Empty(t, items)
-	assert.Len(t, fake.queries, 1)
 }
 
 func TestSuspiciousContractsFilterOptions(t *testing.T) {
@@ -513,16 +414,6 @@ func TestSuspiciousContractReadsAgainstLiveAnalytics(t *testing.T) {
 	_, _, _, err = reads.ListContracts(ctx, full, suspiciousContractsPreventive, suspiciousContractsFinal)
 	require.NoError(t, err)
 	_, _, _, err = reads.ListContracts(ctx, suspiciouscontracts.ListFilter{SortBy: "contractSum"}, nil, suspiciousContractsFinal)
-	require.NoError(t, err)
-
-	batch, err := reads.ListExportBatch(ctx, suspiciouscontracts.ListFilter{}, nil, 0, 3, suspiciousContractsPreventive, nil)
-	require.NoError(t, err)
-	require.Len(t, batch, 3)
-	next, err := reads.ListExportBatch(ctx, suspiciouscontracts.ListFilter{}, nil, batch[1].ContractID, 1, suspiciousContractsPreventive, nil)
-	require.NoError(t, err)
-	require.Len(t, next, 1)
-	assert.Equal(t, batch[2].ContractID, next[0].ContractID)
-	_, err = reads.ListExportBatch(ctx, full, []int64{1, 2}, batch[0].ContractID, 1500, suspiciousContractsPreventive, nil)
 	require.NoError(t, err)
 
 	years, methods, err := reads.ListFilterOptions(ctx)
