@@ -39,6 +39,15 @@ cutoffs express a review policy and have no established predictive accuracy.
 If every scored factor is unavailable, the level is unknown; the numeric zero
 is a transport placeholder and is excluded from company score aggregates.
 
+## Reading the score with the contract sum
+
+The weights are policy choices. The score has not been shown to rank problem
+contracts above other contracts of similar size, and no factor measures how
+large a contract is. A review should therefore read the sum next to the score.
+The list shows both and can be sorted by either. Contracts with equal scores
+are ordered by sum, the largest first, and then by identifier, in the list and
+in its export.
+
 ## Versioning and coverage
 
 Score rows and score-history events carry `algorithm_version`. Current lists,
