@@ -168,8 +168,8 @@ func TestContractWithParentIsNotAnOriginal(t *testing.T) {
 }
 
 // A deleted contract is no part of its chain: the amendment before a deleted
-// one is the final one, and a chain with a deleted original has no sum to
-// compare with.
+// one is the final one unless the chain goes on after it, and a chain with a
+// deleted original has no sum to compare with.
 func TestDeletedContractsAreNoPartOfTheChain(t *testing.T) {
 	deletedLast := chain(100, 130_000, 900_000)
 	deletedLast[2].Contract.Deleted = true
@@ -177,11 +177,16 @@ func TestDeletedContractsAreNoPartOfTheChain(t *testing.T) {
 	deletedIncrease[1].Contract.Deleted = true
 	deletedOriginal := chain(300, 130_000)
 	deletedOriginal[0].Contract.Deleted = true
+	deletedMiddle := chain(400, 120_000, 130_000, 140_000)
+	deletedMiddle[2].Contract.Deleted = true
 
-	rows := build(t, deletedLast, deletedIncrease, deletedOriginal)
-	wantLasts(t, rows, 101)
+	rows := build(t, deletedLast, deletedIncrease, deletedOriginal, deletedMiddle)
+	wantLasts(t, rows, 101, 403)
 	if got := integer(t, rows[101]["contract_count"]); got != 2 {
-		t.Errorf("contract_count: want 2, got %d", got)
+		t.Errorf("contract_count of 101: want 2, got %d", got)
+	}
+	if got := integer(t, rows[403]["contract_count"]); got != 3 {
+		t.Errorf("contract_count of 403: want 3, got %d", got)
 	}
 }
 

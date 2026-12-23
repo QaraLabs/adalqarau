@@ -5,8 +5,9 @@
 -- one-year contract of the same chain that no other contract amends. A final
 -- contract belongs to exactly one chain, so last_id identifies the row.
 --
--- A deleted contract is no part of its chain: the amendment before a deleted
--- one is the final one, and a chain whose original is deleted is left out.
+-- A deleted contract is no part of its chain. The amendment before a deleted
+-- one is the final one, unless a contract in force amends the deleted one, and
+-- a chain whose original is deleted is left out.
 -- Customer and supplier names, the tender reference of the original contract,
 -- and every filter dimension are stored on the row so that reads never join.
 --
@@ -65,7 +66,12 @@ FROM (
           WHERE parent_id IN (
               SELECT id FROM ${build}.contracts WHERE root_id BETWEEN @contract_from AND @contract_to
           )
-            AND NOT deleted
+            AND (NOT deleted OR id IN (
+                SELECT parent_id
+                FROM ${build}.contracts
+                WHERE root_id BETWEEN @contract_from AND @contract_to
+                  AND NOT deleted
+            ))
       )
 ) AS last
 INNER JOIN firsts AS first ON first.id = last.root_id
