@@ -85,3 +85,14 @@ func (c *Client) RunBuild(ctx context.Context, buildID string, params StepParams
 	}
 	return nil
 }
+
+// PublishedBuildOutdated reports whether the published build was computed by
+// a release with another layout, so that some reads fail until a new build is
+// published. Without a published build there is nothing to replace.
+func (c *Client) PublishedBuildOutdated(ctx context.Context) (bool, error) {
+	response, err := c.build.GetPublishedBuild(ctx, connect.NewRequest(&analyticsv1.GetPublishedBuildRequest{}))
+	if err != nil {
+		return false, fmt.Errorf("analytics: published build: %w", err)
+	}
+	return response.Msg.GetOutdated(), nil
+}

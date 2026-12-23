@@ -1078,6 +1078,7 @@
   "error_reason_report_not_found": "Отчёт не найден",
   "error_reason_invalid_unload_id": "Некорректный идентификатор выгрузки",
   "error_reason_analytics_not_built": "Аналитика ещё готовится. Данные появятся после первой ночной сборки.",
+  "error_reason_analytics_outdated": "Данные этого раздела пересчитываются после обновления системы. Обычно это занимает около часа, обновите страницу позже.",
   "error_reason_unload_not_found": "Выгрузка не найдена",
   "error_reason_report_storage_unavailable": "Хранилище отчётов не настроено",
   "error_reason_company_bin_required": "БИН компании не может быть пустым",

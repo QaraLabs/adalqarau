@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
 	"github.com/stretchr/testify/assert"
@@ -158,6 +159,42 @@ func TestProcessUnloadKeepsAFinalAttemptAShutdownInterrupts(t *testing.T) {
 	assert.Equal(t, export.UnloadStatusCreated, repo.row(42).unload.Status)
 	_, notices := service.scheduled()
 	assert.Empty(t, notices)
+}
+
+// After a deploy the published build can lack what an export reads until the
+// next build is ready. The request waits for it even on its last attempt, but
+// not forever.
+func TestProcessUnloadWaitsForTheBuildOfItsRelease(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		age    time.Duration
+		status export.Status
+		waits  bool
+	}{
+		"while a build can still be running": {age: time.Hour, status: export.UnloadStatusCreated, waits: true},
+		"after no build came":                {age: unloadBuildWait + time.Minute, status: export.UnloadStatusFailed},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := newFakeRepository()
+			repo.seed(export.Unload{ID: 42, CreatedAt: time.Now().Add(-test.age)})
+			service := newAttemptService(repo, newFakeObjectStore(), &fakeTelegram{})
+			service.allIndicatorsSpool = fakeSpool{begin: func(context.Context) error {
+				return fmt.Errorf("read prices: %w", apperror.ErrAnalyticsOutdated)
+			}}
+
+			err := service.ProcessUnload(t.Context(), 42, true)
+
+			require.ErrorIs(t, err, apperror.ErrAnalyticsOutdated)
+			assert.Equal(t, test.waits, errors.Is(err, ErrUnloadWaitsForBuild))
+			assert.Equal(t, test.status, repo.row(42).unload.Status)
+			_, notices := service.scheduled()
+			assert.Equal(t, test.waits, len(notices) == 0, "the author hears only of a failure")
+		})
+	}
 }
 
 func TestProcessUnloadStopsQuietlyWhenItsRequestIsTakenOver(t *testing.T) {

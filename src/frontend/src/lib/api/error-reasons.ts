@@ -21,6 +21,7 @@ export const ERROR_REASON_MESSAGES: ReadonlyMap<string, () => string> = new Map(
     report_not_found: m.error_reason_report_not_found,
     invalid_unload_id: m.error_reason_invalid_unload_id,
     analytics_not_built: m.error_reason_analytics_not_built,
+    analytics_outdated: m.error_reason_analytics_outdated,
     unload_not_found: m.error_reason_unload_not_found,
     report_storage_unavailable: m.error_reason_report_storage_unavailable,
     company_bin_required: m.error_reason_company_bin_required,

@@ -237,6 +237,9 @@ func clientError(ctx context.Context, logger *slog.Logger, procedure string, err
 	if errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
 		return newReasonError(connect.CodeFailedPrecondition, apperror.ReasonAnalyticsNotBuilt)
 	}
+	if errors.Is(err, apperror.ErrAnalyticsOutdated) {
+		return newReasonError(connect.CodeFailedPrecondition, apperror.ReasonAnalyticsOutdated)
+	}
 
 	if appErr, ok := errors.AsType[*apperror.Error](err); ok {
 		return newReasonError(categoryCode(appErr.Category()), appErr.Reason())
@@ -401,7 +404,7 @@ func ViewerAccessConnectInterceptor(logger *slog.Logger) connect.UnaryIntercepto
 
 // shouldNotifyTelegramConnect checks if the error should trigger a Telegram notification.
 func shouldNotifyTelegramConnect(err error) bool {
-	if isContextCanceledError(err) || errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
+	if isContextCanceledError(err) || errors.Is(err, apperror.ErrAnalyticsNotBuilt) || errors.Is(err, apperror.ErrAnalyticsOutdated) {
 		return false
 	}
 

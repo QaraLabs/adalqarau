@@ -2,6 +2,8 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
+	"log/slog"
 	"os"
 	"testing"
 	"time"
@@ -25,6 +27,11 @@ type idleWorker struct {
 }
 
 func (idleWorker) Work(context.Context, *river.Job[SyncTenderParticipantsArgs]) error { return nil }
+
+// layoutStub answers whether the published build is outdated.
+type layoutStub bool
+
+func (s layoutStub) PublishedBuildOutdated(context.Context) (bool, error) { return bool(s), nil }
 
 func TestControlOnPostgres(t *testing.T) {
 	dsn := os.Getenv(integrationDSN)
@@ -125,6 +132,39 @@ func TestControlOnPostgres(t *testing.T) {
 		done, listErr = occurrenceCompleted(ctx, control.client, KindNightlyAnalysis, occurrence.Add(24*time.Hour))
 		require.NoError(t, listErr)
 		assert.False(t, done)
+	})
+
+	t.Run("a build of another release is replaced once per start", func(t *testing.T) {
+		builds := func() []*rivertype.JobRow {
+			listed, listErr := control.client.JobList(ctx, river.NewJobListParams().Kinds(KindBuildAnalytics))
+			require.NoError(t, listErr)
+			return listed.Jobs
+		}
+		engine := &dependencies{logger: slog.New(slog.DiscardHandler), cfg: cfg, startedAt: time.Now().Add(-time.Second)}
+
+		require.NoError(t, engine.replaceOutdatedBuild(ctx, control.client, layoutStub(false)))
+		assert.Empty(t, builds(), "the published build is of this release")
+
+		require.NoError(t, engine.replaceOutdatedBuild(ctx, control.client, layoutStub(true)))
+		require.Len(t, builds(), 1)
+		var args BuildAnalyticsArgs
+		require.NoError(t, json.Unmarshal(builds()[0].EncodedArgs, &args))
+		assert.False(t, args.Nightly, "a nightly build may be skipped")
+		assert.WithinDuration(t, time.Now(), args.Occurrence, time.Minute)
+
+		// The build failed for good: the same engine does not try again.
+		_, execErr := pool.Exec(ctx,
+			"UPDATE river.river_job SET state = 'discarded', finalized_at = NOW() WHERE kind = $1", KindBuildAnalytics)
+		require.NoError(t, execErr)
+		require.NoError(t, engine.replaceOutdatedBuild(ctx, control.client, layoutStub(true)))
+		assert.Len(t, builds(), 1)
+
+		// The next start does.
+		restarted := &dependencies{logger: engine.logger, cfg: cfg, startedAt: time.Now().Add(time.Second)}
+		require.NoError(t, restarted.replaceOutdatedBuild(ctx, control.client, layoutStub(true)))
+		assert.Len(t, builds(), 2)
+		_, execErr = pool.Exec(ctx, "DELETE FROM river.river_job WHERE kind = $1", KindBuildAnalytics)
+		require.NoError(t, execErr)
 	})
 
 	t.Run("a failed archival year waits for an administrator", func(t *testing.T) {

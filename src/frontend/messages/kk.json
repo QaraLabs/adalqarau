@@ -1078,6 +1078,7 @@
   "error_reason_report_not_found": "Есеп табылмады",
   "error_reason_invalid_unload_id": "Экспорт идентификаторы қате",
   "error_reason_analytics_not_built": "Аналитика әлі дайындалуда. Деректер алғашқы түнгі жинақтан кейін пайда болады.",
+  "error_reason_analytics_outdated": "Жүйе жаңартылғаннан кейін осы бөлімнің деректері қайта есептелуде. Әдетте бұл бір сағаттай уақыт алады, бетті кейінірек жаңартыңыз.",
   "error_reason_unload_not_found": "Экспорт табылмады",
   "error_reason_report_storage_unavailable": "Есептер қоймасы бапталмаған",
   "error_reason_company_bin_required": "Компания БСН-і бос болмауы керек",

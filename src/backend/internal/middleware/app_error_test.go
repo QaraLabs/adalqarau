@@ -268,6 +268,15 @@ func TestAppErrorConnectInterceptorNamesTheMissingBuild(t *testing.T) {
 	}
 }
 
+func TestAppErrorConnectInterceptorNamesAnOutdatedBuild(t *testing.T) {
+	t.Parallel()
+
+	mapped := failWith(t, apperror.Internal(
+		fmt.Errorf("read: %w", apperror.ErrAnalyticsOutdated), apperror.ReasonContractsFailed))
+	assert.Equal(t, connect.CodeFailedPrecondition, mapped.Code())
+	assert.Equal(t, []string{string(apperror.ReasonAnalyticsOutdated)}, reasons(t, mapped))
+}
+
 func TestErrorNotificationConnectInterceptorNotifiesServerFailures(t *testing.T) {
 	t.Parallel()
 
@@ -283,6 +292,7 @@ func TestErrorNotificationConnectInterceptorNotifiesServerFailures(t *testing.T)
 		{"client application error", apperror.BadRequest(cause, apperror.ReasonInvalidRequest), false},
 		{"canceled application error", apperror.Internal(context.Canceled, apperror.ReasonContractsFailed), false},
 		{"plain error", cause, false},
+		{"a build of another release", apperror.Internal(apperror.ErrAnalyticsOutdated, apperror.ReasonContractsFailed), false},
 		{"no analytics build yet", apperror.Internal(apperror.ErrAnalyticsNotBuilt, apperror.ReasonContractsFailed), false},
 	}
 	for _, tt := range tests {

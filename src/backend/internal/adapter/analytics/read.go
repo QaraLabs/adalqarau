@@ -196,13 +196,23 @@ func (c *Client) exportBatches(ctx context.Context, request *analyticsv1.ExportR
 	return nil
 }
 
-// readError names a read refused because nothing is published, the only
-// failed precondition a read has.
+// readError names the two failed preconditions of a read: the published build
+// was computed by another release and lacks what the read needs, or nothing is
+// published at all.
 func readError(err error) error {
-	if connect.CodeOf(err) == connect.CodeFailedPrecondition {
-		return fmt.Errorf("%w: %w", apperror.ErrAnalyticsNotBuilt, err)
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		return err
 	}
-	return err
+	if connectErr, ok := errors.AsType[*connect.Error](err); ok {
+		for _, detail := range connectErr.Details() {
+			if value, valueErr := detail.Value(); valueErr == nil {
+				if _, outdated := value.(*analyticsv1.OutdatedBuild); outdated {
+					return fmt.Errorf("%w: %w", apperror.ErrAnalyticsOutdated, err)
+				}
+			}
+		}
+	}
+	return fmt.Errorf("%w: %w", apperror.ErrAnalyticsNotBuilt, err)
 }
 
 // publishedAt returns when the build queries read was published, or nil when

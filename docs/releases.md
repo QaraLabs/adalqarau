@@ -44,6 +44,30 @@ The existing workflow is also the production deployment path:
   that boundary, recovery keeps the compatible candidate schema/application
   path rather than reversing database history.
 
+### When a release changes the analytics tables
+
+The published analytics build stays the one the previous release computed until
+the next build. Reads that need a new column answer that the data is being
+recalculated, and everything else keeps working; see
+[Releases and builds](../src/backend/internal/analytics/README.md#releases-and-builds).
+
+Release:
+
+1. Deploy the backend. The analytics service starts before the API. An
+   interrupted build is not continued by the new release.
+2. Within ten minutes `monitor_operations` starts `build_analytics`. To save
+   those minutes, start the job in the administration interface.
+3. Wait until the build is published, then release the frontend.
+
+Roll back:
+
+1. Return the frontend first, then deploy the previous backend image. A release
+   keeps the columns the one before it reads, so reads work at once whether or
+   not the newer build was published.
+2. Start `build_analytics` in the administration interface, so that the numbers
+   are again those of the previous release's definitions. The start is
+   automatic only when the build lacks something the running release reads.
+
 These workflows are installation-specific. Self-hosters should use
 [`infra`](../infra/README.md) and supply their own protected environment,
 registry, DNS, OAuth, and external-service credentials.

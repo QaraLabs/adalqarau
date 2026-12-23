@@ -23,7 +23,28 @@ var (
 	ErrInvalid = errors.New("invalid query")
 	// ErrScope means the caller's scope does not allow reading the table.
 	ErrScope = errors.New("scope does not allow this table")
+	// ErrOutdated means the build was computed by a release that did not
+	// write a table or column the read names.
+	ErrOutdated = errors.New("the build lacks what this read needs")
 )
+
+// ClickHouse error codes of a name that does not exist.
+const (
+	codeUnknownIdentifier = 47
+	codeUnknownTable      = 60
+)
+
+// readError names a read of an older build. Every identifier of a read comes
+// from a declaration, and module tests read every declared column of a build
+// of the same code, so an unknown one means the build was computed by other
+// code.
+func readError(err error) error {
+	if exception, ok := errors.AsType[*clickhouse.Exception](err); ok &&
+		(exception.Code == codeUnknownIdentifier || exception.Code == codeUnknownTable) {
+		return fmt.Errorf("%w: %w", ErrOutdated, err)
+	}
+	return err
+}
 
 // MaxPageSize bounds one page of a query.
 const MaxPageSize = 1000
@@ -142,7 +163,7 @@ func (r *Reader) Query(ctx context.Context, buildID string, table module.Table, 
 		}
 		var total uint64
 		if countErr := r.db.QueryRow(qctx, countSQL, statement.args...).Scan(&total); countErr != nil {
-			return 0, fmt.Errorf("query %s: count: %w", table.Name, countErr)
+			return 0, fmt.Errorf("query %s: count: %w", table.Name, readError(countErr))
 		}
 		return total, nil
 	}
@@ -151,7 +172,7 @@ func (r *Reader) Query(ctx context.Context, buildID string, table module.Table, 
 			statement.selectList(), statement.from(table), statement.orderBy, request.Limit, request.Offset, readSettings), buildID)
 		rows, queryErr := r.db.Query(qctx, pageSQL, statement.args...)
 		if queryErr != nil {
-			return nil, fmt.Errorf("query %s: %w", table.Name, queryErr)
+			return nil, fmt.Errorf("query %s: %w", table.Name, readError(queryErr))
 		}
 		defer rows.Close()
 		scanner := statement.newScanner()
@@ -164,7 +185,7 @@ func (r *Reader) Query(ctx context.Context, buildID string, table module.Table, 
 			out = append(out, row)
 		}
 		if rowsErr := rows.Err(); rowsErr != nil {
-			return nil, fmt.Errorf("query %s: %w", table.Name, rowsErr)
+			return nil, fmt.Errorf("query %s: %w", table.Name, readError(rowsErr))
 		}
 		return out, nil
 	}
@@ -220,7 +241,7 @@ func (r *Reader) Export(
 	exportSQL := r.db.Render("SELECT "+statement.selectList()+statement.from(table)+statement.orderBy+readSettings, buildID)
 	rows, err := r.db.Query(ctx, exportSQL, statement.args...)
 	if err != nil {
-		return fmt.Errorf("export %s: %w", table.Name, err)
+		return fmt.Errorf("export %s: %w", table.Name, readError(err))
 	}
 	defer rows.Close()
 
@@ -241,7 +262,7 @@ func (r *Reader) Export(
 		}
 	}
 	if err = rows.Err(); err != nil {
-		return fmt.Errorf("export %s: %w", table.Name, err)
+		return fmt.Errorf("export %s: %w", table.Name, readError(err))
 	}
 	if len(batch) > 0 {
 		return emit(columns, batch)

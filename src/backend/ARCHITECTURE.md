@@ -23,7 +23,7 @@ River owns everything about a job's execution: when it is due, its attempts and 
 - **Nightly analysis inserts its steps.** `nightly_analysis` starts at 23:00 and inserts `build_analytics`, with `collect_enstru_prices` on Sunday nights. The build snoozes while reference prices are being collected and runs once they finished or failed for good.
 - **Unchanged inputs are skipped.** A nightly build records a fingerprint of the code revision, the ingestion generation, the business configuration, and the ISO week as its job output, and completes without building when it matches the last build's. Every ingestion write, reference prices included, bumps the generation. A build an administrator starts always runs.
 - **Contract synchronization is scheduled hourly from 07:15 to 22:15.** Each `sync_contracts` job fetches the window of updates since the previous one and keeps its progress as a River resumable cursor, saved after every stored page, so a retry or a restart continues after the last stored page. The watermark advances only when the whole window is stored. The same job inserts one `sync_archival_contracts` job per financial year whose backfill has not finished, and every stored page inserts a `sync_tender_participants` job per tender it refers to. Pausing synchronization pauses the `sync` and `sync_tenders` queues; a running job finishes its attempt. A build does not depend on the nightly pause: it freezes its facts first, so ingestion can continue while it runs.
-- **`monitor_operations` alerts** through Telegram when the last completed contract window is older than its limit or a nightly step is still unfinished past its deadline. A job's final failure alerts as well, except for individual tenders; each condition is reported at most once per six hours.
+- **`monitor_operations` alerts** through Telegram when the last completed contract window is older than its limit or a nightly step is still unfinished past its deadline. A job's final failure alerts as well, except for individual tenders; each condition is reported at most once per six hours. It also starts `build_analytics`, once per engine start, when the published build lacks tables or columns this release reads.
 
 The engine refuses to start when `CRON_DB_MAX_CONNS` or `SYNC_DB_MAX_CONNS` is smaller than the configured lanes need, so raising `analysis_workers` or `ingest_workers` means raising the matching pool.
 
@@ -47,8 +47,8 @@ still in PostgreSQL; they stay until a separate migration drops them.
   there is something new.
 - **`build_analytics` is the nightly computation.** It asks the analytics service to freeze its
   facts, compute its indicators with the current business thresholds, and
-  publish. The build is named after the occurrence, so a retry continues the
-  same build.
+  publish. The build is named after the occurrence and the code revision, so a
+  retry continues the same build and another release never does.
 - **Reads are as of the build.** Facts on a page come from the published build,
   like the indicators next to them, so they are as fresh as the last build.
   With nothing published, reads fail rather than return nothing.

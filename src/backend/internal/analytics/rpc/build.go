@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"connectrpc.com/connect"
@@ -43,6 +44,14 @@ type BuildHandler struct {
 	manager *build.Manager
 	modules []module.Module
 	logger  *slog.Logger
+	// layout remembers the answer for the build queries read: a published
+	// build does not change, and every paged read asks which one it is.
+	layout atomic.Pointer[buildLayout]
+}
+
+type buildLayout struct {
+	buildID  string
+	outdated bool
 }
 
 var _ analyticsv1connect.BuildServiceHandler = (*BuildHandler)(nil)
@@ -160,7 +169,26 @@ func (h *BuildHandler) GetPublishedBuild(
 	if err != nil {
 		return nil, toConnectError(ctx, h.logger, request.Spec().Procedure, err)
 	}
-	return connect.NewResponse(&analyticsv1.GetPublishedBuildResponse{Build: buildToProto(published)}), nil
+	outdated, err := h.outdated(ctx, published.ID)
+	if err != nil {
+		return nil, toConnectError(ctx, h.logger, request.Spec().Procedure, err)
+	}
+	return connect.NewResponse(&analyticsv1.GetPublishedBuildResponse{
+		Build:    buildToProto(published),
+		Outdated: outdated,
+	}), nil
+}
+
+func (h *BuildHandler) outdated(ctx context.Context, buildID string) (bool, error) {
+	if known := h.layout.Load(); known != nil && known.buildID == buildID {
+		return known.outdated, nil
+	}
+	outdated, err := module.Outdated(ctx, h.db, buildID, h.modules)
+	if err != nil {
+		return false, err
+	}
+	h.layout.Store(&buildLayout{buildID: buildID, outdated: outdated})
+	return outdated, nil
 }
 
 func buildToProto(b build.Build) *analyticsv1.Build {

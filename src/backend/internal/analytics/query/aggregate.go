@@ -113,7 +113,7 @@ func (r *Reader) Aggregate(ctx context.Context, buildID string, table module.Tab
 		countSQL := r.db.Render("SELECT count() FROM ("+compiled.sql(table)+")", buildID)
 		var total uint64
 		if countErr := r.db.QueryRow(qctx, countSQL, compiled.args...).Scan(&total); countErr != nil {
-			return 0, fmt.Errorf("aggregate %s: count: %w", table.Name, countErr)
+			return 0, fmt.Errorf("aggregate %s: count: %w", table.Name, readError(countErr))
 		}
 		return total, nil
 	}
@@ -126,7 +126,7 @@ func (r *Reader) Aggregate(ctx context.Context, buildID string, table module.Tab
 			compiled.sql(table), compiled.orderBy, request.Limit, request.Offset, settings), buildID)
 		rows, queryErr := r.db.Query(qctx, pageSQL, compiled.args...)
 		if queryErr != nil {
-			return nil, fmt.Errorf("aggregate %s: %w", table.Name, queryErr)
+			return nil, fmt.Errorf("aggregate %s: %w", table.Name, readError(queryErr))
 		}
 		defer rows.Close()
 		scanner := compiled.newScanner()
@@ -139,7 +139,7 @@ func (r *Reader) Aggregate(ctx context.Context, buildID string, table module.Tab
 			out = append(out, row)
 		}
 		if rowsErr := rows.Err(); rowsErr != nil {
-			return nil, fmt.Errorf("aggregate %s: %w", table.Name, rowsErr)
+			return nil, fmt.Errorf("aggregate %s: %w", table.Name, readError(rowsErr))
 		}
 		return out, nil
 	}
