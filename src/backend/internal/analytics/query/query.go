@@ -272,6 +272,8 @@ func (r *Reader) Export(
 
 // statement is a compiled request: validated columns, conditions, and order.
 type statement struct {
+	// regions are those the caller is restricted to; empty for every region.
+	regions  []int32
 	columns  []module.Column
 	distinct bool
 	where    string
@@ -334,6 +336,7 @@ func (s *statement) scope(table module.Table, scope Scope) (string, error) {
 	if scope.AllRegions {
 		return "", nil
 	}
+	s.regions = scope.Regions
 	switch {
 	case table.Region != "":
 		return chdb.QuoteIdent(table.Region) + " IN " + s.bind(scope.Regions), nil
@@ -357,7 +360,48 @@ func (s *statement) condition(table module.Table, condition Condition) (string, 
 	if !ok {
 		return "", fmt.Errorf("%w: table %s has no column %q", ErrInvalid, table.Name, condition.Column)
 	}
-	return s.compare(column, chdb.QuoteIdent(column.Name), condition)
+	expression, err := s.compare(column, chdb.QuoteIdent(column.Name), condition)
+	if err != nil || table.Members == nil || len(s.regions) == 0 {
+		return expression, err
+	}
+	value, ok := table.Members.Values[column.Name]
+	if !ok {
+		return expression, nil
+	}
+	visible, err := s.visibleMember(*table.Members, value, column, condition)
+	if err != nil {
+		return "", err
+	}
+	return "(" + expression + " AND " + visible + ")", nil
+}
+
+// visibleMember returns the SQL of a condition on a list that holds when it is
+// met by a contract of the row in the caller's regions; see module.Members.
+func (s *statement) visibleMember(
+	members module.Members,
+	value module.MemberValue,
+	column module.Column,
+	condition Condition,
+) (string, error) {
+	// A contract has one value where the row has a list.
+	column.Kind = map[module.Kind]module.Kind{module.Integers: module.Integer, module.Texts: module.Text}[column.Kind]
+	if condition.Op == HasAny {
+		condition.Op = In
+	}
+	name := value.Expression
+	if value.CompanyName {
+		name = "name_ru"
+	}
+	expression, err := s.compare(column, name, condition)
+	if err != nil {
+		return "", err
+	}
+	if value.CompanyName {
+		expression = value.Expression + " IN (SELECT bin FROM ${build}.companies WHERE " + expression + ")"
+	}
+	return "arrayExists(member -> member IN (SELECT " + chdb.QuoteIdent(members.Key) +
+		" FROM ${build}.contracts WHERE region_id IN " + s.bind(s.regions) + " AND " + expression + "), " +
+		chdb.QuoteIdent(members.List) + ")", nil
 }
 
 // compare returns the SQL of a condition on name, an expression of the

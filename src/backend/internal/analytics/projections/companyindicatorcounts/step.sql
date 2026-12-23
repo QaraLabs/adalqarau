@@ -88,9 +88,11 @@ FROM (
     FROM ${build}.direct_award_concentration
     UNION ALL
     -- Every contract of the signal is the customer's, so the customer and
-    -- the suppliers of its contracts are every party.
-    SELECT arrayJoin(arrayDistinct(arrayFilter(b -> b != '', arrayConcat([customer_bin], supplier_bins)))),
-        'repeated_need', id, year, [region_id]
+    -- the suppliers of its contracts are every party. A supplier whose
+    -- contracts are all of other regions counts nationally only.
+    SELECT arrayJoin(arrayDistinct(arrayFilter(b -> b != '', arrayConcat([customer_bin], supplier_bins)))) AS party,
+        'repeated_need', id, year,
+        if(party = customer_bin OR has(region_supplier_bins, party), [region_id], [])
     FROM ${build}.repeated_need
     UNION ALL
     SELECT arrayJoin(arrayDistinct(arrayFilter(b -> b != '', arrayConcat([customer_bin], supplier_bins)))),

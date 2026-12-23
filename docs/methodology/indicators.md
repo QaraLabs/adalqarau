@@ -13,10 +13,10 @@ any research result.
 | `MINIMAL_DUMPING` | For known competitive methods, uses the same plan-to-contract discount and selects values strictly above 0% and below 5% for non-deleted root contracts of at least KZT 10 million. Direct awards and unknown methods are excluded. Review participation and estimate quality. | An accurate estimate and ordinary competition can produce a near-zero discount. Unknown methods require classification before this rule is applicable. |
 | `ANOMALOUS_PRICES` | Compares an item, as signed, priced at least KZT 100,000 with its group: the prices of the same TRU, unit, and contract financial year, of which there must be at least 30. The current signal requires a price of at least `Q3 × (Q3 / Q1)^1.5` and at least 15% above the group's median. Only high prices are selected. Review the quartiles, the median, the boundary, and the number of prices stored with the signal, then the item descriptions. See [Unusually high prices](#unusually-high-prices). | One TRU code can cover different goods. Quality, configuration, logistics, quantity, and unit errors also make superficially similar items incomparable. |
 | `UNIT_QUANTITY_ANOMALIES` | Compares unit price with the mean for the same TRU, unit, and year. The current signal requires at least 30 items and an absolute distance of at least three standard deviations. Review the comparison distribution and item details. | Prices need not be normally distributed; the 3-sigma rule is a heuristic, not an estimated corruption risk. |
-| `CONTRACT_FRAGMENTATION` | Groups at least two contracts up to KZT 3 million between the same buyer and supplier for one TRU in a calendar three-month block. Review grouped contracts and payments. | Repeat delivery, staged funding, or urgent demand may lawfully create a group. |
+| `CONTRACT_FRAGMENTATION` | Groups at least two contracts with a [signed or actual amount](#contracts-without-an-amount) up to KZT 3 million between the same buyer and supplier for one TRU in a calendar three-month block. Review grouped contracts and payments. | Repeat delivery, staged funding, or urgent demand may lawfully create a group. |
 | `DUPLICATE_PLAN_COSTS` | Within one contract, finds at least two plan items identical by TRU, unit, description, price, quantity, and amount. Review the original plan lines and funding or delivery structure. | Identical batches may intentionally be separated by stage, location, or funding source. |
 | `REPEATED_NEED` | For one buyer within 90 days, finds contracts with the same TRU, unit, normalized description, quantity, and allocated amount. Review the contracts, payments, dates, and source descriptions. | Routine replenishment or staged demand can recur; exact matching can miss lightly edited duplicates. |
-| `MULTI_SUPPLIER_FRAGMENTATION` | Groups the same need within a 30-day window by buyer, region, method, TRU, unit, and description. The current signal requires at least three contracts or two suppliers; the default maximum contract amount is KZT 3 million. | Lots, capacity constraints, timing, or supply diversification may explain the group; it does not prove common supplier control. |
+| `MULTI_SUPPLIER_FRAGMENTATION` | Groups the same need within a 30-day window by buyer, region, method, TRU, unit, and description. The current signal requires at least three contracts or two suppliers; the default maximum [signed or actual contract amount](#contracts-without-an-amount) is KZT 3 million. | Lots, capacity constraints, timing, or supply diversification may explain the group; it does not prove common supplier control. |
 | `PARTNERSHIP_INTENSITY` | Measures a buyer–supplier pair's joint contracts as a share of each participant's annual contracts. The current signal requires at least five contracts and a 70% share for either party. Review both participants' wider activity. | Specialization, geography, a narrow market, or low volume may lawfully cause concentration. |
 | `JOINT_BIDDERS` | Measures the tenders that a pair or a group of three suppliers shares in a calendar month, as a share of each supplier's tenders of that month. At least three shared tenders and a share of at least 70% for one of the suppliers are required. The 70% is fixed: the stored setting `frequent_cobidders_threshold` does not change it. Review tender membership, outcomes, and the wider market. | Repeated bidder sets occur naturally in small or specialized markets. Co-bidding alone does not show coordination. |
 | `DIRECT_AWARD_CONCENTRATION` | By buyer, year, and four-digit TRU category, examines categories with at least KZT 10 million in direct-award spending and a direct-award share of at least 70%; the current supplier signal requires at least 60% of that amount across at least three contracts. | Exceptional grounds, compatibility, natural monopoly, or a narrow market may justify concentration. |
@@ -82,6 +82,30 @@ chain ends at its last contract that was not deleted.
 The totals of the statistics pages (contracts, suppliers, customers, planned
 items) describe the source and still include deleted contracts, amendments,
 and withdrawn items.
+
+## Contracts without an amount
+
+The source leaves the actual amount of many contracts empty, and sometimes the
+signed one. A missing amount is stored as 0 and means that the amount is
+unknown, not that the contract is small. A rule with a lower limit never
+selects it, and a rule that divides by an amount needs one greater than 0.
+
+`CONTRACT_FRAGMENTATION` and `MULTI_SUPPLIER_FRAGMENTATION` are the rules with
+an upper limit. A contract is within it when its signed or its actual amount
+is known, greater than 0, and within the limits. A contract signed for more
+than the limit therefore counts only when its actual amount is known and
+within it, and a contract with neither amount does not count.
+
+Until backend 4.0.0 a missing amount passed as 0 and so was under the limit.
+On the contracts of 2016–2024, 394 contracts of at least KZT 10 million
+carried the signal of `CONTRACT_FRAGMENTATION` and 2,140 that of
+`MULTI_SUPPLIER_FRAGMENTATION` for this reason. Such signals disappear, groups
+lose these contracts from their number and total, and a group left with too few
+contracts is no longer reported. Results of these two indicators computed with
+earlier revisions are not comparable with current ones; record the
+implementation revision with any extract.
+
+## Retired rules
 
 `ANOMALOUS_PREPAYMENT`, a robust outlier rule for high prepayment shares of
 plan items, was retired in November 2026 because its observed signal volume

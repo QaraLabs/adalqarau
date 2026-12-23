@@ -198,7 +198,7 @@ func expectations(w *world) []indicatorExpectation {
 		},
 		roadmap("direct award concentration", pb.Indicator_INDICATOR_DIRECT_AWARD_CONCENTRATION, 2, w.marks["direct"][regionA]),
 		roadmap("repeated need", pb.Indicator_INDICATOR_REPEATED_NEED, 2, w.marks["need"][regionA]),
-		roadmap("multi-supplier fragmentation", pb.Indicator_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION, 6, w.marks["split"][regionA]),
+		roadmap("multi-supplier fragmentation", pb.Indicator_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION, 4, w.marks["split"][regionA]),
 		roadmap("payment without act", pb.Indicator_INDICATOR_PAYMENT_WITHOUT_ACT, 1, w.marks["unacted"][regionA]),
 		roadmap("shared supplier contacts", pb.Indicator_INDICATOR_SHARED_SUPPLIER_CONTACTS, 12, w.marks["sharing"][regionA]),
 	}

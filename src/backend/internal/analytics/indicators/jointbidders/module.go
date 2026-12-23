@@ -64,6 +64,14 @@ func columns(groups ...[]module.Column) []module.Column {
 	return all
 }
 
+// jointTenders are the contracts behind a group's joint tenders. A group has
+// the region most of its tenders are of; the others can be of another.
+var jointTenders = &module.Members{List: "joint_tender_ids", Key: "trd_buy_id", Values: map[string]module.MemberValue{
+	"joint_tender_ids":     {Expression: "trd_buy_id"},
+	"joint_tender_numbers": {Expression: "trd_buy_number_anno"},
+	"trade_methods":        {Expression: "fakt_trade_name"},
+}}
+
 // Module is the joint-bidders indicator.
 var Module = module.Module{
 	Name:   "joint_bidders",
@@ -71,9 +79,10 @@ var Module = module.Module{
 	Run:    run,
 	Tables: []module.Table{
 		{
-			Name:   "joint_bidders_pairs",
-			Region: "region_id",
-			Key:    []string{"year", "month", "participant_bin_1", "participant_bin_2"},
+			Name:    "joint_bidders_pairs",
+			Region:  "region_id",
+			Members: jointTenders,
+			Key:     []string{"year", "month", "participant_bin_1", "participant_bin_2"},
 			Columns: columns([]module.Column{
 				{Name: "id", Kind: module.Integer},
 				{Name: "participant_bin_1", Kind: module.Text},
@@ -95,9 +104,10 @@ var Module = module.Module{
 			}, collusionColumns),
 		},
 		{
-			Name:   "joint_bidders_triples",
-			Region: "region_id",
-			Key:    []string{"year", "month", "participant_bin_1", "participant_bin_2", "participant_bin_3"},
+			Name:    "joint_bidders_triples",
+			Region:  "region_id",
+			Members: jointTenders,
+			Key:     []string{"year", "month", "participant_bin_1", "participant_bin_2", "participant_bin_3"},
 			Columns: columns([]module.Column{
 				{Name: "id", Kind: module.Integer},
 				{Name: "participant_bin_1", Kind: module.Text},

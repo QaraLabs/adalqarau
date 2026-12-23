@@ -80,7 +80,7 @@ func collectNew(
 		}
 		// A code stays registered whatever its prices did: an ended year that
 		// cannot be fetched is not retried on later runs.
-		if _, err := queries.CreateRefEnstruRegistry(ctx, code.RefEnstruCode); err != nil {
+		if err := queries.CreateRefEnstruRegistry(ctx, code.RefEnstruCode); err != nil {
 			logger.ErrorContext(ctx, "Error inserting ENSTRU into registry", "enstru", code.RefEnstruCode, logging.WithError(err))
 			continue
 		}
@@ -95,8 +95,8 @@ func collectNew(
 }
 
 // refreshRegistered collects again the current year of the codes registered
-// before, in the order of the registry: collected longest ago first. The codes
-// that one run has no time for are the first ones of the next run.
+// before, in the order of the registry: collected or attempted longest ago first.
+// The codes that one run has no time for are the first ones of the next run.
 func refreshRegistered(
 	ctx context.Context,
 	logger *slog.Logger,
@@ -120,8 +120,14 @@ func refreshRegistered(
 		if !hasEnoughTime(ctx) {
 			break
 		}
-		// A code that failed keeps its date, so the next run repeats the same
-		// years.
+		// Recorded before the prices are requested, so that a code that fails or
+		// uses up the time of a run still goes behind the others in the next one.
+		if err := queries.MarkRefEnstruAttempted(ctx, code.RefEnstruCode); err != nil {
+			logger.ErrorContext(ctx, "Error marking ENSTRU as attempted", "enstru", code.RefEnstruCode, logging.WithError(err))
+			continue
+		}
+		// A code that failed keeps the date of its last collection, so its next
+		// refresh covers every year since.
 		if err := collector.Refresh(ctx, code.RefEnstruCode, unit, code.CollectedAt.Time); err != nil {
 			logger.ErrorContext(ctx, "Error refreshing prices of ENSTRU",
 				"enstru", code.RefEnstruCode, "unit", unit, logging.WithError(err))

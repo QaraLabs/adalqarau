@@ -10,6 +10,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/repeatedneed"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/modtest"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/query"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -321,5 +322,60 @@ func TestRowsKeepADistinctIdentifierAcrossBuilds(t *testing.T) {
 	}
 	if !slices.Equal(first, second) {
 		t.Errorf("identifiers changed between builds of the same facts: %v, then %v", first, second)
+	}
+}
+
+// The row is read by the region of its anchor, while an earlier contract of
+// the same need may be of another region. A caller of the anchor's region must
+// not learn of that contract from a search.
+func TestARestrictedCallerDoesNotFindARowByAContractOfAnotherRegion(t *testing.T) {
+	f := &fixtures{}
+	hidden, anchor := f.add("regions", first, 0), f.add("regions", second, 40*day)
+	hidden.Contract.RegionId, hidden.Contract.TrdBuyNumberAnno = 8, "HIDDEN-1"
+	anchor.Contract.TrdBuyNumberAnno = "OWN-1"
+
+	built := modtest.Run(t, modtest.Fixtures{Contracts: f.contracts}, modtest.Step{Module: repeatedneed.Module})
+	table := repeatedneed.Module.Tables[0]
+	for _, test := range []struct {
+		column      string
+		op          query.Operator
+		own, hidden any
+	}{
+		{"contract_ids", query.StartsWith, "2", "1"},
+		{"contract_ids", query.HasAny, int64(2), int64(1)},
+		{"trd_buy_ids", query.HasAny, int64(9002), int64(9001)},
+		{"trd_buy_number_annos", query.StartsWith, "own", "hidden"},
+		{"supplier_bins", query.StartsWith, second, first},
+		{"supplier_names", query.Contains, second, first},
+		{"contract_months", query.HasAny, int64(4), int64(3)},
+	} {
+		if !built.Found(t, table, 7, query.Condition{Column: test.column, Op: test.op, Values: []any{test.own}}) {
+			t.Errorf("%s: the caller's own contract does not find the row", test.column)
+		}
+		if built.Found(t, table, 7, query.Condition{Column: test.column, Op: test.op, Values: []any{test.hidden}}) {
+			t.Errorf("%s: a contract of another region finds the row", test.column)
+		}
+	}
+}
+
+// company_indicator_counts reads which suppliers a caller of the row's region
+// may be told of.
+func TestStepListsTheSuppliersOfTheRowsRegion(t *testing.T) {
+	const third = "200000000003"
+	f := &fixtures{}
+	f.add("regions", first, 0)
+	f.add("regions", third, day).Contract.RegionId = 8
+	f.add("regions", second, 10*day)
+
+	built := modtest.Run(t, modtest.Fixtures{Contracts: f.contracts}, modtest.Step{Module: repeatedneed.Module})
+	var all, own []string
+	row := built.DB.QueryRow(t.Context(), built.DB.Render(
+		"SELECT arraySort(supplier_bins), arraySort(region_supplier_bins) FROM ${build}.repeated_need WHERE anchor_contract_id = 3",
+		built.BuildID))
+	if err := row.Scan(&all, &own); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(all, []string{first, second, third}) || !slices.Equal(own, []string{first, second}) {
+		t.Errorf("suppliers = %q, of the region = %q", all, own)
 	}
 }

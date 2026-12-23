@@ -68,6 +68,10 @@ type Table struct {
 	// several. A caller sees the row when any of them is in its scope. Set
 	// either Region or Regions, not both.
 	Regions string
+	// Members declares the contracts behind the row's lists. Set it for a table
+	// whose rows can name contracts of other regions than those a row is read
+	// by; see Members.
+	Members *Members
 	// InBase marks a table of the base database rather than of a build: it
 	// spans builds and is appended to by Publish. Readers always read its
 	// current content.
@@ -85,6 +89,29 @@ type Table struct {
 	// natural key, so two rows can collide in principle; the step fails if
 	// they do, rather than publishing two rows under one identifier.
 	UniqueID string
+}
+
+// Members tells which contracts a row's lists were collected from. A caller
+// restricted to some regions can read a row through one of its contracts while
+// others lie outside those regions. A condition of such a caller on a list
+// holds only when a contract the caller may see meets it, because a match
+// through any other would tell that the hidden contract exists.
+type Members struct {
+	// List is the row's list of identifiers, and Key the column of contracts
+	// they are values of: the contract's own or its tender's.
+	List, Key string
+	// Values tells for every list column of the table, List included, which
+	// value of a contract it holds.
+	Values map[string]MemberValue
+}
+
+// MemberValue is the value of one contract behind an element of a list column.
+type MemberValue struct {
+	// Expression is SQL over the columns of contracts.
+	Expression string
+	// CompanyName means that the list holds the Russian short name of the
+	// company whose BIN Expression gives.
+	CompanyName bool
 }
 
 // Column returns the declared column with the given name.
@@ -173,9 +200,34 @@ func (m Module) Validate() error {
 		if regions, ok := table.Column(table.Regions); ok && regions.Kind != Integers {
 			return fmt.Errorf("module %s: table %s: regions column %s must be a list of integers", m.Name, table.Name, table.Regions)
 		}
+		if err := table.validateMembers(); err != nil {
+			return fmt.Errorf("module %s: table %s: %w", m.Name, table.Name, err)
+		}
 		regional := table.Region != "" || table.Regions != ""
 		if (table.Region != "" && table.Regions != "") || (regional && table.National) {
 			return fmt.Errorf("module %s: table %s must be scoped by one region column, a regions list, or be national", m.Name, table.Name)
+		}
+	}
+	return nil
+}
+
+// validateMembers reports a list column whose contracts are not declared: a
+// condition on it would not be restricted to what the caller may see.
+func (t Table) validateMembers() error {
+	if t.Members == nil {
+		return nil
+	}
+	if _, ok := t.Members.Values[t.Members.List]; !ok || t.Members.Key == "" {
+		return errors.New("members need a list among their values and a key")
+	}
+	for name := range t.Members.Values {
+		if _, ok := t.Column(name); !ok {
+			return fmt.Errorf("members name no column %q", name)
+		}
+	}
+	for _, column := range t.Columns {
+		if _, ok := t.Members.Values[column.Name]; ok != (column.Kind == Integers || column.Kind == Texts) {
+			return fmt.Errorf("members must name the list columns and no other: %s", column.Name)
 		}
 	}
 	return nil

@@ -35,9 +35,11 @@ WITH
           AND ref_contract_type_id = 1
           -- The group year comes from the creation date.
           AND crdate IS NOT NULL
+          -- The signed or the actual sum is within the limits. A sum the source
+          -- does not have is stored as 0 and says nothing about the limits.
           AND (
-              contract_sum BETWEEN toDecimal128(@min_sum, 2) AND toDecimal128(@max_sum, 2)
-              OR fakt_sum BETWEEN toDecimal128(@min_sum, 2) AND toDecimal128(@max_sum, 2)
+              contract_sum > 0 AND contract_sum BETWEEN toDecimal128(@min_sum, 2) AND toDecimal128(@max_sum, 2)
+              OR fakt_sum > 0 AND fakt_sum BETWEEN toDecimal128(@min_sum, 2) AND toDecimal128(@max_sum, 2)
           )
           -- Direct awards; the backend's indicator.DirectAwardTradeMethods.
           AND fakt_trade_name IN (

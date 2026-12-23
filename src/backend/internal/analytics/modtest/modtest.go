@@ -102,3 +102,18 @@ func (b *Built) Rows(t *testing.T, table module.Table) []map[string]any {
 	}
 	return all
 }
+
+// Found tells whether a caller restricted to a region finds a row of the table
+// by a condition.
+func (b *Built) Found(t *testing.T, table module.Table, region int32, condition query.Condition) bool {
+	t.Helper()
+	result, err := query.NewReader(b.DB).Query(context.Background(), b.BuildID, table, query.Request{
+		Scope: query.Scope{Regions: []int32{region}},
+		Where: []query.Clause{{condition}},
+		Limit: 1,
+	})
+	if err != nil {
+		t.Fatalf("search %s by %s: %v", table.Name, condition.Column, err)
+	}
+	return len(result.Rows) > 0
+}

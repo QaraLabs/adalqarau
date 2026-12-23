@@ -12,6 +12,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/jointbidders"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/modtest"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/module"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/query"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
 
@@ -615,5 +616,40 @@ func TestStepReplacesItsPreviousOutput(t *testing.T) {
 	}
 	if rows := built.Rows(t, jointbidders.Module.Tables[1]); len(rows) != 1 {
 		t.Errorf("%d triples after computing twice, want 1", len(rows))
+	}
+}
+
+// A pair or a triple is read by the region of most of its joint tenders. A
+// caller of that region must not learn of a joint tender whose contracts are
+// all of other regions.
+func TestARestrictedCallerDoesNotFindARowByATenderOfAnotherRegion(t *testing.T) {
+	t.Parallel()
+	var s scene
+	contracts := s.tenders(10, 3, "A", "B", "C")
+	for i, contract := range contracts {
+		contract.TrdBuyNumberAnno, contract.FaktTradeName = fmt.Sprintf("OWN-%d", i), "Открытый конкурс"
+	}
+	contracts[2].RegionId, contracts[2].TrdBuyNumberAnno, contracts[2].FaktTradeName = 2, "HIDDEN-1", "Аукцион"
+
+	built := modtest.Run(t, s.fixtures, modtest.Step{Module: jointbidders.Module, Params: map[string]float64{
+		jointbidders.ParamThreshold: 70, jointbidders.ParamThroughYear: 2025, jointbidders.ParamThroughMonth: 12,
+	}})
+	for _, table := range jointbidders.Module.Tables[:2] {
+		for _, test := range []struct {
+			column      string
+			op          query.Operator
+			own, hidden any
+		}{
+			{"joint_tender_ids", query.StartsWith, "10", "12"},
+			{"joint_tender_numbers", query.StartsWith, "own", "hidden"},
+			{"trade_methods", query.HasAny, "Открытый конкурс", "Аукцион"},
+		} {
+			if !built.Found(t, table, 1, query.Condition{Column: test.column, Op: test.op, Values: []any{test.own}}) {
+				t.Errorf("%s.%s: the caller's own tender does not find the row", table.Name, test.column)
+			}
+			if built.Found(t, table, 1, query.Condition{Column: test.column, Op: test.op, Values: []any{test.hidden}}) {
+				t.Errorf("%s.%s: a tender of another region finds the row", table.Name, test.column)
+			}
+		}
 	}
 }

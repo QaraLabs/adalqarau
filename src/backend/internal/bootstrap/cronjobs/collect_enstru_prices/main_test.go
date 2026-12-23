@@ -14,15 +14,20 @@ import (
 	enstrupricedata "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
 )
 
-// fakeRegistry records which codes were marked as collected.
+// fakeRegistry records which codes were marked as attempted and as collected.
 type fakeRegistry struct {
 	Queries
 
-	marked []string
+	attempted, collected []string
+}
+
+func (r *fakeRegistry) MarkRefEnstruAttempted(_ context.Context, code string) error {
+	r.attempted = append(r.attempted, code)
+	return nil
 }
 
 func (r *fakeRegistry) MarkRefEnstruCollected(_ context.Context, code string) error {
-	r.marked = append(r.marked, code)
+	r.collected = append(r.collected, code)
 	return nil
 }
 
@@ -67,9 +72,12 @@ func TestRegisteredCodesAreRefreshedInTheOrderOfTheRegistry(t *testing.T) {
 	if got, want := fmt.Sprint(collector.refreshed), "[C/112/2024 B/166/2025 A/796/2026]"; got != want {
 		t.Errorf("refreshed %s, want %s", got, want)
 	}
-	// The code that failed keeps its date and comes first in the next run.
-	if got, want := fmt.Sprint(registry.marked), "[C A]"; got != want {
-		t.Errorf("marked %s, want %s", got, want)
+	// The code that failed was attempted, which is no collection.
+	if got, want := fmt.Sprint(registry.attempted), "[C B A]"; got != want {
+		t.Errorf("attempted %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(registry.collected), "[C A]"; got != want {
+		t.Errorf("collected %s, want %s", got, want)
 	}
 }
 
@@ -83,7 +91,7 @@ func TestRefreshStopsBeforeTheJobTimesOut(t *testing.T) {
 		[]enstrupricedata.EnstruWithUnit{{RefEnstruCode: "A", RefUnitsCode: "796"}},
 		[]db.ListRefEnstruCodesRow{registeredIn(2025, "A")})
 
-	if len(collector.refreshed) != 0 {
-		t.Errorf("refreshed %v without time left", collector.refreshed)
+	if len(collector.refreshed) != 0 || len(registry.attempted) != 0 {
+		t.Errorf("refreshed %v, attempted %v without time left", collector.refreshed, registry.attempted)
 	}
 }

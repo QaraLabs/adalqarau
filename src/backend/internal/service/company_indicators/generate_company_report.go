@@ -207,10 +207,10 @@ func (s *Service) tryGetCachedCompanyReport(ctx context.Context, plan companyRep
 	}
 	exists, existsErr := s.reportStorage.FileExists(ctx, bucket, cachedObjectKey)
 	if existsErr != nil {
-		s.logger.WarnContext(ctx, "Failed to check cached company report existence, generating a new one", logging.WithError(existsErr), logging.WithSafeString("bin", plan.bin))
-		return none, nil
-	}
-	if !exists {
+		// Only a file known to be gone may be replaced, so a new one could not
+		// become the report. The recorded one is the report to share.
+		s.logger.WarnContext(ctx, "Failed to check cached company report existence, sharing it unchecked", logging.WithError(existsErr), logging.WithSafeString("bin", plan.bin))
+	} else if !exists {
 		s.logger.WarnContext(ctx, "Cached company report missing in storage, generating a new one", logging.WithSafeString("bin", plan.bin))
 		return cachedCompanyReport{missingObjectKey: cachedObjectKey}, nil
 	}

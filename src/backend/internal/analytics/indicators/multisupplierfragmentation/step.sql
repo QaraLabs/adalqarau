@@ -72,9 +72,11 @@ INNER JOIN (
           'Из одного источника путем прямого заключения договора (не ГЗ)',
           'Из одного источника путем прямого заключения договора по питанию обучающихся'
       )
+      -- The signed or the actual sum is within the limits. A sum the source
+      -- does not have is stored as 0 and says nothing about the limits.
       AND (
-          contract_sum BETWEEN toDecimal128(@contract_fragmentation_min_sum, 2) AND toDecimal128(@contract_fragmentation_max_sum, 2)
-          OR fakt_sum BETWEEN toDecimal128(@contract_fragmentation_min_sum, 2) AND toDecimal128(@contract_fragmentation_max_sum, 2)
+          contract_sum > 0 AND contract_sum BETWEEN toDecimal128(@contract_fragmentation_min_sum, 2) AND toDecimal128(@contract_fragmentation_max_sum, 2)
+          OR fakt_sum > 0 AND fakt_sum BETWEEN toDecimal128(@contract_fragmentation_min_sum, 2) AND toDecimal128(@contract_fragmentation_max_sum, 2)
       )
 ) AS c ON c.id = p.contract_id
 WHERE p.contract_id BETWEEN @contract_from AND @contract_to
