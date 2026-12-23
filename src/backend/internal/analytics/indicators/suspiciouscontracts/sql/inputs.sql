@@ -49,7 +49,10 @@ SELECT
     -- -1 when a party or the year is unknown.
     if(c.customer_bin != '' AND c.supplier_bin != '' AND c.fin_year > 0,
         greatest(toInt32(pair.root_count) - 1, 0), -1) AS siblings_count,
-    greatest(pair.customer_share, pair.supplier_share) AS concentration,
+    -- The greater share of the pair, or 0 when a party is unknown: contracts
+    -- without a BIN are not contracts of one and the same party.
+    if(c.customer_bin != '' AND c.supplier_bin != '',
+        greatest(pair.customer_share, pair.supplier_share), 0.) AS concentration,
     composition.contract_id != 0 AS has_composition,
     composition.dumping_percentage AS dumping_percentage,
     composition.sum_increase_percentage AS sum_increase_percentage,
@@ -98,19 +101,19 @@ LEFT JOIN (
 ) AS pair ON pair.customer_bin = c.customer_bin AND pair.supplier_bin = c.supplier_bin AND pair.fin_year = c.fin_year
 LEFT JOIN ${build}.suspicious_contracts_compositions AS composition ON composition.contract_id = c.id
 LEFT JOIN (
-    SELECT id, groupArray((factor, reason)) AS signals
+    SELECT id, groupArray((factor, reason, detail)) AS signals
     FROM ${build}.suspicious_contracts_signals
     WHERE subject = 'contract'
     GROUP BY id
 ) AS contract_signals ON contract_signals.id = c.id
 LEFT JOIN (
-    SELECT bin, groupArray((factor, reason)) AS signals
+    SELECT bin, groupArray((factor, reason, detail)) AS signals
     FROM ${build}.suspicious_contracts_signals
     WHERE subject = 'supplier'
     GROUP BY bin
 ) AS supplier_signals ON supplier_signals.bin = c.supplier_bin
 LEFT JOIN (
-    SELECT id, groupArray((factor, reason)) AS signals
+    SELECT id, groupArray((factor, reason, detail)) AS signals
     FROM ${build}.suspicious_contracts_signals
     WHERE subject = 'tender'
     GROUP BY id

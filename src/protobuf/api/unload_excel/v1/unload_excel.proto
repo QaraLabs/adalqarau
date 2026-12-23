@@ -167,11 +167,12 @@ message Request {
   shared.v1.SortCriteria sort = 13 [(google.api.field_behavior) = OPTIONAL];
   // Pagination used only when is_fetch_all is false.
   shared.v1.PaginationRequest pagination = 14 [(google.api.field_behavior) = OPTIONAL];
-  // Anomalous-price deviation direction.
+  // Anomalous-price deviation direction. Kept for released clients; only high
+  // prices are listed, see DeviationType.
   indicators.v1.DeviationType deviation_type = 15 [(google.api.field_behavior) = OPTIONAL];
-  // Minimum absolute price deviation percentage.
+  // Minimum percentage above the Goszakup median.
   optional double min_deviation = 16 [(google.api.field_behavior) = OPTIONAL];
-  // Maximum absolute price deviation percentage.
+  // Maximum percentage above the Goszakup median.
   optional double max_deviation = 17 [(google.api.field_behavior) = OPTIONAL];
   // Minimum number of joint tenders for joint-bidder exports.
   int32 minimum_joint_tender_count = 18 [(google.api.field_behavior) = OPTIONAL];
@@ -183,6 +184,8 @@ message Request {
   optional string suspicious_updated_through = 21 [(google.api.field_behavior) = OPTIONAL];
   // Preventive status IDs for suspicious-contract exports. Empty means all supported preventive statuses.
   repeated int64 suspicious_contract_status_ids = 22 [(google.api.field_behavior) = OPTIONAL];
+  // Review level of suspicious-contract exports: low, medium, or high, as the list filters it. Contracts without a level match none of them.
+  optional string suspicious_priority_level = 23 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UnloadStatus tracks the current state of an export request.

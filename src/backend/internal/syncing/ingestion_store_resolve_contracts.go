@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/company"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 )
 
@@ -103,25 +104,31 @@ func isNumeric(s string) bool {
 	return true
 }
 
+// updateBins resolves the BIN of both parties. The company card takes the first
+// BIN known for the company. The contract row keeps the BIN the source states
+// on the contract and, without one, takes that of the card: facts and cards
+// are joined by it.
 func (r *IngestionStore) updateBins(contracts []contract.Contract) []contract.Contract {
 	for i := range contracts {
-		contracts[i].Customer.BIN = resolveBIN(
-			strings.TrimSpace(contracts[i].Customer.BIN),
-			strings.TrimSpace(contracts[i].CustomerBIN),
-			strings.TrimSpace(contracts[i].Customer.IIN),
-			strings.TrimSpace(contracts[i].Customer.INN),
-			strings.TrimSpace(contracts[i].Customer.UNP),
-		)
-
-		contracts[i].Supplier.BIN = resolveBIN(
-			strings.TrimSpace(contracts[i].Supplier.BIN),
-			strings.TrimSpace(contracts[i].SupplierBIN),
-			strings.TrimSpace(contracts[i].Supplier.IIN),
-			strings.TrimSpace(contracts[i].Supplier.INN),
-			strings.TrimSpace(contracts[i].Supplier.UNP),
-		)
+		c := &contracts[i]
+		resolveParty(&c.CustomerBIN, &c.Customer)
+		resolveParty(&c.SupplierBIN, &c.Supplier)
 	}
 	return contracts
+}
+
+func resolveParty(contractBIN *string, party *company.Company) {
+	*contractBIN = strings.TrimSpace(*contractBIN)
+	party.BIN = resolveBIN(
+		strings.TrimSpace(party.BIN),
+		*contractBIN,
+		strings.TrimSpace(party.IIN),
+		strings.TrimSpace(party.INN),
+		strings.TrimSpace(party.UNP),
+	)
+	if *contractBIN == "" {
+		*contractBIN = party.BIN
+	}
 }
 
 func resolveBIN(bin, binFallback, iin, inn, unp string) string {

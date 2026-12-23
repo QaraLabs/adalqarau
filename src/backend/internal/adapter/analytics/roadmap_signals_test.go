@@ -186,7 +186,7 @@ func TestRoadmapSignalsListSendsFilterScopeOrderAndPage(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.indicator, func(t *testing.T) {
 			t.Parallel()
-			fake := &tablesFake{tables: map[string]tableRows{test.table: {{}, {}, {}}}}
+			fake := &tablesFake{tables: map[string]tableRows{test.table: {{}, {}, {}}}, publishedAt: timestamppb.Now()}
 			reads := newTablesClient(t, fake).RoadmapSignalReads()
 
 			filter := roadmapSignalFullFilter()
@@ -815,7 +815,16 @@ func TestRoadmapSignalsExportReadsWholeBatchAndMapsRows(t *testing.T) {
 		"supplier_bins":          roadmapSignalTextsCell("300", "200"),
 		"supplier_names":         roadmapSignalTextsCell("Лютик", "Ромашка"),
 	}
-	fake := &tablesFake{tables: map[string]tableRows{"repeated_need": rows}}
+	fake := &tablesFake{
+		tables: map[string]tableRows{
+			"repeated_need": rows,
+			"contracts": {
+				{"id": integerCell(11), "supplier_bin": textCell("200")},
+				{"id": integerCell(13), "supplier_bin": textCell("300")},
+			},
+		},
+		publishedAt: timestamppb.Now(),
+	}
 	reads := newTablesClient(t, fake).RoadmapSignalReads()
 
 	batch, err := reads.ListRoadmapExport(t.Context(), indicatormodel.KeyRepeatedNeed, indicatormodel.RiskListFilter{
@@ -823,8 +832,9 @@ func TestRoadmapSignalsExportReadsWholeBatchAndMapsRows(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Len(t, fake.queries, 3, "a batch larger than an analytics service page is read in pages")
-	for position, request := range fake.queries {
+	require.Len(t, fake.queries, 4, "a batch larger than an analytics service page is read in pages")
+	assert.Equal(t, "contracts", fake.queries[3].GetTable())
+	for position, request := range fake.queries[:3] {
 		assert.Equal(t, "repeated_need", request.GetTable())
 		assert.Equal(t, []int32{4}, request.GetScope().GetAllowed().GetRegionIds())
 		assert.Equal(t, []string{"year IN 2025"}, roadmapSignalWhere(request.GetWhere()))
@@ -878,6 +888,71 @@ func TestRoadmapSignalsExportContinuesFromOffset(t *testing.T) {
 	require.Len(t, batch, 1)
 	assert.Equal(t, int64(13), batch[0].ID)
 	assert.Equal(t, "payment_without_act:13", batch[0].EvidenceKey)
+}
+
+// A repeated need has the region of its last contract, and the earlier ones can
+// be of another. A caller restricted to some regions is not shown those, in the
+// list or in an export.
+func TestRoadmapSignalsLeaveOutContractsOfOtherRegions(t *testing.T) {
+	t.Parallel()
+	row := map[string]*analyticsv1.Cell{
+		"id":             integerCell(roadmapSignalTestID),
+		"year":           integerCell(2025),
+		"fin_year":       integerCell(2025),
+		"region_id":      integerCell(4),
+		"contract_count": integerCell(3),
+		"supplier_count": integerCell(2),
+		"contract_ids":   roadmapSignalIntegersCell(13, 11, 12),
+		"supplier_bin":   textCell("200"),
+		"supplier_name":  textCell("Ромашка"),
+		"supplier_bins":  roadmapSignalTextsCell("200", "300"),
+		"supplier_names": roadmapSignalTextsCell("Ромашка", "Лютик"),
+	}
+	for _, indicator := range []string{indicatormodel.KeyRepeatedNeed, indicatormodel.KeyDirectAwardConcentration} {
+		t.Run(indicator, func(t *testing.T) {
+			t.Parallel()
+			fake := &tablesFake{
+				tables: map[string]tableRows{
+					indicator: {row},
+					// The analytics service applies the scope: contract 11 of
+					// supplier 300 is in a region the caller may not read.
+					"contracts": {
+						{"id": integerCell(12), "supplier_bin": textCell("200")},
+						{"id": integerCell(13), "supplier_bin": textCell("200")},
+					},
+				},
+				publishedAt: timestamppb.Now(),
+			}
+			reads := newTablesClient(t, fake).RoadmapSignalReads()
+			filter := indicatormodel.RiskListFilter{RegionIDs: []int32{4}, Limit: 20}
+
+			signals, _, err := reads.ListRoadmapSignals(t.Context(), indicator, filter)
+			require.NoError(t, err)
+
+			require.Len(t, fake.queries, 2)
+			contracts := fake.queries[1]
+			assert.Equal(t, []int32{4}, contracts.GetScope().GetAllowed().GetRegionIds())
+			assert.Equal(t, []string{"id IN 11,12,13"}, roadmapSignalWhere(contracts.GetWhere()))
+			assert.Equal(t, "b1", fake.queries[0].GetBuildId())
+			assert.Equal(t, "b1", contracts.GetBuildId(), "both reads are of one build")
+
+			require.Len(t, signals, 1)
+			assert.Equal(t, []int64{13, 12}, signals[0].ContractIDs)
+			assert.Equal(t, []indicatormodel.CompanyIdentity{{BIN: "200", Name: "Ромашка"}}, signals[0].Suppliers)
+			assert.Equal(t, int64(2), signals[0].CountMetrics["supplier_count"], "the numbers are those of the whole signal")
+
+			var exported []indicatormodel.RoadmapExportRow
+			require.NoError(t, reads.StreamRoadmapExport(t.Context(), indicator, filter, 10,
+				func(rows []indicatormodel.RoadmapExportRow) error {
+					exported = append(exported, rows...)
+					return nil
+				}))
+			require.Len(t, exported, 1)
+			assert.Equal(t, "200", exported[0].SupplierBIN)
+			assert.NotContains(t, exported[0].Evidence, "300")
+			assert.NotContains(t, exported[0].Evidence, "11")
+		})
+	}
 }
 
 func TestRoadmapSignalsListYears(t *testing.T) {

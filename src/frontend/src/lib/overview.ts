@@ -1,4 +1,5 @@
 import type { IndicatorCounts } from "@proto/company_indicators/v1/company_indicators_pb";
+import { almatyCalendar } from "@/lib/formatters";
 import type {
   IndicatorAnalyticsKey,
   IndicatorFamily,
@@ -12,7 +13,8 @@ import { PRODUCT_INDICATORS } from "@/lib/product-catalog";
  * April, the same cut-off the statistics page uses.
  */
 export function defaultSummaryYear(now: Date) {
-  return now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  const { year, month } = almatyCalendar(now);
+  return month >= 4 ? year : year - 1;
 }
 
 type TimestampLike = { seconds: bigint } | undefined;

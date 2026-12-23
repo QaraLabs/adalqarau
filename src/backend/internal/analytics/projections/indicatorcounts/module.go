@@ -38,7 +38,9 @@ var Sources = []string{
 // Both tables are national: every analyst sees the country-wide counts and
 // the counts of every region on the overview and the regional map, whatever
 // regions they are assigned. A region-restricted caller sums its own regions
-// from indicator_counts_by_region with a condition on region_id.
+// from indicator_counts_by_region with a condition on region_id. That sum
+// repeats a signal reported in several of the regions; the API counts
+// direct-award and shared-contacts signals from their own tables instead.
 var Module = module.Module{
 	Name:     "indicator_counts",
 	Requires: Sources,

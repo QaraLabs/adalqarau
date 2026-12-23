@@ -29,11 +29,24 @@ func buildAnomalousPriceRow(price export.AnomalousPrice) []any {
 		floatValueOrDash(price.EnstruDeviationPct),
 		floatValueOrDash(price.GoszakupMedianPrice),
 		floatValueOrDash(price.GoszakupDeviationPct),
+		floatValueOrDash(price.ComparedPrice),
+		price.ComparedUnitCode,
+		floatValueOrDash(price.GoszakupLowerQuartile),
+		floatValueOrDash(price.GoszakupUpperQuartile),
+		floatValueOrDash(price.GoszakupBoundaryPrice),
+		anomalousPriceGroupSize(price),
 		price.CustomerBin,
 		price.SupplierBin,
 		region.FromInt32(int32(price.RegionID)).String(),
 		price.Year,
 	}
+}
+
+func anomalousPriceGroupSize(price export.AnomalousPrice) any {
+	if price.GoszakupGroupSize == nil {
+		return "-"
+	}
+	return *price.GoszakupGroupSize
 }
 
 func buildContractDiffRow(diff analysis.ContractDiff) []any {
@@ -209,6 +222,11 @@ const maxTopReasons = 3
 func buildSuspiciousContractRow(item suspiciouscontracts.Contract) []any {
 	reasons := make([]string, maxTopReasons)
 	copy(reasons, item.TopReasons)
+	level, scored := riskLevelRu(item.RiskLevel)
+	var score any = item.Score
+	if !scored {
+		score = "-"
+	}
 	return []any{
 		item.ContractNumber,
 		item.ContractID,
@@ -216,8 +234,8 @@ func buildSuspiciousContractRow(item suspiciouscontracts.Contract) []any {
 		item.SupplierBIN,
 		item.ContractSum,
 		item.StatusID,
-		item.Score,
-		riskLevelRu(item.RiskLevel),
+		score,
+		level,
 		reasons[0],
 		reasons[1],
 		reasons[2],
@@ -225,15 +243,17 @@ func buildSuspiciousContractRow(item suspiciouscontracts.Contract) []any {
 	}
 }
 
-func riskLevelRu(level string) string {
+// riskLevelRu names a review level, or reports false for a contract that has
+// none because no factor of its score has evidence. Its score is a placeholder.
+func riskLevelRu(level string) (string, bool) {
 	switch strings.ToLower(level) {
 	case "high":
-		return "Высокий"
+		return "Высокий", true
 	case "medium":
-		return "Средний"
+		return "Средний", true
 	case "low":
-		return "Низкий"
+		return "Низкий", true
 	default:
-		return level
+		return "Недостаточно данных", false
 	}
 }

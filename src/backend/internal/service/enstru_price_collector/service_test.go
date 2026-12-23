@@ -208,3 +208,39 @@ func TestCollectForSingleEnstruStopsAfterContextCancellation(t *testing.T) {
 		t.Fatalf("fetch calls = %d, want 1", calls)
 	}
 }
+
+// A year that is collected while it runs holds only the purchases made so far,
+// so having the year stored is no reason to leave it.
+func TestRefreshCollectsAgainFromTheYearOfTheLastCollection(t *testing.T) {
+	t.Parallel()
+
+	thisYear := time.Now().Year()
+	for _, tc := range []struct {
+		name          string
+		collectedYear int
+		want          []int
+	}{
+		{"collected this year", thisYear, []int{thisYear}},
+		{"collected last year, which has ended since", thisYear - 1, []int{thisYear - 1, thisYear}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := &fakeReferencePrices{existingYears: allYearsExcept(0)}
+			price := 100.0
+			svc := NewService(slog.New(slog.DiscardHandler), repo, reportClient(&price), repo)
+			collectedAt := time.Date(tc.collectedYear, time.June, 1, 0, 0, 0, 0, time.Local)
+			if err := svc.Refresh(t.Context(), "123", "796", collectedAt); err != nil {
+				t.Fatalf("Refresh() error = %v", err)
+			}
+
+			var years []int
+			for _, saved := range repo.saved {
+				years = append(years, saved.Year)
+			}
+			if fmt.Sprint(years) != fmt.Sprint(tc.want) {
+				t.Fatalf("saved years = %v, want %v", years, tc.want)
+			}
+		})
+	}
+}

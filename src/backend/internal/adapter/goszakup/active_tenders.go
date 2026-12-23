@@ -160,11 +160,14 @@ func (c *ProcurementClient) fetchActiveTenderRecords(
 		var response struct {
 			Tenders []activeTenderWire `json:"TrdBuy"`
 		}
-		_, err := c.runGraphQL(ctx, activeTendersQuery, map[string]any{
+		page, err := c.runGraphQL(ctx, activeTendersQuery, map[string]any{
 			"publishDate": []string{windowStart.Format("2006-01-02"), windowEnd.Format("2006-01-02")},
 			"limit":       limit,
 			"after":       after,
 		}, &response)
+		if err == nil && response.Tenders == nil && !page.confirmsEnd() {
+			err = syncing.NewProcurementError(errors.New("missing TrdBuy collection"), true, 0, false)
+		}
 		if err == nil {
 			return response.Tenders, limit, nil
 		}

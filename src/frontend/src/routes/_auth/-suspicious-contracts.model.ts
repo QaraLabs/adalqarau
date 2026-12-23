@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { RISK_BANDS } from "@/lib/risk-band";
+import { SortIndicator } from "@/lib/api/proto";
+import type { SuspiciousContractsParams } from "@/lib/api/suspicious-contracts";
+import type { UnloadRequestInput } from "@/lib/api/unloads";
+import { parseRiskBand, RISK_BANDS } from "@/lib/risk-band";
 
 export const QUEUE_MODES = ["risk", "fresh", "amount"] as const;
 export type QueueMode = (typeof QUEUE_MODES)[number];
@@ -63,6 +66,29 @@ export function buildSuspiciousContractsDateStatusFilters(
     updatedFrom: fromDate || undefined,
     updatedThrough: toDate || undefined,
     contractStatusIds: status?.statusIds.map(BigInt),
+  };
+}
+
+/**
+ * Export of everything the queue shows. Its sort must name the suspicious
+ * contracts table.
+ */
+export function buildSuspiciousContractsExportRequest(
+  list: SuspiciousContractsParams,
+): UnloadRequestInput {
+  return {
+    isFetchAll: true,
+    commonFilters: list.commonFilters,
+    minRiskScore: list.minRiskScore,
+    maxRiskScore: list.maxRiskScore,
+    suspiciousPriorityLevel: parseRiskBand(list.priorityLevel),
+    suspiciousUpdatedFrom: list.updatedFrom,
+    suspiciousUpdatedThrough: list.updatedThrough,
+    suspiciousContractStatusIds: list.contractStatusIds,
+    sort: list.sort && {
+      ...list.sort,
+      indicator: SortIndicator.SUSPICIOUS_CONTRACTS,
+    },
   };
 }
 

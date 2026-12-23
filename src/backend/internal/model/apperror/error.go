@@ -15,6 +15,12 @@ import (
 // anything else fails with ReasonAnalyticsNotBuilt.
 var ErrAnalyticsNotBuilt = errors.New("analytics has no published build yet")
 
+// ErrAnalyticsOutdated means the published build was computed by another
+// release and lacks a table or column this read needs: the window between a
+// deploy and the build that follows it. Reads the build can answer are not
+// affected. It is never an empty result.
+var ErrAnalyticsOutdated = errors.New("the published analytics build is of another release")
+
 type Category string
 
 const (
@@ -35,6 +41,7 @@ type Reason string
 const (
 	ReasonAuthenticationRequired          Reason = "authentication_required"
 	ReasonAnalyticsNotBuilt               Reason = "analytics_not_built"
+	ReasonAnalyticsOutdated               Reason = "analytics_outdated"
 	ReasonAdminRequired                   Reason = "admin_required"
 	ReasonAdminRightsRequired             Reason = "admin_rights_required"
 	ReasonUsernameRequired                Reason = "username_required"
@@ -42,6 +49,7 @@ const (
 	ReasonSelfDeletionForbidden           Reason = "self_deletion_forbidden"
 	ReasonNewNameRequired                 Reason = "new_name_required"
 	ReasonInvalidUserRegions              Reason = "invalid_user_regions"
+	ReasonUserRegionsRequired             Reason = "user_regions_required"
 	ReasonUnknownIndicator                Reason = "unknown_indicator"
 	ReasonInvalidIndicator                Reason = "invalid_indicator"
 	ReasonIndicatorUnavailable            Reason = "indicator_unavailable"

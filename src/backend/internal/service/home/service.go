@@ -208,6 +208,11 @@ func (s *Service) GetIndicatorsSummary(
 		),
 		AvailableYears: years,
 	}
+	if yearsErr != nil {
+		// The counts are still worth showing, but caching them without their
+		// years would keep the year filter empty long after the read recovers.
+		return result, nil
+	}
 	s.setCachedIndicatorsSummary(cacheKey, result)
 	s.cache.Set(ctx, cacheKey, result)
 

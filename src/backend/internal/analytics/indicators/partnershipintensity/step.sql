@@ -4,7 +4,7 @@
 -- or of all contracts of the customer in that year.
 --
 -- Counted are original one-year contracts of the ordinary contract type from
--- 2016 on. A share is taken of every counted contract of the company, also
+-- 2016 on that are not deleted. A share is taken of every counted contract of the company, also
 -- those in pairs that are not reported. A pair is not tied to one region: its
 -- region is the most frequent region of its contracts, the smallest one on a
 -- tie. Pairs without a supplier BIN are kept, as in PostgreSQL.
@@ -50,6 +50,7 @@ FROM (
               AND fin_year >= 2016
               AND id = root_id
               AND parent_id = 0
+              AND NOT deleted
               AND ref_contract_year_type_id = 1
               AND ref_contract_type_id = 1
             GROUP BY customer_bin, supplier_bin, fin_year, region_id
@@ -91,6 +92,7 @@ SELECT
 FROM ${build}.contracts
 WHERE id = root_id
   AND parent_id = 0
+  AND NOT deleted
   AND (customer_bin, supplier_bin, fin_year) IN (
       SELECT customer_bin, supplier_bin, year FROM ${build}.partnership_intensity
   );

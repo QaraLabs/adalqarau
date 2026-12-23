@@ -1,6 +1,6 @@
 -- Customer-supplier pairs of financial year @year by the trade method of
 -- their contracts. A pair counts once under every trade method of any of its
--- contracts of the year, amendments included.
+-- contracts of the year, amendments included and deleted ones left out.
 --
 -- Only pairs the partnership-intensity indicator considers count: those with
 -- an original one-year contract of the ordinary contract type in the year,
@@ -21,6 +21,7 @@ SELECT
 FROM ${build}.contracts AS c
 -- Qualified: fin_year alone would name the output column above.
 WHERE c.fin_year = @year
+  AND NOT c.deleted
   AND c.fakt_trade_name != ''
   AND (c.customer_bin, c.supplier_bin) IN (
     SELECT o.customer_bin, o.supplier_bin
@@ -29,6 +30,7 @@ WHERE c.fin_year = @year
       AND o.fin_year >= 2016
       AND o.id = o.root_id
       AND o.parent_id = 0
+      AND NOT o.deleted
       AND o.ref_contract_year_type_id = 1
       AND o.ref_contract_type_id = 1
   )

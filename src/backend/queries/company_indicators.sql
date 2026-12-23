@@ -33,7 +33,10 @@ WHERE bucket = sqlc.arg(bucket)::text
 ON CONFLICT (report_id, requested_by)
 DO UPDATE SET requested_by = EXCLUDED.requested_by;
 
--- name: UpsertDailyCompanyReport :exec
+-- name: PublishDailyCompanyReport :execrows
+-- Two requests for one report can render it at the same time. The first one
+-- published stays, because its link may already be in use; a row is replaced
+-- only when its file is gone. Zero rows mean that another report is published.
 INSERT INTO company_reports (
 	bin,
 	report_date,
@@ -68,6 +71,9 @@ DO UPDATE SET
 	created_by = EXCLUDED.created_by,
 	created_at = EXCLUDED.created_at,
 	expires_at = EXCLUDED.expires_at,
-	updated_at = NOW();
+	updated_at = NOW()
+WHERE company_reports.is_deleted
+	OR company_reports.expires_at <= NOW()
+	OR company_reports.object_key = sqlc.arg(missing_object_key)::text;
 
 

@@ -1,6 +1,6 @@
 -- How often a customer and a supplier contract with each other in a
--- financial year. `root_count` counts their root contracts that are not
--- deleted. The shares are those of the partnership-intensity indicator, for
+-- financial year. Deleted contracts are not counted. `root_count` counts all
+-- their root contracts. The shares are those of the partnership-intensity indicator, for
 -- every pair and not only the reported ones: the pair's original one-year
 -- contracts of the ordinary type from 2016 on, as a share of all such
 -- contracts of the customer and of the supplier in the year.
@@ -22,12 +22,13 @@ FROM (
         customer_bin,
         supplier_bin,
         fin_year,
-        countIf(NOT deleted) AS root_count,
+        count() AS root_count,
         countIf(ref_contract_year_type_id = 1 AND ref_contract_type_id = 1 AND fin_year >= 2016) AS pair_count
     FROM ${build}.contracts
     WHERE fin_year = @year
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
     GROUP BY customer_bin, supplier_bin, fin_year
 )
 -- Memory follows the number of threads counting pairs.

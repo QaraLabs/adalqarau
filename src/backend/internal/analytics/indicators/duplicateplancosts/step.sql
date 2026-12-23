@@ -2,11 +2,12 @@
 -- items of a root contract of the one-year purchase type that share the
 -- catalogue code, unit, description, price, quantity, and sum.
 --
--- An item counts when it has a catalogue code, is active and not deleted, and
--- has a positive sum. Its sum is the planned amount, or the alternative sum
--- when the amount is zero, or price times quantity when both are zero.
--- Descriptions are compared without regard to letter case and spacing, prices
--- to the tiyn, and quantities to six decimal places.
+-- An item counts when it has a catalogue code, counts as signed (as_signed, see
+-- the snapshot of planned items), and has a positive sum. Its sum is the
+-- planned amount, or the alternative sum when the amount is zero, or price
+-- times quantity when both are zero. Descriptions are compared without regard
+-- to letter case and spacing, prices to the tiyn, and quantities to six decimal
+-- places.
 
 -- Helper: the repeated items. Items are first matched on their short
 -- attributes alone, so that the long descriptions are normalised and compared
@@ -39,8 +40,7 @@ WITH eligible AS (
     FROM ${build}.contract_plans
     WHERE contract_id BETWEEN @contract_from AND @contract_to
       AND ref_enstru_code != ''
-      AND NOT is_deleted
-      AND is_active
+      AND as_signed
       AND plan_sum > 0
       AND contract_id IN (
           SELECT id
@@ -77,9 +77,9 @@ FROM (
             description != '', description,
             extra_description
         ) AS ref_enstru_name,
-        lowerUTF8(replaceRegexpAll(
-            trim(BOTH ' ' FROM concat(description, ' ', extra_description)), '\\s+', ' '
-        )) AS normalized_description,
+        lowerUTF8(trim(BOTH ' ' FROM replaceRegexpAll(
+            concat(description, ' ', extra_description), '\\s+', ' '
+        ))) AS normalized_description,
         count() OVER same_item AS duplicate_count,
         -- A group is named by its first item.
         min(contract_plan_id) OVER same_item AS group_plan_id

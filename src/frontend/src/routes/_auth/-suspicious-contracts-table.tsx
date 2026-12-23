@@ -24,10 +24,12 @@ import {
 import { createContractURL } from "@/lib/goszakup";
 import type { Locale } from "@/lib/locale";
 import { explainScore, formatSignedPoints } from "@/lib/score-explanation";
+import { m } from "@/paraglide/messages.js";
 import type { SuspiciousContractsCopy } from "./-suspicious-contracts.copy";
 import {
   customerName,
   getFactorLabel,
+  getReasons,
   getRiskInfo,
   supplierName,
 } from "./-suspicious-contracts.view-model";
@@ -71,9 +73,26 @@ export function SuspiciousContractsTable({
     totalPages,
   } = view;
   const { toggleSort, selectContract } = actions;
-  const sortIcon = (field: string) => {
-    if (sortBy !== field) return "↕";
-    return sortOrder === "desc" ? "↓" : "↑";
+  const sortHeader = (field: string, label: string) => {
+    const active = sortBy === field;
+    const descending = sortOrder === "desc";
+    return (
+      <button
+        type="button"
+        className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
+        onClick={() => toggleSort(field)}
+      >
+        {label}
+        <span aria-hidden className="text-muted-foreground">
+          {active ? (descending ? "↓" : "↑") : "↕"}
+        </span>
+        {active ? (
+          <span className="sr-only">
+            {descending ? m.unloads_sort_desc() : m.unloads_sort_asc()}
+          </span>
+        ) : null}
+      </button>
+    );
   };
   const columns: DataTableColumnDef<SuspiciousContract>[] = [
     {
@@ -146,17 +165,7 @@ export function SuspiciousContractsTable({
     },
     {
       accessorKey: "contractSum",
-      header: () => (
-        <button
-          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-          onClick={() => toggleSort("contractSum")}
-        >
-          {copy.sum}
-          <span className="text-muted-foreground">
-            {sortIcon("contractSum")}
-          </span>
-        </button>
-      ),
+      header: () => sortHeader("contractSum", copy.sum),
       meta: {
         headerClassName: "min-w-[140px]",
         cellClassName:
@@ -169,15 +178,7 @@ export function SuspiciousContractsTable({
     },
     {
       accessorKey: "score",
-      header: () => (
-        <button
-          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-          onClick={() => toggleSort("score")}
-        >
-          {copy.score}
-          <span className="text-muted-foreground">{sortIcon("score")}</span>
-        </button>
-      ),
+      header: () => sortHeader("score", copy.score),
       meta: {
         headerClassName: "min-w-[120px]",
         cellClassName: "table-cell-nowrap",
@@ -191,7 +192,7 @@ export function SuspiciousContractsTable({
             <RiskBadge tone={riskInfo.tone}>
               {scoreUnknown ? "—" : contract.score}
             </RiskBadge>
-            <span className="hidden text-xs text-muted-foreground md:block">
+            <span className="hidden max-w-[130px] text-xs whitespace-normal text-muted-foreground md:block">
               {riskInfo.label}
             </span>
           </div>
@@ -213,7 +214,8 @@ export function SuspiciousContractsTable({
         ).factors;
         const topFactor =
           firstFactor?.status === "contributing" ? firstFactor : undefined;
-        if (contract.topReasons.length === 0 && !topFactor) {
+        const reasons = getReasons(contract, copy);
+        if (reasons.length === 0 && !topFactor) {
           return <span className="text-sm text-muted-foreground">—</span>;
         }
         return (
@@ -228,23 +230,21 @@ export function SuspiciousContractsTable({
                 </span>
               </div>
             ) : null}
-            {contract.topReasons.length > 0 ? (
+            {reasons.length > 0 ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex cursor-default items-center gap-1 text-sm">
-                    <span className="leading-5 break-words">
-                      {contract.topReasons[0]}
-                    </span>
-                    {contract.topReasons.length > 1 ? (
+                    <span className="leading-5 break-words">{reasons[0]}</span>
+                    {reasons.length > 1 ? (
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        +{contract.topReasons.length - 1}
+                        +{reasons.length - 1}
                       </span>
                     ) : null}
                   </div>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
                   <ul className="space-y-1">
-                    {contract.topReasons.map((reason, index) => (
+                    {reasons.map((reason, index) => (
                       <li key={index} className="text-xs">
                         {reason}
                       </li>
@@ -259,17 +259,7 @@ export function SuspiciousContractsTable({
     },
     {
       accessorKey: "lastUpdateDate",
-      header: () => (
-        <button
-          className="flex items-center gap-1 font-medium transition-colors hover:text-foreground"
-          onClick={() => toggleSort("lastUpdateDate")}
-        >
-          {copy.updated}
-          <span className="text-muted-foreground">
-            {sortIcon("lastUpdateDate")}
-          </span>
-        </button>
-      ),
+      header: () => sortHeader("lastUpdateDate", copy.updated),
       meta: {
         headerClassName: "min-w-[120px]",
         cellClassName:
@@ -349,6 +339,7 @@ export function SuspiciousContractsTable({
           <Button
             variant="outline"
             size="sm"
+            aria-label={m.related_contracts_previous()}
             onClick={() => actions.changePage(Math.max(1, page - 1))}
             disabled={page <= 1}
           >
@@ -357,6 +348,7 @@ export function SuspiciousContractsTable({
           <Button
             variant="outline"
             size="sm"
+            aria-label={m.related_contracts_next()}
             onClick={() => actions.changePage(Math.min(totalPages, page + 1))}
             disabled={page >= totalPages}
           >

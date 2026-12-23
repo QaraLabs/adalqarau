@@ -28,7 +28,12 @@ WITH
         '","weight":', toString(two_decimals(share)),
         ',"value":', toString(value),
         ',"contribution":', toString(two_decimals(contribution)),
-        ',"available":', if(available, 'true', 'false'), '}') AS factor_json
+        ',"available":', if(available, 'true', 'false'), '}') AS factor_json,
+    -- A reason without its wording; see reason_details in module.go.
+    -- The driver reads braces around a colon in one line as a parameter.
+    (code, numbers) -> concat(
+        '{"code":"', code,
+        '","numbers":', toJSONString(numbers), '}') AS detail_json
 SELECT
     id,
     toString(id) AS id_text,
@@ -57,11 +62,13 @@ SELECT
         score >= @threshold_high, 'high',
         score >= @threshold_medium, 'medium',
         'low') AS risk_level,
-    toInt32(3) AS algorithm_version,
+    toInt32(4) AS algorithm_version,
     if(notEmpty(found_reasons), found_reasons, [if(
         competition_available OR recurrence_available OR concentration_available OR composition_available,
-        'Явные риск-факторы не выявлены',
-        'Недостаточно данных для оценки риска')]) AS top_reasons,
+        ('Явные риск-факторы не выявлены', detail_json('no_risk_factors', map())),
+        ('Недостаточно данных для оценки риска', detail_json('insufficient_data', map())))]) AS shown_reasons,
+    arrayMap(x -> x.1, shown_reasons) AS top_reasons,
+    concat('[', arrayStringConcat(arrayMap(x -> x.2, shown_reasons), ','), ']') AS reason_details,
     concat('[', arrayStringConcat(arrayConcat([
         factor_json('low_competition', competition_share, competition_value, competition_contribution, competition_available),
         -- Retired: a contract's executed amount says nothing about market
@@ -105,7 +112,7 @@ FROM (
         arraySlice(arrayDistinct(arrayConcat(
             arrayMap(x -> x.3, arraySort(x -> (-x.1, x.2), arrayFilter(x -> x.4 AND x.1 > 0, weighted))),
             arrayMap(x -> x.3, arrayFilter(x -> x.4 AND x.5 > 0 AND x.1 <= 0, weighted)),
-            arrayMap(x -> x.2, signals)
+            arrayMap(x -> (x.2, x.3), signals)
         )), 1, 3) AS found_reasons
     FROM (
         SELECT
@@ -118,7 +125,9 @@ FROM (
             multiIf(
                 participant_count <= 1, 'Единственный участник закупки',
                 participant_count = 2, 'Очень низкая конкуренция: 2 участника',
-                'Сниженная конкуренция среди участников') AS competition_reason,
+                'Сниженная конкуренция среди участников') AS competition_text,
+            (competition_text, detail_json('low_competition', map(
+                'participant_count', toFloat64(participant_count)))) AS competition_reason,
 
             -- Repeated contracts of the same customer and supplier in the
             -- year: recurrence, not a finding of unlawful splitting.
@@ -126,25 +135,34 @@ FROM (
             toInt32(multiIf(siblings_count >= 5, 100, siblings_count >= 3, 70, siblings_count >= 2, 40, 0)) AS recurrence_value,
             if(siblings_count + 1 <= 2,
                 'Признаков дробления закупки не обнаружено',
-                concat('Повторные договоры заказчика и поставщика: ', toString(siblings_count + 1), ' за год')) AS recurrence_reason,
+                concat('Повторные договоры заказчика и поставщика: ', toString(siblings_count + 1), ' за год')) AS recurrence_text,
+            (recurrence_text, detail_json('fragmentation_risk', map(
+                'contract_count', toFloat64(siblings_count + 1)))) AS recurrence_reason,
 
             -- Relationship concentration. `concentration` is the greater of
             -- the pair's shares, from 0 to 1, and the bands are 40, 60, and
             -- 80 percent of it. Version 2 compared the share with 40, 60, and
             -- 80 as if it were a percentage, so the factor was available but
             -- never contributed; version 3 compares it on its own scale.
+            -- Version 4 leaves pairs with an unknown party out; see inputs.sql.
             concentration > 0 AS concentration_available,
             toInt32(multiIf(concentration >= 0.8, 100, concentration >= 0.6, 70, concentration >= 0.4, 40, 0)) AS concentration_value,
             if(concentration <= 0,
                 'Высокая концентрация связей не выявлена',
-                printf('Высокая концентрация связки заказчик-поставщик: %.1f%%', concentration * 100)) AS concentration_reason,
+                printf('Высокая концентрация связки заказчик-поставщик: %.1f%%', concentration * 100)) AS concentration_text,
+            (concentration_text, detail_json('link_concentration', map(
+                'share', concentration))) AS concentration_reason,
 
             -- Discount followed by early growth of the sum.
             has_composition AND dumping_percentage >= 20 AND sum_increase_percentage >= 15
                 AND first_increase_days >= 0 AND first_increase_days <= 120 AS composition_available,
             toInt32(if(composition_available, 100, 0)) AS composition_value,
             printf('Демпинг %.1f%%, рост суммы %.1f%% через %d дн.',
-                dumping_percentage, sum_increase_percentage, first_increase_days) AS composition_reason
+                dumping_percentage, sum_increase_percentage, first_increase_days) AS composition_text,
+            (composition_text, detail_json('dumping_early_sum_increase', map(
+                'discount_percentage', toFloat64(dumping_percentage),
+                'increase_percentage', toFloat64(sum_increase_percentage),
+                'days', toFloat64(first_increase_days)))) AS composition_reason
         FROM ${build}.suspicious_contracts_inputs
     )
 )

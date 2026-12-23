@@ -36,6 +36,9 @@ type tablesFake struct {
 	mu      sync.Mutex
 	queries []*analyticsv1.QueryRequest
 	exports []*analyticsv1.ExportRequest
+	// aggregates are the requests of Aggregate, which counts the distinct
+	// identifiers among the matching rows of its table as one group.
+	aggregates []*analyticsv1.AggregateRequest
 }
 
 // tableRows is the content of a table: one map of column to cell per row. A
@@ -69,6 +72,25 @@ func (rows tableRows) proto(columns []string) []*analyticsv1.Row {
 		converted = append(converted, &analyticsv1.Row{Cells: cells})
 	}
 	return converted
+}
+
+func (f *tablesFake) Aggregate(
+	_ context.Context,
+	request *connect.Request[analyticsv1.AggregateRequest],
+) (*connect.Response[analyticsv1.AggregateResponse], error) {
+	f.mu.Lock()
+	f.aggregates = append(f.aggregates, request.Msg)
+	f.mu.Unlock()
+	rows := f.answer(&analyticsv1.QueryRequest{Table: request.Msg.GetTable(), Where: request.Msg.GetWhere()})
+	distinct := make(map[int64]struct{})
+	for _, row := range rows {
+		distinct[row["id"].GetInteger()] = struct{}{}
+	}
+	response := &analyticsv1.AggregateResponse{Columns: []string{request.Msg.GetMeasures()[0].GetName()}}
+	if len(distinct) > 0 {
+		response.Rows = []*analyticsv1.Row{{Cells: []*analyticsv1.Cell{integerCell(int64(len(distinct)))}}}
+	}
+	return connect.NewResponse(response), nil
 }
 
 func (f *tablesFake) Query(

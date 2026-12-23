@@ -160,7 +160,7 @@ func indicatorLabel(indicator companyindicatorsmodel.IndicatorType) string {
 		companyindicatorsmodel.IndicatorPartnershipIntensity:       "Концентрация договоров заказчик–поставщик",
 		companyindicatorsmodel.IndicatorAcceleratedPayments:        "Первый платёж вскоре после заключения",
 		companyindicatorsmodel.IndicatorJointBidders:               "Повторное совместное участие поставщиков",
-		companyindicatorsmodel.IndicatorAnomalousPrices:            "Отклонение от медианной цены",
+		companyindicatorsmodel.IndicatorAnomalousPrices:            "Необычно высокая цена ТРУ",
 		companyindicatorsmodel.IndicatorSeasonalYearEndSpike:       "Концентрация платежей в конце года",
 		companyindicatorsmodel.IndicatorDuplicatePlanCosts:         "Дублирующиеся позиции плана",
 		companyindicatorsmodel.IndicatorUnitQuantityAnomalies:      "Статистический выброс цены за единицу ТРУ",

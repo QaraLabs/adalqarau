@@ -7,6 +7,7 @@ import { YearScrubber } from "@/components/indicators/year-scrubber";
 import { Page } from "@/components/page-shell";
 import { AggregatesFreshness } from "@/components/visualization/page/aggregates-freshness";
 import { useIndicatorYearCounts } from "@/lib/api/home";
+import { almatyCalendar } from "@/lib/formatters";
 import { defaultSummaryYear } from "@/lib/overview";
 import { m } from "@/paraglide/messages.js";
 
@@ -37,7 +38,7 @@ function IndicatorCatalogPage() {
           </Page.Description>
           <div className="pt-1">
             <AggregatesFreshness lastUpdated={indicators.lastUpdated} />
-            {year >= now.getFullYear() ? (
+            {year >= almatyCalendar(now).year ? (
               <p className="text-xs text-muted-foreground">
                 {m.overview_indicators_partial_year({ year })}
               </p>

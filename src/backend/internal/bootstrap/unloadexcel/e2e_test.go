@@ -138,6 +138,9 @@ func expectations(w *world) []indicatorExpectation {
 				assert.Equal(t, "Товар", row[4])
 				assert.Equal(t, "2000000", row[6])
 				assert.Equal(t, "200000.00", row[9])
+				// The compared price, its unit, the quartiles, the boundary, and
+				// the number of prices.
+				assert.Equal(t, []string{"2000000.00", "796", "200000.00", "200000.00", "230000.00", "32"}, row[11:17])
 			},
 		},
 		{

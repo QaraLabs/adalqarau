@@ -11,6 +11,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/version"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
 	serviceconfigsvc "github.com/QaraLabs/adalqarau/src/backend/internal/service/serviceconfig"
 )
@@ -101,11 +102,30 @@ func TestRunBuildsTheOccurrenceWithConfiguredThresholds(t *testing.T) {
 	// A retry of the same occurrence addresses the same build.
 	require.NoError(t, Run(t.Context(), enabledConfig(), builder, configRepositoryStub{cfg: businessCfg}, scheduledAt))
 
-	assert.Equal(t, []string{"n20261013t180000", "n20261013t180000"}, builder.buildIDs)
+	// The test binary carries no revision.
+	assert.Equal(t, []string{"n20261013t180000_unknown", "n20261013t180000_unknown"}, builder.buildIDs)
 	// October in Almaty: joint bidders run through the last complete month.
 	assert.Equal(t, 2026.0, builder.params["joint_bidders"]["through_year"])
 	assert.Equal(t, 9.0, builder.params["joint_bidders"]["through_month"])
 	assert.Equal(t, map[string]float64{"sum_threshold": 1_000_000, "percentage_threshold": 20}, builder.params["super_dumping"])
+}
+
+// A deployment whose configuration names only the two older thresholds of the
+// anomalous prices builds with the defaults of the other two.
+func TestAnomalousPricesUseDefaultsForSettingsThatAreNotConfigured(t *testing.T) {
+	t.Parallel()
+
+	business, err := serviceconfig.NewBusinessConfigFromMap(serviceconfig.ConfigMap{
+		serviceconfig.KeyAnomalousPriceMinPrice:            {Value: "50000"},
+		serviceconfig.KeyAnomalousPricePercentageThreshold: {Value: "25"},
+	})
+	require.NoError(t, err)
+	builder := &builderStub{}
+	scheduledAt := time.Date(2026, 10, 13, 18, 0, 0, 0, time.UTC)
+	require.NoError(t, Run(t.Context(), enabledConfig(), builder, configRepositoryStub{cfg: business}, scheduledAt))
+	assert.Equal(t, map[string]float64{
+		"min_price": 50_000, "percentage_threshold": 25, "min_group_size": 30, "fence_multiplier": 1.5,
+	}, builder.params["anomalous_prices"])
 }
 
 func TestKeyedSettingsUseTheirDefaultUntilSet(t *testing.T) {
@@ -185,4 +205,20 @@ func TestPaymentsAsOfIsTheNextAlmatyMidnight(t *testing.T) {
 			t.Errorf("paymentsAsOf(%s) = %s, want %s in Asia/Almaty", tt.now, got, tt.want)
 		}
 	}
+}
+
+// A build that a deploy interrupted holds steps of the release before it, so
+// the next attempt must not find and continue it.
+//
+//nolint:paralleltest // It changes the revision of the test binary.
+func TestABuildIsNotContinuedByAnotherRevision(t *testing.T) {
+	revision := version.Commit
+	t.Cleanup(func() { version.Commit = revision })
+	scheduledAt := time.Date(2026, 10, 13, 18, 0, 0, 0, time.UTC)
+
+	version.Commit = "1111111aaaaaaaa"
+	before := BuildID(scheduledAt)
+	version.Commit = "2222222bbbbbbbb"
+	assert.Equal(t, "n20261013t180000_1111111", before)
+	assert.Equal(t, "n20261013t180000_2222222", BuildID(scheduledAt))
 }

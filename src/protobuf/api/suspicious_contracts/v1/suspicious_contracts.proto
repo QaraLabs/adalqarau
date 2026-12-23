@@ -58,6 +58,7 @@ message SuspiciousContractsMeta {
   int32 page_size = 3 [(google.api.field_behavior) = REQUIRED];
   optional google.protobuf.Timestamp data_freshness = 4;
   bool stale = 5 [(google.api.field_behavior) = REQUIRED];
+  // Version of the algorithm that computed the listed scores; 0 when none is listed.
   int32 scoring_version = 6 [(google.api.field_behavior) = REQUIRED];
   bool backfill_in_progress = 7 [(google.api.field_behavior) = REQUIRED];
 }
@@ -83,6 +84,31 @@ message SuspiciousContract {
   string supplier_name = 15 [(google.api.field_behavior) = REQUIRED];
   int64 supplier_pid = 16 [(google.api.field_behavior) = REQUIRED];
   repeated SuspiciousContractParticipant participants = 17 [(google.api.field_behavior) = REQUIRED];
+  // The reasons of top_reasons in the same order, without their Russian
+  // wording, for clients that word them in the language of the reader.
+  repeated ScoreReason reasons = 25 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ScoreReason is a reason of a score as a code and the numbers it names.
+message ScoreReason {
+  // The factor the reason is about, or no_risk_factors or insufficient_data.
+  string code = 1 [(google.api.field_behavior) = REQUIRED];
+  // The numbers by name. Shares are from 0 to 1, percentages from 0 to 100.
+  //
+  // - low_competition: participant_count.
+  // - fragmentation_risk: contract_count.
+  // - link_concentration: share.
+  // - dumping_early_sum_increase: discount_percentage, increase_percentage, days.
+  // - direct_award_concentration: share, contract_count.
+  // - repeated_need: contract_count, supplier_count.
+  // - multi_supplier_fragmentation: contract_count, supplier_count, sum.
+  // - payment_without_act: share, act_coverage.
+  // - shared_supplier_contacts: supplier_count.
+  // - collusive_competition: tender_count, winner_count, winner_switch_count.
+  map<string, double> numbers = 2 [(google.api.field_behavior) = OPTIONAL];
+  // The matching contacts of shared_supplier_contacts: address, domain,
+  // email, phone.
+  repeated string contact_types = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message SuspiciousContractParticipant {

@@ -20,6 +20,7 @@ import { formatCurrency, formatDate } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
@@ -197,7 +198,7 @@ function AcceleratedPaymentsPage() {
           sort={sort}
           onSort={(s) => update({ sort: s })}
         >
-          {copy.createdAt}
+          {copy.contractDate}
         </SortableHeader>
       ),
       cell: ({ row }) => formatDate(row.original.crdate),
@@ -280,6 +281,7 @@ function AcceleratedPaymentsPage() {
       onTradeMethodChange={(v) => update({ tradeMethod: v })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}

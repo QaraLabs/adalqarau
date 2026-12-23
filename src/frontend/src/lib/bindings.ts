@@ -295,6 +295,16 @@ export function getEffectiveUserRegions(
   return CONCRETE_REGIONS.filter((region) => regions.includes(region));
 }
 
+/**
+ * The regions of a user as a choice: access to every region is one explicit
+ * value, however it is stored. An empty choice means that nothing is chosen.
+ */
+export function getRegionAccessChoice(regions: readonly number[]) {
+  return regions.length === 0 || regions.includes(Region.UNSPECIFIED)
+    ? [Region.UNSPECIFIED]
+    : [...regions];
+}
+
 export const ALL_ROLES = [
   UserRole.USER,
   UserRole.ADMIN,

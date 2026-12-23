@@ -4,13 +4,14 @@
 -- which such a contract was created closes one 30-day window, and each
 -- window that qualifies is a row.
 
--- The planned items of small one-year direct-award root contracts. Items of
--- one purchase share item_key, a hash of what identifies the purchase, so
--- that later statements group and join on 16 bytes instead of the
--- description. Nothing is aggregated here: summing per contract and item
--- would hold every description in memory at once. Each item belongs to one
--- contract, so items are computed one range of contracts at a time, merging
--- planned items and contracts in the order both are stored in.
+-- The planned items small one-year direct-award root contracts were signed for
+-- (as_signed, see the snapshot of planned items). Items of one purchase share
+-- item_key, a hash of what identifies the purchase, so that later statements
+-- group and join on 16 bytes instead of the description. Nothing is aggregated
+-- here: summing per contract and item would hold every description in memory at
+-- once. Each item belongs to one contract, so items are computed one range of
+-- contracts at a time, merging planned items and contracts in the order both
+-- are stored in.
 CREATE OR REPLACE TABLE ${build}.multi_supplier_fragmentation_items
 ENGINE = MergeTree
 ORDER BY (item_key, contract_id)
@@ -36,15 +37,15 @@ SELECT
     ref_units_code,
     trimBoth(p.desc_ru) AS ref_enstru_desc,
     trimBoth(p.extra_desc_ru) AS ref_enstru_extra_desc,
-    -- Spaces are trimmed, then every run of whitespace becomes one space. The
+    -- Every run of whitespace becomes one space, then spaces are trimmed. The
     -- class lists the characters PostgreSQL's \s matches; a no-break space is
     -- not one of them. Single spaces are left alone, which is what makes the
     -- pattern two alternatives: replacing each of them costs most of the time.
-    lowerUTF8(replaceRegexpAll(
-        trimBoth(concat(p.desc_ru, ' ', p.extra_desc_ru)),
+    lowerUTF8(trimBoth(replaceRegexpAll(
+        concat(p.desc_ru, ' ', p.extra_desc_ru),
         '[\\t\\n\\x0B\\f\\r \\x{1680}\\x{2000}-\\x{2006}\\x{2008}-\\x{200A}\\x{2028}\\x{2029}\\x{205F}\\x{3000}]{2,}|[\\t\\n\\x0B\\f\\r\\x{1680}\\x{2000}-\\x{2006}\\x{2008}-\\x{200A}\\x{2028}\\x{2029}\\x{205F}\\x{3000}]',
         ' '
-    )) AS normalized_description,
+    ))) AS normalized_description,
     -- A planned item is worth its amount, else its sum1, else price times
     -- quantity. The quantity is taken to six decimals through an integer,
     -- because converting a float to a decimal truncates.
@@ -62,6 +63,7 @@ INNER JOIN (
     WHERE id BETWEEN @contract_from AND @contract_to
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
       AND crdate IS NOT NULL
       AND ref_contract_year_type_id = 1
       AND ref_contract_type_id = 1
@@ -76,6 +78,7 @@ INNER JOIN (
       )
 ) AS c ON c.id = p.contract_id
 WHERE p.contract_id BETWEEN @contract_from AND @contract_to
+  AND p.as_signed
   AND trimBoth(p.ref_enstru_code) != ''
   AND amount > 0
 -- Descriptions are wide, so memory follows the number of threads and the

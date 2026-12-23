@@ -10,6 +10,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/goszakup"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/db"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	enstrupricedata "github.com/QaraLabs/adalqarau/src/backend/internal/model/enstru_price_data"
@@ -19,7 +20,8 @@ import (
 const minRemainingTime = 10 * time.Minute
 
 // RunCollectEnstruPricesCron registers the catalogue codes of the published
-// build that are new and collects their reference prices.
+// build that are new and collects their reference prices, then refreshes the
+// prices of the codes registered before in the time that is left.
 func RunCollectEnstruPricesCron(
 	ctx context.Context,
 	logger *slog.Logger,
@@ -53,36 +55,96 @@ func RunCollectEnstruPricesCron(
 		return fmt.Errorf("list registry: %w", err)
 	}
 
+	collectNew(ctx, logger, queries, collector, newEnstruCodes(codes, registered))
+	refreshRegistered(ctx, logger, queries, collector, codes, registered)
+	return nil
+}
+
+// priceCollector collects the reference prices of one code and unit.
+type priceCollector interface {
+	CollectForSingleEnstru(ctx context.Context, enstruCode, unitCode string) error
+	Refresh(ctx context.Context, enstruCode, unitCode string, collectedAt time.Time) error
+}
+
+func collectNew(
+	ctx context.Context,
+	logger *slog.Logger,
+	queries Queries,
+	collector priceCollector,
+	codes []enstrupricedata.EnstruWithUnit,
+) {
 	collected := 0
-	for _, code := range newEnstruCodes(codes, registered) {
+	for _, code := range codes {
 		if !hasEnoughTime(ctx) {
-			logger.InfoContext(ctx, "Stopping ENSTRU collection before job timeout", "new_enstru_codes", collected)
-			return nil
+			break
 		}
-		// A code stays registered whatever its prices did: a year that cannot
-		// be fetched is not retried on later runs.
-		if _, err = queries.CreateRefEnstruRegistry(ctx, code.RefEnstruCode); err != nil {
+		// A code stays registered whatever its prices did: an ended year that
+		// cannot be fetched is not retried on later runs.
+		if _, err := queries.CreateRefEnstruRegistry(ctx, code.RefEnstruCode); err != nil {
 			logger.ErrorContext(ctx, "Error inserting ENSTRU into registry", "enstru", code.RefEnstruCode, logging.WithError(err))
 			continue
 		}
-		if err = collector.CollectForSingleEnstru(ctx, code.RefEnstruCode, code.RefUnitsCode); err != nil {
+		if err := collector.CollectForSingleEnstru(ctx, code.RefEnstruCode, code.RefUnitsCode); err != nil {
 			logger.ErrorContext(ctx, "Error collecting prices for new ENSTRU",
 				"enstru", code.RefEnstruCode, "unit", code.RefUnitsCode, logging.WithError(err))
 			continue
 		}
 		collected++
 	}
+	logger.InfoContext(ctx, "Collected the prices of new ENSTRU codes", "new", len(codes), "collected", collected)
+}
 
-	logger.InfoContext(ctx, "Cron job completed: syncing ENSTRU registry from the published build",
-		"new_enstru_codes", collected)
-	return nil
+// refreshRegistered collects again the current year of the codes registered
+// before, in the order of the registry: collected longest ago first. The codes
+// that one run has no time for are the first ones of the next run.
+func refreshRegistered(
+	ctx context.Context,
+	logger *slog.Logger,
+	queries Queries,
+	collector priceCollector,
+	codes []enstrupricedata.EnstruWithUnit,
+	registered []db.ListRefEnstruCodesRow,
+) {
+	units := make(map[string]string, len(codes))
+	for _, code := range codes {
+		units[code.RefEnstruCode] = code.RefUnitsCode
+	}
+	refreshed := 0
+	for _, code := range registered {
+		// The published build has no purchase of the code, so nothing shows
+		// its price.
+		unit, used := units[code.RefEnstruCode]
+		if !used {
+			continue
+		}
+		if !hasEnoughTime(ctx) {
+			break
+		}
+		// A code that failed keeps its date, so the next run repeats the same
+		// years.
+		if err := collector.Refresh(ctx, code.RefEnstruCode, unit, code.CollectedAt.Time); err != nil {
+			logger.ErrorContext(ctx, "Error refreshing prices of ENSTRU",
+				"enstru", code.RefEnstruCode, "unit", unit, logging.WithError(err))
+			continue
+		}
+		if err := queries.MarkRefEnstruCollected(ctx, code.RefEnstruCode); err != nil {
+			logger.ErrorContext(ctx, "Error marking ENSTRU as collected", "enstru", code.RefEnstruCode, logging.WithError(err))
+			continue
+		}
+		refreshed++
+	}
+	logger.InfoContext(ctx, "Refreshed the prices of registered ENSTRU codes",
+		"registered", len(registered), "refreshed", refreshed)
 }
 
 // newEnstruCodes returns the codes the registry does not hold yet.
-func newEnstruCodes(codes []enstrupricedata.EnstruWithUnit, registered []string) []enstrupricedata.EnstruWithUnit {
+func newEnstruCodes(
+	codes []enstrupricedata.EnstruWithUnit,
+	registered []db.ListRefEnstruCodesRow,
+) []enstrupricedata.EnstruWithUnit {
 	known := make(map[string]struct{}, len(registered))
 	for _, code := range registered {
-		known[code] = struct{}{}
+		known[code.RefEnstruCode] = struct{}{}
 	}
 	result := make([]enstrupricedata.EnstruWithUnit, 0)
 	for _, code := range codes {

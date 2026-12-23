@@ -2,9 +2,11 @@ package companyindicators
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,8 +22,11 @@ import (
 )
 
 const (
-	reportPageLimit       = int32(200)
-	reportContentTypeDOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+	reportPageLimit = int32(200)
+	// unpublishedReportDeleteTimeout bounds the removal of a file that did not
+	// become a report.
+	unpublishedReportDeleteTimeout = 30 * time.Second
+	reportContentTypeDOCX          = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 )
 
 type GenerateReportCommand struct {
@@ -60,18 +65,27 @@ func (s *Service) GenerateCompanyReport(ctx context.Context, command GenerateRep
 	if err != nil {
 		return nil, err
 	}
-	cachedURL, found, err := s.tryGetCachedCompanyReport(
-		ctx, plan.bin, plan.author, plan.reportDate, plan.regionsScope, plan.indicatorsScope, plan.bucket,
-	)
+	cached, err := s.tryGetCachedCompanyReport(ctx, plan)
 	if err != nil {
 		return nil, fmt.Errorf("read cached company report: %w", err)
 	}
-	if found {
-		return &GenerateReportResult{URL: cachedURL}, nil
+	if cached.url != "" {
+		return &GenerateReportResult{URL: cached.url}, nil
 	}
-	reportURL, err := s.generateAndStoreCompanyReport(ctx, plan)
+	reportURL, published, err := s.generateAndStoreCompanyReport(ctx, plan, cached.missingObjectKey)
 	if err != nil {
 		return nil, err
+	}
+	if !published {
+		// Another request published the same report meanwhile; it is the one
+		// to share.
+		if cached, err = s.tryGetCachedCompanyReport(ctx, plan); err != nil {
+			return nil, fmt.Errorf("read company report published by another request: %w", err)
+		}
+		if cached.url == "" {
+			return nil, apperror.Internal(nil, apperror.ReasonReportStorageFailed)
+		}
+		return &GenerateReportResult{URL: cached.url}, nil
 	}
 	s.notifyCompanyReportGenerated(ctx, plan.author, plan.bin, reportURL)
 	return &GenerateReportResult{URL: reportURL}, nil
@@ -111,17 +125,24 @@ func (s *Service) normalizeCompanyReportCommand(ctx context.Context, command Gen
 	}, nil
 }
 
-func (s *Service) generateAndStoreCompanyReport(ctx context.Context, plan companyReportPlan) (string, error) {
+// generateAndStoreCompanyReport renders the report, stores its file, and makes
+// it the report of the day. It reports false when another file already is, and
+// leaves no file behind that is not published.
+func (s *Service) generateAndStoreCompanyReport(
+	ctx context.Context,
+	plan companyReportPlan,
+	missingObjectKey string,
+) (string, bool, error) {
 	if s.reportRenderer == nil {
-		return "", apperror.Internal(nil, apperror.ReasonReportRendererUnavailable)
+		return "", false, apperror.Internal(nil, apperror.ReasonReportRendererUnavailable)
 	}
 	summaryResp, err := s.GetCompanyIndicatorsSummary(ctx, GetCompanyIndicatorsSummaryRequest{BIN: plan.bin, Year: plan.year})
 	if err != nil {
-		return "", fmt.Errorf("get company indicators summary: %w", err)
+		return "", false, fmt.Errorf("get company indicators summary: %w", err)
 	}
 	appearances, err := s.getAllAppearancesForReport(ctx, plan.bin, plan.year, plan.selectedIndicators, summaryResp.Summary)
 	if err != nil {
-		return "", fmt.Errorf("get report appearances: %w", err)
+		return "", false, fmt.Errorf("get report appearances: %w", err)
 	}
 	createdAt := time.Now().UTC()
 	reportBytes, err := s.reportRenderer.RenderCompanyReport(CompanyReportDocument{
@@ -129,92 +150,114 @@ func (s *Service) generateAndStoreCompanyReport(ctx context.Context, plan compan
 		Year: plan.year, Author: plan.author, Indicators: plan.selectedIndicators, GeneratedAt: createdAt,
 	})
 	if err != nil {
-		return "", apperror.Internal(err, apperror.ReasonReportRenderingFailed)
+		return "", false, apperror.Internal(err, apperror.ReasonReportRenderingFailed)
 	}
 	dateKey := plan.reportDate.Format("20060102")
 	key := fmt.Sprintf(
-		"reports/company/%s/%s/company_report_%s_%s_%s_%d.docx",
+		"reports/company/%s/%s/company_report_%s_%s_%s_%s.docx",
 		plan.bin, dateKey, plan.bin, dateKey,
-		reportScopeHash(plan.regionsScope, plan.indicatorsScope), createdAt.Unix(),
+		reportScopeHash(plan.regionsScope, plan.indicatorsScope),
+		// Unique, so that a file is never deleted under another report.
+		strings.ToLower(rand.Text()),
 	)
 	if _, err = s.reportStorage.UploadFile(ctx, plan.bucket, key, reportBytes, reportContentTypeDOCX); err != nil {
-		return "", apperror.Internal(err, apperror.ReasonReportStorageFailed)
+		return "", false, apperror.Internal(err, apperror.ReasonReportStorageFailed)
 	}
-	if err = s.saveCompanyReportCache(
-		ctx, plan.bin, plan.reportDate, plan.regionsScope, plan.indicatorsScope,
-		plan.bucket, key, plan.author,
-	); err != nil {
-		return "", err
+	published, err := s.saveCompanyReportCache(ctx, plan, key, missingObjectKey)
+	if !published {
+		s.deleteUnpublishedReport(ctx, plan.bucket, key)
+	}
+	if err != nil || !published {
+		return "", false, err
 	}
 	reportURL, err := s.reportStorage.PresignFileDownload(ctx, plan.bucket, key, CompanyReportDownloadURLTTL)
 	if err != nil {
-		return "", apperror.Internal(err, apperror.ReasonReportLinkFailed)
+		return "", false, apperror.Internal(err, apperror.ReasonReportLinkFailed)
 	}
-	return reportURL, nil
+	return reportURL, true, nil
 }
 
-func (s *Service) tryGetCachedCompanyReport(
-	ctx context.Context,
-	bin, author string,
-	reportDate time.Time,
-	regionsScope, indicatorsScope, defaultBucket string,
-) (string, bool, error) {
+// cachedCompanyReport is what is known of the published report of the day.
+type cachedCompanyReport struct {
+	// url is empty when there is no report to share.
+	url string
+	// missingObjectKey names the published file when the storage no longer has
+	// it, so that a new one may replace it.
+	missingObjectKey string
+}
+
+func (s *Service) tryGetCachedCompanyReport(ctx context.Context, plan companyReportPlan) (cachedCompanyReport, error) {
+	none := cachedCompanyReport{}
 	if s.reportCacheRepo == nil {
-		return "", false, nil
+		return none, nil
 	}
 	cachedBucket, cachedObjectKey, cachedCreatedAt, cacheErr := s.reportCacheRepo.GetDailyCompanyReport(
-		ctx, bin, reportDate, regionsScope, indicatorsScope,
+		ctx, plan.bin, plan.reportDate, plan.regionsScope, plan.indicatorsScope,
 	)
 	if cacheErr != nil {
-		s.logger.WarnContext(ctx, "Failed to read cached company report, generating a new one", logging.WithError(cacheErr), logging.WithSafeString("bin", bin))
-		return "", false, nil
+		s.logger.WarnContext(ctx, "Failed to read cached company report, generating a new one", logging.WithError(cacheErr), logging.WithSafeString("bin", plan.bin))
+		return none, nil
 	}
 	if strings.TrimSpace(cachedObjectKey) == "" {
-		return "", false, nil
+		return none, nil
 	}
-	bucket := defaultBucket
+	bucket := plan.bucket
 	if strings.TrimSpace(cachedBucket) != "" {
 		bucket = cachedBucket
 	}
 	exists, existsErr := s.reportStorage.FileExists(ctx, bucket, cachedObjectKey)
 	if existsErr != nil {
-		s.logger.WarnContext(ctx, "Failed to check cached company report existence, generating a new one", logging.WithError(existsErr), logging.WithSafeString("bin", bin))
-		return "", false, nil
+		s.logger.WarnContext(ctx, "Failed to check cached company report existence, generating a new one", logging.WithError(existsErr), logging.WithSafeString("bin", plan.bin))
+		return none, nil
 	}
 	if !exists {
-		s.logger.WarnContext(ctx, "Cached company report missing in storage, generating a new one", logging.WithSafeString("bin", bin))
-		return "", false, nil
+		s.logger.WarnContext(ctx, "Cached company report missing in storage, generating a new one", logging.WithSafeString("bin", plan.bin))
+		return cachedCompanyReport{missingObjectKey: cachedObjectKey}, nil
 	}
 	expires := min(time.Until(cachedCreatedAt.Add(CompanyReportDownloadURLTTL)), CompanyReportDownloadURLTTL)
 	if expires <= 0 {
-		return "", false, nil
+		return none, nil
 	}
-	if err := s.reportCacheRepo.AddCompanyReportRequester(ctx, bucket, cachedObjectKey, author); err != nil {
-		return "", false, fmt.Errorf("record cached report requester: %w", err)
+	if err := s.reportCacheRepo.AddCompanyReportRequester(ctx, bucket, cachedObjectKey, plan.author); err != nil {
+		return none, fmt.Errorf("record cached report requester: %w", err)
 	}
 	url, err := s.reportStorage.PresignFileDownload(ctx, bucket, cachedObjectKey, expires)
 	if err != nil {
-		return "", false, apperror.Internal(err, apperror.ReasonCachedReportLinkFailed)
+		return none, apperror.Internal(err, apperror.ReasonCachedReportLinkFailed)
 	}
-	s.notifyCompanyReportGenerated(ctx, author, bin, url)
-	return url, true, nil
+	s.notifyCompanyReportGenerated(ctx, plan.author, plan.bin, url)
+	return cachedCompanyReport{url: url}, nil
 }
 
 func (s *Service) saveCompanyReportCache(
 	ctx context.Context,
-	bin string,
-	reportDate time.Time,
-	regionsScope, indicatorsScope, bucket, objectKey, author string,
-) error {
+	plan companyReportPlan,
+	objectKey, missingObjectKey string,
+) (bool, error) {
 	if s.reportCacheRepo == nil {
-		return nil
+		return true, nil
 	}
-	if err := s.reportCacheRepo.UpsertDailyCompanyReport(
-		ctx, bin, reportDate, regionsScope, indicatorsScope, bucket, objectKey, author,
-	); err != nil {
-		return fmt.Errorf("save company report cache: %w", err)
+	published, err := s.reportCacheRepo.PublishDailyCompanyReport(
+		ctx, plan.bin, plan.reportDate, plan.regionsScope, plan.indicatorsScope,
+		plan.bucket, objectKey, plan.author, missingObjectKey,
+	)
+	if err != nil {
+		return false, fmt.Errorf("save company report cache: %w", err)
 	}
-	return s.reportCacheRepo.AddCompanyReportRequester(ctx, bucket, objectKey, author)
+	if !published {
+		return false, nil
+	}
+	return true, s.reportCacheRepo.AddCompanyReportRequester(ctx, plan.bucket, objectKey, plan.author)
+}
+
+// deleteUnpublishedReport removes a file no report refers to. It outlives the
+// request, whose end may be why the file was not published.
+func (s *Service) deleteUnpublishedReport(ctx context.Context, bucket, key string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), unpublishedReportDeleteTimeout)
+	defer cancel()
+	if err := s.reportStorage.DeleteFile(ctx, bucket, key); err != nil {
+		s.logger.ErrorContext(ctx, "Failed to delete an unpublished company report", logging.WithError(err), slog.String("key", key))
+	}
 }
 
 func (s *Service) notifyCompanyReportGenerated(ctx context.Context, author, bin, url string) {

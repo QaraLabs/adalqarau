@@ -18,11 +18,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getActiveIndicatorNavItem, useIndicatorNav } from "@/lib/bindings";
+import {
+  getActiveIndicatorNavItem,
+  getIndicatorNav,
+  useIndicatorNav,
+} from "@/lib/bindings";
+import { pageHead } from "@/lib/page-title";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/_auth/indicators")({
+  head: ({ matches }) => {
+    const page = matches.at(-1);
+    const search: Record<string, unknown> = page?.search ?? {};
+    return pageHead(
+      getActiveIndicatorNavItem(
+        getIndicatorNav(),
+        page?.pathname ?? "",
+        // The five shared-list signals differ only by this search param.
+        typeof search.indicator === "string" ? search.indicator : undefined,
+      )?.label ?? m.common_risk_indicators(),
+    );
+  },
   staticData: { wide: true },
   component: IndicatorsSection,
 });

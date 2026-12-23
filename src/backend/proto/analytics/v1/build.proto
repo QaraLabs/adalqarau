@@ -110,6 +110,10 @@ message GetPublishedBuildRequest {}
 message GetPublishedBuildResponse {
   // Unset when nothing has been published yet.
   Build build = 1;
+  // The build was computed by a release that did not write every table and
+  // column this one reads. Reads of what is missing fail with an
+  // OutdatedBuild detail until a new build is published.
+  bool outdated = 2;
 }
 
 // Build is one frozen, self-contained set of read models.

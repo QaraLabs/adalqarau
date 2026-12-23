@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file indicators/v1/anomalous_prices.proto.
  */
 export const file_indicators_v1_anomalous_prices: GenFile = /*@__PURE__*/
-  fileDesc("CiRpbmRpY2F0b3JzL3YxL2Fub21hbG91c19wcmljZXMucHJvdG8SDWluZGljYXRvcnMudjEiLwotQW5vbWFsb3VzUHJpY2VzU2VydmljZUdldEZpbHRlck9wdGlvbnNSZXF1ZXN0ImAKLkFub21hbG91c1ByaWNlc1NlcnZpY2VHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2USLgoHb3B0aW9ucxgBIAEoCzIYLnNoYXJlZC52MS5GaWx0ZXJPcHRpb25zQgPgQQIi6AMKGUdldEFub21hbG91c1ByaWNlc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgEIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEjkKDmRldmlhdGlvbl90eXBlGAYgASgOMhwuaW5kaWNhdG9ycy52MS5EZXZpYXRpb25UeXBlQgPgQQESFQoIdHJ1X2NvZGUYByABKAlCA+BBARI1Cg5jb21tb25fZmlsdGVycxgLIAEoCzIYLnNoYXJlZC52MS5Db21tb25GaWx0ZXJzQgPgQQESHwoNbWluX2RldmlhdGlvbhgMIAEoAUID4EEBSACIAQESHwoNbWF4X2RldmlhdGlvbhgNIAEoAUID4EEBSAGIAQESKgoEc29ydBgOIAEoCzIXLnNoYXJlZC52MS5Tb3J0Q3JpdGVyaWFCA+BBAUIQCg5fbWluX2RldmlhdGlvbkIQCg5fbWF4X2RldmlhdGlvbkoECAEQBEoECAUQBkoECAgQC1ILc2VhcmNoX3RleHRSBHllYXJSDXNvcnRfY3JpdGVyaWFSBnN0YXR1c1IHcmVnaW9uc1IXaGlkZV9leHRyZW1lX2RldmlhdGlvbnNSG2V4dHJlbWVfZGV2aWF0aW9uX3RocmVzaG9sZCK6AQoaR2V0QW5vbWFsb3VzUHJpY2VzUmVzcG9uc2USPAoQYW5vbWFsb3VzX3ByaWNlcxgBIAMoCzIdLmluZGljYXRvcnMudjEuQW5vbWFsb3VzUHJpY2VCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI1CiJHZXRBbm9tYWxvdXNQcmljZUNvbXBhcmlzb25SZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQIiuwIKI0dldEFub21hbG91c1ByaWNlQ29tcGFyaXNvblJlc3BvbnNlEjoKBmFjdHVhbBgBIAEoCzIlLmluZGljYXRvcnMudjEuQW5vbWFsb3VzUHJpY2VDb250cmFjdEID4EECEj8KBm1lZGlhbhgCIAEoCzIlLmluZGljYXRvcnMudjEuQW5vbWFsb3VzUHJpY2VDb250cmFjdEID4EEBSACIAQESHwoSY29tcGFyZWRfdG9fc291cmNlGAMgASgJQgPgQQISGQoMbWVkaWFuX3ByaWNlGAQgASgBQgPgQQISIQoUZGV2aWF0aW9uX3BlcmNlbnRhZ2UYBSABKAFCA+BBAhIdCgtjb21wYXJlZF90bxgGIAEoCUID4EEBSAGIAQFCCQoHX21lZGlhbkIOCgxfY29tcGFyZWRfdG8iwQMKFkFub21hbG91c1ByaWNlQ29udHJhY3QSGAoLY29udHJhY3RfaWQYASABKANCA+BBAhIdChBjb250cmFjdF9wbGFuX2lkGAIgASgDQgPgQQISGQoMY3VzdG9tZXJfYmluGAMgASgJQgPgQQISGQoMc3VwcGxpZXJfYmluGAQgASgJQgPgQQISHAoPcmVmX2Vuc3RydV9jb2RlGAUgASgJQgPgQQISGwoOcmVmX3VuaXRzX2NvZGUYBiABKAlCA+BBAhIhCg9yZWZfZW5zdHJ1X25hbWUYByABKAlCA+BBAUgAiAEBEhIKBXByaWNlGAggASgBQgPgQQISIAoOY29tcGFyZWRfcHJpY2UYCSABKAFCA+BBAUgBiAEBEh0KC2NvbXBhcmVkX3RvGAogASgJQgPgQQFIAogBARIkChJjb21wYXJlZF91bml0X2NvZGUYCyABKAlCA+BBAUgDiAEBEhEKBHllYXIYDCABKAVCA+BBAkISChBfcmVmX2Vuc3RydV9uYW1lQhEKD19jb21wYXJlZF9wcmljZUIOCgxfY29tcGFyZWRfdG9CFQoTX2NvbXBhcmVkX3VuaXRfY29kZSKiBwoOQW5vbWFsb3VzUHJpY2USDwoCaWQYASABKANCA+BBAhIYCgtjb250cmFjdF9pZBgCIAEoA0ID4EECEh0KEGNvbnRyYWN0X3BsYW5faWQYAyABKANCA+BBAhIcCg9yZWZfZW5zdHJ1X2NvZGUYBCABKAlCA+BBAhIhCg9yZWZfZW5zdHJ1X25hbWUYFSABKAlCA+BBAUgAiAEBEhsKDnJlZl91bml0c19jb2RlGAUgASgJQgPgQQISGQoMYWN0dWFsX3ByaWNlGAYgASgBQgPgQQISIAoOY29tcGFyZWRfcHJpY2UYFiABKAFCA+BBAUgBiAEBEiUKE2Vuc3RydV9tZWRpYW5fcHJpY2UYByABKAFCA+BBAUgCiAEBEi0KG2Vuc3RydV9kZXZpYXRpb25fcGVyY2VudGFnZRgIIAEoAUID4EEBSAOIAQESJwoVZ29zemFrdXBfbWVkaWFuX3ByaWNlGBMgASgBQgPgQQFIBIgBARIvCh1nb3N6YWt1cF9kZXZpYXRpb25fcGVyY2VudGFnZRgUIAEoAUID4EEBSAWIAQESGQoMY3VzdG9tZXJfYmluGAkgASgJQgPgQQISGQoMc3VwcGxpZXJfYmluGAogASgJQgPgQQISKgoIY3VzdG9tZXIYCyABKAsyEy5zaGFyZWQudjEuQ3VzdG9tZXJCA+BBAhIqCghzdXBwbGllchgMIAEoCzITLnNoYXJlZC52MS5TdXBwbGllckID4EECEhYKCXJlZ2lvbl9pZBgNIAEoBUID4EECEiQKEmNvbXBhcmVkX3VuaXRfY29kZRgXIAEoCUID4EEBSAaIAQESJAoSY29tcGFyZWRfdG9fc291cmNlGBggASgJQgPgQQFIB4gBARIdCgtjb21wYXJlZF90bxgZIAEoCUID4EEBSAiIAQESEQoEeWVhchgOIAEoBUID4EECQhIKEF9yZWZfZW5zdHJ1X25hbWVCEQoPX2NvbXBhcmVkX3ByaWNlQhYKFF9lbnN0cnVfbWVkaWFuX3ByaWNlQh4KHF9lbnN0cnVfZGV2aWF0aW9uX3BlcmNlbnRhZ2VCGAoWX2dvc3pha3VwX21lZGlhbl9wcmljZUIgCh5fZ29zemFrdXBfZGV2aWF0aW9uX3BlcmNlbnRhZ2VCFQoTX2NvbXBhcmVkX3VuaXRfY29kZUIVChNfY29tcGFyZWRfdG9fc291cmNlQg4KDF9jb21wYXJlZF90bypuCg1EZXZpYXRpb25UeXBlEh4KGkRFVklBVElPTl9UWVBFX1VOU1BFQ0lGSUVEEAASHQoZREVWSUFUSU9OX1RZUEVfT1ZFUlBSSUNFRBABEh4KGkRFVklBVElPTl9UWVBFX1VOREVSUFJJQ0VEEAIylwQKFkFub21hbG91c1ByaWNlc1NlcnZpY2USigEKEkdldEFub21hbG91c1ByaWNlcxIoLmluZGljYXRvcnMudjEuR2V0QW5vbWFsb3VzUHJpY2VzUmVxdWVzdBopLmluZGljYXRvcnMudjEuR2V0QW5vbWFsb3VzUHJpY2VzUmVzcG9uc2UiH4LT5JMCGToBKiIUL3YxL2Fub21hbG91c19wcmljZXMSsAEKG0dldEFub21hbG91c1ByaWNlQ29tcGFyaXNvbhIxLmluZGljYXRvcnMudjEuR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uUmVxdWVzdBoyLmluZGljYXRvcnMudjEuR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uUmVzcG9uc2UiKoLT5JMCJDoBKiIfL3YxL2Fub21hbG91c19wcmljZXMvY29tcGFyaXNvbhK8AQoQR2V0RmlsdGVyT3B0aW9ucxI8LmluZGljYXRvcnMudjEuQW5vbWFsb3VzUHJpY2VzU2VydmljZUdldEZpbHRlck9wdGlvbnNSZXF1ZXN0Gj0uaW5kaWNhdG9ycy52MS5Bbm9tYWxvdXNQcmljZXNTZXJ2aWNlR2V0RmlsdGVyT3B0aW9uc1Jlc3BvbnNlIiuC0+STAiUSIy92MS9hbm9tYWxvdXNfcHJpY2VzL2ZpbHRlcl9vcHRpb25zQkVaQ2dpdGh1Yi5jb20vUWFyYUxhYnMvYWRhbHFhcmF1L3NyYy9iYWNrZW5kL2ludGVybmFsL3BiL2luZGljYXRvcnMvdjFiBnByb3RvMw", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
+  fileDesc("CiRpbmRpY2F0b3JzL3YxL2Fub21hbG91c19wcmljZXMucHJvdG8SDWluZGljYXRvcnMudjEiLwotQW5vbWFsb3VzUHJpY2VzU2VydmljZUdldEZpbHRlck9wdGlvbnNSZXF1ZXN0ImAKLkFub21hbG91c1ByaWNlc1NlcnZpY2VHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2USLgoHb3B0aW9ucxgBIAEoCzIYLnNoYXJlZC52MS5GaWx0ZXJPcHRpb25zQgPgQQIi6AMKGUdldEFub21hbG91c1ByaWNlc1JlcXVlc3QSNQoKcGFnaW5hdGlvbhgEIAEoCzIcLnNoYXJlZC52MS5QYWdpbmF0aW9uUmVxdWVzdEID4EEBEjkKDmRldmlhdGlvbl90eXBlGAYgASgOMhwuaW5kaWNhdG9ycy52MS5EZXZpYXRpb25UeXBlQgPgQQESFQoIdHJ1X2NvZGUYByABKAlCA+BBARI1Cg5jb21tb25fZmlsdGVycxgLIAEoCzIYLnNoYXJlZC52MS5Db21tb25GaWx0ZXJzQgPgQQESHwoNbWluX2RldmlhdGlvbhgMIAEoAUID4EEBSACIAQESHwoNbWF4X2RldmlhdGlvbhgNIAEoAUID4EEBSAGIAQESKgoEc29ydBgOIAEoCzIXLnNoYXJlZC52MS5Tb3J0Q3JpdGVyaWFCA+BBAUIQCg5fbWluX2RldmlhdGlvbkIQCg5fbWF4X2RldmlhdGlvbkoECAEQBEoECAUQBkoECAgQC1ILc2VhcmNoX3RleHRSBHllYXJSDXNvcnRfY3JpdGVyaWFSBnN0YXR1c1IHcmVnaW9uc1IXaGlkZV9leHRyZW1lX2RldmlhdGlvbnNSG2V4dHJlbWVfZGV2aWF0aW9uX3RocmVzaG9sZCK6AQoaR2V0QW5vbWFsb3VzUHJpY2VzUmVzcG9uc2USPAoQYW5vbWFsb3VzX3ByaWNlcxgBIAMoCzIdLmluZGljYXRvcnMudjEuQW5vbWFsb3VzUHJpY2VCA+BBAhIsCgRwYWdlGAIgASgLMhkuc2hhcmVkLnYxLlBhZ2VEZXNjcmlwdG9yQgPgQQISMAoMbGFzdF91cGRhdGVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI1CiJHZXRBbm9tYWxvdXNQcmljZUNvbXBhcmlzb25SZXF1ZXN0Eg8KAmlkGAEgASgDQgPgQQIihwQKI0dldEFub21hbG91c1ByaWNlQ29tcGFyaXNvblJlc3BvbnNlEjoKBmFjdHVhbBgBIAEoCzIlLmluZGljYXRvcnMudjEuQW5vbWFsb3VzUHJpY2VDb250cmFjdEID4EECEj8KBm1lZGlhbhgCIAEoCzIlLmluZGljYXRvcnMudjEuQW5vbWFsb3VzUHJpY2VDb250cmFjdEID4EEBSACIAQESHwoSY29tcGFyZWRfdG9fc291cmNlGAMgASgJQgPgQQISGQoMbWVkaWFuX3ByaWNlGAQgASgBQgPgQQISIQoUZGV2aWF0aW9uX3BlcmNlbnRhZ2UYBSABKAFCA+BBAhIdCgtjb21wYXJlZF90bxgGIAEoCUID4EEBSAGIAQESIAoObG93ZXJfcXVhcnRpbGUYByABKAFCA+BBAUgCiAEBEiAKDnVwcGVyX3F1YXJ0aWxlGAggASgBQgPgQQFIA4gBARIgCg5ib3VuZGFyeV9wcmljZRgJIAEoAUID4EEBSASIAQESHAoKZ3JvdXBfc2l6ZRgKIAEoA0ID4EEBSAWIAQFCCQoHX21lZGlhbkIOCgxfY29tcGFyZWRfdG9CEQoPX2xvd2VyX3F1YXJ0aWxlQhEKD191cHBlcl9xdWFydGlsZUIRCg9fYm91bmRhcnlfcHJpY2VCDQoLX2dyb3VwX3NpemUi3gMKFkFub21hbG91c1ByaWNlQ29udHJhY3QSGAoLY29udHJhY3RfaWQYASABKANCA+BBAhIdChBjb250cmFjdF9wbGFuX2lkGAIgASgDQgPgQQISGQoMY3VzdG9tZXJfYmluGAMgASgJQgPgQQISGQoMc3VwcGxpZXJfYmluGAQgASgJQgPgQQISHAoPcmVmX2Vuc3RydV9jb2RlGAUgASgJQgPgQQISGwoOcmVmX3VuaXRzX2NvZGUYBiABKAlCA+BBAhIhCg9yZWZfZW5zdHJ1X25hbWUYByABKAlCA+BBAUgAiAEBEhIKBXByaWNlGAggASgBQgPgQQISIAoOY29tcGFyZWRfcHJpY2UYCSABKAFCA+BBAUgBiAEBEh0KC2NvbXBhcmVkX3RvGAogASgJQgPgQQFIAogBARIkChJjb21wYXJlZF91bml0X2NvZGUYCyABKAlCA+BBAUgDiAEBEhEKBHllYXIYDCABKAVCA+BBAhIbCg5zaWduZWRfdmVyc2lvbhgNIAEoCEID4EEBQhIKEF9yZWZfZW5zdHJ1X25hbWVCEQoPX2NvbXBhcmVkX3ByaWNlQg4KDF9jb21wYXJlZF90b0IVChNfY29tcGFyZWRfdW5pdF9jb2RlIrYJCg5Bbm9tYWxvdXNQcmljZRIPCgJpZBgBIAEoA0ID4EECEhgKC2NvbnRyYWN0X2lkGAIgASgDQgPgQQISHQoQY29udHJhY3RfcGxhbl9pZBgDIAEoA0ID4EECEhwKD3JlZl9lbnN0cnVfY29kZRgEIAEoCUID4EECEiEKD3JlZl9lbnN0cnVfbmFtZRgVIAEoCUID4EEBSACIAQESGwoOcmVmX3VuaXRzX2NvZGUYBSABKAlCA+BBAhIZCgxhY3R1YWxfcHJpY2UYBiABKAFCA+BBAhIgCg5jb21wYXJlZF9wcmljZRgWIAEoAUID4EEBSAGIAQESJQoTZW5zdHJ1X21lZGlhbl9wcmljZRgHIAEoAUID4EEBSAKIAQESLQobZW5zdHJ1X2RldmlhdGlvbl9wZXJjZW50YWdlGAggASgBQgPgQQFIA4gBARInChVnb3N6YWt1cF9tZWRpYW5fcHJpY2UYEyABKAFCA+BBAUgEiAEBEi8KHWdvc3pha3VwX2RldmlhdGlvbl9wZXJjZW50YWdlGBQgASgBQgPgQQFIBYgBARIZCgxjdXN0b21lcl9iaW4YCSABKAlCA+BBAhIZCgxzdXBwbGllcl9iaW4YCiABKAlCA+BBAhIqCghjdXN0b21lchgLIAEoCzITLnNoYXJlZC52MS5DdXN0b21lckID4EECEioKCHN1cHBsaWVyGAwgASgLMhMuc2hhcmVkLnYxLlN1cHBsaWVyQgPgQQISFgoJcmVnaW9uX2lkGA0gASgFQgPgQQISJAoSY29tcGFyZWRfdW5pdF9jb2RlGBcgASgJQgPgQQFIBogBARIkChJjb21wYXJlZF90b19zb3VyY2UYGCABKAlCA+BBAUgHiAEBEh0KC2NvbXBhcmVkX3RvGBkgASgJQgPgQQFICIgBARIRCgR5ZWFyGA4gASgFQgPgQQISKQoXZ29zemFrdXBfbG93ZXJfcXVhcnRpbGUYGiABKAFCA+BBAUgJiAEBEikKF2dvc3pha3VwX3VwcGVyX3F1YXJ0aWxlGBsgASgBQgPgQQFICogBARIpChdnb3N6YWt1cF9ib3VuZGFyeV9wcmljZRgcIAEoAUID4EEBSAuIAQESJQoTZ29zemFrdXBfZ3JvdXBfc2l6ZRgdIAEoA0ID4EEBSAyIAQFCEgoQX3JlZl9lbnN0cnVfbmFtZUIRCg9fY29tcGFyZWRfcHJpY2VCFgoUX2Vuc3RydV9tZWRpYW5fcHJpY2VCHgocX2Vuc3RydV9kZXZpYXRpb25fcGVyY2VudGFnZUIYChZfZ29zemFrdXBfbWVkaWFuX3ByaWNlQiAKHl9nb3N6YWt1cF9kZXZpYXRpb25fcGVyY2VudGFnZUIVChNfY29tcGFyZWRfdW5pdF9jb2RlQhUKE19jb21wYXJlZF90b19zb3VyY2VCDgoMX2NvbXBhcmVkX3RvQhoKGF9nb3N6YWt1cF9sb3dlcl9xdWFydGlsZUIaChhfZ29zemFrdXBfdXBwZXJfcXVhcnRpbGVCGgoYX2dvc3pha3VwX2JvdW5kYXJ5X3ByaWNlQhYKFF9nb3N6YWt1cF9ncm91cF9zaXplKm4KDURldmlhdGlvblR5cGUSHgoaREVWSUFUSU9OX1RZUEVfVU5TUEVDSUZJRUQQABIdChlERVZJQVRJT05fVFlQRV9PVkVSUFJJQ0VEEAESHgoaREVWSUFUSU9OX1RZUEVfVU5ERVJQUklDRUQQAjKXBAoWQW5vbWFsb3VzUHJpY2VzU2VydmljZRKKAQoSR2V0QW5vbWFsb3VzUHJpY2VzEiguaW5kaWNhdG9ycy52MS5HZXRBbm9tYWxvdXNQcmljZXNSZXF1ZXN0GikuaW5kaWNhdG9ycy52MS5HZXRBbm9tYWxvdXNQcmljZXNSZXNwb25zZSIfgtPkkwIZOgEqIhQvdjEvYW5vbWFsb3VzX3ByaWNlcxKwAQobR2V0QW5vbWFsb3VzUHJpY2VDb21wYXJpc29uEjEuaW5kaWNhdG9ycy52MS5HZXRBbm9tYWxvdXNQcmljZUNvbXBhcmlzb25SZXF1ZXN0GjIuaW5kaWNhdG9ycy52MS5HZXRBbm9tYWxvdXNQcmljZUNvbXBhcmlzb25SZXNwb25zZSIqgtPkkwIkOgEqIh8vdjEvYW5vbWFsb3VzX3ByaWNlcy9jb21wYXJpc29uErwBChBHZXRGaWx0ZXJPcHRpb25zEjwuaW5kaWNhdG9ycy52MS5Bbm9tYWxvdXNQcmljZXNTZXJ2aWNlR2V0RmlsdGVyT3B0aW9uc1JlcXVlc3QaPS5pbmRpY2F0b3JzLnYxLkFub21hbG91c1ByaWNlc1NlcnZpY2VHZXRGaWx0ZXJPcHRpb25zUmVzcG9uc2UiK4LT5JMCJRIjL3YxL2Fub21hbG91c19wcmljZXMvZmlsdGVyX29wdGlvbnNCRVpDZ2l0aHViLmNvbS9RYXJhTGFicy9hZGFscWFyYXUvc3JjL2JhY2tlbmQvaW50ZXJuYWwvcGIvaW5kaWNhdG9ycy92MWIGcHJvdG8z", [file_google_api_annotations, file_google_api_field_behavior, file_google_protobuf_timestamp, file_shared_v1_shared]);
 
 /**
  * @generated from message indicators.v1.AnomalousPricesServiceGetFilterOptionsRequest
@@ -60,7 +60,7 @@ export type GetAnomalousPricesRequest = Message<"indicators.v1.GetAnomalousPrice
   pagination?: PaginationRequest | undefined;
 
   /**
-   * Filter by deviation type (overpriced, underpriced, or all).
+   * Filter by deviation type. Kept for released clients; see DeviationType.
    *
    * @generated from field: indicators.v1.DeviationType deviation_type = 6;
    */
@@ -81,14 +81,14 @@ export type GetAnomalousPricesRequest = Message<"indicators.v1.GetAnomalousPrice
   commonFilters?: CommonFilters | undefined;
 
   /**
-   * Minimum absolute deviation percentage.
+   * Minimum percentage above the Goszakup median.
    *
    * @generated from field: optional double min_deviation = 12;
    */
   minDeviation?: number | undefined;
 
   /**
-   * Maximum absolute deviation percentage.
+   * Maximum percentage above the Goszakup median.
    *
    * @generated from field: optional double max_deviation = 13;
    */
@@ -161,21 +161,31 @@ export type GetAnomalousPriceComparisonResponse = Message<"indicators.v1.GetAnom
   actual?: AnomalousPriceContract | undefined;
 
   /**
+   * The purchase nearest to the median. Absent when it is outside the caller's
+   * regions; the numbers of the group are given either way.
+   *
    * @generated from field: optional indicators.v1.AnomalousPriceContract median = 2;
    */
   median?: AnomalousPriceContract | undefined;
 
   /**
+   * Always "goszakup": the reference price of the ENS-TRU registry does not
+   * decide. Kept for released clients.
+   *
    * @generated from field: string compared_to_source = 3;
    */
   comparedToSource: string;
 
   /**
+   * Median price of the group.
+   *
    * @generated from field: double median_price = 4;
    */
   medianPrice: number;
 
   /**
+   * Percentage by which the compared price is above the median.
+   *
    * @generated from field: double deviation_percentage = 5;
    */
   deviationPercentage: number;
@@ -184,6 +194,35 @@ export type GetAnomalousPriceComparisonResponse = Message<"indicators.v1.GetAnom
    * @generated from field: optional string compared_to = 6;
    */
   comparedTo?: string | undefined;
+
+  /**
+   * First quartile of the group's prices.
+   *
+   * @generated from field: optional double lower_quartile = 7;
+   */
+  lowerQuartile?: number | undefined;
+
+  /**
+   * Third quartile of the group's prices.
+   *
+   * @generated from field: optional double upper_quartile = 8;
+   */
+  upperQuartile?: number | undefined;
+
+  /**
+   * Boundary that decided: the item is listed because its compared price is at
+   * or above it.
+   *
+   * @generated from field: optional double boundary_price = 9;
+   */
+  boundaryPrice?: number | undefined;
+
+  /**
+   * Number of prices in the group.
+   *
+   * @generated from field: optional int64 group_size = 10;
+   */
+  groupSize?: bigint | undefined;
 };
 
 /**
@@ -256,6 +295,14 @@ export type AnomalousPriceContract = Message<"indicators.v1.AnomalousPriceContra
    * @generated from field: int32 year = 12;
    */
   year: number;
+
+  /**
+   * Whether the item is the one the contract was signed for and is no longer in
+   * force, because the contract was amended, transferred, or terminated later.
+   *
+   * @generated from field: bool signed_version = 13;
+   */
+  signedVersion: boolean;
 };
 
 /**
@@ -333,7 +380,8 @@ export type AnomalousPrice = Message<"indicators.v1.AnomalousPrice"> & {
   enstruMedianPrice?: number | undefined;
 
   /**
-   * Percentage deviation from ENS-TRU median (absolute value).
+   * Percentage deviation from ENS-TRU median (absolute value). The compared
+   * price can be below that median, which has no part in listing an item.
    *
    * @generated from field: optional double enstru_deviation_percentage = 8;
    */
@@ -347,7 +395,7 @@ export type AnomalousPrice = Message<"indicators.v1.AnomalousPrice"> & {
   goszakupMedianPrice?: number | undefined;
 
   /**
-   * Percentage deviation from Goszakup median (absolute value).
+   * Percentage by which the compared price is above the Goszakup median.
    *
    * @generated from field: optional double goszakup_deviation_percentage = 20;
    */
@@ -396,7 +444,8 @@ export type AnomalousPrice = Message<"indicators.v1.AnomalousPrice"> & {
   comparedUnitCode?: string | undefined;
 
   /**
-   * Source of the selected comparison basis.
+   * Source of the comparison basis. Always "goszakup"; kept for released
+   * clients.
    *
    * @generated from field: optional string compared_to_source = 24;
    */
@@ -415,6 +464,35 @@ export type AnomalousPrice = Message<"indicators.v1.AnomalousPrice"> & {
    * @generated from field: int32 year = 14;
    */
   year: number;
+
+  /**
+   * First quartile of the group's prices.
+   *
+   * @generated from field: optional double goszakup_lower_quartile = 26;
+   */
+  goszakupLowerQuartile?: number | undefined;
+
+  /**
+   * Third quartile of the group's prices.
+   *
+   * @generated from field: optional double goszakup_upper_quartile = 27;
+   */
+  goszakupUpperQuartile?: number | undefined;
+
+  /**
+   * Boundary that decided: the item is listed because its compared price is at
+   * or above it.
+   *
+   * @generated from field: optional double goszakup_boundary_price = 28;
+   */
+  goszakupBoundaryPrice?: number | undefined;
+
+  /**
+   * Number of prices in the group.
+   *
+   * @generated from field: optional int64 goszakup_group_size = 29;
+   */
+  goszakupGroupSize?: bigint | undefined;
 };
 
 /**
@@ -425,7 +503,8 @@ export const AnomalousPriceSchema: GenMessage<AnomalousPrice> = /*@__PURE__*/
   messageDesc(file_indicators_v1_anomalous_prices, 7);
 
 /**
- * DeviationType specifies the direction of price deviation.
+ * DeviationType specifies the direction of price deviation. Only high prices
+ * are listed, so a filter by direction either keeps every item or none.
  *
  * @generated from enum indicators.v1.DeviationType
  */
@@ -438,14 +517,14 @@ export enum DeviationType {
   UNSPECIFIED = 0,
 
   /**
-   * Price is higher than market median.
+   * Price is higher than market median. Matches every listed item.
    *
    * @generated from enum value: DEVIATION_TYPE_OVERPRICED = 1;
    */
   OVERPRICED = 1,
 
   /**
-   * Price is lower than market median.
+   * Price is lower than market median. Matches no listed item.
    *
    * @generated from enum value: DEVIATION_TYPE_UNDERPRICED = 2;
    */
@@ -463,9 +542,8 @@ export const DeviationTypeSchema: GenEnum<DeviationType> = /*@__PURE__*/
  */
 export const AnomalousPricesService: GenService<{
   /**
-   * GetAnomalousPrices retrieves contracts with prices deviating from
-   * market median. Returns paginated results with deviation analysis
-   * and filtering options.
+   * GetAnomalousPrices retrieves one page of the listed items with their
+   * comparisons.
    *
    * @generated from rpc indicators.v1.AnomalousPricesService.GetAnomalousPrices
    */
@@ -475,8 +553,9 @@ export const AnomalousPricesService: GenService<{
     output: typeof GetAnomalousPricesResponseSchema;
   },
   /**
-   * GetAnomalousPriceComparison retrieves the anomalous contract plan
-   * and the representative Goszakup contract plan closest to the median.
+   * GetAnomalousPriceComparison retrieves a listed item, the numbers of its
+   * group that decided, and the purchase of the group priced closest to the
+   * median. It fails with NOT_FOUND when the caller has no such item.
    *
    * @generated from rpc indicators.v1.AnomalousPricesService.GetAnomalousPriceComparison
    */

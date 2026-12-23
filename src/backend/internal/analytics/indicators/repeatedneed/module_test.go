@@ -179,6 +179,8 @@ func TestStepComparesTheWholeNeed(t *testing.T) {
 	_, same := f.pair("same-need")
 	same.Plans[0].DescRu, same.Plans[0].ExtraDescRu = "  БУМАГА \t\n", "формат  А4 "
 	same.Plans[0].Count = 10.0000001
+	_, breaks := f.pair("line-breaks")
+	breaks.Plans[0].DescRu, breaks.Plans[0].ExtraDescRu = "\r\nБумага", "формат А4\r\n"
 
 	rows := compute(t, f)
 	for name := range differences {
@@ -187,6 +189,7 @@ func TestStepComparesTheWholeNeed(t *testing.T) {
 		}
 	}
 	expect(t, only(t, rows, "same-need"), map[string]any{"normalized_description": "бумага формат а4"})
+	expect(t, only(t, rows, "line-breaks"), map[string]any{"normalized_description": "бумага формат а4"})
 }
 
 func TestStepCountsOnlyPaidRootContractsAndCurrentPlans(t *testing.T) {
@@ -207,12 +210,15 @@ func TestStepCountsOnlyPaidRootContractsAndCurrentPlans(t *testing.T) {
 		"no-description": func(earlier *analyticsv1.ContractSnapshot) {
 			earlier.Plans[0].DescRu, earlier.Plans[0].ExtraDescRu = " ", ""
 		},
+		"blank-description": func(earlier *analyticsv1.ContractSnapshot) {
+			earlier.Plans[0].DescRu, earlier.Plans[0].ExtraDescRu = "\r\n", ""
+		},
 	}
 	f := &fixtures{}
 	for name, change := range ineligible {
 		earlier, later := f.pair(name)
 		change(earlier)
-		if name == "no-code" || name == "no-description" {
+		if name == "no-code" || name == "no-description" || name == "blank-description" {
 			// Keep the later contract otherwise identical, so only the rule
 			// under test separates them.
 			change(later)

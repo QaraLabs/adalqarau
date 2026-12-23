@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
+import { RetryableErrorState } from "@/components/data-state";
 import { OrganizationLink } from "@/components/indicators/company-link";
 import { ContractSumIncreaseHistoryDialog } from "@/components/indicators/contract-sum-increase-history-dialog";
 import { RiskBadge } from "@/components/risk-badge";
@@ -17,6 +18,7 @@ import type {
 import {
   formatCurrency,
   formatDateTime,
+  formatDecimal,
   formatNumber,
   formatRelativeTime,
   timestampToDate,
@@ -39,6 +41,7 @@ import { ScoreComposition, segmentShade } from "./-score-composition";
 import {
   customerName,
   getFactorLabel,
+  getReasons,
   getRiskInfo,
   groupScoreHistory,
   participantSupplierName,
@@ -57,11 +60,15 @@ export type SuspiciousContractsDetailViewModel = {
     algorithmVersion: number;
   }>;
   execution?: ContractExecutionDetails;
+  historyFailed: boolean;
   executionLoading: boolean;
+  executionFailed: boolean;
 };
 
 type SuspiciousContractsDetailActions = {
   close: () => void;
+  retryHistory: () => void;
+  retryExecution: () => void;
 };
 
 export function SuspiciousContractsDetailDialog({
@@ -78,7 +85,9 @@ export function SuspiciousContractsDetailDialog({
     contract: selectedContract,
     historyItems,
     execution,
+    historyFailed,
     executionLoading,
+    executionFailed,
   } = view;
   if (!selectedContract) {
     return null;
@@ -86,6 +95,7 @@ export function SuspiciousContractsDetailDialog({
 
   const riskInfo = getRiskInfo(selectedContract.riskLevel, copy);
   const scoreUnknown = selectedContract.riskLevel.toLowerCase() === "unknown";
+  const reasons = getReasons(selectedContract, copy);
   const explanation = explainScore(
     selectedContract.factorBreakdowns,
     selectedContract.score,
@@ -190,7 +200,7 @@ export function SuspiciousContractsDetailDialog({
                 <dl className="flex flex-col gap-2 border-t pt-3 text-sm">
                   <TotalRow
                     label={copy.listedTotal}
-                    value={explanation.listedTotal.toFixed(1)}
+                    value={formatDecimal(explanation.listedTotal, 1)}
                   />
                   {explanation.unlisted !== 0 ? (
                     <TotalRow
@@ -210,7 +220,7 @@ export function SuspiciousContractsDetailDialog({
               </p>
             </section>
 
-            {selectedContract.topReasons.length > 0 ? (
+            {reasons.length > 0 ? (
               <section
                 aria-labelledby="reasons-title"
                 className="flex flex-col gap-3"
@@ -226,7 +236,7 @@ export function SuspiciousContractsDetailDialog({
                   ) : null}
                 </div>
                 <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                  {selectedContract.topReasons.map((reason) => (
+                  {reasons.map((reason) => (
                     <li key={reason}>{reason}</li>
                   ))}
                 </ul>
@@ -282,6 +292,8 @@ export function SuspiciousContractsDetailDialog({
             <ExecutionSection
               details={execution}
               loading={executionLoading}
+              failed={executionFailed}
+              onRetry={actions.retryExecution}
               locale={locale}
               copy={copy}
             />
@@ -362,6 +374,16 @@ export function SuspiciousContractsDetailDialog({
                   })}
                 </div>
               </section>
+            ) : historyFailed ? (
+              <section aria-labelledby="history-title" className="space-y-3">
+                <h3 id="history-title" className="text-sm font-medium">
+                  {copy.scoreHistory}
+                </h3>
+                <RetryableErrorState
+                  title={m.admin_load_error()}
+                  onRetry={actions.retryHistory}
+                />
+              </section>
             ) : null}
           </div>
         </div>
@@ -373,11 +395,15 @@ export function SuspiciousContractsDetailDialog({
 function ExecutionSection({
   details,
   loading,
+  failed,
+  onRetry,
   locale,
   copy,
 }: {
   details?: ContractExecutionDetails;
   loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
   locale: Locale;
   copy: SuspiciousContractsCopy;
 }) {
@@ -389,6 +415,16 @@ function ExecutionSection({
           {labels.title}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">{labels.loading}</p>
+      </section>
+    );
+  }
+  if (failed && !details) {
+    return (
+      <section aria-labelledby="execution-title" className="space-y-3">
+        <h3 id="execution-title" className="text-sm font-medium">
+          {labels.title}
+        </h3>
+        <RetryableErrorState title={m.admin_load_error()} onRetry={onRetry} />
       </section>
     );
   }

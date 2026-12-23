@@ -56,7 +56,7 @@ func contract(id int64, n int) *analyticsv1.ContractSnapshot {
 			CustomerBin: customerBIN(n), SupplierBin: supplierBIN,
 			FaktTradeName: directAward, TrdBuyId: 9000 + id, TrdBuyNumberAnno: fmt.Sprintf("ANNO-%d", id),
 		},
-		Plans:    []*analyticsv1.ContractPlan{{Id: 1, RefEnstruCode: "A", Amount: 100, DescRu: "Бумага"}},
+		Plans:    []*analyticsv1.ContractPlan{{Id: 1, RefEnstruCode: "A", IsActive: true, Amount: 100, DescRu: "Бумага"}},
 		Payments: []*analyticsv1.Payment{payment(1, utc(2, 15, 7), 500)},
 		Customer: &analyticsv1.Company{Pid: int64(n), Bin: customerBIN(n), NameRu: "Акимат", FullNameRu: "ГУ Акимат"},
 		Supplier: &analyticsv1.Company{Pid: 1_000_000, Bin: supplierBIN, NameRu: "ТОО Ромашка", FullNameRu: "Товарищество Ромашка"},
@@ -160,7 +160,9 @@ func TestGroupsOnlyEligibleContractsOfOneCustomerSupplierCodeAndBlock(t *testing
 		{"planned amount from price and quantity", planOf(func(p *analyticsv1.ContractPlan) {
 			p.Amount, p.Price, p.Count = 0, 20, 5
 		}), true},
-		{"inactive and deleted planned item", planOf(func(p *analyticsv1.ContractPlan) { p.IsDeleted = true }), true},
+		{"deleted planned item", planOf(func(p *analyticsv1.ContractPlan) { p.IsDeleted = true }), false},
+		{"inactive planned item", planOf(func(p *analyticsv1.ContractPlan) { p.IsActive = false }), false},
+		{"deleted contract", contractOf(func(c *analyticsv1.Contract) { c.Deleted = true }), false},
 		{"paid in the next block", func(s *analyticsv1.ContractSnapshot) {
 			s.Payments = []*analyticsv1.Payment{payment(1, utc(4, 1, 7), 500)}
 		}, false},
@@ -222,16 +224,19 @@ func TestEveryDirectAwardMethodIsEligible(t *testing.T) {
 func TestProratesPaymentsByPlannedShareAndKeepsTheEvidence(t *testing.T) {
 	first, second := contract(11, 1), contract(12, 1)
 	first.Plans = []*analyticsv1.ContractPlan{
-		{Id: 1, RefEnstruCode: "A", Amount: 100, DescRu: " Бумага ", ExtraDescRu: "А4"},
-		{Id: 2, RefEnstruCode: "A", Amount: 200, DescRu: "Бумага офисная"},
-		{Id: 3, RefEnstruCode: "B", Sum1: 100, DescRu: "Ручки"},
+		{Id: 1, RefEnstruCode: "A", IsActive: true, Amount: 100, DescRu: " Бумага ", ExtraDescRu: "А4"},
+		{Id: 2, RefEnstruCode: "A", IsActive: true, Amount: 200, DescRu: "Бумага офисная"},
+		{Id: 3, RefEnstruCode: "B", IsActive: true, Sum1: 100, DescRu: "Ручки"},
+		// Withdrawn items take no part of the payment and give no name.
+		{Id: 5, RefEnstruCode: "B", IsActive: true, IsDeleted: true, Amount: 700, DescRu: "Ручки шариковые синие"},
+		{Id: 6, RefEnstruCode: "A", Amount: 700, DescRu: "Бумага офисная отозванная"},
 	}
 	first.Payments = []*analyticsv1.Payment{
 		payment(1, utc(1, 10, 5), 1_000),
 		payment(2, utc(1, 10, 9), 200),
 		payment(3, utc(3, 5, 7), 400),
 	}
-	second.Plans = []*analyticsv1.ContractPlan{{Id: 1, RefEnstruCode: "A", Amount: 50, ExtraDescRu: "Бумага"}}
+	second.Plans = []*analyticsv1.ContractPlan{{Id: 1, RefEnstruCode: "A", IsActive: true, Amount: 50, ExtraDescRu: "Бумага"}}
 	second.Payments = []*analyticsv1.Payment{payment(1, utc(2, 20, 7), 100)}
 	second.Contract.TrdBuyId, second.Contract.TrdBuyNumberAnno = 0, ""
 	built := compute(t, thresholds, first, second)
@@ -308,8 +313,8 @@ func TestAShareThatDoesNotTerminateKeepsItsPrecision(t *testing.T) {
 	snapshots := pair(1, nil)
 	for _, snapshot := range snapshots {
 		snapshot.Plans = []*analyticsv1.ContractPlan{
-			{Id: 1, RefEnstruCode: "A", Amount: 1},
-			{Id: 2, RefEnstruCode: "B", Amount: 2},
+			{Id: 1, RefEnstruCode: "A", IsActive: true, Amount: 1},
+			{Id: 2, RefEnstruCode: "B", IsActive: true, Amount: 2},
 		}
 		snapshot.Payments = []*analyticsv1.Payment{payment(1, utc(2, 15, 7), 100)}
 	}

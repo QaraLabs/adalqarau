@@ -312,3 +312,129 @@ func TestFragmentationExportPreservesExactID(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, new(int64(4479)), filter.ExactID)
 }
+
+func TestBuildCreateUnloadFilterAppliesTheListSortToTheExportedIndicator(t *testing.T) {
+	t.Parallel()
+
+	// The web client numbers the sort by the exported indicator, and the
+	// contract queue sends the sort of all indicators, so the sort of a request
+	// cannot be matched by its own number.
+	for _, tc := range []struct {
+		indicator pb.Indicator
+		sort      pbshared.SortIndicator
+		field     string
+		want      string
+	}{
+		{pb.Indicator_INDICATOR_SUPER_DUMPING, 4, "TOTAL_PLANNED_SUM", "dc.total_planned_sum ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_MINIMAL_DUMPING, 5, "TOTAL_CONTRACT_SUM", "mdc.total_contract_sum ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_JOINT_BIDDERS, 6, "JOINT_TENDER_COUNT", "jb.joint_tender_count ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_ANOMALOUS_PRICES, 7, "ACTUAL_PRICE", "ACTUAL_PRICE ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_CONTRACT_FRAGMENTATION, 8, "COUNT", "cf.contract_count ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_SEASONAL_YEAR_END_SPIKE, 9, "SPIKE_RATIO", "SPIKE_RATIO ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_DUPLICATE_PLAN_COSTS, 10, "YEAR", "YEAR ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_UNIT_QUANTITY_ANOMALIES, 11, "ZSCORE", "ZSCORE ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS, pbshared.SortIndicator_SORT_INDICATOR_ALL, "contractSum", "contractSum ASC NULLS LAST"},
+		{pb.Indicator_INDICATOR_CONTRACT_SUM_INCREASE, pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE, "ID", "cd.id ASC NULLS LAST"},
+	} {
+		t.Run(tc.indicator.String(), func(t *testing.T) {
+			t.Parallel()
+
+			filter, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), &pb.CreateUnloadRequest{
+				Indicator: tc.indicator,
+				Request: &pb.Request{Sort: &pbshared.SortCriteria{
+					Indicator: tc.sort, SortField: tc.field, SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+				}},
+			}, region.Regions{region.Aktobe})
+
+			require.NoError(t, err)
+			assert.Equal(t, []string{tc.want}, filter.SortCriteria)
+			require.NotNil(t, filter.Sort)
+			assert.Equal(t, export.SortIndicator(unloadSortIndicator(tc.indicator)), filter.Sort.Indicator)
+		})
+	}
+}
+
+func TestRiskExportsKeepEverySortOfTheirList(t *testing.T) {
+	t.Parallel()
+
+	roadmap := []string{"ID", "YEAR", "REGION", "AMOUNT", "SHARE", "COUNT"}
+	for indicator, fields := range map[pb.Indicator][]string{
+		pb.Indicator_INDICATOR_SEASONAL_YEAR_END_SPIKE:      {"ID", "SPIKE_MONTH_SUM", "AVERAGE_MONTH_SUM", "SPIKE_RATIO", "CONTRACT_COUNT", "YEAR", "REGION"},
+		pb.Indicator_INDICATOR_DUPLICATE_PLAN_COSTS:         {"ID", "REF_ENSTRU_CODE", "DUPLICATE_PRICE", "DUPLICATE_COUNT", "DUPLICATE_SUM", "YEAR", "REGION"},
+		pb.Indicator_INDICATOR_UNIT_QUANTITY_ANOMALIES:      {"ID", "REF_ENSTRU_CODE", "QUANTITY", "UNIT_PRICE", "GROUP_AVG_UNIT_PRICE", "ZSCORE", "GROUP_SIZE", "YEAR", "REGION"},
+		pb.Indicator_INDICATOR_DIRECT_AWARD_CONCENTRATION:   roadmap,
+		pb.Indicator_INDICATOR_REPEATED_NEED:                roadmap,
+		pb.Indicator_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: roadmap,
+		pb.Indicator_INDICATOR_PAYMENT_WITHOUT_ACT:          roadmap,
+		pb.Indicator_INDICATOR_SHARED_SUPPLIER_CONTACTS:     roadmap,
+	} {
+		for _, field := range fields {
+			t.Run(indicator.String()+"/"+field, func(t *testing.T) {
+				t.Parallel()
+
+				request, err := buildCreateUnloadFilter(t.Context(), slog.New(slog.DiscardHandler), &pb.CreateUnloadRequest{
+					Indicator: indicator,
+					Request: &pb.Request{Sort: &pbshared.SortCriteria{
+						Indicator: unloadSortIndicator(indicator), SortField: field, SortOrder: pbshared.SortOrder_SORT_ORDER_ASC,
+					}},
+				}, region.Regions{region.Aktobe})
+				require.NoError(t, err)
+
+				filter := riskExportFilter(request)
+				assert.Equal(t, new(field), filter.SortField)
+				assert.Equal(t, new(true), filter.SortAsc)
+			})
+		}
+	}
+}
+
+func TestCreateUnloadRejectsSearchThatNamesNoContract(t *testing.T) {
+	t.Parallel()
+
+	svc := &createUnloadServiceStub{}
+	impl := &Handler{logger: slog.New(slog.DiscardHandler), svc: svc}
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
+		UserID: 1, Username: "author", Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+
+	_, err := impl.CreateUnload(ctx, connect.NewRequest(&pb.CreateUnloadRequest{
+		Author: "author", Indicator: pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS,
+		Request: &pb.Request{IsFetchAll: true, CommonFilters: &pbshared.CommonFilters{
+			Search: &pbshared.SearchFilter{ContractId: "21-345"},
+		}},
+	}))
+
+	var appErr *apperror.Error
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, apperror.ReasonInvalidContractID, appErr.Reason())
+	assert.Empty(t, svc.created)
+}
+
+func TestCreateUnloadCarriesTheReviewLevelOfTheList(t *testing.T) {
+	t.Parallel()
+
+	ctx := authctx.SetContextInfo(t.Context(), authctx.ContextInfo{
+		UserID: 1, Username: "author", Roles: auth.UserRoles{auth.UserRoleUser},
+	})
+	create := func(level string) (*createUnloadServiceStub, error) {
+		svc := &createUnloadServiceStub{}
+		impl := &Handler{logger: slog.New(slog.DiscardHandler), svc: svc}
+		_, err := impl.CreateUnload(ctx, connect.NewRequest(&pb.CreateUnloadRequest{
+			Author: "author", Indicator: pb.Indicator_INDICATOR_SUSPICIOUS_CONTRACTS,
+			Request: &pb.Request{IsFetchAll: true, SuspiciousPriorityLevel: &level},
+		}))
+		return svc, err
+	}
+
+	svc, err := create("LOW")
+	require.NoError(t, err)
+	require.Len(t, svc.created, 1)
+	assert.Equal(t, "low", suspiciousExportFilter(svc.created[0].Request).RiskLevel)
+	assert.Equal(t, "low", requestToProto(svc.created[0].Request).GetSuspiciousPriorityLevel())
+
+	svc, err = create("critical")
+	var appErr *apperror.Error
+	require.ErrorAs(t, err, &appErr)
+	assert.Equal(t, apperror.ReasonInvalidFilter, appErr.Reason())
+	assert.Empty(t, svc.created)
+}

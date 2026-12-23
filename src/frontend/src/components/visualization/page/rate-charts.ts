@@ -1,5 +1,6 @@
 import type { EChartsOption } from "echarts";
-import { formatNumber } from "@/lib/formatters";
+import type { ChartValues } from "@/components/charts/chart-values-table";
+import { formatCompactNumber, formatNumber } from "@/lib/formatters";
 import type { FunnelUnit } from "@/lib/funnel";
 import { controlLimits, limitCurve, Z_95, Z_998 } from "@/lib/funnel";
 import type { RateContract, RateRow } from "@/lib/indicator-rates";
@@ -8,8 +9,11 @@ import type { RateContract, RateRow } from "@/lib/indicator-rates";
 // single series; the accent marks only the selected year or region.
 const MEASURE_COLOR = "#2a78d6";
 const SELECTED_COLOR = "#d95926";
-const AXIS_COLOR = "#9ca3af";
-const GRID_COLOR = "rgba(156,163,175,0.2)";
+// Reference lines; 3:1 on both surfaces. Axis, grid and label colors come from
+// the page theme, see `EChart`.
+const REFERENCE_COLOR = "#8a8986";
+/** Charts up to this many pixels wide use the layout of a phone. */
+const NARROW_CHART_WIDTH = 720;
 const TOOLTIP_BG = "rgba(17,24,39,0.96)";
 const TOOLTIP_BORDER = "rgba(255,255,255,0.08)";
 const BAR_RADIUS_UP: [number, number, number, number] = [4, 4, 0, 0];
@@ -17,8 +21,7 @@ const BAR_RADIUS_RIGHT: [number, number, number, number] = [0, 4, 4, 0];
 
 export type RateChartCopy = {
   countAxis: string;
-  baseAxis: string;
-  rateAxis: string;
+  /** Short names: they title the axes, the full definition is page text. */
   count: string;
   base: string;
   rate: string;
@@ -52,7 +55,7 @@ export function buildCountRateYearChart(
   return {
     backgroundColor: "transparent",
     animationDuration: 300,
-    textStyle: { color: AXIS_COLOR, fontFamily: "inherit" },
+    textStyle: { fontFamily: "inherit" },
     axisPointer: { link: [{ xAxisIndex: "all" }] },
     tooltip: {
       trigger: "axis",
@@ -69,10 +72,8 @@ export function buildCountRateYearChart(
       type: "category" as const,
       gridIndex: index,
       data: years,
-      axisLine: { lineStyle: { color: AXIS_COLOR } },
       axisTick: { show: false },
       axisLabel: {
-        color: AXIS_COLOR,
         fontSize: 11,
         // Only the bottom panel labels the shared axis.
         show: index === grids.length - 1,
@@ -81,12 +82,14 @@ export function buildCountRateYearChart(
     yAxis: grids.map((_, index) => ({
       type: "value" as const,
       gridIndex: index,
-      name: index === 0 ? copy.countAxis : copy.rateAxis,
+      name: index === 0 ? copy.countAxis : copy.rate,
       nameLocation: "end" as const,
       nameGap: 10,
-      nameTextStyle: { color: AXIS_COLOR, fontSize: 11, align: "left" },
-      axisLabel: { color: AXIS_COLOR, fontSize: 11, formatter: formatAxis },
-      splitLine: { lineStyle: { color: GRID_COLOR } },
+      nameTextStyle: { fontSize: 11, align: "left" },
+      axisLabel: {
+        fontSize: 11,
+        formatter: formatCompactNumber,
+      },
       minInterval: index === 0 ? 1 : undefined,
     })),
     series: [
@@ -147,24 +150,26 @@ export function buildRegionComparisonChart(
   const hasRate = contract.status === "available";
   const panels = hasRate
     ? [
-        { name: copy.countAxis, pick: (row: RateRow) => row.count },
-        { name: copy.baseAxis, pick: (row: RateRow) => row.base },
-        { name: copy.rateAxis, pick: (row: RateRow) => row.rate },
+        { name: copy.count, pick: (row: RateRow) => row.count },
+        { name: copy.base, pick: (row: RateRow) => row.base },
+        { name: copy.rate, pick: (row: RateRow) => row.rate },
       ]
     : [{ name: copy.countAxis, pick: (row: RateRow) => row.count }];
-  const labelWidth = 25;
-  const panelWidth = (100 - labelWidth - 2) / panels.length;
-  const grids = panels.map((_, index) => ({
-    left: `${labelWidth + index * panelWidth}%`,
-    width: `${panelWidth - 3}%`,
-    top: 44,
-    bottom: 12,
-  }));
+  const layOut = (labelWidth: number, top: number) => {
+    const panelWidth = (100 - labelWidth - 2) / panels.length;
+    return panels.map((_, index) => ({
+      left: `${labelWidth + index * panelWidth}%`,
+      width: `${panelWidth - 3}%`,
+      top,
+      bottom: 12,
+    }));
+  };
+  const grids = layOut(25, 44);
 
   return {
     backgroundColor: "transparent",
     animationDuration: 300,
-    textStyle: { color: AXIS_COLOR, fontFamily: "inherit" },
+    textStyle: { fontFamily: "inherit" },
     axisPointer: { link: [{ yAxisIndex: "all" }] },
     tooltip: {
       trigger: "axis",
@@ -182,14 +187,10 @@ export function buildRegionComparisonChart(
       gridIndex: index,
       data: labels,
       inverse: true,
-      axisLine: { lineStyle: { color: AXIS_COLOR } },
       axisTick: { show: false },
       axisLabel: {
         show: index === 0,
-        color: AXIS_COLOR,
         fontSize: 11,
-        width: 150,
-        overflow: "truncate" as const,
       },
     })),
     xAxis: panels.map((panel, index) => ({
@@ -199,14 +200,12 @@ export function buildRegionComparisonChart(
       name: panel.name,
       nameLocation: "middle" as const,
       nameGap: 24,
-      nameTextStyle: { color: AXIS_COLOR, fontSize: 11 },
+      nameTextStyle: { fontSize: 11 },
       axisLabel: {
-        color: AXIS_COLOR,
         fontSize: 10,
-        formatter: formatAxis,
+        formatter: formatCompactNumber,
         hideOverlap: true,
       },
-      splitLine: { lineStyle: { color: GRID_COLOR } },
       splitNumber: 3,
     })),
     series: panels.map((panel, index) => ({
@@ -223,6 +222,34 @@ export function buildRegionComparisonChart(
         },
       })),
     })),
+    // On a phone a panel is about 50 px wide. The region names get more room
+    // and a second line, and each axis keeps only its last value. The lines
+    // are broken here, because the library takes a Cyrillic letter for a wide
+    // one and breaks or cuts names that fit.
+    media: [
+      {
+        query: { maxWidth: NARROW_CHART_WIDTH },
+        option: {
+          grid: layOut(42, 64),
+          yAxis: grids.map(() => ({
+            axisLabel: {
+              fontSize: 10,
+              lineHeight: 11,
+              formatter: (name: string) => name.replace(/ (?=\S+$)/, "\n"),
+            },
+          })),
+          xAxis: panels.map((panel) => ({
+            name: panel.name.replaceAll(/ (?=\p{L})/gu, "\n"),
+            nameTextStyle: { fontSize: 10, lineHeight: 12 },
+            splitNumber: 1,
+            axisLabel: {
+              showMinLabel: false,
+              alignMaxLabel: "right" as const,
+            },
+          })),
+        },
+      },
+    ],
   };
 }
 
@@ -242,30 +269,55 @@ function formatRowTooltip(
 ) {
   const row = rows[index];
   if (!row) return "";
-  const lines = [
+  return [
     `<strong>${escapeHtml(labels[index] ?? "")}</strong>`,
-    `${escapeHtml(copy.count)}: ${row.count == null ? escapeHtml(copy.noRow) : formatNumber(row.count)}`,
-  ];
-  if (contract.status === "available") {
-    lines.push(
-      `${escapeHtml(copy.base)}: ${row.base == null ? "—" : formatNumber(row.base)}`,
-      `${escapeHtml(copy.rate)}: ${row.rate == null ? escapeHtml(copy.rateUnavailable) : formatRate(row.rate)}`,
-    );
-  } else {
-    lines.push(`${escapeHtml(copy.rate)}: ${escapeHtml(copy.rateUnavailable)}`);
+    ...formatRow(row, contract, copy).map(
+      ({ name, value }) => `${escapeHtml(name)}: ${escapeHtml(value)}`,
+    ),
+  ].join("<br/>");
+}
+
+function formatRow(row: RateRow, contract: RateContract, copy: RateChartCopy) {
+  const count = {
+    name: copy.count,
+    value: row.count == null ? copy.noRow : formatNumber(row.count),
+  };
+  if (contract.status !== "available") {
+    return [count, { name: copy.rate, value: copy.rateUnavailable }];
   }
-  return lines.join("<br/>");
+  return [
+    count,
+    {
+      name: copy.base,
+      value: row.base == null ? "—" : formatNumber(row.base),
+    },
+    {
+      name: copy.rate,
+      value: row.rate == null ? copy.rateUnavailable : formatRate(row.rate),
+    },
+  ];
+}
+
+/** The rows of a count and rate chart as text, worded as in its tooltip. */
+export function getRateChartValues(
+  rows: readonly RateRow[],
+  labels: readonly string[],
+  contract: RateContract,
+  copy: RateChartCopy,
+): ChartValues {
+  const texts = rows.map((row) => formatRow(row, contract, copy));
+  return {
+    columns: texts[0]?.map(({ name }) => name) ?? [],
+    rows: texts.map((row, index) => ({
+      label: labels[index] ?? "",
+      values: row.map(({ value }) => value),
+    })),
+  };
 }
 
 /** Formats a rate per 1,000 with enough precision for small values. */
 export function formatRate(value: number) {
   return formatNumber(Number(value.toFixed(value < 10 ? 2 : 1)));
-}
-
-function formatAxis(value: number) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
-  return String(Number(value.toFixed(2)));
 }
 
 function escapeHtml(value: string) {
@@ -305,7 +357,7 @@ export function buildRegionFunnelChart(
     showSymbol: false,
     silent: true,
     lineStyle: {
-      color: AXIS_COLOR,
+      color: REFERENCE_COLOR,
       width,
       type: "dashed" as const,
       opacity: z === Z_998 ? 0.9 : 0.6,
@@ -316,7 +368,7 @@ export function buildRegionFunnelChart(
   return {
     backgroundColor: "transparent",
     animationDuration: 300,
-    textStyle: { color: AXIS_COLOR, fontFamily: "inherit" },
+    textStyle: { fontFamily: "inherit" },
     grid: { left: 56, right: 24, top: 24, bottom: 48 },
     tooltip: {
       trigger: "item",
@@ -340,33 +392,39 @@ export function buildRegionFunnelChart(
       type: "log",
       min: nMin,
       max: nMax,
-      name: copy.baseAxis,
+      name: copy.base,
       nameLocation: "middle",
       nameGap: 30,
-      nameTextStyle: { color: AXIS_COLOR, fontSize: 11 },
+      nameTextStyle: { fontSize: 11 },
       axisLabel: {
-        color: AXIS_COLOR,
         fontSize: 10,
-        formatter: formatAxis,
+        formatter: formatCompactNumber,
         showMinLabel: false,
         showMaxLabel: false,
       },
-      axisLine: { lineStyle: { color: AXIS_COLOR } },
-      splitLine: { lineStyle: { color: GRID_COLOR } },
     },
     yAxis: {
       type: "value",
       min: 0,
       max: yMax,
-      name: copy.rateAxis,
-      nameTextStyle: { color: AXIS_COLOR, fontSize: 11, align: "left" },
-      axisLabel: { color: AXIS_COLOR, fontSize: 10, formatter: formatAxis },
-      splitLine: { lineStyle: { color: GRID_COLOR } },
+      name: copy.rate,
+      nameTextStyle: { fontSize: 11, align: "left" },
+      axisLabel: {
+        fontSize: 10,
+        formatter: formatCompactNumber,
+      },
     },
     series: [
       {
         type: "scatter",
-        data: units.map((unit) => [unit.n, unit.rate * 1000]),
+        data: units.map((unit) => ({
+          value: [unit.n, unit.rate * 1000],
+          // The name of a unit goes towards the middle of the axis, where it
+          // has room.
+          label: {
+            position: unit.n > Math.sqrt(nMin * nMax) ? "left" : "right",
+          },
+        })),
         symbolSize: 9,
         itemStyle: {
           color: MEASURE_COLOR,
@@ -375,8 +433,6 @@ export function buildRegionFunnelChart(
         },
         label: {
           show: true,
-          position: "right",
-          color: AXIS_COLOR,
           fontSize: 11,
           formatter: (params: unknown) => {
             const unit = units[(params as { dataIndex: number }).dataIndex];
@@ -393,7 +449,7 @@ export function buildRegionFunnelChart(
         ],
         showSymbol: false,
         silent: true,
-        lineStyle: { color: AXIS_COLOR, width: 1 },
+        lineStyle: { color: REFERENCE_COLOR, width: 1 },
         tooltip: { show: false },
       },
       curve(Z_95, "upper", 1),

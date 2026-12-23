@@ -239,6 +239,11 @@ func columnBetween(column string, fromYear, toYear int32) []*analyticsv1.Clause 
 // signalCounts returns the signals of each indicator in a year: the country's
 // when regionIDs is empty, otherwise the sum over those regions. Either read
 // holds at most one row per indicator and region.
+//
+// A direct-award signal has a count in every region of its contracts, and a
+// shared-contacts signal in every region of its supplier's contracts, so the
+// sum over several regions would repeat them. They are counted from their own
+// tables then.
 func (r *HomeReads) signalCounts(ctx context.Context, year int32, regionIDs []int32) (map[string]int64, error) {
 	request := &analyticsv1.QueryRequest{
 		Table:   indicatorCountsByYearTable,
@@ -259,6 +264,43 @@ func (r *HomeReads) signalCounts(ctx context.Context, year int32, regionIDs []in
 	counts := make(map[string]int64, len(rows))
 	for _, row := range rows {
 		counts[row.text("indicator")] += row.integer("signal_count")
+	}
+	if len(regionIDs) > 1 {
+		scope := &analyticsv1.Scope{Regions: &analyticsv1.Scope_Allowed{Allowed: &analyticsv1.RegionList{RegionIds: regionIDs}}}
+		signals, countErr := r.client.query(ctx, &analyticsv1.QueryRequest{
+			Table:     indicatormodel.KeyDirectAwardConcentration,
+			Scope:     scope,
+			Where:     []*analyticsv1.Clause{yearIs("fin_year", year)},
+			Columns:   []string{"id"},
+			Page:      &analyticsv1.Page{Limit: 1},
+			WithTotal: true,
+		})
+		if countErr != nil {
+			return nil, countErr
+		}
+		counts[indicatormodel.DirectAwardConcentration] = int64(signals.total)
+
+		contacts, countErr := r.client.aggregate(ctx, &analyticsv1.AggregateRequest{
+			Table: "shared_supplier_contact_dimensions",
+			Scope: scope,
+			Where: []*analyticsv1.Clause{
+				yearIs("year", year),
+				anyOf(condition("supplier_present", analyticsv1.Operator_OPERATOR_IN, flagValue(true))),
+			},
+			GroupBy: []string{"year"},
+			Measures: []*analyticsv1.Measure{{
+				Name: "signals", Function: analyticsv1.AggregateFunction_AGGREGATE_FUNCTION_COUNT_DISTINCT,
+				Columns: []string{"id"},
+			}},
+			Page: &analyticsv1.Page{Limit: 1},
+		})
+		if countErr != nil {
+			return nil, countErr
+		}
+		counts[indicatormodel.SharedSupplierContacts] = 0
+		for _, row := range contacts.records {
+			counts[indicatormodel.SharedSupplierContacts] = row.integer("signals")
+		}
 	}
 	return counts, nil
 }

@@ -34,3 +34,8 @@ message BuildRef {
   // Build identifier.
   string build_id = 1;
 }
+
+// OutdatedBuild is the detail of a failed precondition: the build was
+// computed by a release that did not write a table or column the read names,
+// so the read has no answer until a new build is published.
+message OutdatedBuild {}

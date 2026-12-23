@@ -197,6 +197,7 @@ func TestStepTakesSmallOneYearDirectAwardRootContracts(t *testing.T) {
 		"other-type":       func(contract *analyticsv1.Contract) { contract.RefContractTypeId = 2 },
 		"competitive":      func(contract *analyticsv1.Contract) { contract.FaktTradeName = competitive },
 		"no-contract-date": func(contract *analyticsv1.Contract) { contract.Crdate = nil },
+		"deleted":          func(contract *analyticsv1.Contract) { contract.Deleted = true },
 		"above-maximum": func(contract *analyticsv1.Contract) {
 			contract.ContractSum, contract.FaktSum = 3_000_000.01, 3_000_000.01
 		},
@@ -222,6 +223,23 @@ func TestStepTakesSmallOneYearDirectAwardRootContracts(t *testing.T) {
 	only(t, rows, "actual-sum-in-range")
 }
 
+func TestStepLeavesOutWithdrawnItems(t *testing.T) {
+	withdrawn := map[string]func(plan *analyticsv1.ContractPlan){
+		"deleted-item":  func(plan *analyticsv1.ContractPlan) { plan.IsDeleted = true },
+		"inactive-item": func(plan *analyticsv1.ContractPlan) { plan.IsActive = false },
+	}
+	f := &fixtures{}
+	for name, change := range withdrawn {
+		earlier, _ := f.pair(name)
+		change(earlier.Plans[0])
+	}
+
+	rows := compute(t, f, 0)
+	for name := range withdrawn {
+		expectNone(t, rows, name)
+	}
+}
+
 func TestStepComparesTheWholeItem(t *testing.T) {
 	differences := map[string]func(later *analyticsv1.ContractSnapshot){
 		"code":        func(later *analyticsv1.ContractSnapshot) { later.Plans[0].RefEnstruCode = "172312.700.000001" },
@@ -243,12 +261,15 @@ func TestStepComparesTheWholeItem(t *testing.T) {
 	// descriptions.
 	_, same := f.pair("same-item")
 	same.Plans[0].DescRu, same.Plans[0].ExtraDescRu = "  БУМАГА \t", "формат  А4 "
+	_, breaks := f.pair("line-breaks")
+	breaks.Plans[0].DescRu, breaks.Plans[0].ExtraDescRu = "\r\nБумага", "формат А4\r\n"
 
 	rows := compute(t, f, 0)
 	for name := range differences {
 		expectNone(t, rows, name)
 	}
 	only(t, rows, "same-item")
+	only(t, rows, "line-breaks")
 }
 
 func TestStepSumsAContractsItemsPerSpelling(t *testing.T) {

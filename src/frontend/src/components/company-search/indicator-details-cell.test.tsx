@@ -38,6 +38,45 @@ describe("IndicatorDetailsCell", () => {
     expect(html).toContain("802010.000.000003");
   });
 
+  it("shows on which side of the reference price an unusually high price is", () => {
+    overwriteGetLocale(() => "en");
+    const html = renderToStaticMarkup(
+      <IndicatorDetailsCell
+        details={create(IndicatorDetailsSchema, {
+          anomalousPrices: {
+            actualPrice: 500_000,
+            goszakupDeviationPercentage: 212.2,
+            enstruDeviationPercentage: -20,
+          },
+        })}
+        copy={{ goszakupDeviation: "Goszakup", enstruDeviation: "ENS-TRU" }}
+        locale="en"
+      />,
+    );
+
+    expect(html).toContain("212.2%");
+    expect(html).toMatch(/[-−]20\.0%/);
+  });
+
+  it("counts the days to the payment by the calendar of Kazakhstan", () => {
+    overwriteGetLocale(() => "en");
+    const html = renderToStaticMarkup(
+      <IndicatorDetailsCell
+        details={create(IndicatorDetailsSchema, {
+          problematicContract: {
+            // 29 January 23:30 and 31 January 05:00 in Almaty.
+            crdate: "2025-01-29 18:30:00+00",
+            payDate: "2025-01-31 00:00:00+00",
+          },
+        })}
+        copy={{}}
+        locale="en"
+      />,
+    );
+
+    expect(html).toContain("2 days");
+  });
+
   it("keeps a dash when a signal carries no value", () => {
     const html = renderToStaticMarkup(
       <IndicatorDetailsCell

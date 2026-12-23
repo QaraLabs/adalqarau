@@ -1,8 +1,8 @@
 -- Root contracts awarded by a competitive method and signed below the sum of
--- their active planned items by more than nothing but less than
--- @percentage_threshold percent. Customer and supplier names, the tender
--- reference, and every filter dimension are stored on the row so that reads
--- never join back to facts.
+-- their planned items as signed (as_signed, see the snapshot of planned items)
+-- by more than nothing but less than @percentage_threshold percent. Customer
+-- and supplier names, the tender reference, and every filter dimension are
+-- stored on the row so that reads never join back to facts.
 --
 -- The competitive methods are part of the definition, not a threshold: a
 -- near-zero discount is only a signal where bidders were expected to compete.
@@ -54,8 +54,7 @@ INNER JOIN (
     SELECT contract_id, toDecimal128(sum(amount), 2) AS total_planned
     FROM ${build}.contract_plans
     WHERE amount > 0
-      AND NOT is_deleted
-      AND is_active
+      AND as_signed
       AND contract_id IN (SELECT id FROM candidates)
     GROUP BY contract_id
 ) AS p ON p.contract_id = c.id

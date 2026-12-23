@@ -116,11 +116,48 @@ func mutual(kind string, members ...string) []string {
 	return signals
 }
 
+// deleted marks the contract as deleted at the source.
+func deleted(then func(*analyticsv1.ContractSnapshot)) func(*analyticsv1.ContractSnapshot) {
+	return func(s *analyticsv1.ContractSnapshot) {
+		s.Contract.Deleted = true
+		then(s)
+	}
+}
+
 func TestLinksSuppliersThatShareAContact(t *testing.T) {
 	scenarios := []struct {
 		name  string
 		build func(w *world, n int) (want []string)
 	}{
+		{
+			name: "a supplier with deleted contracts alone",
+			build: func(w *world, n int) []string {
+				w.contract(bin(n, 1), phone("77019990001"))
+				w.contract(bin(n, 2), deleted(phone("77019990001")))
+				return nil
+			},
+		},
+		{
+			name: "an address, and a common customer, of deleted contracts alone",
+			build: func(w *world, n int) []string {
+				customer := fmt.Sprintf("3%011d", n)
+				of := func(text string) func(*analyticsv1.ContractSnapshot) {
+					return func(s *analyticsv1.ContractSnapshot) {
+						s.Contract.SupplierLegalAddress = text
+						s.Contract.CustomerBin, s.Customer.Bin = customer, customer
+					}
+				}
+				// One address, but the common customer is that of a deleted contract.
+				w.contract(bin(n, 1), of("Deleted street 1"))
+				w.contract(bin(n, 2), address("Deleted street 1"))
+				w.contract(bin(n, 2), deleted(of("Deleted street 1")))
+				// One customer, but the common address is that of a deleted contract.
+				w.contract(bin(n, 3), of("Deleted street 2"))
+				w.contract(bin(n, 4), of(""))
+				w.contract(bin(n, 4), deleted(of("Deleted street 2")))
+				return nil
+			},
+		},
 		{
 			name: "email regardless of case and spaces, and its domain",
 			build: func(w *world, n int) []string {
@@ -182,6 +219,27 @@ func TestLinksSuppliersThatShareAContact(t *testing.T) {
 			},
 		},
 		{
+			name: "a web site without a host links nobody",
+			build: func(w *world, n int) []string {
+				w.contract(bin(n, 1), website("http://"))
+				w.contract(bin(n, 2), website("www."))
+				w.contract(bin(n, 3), website(" https:///about "))
+				return nil
+			},
+		},
+		{
+			name: "blank addresses with a customer in common link nobody",
+			build: func(w *world, n int) []string {
+				for i := 1; i <= 2; i++ {
+					w.contract(bin(n, i), func(s *analyticsv1.ContractSnapshot) {
+						s.Contract.SupplierLegalAddress = "  "
+						s.Contract.CustomerBin = "199999999999"
+					})
+				}
+				return nil
+			},
+		},
+		{
 			name: "ten suppliers are still a group",
 			build: func(w *world, n int) []string {
 				members := make([]string, 0, 10)
@@ -237,6 +295,26 @@ func TestLinksSuppliersThatShareAContact(t *testing.T) {
 				w.tender(bin(n, 3))
 				// The third supplier shares the address but no tender.
 				return mutual("address", bin(n, 1), bin(n, 2))
+			},
+		},
+		{
+			name: "address, email, and web site between line breaks and tabs",
+			build: func(w *world, n int) []string {
+				w.contract(bin(n, 1), func(s *analyticsv1.ContractSnapshot) {
+					address("\nг. Алматы,\r\nул. Абая 12\n")(s)
+					email("\toffice@delta.kz\r\n")(s)
+				})
+				w.contract(bin(n, 2), func(s *analyticsv1.ContractSnapshot) {
+					address("г. Алматы, ул. Абая 12")(s)
+					email("office@delta.kz")(s)
+				})
+				w.contract(bin(n, 3), website("\n https://www.delta.kz\n"))
+				w.tender(bin(n, 1), bin(n, 2))
+				return slices.Concat(
+					mutual("address", bin(n, 1), bin(n, 2)),
+					mutual("email", bin(n, 1), bin(n, 2)),
+					mutual("domain", bin(n, 1), bin(n, 2), bin(n, 3)),
+				)
 			},
 		},
 		{
@@ -402,6 +480,7 @@ func TestDimensionsListWhereAndWhenTheGroupHoldsContracts(t *testing.T) {
 	// None of these place the group anywhere.
 	w.contract(second, in(2025, 0, "Открытый конкурс", created))
 	w.contract(second, in(0, 7, "Открытый конкурс", created))
+	w.contract(second, deleted(in(2025, 11, "Открытый конкурс", created)))
 	w.contract(second, amendmentOf(c.GetContract().GetId(), in(2025, 10, "Открытый конкурс", created)))
 
 	id := func(s *analyticsv1.ContractSnapshot) int64 { return s.GetContract().GetId() }
@@ -478,6 +557,11 @@ func TestDimensionsListWhereAndWhenTheGroupHoldsContracts(t *testing.T) {
 		}
 		equal(t, label, row, "supplier_bins", []string{supplierBIN, other})
 		equal(t, label, row, "supplier_names", []string{"ТОО " + supplierBIN, "ТОО " + other})
+		// Only the first supplier's signal has its own contract in 2025/7
+		// alone; the second supplier holds one in every place.
+		if own := supplierBIN == second || (year == 2025 && region == 7); row["supplier_present"] != own {
+			t.Errorf("%s: supplier_present = %v, want %v", label, row["supplier_present"], own)
+		}
 		if row["contact_type"] != "phone" || row["group_size"] != int64(2) || row["supplier_name"] != "ТОО "+supplierBIN {
 			t.Errorf("%s: signal columns = %v, %v, %v", label, row["contact_type"], row["group_size"], row["supplier_name"])
 		}

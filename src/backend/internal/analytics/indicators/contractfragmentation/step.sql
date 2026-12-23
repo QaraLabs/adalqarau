@@ -2,11 +2,12 @@
 -- through at least two small direct-award contracts inside one block of
 -- month_range calendar months.
 --
--- A payment is split over the contract's planned items in proportion to their
--- planned amounts, so each TRU code receives its share of the money. Groups
--- are keyed by (customer, supplier, region, contract year, trade method, TRU
--- code, month block). The year is the contract's creation year and the month
--- is the payment's month, both in Asia/Almaty.
+-- A payment is split over the contract's planned items as signed (as_signed,
+-- see the snapshot of planned items) in proportion to their planned amounts, so
+-- each TRU code receives its share of the money. Groups are keyed by (customer,
+-- supplier, region, contract year, trade method, TRU code, month block). The
+-- year is the contract's creation year and the month is the payment's month,
+-- both in Asia/Almaty.
 --
 -- Helper: every prorated payment day of every eligible contract, including
 -- the groups that turn out to hold a single contract. Eligible contracts are
@@ -29,6 +30,7 @@ WITH
         WHERE id BETWEEN @contract_from AND @contract_to
           AND id = root_id
           AND parent_id = 0
+          AND NOT deleted
           AND ref_contract_year_type_id = 1
           AND ref_contract_type_id = 1
           -- The group year comes from the creation date.
@@ -67,6 +69,7 @@ WITH
             FROM ${build}.contract_plans
             WHERE contract_id BETWEEN @contract_from AND @contract_to
               AND contract_id IN (SELECT id FROM eligible)
+              AND as_signed
               AND trimBoth(ref_enstru_code) != ''
               AND plan_amount > 0
         )
@@ -117,7 +120,7 @@ INNER JOIN shares AS s ON s.contract_id = p.contract_id
 INNER JOIN eligible AS c ON c.id = p.contract_id;
 
 -- Helper: the display name of each TRU code, the longest description any
--- planned item with a positive amount gives it. Equal lengths are settled by
+-- signed item with a positive amount gives it. Equal lengths are settled by
 -- the text itself, so the choice does not depend on row order.
 CREATE OR REPLACE TABLE ${build}.contract_fragmentation_names
 ENGINE = MergeTree
@@ -138,6 +141,7 @@ FROM (
         ) AS name
     FROM ${build}.contract_plans
     WHERE ref_enstru_code IN (SELECT ref_enstru_code FROM ${build}.contract_fragmentation_base)
+      AND as_signed
       AND name != ''
       -- The same positive planned amount the shares require.
       AND multiIf(

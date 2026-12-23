@@ -146,11 +146,15 @@ func (d *dependencies) startNightlyAnalysis(ctx context.Context, occurrence time
 
 // monitorOperations reports conditions that leave every job green while the
 // product silently degrades: contract synchronization that stopped advancing
-// and a nightly build still running into the working day.
+// and a nightly build still running into the working day. It also ends one
+// itself: a published build that this release cannot read in full.
 func (d *dependencies) monitorOperations(ctx context.Context, _ time.Time) error {
 	job := d.cfg.Cron.Jobs.MonitorOperations
 	client := river.ClientFromContext[pgx.Tx](ctx)
 	var failures []error
+	if err := d.replaceOutdatedBuild(ctx, client, d.analytics); err != nil {
+		failures = append(failures, err)
+	}
 
 	maxAge := positiveDuration(job.ContractSyncMaxAge, defaultContractSyncMaxAge)
 	lastSync, synced, err := d.lastContractSync(ctx, client)
@@ -180,6 +184,53 @@ func (d *dependencies) monitorOperations(ctx context.Context, _ time.Time) error
 		}
 	}
 	return errors.Join(failures...)
+}
+
+// layoutReader tells whether the published build has the layout of this
+// release.
+type layoutReader interface {
+	PublishedBuildOutdated(ctx context.Context) (bool, error)
+}
+
+// replaceOutdatedBuild starts a build when the published one was computed by
+// a release with another layout, instead of leaving the reads that need the
+// new layout without an answer until the night.
+//
+// It does so once per engine start. A build that failed for good is not
+// repeated every few minutes: its failure has been reported, and the nightly
+// build or an administrator comes next.
+func (d *dependencies) replaceOutdatedBuild(
+	ctx context.Context,
+	client *river.Client[pgx.Tx],
+	layout layoutReader,
+) error {
+	build, _ := findScheduledJob(d.cfg, KindBuildAnalytics)
+	if !build.config.IsEnabled() {
+		return nil
+	}
+	outdated, err := layout.PublishedBuildOutdated(ctx)
+	if err != nil || !outdated {
+		return err
+	}
+	sinceStart, err := client.JobList(ctx, river.NewJobListParams().
+		Kinds(KindBuildAnalytics).
+		Where("created_at >= @started_at", river.NamedArgs{"started_at": d.startedAt}).
+		First(1))
+	if err != nil {
+		return fmt.Errorf("list builds since the start: %w", err)
+	}
+	if len(sinceStart.Jobs) > 0 {
+		return nil
+	}
+	params := build.insert(time.Now().UTC().Truncate(time.Second))
+	inserted, err := client.Insert(ctx, params.Args, params.InsertOpts)
+	if err != nil {
+		return fmt.Errorf("insert a build to replace an outdated one: %w", err)
+	}
+	if !inserted.UniqueSkippedAsDuplicate {
+		d.logger.InfoContext(ctx, "Analytics build started: the published one is of another release")
+	}
+	return nil
 }
 
 // lastContractSync returns when the last incremental window finished. It

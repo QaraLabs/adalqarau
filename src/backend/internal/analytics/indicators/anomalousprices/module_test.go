@@ -3,6 +3,8 @@ package anomalousprices_test
 import (
 	"context"
 	"fmt"
+	"maps"
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -12,6 +14,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/ingest"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/modtest"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/module"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/snapshot"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
@@ -41,6 +44,18 @@ func items(code string, prices ...float64) []*analyticsv1.ContractPlan {
 	return plans
 }
 
+// same is the price repeated count times.
+func same(price float64, count int) []float64 {
+	return slices.Repeat([]float64{price}, count)
+}
+
+// spread is a group of 30 with the last price given: ten prices of 100, ten of
+// 200, and nine of 400. Its quartiles are 100 and 400 and its median 200, so
+// its fence is 400 * (400 / 100) ^ 1.5 = 3200.
+func spread(last float64) []float64 {
+	return slices.Concat(same(100, 10), same(200, 10), same(400, 9), []float64{last})
+}
+
 // contract is a root contract of 2025 with the items.
 func contract(id int64, plans ...*analyticsv1.ContractPlan) *analyticsv1.ContractSnapshot {
 	return &analyticsv1.ContractSnapshot{
@@ -61,8 +76,14 @@ func reference(code string, median float64) *analyticsv1.ReferencePrice {
 	return &analyticsv1.ReferencePrice{RefEnstruCode: code, RefUnitsCode: "796", Year: 2025, RecordCount: 3, MedianPrice: median}
 }
 
+// params are the fixture thresholds: prices from 50, at least 20 percent above
+// the median and at the fence of a group of at least 30.
+var params = map[string]float64{
+	"min_price": 50, "percentage_threshold": 20, "min_group_size": 30, "fence_multiplier": 1.5,
+}
+
 // compute builds the indicator from the contracts and reference prices with
-// the fixture thresholds: prices from 50, at least 20 percent from a median.
+// the fixture thresholds.
 //
 // modtest has no fixture for reference prices, so they are ingested after its
 // run and the facts are frozen again before the step is computed.
@@ -73,11 +94,11 @@ func compute(t *testing.T, prices []*analyticsv1.ReferencePrice, contracts ...*a
 	if err := ingest.NewStore(built.DB).ReferencePrices(ctx, prices); err != nil {
 		t.Fatalf("ingest reference prices: %v", err)
 	}
-	return recompute(t, built)
+	return recompute(t, built, params)
 }
 
 // recompute freezes the facts again and computes the step.
-func recompute(t *testing.T, built *modtest.Built) *modtest.Built {
+func recompute(t *testing.T, built *modtest.Built, params map[string]float64) *modtest.Built {
 	t.Helper()
 	ctx := context.Background()
 	if _, err := snapshot.Run(ctx, built.DB, built.BuildID); err != nil {
@@ -86,7 +107,6 @@ func recompute(t *testing.T, built *modtest.Built) *modtest.Built {
 	if err := anomalousprices.Module.Validate(); err != nil {
 		t.Fatalf("module: %v", err)
 	}
-	params := map[string]float64{"min_price": 50, "percentage_threshold": 20}
 	if _, err := anomalousprices.Module.Compute(ctx, built.DB, built.BuildID, params); err != nil {
 		t.Fatalf("compute: %v", err)
 	}
@@ -120,27 +140,41 @@ func keys(rows map[string]map[string]any) string {
 	return fmt.Sprint(all)
 }
 
-func TestSelectsPricesFarFromTheMarketMedian(t *testing.T) {
+func TestSelectsPricesAtTheFenceAndAboveTheMedian(t *testing.T) {
 	cases := []struct {
 		name   string
 		prices []float64
 		want   string
 	}{
-		{"on the threshold above the median", []float64{100, 100, 120}, "[%d/3]"},
-		{"on the threshold below the median", []float64{100, 100, 80}, "[%d/3]"},
-		{"just inside the threshold", []float64{100, 100, 119.99, 80.01}, "[]"},
+		{"on the fence", spread(3200), "[%d/30]"},
+		{"a tiyn under the fence", spread(3199.99), "[]"},
+		// 100 * (100 / 40) ^ 1.5 is 395.2847…, so 395.29 is the lowest price
+		// in whole tiyn at the fence.
+		{"above a fence between two prices", slices.Concat(same(40, 8), same(100, 21), []float64{395.29}), "[%d/30]"},
+		{"below a fence between two prices", slices.Concat(same(40, 8), same(100, 21), []float64{395.28}), "[]"},
+
+		{"a group of 30", slices.Concat(same(100, 29), []float64{1_000_000}), "[%d/30]"},
+		{"a group of 29", slices.Concat(same(100, 28), []float64{1_000_000}), "[]"},
+
+		// With equal quartiles the fence is the upper quartile itself, and the
+		// distance from the median decides.
+		{"equal quartiles, on the threshold", slices.Concat(same(100, 29), []float64{120}), "[%d/30]"},
+		{"equal quartiles, just inside the threshold", slices.Concat(same(100, 29), []float64{119.99}), "[]"},
+		{"equal quartiles, every price the same", same(100, 30), "[]"},
 		// In floating point 120.24 is 19.99999999999999 percent above 100.2.
-		{"on the threshold where floating point falls short", []float64{100.2, 100.2, 120.24}, "[%d/3]"},
-		{"two prices are not a group", []float64{100, 200}, "[]"},
-		// The median of 100, 100, 100.01, x is 100.005, and 20 percent above
-		// it is 120.006.
-		{"above a median between two prices", []float64{100, 100, 100.01, 120.01}, "[%d/4]"},
-		{"below a median between two prices", []float64{100, 100, 100.01, 120}, "[]"},
-		// A price under the minimum is not examined, but it is part of the
-		// market: without the 40 the median of 100 and 130 would be 115.
-		{"under the minimum price", []float64{100, 100, 40}, "[]"},
-		{"under the minimum price, still compared with", []float64{40, 100, 130}, "[%d/3]"},
-		{"on the minimum price", []float64{100, 100, 50}, "[%d/3]"},
+		{"on the threshold where floating point falls short", slices.Concat(same(100.2, 29), []float64{120.24}), "[%d/30]"},
+		// The median is 100.005, and 20 percent above it is 120.006.
+		{"above a median between two prices", slices.Concat(same(100, 15), same(100.01, 14), []float64{120.01}), "[%d/30]"},
+		{"below a median between two prices", slices.Concat(same(100, 15), same(100.01, 14), []float64{120}), "[]"},
+
+		{"a low price", slices.Concat(same(100, 29), []float64{50}), "[]"},
+		{"a low price in a group with a spread", spread(50), "[]"},
+
+		{"under the minimum price", slices.Concat(same(10, 29), []float64{49.99}), "[]"},
+		{"on the minimum price", slices.Concat(same(10, 29), []float64{50}), "[%d/30]"},
+
+		// The fence of such a group is above every price that can be stored.
+		{"a spread beyond every price", slices.Concat(same(0.01, 10), same(1e15, 20)), "[]"},
 	}
 
 	contracts := make([]*analyticsv1.ContractSnapshot, 0, len(cases))
@@ -161,33 +195,96 @@ func TestSelectsPricesFarFromTheMarketMedian(t *testing.T) {
 	}
 }
 
-// Each case is a contract with items priced 100 and 130, and a third item
-// priced 100 elsewhere. With the third item in the market the median is 100
-// and 130 is an anomaly; without it there is no group.
-func TestMarketIsEligibleItemsOfTheSameCodeUnitAndYear(t *testing.T) {
+// One code covers goods that differ in price many times over. Being far from
+// the median is then ordinary: a distance of 20 percent holds for nearly every
+// item, while the fence follows the spread and leaves only the extreme one.
+func TestASkewedGroupHasFewAnomalies(t *testing.T) {
+	prices := make([]float64, 0, 41)
+	for i := range 40 {
+		prices = append(prices, math.Round(100*math.Pow(1.15, float64(i))*100)/100)
+	}
+	// The quartiles are the prices with exponents 10 and 30, so the fence is at
+	// the exponent 30 + 1.5 * 20 = 60.
+	prices = append(prices, math.Round(100*math.Pow(1.15, 61)*100)/100)
+
+	far := 0
+	for _, price := range prices {
+		if median := prices[20]; math.Abs(price-median) >= 0.2*median {
+			far++
+		}
+	}
+	if far < 35 {
+		t.Fatalf("%d of %d prices are 20 percent away from the median, want nearly all", far, len(prices))
+	}
+	selected := anomalies(t, compute(t, nil, contract(1, items("code-1", prices...)...)))
+	if got := keys(selected["code-1"]); got != "[1/41]" {
+		t.Errorf("selected %v, want only the dearest item", got)
+	}
+}
+
+func TestParametersMoveTheBoundary(t *testing.T) {
+	built := compute(t, nil, contract(1, items("code-1", spread(3200)...)...))
 	cases := []struct {
 		name     string
-		third    func(*analyticsv1.ContractPlan)
+		change   map[string]float64
+		selected int
+		boundary float64
+	}{
+		{"as configured", nil, 1, 3200},
+		{"a wider fence", map[string]float64{"fence_multiplier": 2}, 0, 0},
+		// 400 * 4 ^ 1.
+		{"a narrower fence", map[string]float64{"fence_multiplier": 1}, 1, 1600},
+		// 200 and 1400 percent of it, above that narrower fence.
+		{"a greater distance from the median", map[string]float64{"fence_multiplier": 1, "percentage_threshold": 1400}, 1, 3000},
+		{"a distance from the median beyond the fence", map[string]float64{"percentage_threshold": 1501}, 0, 0},
+		{"a larger group", map[string]float64{"min_group_size": 31}, 0, 0},
+		{"a higher minimum price", map[string]float64{"min_price": 3201}, 0, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			changed := maps.Clone(params)
+			maps.Copy(changed, c.change)
+			rows := recompute(t, built, changed).Rows(t, anomalousprices.Module.Tables[0])
+			if len(rows) != c.selected {
+				t.Fatalf("selected %d items, want %d", len(rows), c.selected)
+			}
+			if c.selected > 0 && rows[0]["goszakup_boundary_price"] != c.boundary {
+				t.Errorf("boundary = %v, want %v", rows[0]["goszakup_boundary_price"], c.boundary)
+			}
+		})
+	}
+}
+
+// Each case is a contract with 28 items priced 100 and one priced 130, and one
+// more item priced 100 elsewhere. With that item in the group there are 30
+// prices and 130 is an anomaly; without it there is no group.
+func TestGroupIsEligibleItemsOfTheSameCodeUnitAndYear(t *testing.T) {
+	cases := []struct {
+		name     string
+		last     func(*analyticsv1.ContractPlan)
 		contract func(*analyticsv1.Contract)
 		want     bool
 	}{
 		{name: "an eligible item", want: true},
-		{name: "a deleted item", third: func(p *analyticsv1.ContractPlan) { p.IsDeleted = true }},
-		{name: "an inactive item", third: func(p *analyticsv1.ContractPlan) { p.IsActive = false }},
-		{name: "an item without a price", third: func(p *analyticsv1.ContractPlan) { p.Price = 0 }},
-		{name: "an item of another unit", third: func(p *analyticsv1.ContractPlan) { p.RefUnitsCode = "166" }},
+		{name: "a deleted item", last: func(p *analyticsv1.ContractPlan) { p.IsDeleted = true }},
+		{name: "an inactive item", last: func(p *analyticsv1.ContractPlan) { p.IsActive = false }},
+		{name: "an item without a price", last: func(p *analyticsv1.ContractPlan) { p.Price = 0 }},
+		{name: "an item of another unit", last: func(p *analyticsv1.ContractPlan) { p.RefUnitsCode = "166" }},
 		{name: "an item of another financial year", contract: func(c *analyticsv1.Contract) { c.FinYear = 2024 }},
 		{name: "an item of an amendment", contract: func(c *analyticsv1.Contract) { c.RootId, c.ParentId = 1, 1 }},
+		{name: "an item of a root contract that names a parent", contract: func(c *analyticsv1.Contract) { c.ParentId = 1 }},
 		{name: "an item of a deleted contract", contract: func(c *analyticsv1.Contract) { c.Deleted = true }},
 		// Groups span regions.
 		{name: "an item of another region", contract: func(c *analyticsv1.Contract) { c.RegionId = 8 }, want: true},
+		// A price under the minimum is not examined, but it is part of the group.
+		{name: "an item under the minimum price", last: func(p *analyticsv1.ContractPlan) { p.Price = 40 }, want: true},
 	}
 
 	var contracts []*analyticsv1.ContractSnapshot
 	for i, c := range cases {
 		code := fmt.Sprintf("code-%d", i+1)
-		contracts = append(contracts, contract(int64(100+i), items(code, 100, 130)...))
-		other := contract(int64(200+i), item(3, code, 100, c.third))
+		contracts = append(contracts, contract(int64(100+i), items(code, append(same(100, 28), 130)...)...))
+		other := contract(int64(200+i), item(30, code, 100, c.last))
 		if c.contract != nil {
 			c.contract(other.GetContract())
 		}
@@ -199,7 +296,7 @@ func TestMarketIsEligibleItemsOfTheSameCodeUnitAndYear(t *testing.T) {
 			got := keys(selected[fmt.Sprintf("code-%d", i+1)])
 			want := "[]"
 			if c.want {
-				want = fmt.Sprintf("[%d/2]", 100+i)
+				want = fmt.Sprintf("[%d/29]", 100+i)
 			}
 			if got != want {
 				t.Errorf("selected %v, want %v", got, want)
@@ -208,29 +305,28 @@ func TestMarketIsEligibleItemsOfTheSameCodeUnitAndYear(t *testing.T) {
 	}
 }
 
-// Each case is a market of three items priced 100 and a fourth priced 130 in
+// Each case is a group of 30 items priced 100 and one more priced 130 in
 // another contract, which is an anomaly unless it is not eligible itself.
 func TestExaminesOnlyEligibleItems(t *testing.T) {
 	cases := []struct {
 		name     string
-		fourth   func(*analyticsv1.ContractPlan)
+		last     func(*analyticsv1.ContractPlan)
 		contract func(*analyticsv1.Contract)
 		want     bool
 	}{
 		{name: "an eligible item", want: true},
-		{name: "a deleted item", fourth: func(p *analyticsv1.ContractPlan) { p.IsDeleted = true }},
-		{name: "an inactive item", fourth: func(p *analyticsv1.ContractPlan) { p.IsActive = false }},
+		{name: "a deleted item", last: func(p *analyticsv1.ContractPlan) { p.IsDeleted = true }},
+		{name: "an inactive item", last: func(p *analyticsv1.ContractPlan) { p.IsActive = false }},
 		{name: "an item of an amendment", contract: func(c *analyticsv1.Contract) { c.RootId, c.ParentId = 1, 1 }},
 		{name: "an item of a deleted contract", contract: func(c *analyticsv1.Contract) { c.Deleted = true }},
-		// Unlike other indicators, this one asks nothing of the parent field.
-		{name: "an item of a root contract that names a parent", contract: func(c *analyticsv1.Contract) { c.ParentId = 1 }, want: true},
+		{name: "an item of a root contract that names a parent", contract: func(c *analyticsv1.Contract) { c.ParentId = 1 }},
 	}
 
 	var contracts []*analyticsv1.ContractSnapshot
 	for i, c := range cases {
 		code := fmt.Sprintf("code-%d", i+1)
-		contracts = append(contracts, contract(int64(100+i), items(code, 100, 100, 100)...))
-		other := contract(int64(200+i), item(4, code, 130, c.fourth))
+		contracts = append(contracts, contract(int64(100+i), items(code, same(100, 30)...)...))
+		other := contract(int64(200+i), item(31, code, 130, c.last))
 		if c.contract != nil {
 			c.contract(other.GetContract())
 		}
@@ -242,7 +338,7 @@ func TestExaminesOnlyEligibleItems(t *testing.T) {
 			got := keys(selected[fmt.Sprintf("code-%d", i+1)])
 			want := "[]"
 			if c.want {
-				want = fmt.Sprintf("[%d/4]", 200+i)
+				want = fmt.Sprintf("[%d/31]", 200+i)
 			}
 			if got != want {
 				t.Errorf("selected %v, want %v", got, want)
@@ -252,8 +348,8 @@ func TestExaminesOnlyEligibleItems(t *testing.T) {
 }
 
 func TestIgnoresItemsWithoutCodeOrUnit(t *testing.T) {
-	noCode := items("", 100, 100, 130)
-	noUnit := items("code-1", 100, 100, 130)
+	noCode := items("", append(same(100, 30), 130)...)
+	noUnit := items("code-1", append(same(100, 30), 130)...)
 	for _, plan := range noUnit {
 		plan.RefUnitsCode = ""
 	}
@@ -264,31 +360,43 @@ func TestIgnoresItemsWithoutCodeOrUnit(t *testing.T) {
 	}
 }
 
-// Each case is a single item priced 120, which has no market to compare
-// with, and one reference price.
-func TestComparesWithUsableReferencePrices(t *testing.T) {
+// A reference price is a median without a distribution, so it makes no item an
+// anomaly, however far the item is from it.
+func TestReferencePriceAloneMakesNoAnomaly(t *testing.T) {
+	prices := []*analyticsv1.ReferencePrice{reference("no-group", 100), reference("ordinary", 1), reference("low", 1_000_000)}
+	built := compute(t, prices,
+		contract(1, items("no-group", 500)...),
+		contract(2, items("ordinary", append(same(100, 29), 110)...)...),
+		contract(3, items("low", append(same(100, 29), 50)...)...),
+	)
+	if rows := built.Rows(t, anomalousprices.Module.Tables[0]); len(rows) != 0 {
+		t.Errorf("selected %d items by the reference price, want none", len(rows))
+	}
+}
+
+// Each case is an item priced 150 in a group of items priced 100, and one
+// reference price of 100, shown only where it is usable.
+func TestShowsAUsableReferencePrice(t *testing.T) {
 	cases := []struct {
-		name  string
-		price float64
-		ref   func(*analyticsv1.ReferencePrice)
-		want  bool
+		name      string
+		ref       func(*analyticsv1.ReferencePrice)
+		median    any
+		deviation any
 	}{
-		{name: "on the threshold", price: 120, want: true},
-		{name: "just inside the threshold", price: 119.99},
-		// 20 percent above 100.005 is 120.006: the half tiyn of the median counts.
-		{name: "above a median between two prices", price: 120.01, ref: func(r *analyticsv1.ReferencePrice) { r.MedianPrice = 100.005 }, want: true},
-		{name: "below a median between two prices", price: 120, ref: func(r *analyticsv1.ReferencePrice) { r.MedianPrice = 100.005 }},
-		{name: "a report of two records", price: 120, ref: func(r *analyticsv1.ReferencePrice) { r.RecordCount = 2 }},
-		{name: "a report without a median", price: 120, ref: func(r *analyticsv1.ReferencePrice) { r.MedianPrice = 0 }},
-		{name: "a price of another year", price: 120, ref: func(r *analyticsv1.ReferencePrice) { r.Year = 2024 }},
-		{name: "a price of another unit", price: 120, ref: func(r *analyticsv1.ReferencePrice) { r.RefUnitsCode = "166" }},
+		{name: "below the price", median: 100.0, deviation: 50.0},
+		{name: "above the price", ref: func(r *analyticsv1.ReferencePrice) { r.MedianPrice = 200 }, median: 200.0, deviation: -25.0},
+		{name: "between two prices", ref: func(r *analyticsv1.ReferencePrice) { r.MedianPrice = 100.005 }, median: 100.005, deviation: 4999.5 / 100.005},
+		{name: "a report of two records", ref: func(r *analyticsv1.ReferencePrice) { r.RecordCount = 2 }},
+		{name: "a report without a median", ref: func(r *analyticsv1.ReferencePrice) { r.MedianPrice = 0 }},
+		{name: "a price of another year", ref: func(r *analyticsv1.ReferencePrice) { r.Year = 2024 }},
+		{name: "a price of another unit", ref: func(r *analyticsv1.ReferencePrice) { r.RefUnitsCode = "166" }},
 	}
 
 	var contracts []*analyticsv1.ContractSnapshot
 	var prices []*analyticsv1.ReferencePrice
 	for i, c := range cases {
 		code := fmt.Sprintf("code-%d", i+1)
-		contracts = append(contracts, contract(int64(i+1), items(code, c.price)...))
+		contracts = append(contracts, contract(int64(i+1), items(code, append(same(100, 29), 150)...)...))
 		price := reference(code, 100)
 		if c.ref != nil {
 			c.ref(price)
@@ -298,74 +406,16 @@ func TestComparesWithUsableReferencePrices(t *testing.T) {
 	selected := anomalies(t, compute(t, prices, contracts...))
 	for i, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := keys(selected[fmt.Sprintf("code-%d", i+1)])
-			want := "[]"
-			if c.want {
-				want = fmt.Sprintf("[%d/1]", i+1)
-			}
-			if got != want {
-				t.Errorf("selected %v, want %v", got, want)
-			}
-		})
-	}
-}
-
-func TestMarketMedianIsTheBasisWhenBothDeviate(t *testing.T) {
-	prices := []*analyticsv1.ReferencePrice{
-		reference("both", 50),         // 130 is far from the market and from the reference
-		reference("reference", 90),    // 115 is far from the reference only
-		reference("market", 125),      // 130 is far from the market only
-		reference("no-market", 1_000), // a single item: there is no market
-	}
-	selected := anomalies(t, compute(t, prices,
-		contract(1, items("both", 100, 100, 130)...),
-		contract(2, items("reference", 100, 100, 115)...),
-		contract(3, items("market", 100, 100, 130)...),
-		contract(4, items("no-market", 500)...),
-	))
-
-	cases := []struct {
-		code, key string
-		want      map[string]any
-	}{
-		{"both", "1/3", map[string]any{
-			"compared_to_source": "goszakup", "median_price": 100.0, "deviation_pct": 30.0, "above_median": true,
-			"goszakup_median_price": 100.0, "goszakup_deviation_pct": 30.0, "goszakup_group_size": int64(3),
-			"enstru_median_price": 50.0, "enstru_deviation_pct": 160.0,
-		}},
-		{"reference", "2/3", map[string]any{
-			"compared_to_source": "enstru", "median_price": 90.0, "deviation_pct": 2500.0 / 90, "above_median": true,
-			"goszakup_median_price": 100.0, "goszakup_deviation_pct": 15.0, "goszakup_group_size": int64(3),
-			"enstru_median_price": 90.0, "enstru_deviation_pct": 2500.0 / 90,
-			// The comparable purchase belongs to the market median, which is
-			// not the basis here.
-			"median_contract_id": int64(0), "median_contract_plan_id": int64(0), "median_contract_price": 0.0,
-		}},
-		{"market", "3/3", map[string]any{
-			"compared_to_source": "goszakup", "median_price": 100.0, "above_median": true,
-			"enstru_median_price": 125.0, "enstru_deviation_pct": 4.0,
-		}},
-		{"no-market", "4/1", map[string]any{
-			"compared_to_source": "enstru", "median_price": 1000.0, "deviation_pct": 50.0, "above_median": false,
-			"goszakup_median_price": nil, "goszakup_deviation_pct": nil, "goszakup_group_size": int64(0),
-		}},
-	}
-	for _, c := range cases {
-		t.Run(c.code, func(t *testing.T) {
-			row := selected[c.code][c.key]
+			row := selected[fmt.Sprintf("code-%d", i+1)][fmt.Sprintf("%d/30", i+1)]
 			if row == nil {
-				t.Fatalf("item %s is not selected; selected %v", c.key, keys(selected[c.code]))
+				t.Fatal("the item is not selected")
 			}
-			for column, value := range c.want {
+			for column, value := range map[string]any{"enstru_median_price": c.median, "enstru_deviation_pct": c.deviation} {
 				if got := row[column]; got != value && !near(got, value) {
 					t.Errorf("%s = %v, want %v", column, got, value)
 				}
 			}
 		})
-	}
-	// The items priced 100 are 11 percent above the reference price.
-	if got := len(selected["reference"]); got != 1 {
-		t.Errorf("%d anomalies by the reference price, want 1", got)
 	}
 }
 
@@ -380,33 +430,29 @@ func near(got, want any) bool {
 	return diff < 1e-9 && diff > -1e-9
 }
 
-func TestUsesTheLatestReferencePrice(t *testing.T) {
+func TestShowsTheLatestReferencePrice(t *testing.T) {
 	ctx := context.Background()
-	built := modtest.Run(t, modtest.Fixtures{Contracts: []*analyticsv1.ContractSnapshot{contract(1, items("code-1", 120)...)}})
+	built := modtest.Run(t, modtest.Fixtures{Contracts: []*analyticsv1.ContractSnapshot{
+		contract(1, items("code-1", append(same(100, 29), 150)...)...),
+	}})
 	store := ingest.NewStore(built.DB)
-	for _, median := range []float64{100, 119} {
+	// Sending an earlier price again makes it the latest.
+	for _, median := range []float64{100, 119, 100} {
 		if err := store.ReferencePrices(ctx, []*analyticsv1.ReferencePrice{reference("code-1", median)}); err != nil {
 			t.Fatalf("ingest reference prices: %v", err)
 		}
 		// Prices are ordered by the millisecond they were ingested in.
 		time.Sleep(5 * time.Millisecond)
-	}
-	if rows := recompute(t, built).Rows(t, anomalousprices.Module.Tables[0]); len(rows) != 0 {
-		t.Fatalf("selected %d items, want none: 120 is within 20 percent of the latest price, 119", len(rows))
-	}
-
-	// Sending an earlier price again makes it the latest.
-	if err := store.ReferencePrices(ctx, []*analyticsv1.ReferencePrice{reference("code-1", 100)}); err != nil {
-		t.Fatalf("ingest reference prices: %v", err)
-	}
-	if rows := recompute(t, built).Rows(t, anomalousprices.Module.Tables[0]); len(rows) != 1 {
-		t.Fatalf("selected %d items, want 1: 120 is 20 percent above the latest price, 100", len(rows))
+		rows := recompute(t, built, params).Rows(t, anomalousprices.Module.Tables[0])
+		if len(rows) != 1 || rows[0]["enstru_median_price"] != median {
+			t.Fatalf("got %v, want one anomaly with the reference price %v", rows, median)
+		}
 	}
 }
 
-// Each case is one item of a single piece bought for 600000 among a market of
+// Each case is one item of a single piece bought for 600000 in a group of
 // pieces priced 1000. When its description names 500 pieces it is compared at
-// 1200 a piece.
+// 1200 a piece, which is the boundary.
 func TestComparesThePricePerPieceNamedInTheDescription(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -416,7 +462,7 @@ func TestComparesThePricePerPieceNamedInTheDescription(t *testing.T) {
 		unit     string
 	}{
 		{name: "pieces", quantity: 500, compared: 1200, unit: "796"},
-		{name: "a thousands separator", change: func(p *analyticsv1.ContractPlan) { p.DescRu = "Бланки 1 000 штук" }, quantity: 1000, compared: 600, unit: "796"},
+		{name: "a thousands separator", change: func(p *analyticsv1.ContractPlan) { p.DescRu, p.Amount = "Бланки 1 000 штук", 1_200_000 }, quantity: 1000, compared: 1200, unit: "796"},
 		// Every character that is not a digit is a separator.
 		{name: "a decimal point", change: func(p *analyticsv1.ContractPlan) { p.DescRu = "Бланки 2.5 шт" }, quantity: 25, compared: 24_000, unit: "796"},
 		{name: "upper case", change: func(p *analyticsv1.ContractPlan) { p.DescRu = "БЛАНКИ 500ШТ." }, quantity: 500, compared: 1200, unit: "796"},
@@ -431,7 +477,7 @@ func TestComparesThePricePerPieceNamedInTheDescription(t *testing.T) {
 		{name: "a lot", change: func(p *analyticsv1.ContractPlan) { p.RefUnitsCode = "704" }, quantity: 500, compared: 1200, unit: "796"},
 		{name: "the amount, not the price", change: func(p *analyticsv1.ContractPlan) { p.Amount = 750_000 }, quantity: 500, compared: 1500, unit: "796"},
 		{name: "two pieces", change: func(p *analyticsv1.ContractPlan) { p.DescRu = "Бланки 2 шт" }, quantity: 2, compared: 300_000, unit: "796"},
-		{name: "500000 pieces", change: func(p *analyticsv1.ContractPlan) { p.DescRu = "Бланки 500000 шт" }, quantity: 500_000, compared: 1.2, unit: "796"},
+		{name: "500000 pieces", change: func(p *analyticsv1.ContractPlan) { p.DescRu, p.Amount = "Бланки 500000 шт", 600_000_000 }, quantity: 500_000, compared: 1200, unit: "796"},
 
 		{name: "one piece", change: func(p *analyticsv1.ContractPlan) { p.DescRu = "Бланки 1 шт" }, compared: 600_000, unit: "796"},
 		{name: "500001 pieces", change: func(p *analyticsv1.ContractPlan) { p.DescRu = "Бланки 500001 шт" }, compared: 600_000, unit: "796"},
@@ -442,20 +488,21 @@ func TestComparesThePricePerPieceNamedInTheDescription(t *testing.T) {
 	}
 
 	var contracts []*analyticsv1.ContractSnapshot
-	var prices []*analyticsv1.ReferencePrice
 	for i, c := range cases {
 		code := fmt.Sprintf("code-%d", i+1)
-		contracts = append(contracts, contract(int64(100+i), items(code, 1000, 1000, 1000)...))
+		// A group of pieces and a group of kilograms.
+		group := items(code, same(1000, 60)...)
+		for _, plan := range group[30:] {
+			plan.RefUnitsCode = "166"
+		}
+		contracts = append(contracts, contract(int64(100+i), group...))
 		bought := item(1, code, 600_000, func(p *analyticsv1.ContractPlan) { p.DescRu, p.ExtraDescRu = "Бланки 500 шт", "" })
 		if c.change != nil {
 			c.change(bought)
 		}
 		contracts = append(contracts, contract(int64(200+i), bought))
-		// Kilograms have no market in the fixtures; a reference price makes
-		// that item comparable.
-		prices = append(prices, &analyticsv1.ReferencePrice{RefEnstruCode: code, RefUnitsCode: "166", Year: 2025, RecordCount: 3, MedianPrice: 1000})
 	}
-	selected := anomalies(t, compute(t, prices, contracts...))
+	selected := anomalies(t, compute(t, nil, contracts...))
 	for i, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			row := selected[fmt.Sprintf("code-%d", i+1)][fmt.Sprintf("%d/1", 200+i)]
@@ -468,7 +515,8 @@ func TestComparesThePricePerPieceNamedInTheDescription(t *testing.T) {
 			}
 			want := map[string]any{
 				"extracted_quantity": c.quantity, "compared_price": c.compared, "compared_unit_code": c.unit,
-				"compared_to": comparedTo, "actual_price": 600_000.0, "median_price": 1000.0,
+				"compared_to": comparedTo, "actual_price": 600_000.0,
+				"goszakup_median_price": 1000.0, "goszakup_boundary_price": 1200.0,
 			}
 			for column, value := range want {
 				if got := row[column]; got != value && !near(got, value) {
@@ -479,8 +527,8 @@ func TestComparesThePricePerPieceNamedInTheDescription(t *testing.T) {
 	}
 }
 
-// A price per piece on the threshold is compared without dividing: 400 for
-// three pieces is 133.333… a piece, which no decimal holds.
+// The amount is compared with the boundary times the quantity, without
+// dividing: 400 for three pieces is 133.333… a piece, which no decimal holds.
 func TestPricePerPieceIsComparedExactly(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -489,18 +537,19 @@ func TestPricePerPieceIsComparedExactly(t *testing.T) {
 		want   bool
 	}{
 		// 360 for three pieces is 120 a piece, 20 percent above 100.
-		{"on the threshold", 360, 100, true},
-		{"just inside the threshold", 359.99, 100, false},
-		// 20 percent above 111.11 is 133.332 a piece, 399.996 for three.
-		{"above a threshold between two amounts", 400, 111.11, true},
-		{"below a threshold between two amounts", 399.99, 111.11, false},
+		{"on the boundary", 360, 100, true},
+		{"just inside the boundary", 359.99, 100, false},
+		// 20 percent above 111.11 is 133.332. The boundary is 133.34, the
+		// lowest price in whole tiyn, or 400.02 for three.
+		{"on a boundary between two prices", 400.02, 111.11, true},
+		{"just inside a boundary between two prices", 400.01, 111.11, false},
 	}
 
 	var contracts []*analyticsv1.ContractSnapshot
 	for i, c := range cases {
 		code := fmt.Sprintf("code-%d", i+1)
 		contracts = append(contracts,
-			contract(int64(100+i), items(code, c.median, c.median, c.median)...),
+			contract(int64(100+i), items(code, same(c.median, 30)...)...),
 			contract(int64(200+i), item(1, code, c.amount, func(p *analyticsv1.ContractPlan) {
 				p.DescRu, p.ExtraDescRu = "Бланки 3 шт", ""
 			})),
@@ -531,12 +580,14 @@ func TestDescribesTheAnomalyAndItsComparablePurchase(t *testing.T) {
 	second.Customer = &analyticsv1.Company{Pid: 3, Bin: "100000000002", NameRu: "Школа"}
 	second.Supplier = &analyticsv1.Company{Pid: 4, Bin: "200000000002", NameRu: "ТОО Лютик"}
 	built := compute(t, []*analyticsv1.ReferencePrice{reference("code-1", 95)},
-		// The market is 90, 100, 110, 150: the median is 105, and 100 and 110
-		// are equally near to it.
-		contract(1, item(8, "code-1", 100, nil), item(5, "code-1", 150, nil)),
+		// The group is fourteen prices of 90, then 100, 110, thirteen of 120,
+		// and 500: the median is 105, and 100 and 110 are equally near to it.
+		// The quartiles are 90 and 120.
+		contract(1, item(8, "code-1", 100, nil), item(5, "code-1", 500, nil)),
 		second,
-		// Another market: its items are not compared with.
-		contract(3, items("code-2", 150, 150, 150)...),
+		contract(4, items("code-1", slices.Concat(same(90, 13), same(120, 13))...)...),
+		// Another group: its items are not compared with.
+		contract(3, items("code-2", same(150, 30)...)...),
 	)
 
 	rows := built.Rows(t, anomalousprices.Module.Tables[0])
@@ -546,10 +597,11 @@ func TestDescribesTheAnomalyAndItsComparablePurchase(t *testing.T) {
 	want := map[string]any{
 		"contract_id": int64(1), "contract_plan_id": int64(5),
 		"ref_enstru_code": "code-1", "ref_enstru_name": "Бумага — А4", "ref_units_code": "796",
-		"actual_price": 150.0, "extracted_quantity": int64(0), "compared_price": 150.0,
+		"actual_price": 500.0, "extracted_quantity": int64(0), "compared_price": 500.0,
 		"compared_unit_code": "796", "compared_to": "actual price",
-		"compared_to_source": "goszakup", "median_price": 105.0, "above_median": true,
-		"goszakup_median_price": 105.0, "goszakup_group_size": int64(4),
+		"goszakup_median_price": 105.0, "goszakup_group_size": int64(30),
+		// 120 * (120 / 90) ^ 1.5 is 184.7520…
+		"goszakup_lower_quartile": 90.0, "goszakup_upper_quartile": 120.0, "goszakup_boundary_price": 184.76,
 		"enstru_median_price": 95.0,
 		// Of the two middle items, 8 priced 100 and 7 priced 110, the one
 		// with the smaller identifier stands for the median.
@@ -567,7 +619,7 @@ func TestDescribesTheAnomalyAndItsComparablePurchase(t *testing.T) {
 		}
 	}
 	for column, value := range map[string]float64{
-		"deviation_pct": 4500.0 / 105, "goszakup_deviation_pct": 4500.0 / 105, "enstru_deviation_pct": 5500.0 / 95,
+		"goszakup_deviation_pct": 39500.0 / 105, "enstru_deviation_pct": 40500.0 / 95,
 	} {
 		if !near(rows[0][column], value) {
 			t.Errorf("%s = %v, want %v", column, rows[0][column], value)
@@ -582,9 +634,10 @@ func TestDescribesTheAnomalyAndItsComparablePurchase(t *testing.T) {
 // that price with the smallest identifier stands for it.
 func TestComparablePurchaseIsTheMiddleItem(t *testing.T) {
 	built := compute(t, nil,
-		contract(1, item(4, "code-1", 90, nil), item(6, "code-1", 100, nil), item(2, "code-1", 150, nil)),
+		contract(1, item(6, "code-1", 100, nil), item(2, "code-1", 500, nil)),
 		// Identifiers repeat across contracts: the same item 6 at the same price.
 		contract(2, item(6, "code-1", 100, nil), item(3, "code-1", 100, nil)),
+		contract(3, items("code-1", slices.Concat(same(90, 14), same(110, 13))...)...),
 	)
 	rows := built.Rows(t, anomalousprices.Module.Tables[0])
 	if len(rows) != 1 {
@@ -618,8 +671,8 @@ func rowIDs(t *testing.T, rows []map[string]any) []int64 {
 func TestRowsKeepADistinctIdentifierAcrossBuilds(t *testing.T) {
 	build := func() []int64 {
 		built := compute(t, nil,
-			contract(1, items("code-1", 100, 100, 120)...),
-			contract(2, items("code-2", 100, 100, 120)...),
+			contract(1, items("code-1", append(same(100, 29), 120)...)...),
+			contract(2, items("code-2", append(same(100, 29), 120)...)...),
 		)
 		return rowIDs(t, built.Rows(t, anomalousprices.Module.Tables[0]))
 	}
@@ -629,5 +682,37 @@ func TestRowsKeepADistinctIdentifierAcrossBuilds(t *testing.T) {
 	}
 	if !slices.Equal(first, second) {
 		t.Errorf("identifiers changed between builds of the same facts: %v, then %v", first, second)
+	}
+}
+
+// After a rollback backend 3.0.7 reads the build of this release until its own
+// is published: every column it declared has to be there with its meaning.
+func TestABuildKeepsWhatTheReleaseBeforeItReads(t *testing.T) {
+	t.Parallel()
+	built := compute(t, nil, contract(1, items("10.1", spread(3200)...)...))
+
+	previous := anomalousprices.Module.Tables[0]
+	previous.Columns = slices.DeleteFunc(slices.Clone(previous.Columns), func(c module.Column) bool {
+		return slices.Contains([]string{
+			"goszakup_lower_quartile", "goszakup_upper_quartile", "goszakup_boundary_price",
+			"signed_version", "median_signed_version",
+		}, c.Name)
+	})
+	previous.Columns = append(previous.Columns,
+		module.Column{Name: "compared_to_source", Kind: module.Text},
+		module.Column{Name: "median_price", Kind: module.Number},
+		module.Column{Name: "deviation_pct", Kind: module.Number},
+		module.Column{Name: "above_median", Kind: module.Flag},
+	)
+	rows := built.Rows(t, previous)
+	if len(rows) != 1 {
+		t.Fatalf("got %d anomalies, want 1", len(rows))
+	}
+	for column, want := range map[string]any{
+		"compared_to_source": "goszakup", "median_price": 200.0, "deviation_pct": 1500.0, "above_median": true,
+	} {
+		if rows[0][column] != want {
+			t.Errorf("%s = %v, want %v", column, rows[0][column], want)
+		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"connectrpc.com/connect"
@@ -196,13 +197,23 @@ func (c *Client) exportBatches(ctx context.Context, request *analyticsv1.ExportR
 	return nil
 }
 
-// readError names a read refused because nothing is published, the only
-// failed precondition a read has.
+// readError names the two failed preconditions of a read: the published build
+// was computed by another release and lacks what the read needs, or nothing is
+// published at all.
 func readError(err error) error {
-	if connect.CodeOf(err) == connect.CodeFailedPrecondition {
-		return fmt.Errorf("%w: %w", apperror.ErrAnalyticsNotBuilt, err)
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		return err
 	}
-	return err
+	if connectErr, ok := errors.AsType[*connect.Error](err); ok {
+		for _, detail := range connectErr.Details() {
+			if value, valueErr := detail.Value(); valueErr == nil {
+				if _, outdated := value.(*analyticsv1.OutdatedBuild); outdated {
+					return fmt.Errorf("%w: %w", apperror.ErrAnalyticsOutdated, err)
+				}
+			}
+		}
+	}
+	return fmt.Errorf("%w: %w", apperror.ErrAnalyticsNotBuilt, err)
 }
 
 // publishedAt returns when the build queries read was published, or nil when
@@ -325,6 +336,31 @@ func callerScope(ctx context.Context) (*analyticsv1.Scope, error) {
 		return nil, errors.New("analytics: caller regions not found in context")
 	}
 	return scopeOf(regions), nil
+}
+
+// contractSuppliers returns the supplier BIN of each given contract the scope
+// allows; a contract that is missing is not the caller's to see. Some rows
+// belong to one region and name contracts of others, such as the purchase a
+// price was compared with. A reader of such a row asks here before it passes
+// them on, with the client the row was read with: see consistent.
+func (c *Client) contractSuppliers(ctx context.Context, scope *analyticsv1.Scope, ids []int64) (map[int64]string, error) {
+	suppliers := make(map[int64]string, len(ids))
+	slices.Sort(ids)
+	for batch := range slices.Chunk(slices.Compact(ids), maxPageSize) {
+		page, err := c.query(ctx, &analyticsv1.QueryRequest{
+			Table: contractsTable, Scope: scope,
+			Where:   []*analyticsv1.Clause{anyOf(condition("id", analyticsv1.Operator_OPERATOR_IN, integerValues(batch)...))},
+			Columns: []string{"id", "supplier_bin"},
+			Page:    &analyticsv1.Page{Limit: uint32(len(batch))},
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range page.records {
+			suppliers[row.integer("id")] = row.text("supplier_bin")
+		}
+	}
+	return suppliers, nil
 }
 
 // Condition builders. Each returns a clause that must hold.

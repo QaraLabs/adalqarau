@@ -1,3 +1,4 @@
+import { Region } from "@proto/shared/v1/shared_pb";
 import {
   AlertTriangle,
   Pause,
@@ -57,6 +58,7 @@ import {
 import type { JobState } from "@/lib/api/admin";
 import { useDeleteUser, useGetUsers } from "@/lib/api/auth";
 import {
+  getRegionAccessChoice,
   useRegionLabels,
   useRoleLabels,
   useUnloadIndicatorTokenLabels,
@@ -69,12 +71,8 @@ function getAdminTabsCopy() {
   return {
     common: {
       cancel: m.common_cancel(),
-      save: m.common_save(),
-      saving: m.common_saving(),
       delete: m.common_delete(),
       deleting: m.admin_deleting(),
-      optional: m.admin_optional(),
-      noData: m.admin_no_data(),
       notFound: m.common_no_results(),
       loadError: m.admin_load_error(),
       connected: m.admin_connected(),
@@ -85,13 +83,6 @@ function getAdminTabsCopy() {
       3: m.unloads_status_ready(),
       4: m.unloads_status_error(),
       5: m.unloads_status_cancelled(),
-    },
-    editUser: {
-      title: (username: string) => m.admin_edit_user_title({ username }),
-      name: m.admin_edit_user_name(),
-      namePlaceholder: m.admin_edit_user_name_placeholder(),
-      roles: m.account_roles(),
-      regions: m.account_regions(),
     },
     users: {
       searchPlaceholder: m.admin_users_search_placeholder(),
@@ -258,10 +249,14 @@ export function AdminUsersTab() {
       },
       cell: ({ row }) => (
         <p className="text-xs text-muted-foreground">
-          {row.original.regions
-            .map((region) => regionLabels[region])
+          {getRegionAccessChoice(row.original.regions)
+            .map((region) =>
+              region === Region.UNSPECIFIED
+                ? m.account_regions_all()
+                : regionLabels[region],
+            )
             .filter(Boolean)
-            .join(", ") || "—"}
+            .join(", ")}
         </p>
       ),
     },
@@ -276,7 +271,7 @@ export function AdminUsersTab() {
         <span
           className={`text-xs ${
             row.original.telegramConnected
-              ? "text-green-600 dark:text-green-400"
+              ? "text-green-700 dark:text-green-400"
               : "text-muted-foreground"
           }`}
         >
@@ -325,6 +320,7 @@ export function AdminUsersTab() {
       <div className="space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <Input
+            aria-label={copy.users.searchPlaceholder}
             placeholder={copy.users.searchPlaceholder}
             value={search}
             onChange={(event) => setSearch(event.target.value)}

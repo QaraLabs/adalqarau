@@ -85,7 +85,7 @@ func TestLegacyEventCatalogUsesExportNumberingAndFailsClosed(t *testing.T) {
 		5:  {SuperDumping, "Значительная скидка от плановой суммы"},
 		6:  {MinimalDumping, "Цена почти без снижения"},
 		7:  {JointBidders, "Повторное совместное участие поставщиков"},
-		8:  {AnomalousPrices, "Отклонение от медианной цены"},
+		8:  {AnomalousPrices, "Необычно высокая цена ТРУ"},
 		9:  {ContractFragmentation, "Дробление договоров у одного поставщика"},
 		11: {SeasonalYearEndSpike, "Концентрация платежей в конце года"},
 		12: {DuplicatePlanCosts, "Дублирующиеся позиции плана"},

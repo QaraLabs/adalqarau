@@ -64,8 +64,17 @@ func (s *scene) plan(contract *analyticsv1.Contract, enstruCode string) {
 	for _, snapshot := range s.fixtures.Contracts {
 		if snapshot.GetContract() == contract {
 			snapshot.Plans = append(snapshot.Plans, &analyticsv1.ContractPlan{
-				Id: contract.GetId()*100 + int64(len(snapshot.GetPlans())), RefEnstruCode: enstruCode,
+				Id: contract.GetId()*100 + int64(len(snapshot.GetPlans())), RefEnstruCode: enstruCode, IsActive: true,
 			})
+		}
+	}
+}
+
+// withdrawLastPlan marks the item planned last as no longer active.
+func (s *scene) withdrawLastPlan(contract *analyticsv1.Contract) {
+	for _, snapshot := range s.fixtures.Contracts {
+		if snapshot.GetContract() == contract {
+			snapshot.Plans[len(snapshot.Plans)-1].IsActive = false
 		}
 	}
 }
@@ -174,6 +183,11 @@ func TestTenderCountsInThePeriodOfEachOfItsContracts(t *testing.T) {
 	}
 	for _, contract := range s.tenders(51, 3, "A", "B") {
 		contract.FinYear = 2026
+	}
+	// A deleted contract places its tender in no period.
+	for _, contract := range s.tenders(81, 3, "A", "B") {
+		contract.Crdate = day(2025, time.September, 1)
+		contract.Deleted = true
 	}
 	// A supplier that applied twice is one member, and a tender without a
 	// contract is in no period.
@@ -450,6 +464,9 @@ func TestCollusionEvidenceDescribesWhoWonAndForWhom(t *testing.T) {
 		contract.Crdate = day(2025, time.July, 1+i)
 	}
 	s.contract(13, "D").Crdate = day(2025, time.July, 3)
+	// A deleted contract was won by nobody and for nobody.
+	deleted := s.contract(12, "D")
+	deleted.Crdate, deleted.CustomerBin, deleted.Deleted = day(2025, time.July, 2), "C8", true
 	// On the same date the order is by tender identifier.
 	for i, contract := range s.tenders(21, 5, "E", "F") {
 		contract.Crdate = day(2025, time.August, 1)
@@ -494,12 +511,24 @@ func TestCollusionMarketIsTheRegionAndFamilyWithMostJointTenders(t *testing.T) {
 		s.plan(joint[i], code)
 	}
 	s.contract(6, "A").RegionId = 2
-	// Planned items without a code describe no family.
+	// Planned items without a code describe no family, and neither do
+	// withdrawn ones.
 	s.plan(joint[0], "")
+	for _, contract := range joint {
+		s.plan(contract, "888811.000.000000")
+		s.withdrawLastPlan(contract)
+	}
+	// A deleted contract does not move its tender to another region.
+	moved := s.contract(1, "A")
+	moved.RegionId, moved.Deleted = 9, true
 	// The market: every tender of the window in region 1 buying 4520,
 	// whoever applied, and their distinct suppliers.
 	s.plan(s.tenders(11, 1, "A", "M")[0], "452099.000.000000")
-	s.plan(s.tenders(12, 1, "N", "O", "P")[0], "452011.100.000001")
+	// One of them was terminated, which marks its items as deleted.
+	terminated := s.tenders(12, 1, "N", "O", "P")[0]
+	s.plan(terminated, "452011.100.000001")
+	s.withdrawLastPlan(terminated)
+	terminated.RefContractStatusId = 340
 	// Another region, another family, and outside the window.
 	other := s.tenders(13, 3, "Q", "R")
 	other[0].RegionId = 3

@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -16,6 +17,10 @@ import (
 
 // notificationTimeout bounds one attempt at a Telegram notification.
 const notificationTimeout = time.Minute
+
+// outdatedBuildWait is how often an export that needs the next analytics
+// build tries again.
+const outdatedBuildWait = 10 * time.Minute
 
 // exportWorkers generate exports and send their notifications. Each job
 // carries only the unload's identifier; unload_requests is the record users
@@ -70,9 +75,14 @@ func (w *exportUnloadWorker) Timeout(*river.Job[ExportUnloadArgs]) time.Duration
 }
 
 // Work runs one attempt. The last attempt marks the request failed and tells
-// its author.
+// its author. A request that waits for the next analytics build is tried
+// again later without spending an attempt.
 func (w *exportUnloadWorker) Work(ctx context.Context, job *river.Job[ExportUnloadArgs]) error {
-	return w.service.ProcessUnload(ctx, job.Args.UnloadID, job.Attempt >= job.MaxAttempts)
+	err := w.service.ProcessUnload(ctx, job.Args.UnloadID, job.Attempt >= job.MaxAttempts)
+	if errors.Is(err, exports.ErrUnloadWaitsForBuild) {
+		return river.JobSnooze(outdatedBuildWait)
+	}
+	return err
 }
 
 type notifyUnloadCreatedWorker struct {

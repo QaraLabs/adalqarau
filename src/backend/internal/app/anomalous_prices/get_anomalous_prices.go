@@ -2,6 +2,7 @@ package anomalousprices
 
 import (
 	"context"
+	"math"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 
@@ -15,6 +16,11 @@ import (
 	pbshared "github.com/QaraLabs/adalqarau/src/backend/internal/pb/shared/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 )
+
+// comparedToSource fills a released field that once also named the reference
+// price of the ENS-TRU registry. The group of comparable purchases is the only
+// basis now.
+const comparedToSource = "goszakup"
 
 func (impl *Implementation) GetAnomalousPrices(
 	ctx context.Context,
@@ -131,10 +137,14 @@ func (impl *Implementation) GetAnomalousPriceComparison(
 	return connect.NewResponse(&pb.GetAnomalousPriceComparisonResponse{
 		Actual:              priceContractToProto(result.Actual),
 		Median:              priceContractPtrToProto(result.Median),
-		ComparedToSource:    result.ComparedToSource,
+		ComparedToSource:    comparedToSource,
 		MedianPrice:         result.MedianPrice,
 		DeviationPercentage: result.DeviationPercentage,
 		ComparedTo:          result.ComparedTo,
+		LowerQuartile:       result.LowerQuartile,
+		UpperQuartile:       result.UpperQuartile,
+		BoundaryPrice:       result.BoundaryPrice,
+		GroupSize:           result.GroupSize,
 	}), nil
 }
 
@@ -189,7 +199,16 @@ func priceContractToProto(contract anomalousprices.PriceContract) *pb.AnomalousP
 		ComparedTo:       contract.ComparedTo,
 		ComparedUnitCode: contract.ComparedUnitCode,
 		Year:             int32(contract.Year),
+		SignedVersion:    contract.SignedVersion,
 	}
+}
+
+// absolute drops the sign, which the released contract of the field leaves out.
+func absolute(value *float64) *float64 {
+	if value == nil {
+		return nil
+	}
+	return new(math.Abs(*value))
 }
 
 func toProto(ap anomalousprices.AnomalousPrice) *pb.AnomalousPrice {
@@ -203,16 +222,20 @@ func toProto(ap anomalousprices.AnomalousPrice) *pb.AnomalousPrice {
 		ActualPrice:                 ap.ActualPrice,
 		ComparedPrice:               ap.ComparedPrice,
 		ComparedUnitCode:            lo.EmptyableToPtr(ap.ComparedUnitCode),
-		ComparedToSource:            ap.ComparedToSource,
+		ComparedToSource:            new(comparedToSource),
 		ComparedTo:                  ap.ComparedTo,
 		CustomerBin:                 ap.CustomerBin,
 		SupplierBin:                 ap.SupplierBin,
 		RegionId:                    int32(ap.RegionID),
 		Year:                        int32(ap.Year),
 		EnstruMedianPrice:           ap.EnstruMedianPrice,
-		EnstruDeviationPercentage:   ap.EnstruDeviationPct,
+		EnstruDeviationPercentage:   absolute(ap.EnstruDeviationPct),
 		GoszakupMedianPrice:         ap.GoszakupMedianPrice,
 		GoszakupDeviationPercentage: ap.GoszakupDeviationPct,
+		GoszakupLowerQuartile:       ap.GoszakupLowerQuartile,
+		GoszakupUpperQuartile:       ap.GoszakupUpperQuartile,
+		GoszakupBoundaryPrice:       ap.GoszakupBoundaryPrice,
+		GoszakupGroupSize:           ap.GoszakupGroupSize,
 	}
 
 	if ap.Customer != nil {

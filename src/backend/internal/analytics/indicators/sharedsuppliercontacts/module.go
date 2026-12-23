@@ -47,6 +47,10 @@ var Module = module.Module{
 			Columns: append(append([]module.Column{}, signalColumns...),
 				module.Column{Name: "year", Kind: module.Integer},
 				module.Column{Name: "region_id", Kind: module.Integer},
+				// Whether the signal's own supplier holds one of the
+				// contracts, and not only other members of its group. The
+				// overview counts a signal in these years and regions.
+				module.Column{Name: "supplier_present", Kind: module.Flag},
 				module.Column{Name: "contract_ids", Kind: module.Integers},
 				module.Column{Name: "trade_methods", Kind: module.Texts},
 				module.Column{Name: "months", Kind: module.Integers},

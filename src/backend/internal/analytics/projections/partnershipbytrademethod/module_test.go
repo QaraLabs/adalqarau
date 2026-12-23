@@ -84,6 +84,7 @@ func TestCountsEachPairOnceUnderEveryTradeMethodOfItsContracts(t *testing.T) {
 		c.RootId, c.ParentId = root.Id, root.Id
 	})
 	f.add("C1", "S2", "", "", nil) // no trade method
+	f.add("C1", "S1", quotation, quotationKk, func(c *analyticsv1.Contract) { c.Deleted = true })
 
 	rows := f.counts(t)
 	wantCounts(t, rows, map[string]int64{contest + " 2025": 2, quotation + " 2025": 1})
@@ -100,6 +101,7 @@ func TestCountsOnlyPairsWithAQualifyingContractInTheYear(t *testing.T) {
 		{"an amendment", func(c *analyticsv1.Contract) { c.RootId, c.ParentId = 99, 99 }},
 		{"a multi-year contract", func(c *analyticsv1.Contract) { c.RefContractYearTypeId = 2 }},
 		{"another contract type", func(c *analyticsv1.Contract) { c.RefContractTypeId = 2 }},
+		{"a deleted contract", func(c *analyticsv1.Contract) { c.Deleted = true }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

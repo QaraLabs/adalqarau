@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/chdb"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/chtest"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/analyticsservice"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
@@ -26,6 +27,8 @@ type clients struct {
 	build   analyticsv1connect.BuildServiceClient
 	read    analyticsv1connect.ReadServiceClient
 	baseURL string
+	// database is where the service stores everything.
+	database chdb.Options
 }
 
 // startAnalytics runs the whole service on a random port against a fresh
@@ -65,10 +68,11 @@ func startAnalytics(t *testing.T, retention int) clients {
 	baseURL := "http://" + listener.Addr().String()
 	auth := connect.WithInterceptors(bearer(testToken))
 	return clients{
-		ingest:  analyticsv1connect.NewIngestServiceClient(http.DefaultClient, baseURL, auth),
-		build:   analyticsv1connect.NewBuildServiceClient(http.DefaultClient, baseURL, auth),
-		read:    analyticsv1connect.NewReadServiceClient(http.DefaultClient, baseURL, auth),
-		baseURL: baseURL,
+		ingest:   analyticsv1connect.NewIngestServiceClient(http.DefaultClient, baseURL, auth),
+		build:    analyticsv1connect.NewBuildServiceClient(http.DefaultClient, baseURL, auth),
+		read:     analyticsv1connect.NewReadServiceClient(http.DefaultClient, baseURL, auth),
+		baseURL:  baseURL,
+		database: options,
 	}
 }
 

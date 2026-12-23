@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import type { UnitQuantityAnomaly } from "@/lib/api/indicators/risk-indicators";
 import { useUnitQuantityAnomalyComparison } from "@/lib/api/indicators/risk-indicators";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatCurrency, formatDecimal, formatNumber } from "@/lib/formatters";
 import { localizedName } from "@/lib/localized-domain";
 import { procurementUnitLabel } from "@/lib/procurement-units";
 import * as m from "@/paraglide/messages.js";
@@ -70,7 +70,7 @@ export function UnitQuantityComparisonDialog({
             z = ({formatNumber(displayAnomaly.unitPrice)} −{" "}
             {formatNumber(displayAnomaly.groupAvgUnitPrice)}) /{" "}
             {formatNumber(displayAnomaly.groupStddevUnitPrice)} ={" "}
-            {displayAnomaly.zscore.toFixed(2)}
+            {formatDecimal(displayAnomaly.zscore, 2)}
           </div>
         </div>
         {isLoading ? <p>{m.common_loading()}</p> : null}

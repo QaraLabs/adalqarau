@@ -1174,14 +1174,15 @@ export type AnomalousPricesDetails = Message<"company_indicators.v1.AnomalousPri
   actualPrice: number;
 
   /**
-   * Percentage deviation from ENS-TRU median (optional).
+   * Percentage deviation from ENS-TRU median (optional). Negative when the
+   * compared price is below that median, which has no part in listing the item.
    *
    * @generated from field: optional double enstru_deviation_percentage = 4;
    */
   enstruDeviationPercentage?: number | undefined;
 
   /**
-   * Percentage deviation from Goszakup median (optional).
+   * Percentage by which the compared price is above the Goszakup median (optional).
    *
    * @generated from field: optional double goszakup_deviation_percentage = 5;
    */

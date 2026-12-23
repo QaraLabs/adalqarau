@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
@@ -16,8 +17,8 @@ import (
 const (
 	anomalousPricesTable = "anomalous_prices"
 
-	// The API's deviation types: priced at or above the basis, and below it.
-	anomalousPricesOverpriced  = 1
+	// The API's deviation type of low prices, which are never anomalies. The
+	// other types match every anomaly.
 	anomalousPricesUnderpriced = 2
 )
 
@@ -33,9 +34,11 @@ func (c *Client) AnomalousPricesReads() *AnomalousPricesReads {
 }
 
 // anomalousPricesSortable maps the API's sort fields to table columns. The
-// deviation is the one from the basis that made the item an anomaly.
+// deviation is the one from the group's median, which every anomaly has. The
+// deviation from the reference price is signed: the lowest prices against it
+// come last in descending order.
 var anomalousPricesSortable = map[string]string{
-	"DEVIATION_PERCENTAGE":          "deviation_pct",
+	"DEVIATION_PERCENTAGE":          "goszakup_deviation_pct",
 	"ENSTRU_DEVIATION_PERCENTAGE":   "enstru_deviation_pct",
 	"GOSZAKUP_DEVIATION_PERCENTAGE": "goszakup_deviation_pct",
 	"ACTUAL_PRICE":                  "actual_price",
@@ -148,14 +151,27 @@ func (r *AnomalousPricesReads) ListExportBatch(
 	return anomalousPricesOf(rows), nil
 }
 
-// Comparison returns an anomaly with the basis that made it one and, when
-// that basis is the market median, the purchase that stands for the median.
+// Comparison returns an anomaly with the group and the boundary that made it
+// one, and the purchase that stands for the group's median. An anomaly outside
+// the caller's regions is not found: indicator.ErrRiskIndicatorNotFound.
+//
+// Groups span the whole country. Their numbers are shown to every caller, but
+// the median purchase is a record of its own and is left out when its contract
+// is outside the caller's regions.
 func (r *AnomalousPricesReads) Comparison(ctx context.Context, id int64) (anomalousprices.PriceComparison, error) {
-	found, err := r.client.query(ctx, &analyticsv1.QueryRequest{
+	scope, err := callerScope(ctx)
+	if err != nil {
+		return anomalousprices.PriceComparison{}, err
+	}
+	client := r.client
+	if !scope.GetAllRegions() {
+		if client, err = client.consistent(ctx); err != nil {
+			return anomalousprices.PriceComparison{}, err
+		}
+	}
+	found, err := client.query(ctx, &analyticsv1.QueryRequest{
 		Table: anomalousPricesTable,
-		// The port carries no regions and the PostgreSQL query applies no
-		// region filter: an anomaly is looked up by identifier alone.
-		Scope: allRegions(),
+		Scope: scope,
 		Where: []*analyticsv1.Clause{
 			anyOf(condition("id", analyticsv1.Operator_OPERATOR_IN, integerValues([]int64{id})...)),
 		},
@@ -165,9 +181,19 @@ func (r *AnomalousPricesReads) Comparison(ctx context.Context, id int64) (anomal
 		return anomalousprices.PriceComparison{}, err
 	}
 	if len(found.records) == 0 {
-		return anomalousprices.PriceComparison{}, fmt.Errorf("analytics: anomalous price %d: not found", id)
+		return anomalousprices.PriceComparison{}, fmt.Errorf("analytics: anomalous price %d: %w", id, indicator.ErrRiskIndicatorNotFound)
 	}
-	return anomalousPricesComparison(found.records[0]), nil
+	comparison := anomalousPricesComparison(found.records[0])
+	if comparison.Median != nil && !scope.GetAllRegions() {
+		visible, visibleErr := client.contractSuppliers(ctx, scope, []int64{comparison.Median.ContractID})
+		if visibleErr != nil {
+			return anomalousprices.PriceComparison{}, visibleErr
+		}
+		if _, ok := visible[comparison.Median.ContractID]; !ok {
+			comparison.Median = nil
+		}
+	}
+	return comparison, nil
 }
 
 // AvailableYears returns the financial years that have an anomaly, newest
@@ -244,13 +270,8 @@ func anomalousPricesClauses(params export.AnomalousPriceCriteria) ([]*analyticsv
 		clauses = append(clauses, anyOf(condition("fakt_trade_name", in, textValues(params.TradeMethods...)...)))
 	}
 
-	if params.DeviationType != nil {
-		switch *params.DeviationType {
-		case anomalousPricesOverpriced:
-			clauses = append(clauses, anyOf(condition("above_median", in, flagValue(true))))
-		case anomalousPricesUnderpriced:
-			clauses = append(clauses, anyOf(condition("above_median", in, flagValue(false))))
-		}
+	if params.DeviationType != nil && *params.DeviationType == anomalousPricesUnderpriced {
+		return nil, false
 	}
 
 	if search := strings.TrimSpace(params.CustomerSearch); search != "" {
@@ -290,11 +311,11 @@ func anomalousPricesClauses(params export.AnomalousPriceCriteria) ([]*analyticsv
 	}
 
 	if params.MinDeviation != nil {
-		clauses = append(clauses, anyOf(condition("deviation_pct",
+		clauses = append(clauses, anyOf(condition("goszakup_deviation_pct",
 			analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL, numberValues(*params.MinDeviation)...)))
 	}
 	if params.MaxDeviation != nil {
-		clauses = append(clauses, anyOf(condition("deviation_pct",
+		clauses = append(clauses, anyOf(condition("goszakup_deviation_pct",
 			analyticsv1.Operator_OPERATOR_LESS_OR_EQUAL, numberValues(*params.MaxDeviation)...)))
 	}
 	return clauses, true
@@ -312,32 +333,34 @@ func anomalousPricesOf(rows []record) []export.AnomalousPrice {
 // fills them from the company registry.
 func anomalousPrice(row record) export.AnomalousPrice {
 	return export.AnomalousPrice{
-		ID:                   row.integer("id"),
-		ContractID:           row.integer("contract_id"),
-		ContractPlanID:       row.integer("contract_plan_id"),
-		RefEnstruCode:        row.text("ref_enstru_code"),
-		RefEnstruName:        anomalousPricesText(row, "ref_enstru_name"),
-		RefUnitsCode:         row.text("ref_units_code"),
-		ActualPrice:          row.number("actual_price"),
-		ComparedPrice:        anomalousPricesNumber(row, "compared_price"),
-		ComparedUnitCode:     row.text("compared_unit_code"),
-		ComparedToSource:     anomalousPricesText(row, "compared_to_source"),
-		ComparedTo:           anomalousPricesText(row, "compared_to"),
-		EnstruMedianPrice:    anomalousPricesNumber(row, "enstru_median_price"),
-		EnstruDeviationPct:   anomalousPricesNumber(row, "enstru_deviation_pct"),
-		GoszakupMedianPrice:  anomalousPricesNumber(row, "goszakup_median_price"),
-		GoszakupDeviationPct: anomalousPricesNumber(row, "goszakup_deviation_pct"),
-		CustomerBin:          row.text("customer_bin"),
-		SupplierBin:          row.text("supplier_bin"),
-		RegionID:             int(row.integer("region_id")),
-		Year:                 int(row.integer("year")),
+		ID:                    row.integer("id"),
+		ContractID:            row.integer("contract_id"),
+		ContractPlanID:        row.integer("contract_plan_id"),
+		RefEnstruCode:         row.text("ref_enstru_code"),
+		RefEnstruName:         anomalousPricesText(row, "ref_enstru_name"),
+		RefUnitsCode:          row.text("ref_units_code"),
+		ActualPrice:           row.number("actual_price"),
+		ComparedPrice:         anomalousPricesNumber(row, "compared_price"),
+		ComparedUnitCode:      row.text("compared_unit_code"),
+		ComparedTo:            anomalousPricesText(row, "compared_to"),
+		EnstruMedianPrice:     anomalousPricesNumber(row, "enstru_median_price"),
+		EnstruDeviationPct:    anomalousPricesNumber(row, "enstru_deviation_pct"),
+		GoszakupMedianPrice:   anomalousPricesNumber(row, "goszakup_median_price"),
+		GoszakupDeviationPct:  anomalousPricesNumber(row, "goszakup_deviation_pct"),
+		GoszakupLowerQuartile: anomalousPricesNumber(row, "goszakup_lower_quartile"),
+		GoszakupUpperQuartile: anomalousPricesNumber(row, "goszakup_upper_quartile"),
+		GoszakupBoundaryPrice: anomalousPricesNumber(row, "goszakup_boundary_price"),
+		GoszakupGroupSize:     anomalousPricesInteger(row, "goszakup_group_size"),
+		CustomerBin:           row.text("customer_bin"),
+		SupplierBin:           row.text("supplier_bin"),
+		RegionID:              int(row.integer("region_id")),
+		Year:                  int(row.integer("year")),
 	}
 }
 
 // anomalousPricesComparison maps one row to the comparison of its anomaly.
-// The comparable purchase is present only when the market median is the
-// basis; it shares the anomaly's catalogue code, compared unit, and year,
-// which is how it was chosen.
+// The comparable purchase shares the anomaly's catalogue code, compared unit,
+// and year, which is how it was chosen.
 func anomalousPricesComparison(row record) anomalousprices.PriceComparison {
 	comparedTo := anomalousPricesText(row, "compared_to")
 	comparedUnitCode := anomalousPricesText(row, "compared_unit_code")
@@ -357,10 +380,14 @@ func anomalousPricesComparison(row record) anomalousprices.PriceComparison {
 			ComparedTo:       comparedTo,
 			ComparedUnitCode: comparedUnitCode,
 			Year:             year,
+			SignedVersion:    row.flag("signed_version"),
 		},
-		ComparedToSource:    row.text("compared_to_source"),
-		MedianPrice:         row.number("median_price"),
-		DeviationPercentage: row.number("deviation_pct"),
+		MedianPrice:         row.number("goszakup_median_price"),
+		DeviationPercentage: row.number("goszakup_deviation_pct"),
+		LowerQuartile:       anomalousPricesNumber(row, "goszakup_lower_quartile"),
+		UpperQuartile:       anomalousPricesNumber(row, "goszakup_upper_quartile"),
+		BoundaryPrice:       anomalousPricesNumber(row, "goszakup_boundary_price"),
+		GroupSize:           anomalousPricesInteger(row, "goszakup_group_size"),
 		ComparedTo:          comparedTo,
 	}
 
@@ -382,6 +409,7 @@ func anomalousPricesComparison(row record) anomalousprices.PriceComparison {
 			ComparedPrice:    &price,
 			ComparedUnitCode: &unitsCode,
 			Year:             year,
+			SignedVersion:    row.flag("median_signed_version"),
 		}
 	}
 	return comparison
@@ -404,4 +432,13 @@ func anomalousPricesNumber(row record, column string) *float64 {
 		return nil
 	}
 	return new(row.number(column))
+}
+
+// anomalousPricesInteger returns an integer column, or nil when the row has no
+// value for it.
+func anomalousPricesInteger(row record, column string) *int64 {
+	if !row.has(column) {
+		return nil
+	}
+	return new(row.integer(column))
 }

@@ -4,7 +4,14 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/manrope";
 
-@custom-variant dark (&:is(.dark *));
+/* Paper is white in either theme, so the dark one applies to screens only. */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 /* Lets the design system page pin interaction states with
    data-preview="hover focus active". */
@@ -43,7 +50,8 @@
   --muted-foreground: #6f6d6b;
   --accent: #f6f4ef;
   --accent-foreground: #121212;
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Dark enough for 4.5:1 as text on its own 10% tint over every panel. */
+  --destructive: oklch(0.52 0.21 27.325);
   --border: #efedea;
   --input: #eae6dd;
   --ring: #848281;
@@ -68,41 +76,43 @@
 
 /* DESIGN.md is light-only. The dark scheme is derived from its near-black
    ink and warm paper, keeping the same roles. */
-.dark {
-  --background: #121212;
-  --foreground: #f6f4ef;
-  --card: #1a1a19;
-  --card-foreground: #f6f4ef;
-  --popover: #1a1a19;
-  --popover-foreground: #f6f4ef;
-  --primary: #f6f4ef;
-  --primary-hover: #ffffff;
-  --primary-foreground: #121212;
-  --secondary: #242423;
-  --secondary-hover: #2f2e2c;
-  --secondary-foreground: #f6f4ef;
-  --muted: #242423;
-  --muted-foreground: #a3a09c;
-  --accent: #242423;
-  --accent-foreground: #f6f4ef;
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: #2a2928;
-  --input: #353432;
-  --ring: #848281;
-  --shadow-color: #000000;
-  --chart-1: #2a78d6;
-  --chart-2: #d95926;
-  --chart-3: #199e70;
-  --chart-4: #c98500;
-  --chart-5: #d55181;
-  --sidebar: #1a1a19;
-  --sidebar-foreground: #f6f4ef;
-  --sidebar-primary: #f6f4ef;
-  --sidebar-primary-foreground: #121212;
-  --sidebar-accent: #242423;
-  --sidebar-accent-foreground: #f6f4ef;
-  --sidebar-border: #2a2928;
-  --sidebar-ring: #848281;
+@media screen {
+  .dark {
+    --background: #121212;
+    --foreground: #f6f4ef;
+    --card: #1a1a19;
+    --card-foreground: #f6f4ef;
+    --popover: #1a1a19;
+    --popover-foreground: #f6f4ef;
+    --primary: #f6f4ef;
+    --primary-hover: #ffffff;
+    --primary-foreground: #121212;
+    --secondary: #242423;
+    --secondary-hover: #2f2e2c;
+    --secondary-foreground: #f6f4ef;
+    --muted: #242423;
+    --muted-foreground: #a3a09c;
+    --accent: #242423;
+    --accent-foreground: #f6f4ef;
+    --destructive: oklch(0.72 0.18 22.216);
+    --border: #2a2928;
+    --input: #353432;
+    --ring: #848281;
+    --shadow-color: #000000;
+    --chart-1: #2a78d6;
+    --chart-2: #d95926;
+    --chart-3: #199e70;
+    --chart-4: #c98500;
+    --chart-5: #d55181;
+    --sidebar: #1a1a19;
+    --sidebar-foreground: #f6f4ef;
+    --sidebar-primary: #f6f4ef;
+    --sidebar-primary-foreground: #121212;
+    --sidebar-accent: #242423;
+    --sidebar-accent-foreground: #f6f4ef;
+    --sidebar-border: #2a2928;
+    --sidebar-ring: #848281;
+  }
 }
 
 @keyframes accordion-down {
@@ -291,5 +301,40 @@ html[data-theme="light"] .theme-icon-light {
   text-underline-offset: 4px;
   &:hover {
     text-decoration-color: var(--foreground);
+  }
+}
+
+/* An open dialog prints instead of the page behind it, in full: on screen it
+   is one window high and scrolls inside. */
+@media print {
+  :root {
+    color-scheme: light !important;
+  }
+
+  body:has(> [data-slot="dialog-content"]) {
+    overflow: visible !important;
+
+    > :not([data-slot="dialog-content"]) {
+      display: none;
+    }
+  }
+
+  [data-slot="dialog-content"] {
+    position: static;
+    display: block;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    translate: none;
+    box-shadow: none;
+
+    & * {
+      max-height: none;
+      overflow: visible;
+    }
+
+    & > [data-slot="dialog-close"] {
+      display: none;
+    }
   }
 }

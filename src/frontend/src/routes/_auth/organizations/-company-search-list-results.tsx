@@ -25,8 +25,9 @@ type CompanySearchResultsProps = {
   page: number;
   onPageChange: (page: number) => void;
   enabled: Set<IndicatorKey>;
-  expandedRows: Set<number>;
-  setExpandedRows: React.Dispatch<React.SetStateAction<Set<number>>>;
+  /** BINs of the open rows, so a new page or sort does not open others. */
+  expandedRows: Set<string>;
+  setExpandedRows: React.Dispatch<React.SetStateAction<Set<string>>>;
   queryEnabled: boolean;
   hasInput: boolean;
   isQueryValid: boolean;
@@ -36,6 +37,10 @@ type CompanySearchResultsProps = {
   onRetry: () => void;
   onOpenIndicators: (bin: string) => void;
 };
+
+function companyBin(company: CompanyWithIndicators) {
+  return company.company?.bin ?? "";
+}
 
 export function CompanySearchResults({
   indicatorConfig,
@@ -59,11 +64,11 @@ export function CompanySearchResults({
   const copy = COMPANY_SEARCH_COPY[locale];
   const indicatorLabels = useIndicatorLabels();
 
-  function toggleRow(index: number) {
+  function toggleRow(bin: string) {
     setExpandedRows((previous) => {
       const next = new Set(previous);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
+      if (next.has(bin)) next.delete(bin);
+      else next.add(bin);
       return next;
     });
   }
@@ -100,15 +105,20 @@ export function CompanySearchResults({
           emptyMessage={copy.companiesNotFound}
           className="min-w-0 [&_table]:table-fixed"
           getRowClassName={(row) =>
-            cn("cursor-pointer", expandedRows.has(row.index) && "bg-muted/40")
+            cn(
+              "cursor-pointer",
+              expandedRows.has(companyBin(row.original)) && "bg-muted/40",
+            )
           }
-          onRowClick={(row) => toggleRow(row.index)}
+          onRowClick={(row) => toggleRow(companyBin(row.original))}
           getRowAriaLabel={(row) =>
             `${copy.indicatorDetails}: ${row.original.company?.name || row.original.company?.bin || copy.company}`
           }
-          getRowAriaExpanded={(row) => expandedRows.has(row.index)}
+          getRowAriaExpanded={(row) =>
+            expandedRows.has(companyBin(row.original))
+          }
           renderSubRow={(row) => {
-            if (!expandedRows.has(row.index)) return null;
+            if (!expandedRows.has(companyBin(row.original))) return null;
             return (
               <div className="grid gap-2 bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-3">
                 {indicatorConfig

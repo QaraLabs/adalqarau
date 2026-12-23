@@ -1,9 +1,10 @@
 -- Suppliers that share a contact detail with one to nine other suppliers: an
 -- email, a phone number, a web domain, or a legal address.
 --
--- Suppliers are the supplier BINs of root contracts. Email, phone, and web
--- site come from the supplier's company card; the legal address is the one on
--- the supplier's most recently updated root contract. A contact used by more
+-- Suppliers are the supplier BINs of root contracts that are not deleted, and
+-- deleted contracts are read nowhere below. Email, phone, and web site come
+-- from the supplier's company card; the legal address is the one on the
+-- supplier's most recently updated root contract. A contact used by more
 -- than ten suppliers is a shared service, not a link, and is ignored. A
 -- shared address alone is weak, so two suppliers at one address are linked
 -- only if they also applied to the same tender or have root contracts with
@@ -25,17 +26,24 @@ WITH suppliers AS (
     WHERE supplier_bin != ''
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
 ),
 cards AS (
     -- Every card of a supplier counts: a contact on an older card still links.
-    SELECT bin, email, phone, website
+    -- Contacts are typed by hand. Every run of whitespace becomes one space
+    -- before spaces are trimmed, because trimBoth leaves line breaks and tabs.
+    SELECT
+        bin,
+        trimBoth(replaceRegexpAll(email, '\\s+', ' ')) AS clean_email,
+        phone,
+        trimBoth(replaceRegexpAll(website, '\\s+', ' ')) AS clean_website
     FROM ${build}.company_cards
     WHERE bin IN suppliers
 ),
 contacts AS (
-    SELECT bin AS supplier_bin, 'email' AS contact_type, lowerUTF8(trimBoth(email)) AS contact
+    SELECT bin AS supplier_bin, 'email' AS contact_type, lowerUTF8(clean_email) AS contact
     FROM cards
-    WHERE trimBoth(email) != ''
+    WHERE clean_email != ''
     UNION ALL
     -- A phone number is its digits, and only a full number of 10 or 11
     -- digits identifies a line.
@@ -49,22 +57,23 @@ contacts AS (
         bin AS supplier_bin,
         'domain' AS contact_type,
         lowerUTF8(splitByChar(':', splitByChar('/', replaceRegexpOne(
-            replaceRegexpOne(trimBoth(source), '(?i)^[a-z][a-z0-9+.-]*://', ''),
+            replaceRegexpOne(source, '(?i)^[a-z][a-z0-9+.-]*://', ''),
             '(?i)^www\\.', ''
         ))[1])[1]) AS contact
     FROM cards
-    ARRAY JOIN [website, splitByChar('@', email)[2]] AS source
-    WHERE trimBoth(source) != ''
+    ARRAY JOIN [clean_website, splitByChar('@', clean_email)[2]] AS source
+    WHERE source != ''
     UNION ALL
     SELECT
         supplier_bin,
         'address' AS contact_type,
-        lowerUTF8(replaceRegexpAll(trimBoth(argMax(supplier_legal_address, (last_update_date, id))), '\\s+', ' ')) AS contact
+        lowerUTF8(trimBoth(replaceRegexpAll(argMax(supplier_legal_address, (last_update_date, id)), '\\s+', ' '))) AS contact
     FROM ${build}.contracts
     WHERE supplier_bin != ''
       AND supplier_legal_address != ''
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
     GROUP BY supplier_bin
 )
 SELECT
@@ -73,8 +82,10 @@ SELECT
     arrayJoin(members) AS supplier_bin
 FROM (
     -- Collecting stops at eleven: a larger group is dropped whatever its size.
+    -- A site such as "http://" and a blank address leave no contact to share.
     SELECT contact_type, contact, groupUniqArray(11)(supplier_bin) AS members
     FROM contacts
+    WHERE contact != ''
     GROUP BY contact_type, contact
     HAVING length(members) BETWEEN 2 AND 10
 );
@@ -119,6 +130,7 @@ customers AS (
       AND customer_bin != ''
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
 ),
 linked AS (
     SELECT pair.1 AS supplier_bin, pair.2 AS related_supplier_bin
@@ -191,6 +203,7 @@ SELECT
     c.fin_year AS year,
     c.region_id AS region_id,
     c.id AS id,
+    m.own AS own,
     c.fakt_trade_name AS fakt_trade_name,
     c.month AS month,
     c.trd_buy_id AS trd_buy_id,
@@ -202,11 +215,12 @@ FROM (
     FROM ${build}.contracts
     WHERE id = root_id
       AND parent_id = 0
+      AND NOT deleted
       AND fin_year > 0
       AND region_id > 0
 ) AS c
 INNER JOIN (
-    SELECT evidence_key, arrayJoin(supplier_bins) AS member_bin
+    SELECT evidence_key, arrayJoin(supplier_bins) AS member_bin, member_bin = supplier_bin AS own
     FROM ${build}.shared_supplier_contacts
 ) AS m ON m.member_bin = c.supplier_bin
 SETTINGS max_threads = 2, min_insert_block_size_rows = 131072, min_insert_block_size_bytes = 67108864;
@@ -227,6 +241,7 @@ SELECT
     s.group_size AS group_size,
     s.supplier_bins AS supplier_bins,
     s.supplier_names AS supplier_names,
+    d.supplier_present AS supplier_present,
     d.contract_ids AS contract_ids,
     d.trade_methods AS trade_methods,
     d.months AS months,
@@ -238,6 +253,7 @@ FROM (
         evidence_key,
         year,
         region_id,
+        CAST(max(own) AS Bool) AS supplier_present,
         arraySort(groupArray(id)) AS contract_ids,
         arraySort(groupUniqArray(toString(fakt_trade_name))) AS trade_methods,
         arraySort(groupUniqArray(month)) AS months,

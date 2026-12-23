@@ -174,12 +174,20 @@ func (w *world) indicatorRows(regionID int32) {
 		w.pay(part, 500_000, day(fixtureYear, time.February, 5))
 	}
 
-	// Three items at one price and one ten times dearer.
-	for _, price := range []float64{200_000, 200_000, 200_000, 2_000_000} {
+	// A group of 31 items at one price and one ten times dearer. Most of the
+	// group is one contract of several years, which the indicators of unit
+	// quantities and duplicate costs leave out.
+	for index, price := range []float64{200_000, 200_000, 200_000, 2_000_000} {
 		item := w.add(w.bin(), w.bin(), regionID, methodPrices, 1_000, on)
-		w.plan(item, contract.Plan{
-			RefEnstruCode: "priced" + suffix, RefUnitsCode: "796", Price: price, Amount: price, Count: 1, DescRu: "Товар",
-		})
+		repeat := 1
+		if index == 0 {
+			item.RefContractYearTypeID, repeat = 2, 29
+		}
+		for range repeat {
+			w.plan(item, contract.Plan{
+				RefEnstruCode: "priced" + suffix, RefUnitsCode: "796", Price: price, Amount: price, Count: 1, DescRu: "Товар",
+			})
+		}
 		w.mark("priced", item)
 	}
 
@@ -276,12 +284,13 @@ func (w *world) cells() {
 }
 
 // bulkAnomalies adds more anomalies than one analytics page holds: one contract's
-// items, most at a price and these at five times it. The dearer items deviate
-// less than the other fixtures, so they sort after them.
+// items, four of five at a price and these at five times it, so that both
+// quartiles are the lower price. The dearer items deviate less than the other
+// fixtures, so they sort after them.
 func (w *world) bulkAnomalies(count int) {
 	items := w.add(w.bin(), w.bin(), regionB, methodPrices, 1_000, day(fixtureYear, time.March, 3))
 	items.RefContractYearTypeID = 2
-	for index := range 2*count + 1 {
+	for index := range 5 * count {
 		price := 200_000.0
 		if index < count {
 			price = 1_000_000

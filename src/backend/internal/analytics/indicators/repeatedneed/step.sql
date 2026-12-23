@@ -4,7 +4,8 @@
 -- contract is a row, the anchor, with the earlier contracts of its window as
 -- evidence.
 
--- Every counted planned item of a paid root contract. Items of one need share
+-- Every planned item a paid root contract was signed for (as_signed, see the
+-- snapshot of planned items). Items of one need share
 -- need_key, a hash of everything that identifies the need, so that later
 -- statements group and join on 16 bytes instead of the description.
 --
@@ -31,15 +32,15 @@ SELECT
     c.trd_buy_number_anno AS trd_buy_number_anno,
     p.ref_enstru_code AS ref_enstru_code,
     CAST(p.ref_units_code AS String) AS ref_units_code,
-    -- Spaces are trimmed, then every run of whitespace becomes one space. The
+    -- Every run of whitespace becomes one space, then spaces are trimmed. The
     -- class lists the characters PostgreSQL's \s matches; a no-break space is
     -- not one of them. Single spaces are left alone, which is what makes the
     -- pattern two alternatives: replacing each of them costs most of the time.
-    lowerUTF8(replaceRegexpAll(
-        trimBoth(concat(p.desc_ru, ' ', p.extra_desc_ru)),
+    lowerUTF8(trimBoth(replaceRegexpAll(
+        concat(p.desc_ru, ' ', p.extra_desc_ru),
         '[\\t\\n\\x0B\\f\\r \\x{1680}\\x{2000}-\\x{2006}\\x{2008}-\\x{200A}\\x{2028}\\x{2029}\\x{205F}\\x{3000}]{2,}|[\\t\\n\\x0B\\f\\r\\x{1680}\\x{2000}-\\x{2006}\\x{2008}-\\x{200A}\\x{2028}\\x{2029}\\x{205F}\\x{3000}]',
         ' '
-    )) AS normalized_description,
+    ))) AS normalized_description,
     -- The quantity to six decimals, as an integer: converting a float to a
     -- decimal truncates, rounding it first does not.
     toInt64(round(p.count * 1000000)) AS quantity_millionths,
@@ -72,8 +73,7 @@ WHERE p.contract_id BETWEEN @contract_from AND @contract_to
         AND pay_sum > 0
   )
   AND p.ref_enstru_code != ''
-  AND NOT p.is_deleted
-  AND p.is_active
+  AND p.as_signed
   AND plan_amount > 0
   AND normalized_description != ''
 -- Descriptions are wide, so memory follows the number of threads and the

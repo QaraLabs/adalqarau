@@ -38,11 +38,18 @@ registers are read like an indicator and are as of the published build.
    freezes the current state of every fact table; every later step computes
    one indicator from the frozen copy. Steps replace their output, so a step
    can be retried. A deleted contract keeps its row, but its plans, acts, and
-   payments are not frozen, whatever its last snapshot still carried.
+   payments are not frozen, whatever its last snapshot still carried. The
+   frozen planned items carry `as_signed`, the one definition of an item that
+   is evidence of what a contract was signed for: the source marks the items
+   of a contract as deleted when it is amended or terminated. A step that
+   reads the items of original contracts filters on that column and not on
+   `is_active` and `is_deleted`; the definition is in
+   `snapshot/sql/02_contract_plans.sql`.
 3. **Publish.** Publishing changes which build queries resolve. A build
    readers are using is never modified, so a reader sees one consistent night
    of data, and ingestion can continue while a build is computed. Old builds
-   are dropped beyond `ANALYTICS_BUILD_RETENTION`.
+   are dropped beyond `ANALYTICS_BUILD_RETENTION`. A published build outlives
+   the release that computed it; see [Releases and builds](#releases-and-builds).
 4. **Query.** A caller names a table and columns a module has declared and
    combines conditions from a fixed set of operators. It never sends SQL.
    A read can also group rows and compute sums, maxima, and distinct counts
@@ -103,6 +110,33 @@ declared national.
   computes as 19.999999999999996% and is missed; that happened to 305 of
   6,548 real contracts before the columns were changed.
 - **Risk output is a signal for review**, not a finding.
+
+## Releases and builds
+
+A deploy changes the code and not the published build, so for a while readers
+of one release meet tables computed by another. This holds after a deploy and
+after a rollback.
+
+- **A build is outdated** when it lacks a table or a column a module of the
+  running release declares. The service compares its declarations with
+  `system.columns`, so there is no layout version to maintain, and builds
+  published before this rule are recognized too.
+- **Reads that need the missing column fail with a reason of their own**
+  (`analytics_outdated`), and the interface says that the data is being
+  recalculated. All other reads keep working. Exports wait for the next build
+  for up to four hours.
+- **The API replaces an outdated build by itself.** `monitor_operations`
+  starts `build_analytics` within ten minutes of the start, once per start.
+- **A build belongs to one revision.** Its identifier carries the commit, so
+  the build a deploy interrupted is started anew and never finished with
+  tables of two releases.
+
+Two rules follow for a change of a step:
+
+- a column whose type or meaning changes gets a new name, because a read cannot
+  see that an old column means something else;
+- a column that the previous release reads is kept for one release, so that a
+  rollback can read the build of the newer release at once.
 
 ## Configuration
 
@@ -247,4 +281,6 @@ not measured beyond K = 10.
 Reads of a published K = 10 build: the backend's read test takes 4 ms at the
 median and 86 ms at the 95th percentile per query; a filtered, sorted list
 page over 6.1M anomalous prices takes 0.2 to 1 s, because list tables are
-stored by contract, not by region or by the sort column.
+stored by contract, not by region or by the sort column. The 6.1M rows come
+from the rule of that time, which selected most items; the current rule selects
+a small share of them.

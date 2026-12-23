@@ -2,12 +2,14 @@ package goszakup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/rnu"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/syncing"
 )
 
 const maxRNUPageSize = 200
@@ -56,8 +58,12 @@ func (c *ProcurementClient) FetchRNUPage(ctx context.Context, after int64, limit
 	var response struct {
 		Entries []rnuWire `json:"Rnu"`
 	}
-	if _, err := c.runGraphQL(ctx, rnuQuery, map[string]any{"limit": limit, "after": after}, &response); err != nil {
+	page, err := c.runGraphQL(ctx, rnuQuery, map[string]any{"limit": limit, "after": after}, &response)
+	if err != nil {
 		return nil, after, false, fmt.Errorf("fetch RNU page: %w", err)
+	}
+	if response.Entries == nil && !page.confirmsEnd() {
+		return nil, after, false, syncing.NewProcurementError(errors.New("fetch RNU page: missing Rnu collection"), true, 0, false)
 	}
 	if len(response.Entries) == 0 {
 		return nil, after, false, nil
@@ -73,25 +79,25 @@ func (c *ProcurementClient) FetchRNUPage(ctx context.Context, after int64, limit
 			continue
 		}
 		if len(source.Details) == 0 {
-			entry, err := makeRNUEntry(
+			entry, entryErr := makeRNUEntry(
 				"rnu:"+strconv.FormatInt(source.ID, 10), source.ID, source.SupplierBIN,
 				source.SupplierNameRu, source.SupplierNameKk, 0, source.SystemID,
 				source.StartDate, source.EndDate, source.IndexDate,
 			)
-			if err != nil {
-				return nil, after, false, err
+			if entryErr != nil {
+				return nil, after, false, entryErr
 			}
 			result = append(result, entry)
 			continue
 		}
 		for _, detail := range source.Details {
-			entry, err := makeRNUEntry(
+			entry, entryErr := makeRNUEntry(
 				detail.ID, source.ID, source.SupplierBIN, source.SupplierNameRu,
 				source.SupplierNameKk, detail.ReasonID, detail.SystemID,
 				detail.StartDate, detail.EndDate, detail.IndexDate,
 			)
-			if err != nil {
-				return nil, after, false, err
+			if entryErr != nil {
+				return nil, after, false, entryErr
 			}
 			result = append(result, entry)
 		}

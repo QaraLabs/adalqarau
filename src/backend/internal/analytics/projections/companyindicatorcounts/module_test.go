@@ -54,7 +54,9 @@ var requirements = []modtest.Step{
 	}},
 	{Module: duplicateplancosts.Module, Params: map[string]float64{"min_duplicate_count": 2}},
 	{Module: unitquantityanomalies.Module, Params: map[string]float64{"min_group_size": 30, "zscore_threshold": 3}},
-	{Module: anomalousprices.Module, Params: map[string]float64{"min_price": 100_000, "percentage_threshold": 15}},
+	{Module: anomalousprices.Module, Params: map[string]float64{
+		"min_price": 100_000, "percentage_threshold": 15, "min_group_size": 30, "fence_multiplier": 1.5,
+	}},
 	{Module: jointbidders.Module, Params: map[string]float64{
 		jointbidders.ParamThreshold: 70, jointbidders.ParamThroughYear: 2025, jointbidders.ParamThroughMonth: 12,
 	}},

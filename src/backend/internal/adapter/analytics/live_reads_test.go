@@ -208,7 +208,7 @@ func TestReadsAgainstLiveAnalytics(t *testing.T) {
 		_, err = reads.ListAnomalousPricesYears(ctx)
 		require.NoError(t, err)
 
-		_, err = reads.Comparison(ctx, rows[0].ID)
+		_, err = reads.Comparison(withRegions(region.FromInt32(int32(rows[0].RegionID))), rows[0].ID)
 		require.NoError(t, err, "the comparison of a listed anomaly opens by its id")
 	})
 

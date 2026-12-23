@@ -1,8 +1,9 @@
 -- Contracts signed far below plan whose sum then grew early: a super-dumping
 -- contract with a reported sum increase of at least 15 percent, whose first
--- amendment above the original sum came within 120 calendar days of the
--- contract. The increase taken is that of the chain's most recent final
--- amendment. Days are calendar days in Asia/Almaty.
+-- amendment above the original sum came no later than 120 days after the
+-- contract, to the same time of day in Asia/Almaty: a second later is too
+-- late. The increase taken is that of the chain's most recent final
+-- amendment. The number of days shown is that between the two calendar dates.
 CREATE OR REPLACE TABLE ${build}.suspicious_contracts_compositions
 ENGINE = MergeTree
 ORDER BY contract_id
@@ -39,6 +40,7 @@ WITH
         ) AS root ON root.id = child.root_id
         WHERE child.root_id IN (SELECT first_id FROM increases)
           AND child.id != child.root_id
+          AND NOT child.deleted
           AND child.contract_sum > root.contract_sum
           AND child.crdate >= root.crdate
         GROUP BY child.root_id

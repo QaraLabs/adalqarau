@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages.js";
 
 type DatePickerProps = {
+  /** Names the control; the button itself shows only the date. */
+  label?: string;
   value?: string;
   placeholder?: string;
   onChange: (value: string) => void;
@@ -56,8 +58,9 @@ function getMonthDays(viewDate: Date): Date[] {
 }
 
 export function DatePicker({
+  label,
   value,
-  placeholder = "dd.mm.yyyy",
+  placeholder = m.date_picker_placeholder(),
   onChange,
   className,
 }: DatePickerProps) {
@@ -106,6 +109,9 @@ export function DatePicker({
           <Button
             type="button"
             variant="outline"
+            aria-label={
+              label ? `${label}: ${displayValue || placeholder}` : undefined
+            }
             className={cn(
               "h-9 min-w-0 flex-1 justify-between rounded-sm px-3 text-sm font-normal",
               !displayValue && "text-muted-foreground",

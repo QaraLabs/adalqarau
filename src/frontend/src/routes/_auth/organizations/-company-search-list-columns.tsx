@@ -11,17 +11,15 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useGenerateCompanyReport } from "@/lib/api/company-indicators";
+import { almatyCalendar, formatNumber } from "@/lib/formatters";
 import { localizedFullName, localizedName } from "@/lib/localized-domain";
 import { cn } from "@/lib/utils";
-import {
-  COMPANY_SEARCH_COPY,
-  DEFAULT_COMPANY_YEAR,
-} from "./-company-search.config";
+import { COMPANY_SEARCH_COPY } from "./-company-search.config";
 
 type CompanySearchColumnsProps = {
   locale: keyof typeof COMPANY_SEARCH_COPY;
-  expandedRows: Set<number>;
-  toggleRow: (index: number) => void;
+  expandedRows: Set<string>;
+  toggleRow: (bin: string) => void;
   onOpenIndicators: (bin: string) => void;
 };
 
@@ -40,7 +38,7 @@ export function useCompanySearchColumns({
         id: "expand",
         header: "",
         cell: ({ row }) => {
-          const isExpanded = expandedRows.has(row.index);
+          const isExpanded = expandedRows.has(row.original.company?.bin ?? "");
           return (
             <Button
               variant="ghost"
@@ -50,7 +48,7 @@ export function useCompanySearchColumns({
               aria-expanded={isExpanded}
               onClick={(event) => {
                 event.stopPropagation();
-                toggleRow(row.index);
+                toggleRow(row.original.company?.bin ?? "");
               }}
             >
               <ChevronRight
@@ -122,7 +120,7 @@ export function useCompanySearchColumns({
         header: copy.total,
         cell: ({ row }) => (
           <span className="font-medium tabular-nums">
-            {row.original.totalIndicatorCount}
+            {formatNumber(row.original.totalIndicatorCount)}
           </span>
         ),
         meta: {
@@ -167,7 +165,7 @@ export function useCompanySearchColumns({
                       if (bin) {
                         reportMutation.mutate({
                           bin,
-                          year: DEFAULT_COMPANY_YEAR,
+                          year: almatyCalendar(new Date()).year,
                         });
                       }
                     }}

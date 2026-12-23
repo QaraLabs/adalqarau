@@ -10,6 +10,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/region"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 	anomalousprices "github.com/QaraLabs/adalqarau/src/backend/internal/service/anomalous_prices"
 )
@@ -25,8 +27,8 @@ var _ interface {
 	LastUpdatedAt(context.Context) (*time.Time, error)
 } = (*AnomalousPricesReads)(nil)
 
-// anomalousPricesMarketRow is an anomaly whose basis is the market median,
-// priced per piece from its description, with both comparisons present.
+// anomalousPricesMarketRow is an anomaly priced per piece from its description
+// that also has a reference price.
 func anomalousPricesMarketRow() map[string]*analyticsv1.Cell {
 	return map[string]*analyticsv1.Cell{
 		"id":                      integerCell(9007199254740991),
@@ -40,15 +42,14 @@ func anomalousPricesMarketRow() map[string]*analyticsv1.Cell {
 		"compared_price":          numberCell(500),
 		"compared_unit_code":      textCell("796"),
 		"compared_to":             textCell("effective compared price from description"),
-		"compared_to_source":      textCell("goszakup"),
-		"median_price":            numberCell(200),
-		"deviation_pct":           numberCell(150),
-		"above_median":            {Kind: &analyticsv1.Cell_Flag{Flag: true}},
 		"goszakup_median_price":   numberCell(200),
 		"goszakup_deviation_pct":  numberCell(150),
-		"goszakup_group_size":     integerCell(7),
+		"goszakup_group_size":     integerCell(37),
+		"goszakup_lower_quartile": numberCell(100),
+		"goszakup_upper_quartile": numberCell(225),
+		"goszakup_boundary_price": numberCell(499.99),
 		"enstru_median_price":     numberCell(400),
-		"enstru_deviation_pct":    numberCell(25),
+		"enstru_deviation_pct":    numberCell(-25),
 		"median_contract_id":      integerCell(21),
 		"median_contract_plan_id": integerCell(22),
 		"median_customer_bin":     textCell("300"),
@@ -65,12 +66,14 @@ func anomalousPricesMarketRow() map[string]*analyticsv1.Cell {
 		"contract_date":           {Kind: &analyticsv1.Cell_Time{Time: timestamppb.New(time.Date(2025, 6, 30, 20, 0, 0, 0, time.UTC))}},
 		"trd_buy_id":              integerCell(70),
 		"trd_buy_number_anno":     textCell("70-1"),
+		"signed_version":          flagCell(true),
+		"median_signed_version":   flagCell(false),
 	}
 }
 
-// anomalousPricesReferenceRow is an anomaly whose basis is the reference
-// price: it has no market median, no comparable purchase, and no description.
-func anomalousPricesReferenceRow() map[string]*analyticsv1.Cell {
+// anomalousPricesPlainRow is an anomaly compared at its own price, without a
+// reference price and without a description.
+func anomalousPricesPlainRow() map[string]*analyticsv1.Cell {
 	return map[string]*analyticsv1.Cell{
 		"id":                      integerCell(5),
 		"contract_id":             integerCell(31),
@@ -78,24 +81,20 @@ func anomalousPricesReferenceRow() map[string]*analyticsv1.Cell {
 		"ref_enstru_code":         textCell("172312.700.000000"),
 		"ref_enstru_name":         textCell(""),
 		"ref_units_code":          textCell("796"),
-		"actual_price":            numberCell(90),
+		"actual_price":            numberCell(900),
 		"extracted_quantity":      integerCell(0),
-		"compared_price":          numberCell(90),
+		"compared_price":          numberCell(900),
 		"compared_unit_code":      textCell("796"),
 		"compared_to":             textCell("actual price"),
-		"compared_to_source":      textCell("enstru"),
-		"median_price":            numberCell(300),
-		"deviation_pct":           numberCell(70),
-		"above_median":            {Kind: &analyticsv1.Cell_Flag{Flag: false}},
-		"goszakup_group_size":     integerCell(0),
-		"enstru_median_price":     numberCell(300),
-		"enstru_deviation_pct":    numberCell(70),
-		"median_contract_id":      integerCell(0),
-		"median_contract_plan_id": integerCell(0),
-		"median_customer_bin":     textCell(""),
-		"median_supplier_bin":     textCell(""),
-		"median_ref_enstru_name":  textCell(""),
-		"median_contract_price":   numberCell(0),
+		"goszakup_median_price":   numberCell(300),
+		"goszakup_deviation_pct":  numberCell(200),
+		"goszakup_group_size":     integerCell(30),
+		"goszakup_lower_quartile": numberCell(300),
+		"goszakup_upper_quartile": numberCell(300),
+		"goszakup_boundary_price": numberCell(345),
+		"median_contract_id":      integerCell(41),
+		"median_contract_plan_id": integerCell(42),
+		"median_contract_price":   numberCell(300),
 		"customer_bin":            textCell("500"),
 		"supplier_bin":            textCell("600"),
 		"region_id":               integerCell(7),
@@ -104,7 +103,14 @@ func anomalousPricesReferenceRow() map[string]*analyticsv1.Cell {
 }
 
 func anomalousPricesFake(rows ...map[string]*analyticsv1.Cell) *tablesFake {
-	return &tablesFake{tables: map[string]tableRows{anomalousPricesTable: rows}}
+	return &tablesFake{
+		tables: map[string]tableRows{
+			anomalousPricesTable: rows,
+			// The contract of the comparable purchase, where the scope allows it.
+			contractsTable: {{"id": integerCell(21), "supplier_bin": textCell("400")}},
+		},
+		publishedAt: timestamppb.Now(),
+	}
 }
 
 func TestAnomalousPricesListSendsFilterScopeSortAndPage(t *testing.T) {
@@ -148,7 +154,7 @@ func TestAnomalousPricesListSendsFilterScopeSortAndPage(t *testing.T) {
 	assert.Equal(t, analyticsv1.SortDirection_SORT_DIRECTION_ASC, request.GetOrderBy()[0].GetDirection())
 
 	where := request.GetWhere()
-	require.Len(t, where, 13)
+	require.Len(t, where, 12)
 	for _, candidate := range where {
 		for _, condition := range candidate.GetAnyOf() {
 			assert.NotEqual(t, "region_id", condition.GetColumn(), "regions travel in the scope only")
@@ -170,13 +176,6 @@ func TestAnomalousPricesListSendsFilterScopeSortAndPage(t *testing.T) {
 	assert.Equal(t, analyticsv1.Operator_OPERATOR_IN, method.GetOp())
 	assert.Equal(t, "Тендер", method.GetValues()[0].GetText())
 	assert.Equal(t, "Аукцион", method.GetValues()[1].GetText())
-
-	direction := clause(t, where, "above_median").GetAnyOf()
-	require.Len(t, direction, 1)
-	assert.Equal(t, analyticsv1.Operator_OPERATOR_IN, direction[0].GetOp())
-	require.Len(t, direction[0].GetValues(), 1)
-	assert.IsType(t, &analyticsv1.Value_Flag{}, direction[0].GetValues()[0].GetKind())
-	assert.True(t, direction[0].GetValues()[0].GetFlag())
 
 	customer := clause(t, where, "customer_name").GetAnyOf()
 	require.Len(t, customer, 2, "customer search matches the BIN or the name")
@@ -214,7 +213,7 @@ func TestAnomalousPricesListSendsFilterScopeSortAndPage(t *testing.T) {
 	assert.Equal(t, analyticsv1.Operator_OPERATOR_STARTS_WITH, code.GetOp())
 	assert.Equal(t, "2620", code.GetValues()[0].GetText())
 
-	deviation := clausesOn(where, "deviation_pct")
+	deviation := clausesOn(where, "goszakup_deviation_pct")
 	require.Len(t, deviation, 2)
 	assert.Equal(t, analyticsv1.Operator_OPERATOR_GREATER_OR_EQUAL, deviation[0].GetAnyOf()[0].GetOp())
 	assert.InDelta(t, 20.5, deviation[0].GetAnyOf()[0].GetValues()[0].GetNumber(), 0)
@@ -227,8 +226,8 @@ func TestAnomalousPricesListDefaults(t *testing.T) {
 	fake := anomalousPricesFake(anomalousPricesMarketRow())
 	reads := newTablesClient(t, fake).AnomalousPricesReads()
 
-	// No page, limit, sort, or regions; a single year only in Year; a
-	// deviation type that selects nothing; blank searches.
+	// No page, limit, sort, or regions; a single year only in Year; an
+	// unspecified deviation type; blank searches.
 	_, _, err := reads.List(t.Context(), export.AnomalousPriceCriteria{
 		Year: new(2025), DeviationType: new(0), CustomerSearch: "  ", IDSearch: " ", TruCode: new(""),
 	})
@@ -240,7 +239,7 @@ func TestAnomalousPricesListDefaults(t *testing.T) {
 	assert.Equal(t, uint32(1), request.GetPage().GetLimit())
 	assert.Zero(t, request.GetPage().GetOffset())
 	require.Len(t, request.GetOrderBy(), 1)
-	assert.Equal(t, "deviation_pct", request.GetOrderBy()[0].GetColumn())
+	assert.Equal(t, "goszakup_deviation_pct", request.GetOrderBy()[0].GetColumn())
 	assert.Equal(t, analyticsv1.SortDirection_SORT_DIRECTION_DESC, request.GetOrderBy()[0].GetDirection())
 
 	require.Len(t, request.GetWhere(), 1)
@@ -272,9 +271,9 @@ func TestAnomalousPricesOrder(t *testing.T) {
 		column       string
 		direction    analyticsv1.SortDirection
 	}{
-		{nil, nil, "deviation_pct", desc},
-		{nil, new("ASC"), "deviation_pct", asc},
-		{new("DEVIATION_PERCENTAGE"), new("DESC"), "deviation_pct", desc},
+		{nil, nil, "goszakup_deviation_pct", desc},
+		{nil, new("ASC"), "goszakup_deviation_pct", asc},
+		{new("DEVIATION_PERCENTAGE"), new("DESC"), "goszakup_deviation_pct", desc},
 		{new("ENSTRU_DEVIATION_PERCENTAGE"), new("ASC"), "enstru_deviation_pct", asc},
 		{new("GOSZAKUP_DEVIATION_PERCENTAGE"), new("DESC"), "goszakup_deviation_pct", desc},
 		{new("ACTUAL_PRICE"), new("ASC"), "actual_price", asc},
@@ -282,8 +281,8 @@ func TestAnomalousPricesOrder(t *testing.T) {
 		{new("GOSZAKUP_MEDIAN_PRICE"), new("ASC"), "goszakup_median_price", asc},
 		{new("ID"), new("ASC"), "id", asc},
 		// Fields the list never sorted by fall back to the deviation.
-		{new("YEAR"), new("ASC"), "deviation_pct", asc},
-		{new("customer_bin; DROP"), nil, "deviation_pct", desc},
+		{new("YEAR"), new("ASC"), "goszakup_deviation_pct", asc},
+		{new("customer_bin; DROP"), nil, "goszakup_deviation_pct", desc},
 		// Only the exact word asks for ascending.
 		{new("ID"), new("asc"), "id", desc},
 	} {
@@ -293,20 +292,15 @@ func TestAnomalousPricesOrder(t *testing.T) {
 	}
 }
 
+// Only high prices are anomalies, so a released client that filters by
+// direction gets every anomaly or none.
 func TestAnomalousPricesDeviationTypes(t *testing.T) {
 	t.Parallel()
 
-	for deviationType, want := range map[int]*bool{0: nil, 1: new(true), 2: new(false), 3: nil} {
+	for deviationType, want := range map[int]bool{0: true, 1: true, 2: false, 3: true} {
 		clauses, matches := anomalousPricesClauses(export.AnomalousPriceCriteria{DeviationType: &deviationType})
-		require.True(t, matches)
-		if want == nil {
-			assert.Empty(t, clauses, "deviation type %d selects every anomaly", deviationType)
-			continue
-		}
-		require.Len(t, clauses, 1)
-		direction := clauses[0].GetAnyOf()[0]
-		assert.Equal(t, "above_median", direction.GetColumn())
-		assert.Equal(t, *want, direction.GetValues()[0].GetFlag())
+		assert.Equal(t, want, matches, "deviation type %d", deviationType)
+		assert.Empty(t, clauses, "deviation type %d", deviationType)
 	}
 }
 
@@ -331,7 +325,7 @@ func TestAnomalousPricesListMapsEveryField(t *testing.T) {
 	t.Parallel()
 	fake := anomalousPricesFake(
 		anomalousPricesMarketRow(),
-		anomalousPricesReferenceRow(),
+		anomalousPricesPlainRow(),
 		// A row with nothing but its identifier.
 		map[string]*analyticsv1.Cell{"id": integerCell(6)},
 	)
@@ -343,50 +337,56 @@ func TestAnomalousPricesListMapsEveryField(t *testing.T) {
 	assert.Equal(t, int64(3), total)
 	require.Len(t, prices, 3)
 	assert.Equal(t, export.AnomalousPrice{
-		ID:                   9007199254740991,
-		ContractID:           11,
-		ContractPlanID:       12,
-		RefEnstruCode:        "262011.000.000001",
-		RefEnstruName:        new("Ноутбук — 10 шт"),
-		RefUnitsCode:         "839",
-		ActualPrice:          5000,
-		ComparedPrice:        new(500.0),
-		ComparedUnitCode:     "796",
-		ComparedToSource:     new("goszakup"),
-		ComparedTo:           new("effective compared price from description"),
-		EnstruMedianPrice:    new(400.0),
-		EnstruDeviationPct:   new(25.0),
-		GoszakupMedianPrice:  new(200.0),
-		GoszakupDeviationPct: new(150.0),
-		CustomerBin:          "100",
-		SupplierBin:          "200",
-		RegionID:             4,
-		Year:                 2025,
+		ID:                    9007199254740991,
+		ContractID:            11,
+		ContractPlanID:        12,
+		RefEnstruCode:         "262011.000.000001",
+		RefEnstruName:         new("Ноутбук — 10 шт"),
+		RefUnitsCode:          "839",
+		ActualPrice:           5000,
+		ComparedPrice:         new(500.0),
+		ComparedUnitCode:      "796",
+		ComparedTo:            new("effective compared price from description"),
+		EnstruMedianPrice:     new(400.0),
+		EnstruDeviationPct:    new(-25.0),
+		GoszakupMedianPrice:   new(200.0),
+		GoszakupDeviationPct:  new(150.0),
+		GoszakupLowerQuartile: new(100.0),
+		GoszakupUpperQuartile: new(225.0),
+		GoszakupBoundaryPrice: new(499.99),
+		GoszakupGroupSize:     new(int64(37)),
+		CustomerBin:           "100",
+		SupplierBin:           "200",
+		RegionID:              4,
+		Year:                  2025,
 	}, prices[0])
 	assert.Nil(t, prices[0].Customer, "the service fills the companies")
 	assert.Nil(t, prices[0].Supplier)
 
 	assert.Equal(t, export.AnomalousPrice{
-		ID:                 5,
-		ContractID:         31,
-		ContractPlanID:     32,
-		RefEnstruCode:      "172312.700.000000",
-		RefEnstruName:      nil, // an empty description is no description
-		RefUnitsCode:       "796",
-		ActualPrice:        90,
-		ComparedPrice:      new(90.0),
-		ComparedUnitCode:   "796",
-		ComparedToSource:   new("enstru"),
-		ComparedTo:         new("actual price"),
-		EnstruMedianPrice:  new(300.0),
-		EnstruDeviationPct: new(70.0),
-		// There is no market median to compare with.
-		GoszakupMedianPrice:  nil,
-		GoszakupDeviationPct: nil,
-		CustomerBin:          "500",
-		SupplierBin:          "600",
-		RegionID:             7,
-		Year:                 2024,
+		ID:               5,
+		ContractID:       31,
+		ContractPlanID:   32,
+		RefEnstruCode:    "172312.700.000000",
+		RefEnstruName:    nil, // an empty description is no description
+		RefUnitsCode:     "796",
+		ActualPrice:      900,
+		ComparedPrice:    new(900.0),
+		ComparedUnitCode: "796",
+		ComparedTo:       new("actual price"),
+		// There is no reference price to show.
+		EnstruMedianPrice:     nil,
+		EnstruDeviationPct:    nil,
+		GoszakupMedianPrice:   new(300.0),
+		GoszakupDeviationPct:  new(200.0),
+		GoszakupLowerQuartile: new(300.0),
+		GoszakupUpperQuartile: new(300.0),
+		GoszakupBoundaryPrice: new(345.0),
+		GoszakupGroupSize:     new(int64(30)),
+		CustomerBin:           "500",
+		SupplierBin:           "600",
+		RegionID:              7,
+		Year:                  2024,
 	}, prices[1])
 
 	assert.Equal(t, export.AnomalousPrice{ID: 6}, prices[2], "missing values map to zero values and nil")
@@ -394,7 +394,7 @@ func TestAnomalousPricesListMapsEveryField(t *testing.T) {
 
 func TestAnomalousPricesExportBatchContinuesAfterTheCursor(t *testing.T) {
 	t.Parallel()
-	fake := anomalousPricesFake(anomalousPricesMarketRow(), anomalousPricesReferenceRow())
+	fake := anomalousPricesFake(anomalousPricesMarketRow(), anomalousPricesPlainRow())
 	reads := newTablesClient(t, fake).AnomalousPricesReads()
 
 	batch, err := reads.ListExportBatch(t.Context(), export.AnomalousPriceCriteria{
@@ -406,7 +406,7 @@ func TestAnomalousPricesExportBatchContinuesAfterTheCursor(t *testing.T) {
 
 	require.Len(t, batch, 2)
 	assert.Equal(t, int64(9007199254740991), batch[0].ID)
-	assert.Equal(t, new("enstru"), batch[1].ComparedToSource)
+	assert.Equal(t, int64(5), batch[1].ID)
 
 	require.Len(t, fake.queries, 1)
 	request := fake.queries[0]
@@ -474,18 +474,20 @@ func TestAnomalousPricesExportBatchLargerThanAPageIsReadAsConsecutivePages(t *te
 	assert.Len(t, fake.queries, 3, "a batch of no rows is not asked for")
 }
 
-func TestAnomalousPricesComparisonWithTheMarketMedian(t *testing.T) {
+func TestAnomalousPricesComparisonDescribesTheGroupAndTheBoundary(t *testing.T) {
 	t.Parallel()
 	fake := anomalousPricesFake(anomalousPricesMarketRow())
 	reads := newTablesClient(t, fake).AnomalousPricesReads()
 
-	comparison, err := reads.Comparison(t.Context(), 9007199254740991)
+	comparison, err := reads.Comparison(withRegions(region.Astana, region.Almaty), 9007199254740991)
 	require.NoError(t, err)
 
-	require.Len(t, fake.queries, 1)
+	require.Len(t, fake.queries, 2)
 	request := fake.queries[0]
 	assert.Equal(t, "anomalous_prices", request.GetTable())
-	assert.True(t, request.GetScope().GetAllRegions(), "an anomaly is looked up by identifier alone")
+	assert.False(t, request.GetScope().GetAllRegions())
+	assert.Equal(t, []int32{int32(region.Astana), int32(region.Almaty)}, request.GetScope().GetAllowed().GetRegionIds(),
+		"the identifier of an anomaly does not open it outside the caller's regions")
 	assert.Equal(t, uint32(1), request.GetPage().GetLimit())
 	assert.Zero(t, request.GetPage().GetOffset())
 	assert.Empty(t, request.GetOrderBy())
@@ -511,6 +513,7 @@ func TestAnomalousPricesComparisonWithTheMarketMedian(t *testing.T) {
 			ComparedTo:       new("effective compared price from description"),
 			ComparedUnitCode: new("796"),
 			Year:             2025,
+			SignedVersion:    true,
 		},
 		// The comparable purchase is in the anomaly's catalogue code, year,
 		// and compared unit: a set is compared with pieces.
@@ -528,42 +531,40 @@ func TestAnomalousPricesComparisonWithTheMarketMedian(t *testing.T) {
 			ComparedUnitCode: new("796"),
 			Year:             2025,
 		},
-		ComparedToSource:    "goszakup",
 		MedianPrice:         200,
 		DeviationPercentage: 150,
+		LowerQuartile:       new(100.0),
+		UpperQuartile:       new(225.0),
+		BoundaryPrice:       new(499.99),
+		GroupSize:           new(int64(37)),
 		ComparedTo:          new("effective compared price from description"),
 	}, comparison)
 }
 
-func TestAnomalousPricesComparisonWithTheReferencePrice(t *testing.T) {
+// A group spans the country. Its median is a number of the group, while the
+// purchase behind it belongs to somebody's region.
+func TestAnomalousPricesComparisonLeavesOutAPurchaseOfAnotherRegion(t *testing.T) {
 	t.Parallel()
-	fake := anomalousPricesFake(anomalousPricesReferenceRow())
+	fake := anomalousPricesFake(anomalousPricesMarketRow())
+	fake.tables[contractsTable] = nil
 	reads := newTablesClient(t, fake).AnomalousPricesReads()
 
-	comparison, err := reads.Comparison(t.Context(), 5)
+	comparison, err := reads.Comparison(withRegions(region.Astana), 1)
 	require.NoError(t, err)
 
-	assert.Equal(t, anomalousprices.PriceComparison{
-		Actual: anomalousprices.PriceContract{
-			ContractID:       31,
-			ContractPlanID:   32,
-			CustomerBin:      "500",
-			SupplierBin:      "600",
-			RefEnstruCode:    "172312.700.000000",
-			RefUnitsCode:     "796",
-			RefEnstruName:    nil,
-			Price:            90,
-			ComparedPrice:    new(90.0),
-			ComparedTo:       new("actual price"),
-			ComparedUnitCode: new("796"),
-			Year:             2024,
-		},
-		Median:              nil, // a reference price has no purchase behind it
-		ComparedToSource:    "enstru",
-		MedianPrice:         300,
-		DeviationPercentage: 70,
-		ComparedTo:          new("actual price"),
-	}, comparison)
+	assert.Nil(t, comparison.Median)
+	assert.InDelta(t, 200, comparison.MedianPrice, 0)
+	require.Len(t, fake.queries, 2)
+	contracts := fake.queries[1]
+	assert.Equal(t, contractsTable, contracts.GetTable())
+	assert.Equal(t, []int32{int32(region.Astana)}, contracts.GetScope().GetAllowed().GetRegionIds())
+	assert.Equal(t, []string{"id IN 21"}, roadmapSignalWhere(contracts.GetWhere()))
+	assert.Equal(t, "b1", fake.queries[0].GetBuildId())
+	assert.Equal(t, "b1", contracts.GetBuildId(), "both reads are of one build")
+
+	comparison, err = reads.Comparison(withRegions(), 1)
+	require.NoError(t, err)
+	assert.NotNil(t, comparison.Median, "a caller of every region sees the purchase")
 }
 
 func TestAnomalousPricesComparisonOfAComparablePurchaseWithMissingValues(t *testing.T) {
@@ -575,7 +576,7 @@ func TestAnomalousPricesComparisonOfAComparablePurchaseWithMissingValues(t *test
 	delete(row, "compared_to")
 	reads := newTablesClient(t, anomalousPricesFake(row)).AnomalousPricesReads()
 
-	comparison, err := reads.Comparison(t.Context(), 1)
+	comparison, err := reads.Comparison(withRegions(), 1)
 	require.NoError(t, err)
 
 	assert.Nil(t, comparison.ComparedTo)
@@ -588,7 +589,7 @@ func TestAnomalousPricesComparisonOfAComparablePurchaseWithMissingValues(t *test
 
 	// A purchase is identified by both of its identifiers.
 	row["median_contract_plan_id"] = integerCell(0)
-	comparison, err = newTablesClient(t, anomalousPricesFake(row)).AnomalousPricesReads().Comparison(t.Context(), 1)
+	comparison, err = newTablesClient(t, anomalousPricesFake(row)).AnomalousPricesReads().Comparison(withRegions(), 1)
 	require.NoError(t, err)
 	assert.Nil(t, comparison.Median)
 }
@@ -597,8 +598,18 @@ func TestAnomalousPricesComparisonOfAnUnknownAnomalyFails(t *testing.T) {
 	t.Parallel()
 	reads := newTablesClient(t, anomalousPricesFake()).AnomalousPricesReads()
 
-	_, err := reads.Comparison(t.Context(), 404)
-	require.ErrorContains(t, err, "anomalous price 404: not found")
+	_, err := reads.Comparison(withRegions(), 404)
+	require.ErrorIs(t, err, indicator.ErrRiskIndicatorNotFound)
+	require.ErrorContains(t, err, "anomalous price 404")
+}
+
+func TestAnomalousPricesComparisonNeedsTheCallersRegions(t *testing.T) {
+	t.Parallel()
+	fake := anomalousPricesFake(anomalousPricesMarketRow())
+
+	_, err := newTablesClient(t, fake).AnomalousPricesReads().Comparison(t.Context(), 1)
+	require.ErrorContains(t, err, "caller regions not found")
+	assert.Empty(t, fake.queries)
 }
 
 func TestAnomalousPricesYearsAndLastUpdate(t *testing.T) {
@@ -641,7 +652,7 @@ func TestAnomalousPricesYearsAndLastUpdate(t *testing.T) {
 
 func TestAnomalousPricesLastUpdateBeforeTheFirstBuildIsUnknown(t *testing.T) {
 	t.Parallel()
-	reads := newTablesClient(t, anomalousPricesFake()).AnomalousPricesReads()
+	reads := newTablesClient(t, &tablesFake{}).AnomalousPricesReads()
 
 	updatedAt, err := reads.LastUpdatedAt(t.Context())
 	require.NoError(t, err)

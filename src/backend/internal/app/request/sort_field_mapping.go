@@ -26,6 +26,9 @@ func IsAllowedClientSortField(field string, indicator pbshared.SortIndicator) bo
 }
 
 func sortFieldMappings() map[pbshared.SortIndicator]map[string]string {
+	roadmapFields := map[string]string{
+		"ID": "ID", "YEAR": "YEAR", "REGION": "REGION", "AMOUNT": "AMOUNT", "SHARE": "SHARE", "COUNT": "COUNT",
+	}
 	return map[pbshared.SortIndicator]map[string]string{
 		pbshared.SortIndicator_SORT_INDICATOR_UNSPECIFIED: {},
 		pbshared.SortIndicator_SORT_INDICATOR_CONTRACT_SUM_INCREASE: {
@@ -91,6 +94,11 @@ func sortFieldMappings() map[pbshared.SortIndicator]map[string]string {
 			"GROUP_AVG_UNIT_PRICE": "GROUP_AVG_UNIT_PRICE", "ZSCORE": "ZSCORE", "GROUP_SIZE": "GROUP_SIZE",
 			"YEAR": "YEAR", "REGION": "REGION",
 		},
+		pbshared.SortIndicator_SORT_INDICATOR_DIRECT_AWARD_CONCENTRATION:   roadmapFields,
+		pbshared.SortIndicator_SORT_INDICATOR_REPEATED_NEED:                roadmapFields,
+		pbshared.SortIndicator_SORT_INDICATOR_MULTI_SUPPLIER_FRAGMENTATION: roadmapFields,
+		pbshared.SortIndicator_SORT_INDICATOR_PAYMENT_WITHOUT_ACT:          roadmapFields,
+		pbshared.SortIndicator_SORT_INDICATOR_SHARED_SUPPLIER_CONTACTS:     roadmapFields,
 		pbshared.SortIndicator_SORT_INDICATOR_SUSPICIOUS_CONTRACTS: {
 			"score": "score", "lastUpdateDate": "lastUpdateDate", "contractSum": "contractSum",
 		},

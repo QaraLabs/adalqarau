@@ -1,5 +1,6 @@
 import { Info } from "lucide-react";
 import { useMemo } from "react";
+import { ChartValuesTable } from "@/components/charts/chart-values-table";
 import { EmptyState, RetryableErrorState } from "@/components/data-state";
 import { Page } from "@/components/page-shell";
 import {
@@ -43,7 +44,7 @@ import {
   RateUnavailablePanel,
   YearSelect,
 } from "./indicator-rate-panels";
-import { buildRegionComparisonChart } from "./rate-charts";
+import { buildRegionComparisonChart, getRateChartValues } from "./rate-charts";
 import { getRateCopy } from "./rate-copy";
 import { RegionFunnel } from "./region-funnel";
 import {
@@ -243,7 +244,7 @@ export function RegionsTab({
         <div className="flex min-w-0 items-center gap-2">
           <label
             htmlFor="regions-indicator"
-            className="text-sm text-muted-foreground"
+            className="shrink-0 text-sm text-muted-foreground"
           >
             {m.visualization_indicator_label()}
           </label>
@@ -255,7 +256,7 @@ export function RegionsTab({
           >
             <SelectTrigger
               id="regions-indicator"
-              className="w-[300px] max-w-full"
+              className="w-[300px] min-w-0 shrink"
             >
               <SelectValue />
             </SelectTrigger>
@@ -279,7 +280,7 @@ export function RegionsTab({
         <div className="flex min-w-0 items-center gap-2">
           <label
             htmlFor="regions-region"
-            className="text-sm text-muted-foreground"
+            className="shrink-0 text-sm text-muted-foreground"
           >
             {copy.selectRegion}
           </label>
@@ -287,7 +288,10 @@ export function RegionsTab({
             value={String(selectedRegion)}
             onValueChange={(next) => onSearchChange({ region: Number(next) })}
           >
-            <SelectTrigger id="regions-region" className="w-[260px] max-w-full">
+            <SelectTrigger
+              id="regions-region"
+              className="w-[260px] min-w-0 shrink"
+            >
               <SelectValue placeholder={copy.selectRegion} />
             </SelectTrigger>
             <SelectContent>
@@ -350,6 +354,15 @@ export function RegionsTab({
                     onSearchChange({ region: region.key });
                   }
                 }}
+              />
+              <ChartValuesTable
+                categoryLabel={m.suspicious_contracts_region()}
+                values={getRateChartValues(
+                  comparison.rows,
+                  categories.map((category) => category.label),
+                  contract,
+                  rateCopy.chart,
+                )}
               />
               {contract.status === "unavailable" ? (
                 <RateUnavailablePanel rateCopy={rateCopy} />

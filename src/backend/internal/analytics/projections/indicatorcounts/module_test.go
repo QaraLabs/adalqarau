@@ -54,7 +54,9 @@ var requirements = []modtest.Step{
 	}},
 	{Module: duplicateplancosts.Module, Params: map[string]float64{"min_duplicate_count": 2}},
 	{Module: unitquantityanomalies.Module, Params: map[string]float64{"min_group_size": 30, "zscore_threshold": 3}},
-	{Module: anomalousprices.Module, Params: map[string]float64{"min_price": 100_000, "percentage_threshold": 15}},
+	{Module: anomalousprices.Module, Params: map[string]float64{
+		"min_price": 100_000, "percentage_threshold": 15, "min_group_size": 30, "fence_multiplier": 1.5,
+	}},
 	{Module: jointbidders.Module, Params: map[string]float64{
 		jointbidders.ParamThreshold: 70, jointbidders.ParamThroughYear: 2025, jointbidders.ParamThroughMonth: 12,
 	}},
@@ -115,7 +117,15 @@ var fixtures = modtest.Fixtures{Contracts: []*analyticsv1.ContractSnapshot{
 	contract(104, 101, "100000000001", 2023, 6),
 	// The other member's contract does not count.
 	contract(105, 105, "100000000002", 2022, 6),
+	// Neither does a deleted contract.
+	deletedContract(106, "100000000001", 2021, 6),
 }}
+
+func deletedContract(id int64, supplier string, year, region int32) *analyticsv1.ContractSnapshot {
+	snapshot := contract(id, id, supplier, year, region)
+	snapshot.Contract.Deleted = true
+	return snapshot
+}
 
 func build(t *testing.T) *modtest.Built {
 	t.Helper()

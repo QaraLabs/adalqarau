@@ -99,5 +99,3 @@ export const COMPANY_SUMMARY_CARD_CONFIG: readonly CompanySummaryCardConfig[] =
     labelKey: indicator.labelKey,
     fallbackKey: SUMMARY_FALLBACK_KEYS[indicator.sortIndicator],
   }));
-
-export const DEFAULT_COMPANY_YEAR = new Date().getFullYear();

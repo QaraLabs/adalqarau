@@ -2,6 +2,7 @@ import type {
   Request as UnloadRequest,
   UnloadInfo,
 } from "@proto/unload_excel/v1/unload_excel_pb";
+import { DeviationType } from "@proto/indicators/v1/anomalous_prices_pb";
 import {
   Indicator,
   UnloadExcelService,
@@ -11,6 +12,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { z } from "zod";
+import type { RiskBand } from "@/lib/risk-band";
+import { RISK_BANDS } from "@/lib/risk-band";
 import { m } from "@/paraglide/messages.js";
 import type {
   CommonFiltersInput,
@@ -45,13 +48,13 @@ export type UnloadRequestInput = {
   participantBins?: string[];
   minRiskScore?: number;
   maxRiskScore?: number;
-  deviationType?: number;
   minDeviation?: number;
   maxDeviation?: number;
   minimumJointTenderCount?: number;
   suspiciousUpdatedFrom?: string;
   suspiciousUpdatedThrough?: string;
   suspiciousContractStatusIds?: bigint[];
+  suspiciousPriorityLevel?: RiskBand;
 };
 export type CreateUnloadParams = {
   indicator: Indicator;
@@ -70,13 +73,13 @@ const unloadRequestSchema: z.ZodType<UnloadRequestInput> = z.object({
   participantBins: z.array(binSchema).max(10).optional(),
   minRiskScore: percentageSchema.optional(),
   maxRiskScore: percentageSchema.optional(),
-  deviationType: z.number().int().nonnegative().optional(),
   minDeviation: z.number().finite().optional(),
   maxDeviation: z.number().finite().optional(),
   minimumJointTenderCount: positiveIntegerSchema.optional(),
   suspiciousUpdatedFrom: z.string().date().optional(),
   suspiciousUpdatedThrough: z.string().date().optional(),
   suspiciousContractStatusIds: z.array(z.bigint().positive()).optional(),
+  suspiciousPriorityLevel: z.enum(RISK_BANDS).optional(),
 });
 
 const createUnloadParamsSchema: z.ZodType<CreateUnloadParams> = z.object({
@@ -84,6 +87,15 @@ const createUnloadParamsSchema: z.ZodType<CreateUnloadParams> = z.object({
   author: z.string().trim().min(1).max(500),
   request: unloadRequestSchema,
 });
+
+/**
+ * Whether the same export can still be made. Low prices were listed until
+ * backend 3.0.7. An export of them asked again without its direction would
+ * return high prices, and with it nothing.
+ */
+export function isUnloadRepeatable(unload: UnloadInfo): boolean {
+  return unload.request?.deviationType !== DeviationType.UNDERPRICED;
+}
 
 export function buildRepeatUnloadParams(
   unload: UnloadInfo,
@@ -112,7 +124,6 @@ export function buildRepeatUnloadParams(
       participantBins: request?.participantBins,
       minRiskScore: request?.minRiskScore,
       maxRiskScore: request?.maxRiskScore,
-      deviationType: request?.deviationType,
       minDeviation: request?.minDeviation,
       maxDeviation: request?.maxDeviation,
       minimumJointTenderCount:
@@ -122,6 +133,7 @@ export function buildRepeatUnloadParams(
       suspiciousUpdatedFrom: request?.suspiciousUpdatedFrom,
       suspiciousUpdatedThrough: request?.suspiciousUpdatedThrough,
       suspiciousContractStatusIds: request?.suspiciousContractStatusIds,
+      suspiciousPriorityLevel: request?.suspiciousPriorityLevel,
     },
   });
 }

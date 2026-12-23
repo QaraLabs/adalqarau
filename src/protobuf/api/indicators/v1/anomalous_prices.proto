@@ -9,15 +9,20 @@ import "shared/v1/shared.proto";
 
 option go_package = "github.com/QaraLabs/adalqarau/src/backend/internal/pb/indicators/v1";
 
-// AnomalousPricesService analyzes contract prices against market median
-// prices. Identifies potential fraud through significant price deviations
-// (>15% by default). Supports filtering by deviation type
-// (overpriced/underpriced), sorting, and pagination.
+// AnomalousPricesService lists planned items priced far above their group: the
+// items of the same catalogue code, unit, and financial year. An item is
+// listed when its compared price is at or above the group's boundary, which is
+// the greater of
+//   - Tukey's upper fence on the logarithm of the price,
+//     Q3 * (Q3 / Q1) ^ 1.5 by default, and
+//   - 15% above the group's median by default.
+// A group needs at least 30 prices by default. Low prices are not listed. A
+// listed item is a reason to look at the contract, not a proof of an overpriced
+// purchase: one catalogue code can cover different goods.
 
 service AnomalousPricesService {
-  // GetAnomalousPrices retrieves contracts with prices deviating from
-  // market median. Returns paginated results with deviation analysis
-  // and filtering options.
+  // GetAnomalousPrices retrieves one page of the listed items with their
+  // comparisons.
   rpc GetAnomalousPrices(GetAnomalousPricesRequest) returns (GetAnomalousPricesResponse) {
     option (google.api.http) = {
       post: "/v1/anomalous_prices"
@@ -25,8 +30,9 @@ service AnomalousPricesService {
     };
   }
 
-  // GetAnomalousPriceComparison retrieves the anomalous contract plan
-  // and the representative Goszakup contract plan closest to the median.
+  // GetAnomalousPriceComparison retrieves a listed item, the numbers of its
+  // group that decided, and the purchase of the group priced closest to the
+  // median. It fails with NOT_FOUND when the caller has no such item.
   rpc GetAnomalousPriceComparison(GetAnomalousPriceComparisonRequest) returns (GetAnomalousPriceComparisonResponse) {
     option (google.api.http) = {
       post: "/v1/anomalous_prices/comparison"
@@ -46,13 +52,14 @@ message AnomalousPricesServiceGetFilterOptionsResponse {
   shared.v1.FilterOptions options = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
-// DeviationType specifies the direction of price deviation.
+// DeviationType specifies the direction of price deviation. Only high prices
+// are listed, so a filter by direction either keeps every item or none.
 enum DeviationType {
   // Default value - returns all deviations.
   DEVIATION_TYPE_UNSPECIFIED = 0;
-  // Price is higher than market median.
+  // Price is higher than market median. Matches every listed item.
   DEVIATION_TYPE_OVERPRICED = 1;
-  // Price is lower than market median.
+  // Price is lower than market median. Matches no listed item.
   DEVIATION_TYPE_UNDERPRICED = 2;
 }
 
@@ -61,15 +68,15 @@ message GetAnomalousPricesRequest {
   reserved "search_text", "year", "sort_criteria", "status", "regions", "hide_extreme_deviations", "extreme_deviation_threshold";
   // Pagination parameters (page and limit).
   shared.v1.PaginationRequest pagination = 4 [(google.api.field_behavior) = OPTIONAL];
-  // Filter by deviation type (overpriced, underpriced, or all).
+  // Filter by deviation type. Kept for released clients; see DeviationType.
   DeviationType deviation_type = 6 [(google.api.field_behavior) = OPTIONAL];
   // Filter by TRU code (goods/works/services code).
   string tru_code = 7 [(google.api.field_behavior) = OPTIONAL];
   // Common filters. Tender ID is not applied because anomalous-price rows have no tender relation.
   shared.v1.CommonFilters common_filters = 11 [(google.api.field_behavior) = OPTIONAL];
-  // Minimum absolute deviation percentage.
+  // Minimum percentage above the Goszakup median.
   optional double min_deviation = 12 [(google.api.field_behavior) = OPTIONAL];
-  // Maximum absolute deviation percentage.
+  // Maximum percentage above the Goszakup median.
   optional double max_deviation = 13 [(google.api.field_behavior) = OPTIONAL];
   shared.v1.SortCriteria sort = 14 [(google.api.field_behavior) = OPTIONAL];
 }
@@ -86,11 +93,26 @@ message GetAnomalousPriceComparisonRequest {
 
 message GetAnomalousPriceComparisonResponse {
   AnomalousPriceContract actual = 1 [(google.api.field_behavior) = REQUIRED];
+  // The purchase nearest to the median. Absent when it is outside the caller's
+  // regions; the numbers of the group are given either way.
   optional AnomalousPriceContract median = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Always "goszakup": the reference price of the ENS-TRU registry does not
+  // decide. Kept for released clients.
   string compared_to_source = 3 [(google.api.field_behavior) = REQUIRED];
+  // Median price of the group.
   double median_price = 4 [(google.api.field_behavior) = REQUIRED];
+  // Percentage by which the compared price is above the median.
   double deviation_percentage = 5 [(google.api.field_behavior) = REQUIRED];
   optional string compared_to = 6 [(google.api.field_behavior) = OPTIONAL];
+  // First quartile of the group's prices.
+  optional double lower_quartile = 7 [(google.api.field_behavior) = OPTIONAL];
+  // Third quartile of the group's prices.
+  optional double upper_quartile = 8 [(google.api.field_behavior) = OPTIONAL];
+  // Boundary that decided: the item is listed because its compared price is at
+  // or above it.
+  optional double boundary_price = 9 [(google.api.field_behavior) = OPTIONAL];
+  // Number of prices in the group.
+  optional int64 group_size = 10 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message AnomalousPriceContract {
@@ -106,6 +128,9 @@ message AnomalousPriceContract {
   optional string compared_to = 10 [(google.api.field_behavior) = OPTIONAL];
   optional string compared_unit_code = 11 [(google.api.field_behavior) = OPTIONAL];
   int32 year = 12 [(google.api.field_behavior) = REQUIRED];
+  // Whether the item is the one the contract was signed for and is no longer in
+  // force, because the contract was amended, transferred, or terminated later.
+  bool signed_version = 13 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message AnomalousPrice {
@@ -127,11 +152,12 @@ message AnomalousPrice {
   optional double compared_price = 22 [(google.api.field_behavior) = OPTIONAL];
   // Median price from ENS-TRU registry (official reference prices).
   optional double enstru_median_price = 7 [(google.api.field_behavior) = OPTIONAL];
-  // Percentage deviation from ENS-TRU median (absolute value).
+  // Percentage deviation from ENS-TRU median (absolute value). The compared
+  // price can be below that median, which has no part in listing an item.
   optional double enstru_deviation_percentage = 8 [(google.api.field_behavior) = OPTIONAL];
   // Median price calculated from Goszakup contracts (market prices).
   optional double goszakup_median_price = 19 [(google.api.field_behavior) = OPTIONAL];
-  // Percentage deviation from Goszakup median (absolute value).
+  // Percentage by which the compared price is above the Goszakup median.
   optional double goszakup_deviation_percentage = 20 [(google.api.field_behavior) = OPTIONAL];
   // Customer's Business Identification Number.
   string customer_bin = 9 [(google.api.field_behavior) = REQUIRED];
@@ -145,10 +171,20 @@ message AnomalousPrice {
   int32 region_id = 13 [(google.api.field_behavior) = REQUIRED];
   // Effective unit code used for comparison.
   optional string compared_unit_code = 23 [(google.api.field_behavior) = OPTIONAL];
-  // Source of the selected comparison basis.
+  // Source of the comparison basis. Always "goszakup"; kept for released
+  // clients.
   optional string compared_to_source = 24 [(google.api.field_behavior) = OPTIONAL];
   // Human-readable description of what was used for comparison.
   optional string compared_to = 25 [(google.api.field_behavior) = OPTIONAL];
   // Financial year of the contract.
   int32 year = 14 [(google.api.field_behavior) = REQUIRED];
+  // First quartile of the group's prices.
+  optional double goszakup_lower_quartile = 26 [(google.api.field_behavior) = OPTIONAL];
+  // Third quartile of the group's prices.
+  optional double goszakup_upper_quartile = 27 [(google.api.field_behavior) = OPTIONAL];
+  // Boundary that decided: the item is listed because its compared price is at
+  // or above it.
+  optional double goszakup_boundary_price = 28 [(google.api.field_behavior) = OPTIONAL];
+  // Number of prices in the group.
+  optional int64 goszakup_group_size = 29 [(google.api.field_behavior) = OPTIONAL];
 }

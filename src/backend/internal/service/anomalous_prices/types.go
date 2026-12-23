@@ -19,14 +19,20 @@ type PriceContract struct {
 	ComparedTo       *string
 	ComparedUnitCode *string
 	Year             int
+	// SignedVersion tells that the item is no longer in force: the contract
+	// was amended or ended after it was signed for the item.
+	SignedVersion bool
 }
 
 type PriceComparison struct {
 	Actual              PriceContract
 	Median              *PriceContract
-	ComparedToSource    string
 	MedianPrice         float64
 	DeviationPercentage float64
+	LowerQuartile       *float64
+	UpperQuartile       *float64
+	BoundaryPrice       *float64
+	GroupSize           *int64
 	ComparedTo          *string
 }
 

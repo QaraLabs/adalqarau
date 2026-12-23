@@ -43,6 +43,8 @@ func (*testReportDependencies) UploadFile(context.Context, string, string, []byt
 func (*testReportDependencies) PresignFileDownload(context.Context, string, string, time.Duration) (string, error) {
 	return "", nil
 }
+func (*testReportDependencies) DeleteFile(context.Context, string, string) error { return nil }
+
 func (*testReportDependencies) FileExists(context.Context, string, string) (bool, error) {
 	return false, nil
 }
@@ -50,8 +52,8 @@ func (*testReportDependencies) GetBucket() string { return "test" }
 func (*testReportDependencies) GetDailyCompanyReport(context.Context, string, time.Time, string, string) (string, string, time.Time, error) {
 	return "", "", time.Time{}, nil
 }
-func (*testReportDependencies) UpsertDailyCompanyReport(context.Context, string, time.Time, string, string, string, string, string) error {
-	return nil
+func (*testReportDependencies) PublishDailyCompanyReport(context.Context, string, time.Time, string, string, string, string, string, string) (bool, error) {
+	return true, nil
 }
 func (*testReportDependencies) ListUserReports(context.Context, string) ([]companyindicators.UserReport, error) {
 	return nil, nil

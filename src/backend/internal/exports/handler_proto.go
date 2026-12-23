@@ -52,6 +52,10 @@ func requestToProto(filter export.GetIndicatorFilter) *pb.Request {
 		date := filter.SuspiciousToDate.AddDate(0, 0, -1).Format(time.DateOnly)
 		suspiciousUpdatedThrough = &date
 	}
+	var suspiciousPriorityLevel *string
+	if filter.SuspiciousRiskLevel != "" {
+		suspiciousPriorityLevel = &filter.SuspiciousRiskLevel
+	}
 	return &pb.Request{
 		IsFetchAll: filter.IsFetchAll,
 		Sort:       sortCriteriaToProto(filter.Sort),
@@ -80,6 +84,7 @@ func requestToProto(filter export.GetIndicatorFilter) *pb.Request {
 		SuspiciousContractStatusIds: append(
 			[]int64(nil), filter.SuspiciousStatusIDs...,
 		),
+		SuspiciousPriorityLevel: suspiciousPriorityLevel,
 	}
 }
 

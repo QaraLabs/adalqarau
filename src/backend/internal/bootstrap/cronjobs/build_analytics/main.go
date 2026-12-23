@@ -12,6 +12,7 @@ import (
 
 	"github.com/QaraLabs/adalqarau/src/backend/config"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/adapter/analytics"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/bootstrap/version"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/contract"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/indicator"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/serviceconfig"
@@ -241,6 +242,8 @@ func StepParams(in StepInputs) (analytics.StepParams, error) {
 		"anomalous_prices": {
 			"min_price":            cfg.AnomalousPriceMinPrice,
 			"percentage_threshold": cfg.AnomalousPricePercentageThreshold,
+			"min_group_size":       float64(cfg.AnomalousPriceMinGroupSize),
+			"fence_multiplier":     cfg.AnomalousPriceFenceMultiplier,
 		},
 		"accelerated_payments": {
 			"sum_threshold": cfg.IndicatorSumThreshold,
@@ -291,9 +294,11 @@ func paymentsAsOf(scheduledAt time.Time) (time.Time, error) {
 	return time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, zone), nil
 }
 
-// BuildID names the build of an occurrence, for example "n20261013t180000".
-// The identifier is derived from the occurrence so that every attempt of it
-// addresses the same build.
+// BuildID names the build of an occurrence, for example
+// "n20261013t180000_a1b2c3d". The identifier is derived from the occurrence so
+// that every attempt of it addresses the same build, and from the revision so
+// that an attempt after a deploy starts over: continuing would publish steps
+// of two releases as one build.
 func BuildID(scheduledAt time.Time) string {
-	return "n" + scheduledAt.UTC().Format("20060102t150405")
+	return "n" + scheduledAt.UTC().Format("20060102t150405") + "_" + version.ShortCommit()
 }

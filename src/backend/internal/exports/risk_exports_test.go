@@ -22,7 +22,7 @@ func TestRiskExportFilterPreservesStoredFilters(t *testing.T) {
 			Customer: "customer", CustomerBIN: "123", Supplier: "supplier", SupplierBIN: "456",
 			ID: "77", ContractID: "88", TenderID: "99",
 		},
-	}, "unit")
+	})
 
 	assert.Equal(t, []int32{2025}, filter.Years)
 	assert.Equal(t, []int32{12}, filter.Months)

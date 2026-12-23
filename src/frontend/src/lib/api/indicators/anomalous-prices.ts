@@ -1,7 +1,4 @@
-import {
-  AnomalousPricesService,
-  DeviationType,
-} from "@proto/indicators/v1/anomalous_prices_pb";
+import { AnomalousPricesService } from "@proto/indicators/v1/anomalous_prices_pb";
 import { useQuery } from "@tanstack/react-query";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -16,12 +13,10 @@ import { positiveBigIntSchema } from "../validation";
 
 const QK = "anomalous-prices";
 
-export { DeviationType };
 export type AnomalousPricesFilters = {
   pagination: PaginationInput;
   commonFilters?: CommonFiltersInput;
   truCode?: string;
-  deviationType?: number;
   minDeviation?: number;
   maxDeviation?: number;
   sort?: SortCriteriaInput;

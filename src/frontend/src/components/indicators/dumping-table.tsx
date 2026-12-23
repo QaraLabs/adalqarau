@@ -1,7 +1,7 @@
 import type { MinimalDumpingContract } from "@proto/indicators/v1/minimal_dumping_pb";
 import type { SuperDumpingContract } from "@proto/indicators/v1/super_dumping_pb";
 import { CompanyLink } from "@/components/indicators/company-link";
-import { formatCurrency } from "@/lib/formatters";
+import { formatCurrency, formatSignedPercent } from "@/lib/formatters";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { DataTableColumnDef } from "../ui/data-table";
@@ -134,7 +134,7 @@ export function DumpingTable({
       ),
       cell: ({ row }) => (
         <span className="text-sm font-medium text-destructive">
-          -{row.original.dumpingPercentage.toFixed(1)}%
+          {formatSignedPercent(-row.original.dumpingPercentage)}
         </span>
       ),
       meta: {

@@ -64,10 +64,15 @@ func RequestIDConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFu
 
 var _optionalAuthProcedures = map[string]struct{}{}
 
-// AuthConnectInterceptor validates Authula JWTs for Connect requests.
+// AuthConnectInterceptor validates Authula JWTs for Connect requests. A token is
+// called invalid only when the validator rejects it: clients drop the session
+// then, so a validator that could not check the token fails like a handler.
 func AuthConnectInterceptor(
+	logger *slog.Logger,
 	validateToken ValidateAuthulaJWTFunc,
 ) connect.UnaryInterceptorFunc {
+	logging.Required(logger)
+
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			procedure := req.Spec().Procedure
@@ -84,7 +89,10 @@ func AuthConnectInterceptor(
 			}
 
 			user, err := validateToken(ctx, token)
-			if err != nil || user.Username == "" {
+			if err != nil {
+				return nil, clientError(ctx, logger, procedure, err)
+			}
+			if user.Username == "" {
 				return nil, newReasonError(connect.CodeUnauthenticated, apperror.ReasonInvalidOrExpiredToken)
 			}
 
@@ -219,31 +227,38 @@ func AppErrorConnectInterceptor(logger *slog.Logger) connect.UnaryInterceptorFun
 				return resp, nil
 			}
 
-			// Whatever a handler called it, this is not a missing record.
-			if errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
-				return resp, newReasonError(connect.CodeFailedPrecondition, apperror.ReasonAnalyticsNotBuilt)
-			}
-
-			if appErr, ok := errors.AsType[*apperror.Error](err); ok {
-				return resp, newReasonError(categoryCode(appErr.Category()), appErr.Reason())
-			}
-
-			if connectErr, ok := errors.AsType[*connect.Error](err); ok {
-				return resp, connectErr
-			}
-
-			// Client disconnected — not a server error.
-			if errors.Is(err, context.Canceled) {
-				return resp, newReasonError(connect.CodeCanceled, apperror.ReasonRequestCanceled)
-			}
-
-			logger.ErrorContext(ctx, "Unmapped error caught by interceptor",
-				logging.WithError(err),
-				slog.String("procedure", req.Spec().Procedure))
-
-			return resp, newReasonError(connect.CodeInternal, apperror.ReasonUnexpectedError)
+			return resp, clientError(ctx, logger, req.Spec().Procedure, err)
 		}
 	}
+}
+
+func clientError(ctx context.Context, logger *slog.Logger, procedure string, err error) *connect.Error {
+	// Whatever a handler called it, this is not a missing record.
+	if errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
+		return newReasonError(connect.CodeFailedPrecondition, apperror.ReasonAnalyticsNotBuilt)
+	}
+	if errors.Is(err, apperror.ErrAnalyticsOutdated) {
+		return newReasonError(connect.CodeFailedPrecondition, apperror.ReasonAnalyticsOutdated)
+	}
+
+	if appErr, ok := errors.AsType[*apperror.Error](err); ok {
+		return newReasonError(categoryCode(appErr.Category()), appErr.Reason())
+	}
+
+	if connectErr, ok := errors.AsType[*connect.Error](err); ok {
+		return connectErr
+	}
+
+	// Client disconnected — not a server error.
+	if errors.Is(err, context.Canceled) {
+		return newReasonError(connect.CodeCanceled, apperror.ReasonRequestCanceled)
+	}
+
+	logger.ErrorContext(ctx, "Unmapped error caught by interceptor",
+		logging.WithError(err),
+		slog.String("procedure", procedure))
+
+	return newReasonError(connect.CodeInternal, apperror.ReasonUnexpectedError)
 }
 
 // newReasonError builds a client-facing error from public data only: the message
@@ -389,7 +404,7 @@ func ViewerAccessConnectInterceptor(logger *slog.Logger) connect.UnaryIntercepto
 
 // shouldNotifyTelegramConnect checks if the error should trigger a Telegram notification.
 func shouldNotifyTelegramConnect(err error) bool {
-	if isContextCanceledError(err) || errors.Is(err, apperror.ErrAnalyticsNotBuilt) {
+	if isContextCanceledError(err) || errors.Is(err, apperror.ErrAnalyticsNotBuilt) || errors.Is(err, apperror.ErrAnalyticsOutdated) {
 		return false
 	}
 

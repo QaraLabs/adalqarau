@@ -118,6 +118,7 @@ func Run(ctx context.Context, logger *slog.Logger) error {
 	deps := &dependencies{
 		logger:            logger,
 		cfg:               cfg,
+		startedAt:         time.Now(),
 		location:          location,
 		pool:              pool,
 		queries:           queries,
@@ -252,6 +253,7 @@ func openPool(
 type dependencies struct {
 	logger            *slog.Logger
 	cfg               *config.Config
+	startedAt         time.Time
 	location          *time.Location
 	pool              *pgxpool.Pool
 	queries           *db.Queries

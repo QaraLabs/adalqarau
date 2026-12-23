@@ -23,6 +23,8 @@ import (
 const (
 	authulaJWTCacheTTL   = 2 * time.Minute
 	maxCachedAuthulaJWTs = 4096
+	// sharedLookupTimeout bounds a lookup that no longer ends with a request.
+	sharedLookupTimeout = 10 * time.Second
 )
 
 type cachedAuthulaJWT struct {
@@ -81,18 +83,24 @@ func (v *AuthulaJWTValidator) ValidateToken(
 	}
 
 	// Deduplicate concurrent misses for the same token (e.g. a browser loading
-	// several RPCs right after token refresh or TTL expiry).
+	// several RPCs right after token refresh or TTL expiry). The lookup serves
+	// every waiting request, so it must not end with the one that started it.
 	loaded, err, _ := v.lookupGroup.Do(tokenHash, func() (any, error) {
+		lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sharedLookupTimeout)
+		defer cancel()
 		lookupNow := time.Now()
 		if user, cacheHit := v.cachedUser(tokenHash, lookupNow); cacheHit {
 			return user, nil
 		}
-		authulaUser, getErr := v.auth.CoreServices().UserService.GetByID(ctx, authulaUserID)
-		if getErr != nil || authulaUser == nil {
+		authulaUser, getErr := v.auth.CoreServices().UserService.GetByID(lookupCtx, authulaUserID)
+		if getErr != nil {
+			return appauth.User{}, fmt.Errorf("load authula user: %w", getErr)
+		}
+		if authulaUser == nil {
 			return appauth.User{}, invalidAuthulaJWT("authula user not found")
 		}
 		user, upsertErr := v.authSvc.UpsertGoogleUser(
-			ctx,
+			lookupCtx,
 			authulaUser.ID,
 			authulaUser.Email,
 			authulaUser.Name,

@@ -26,6 +26,8 @@ const (
 	// Anomalous prices config.
 	KeyAnomalousPricePercentageThreshold = "anomalous_price_percentage_threshold"
 	KeyAnomalousPriceMinPrice            = "anomalous_price_min_price"
+	KeyAnomalousPriceMinGroupSize        = "anomalous_price_min_group_size"
+	KeyAnomalousPriceFenceMultiplier     = "anomalous_price_fence_multiplier"
 
 	// Indicator sum threshold (for contract_diff, dumping, problematic).
 	KeyIndicatorSumThreshold = "indicator_sum_threshold"
@@ -66,6 +68,8 @@ const (
 	// Anomalous prices defaults.
 	DefaultAnomalousPricePercentageThreshold = 15.0
 	DefaultAnomalousPriceMinPrice            = 100_000.0
+	DefaultAnomalousPriceMinGroupSize        = 30
+	DefaultAnomalousPriceFenceMultiplier     = 1.5
 
 	// Indicator sum threshold (for contract_diff, dumping, problematic).
 	DefaultIndicatorSumThreshold = 10_000_000.0
@@ -191,6 +195,10 @@ type BusinessConfig struct {
 	// Anomalous prices.
 	AnomalousPricePercentageThreshold float64
 	AnomalousPriceMinPrice            float64
+	// The number of prices a group needs, and Tukey's multiplier of the
+	// interquartile range on the logarithm of the price.
+	AnomalousPriceMinGroupSize    int
+	AnomalousPriceFenceMultiplier float64
 
 	// Indicator sum threshold (for contract_diff, dumping, problematic).
 	IndicatorSumThreshold float64
@@ -219,6 +227,8 @@ func DefaultBusinessConfig() BusinessConfig {
 		ProblematicContractsPaymentDays:   DefaultProblematicContractsPaymentDays,
 		AnomalousPricePercentageThreshold: DefaultAnomalousPricePercentageThreshold,
 		AnomalousPriceMinPrice:            DefaultAnomalousPriceMinPrice,
+		AnomalousPriceMinGroupSize:        DefaultAnomalousPriceMinGroupSize,
+		AnomalousPriceFenceMultiplier:     DefaultAnomalousPriceFenceMultiplier,
 		IndicatorSumThreshold:             DefaultIndicatorSumThreshold,
 		ContractFragmentationMinSum:       DefaultContractFragmentationMinSum,
 		ContractFragmentationMaxSum:       DefaultContractFragmentationMaxSum,
@@ -241,6 +251,7 @@ func NewBusinessConfigFromMap(m ConfigMap) (BusinessConfig, error) {
 		{KeyCustomerSupplierPairsThreshold, &result.CustomerSupplierPairsThreshold},
 		{KeyAnomalousPricePercentageThreshold, &result.AnomalousPricePercentageThreshold},
 		{KeyAnomalousPriceMinPrice, &result.AnomalousPriceMinPrice},
+		{KeyAnomalousPriceFenceMultiplier, &result.AnomalousPriceFenceMultiplier},
 		{KeyIndicatorSumThreshold, &result.IndicatorSumThreshold},
 		{KeyContractFragmentationMinSum, &result.ContractFragmentationMinSum},
 		{KeyContractFragmentationMaxSum, &result.ContractFragmentationMaxSum},
@@ -261,6 +272,7 @@ func NewBusinessConfigFromMap(m ConfigMap) (BusinessConfig, error) {
 		{KeyContractSyncChunkDays, &result.ContractSyncChunkDays},
 		{KeyCustomerSupplierPairsMinCount, &result.CustomerSupplierPairsMinCount},
 		{KeyProblematicContractsPaymentDays, &result.ProblematicContractsPaymentDays},
+		{KeyAnomalousPriceMinGroupSize, &result.AnomalousPriceMinGroupSize},
 		{KeyContractFragmentationMonthRange, &result.ContractFragmentationMonthRange},
 	}
 	for _, item := range intValues {

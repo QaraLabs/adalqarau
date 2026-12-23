@@ -141,6 +141,10 @@ type stepKey struct {
 // refreshes the cache immediately.
 const publishedCacheTTL = 5 * time.Second
 
+// sharedLookupTimeout bounds a registry lookup that no longer ends with a
+// request.
+const sharedLookupTimeout = 30 * time.Second
+
 var buildIDPattern = regexp.MustCompile(`^[a-z0-9_]{1,40}$`)
 
 // NewManager returns a Manager over the registry in the base database of db.
@@ -354,7 +358,7 @@ func (m *Manager) Published(ctx context.Context) (Build, error) {
 
 	// Deduplicate concurrent refreshes when the short TTL expires so a burst of
 	// reads hits ClickHouse once instead of once per in-flight query.
-	loaded, err, _ := m.publishedGroup.Do("published", func() (any, error) {
+	return m.shareLookup(ctx, "published", func(ctx context.Context) (Build, error) {
 		startedAt := m.now()
 		var rows []buildRow
 		const query = `
@@ -378,14 +382,6 @@ LIMIT 1`
 		m.setPublishedIfNewer(&found, startedAt)
 		return found, nil
 	})
-	if err != nil {
-		return Build{}, err
-	}
-	found, ok := loaded.(Build)
-	if !ok {
-		return Build{}, fmt.Errorf("resolve build: unexpected result type %T", loaded)
-	}
-	return found, nil
 }
 
 // PublishedByID returns a published build by identifier for pinned reads.
@@ -404,7 +400,7 @@ func (m *Manager) PublishedByID(ctx context.Context, buildID string) (Build, err
 	}
 	m.publishedMu.Unlock()
 
-	loaded, err, _ := m.publishedGroup.Do("id:"+buildID, func() (any, error) {
+	return m.shareLookup(ctx, "id:"+buildID, func(ctx context.Context) (Build, error) {
 		var rows []buildRow
 		const query = `
 SELECT build_id, status, created_at, published_at
@@ -422,6 +418,20 @@ WHERE build_id = ?`
 		}
 		m.cachePublishedByID(found)
 		return found, nil
+	})
+}
+
+// shareLookup gives concurrent readers one registry lookup. It serves all of
+// them, so it must not end with the request that started it.
+func (m *Manager) shareLookup(
+	ctx context.Context,
+	key string,
+	lookup func(context.Context) (Build, error),
+) (Build, error) {
+	loaded, err, _ := m.publishedGroup.Do(key, func() (any, error) {
+		lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sharedLookupTimeout)
+		defer cancel()
+		return lookup(lookupCtx)
 	})
 	if err != nil {
 		return Build{}, err

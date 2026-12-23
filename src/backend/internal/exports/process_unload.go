@@ -9,14 +9,21 @@ import (
 	"fmt"
 	"log/slog"
 	"strconv"
+	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/model/apperror"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/model/export"
 )
 
 // errUnloadLeaseLost is an attempt finding that a newer attempt or a
 // cancellation replaced its lease token.
 var errUnloadLeaseLost = errors.New("unload lease was lost")
+
+// ErrUnloadWaitsForBuild is an attempt that needs a build this release has not
+// published yet. The request is waiting again and should be retried later
+// without counting the attempt.
+var ErrUnloadWaitsForBuild = errors.New("unload waits for the next analytics build")
 
 // ProcessUnload makes one attempt at an export. River runs it with the ID its
 // job carries, never two attempts of one job at once except after rescuing a
@@ -50,6 +57,12 @@ func (s *Service) ProcessUnload(ctx context.Context, unloadID int64, final bool)
 		// attempt with a deadline instead.
 		if errors.Is(ctx.Err(), context.Canceled) {
 			final = false
+		}
+		// After a deploy the next build is on its way and takes longer than
+		// the attempts of an export.
+		if errors.Is(err, apperror.ErrAnalyticsOutdated) && time.Since(unload.CreatedAt) < unloadBuildWait {
+			final = false
+			err = fmt.Errorf("%w: %w", ErrUnloadWaitsForBuild, err)
 		}
 		return errors.Join(
 			fmt.Errorf("process unload %d: %w", unload.ID, err),

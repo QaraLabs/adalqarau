@@ -16,7 +16,7 @@ const (
 	ParamThresholdMedium               = "threshold_medium"
 )
 
-// Module is the review-priority score, algorithm version 3. The statuses in
+// Module is the review-priority score, algorithm version 4. The statuses in
 // which a contract is scored, the competitive procurement methods, the bands
 // of each factor, and the limits of the discount-then-growth rule are
 // constants of the definition in the sql directory.
@@ -75,6 +75,12 @@ var Module = module.Module{
 			{Name: "risk_level", Kind: module.Text},
 			{Name: "algorithm_version", Kind: module.Integer},
 			{Name: "top_reasons", Kind: module.Texts},
+			// The same reasons in the same order without their wording: a
+			// JSON list, each with code, numbers by name, and, for shared
+			// contacts, contact_types. The code is the factor of the reason,
+			// or no_risk_factors or insufficient_data when there is none.
+			// Shares are from 0 to 1, percentages from 0 to 100.
+			{Name: "reason_details", Kind: module.Text},
 			// A JSON list of the factors in a fixed order, each with factor,
 			// weight, value, contribution, and available.
 			{Name: "factor_breakdown", Kind: module.Text},

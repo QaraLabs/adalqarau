@@ -128,7 +128,8 @@ const definitions: Record<
     sourceIds: ["ocp", "oecdAnalytics"],
   },
   "anomalous-prices": {
-    formula: "\\varepsilon=\\frac{|p-m|}{m}\\times100\\%",
+    formula:
+      "p\\ge\\max\\left(Q_3\\left(\\frac{Q_3}{Q_1}\\right)^{1.5},\\;1.15\\,m\\right)",
     sourceIds: ["ocp", "worldBankWarningSigns"],
   },
   "contract-fragmentation": {

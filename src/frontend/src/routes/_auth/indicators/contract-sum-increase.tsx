@@ -17,9 +17,11 @@ import { SortIndicator } from "@/lib/api/proto";
 import type { SearchFilterInput } from "@/lib/api/proto";
 import { Indicator } from "@/lib/api/unloads";
 import { useRegionLabels } from "@/lib/bindings";
+import { formatSignedPercent } from "@/lib/formatters";
 import { getSortedYearsDesc } from "@/lib/indicator-filters";
 import {
   buildIndicatorSearchOptions,
+  clearIndicatorFilters,
   updateIndicatorSearch,
 } from "@/lib/indicator-route-state";
 import { localizedName, localizedTradeMethod } from "@/lib/localized-domain";
@@ -218,9 +220,7 @@ function ContractSumIncreasePage() {
         </SortableHeader>
       ),
       cell: ({ row }) =>
-        row.original.contractSumDiffPercent != null
-          ? `+${row.original.contractSumDiffPercent.toFixed(1)}%`
-          : "—",
+        formatSignedPercent(row.original.contractSumDiffPercent),
       meta: {
         headerClassName: "text-right whitespace-nowrap",
         cellClassName: "table-cell-nowrap text-right text-sm font-medium",
@@ -271,6 +271,7 @@ function ContractSumIncreasePage() {
       onTradeMethodChange={(v) => update({ faktTradeMethod: v })}
       page={page}
       totalPages={pagination?.totalPages ?? 1}
+      onClearFilters={() => void navigate({ search: clearIndicatorFilters })}
       onPageChange={(p) => update({ page: p }, false)}
       isLoading={isPageLoading}
       isFetching={isFetching}

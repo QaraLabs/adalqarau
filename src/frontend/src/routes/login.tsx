@@ -6,6 +6,8 @@ import { LoginForm } from "@/components/login-form";
 import ThemeToggle from "@/components/theme-toggle";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
 import { resolveAuthRedirect, safeRedirectPath } from "@/lib/auth-redirect";
+import { pageHead } from "@/lib/page-title";
+import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({
@@ -21,6 +23,7 @@ export const Route = createFileRoute("/login")({
       throw redirect({ href: resolveAuthRedirect(search.redirect) });
     }
   },
+  head: () => pageHead(m.common_sign_in()),
   component: LoginPage,
 });
 

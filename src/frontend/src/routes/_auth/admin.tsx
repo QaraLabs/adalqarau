@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Page } from "@/components/page-shell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { currentSessionQueryOptions } from "@/lib/api/auth";
+import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 import {
   AdminExportsTab,
@@ -10,7 +11,6 @@ import {
 } from "./-admin-tabs";
 
 export const Route = createFileRoute("/_auth/admin")({
-  staticData: { wide: true },
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.ensureQueryData({
       ...currentSessionQueryOptions(),
@@ -20,6 +20,8 @@ export const Route = createFileRoute("/_auth/admin")({
       throw redirect({ to: "/home" });
     }
   },
+  staticData: { wide: true },
+  head: () => pageHead(m.common_admin()),
   component: AdminPage,
 });
 

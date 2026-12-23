@@ -159,7 +159,7 @@ func TestAuthConnectInterceptorRejectsWithReason(t *testing.T) {
 	t.Parallel()
 
 	validate := func(context.Context, string) (auth.User, error) {
-		return auth.User{}, errors.New("token has invalid claims: secret")
+		return auth.User{}, apperror.Unauthorized(errors.New("token has invalid claims: secret"), apperror.ReasonInvalidOrExpiredToken)
 	}
 	tests := []struct {
 		name          string
@@ -174,7 +174,7 @@ func TestAuthConnectInterceptorRejectsWithReason(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			handler := middleware.AuthConnectInterceptor(validate)(
+			handler := middleware.AuthConnectInterceptor(slog.New(slog.DiscardHandler), validate)(
 				func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
 					t.Fatal("handler must not run")
 					return nil, nil
@@ -193,6 +193,44 @@ func TestAuthConnectInterceptorRejectsWithReason(t *testing.T) {
 			assert.Equal(t, []string{tt.reason}, reasons(t, got))
 			assert.Falsef(t, cyrillic.MatchString(got.Message()), "message %q", got.Message())
 			assert.NotContains(t, got.Error(), "secret")
+		})
+	}
+}
+
+func TestAuthConnectInterceptorDoesNotCallAnOutageAnInvalidToken(t *testing.T) {
+	t.Parallel()
+
+	// The web client drops the session of a rejected token, so a failure to
+	// check the token must not reject it.
+	for _, tt := range []struct {
+		name   string
+		err    error
+		code   connect.Code
+		reason string
+	}{
+		{name: "database outage", err: errors.New("sync app user: connection refused"), code: connect.CodeInternal, reason: "unexpected_error"},
+		{name: "client went away", err: fmt.Errorf("sync app user: %w", context.Canceled), code: connect.CodeCanceled, reason: "request_canceled"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			validate := func(context.Context, string) (auth.User, error) { return auth.User{}, tt.err }
+			handler := middleware.AuthConnectInterceptor(slog.New(slog.DiscardHandler), validate)(
+				func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
+					t.Fatal("handler must not run")
+					return nil, nil
+				},
+			)
+			request := connect.NewRequest(&emptypb.Empty{})
+			request.Header().Set("Authorization", "Bearer abc")
+
+			_, err := handler(t.Context(), request)
+
+			var got *connect.Error
+			require.ErrorAs(t, err, &got)
+			assert.Equal(t, tt.code, got.Code())
+			assert.Equal(t, []string{tt.reason}, reasons(t, got))
+			assert.NotContains(t, got.Error(), "sync app user")
 		})
 	}
 }
@@ -230,6 +268,15 @@ func TestAppErrorConnectInterceptorNamesTheMissingBuild(t *testing.T) {
 	}
 }
 
+func TestAppErrorConnectInterceptorNamesAnOutdatedBuild(t *testing.T) {
+	t.Parallel()
+
+	mapped := failWith(t, apperror.Internal(
+		fmt.Errorf("read: %w", apperror.ErrAnalyticsOutdated), apperror.ReasonContractsFailed))
+	assert.Equal(t, connect.CodeFailedPrecondition, mapped.Code())
+	assert.Equal(t, []string{string(apperror.ReasonAnalyticsOutdated)}, reasons(t, mapped))
+}
+
 func TestErrorNotificationConnectInterceptorNotifiesServerFailures(t *testing.T) {
 	t.Parallel()
 
@@ -245,6 +292,7 @@ func TestErrorNotificationConnectInterceptorNotifiesServerFailures(t *testing.T)
 		{"client application error", apperror.BadRequest(cause, apperror.ReasonInvalidRequest), false},
 		{"canceled application error", apperror.Internal(context.Canceled, apperror.ReasonContractsFailed), false},
 		{"plain error", cause, false},
+		{"a build of another release", apperror.Internal(apperror.ErrAnalyticsOutdated, apperror.ReasonContractsFailed), false},
 		{"no analytics build yet", apperror.Internal(apperror.ErrAnalyticsNotBuilt, apperror.ReasonContractsFailed), false},
 	}
 	for _, tt := range tests {

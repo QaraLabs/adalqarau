@@ -48,7 +48,7 @@ func SetupConnectServer(ctx context.Context, logger *slog.Logger, deps *Dependen
 	interceptors := connect.WithInterceptors(
 		middleware.ServerTimingConnectInterceptor(rpcSLOClassifier(latencyPolicies)),
 		middleware.RequestIDConnectInterceptor(logger),
-		middleware.AuthConnectInterceptor(authulaJWTValidator.ValidateToken),
+		middleware.AuthConnectInterceptor(logger, authulaJWTValidator.ValidateToken),
 		middleware.ParticipantAuthorizationConnectInterceptor(),
 		middleware.LoggingConnectInterceptor(logger),
 		middleware.AppErrorConnectInterceptor(logger),

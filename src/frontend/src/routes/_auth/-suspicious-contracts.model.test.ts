@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { SortIndicator, SortOrder } from "@/lib/api/proto";
 import { safeRedirectPath } from "@/lib/auth-redirect";
 import {
   applySuspiciousContractsSearchPatch,
   buildSuspiciousContractsDateStatusFilters,
+  buildSuspiciousContractsExportRequest,
   suspiciousContractsSearchSchema,
 } from "./-suspicious-contracts.model";
 
@@ -90,4 +92,57 @@ describe("suspicious contracts search", () => {
       contractStatusIds: undefined,
     });
   });
+});
+
+describe("suspicious contracts export", () => {
+  const list = {
+    pagination: { page: 3, limit: 50 },
+    commonFilters: { regions: [1], tradeMethods: [], search: {} },
+    sort: {
+      sortField: "contractSum",
+      indicator: SortIndicator.ALL,
+      sortOrder: SortOrder.ASC,
+    },
+  };
+
+  it("carries the queue's filters and its sort for the exported table", () => {
+    expect(
+      buildSuspiciousContractsExportRequest({
+        ...list,
+        updatedFrom: "2026-09-01",
+        updatedThrough: "2026-09-29",
+        contractStatusIds: [455n],
+        minRiskScore: 10,
+      }),
+    ).toEqual({
+      isFetchAll: true,
+      commonFilters: list.commonFilters,
+      minRiskScore: 10,
+      maxRiskScore: undefined,
+      suspiciousPriorityLevel: undefined,
+      suspiciousUpdatedFrom: "2026-09-01",
+      suspiciousUpdatedThrough: "2026-09-29",
+      suspiciousContractStatusIds: [455n],
+      sort: {
+        sortField: "contractSum",
+        indicator: SortIndicator.SUSPICIOUS_CONTRACTS,
+        sortOrder: SortOrder.ASC,
+      },
+    });
+  });
+
+  // A score range would let in the unscored contracts, whose number is 0.
+  it.each(["high", "medium", "low"])(
+    "exports only %s contracts",
+    (priorityLevel) => {
+      const request = buildSuspiciousContractsExportRequest({
+        ...list,
+        priorityLevel,
+        maxRiskScore: 95,
+      });
+      expect(request.suspiciousPriorityLevel).toBe(priorityLevel);
+      expect(request.minRiskScore).toBeUndefined();
+      expect(request.maxRiskScore).toBe(95);
+    },
+  );
 });

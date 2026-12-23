@@ -14,6 +14,7 @@ import {
 import { Indicator, useCreateUnload } from "@/lib/api/unloads";
 import { useAuth } from "@/lib/auth-context";
 import { ALL_REGIONS, useRegionLabels } from "@/lib/bindings";
+import { pageHead } from "@/lib/page-title";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type {
@@ -30,13 +31,15 @@ import {
   getQueueModeConfig,
   applySuspiciousContractsSearchPatch,
   buildSuspiciousContractsDateStatusFilters,
+  buildSuspiciousContractsExportRequest,
   suspiciousContractsSearchSchema,
 } from "./-suspicious-contracts.model";
 import { formatCount } from "./-suspicious-contracts.view-model";
 
 export const Route = createFileRoute("/_auth/suspicious-contracts")({
-  staticData: { wide: true },
   validateSearch: suspiciousContractsSearchSchema,
+  staticData: { wide: true },
+  head: () => pageHead(m.common_suspicious_contracts()),
   component: SuspiciousContractsPage,
 });
 
@@ -138,9 +141,8 @@ function SuspiciousContractsPage() {
   const listQuery = useSuspiciousContracts(listRequest);
   const { data, isFetching } = listQuery;
   const isLoading = listQuery.isLoading;
-  const { data: historyData } = useSuspiciousContractHistory(selectedId);
-  const { data: executionData, isLoading: executionLoading } =
-    useContractExecutionDetails(selectedId);
+  const historyQuery = useSuspiciousContractHistory(selectedId);
+  const executionQuery = useContractExecutionDetails(selectedId);
   const exportMutation = useCreateUnload();
 
   const items = listRequest ? (data?.items ?? []) : [];
@@ -207,7 +209,7 @@ function SuspiciousContractsPage() {
           <Page.Description>
             <p>{copy.preventiveControlDescription}</p>
             <p aria-live="polite" className="font-medium text-foreground">
-              {isLoading ? null : copy.subtitle(formattedTotal)}
+              {meta || !listRequest ? copy.subtitle(formattedTotal) : null}
             </p>
           </Page.Description>
           <SuspiciousContractsMetaStatus meta={meta} />
@@ -247,13 +249,7 @@ function SuspiciousContractsPage() {
             exportMutation.mutate({
               indicator: Indicator.SUSPICIOUS_CONTRACTS,
               author: user?.username ?? "",
-              request: {
-                ...listRequest,
-                suspiciousUpdatedFrom: listRequest.updatedFrom,
-                suspiciousUpdatedThrough: listRequest.updatedThrough,
-                suspiciousContractStatusIds: listRequest.contractStatusIds,
-                isFetchAll: true,
-              },
+              request: buildSuspiciousContractsExportRequest(listRequest),
             });
           },
         }}
@@ -282,25 +278,27 @@ function SuspiciousContractsPage() {
         </Alert>
       ) : null}
 
-      <SuspiciousContractsTable
-        view={{
-          copy,
-          locale,
-          items,
-          isLoading,
-          selectedId,
-          sortBy,
-          sortOrder,
-          formattedTotal,
-          page,
-          totalPages,
-        }}
-        actions={{
-          toggleSort,
-          changePage: (nextPage) => update({ page: nextPage }),
-          selectContract,
-        }}
-      />
+      {listQuery.isError && !data ? null : (
+        <SuspiciousContractsTable
+          view={{
+            copy,
+            locale,
+            items,
+            isLoading,
+            selectedId,
+            sortBy,
+            sortOrder,
+            formattedTotal,
+            page,
+            totalPages,
+          }}
+          actions={{
+            toggleSort,
+            changePage: (nextPage) => update({ page: nextPage }),
+            selectContract,
+          }}
+        />
+      )}
 
       <SuspiciousContractsDetailDialog
         view={{
@@ -308,12 +306,16 @@ function SuspiciousContractsPage() {
           locale,
           selectedId,
           contract: selectedContract,
-          historyItems: historyData?.items,
-          execution: executionData?.details,
-          executionLoading,
+          historyItems: historyQuery.data?.items,
+          historyFailed: historyQuery.isError,
+          execution: executionQuery.data?.details,
+          executionLoading: executionQuery.isLoading,
+          executionFailed: executionQuery.isError,
         }}
         actions={{
           close: () => selectContract(null),
+          retryHistory: () => void historyQuery.refetch(),
+          retryExecution: () => void executionQuery.refetch(),
         }}
       />
     </Page>

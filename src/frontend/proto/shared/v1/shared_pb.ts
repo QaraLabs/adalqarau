@@ -625,6 +625,9 @@ export type RoadmapSignal = Message<"shared.v1.RoadmapSignal"> & {
   regionId: number;
 
   /**
+   * Contracts of the signal in the caller's regions, and only their suppliers
+   * are listed above. The counts and sums describe the whole signal.
+   *
    * @generated from field: repeated int64 contract_ids = 7;
    */
   contractIds: bigint[];

@@ -39,6 +39,10 @@ const (
 	// attempt's timeout, River's rescue, and the backoff between attempts, so a
 	// request River will still retry is not failed under it.
 	UnloadAbandonedAfter = 6 * time.Hour
+	// unloadBuildWait is how long after its creation a request may wait for a
+	// build of this release. It covers two builds that run to their timeout;
+	// after it the request fails like any other.
+	unloadBuildWait = 4 * time.Hour
 	// UnloadAbandonedDiagnostic is the reason an abandoned request shows.
 	UnloadAbandonedDiagnostic = "export attempt stopped without finishing"
 

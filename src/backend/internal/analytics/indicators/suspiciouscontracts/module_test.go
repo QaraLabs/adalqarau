@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -181,6 +182,26 @@ func (r scored) level() string {
 func (r scored) reasons() []string {
 	reasons, _ := r.row["top_reasons"].([]string)
 	return reasons
+}
+
+type detail struct {
+	Code         string             `json:"code"`
+	Numbers      map[string]float64 `json:"numbers"`
+	ContactTypes []string           `json:"contact_types"`
+}
+
+// details returns the reasons without their wording.
+func (r scored) details(t *testing.T) []detail {
+	t.Helper()
+	text, _ := r.row["reason_details"].(string)
+	var details []detail
+	if err := json.Unmarshal([]byte(text), &details); err != nil {
+		t.Fatalf("reason details %q: %v", text, err)
+	}
+	if len(details) != len(r.reasons()) {
+		t.Fatalf("%d reason details %+v for the reasons %q", len(details), details, r.reasons())
+	}
+	return details
 }
 
 func (r scored) breakdown(t *testing.T) []factor {
@@ -416,11 +437,31 @@ func TestConcentrationBandsAreSharesOfThePair(t *testing.T) {
 		s.root(func(c *analyticsv1.Contract) { counted(c); c.CustomerBin = asymmetric.GetCustomerBin() })
 	}
 	add("greater of the shares", asymmetric, 0.6, 70, true, "60.0%")
+	// Deleted contracts neither add to the pair nor dilute its shares.
+	withDeleted := s.shared(2, 5)
+	for range 3 {
+		s.root(func(c *analyticsv1.Contract) {
+			counted(c)
+			c.CustomerBin, c.SupplierBin, c.Deleted = withDeleted.GetCustomerBin(), withDeleted.GetSupplierBin(), true
+		})
+	}
+	add("deleted contracts of the pair", withDeleted, 0.4, 40, true, "40.0%")
 	// A contract of several years is not counted in the shares.
 	add("uncounted pair", s.root(func(c *analyticsv1.Contract) {
 		counted(c)
 		c.RefContractYearTypeId = 2
 	}), 0, 0, false, "")
+	// Contracts without a supplier or a customer are not a pair with one
+	// another, however many they are.
+	for name, unnamed := range map[string]func(*analyticsv1.Contract){
+		"unknown supplier": func(c *analyticsv1.Contract) { c.CustomerBin, c.SupplierBin = "NAMED", "" },
+		"unknown customer": func(c *analyticsv1.Contract) { c.CustomerBin, c.SupplierBin = "", "NAMED" },
+		"unknown parties":  func(c *analyticsv1.Contract) { c.CustomerBin, c.SupplierBin = "", "" },
+	} {
+		for range 2 {
+			add(name, s.root(func(c *analyticsv1.Contract) { counted(c); unnamed(c) }), 0, 0, false, "")
+		}
+	}
 
 	got := s.compute(t)
 
@@ -478,6 +519,11 @@ func TestDiscountThenEarlyGrowthNeedsTheFirstIncreaseWithin120Days(t *testing.T)
 	final = s.fixtures.Contracts[len(s.fixtures.Contracts)-1].GetContract()
 	final.ParentId = s.amendment(late, late, 800_000, created.Add(30*day)).GetId()
 	add("early amendment without an increase", false, "", late)
+
+	// Neither is one that was deleted.
+	withdrawn := s.discounted(200*day, nil)
+	s.amendment(withdrawn, withdrawn, 930_000, created.Add(30*day)).Deleted = true
+	add("early increase deleted", false, "", withdrawn)
 
 	// 23:30 on 1 March and 00:30 on 3 March in Almaty are 25 hours and two
 	// calendar days apart.
@@ -565,6 +611,19 @@ func TestScoreIsTheWeightedSumOverAllConfiguredWeights(t *testing.T) {
 	}
 	if reasons := got[all.GetId()].reasons(); !slices.Equal(reasons, wantReasons) {
 		t.Errorf("reasons %q, want them by contribution: %q", reasons, wantReasons)
+	}
+	wantDetails := []detail{
+		{Code: "low_competition", Numbers: map[string]float64{"participant_count": 1}},
+		{Code: "fragmentation_risk", Numbers: map[string]float64{"contract_count": 6}},
+		{Code: "link_concentration", Numbers: map[string]float64{"share": 1}},
+	}
+	if details := got[all.GetId()].details(t); !reflect.DeepEqual(details, wantDetails) {
+		t.Errorf("reason details %+v, want %+v", details, wantDetails)
+	}
+	for id, code := range map[int64]string{none.GetId(): "no_risk_factors", unknown.GetId(): "insufficient_data"} {
+		if details := got[id].details(t); details[0].Code != code {
+			t.Errorf("reason details %+v, want the code %s", details, code)
+		}
 	}
 	if entry := got[onlyCompetition.GetId()].factor(t, "dumping_early_sum_increase"); entry.Weight != 0 {
 		t.Errorf("unavailable factor: %+v, want no weight", entry)
@@ -693,6 +752,15 @@ func TestSignalsOfOtherIndicatorsAreContextWithoutWeight(t *testing.T) {
 		t.Errorf("reasons %q, want %q", reasons, wantReasons)
 	}
 
+	wantDetails := []detail{
+		{Code: "collusive_competition", Numbers: map[string]float64{"tender_count": 6, "winner_count": 2, "winner_switch_count": 3}},
+		{Code: "direct_award_concentration", Numbers: map[string]float64{"share": 0.6125, "contract_count": 7}},
+		{Code: "multi_supplier_fragmentation", Numbers: map[string]float64{"contract_count": 5, "supplier_count": 4, "sum": 1234567.5}},
+	}
+	if details := row.details(t); !reflect.DeepEqual(details, wantDetails) {
+		t.Errorf("reason details %+v, want %+v", details, wantDetails)
+	}
+
 	wantReasons = []string{
 		"Единственный участник закупки",
 		"Оплата без сведений об акте: оплачено 80.0%, покрытие актами в группе 100.0%",
@@ -705,6 +773,22 @@ func TestSignalsOfOtherIndicatorsAreContextWithoutWeight(t *testing.T) {
 	wantReasons = []string{"Общие контакты поставщиков: типы email, phone, группа до 5 поставщиков"}
 	if reasons := got[sameSupplier.GetId()].reasons(); !slices.Equal(reasons, wantReasons) {
 		t.Errorf("contract of a flagged supplier: reasons %q, want %q", reasons, wantReasons)
+	}
+
+	wantDetails = []detail{
+		{Code: "low_competition", Numbers: map[string]float64{"participant_count": 1}},
+		{Code: "payment_without_act", Numbers: map[string]float64{"share": 0.8, "act_coverage": 1}},
+		{Code: "repeated_need", Numbers: map[string]float64{"contract_count": 2, "supplier_count": 2}},
+	}
+	if details := got[weighted.GetId()].details(t); !reflect.DeepEqual(details, wantDetails) {
+		t.Errorf("weighted contract: reason details %+v, want %+v", details, wantDetails)
+	}
+	wantDetails = []detail{{
+		Code: "shared_supplier_contacts", Numbers: map[string]float64{"supplier_count": 5},
+		ContactTypes: []string{"email", "phone"},
+	}}
+	if details := got[sameSupplier.GetId()].details(t); !reflect.DeepEqual(details, wantDetails) {
+		t.Errorf("contract of a flagged supplier: reason details %+v, want %+v", details, wantDetails)
 	}
 
 	if factors, _ := got[plain.GetId()].row["signal_factors"].([]string); len(factors) != 0 {
@@ -783,7 +867,7 @@ func TestRowCarriesWhatTheListShows(t *testing.T) {
 		"year":                int64(2025),
 		"contract_date":       created,
 		"last_update_date":    created.Add(day),
-		"algorithm_version":   int64(3),
+		"algorithm_version":   int64(4),
 		"participant_total":   int64(2),
 	} {
 		got := row[column]
