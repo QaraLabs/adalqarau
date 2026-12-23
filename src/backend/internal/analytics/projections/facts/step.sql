@@ -10,8 +10,10 @@ WHERE plan.ref_enstru_code != '' AND plan.ref_units_code != ''
 GROUP BY plan.ref_enstru_code
 SETTINGS max_threads = 2;
 
--- Prices of active planned items per code, unit, region, and day, so that an
--- average over any set of regions and days is two sums. Rows of a key can
+-- Prices of current planned items per code, unit, region, and day. This reads
+-- amendments as well, so it takes the items in force: as_signed would count an
+-- item for the original contract and again for the amendment that copied it.
+-- An average over any set of regions and days is two sums. Rows of a key can
 -- repeat across contract ranges, which the sums do not notice.
 CREATE OR REPLACE TABLE ${build}.plan_prices
 ENGINE = MergeTree

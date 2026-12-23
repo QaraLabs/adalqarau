@@ -475,6 +475,7 @@
   "anomalous_comparison_compared_price": "Compared price",
   "anomalous_comparison_unit": "Unit",
   "anomalous_comparison_empty_median": "The contract at the median of the group was not found or is in a region you cannot access",
+  "anomalous_comparison_signed_version": "This is the item as signed. The contract was later amended or terminated, and the item is no longer in force.",
   "anomalous_comparison_quantity_hint": "For extreme values, quantity is often visible in the procurement description, but not always. Check it against the unit and contract price.",
   "anomalous_min_deviation": "Minimum deviation, %",
   "anomalous_max_deviation": "Maximum deviation, %",

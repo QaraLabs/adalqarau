@@ -16,7 +16,10 @@ import (
 // columnsAfter307 are the columns of today's builds that a build computed by
 // backend 3.0.7 does not have.
 var columnsAfter307 = map[string][]string{
-	"anomalous_prices":                   {"goszakup_lower_quartile", "goszakup_upper_quartile", "goszakup_boundary_price"},
+	"anomalous_prices": {
+		"goszakup_lower_quartile", "goszakup_upper_quartile", "goszakup_boundary_price",
+		"signed_version", "median_signed_version",
+	},
 	"suspicious_contracts":               {"reason_details"},
 	"shared_supplier_contact_dimensions": {"supplier_present"},
 }

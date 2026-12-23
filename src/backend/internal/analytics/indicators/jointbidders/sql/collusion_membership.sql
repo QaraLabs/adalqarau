@@ -52,7 +52,8 @@ INNER JOIN (
 ) AS p ON p.trd_buy_id = e.trd_buy_id;
 
 -- What each tender of the window buys: the four-character families of the
--- active planned items of its root contracts.
+-- planned items its root contracts were signed for (as_signed, see the snapshot
+-- of planned items).
 INSERT INTO ${build}.joint_bidders_collusion_families
 WITH window_contracts AS (
     SELECT id, trd_buy_id
@@ -68,8 +69,7 @@ SELECT DISTINCT c.trd_buy_id AS trd_buy_id, substringUTF8(p.ref_enstru_code, 1, 
 FROM ${build}.contract_plans AS p
 INNER JOIN window_contracts AS c ON c.id = p.contract_id
 WHERE p.contract_id IN (SELECT id FROM window_contracts)
-  AND NOT p.is_deleted
-  AND p.is_active
+  AND p.as_signed
   AND p.ref_enstru_code != '';
 
 INSERT INTO ${build}.joint_bidders_collusion_totals

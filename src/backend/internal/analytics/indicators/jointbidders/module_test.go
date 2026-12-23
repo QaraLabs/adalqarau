@@ -524,7 +524,11 @@ func TestCollusionMarketIsTheRegionAndFamilyWithMostJointTenders(t *testing.T) {
 	// The market: every tender of the window in region 1 buying 4520,
 	// whoever applied, and their distinct suppliers.
 	s.plan(s.tenders(11, 1, "A", "M")[0], "452099.000.000000")
-	s.plan(s.tenders(12, 1, "N", "O", "P")[0], "452011.100.000001")
+	// One of them was terminated, which marks its items as deleted.
+	terminated := s.tenders(12, 1, "N", "O", "P")[0]
+	s.plan(terminated, "452011.100.000001")
+	s.withdrawLastPlan(terminated)
+	terminated.RefContractStatusId = 340
 	// Another region, another family, and outside the window.
 	other := s.tenders(13, 3, "Q", "R")
 	other[0].RegionId = 3

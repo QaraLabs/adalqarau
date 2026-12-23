@@ -51,7 +51,9 @@ Version 4 differs from version 3 in two factors. In the relationship factor,
 contracts whose buyer or supplier has no BIN are no longer counted as
 contracts of one pair, and the factor is unavailable for them. Neither the
 shares of that factor nor the amendment chain of the discount-and-growth
-factor include deleted contracts any longer; see
+factor include deleted contracts any longer. The discount is measured from the
+items the contract was signed for, also after an amendment; before, it was
+missing for many amended contracts, the only ones this factor can apply to. See
 [Deleted contracts and withdrawn items](indicators.md#deleted-contracts-and-withdrawn-items).
 
 Every nightly analytics build recalculates the score of all eligible root

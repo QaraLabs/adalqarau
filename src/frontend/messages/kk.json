@@ -475,6 +475,7 @@
   "anomalous_comparison_compared_price": "Салыстыру бағасы",
   "anomalous_comparison_unit": "Өлш. бірл.",
   "anomalous_comparison_empty_median": "Топта медианалық бағасы бар шарт табылмады немесе сізге қолжетімсіз өңірге жатады",
+  "anomalous_comparison_signed_version": "Бұл — қол қойылған кездегі позиция. Кейін шарт өзгертілген немесе бұзылған, позиция енді қолданылмайды.",
   "anomalous_comparison_quantity_hint": "Баға тым жоғары болса, тауар саны көбіне сатып алу сипаттамасында жазылады, бірақ әрдайым емес. Оны өлшем бірлігімен және шарт бағасымен салыстырып көріңіз.",
   "anomalous_min_deviation": "Мин. ауытқу, %",
   "anomalous_max_deviation": "Макс. ауытқу, %",

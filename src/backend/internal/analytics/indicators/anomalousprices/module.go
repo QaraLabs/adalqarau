@@ -40,6 +40,9 @@ var Module = module.Module{
 			{Name: "compared_price", Kind: module.Number},
 			{Name: "compared_unit_code", Kind: module.Text},
 			{Name: "compared_to", Kind: module.Text},
+			// Whether the item is no longer in force: the contract was
+			// amended or ended after it was signed for the item.
+			{Name: "signed_version", Kind: module.Flag},
 			// The prices of the same catalogue code, compared unit, and year:
 			// their median, how far above it the compared price is, how many
 			// there are, their quartiles, and the lowest price that is an
@@ -62,6 +65,7 @@ var Module = module.Module{
 			{Name: "median_supplier_bin", Kind: module.Text},
 			{Name: "median_ref_enstru_name", Kind: module.Text},
 			{Name: "median_contract_price", Kind: module.Number},
+			{Name: "median_signed_version", Kind: module.Flag},
 			{Name: "customer_bin", Kind: module.Text},
 			{Name: "customer_name", Kind: module.Text},
 			{Name: "supplier_bin", Kind: module.Text},

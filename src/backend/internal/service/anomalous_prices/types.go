@@ -19,6 +19,9 @@ type PriceContract struct {
 	ComparedTo       *string
 	ComparedUnitCode *string
 	Year             int
+	// SignedVersion tells that the item is no longer in force: the contract
+	// was amended or ended after it was signed for the item.
+	SignedVersion bool
 }
 
 type PriceComparison struct {

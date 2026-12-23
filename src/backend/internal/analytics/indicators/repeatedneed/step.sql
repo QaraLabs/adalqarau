@@ -4,7 +4,8 @@
 -- contract is a row, the anchor, with the earlier contracts of its window as
 -- evidence.
 
--- Every counted planned item of a paid root contract. Items of one need share
+-- Every planned item a paid root contract was signed for (as_signed, see the
+-- snapshot of planned items). Items of one need share
 -- need_key, a hash of everything that identifies the need, so that later
 -- statements group and join on 16 bytes instead of the description.
 --
@@ -72,8 +73,7 @@ WHERE p.contract_id BETWEEN @contract_from AND @contract_to
         AND pay_sum > 0
   )
   AND p.ref_enstru_code != ''
-  AND NOT p.is_deleted
-  AND p.is_active
+  AND p.as_signed
   AND plan_amount > 0
   AND normalized_description != ''
 -- Descriptions are wide, so memory follows the number of threads and the

@@ -66,6 +66,8 @@ func anomalousPricesMarketRow() map[string]*analyticsv1.Cell {
 		"contract_date":           {Kind: &analyticsv1.Cell_Time{Time: timestamppb.New(time.Date(2025, 6, 30, 20, 0, 0, 0, time.UTC))}},
 		"trd_buy_id":              integerCell(70),
 		"trd_buy_number_anno":     textCell("70-1"),
+		"signed_version":          flagCell(true),
+		"median_signed_version":   flagCell(false),
 	}
 }
 
@@ -511,6 +513,7 @@ func TestAnomalousPricesComparisonDescribesTheGroupAndTheBoundary(t *testing.T) 
 			ComparedTo:       new("effective compared price from description"),
 			ComparedUnitCode: new("796"),
 			Year:             2025,
+			SignedVersion:    true,
 		},
 		// The comparable purchase is in the anomaly's catalogue code, year,
 		// and compared unit: a set is compared with pieces.

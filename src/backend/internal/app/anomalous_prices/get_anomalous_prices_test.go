@@ -87,6 +87,7 @@ func TestGetAnomalousPriceComparison(t *testing.T) {
 	message, err := get(comparisons{comparison: anomalousprices.PriceComparison{
 		MedianPrice: 200, DeviationPercentage: 1500, LowerQuartile: new(100.0), UpperQuartile: new(400.0),
 		BoundaryPrice: new(3200.0), GroupSize: new(int64(30)),
+		Actual: anomalousprices.PriceContract{SignedVersion: true}, Median: &anomalousprices.PriceContract{},
 	}})
 	require.NoError(t, err)
 	require.Equal(t, "goszakup", message.GetComparedToSource())
@@ -94,6 +95,8 @@ func TestGetAnomalousPriceComparison(t *testing.T) {
 	require.InDelta(t, 400, message.GetUpperQuartile(), 0)
 	require.InDelta(t, 3200, message.GetBoundaryPrice(), 0)
 	require.Equal(t, int64(30), message.GetGroupSize())
+	require.True(t, message.GetActual().GetSignedVersion())
+	require.False(t, message.GetMedian().GetSignedVersion())
 
 	for _, test := range []struct {
 		cause    error

@@ -4,13 +4,14 @@
 -- which such a contract was created closes one 30-day window, and each
 -- window that qualifies is a row.
 
--- The active planned items of small one-year direct-award root contracts. Items of
--- one purchase share item_key, a hash of what identifies the purchase, so
--- that later statements group and join on 16 bytes instead of the
--- description. Nothing is aggregated here: summing per contract and item
--- would hold every description in memory at once. Each item belongs to one
--- contract, so items are computed one range of contracts at a time, merging
--- planned items and contracts in the order both are stored in.
+-- The planned items small one-year direct-award root contracts were signed for
+-- (as_signed, see the snapshot of planned items). Items of one purchase share
+-- item_key, a hash of what identifies the purchase, so that later statements
+-- group and join on 16 bytes instead of the description. Nothing is aggregated
+-- here: summing per contract and item would hold every description in memory at
+-- once. Each item belongs to one contract, so items are computed one range of
+-- contracts at a time, merging planned items and contracts in the order both
+-- are stored in.
 CREATE OR REPLACE TABLE ${build}.multi_supplier_fragmentation_items
 ENGINE = MergeTree
 ORDER BY (item_key, contract_id)
@@ -77,8 +78,7 @@ INNER JOIN (
       )
 ) AS c ON c.id = p.contract_id
 WHERE p.contract_id BETWEEN @contract_from AND @contract_to
-  AND NOT p.is_deleted
-  AND p.is_active
+  AND p.as_signed
   AND trimBoth(p.ref_enstru_code) != ''
   AND amount > 0
 -- Descriptions are wide, so memory follows the number of threads and the

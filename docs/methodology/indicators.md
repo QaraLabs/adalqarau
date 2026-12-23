@@ -9,12 +9,12 @@ any research result.
 | Stable key | Screening rule and review evidence | Principal limitation |
 | --- | --- | --- |
 | `CONTRACT_SUM_INCREASE` | Compares the initial root-contract amount with the latest amendment-chain amount. The current signal uses growth of at least 15% and an initial amount of at least KZT 10 million. Review the root and latest contracts, amendment dates, sums, and scope. | Additional work, inflation, scope or design corrections may lawfully change the amount. |
-| `SUPER_DUMPING` | Compares the root contract amount with the sum of its active, non-deleted plan items. The current signal uses a discount of at least 20% and a contract amount of at least KZT 10 million; deleted contracts and amendment rows are excluded. Review the estimate, delivery, quality, and later amendments. | An inaccurate estimate, a scope change, or a new technology may explain a large discount. Outside competitive methods this is an estimate-comparison cue, not bidding evidence. |
-| `MINIMAL_DUMPING` | For known competitive methods, uses the same active-plan-to-contract discount and selects values strictly above 0% and below 5% for non-deleted root contracts of at least KZT 10 million. Direct awards and unknown methods are excluded. Review participation and estimate quality. | An accurate estimate and ordinary competition can produce a near-zero discount. Unknown methods require classification before this rule is applicable. |
-| `ANOMALOUS_PRICES` | Compares an active, non-deleted item priced at least KZT 100,000 with its group: the prices of the same TRU, unit, and contract financial year, of which there must be at least 30. The current signal requires a price of at least `Q3 × (Q3 / Q1)^1.5` and at least 15% above the group's median. Only high prices are selected. Review the quartiles, the median, the boundary, and the number of prices stored with the signal, then the item descriptions. See [Unusually high prices](#unusually-high-prices). | One TRU code can cover different goods. Quality, configuration, logistics, quantity, and unit errors also make superficially similar items incomparable. |
+| `SUPER_DUMPING` | Compares the root contract amount with the sum of its plan items [as signed](#deleted-contracts-and-withdrawn-items). The current signal uses a discount of at least 20% and a contract amount of at least KZT 10 million; deleted contracts and amendment rows are excluded. Review the estimate, delivery, quality, and later amendments. | An inaccurate estimate, a scope change, or a new technology may explain a large discount. Outside competitive methods this is an estimate-comparison cue, not bidding evidence. |
+| `MINIMAL_DUMPING` | For known competitive methods, uses the same plan-to-contract discount and selects values strictly above 0% and below 5% for non-deleted root contracts of at least KZT 10 million. Direct awards and unknown methods are excluded. Review participation and estimate quality. | An accurate estimate and ordinary competition can produce a near-zero discount. Unknown methods require classification before this rule is applicable. |
+| `ANOMALOUS_PRICES` | Compares an item, as signed, priced at least KZT 100,000 with its group: the prices of the same TRU, unit, and contract financial year, of which there must be at least 30. The current signal requires a price of at least `Q3 × (Q3 / Q1)^1.5` and at least 15% above the group's median. Only high prices are selected. Review the quartiles, the median, the boundary, and the number of prices stored with the signal, then the item descriptions. See [Unusually high prices](#unusually-high-prices). | One TRU code can cover different goods. Quality, configuration, logistics, quantity, and unit errors also make superficially similar items incomparable. |
 | `UNIT_QUANTITY_ANOMALIES` | Compares unit price with the mean for the same TRU, unit, and year. The current signal requires at least 30 items and an absolute distance of at least three standard deviations. Review the comparison distribution and item details. | Prices need not be normally distributed; the 3-sigma rule is a heuristic, not an estimated corruption risk. |
 | `CONTRACT_FRAGMENTATION` | Groups at least two contracts up to KZT 3 million between the same buyer and supplier for one TRU in a calendar three-month block. Review grouped contracts and payments. | Repeat delivery, staged funding, or urgent demand may lawfully create a group. |
-| `DUPLICATE_PLAN_COSTS` | Within one contract, finds at least two active plan items identical by TRU, unit, description, price, quantity, and amount. Review the original plan lines and funding or delivery structure. | Identical batches may intentionally be separated by stage, location, or funding source. |
+| `DUPLICATE_PLAN_COSTS` | Within one contract, finds at least two plan items identical by TRU, unit, description, price, quantity, and amount. Review the original plan lines and funding or delivery structure. | Identical batches may intentionally be separated by stage, location, or funding source. |
 | `REPEATED_NEED` | For one buyer within 90 days, finds contracts with the same TRU, unit, normalized description, quantity, and allocated amount. Review the contracts, payments, dates, and source descriptions. | Routine replenishment or staged demand can recur; exact matching can miss lightly edited duplicates. |
 | `MULTI_SUPPLIER_FRAGMENTATION` | Groups the same need within a 30-day window by buyer, region, method, TRU, unit, and description. The current signal requires at least three contracts or two suppliers; the default maximum contract amount is KZT 3 million. | Lots, capacity constraints, timing, or supply diversification may explain the group; it does not prove common supplier control. |
 | `PARTNERSHIP_INTENSITY` | Measures a buyer–supplier pair's joint contracts as a share of each participant's annual contracts. The current signal requires at least five contracts and a 70% share for either party. Review both participants' wider activity. | Specialization, geography, a narrow market, or low volume may lawfully cause concentration. |
@@ -30,18 +30,54 @@ any research result.
 One rule holds for every indicator and for the priority score. A contract that
 the source marks as deleted is no evidence: it creates no signal, is not
 counted in any total, share, or group, and is no part of an amendment chain.
-It does not place its tender in a month either. A planned item counts only
-while it is active and not deleted, and an act only while it is not deleted.
-The rows above do not repeat this unless the rule needs it to be understood.
+It does not place its tender in a month either. An act counts only while it is
+not deleted. The rows above do not repeat this unless the rule needs it to be
+understood.
+
+A planned item counts when it says what the contract was **signed** for:
+
+- an item that is active and not deleted counts;
+- a deleted or inactive item counts when its contract was changed after it was
+  signed: the contract has an amendment that is not deleted, or its status says
+  that it was amended (450, 455), is being or has been terminated (345, 340,
+  350), or was transferred to another party (456, 460, 462, 463, 464);
+- on any other contract a deleted item was withdrawn and does not count. This
+  includes contracts that were executed (390, 375), expired (470), or never
+  concluded (330, 461).
+
+The second rule is needed because the source marks the items of the original
+contract as deleted as soon as an amendment is registered or the contract is
+terminated. That does not withdraw the purchase, and evidence that existed on
+the day of signing must not vanish with it. The status names are those of the
+public contract register.
+
+No item counts twice. Indicators read original contracts only, so the copy that
+an amendment holds is not read with them. Versions of one item inside one
+contract, which share the source's parent identifier, count once: the current
+version, or else the last one. The comparison of a price says when an item is
+from the signed version and no longer in force.
+
+Two limits remain. An item withdrawn while the contract was in force counts
+again if the contract is amended or terminated later, because the source does
+not say why an item is deleted. And where the source replaces an item without
+naming its parent, the old and the new item both count.
+
+The average prices of a catalogue code over time read amendments as well, so
+they use the items currently in force.
 
 Until December 2026 `CONTRACT_SUM_INCREASE`, `PARTNERSHIP_INTENSITY`,
 `JOINT_BIDDERS`, `SHARED_SUPPLIER_CONTACTS`, and the pair shares of the
 priority score counted deleted contracts, and `CONTRACT_FRAGMENTATION`,
 `MULTI_SUPPLIER_FRAGMENTATION`, and the market of a joint-bidder group counted
-withdrawn items. Signals that rested on such records alone disappear. A few
-appear or change: a share grows when a deleted contract leaves its
-denominator, an amendment chain ends at its last contract that was not
-deleted, and a payment is divided among the remaining items.
+every deleted item, while the indicators of prices, quantities, duplicates,
+discounts, repeated need, and direct awards counted none, also after an
+amendment. Signals that rested on deleted contracts or withdrawn items alone
+disappear. Signals of amended, terminated, and transferred contracts appear in
+the second group of indicators. Other values change: the prices of these
+contracts join the comparison groups and move their medians and boundaries,
+category totals and the discount factor of the priority score include them, a
+share grows when a deleted contract leaves its denominator, and an amendment
+chain ends at its last contract that was not deleted.
 
 The totals of the statistics pages (contracts, suppliers, customers, planned
 items) describe the source and still include deleted contracts, amendments,
@@ -54,7 +90,7 @@ the implementation revision with any such extract.
 
 ## Unusually high prices
 
-`ANOMALOUS_PRICES` examines active, non-deleted items of non-deleted root
+`ANOMALOUS_PRICES` examines the items, as signed, of non-deleted root
 contracts. When the description of a single piece, set, or lot names a number
 of pieces, the price per piece is compared instead of the price. With Q1 and Q3
 the quartiles of the group, an item is a signal when its compared price is at
@@ -105,7 +141,9 @@ everything it could evaluate:
 | Original contracts with at least one direct signal of any indicator | 29.8% | 7.5% |
 
 Source: contracts of 2016–2024 in the registry copy of 21 December 2026. The
-current rule was evaluated there without the price per piece. The previous rule
+current rule was evaluated there without the price per piece and without the
+items that amended and terminated contracts were signed for, which it did not
+count at the time. The previous rule
 accounted for 87% of the original contracts with a direct signal. This share
 is not the size of the review queue, which holds only contracts in a preventive
 status and is ordered by the [priority score](priority-score.md); that score

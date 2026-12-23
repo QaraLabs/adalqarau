@@ -199,6 +199,7 @@ func priceContractToProto(contract anomalousprices.PriceContract) *pb.AnomalousP
 		ComparedTo:       contract.ComparedTo,
 		ComparedUnitCode: contract.ComparedUnitCode,
 		Year:             int32(contract.Year),
+		SignedVersion:    contract.SignedVersion,
 	}
 }
 

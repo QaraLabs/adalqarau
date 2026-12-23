@@ -38,7 +38,13 @@ registers are read like an indicator and are as of the published build.
    freezes the current state of every fact table; every later step computes
    one indicator from the frozen copy. Steps replace their output, so a step
    can be retried. A deleted contract keeps its row, but its plans, acts, and
-   payments are not frozen, whatever its last snapshot still carried.
+   payments are not frozen, whatever its last snapshot still carried. The
+   frozen planned items carry `as_signed`, the one definition of an item that
+   is evidence of what a contract was signed for: the source marks the items
+   of a contract as deleted when it is amended or terminated. A step that
+   reads the items of original contracts filters on that column and not on
+   `is_active` and `is_deleted`; the definition is in
+   `snapshot/sql/02_contract_plans.sql`.
 3. **Publish.** Publishing changes which build queries resolve. A build
    readers are using is never modified, so a reader sees one consistent night
    of data, and ingestion can continue while a build is computed. Old builds

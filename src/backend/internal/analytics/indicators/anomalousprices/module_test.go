@@ -693,7 +693,10 @@ func TestABuildKeepsWhatTheReleaseBeforeItReads(t *testing.T) {
 
 	previous := anomalousprices.Module.Tables[0]
 	previous.Columns = slices.DeleteFunc(slices.Clone(previous.Columns), func(c module.Column) bool {
-		return c.Name == "goszakup_lower_quartile" || c.Name == "goszakup_upper_quartile" || c.Name == "goszakup_boundary_price"
+		return slices.Contains([]string{
+			"goszakup_lower_quartile", "goszakup_upper_quartile", "goszakup_boundary_price",
+			"signed_version", "median_signed_version",
+		}, c.Name)
 	})
 	previous.Columns = append(previous.Columns,
 		module.Column{Name: "compared_to_source", Kind: module.Text},

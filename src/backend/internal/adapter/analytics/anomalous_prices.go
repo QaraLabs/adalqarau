@@ -380,6 +380,7 @@ func anomalousPricesComparison(row record) anomalousprices.PriceComparison {
 			ComparedTo:       comparedTo,
 			ComparedUnitCode: comparedUnitCode,
 			Year:             year,
+			SignedVersion:    row.flag("signed_version"),
 		},
 		MedianPrice:         row.number("goszakup_median_price"),
 		DeviationPercentage: row.number("goszakup_deviation_pct"),
@@ -408,6 +409,7 @@ func anomalousPricesComparison(row record) anomalousprices.PriceComparison {
 			ComparedPrice:    &price,
 			ComparedUnitCode: &unitsCode,
 			Year:             year,
+			SignedVersion:    row.flag("median_signed_version"),
 		}
 	}
 	return comparison

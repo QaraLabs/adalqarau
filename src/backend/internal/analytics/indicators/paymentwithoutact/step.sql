@@ -147,10 +147,11 @@ SELECT
     c.trd_buy_number_anno AS trd_buy_number_anno
 FROM flagged AS c
 LEFT JOIN (
-    -- The subject of the contract, when all of its active planned items name
-    -- one code and one unit, and the number of distinct codes they name, so
-    -- a contract of several subjects can be told from one without any. A
-    -- contract without coded items has no row and reads 0.
+    -- The subject of the contract, when all planned items it was signed for
+    -- (as_signed, see the snapshot of planned items) name one code and one
+    -- unit, and the number of distinct codes they name, so a contract of
+    -- several subjects can be told from one without any. A contract without
+    -- coded items has no row and reads 0.
     SELECT
         contract_id,
         if(uniqExact(plan_code, plan_unit) = 1, min(plan_code), '') AS code,
@@ -164,8 +165,7 @@ LEFT JOIN (
             if(desc_ru != '', desc_ru, extra_desc_ru) AS plan_name,
             ref_units_code AS plan_unit
         FROM ${build}.contract_plans
-        WHERE NOT is_deleted
-          AND is_active
+        WHERE as_signed
           AND trimBoth(ref_enstru_code) != ''
           AND contract_id IN (SELECT id FROM ${build}.payment_without_act_candidates)
     )

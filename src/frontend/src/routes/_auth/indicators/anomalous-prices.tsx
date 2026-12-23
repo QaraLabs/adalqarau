@@ -144,6 +144,11 @@ function AnomalousPriceComparisonDialog({
             name={contract.refEnstruName}
           />
         </div>
+        {contract.signedVersion ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {m.anomalous_comparison_signed_version()}
+          </p>
+        ) : null}
         <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
           <p>
             {copy.customer}:{" "}

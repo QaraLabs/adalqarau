@@ -1,11 +1,12 @@
 -- Planned items priced far above what comparable items cost.
 --
 -- An item is examined when it belongs to a root contract that is not deleted,
--- has a catalogue code and a unit, is active and not deleted, and has a price
--- of at least @min_price. It is compared with its group: the prices of every
--- active, not deleted item with a positive price in root contracts that are
--- not deleted, of the same catalogue code, unit, and financial year. Groups
--- span the whole country, and a group needs at least @min_group_size prices.
+-- has a catalogue code and a unit, counts as signed (as_signed, see the
+-- snapshot of planned items), and has a price of at least @min_price. It is
+-- compared with its group: the prices of every item that counts as signed and
+-- has a positive price in root contracts that are not deleted, of the same
+-- catalogue code, unit, and financial year. Groups span the whole country, and
+-- a group needs at least @min_group_size prices.
 --
 -- When the item is one piece, set, or lot (units 796, 839, 704) and its
 -- description names a quantity of 2 to 500000 pieces, the price per piece
@@ -47,8 +48,7 @@ FROM (
     WHERE ref_enstru_code != ''
       AND ref_units_code != ''
       AND price > 0
-      AND NOT is_deleted
-      AND is_active
+      AND as_signed
 ) AS p
 INNER JOIN (
     SELECT id, fin_year
@@ -163,6 +163,7 @@ SELECT
     m.price AS price,
     c.customer_bin AS customer_bin,
     c.supplier_bin AS supplier_bin,
+    p.signed_version AS signed_version,
     multiIf(
         p.description != '' AND p.extra_description != '', concat(p.description, ' — ', p.extra_description),
         p.description != '', p.description,
@@ -177,6 +178,7 @@ INNER JOIN (
     SELECT
         contract_id,
         id,
+        NOT is_active OR is_deleted AS signed_version,
         trim(BOTH ' ' FROM desc_ru) AS description,
         trim(BOTH ' ' FROM extra_desc_ru) AS extra_description
     FROM ${build}.contract_plans
@@ -215,6 +217,7 @@ SELECT
     if(a.extracted_quantity > 0, toFloat64(a.amount) / a.extracted_quantity, actual_price) AS compared_price,
     a.compared_unit_code AS compared_unit_code,
     if(a.extracted_quantity > 0, 'effective compared price from description', 'actual price') AS compared_to,
+    a.signed_version AS signed_version,
     -- The group the item was compared with, and the boundary that decided.
     toFloat64(toString(a.group_median)) AS goszakup_median_price,
     (compared_price - goszakup_median_price) * 100 / goszakup_median_price AS goszakup_deviation_pct,
@@ -239,6 +242,7 @@ SELECT
     a.median_supplier_bin AS median_supplier_bin,
     a.median_ref_enstru_name AS median_ref_enstru_name,
     toFloat64(a.median_contract_price) AS median_contract_price,
+    a.median_signed_version AS median_signed_version,
     a.customer_bin AS customer_bin,
     customer.name_ru AS customer_name,
     a.supplier_bin AS supplier_bin,
@@ -260,6 +264,7 @@ FROM (
         i.amount AS amount,
         i.extracted_quantity AS extracted_quantity,
         i.compared_unit_code AS compared_unit_code,
+        i.signed_version AS signed_version,
         i.customer_bin AS customer_bin,
         i.supplier_bin AS supplier_bin,
         i.region_id AS region_id,
@@ -279,6 +284,7 @@ FROM (
         g.supplier_bin AS median_supplier_bin,
         g.ref_enstru_name AS median_ref_enstru_name,
         g.price AS median_contract_price,
+        g.signed_version AS median_signed_version,
         r.median_price AS reference_median
     FROM (
         SELECT
@@ -291,6 +297,7 @@ FROM (
             p.amount AS amount,
             p.extracted_quantity AS extracted_quantity,
             if(p.extracted_quantity > 0 AND p.ref_units_code IN ('839', '704'), '796', p.ref_units_code) AS compared_unit_code,
+            p.signed_version AS signed_version,
             c.customer_bin AS customer_bin,
             c.supplier_bin AS supplier_bin,
             c.region_id AS region_id,
@@ -307,6 +314,7 @@ FROM (
                 toString(ref_units_code) AS ref_units_code,
                 price,
                 amount,
+                NOT is_active OR is_deleted AS signed_version,
                 trim(BOTH ' ' FROM desc_ru) AS description,
                 trim(BOTH ' ' FROM extra_desc_ru) AS extra_description,
                 multiIf(
@@ -343,8 +351,7 @@ FROM (
               AND ref_enstru_code != ''
               AND ref_units_code != ''
               AND price >= toDecimal128(@min_price, 2)
-              AND NOT is_deleted
-              AND is_active
+              AND as_signed
         ) AS p
         INNER JOIN (
             SELECT

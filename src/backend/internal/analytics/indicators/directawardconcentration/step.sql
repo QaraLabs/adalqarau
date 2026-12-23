@@ -7,11 +7,12 @@
 -- directly in the category, at least 70% of the category awarded directly,
 -- and at least 60% of the direct amount with the supplier.
 
--- Every counted planned item of a root contract with what the later
--- statements need from its contract. The join carries one narrow row per
--- contract; aggregating plans per contract first costs twice the memory.
--- Planned items and contracts are both stored by contract, so they are
--- merged in that order: a hash join held every root contract in memory.
+-- Every planned item a root contract was signed for (as_signed, see the
+-- snapshot of planned items) with what the later statements need from its
+-- contract. The join carries one narrow row per contract; aggregating plans per
+-- contract first costs twice the memory. Planned items and contracts are both
+-- stored by contract, so they are merged in that order: a hash join held every
+-- root contract in memory.
 CREATE OR REPLACE TABLE ${build}.direct_award_concentration_items
 ENGINE = MergeTree
 ORDER BY (customer_bin, fin_year, ref_enstru_prefix, supplier_bin, contract_id)
@@ -51,8 +52,7 @@ INNER JOIN (
       AND parent_id = 0
 ) AS c ON c.id = p.contract_id
 WHERE trimBoth(p.ref_enstru_code) != ''
-  AND NOT p.is_deleted
-  AND p.is_active
+  AND p.as_signed
   AND plan_amount > 0
 SETTINGS join_algorithm = 'full_sorting_merge';
 

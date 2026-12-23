@@ -4,8 +4,9 @@
 -- of at least @min_group_size items.
 --
 -- An item is compared when it belongs to a root contract of the one-year
--- purchase type, has a catalogue code and a unit, is active and not deleted,
--- and has a positive quantity and a positive sum. Its sum is the planned
+-- purchase type, has a catalogue code and a unit, counts as signed (as_signed,
+-- see the snapshot of planned items), and has a positive quantity and a
+-- positive sum. Its sum is the planned
 -- amount, or the alternative sum when the amount is zero, or price times
 -- quantity when both are zero. The unit price is the sum over the quantity.
 -- Groups span the whole country.
@@ -78,8 +79,7 @@ FROM (
         FROM ${build}.contract_plans
         WHERE ref_enstru_code != ''
           AND ref_units_code != ''
-          AND NOT is_deleted
-          AND is_active
+          AND as_signed
           AND count > 0
           AND plan_sum > 0
     ) AS p

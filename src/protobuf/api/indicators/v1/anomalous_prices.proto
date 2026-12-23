@@ -128,6 +128,9 @@ message AnomalousPriceContract {
   optional string compared_to = 10 [(google.api.field_behavior) = OPTIONAL];
   optional string compared_unit_code = 11 [(google.api.field_behavior) = OPTIONAL];
   int32 year = 12 [(google.api.field_behavior) = REQUIRED];
+  // Whether the item is the one the contract was signed for and is no longer in
+  // force, because the contract was amended, transferred, or terminated later.
+  bool signed_version = 13 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message AnomalousPrice {
