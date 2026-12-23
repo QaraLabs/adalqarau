@@ -78,9 +78,10 @@ var signals = []string{
 	// A company on both sides of a signal is counted once.
 	`INSERT INTO ${build}.minimal_dumping (id, customer_bin, supplier_bin, year, region_id) VALUES
 		(1, '100000000003', '100000000003', 2025, 7)`,
-	// The customer and the suppliers of the contracts of a repeated need.
-	`INSERT INTO ${build}.repeated_need (id, evidence_key, customer_bin, supplier_bins, year, region_id) VALUES
-		(1, 'a', '900000000001', ['100000000001', '100000000002', ''], 2025, 7)`,
+	// The customer and the suppliers of the contracts of a repeated need. The
+	// third supplier has its contract in another region than the row's.
+	`INSERT INTO ${build}.repeated_need (id, evidence_key, customer_bin, supplier_bins, region_supplier_bins, year, region_id) VALUES
+		(1, 'a', '900000000001', ['100000000001', '100000000002', '', '100000000003'], ['100000000001', '100000000002', ''], 2025, 7)`,
 	`INSERT INTO ${build}.multi_supplier_fragmentation (id, evidence_key, customer_bin, supplier_bins, year, region_id) VALUES
 		(1, 'a', '900000000001', ['100000000002'], 2025, 7)`,
 	// Every participant of a pair and of a triple; each is one joint-bidders
@@ -186,7 +187,7 @@ func TestCountsEachSignalOnceForEveryCompanyTakingPart(t *testing.T) {
 			customer: with(every, counts{"super_dumping": 2, "multi_supplier_fragmentation": 1}),
 			supplier: with(with(every, jointBoth), counts{"shared_supplier_contacts": 1}),
 			other:    with(jointBoth, counts{"repeated_need": 1, "multi_supplier_fragmentation": 1}),
-			third:    with(triple, counts{"minimal_dumping": 1}),
+			third:    with(triple, counts{"minimal_dumping": 1, "repeated_need": 1}),
 		})
 	})
 
@@ -205,7 +206,7 @@ func TestCountsEachSignalOnceForEveryCompanyTakingPart(t *testing.T) {
 			{supplier, 2025}: with(every, jointBoth),
 			{supplier, 0}:    with(counts{"shared_supplier_contacts": 1}, nil),
 			{other, 2025}:    with(jointBoth, counts{"repeated_need": 1, "multi_supplier_fragmentation": 1}),
-			{third, 2025}:    with(triple, counts{"minimal_dumping": 1}),
+			{third, 2025}:    with(triple, counts{"minimal_dumping": 1, "repeated_need": 1}),
 		})
 	})
 
@@ -226,8 +227,10 @@ func TestCountsEachSignalOnceForEveryCompanyTakingPart(t *testing.T) {
 			{supplier, 8}: with(with(dac, triple), counts{"shared_supplier_contacts": 1}),
 			{other, 7}:    with(pair, counts{"repeated_need": 1, "multi_supplier_fragmentation": 1}),
 			{other, 8}:    with(triple, nil),
-			{third, 7}:    with(counts{"minimal_dumping": 1}, nil),
-			{third, 8}:    with(triple, nil),
+			// Not the repeated need: a caller of region 7 is not told of the
+			// contract elsewhere.
+			{third, 7}: with(counts{"minimal_dumping": 1}, nil),
+			{third, 8}: with(triple, nil),
 		})
 	})
 

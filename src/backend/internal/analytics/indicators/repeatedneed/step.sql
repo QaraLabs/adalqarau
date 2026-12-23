@@ -165,6 +165,12 @@ SELECT
     -- The anchor's supplier first, each supplier once.
     arrayMap(supplier -> supplier.1, suppliers) AS supplier_bins,
     arrayMap(supplier -> supplier.2, suppliers) AS supplier_names,
+    -- The suppliers with a contract in the region the row is read by, for
+    -- company_indicator_counts: a caller of that region must not learn that
+    -- another supplier has a contract elsewhere.
+    arrayDistinct(arrayConcat(
+        [any(a.supplier_bin)], groupUniqArrayIf(p.supplier_bin, p.region_id = a.region_id)
+    )) AS region_supplier_bins,
     arraySort(arrayDistinct(arrayConcat(
         [toInt64(toMonth(toTimeZone(any(a.crdate), 'Asia/Almaty')))],
         groupUniqArray(toInt64(toMonth(toTimeZone(p.crdate, 'Asia/Almaty'))))
@@ -177,7 +183,7 @@ SELECT
     )))) AS trd_buy_number_annos
 FROM ${build}.repeated_need_contracts AS a
 INNER JOIN (
-    SELECT need_key, contract_id, crdate, supplier_bin, supplier_name, trd_buy_id, trd_buy_number_anno
+    SELECT need_key, contract_id, crdate, region_id, supplier_bin, supplier_name, trd_buy_id, trd_buy_number_anno
     FROM ${build}.repeated_need_contracts
 ) AS p ON p.need_key = a.need_key
 LEFT JOIN (
