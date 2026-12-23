@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/QaraLabs/adalqarau/compare/backend-v4.0.0...backend-v4.0.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **backend:** correct splitting rules, regional searches and the price refresh ([#10](https://github.com/QaraLabs/adalqarau/issues/10)) ([ba2354c](https://github.com/QaraLabs/adalqarau/commit/ba2354cd378513225824266f82116a34dfbe2768))
+
 ## [4.0.0](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.7...backend-v4.0.0) (2026-12-23)
 
 
