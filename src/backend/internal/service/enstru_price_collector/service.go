@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/QaraLabs/adalqarau/src/backend/internal/infrastructure/logging"
@@ -24,7 +25,7 @@ type Service struct {
 }
 
 // ReferencePrices is the store of reference prices. Ingesting must be safe to
-// repeat: a year that failed is collected again.
+// repeat: a year that failed or has not ended is collected again.
 type ReferencePrices interface {
 	ExistingYears(ctx context.Context, enstru, unit string) ([]int, error)
 	IngestReferencePrices(context.Context, []enstrupricedata.EnstruPriceData) error
@@ -141,42 +142,37 @@ func (s *Service) getUnitName(unitCode string) string {
 // CollectForSingleEnstru collects price data for a single ENSTRU and unit pair.
 // It determines which years are missing and fetches data for those years.
 func (s *Service) CollectForSingleEnstru(ctx context.Context, enstruCode, unitCode string) error {
-	currentYear := time.Now().Year()
-
-	// Get existing years
 	existingYears, err := s.prices.ExistingYears(ctx, enstruCode, unitCode)
 	if err != nil {
 		return fmt.Errorf("get existing years: %w", err)
 	}
 
-	// Create a map of existing years for fast lookup
-	existingYearsMap := make(map[int]bool)
-	for _, year := range existingYears {
-		existingYearsMap[year] = true
+	var years []int
+	for year := minYear; year <= time.Now().Year(); year++ {
+		if !slices.Contains(existingYears, year) {
+			years = append(years, year)
+		}
 	}
-
-	return s.collectMissingYears(ctx, enstruCode, unitCode, existingYearsMap, currentYear)
+	return s.collectYears(ctx, enstruCode, unitCode, years)
 }
 
-func (s *Service) collectMissingYears(
-	ctx context.Context,
-	enstruCode, unitCode string,
-	existingYears map[int]bool,
-	currentYear int,
-) error {
+// Refresh collects again the years that may have changed since the prices of
+// the pair were last collected: the year of that collection, which had not
+// ended, and every later one.
+func (s *Service) Refresh(ctx context.Context, enstruCode, unitCode string, collectedAt time.Time) error {
+	now := time.Now()
+	var years []int
+	for year := max(collectedAt.In(now.Location()).Year(), minYear); year <= now.Year(); year++ {
+		years = append(years, year)
+	}
+	return s.collectYears(ctx, enstruCode, unitCode, years)
+}
+
+func (s *Service) collectYears(ctx context.Context, enstruCode, unitCode string, years []int) error {
 	var fetchErrors []error
-	collected := make([]enstrupricedata.EnstruPriceData, 0, max(currentYear-minYear+1, 0))
+	collected := make([]enstrupricedata.EnstruPriceData, 0, len(years))
 
-	for year := minYear; year <= currentYear; year++ {
-		if existingYears[year] {
-			s.logger.DebugContext(ctx, "Skipping existing year",
-				"enstru", enstruCode,
-				"unit", unitCode,
-				"year", year,
-			)
-			continue
-		}
-
+	for _, year := range years {
 		data, hasRecords, err := s.fetchYear(ctx, enstruCode, unitCode, year)
 		if err != nil {
 			fetchErrors = append(fetchErrors, fmt.Errorf("year %d: %w", year, err))
