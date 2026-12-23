@@ -28,14 +28,20 @@ WITH suppliers AS (
 ),
 cards AS (
     -- Every card of a supplier counts: a contact on an older card still links.
-    SELECT bin, email, phone, website
+    -- Contacts are typed by hand. Every run of whitespace becomes one space
+    -- before spaces are trimmed, because trimBoth leaves line breaks and tabs.
+    SELECT
+        bin,
+        trimBoth(replaceRegexpAll(email, '\\s+', ' ')) AS clean_email,
+        phone,
+        trimBoth(replaceRegexpAll(website, '\\s+', ' ')) AS clean_website
     FROM ${build}.company_cards
     WHERE bin IN suppliers
 ),
 contacts AS (
-    SELECT bin AS supplier_bin, 'email' AS contact_type, lowerUTF8(trimBoth(email)) AS contact
+    SELECT bin AS supplier_bin, 'email' AS contact_type, lowerUTF8(clean_email) AS contact
     FROM cards
-    WHERE trimBoth(email) != ''
+    WHERE clean_email != ''
     UNION ALL
     -- A phone number is its digits, and only a full number of 10 or 11
     -- digits identifies a line.
@@ -49,17 +55,17 @@ contacts AS (
         bin AS supplier_bin,
         'domain' AS contact_type,
         lowerUTF8(splitByChar(':', splitByChar('/', replaceRegexpOne(
-            replaceRegexpOne(trimBoth(source), '(?i)^[a-z][a-z0-9+.-]*://', ''),
+            replaceRegexpOne(source, '(?i)^[a-z][a-z0-9+.-]*://', ''),
             '(?i)^www\\.', ''
         ))[1])[1]) AS contact
     FROM cards
-    ARRAY JOIN [website, splitByChar('@', email)[2]] AS source
-    WHERE trimBoth(source) != ''
+    ARRAY JOIN [clean_website, splitByChar('@', clean_email)[2]] AS source
+    WHERE source != ''
     UNION ALL
     SELECT
         supplier_bin,
         'address' AS contact_type,
-        lowerUTF8(replaceRegexpAll(trimBoth(argMax(supplier_legal_address, (last_update_date, id))), '\\s+', ' ')) AS contact
+        lowerUTF8(trimBoth(replaceRegexpAll(argMax(supplier_legal_address, (last_update_date, id)), '\\s+', ' '))) AS contact
     FROM ${build}.contracts
     WHERE supplier_bin != ''
       AND supplier_legal_address != ''

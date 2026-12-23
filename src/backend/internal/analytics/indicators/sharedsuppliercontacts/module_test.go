@@ -261,6 +261,26 @@ func TestLinksSuppliersThatShareAContact(t *testing.T) {
 			},
 		},
 		{
+			name: "address, email, and web site between line breaks and tabs",
+			build: func(w *world, n int) []string {
+				w.contract(bin(n, 1), func(s *analyticsv1.ContractSnapshot) {
+					address("\nг. Алматы,\r\nул. Абая 12\n")(s)
+					email("\toffice@delta.kz\r\n")(s)
+				})
+				w.contract(bin(n, 2), func(s *analyticsv1.ContractSnapshot) {
+					address("г. Алматы, ул. Абая 12")(s)
+					email("office@delta.kz")(s)
+				})
+				w.contract(bin(n, 3), website("\n https://www.delta.kz\n"))
+				w.tender(bin(n, 1), bin(n, 2))
+				return slices.Concat(
+					mutual("address", bin(n, 1), bin(n, 2)),
+					mutual("email", bin(n, 1), bin(n, 2)),
+					mutual("domain", bin(n, 1), bin(n, 2), bin(n, 3)),
+				)
+			},
+		},
+		{
 			name: "address with a customer in common",
 			build: func(w *world, n int) []string {
 				customer := func(s *analyticsv1.ContractSnapshot) {
