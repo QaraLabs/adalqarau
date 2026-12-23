@@ -1,5 +1,42 @@
 # Changelog
 
+## [4.0.0](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.7...backend-v4.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **analytics:** most indicators change on the next build. Release the backend, publish a build, then release the frontend.
+
+### Features
+
+* **analytics:** flag unusually high prices instead of every deviation from a benchmark ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **backend:** compute the priority score without contracts whose parties are unknown ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **backend:** recalculate a build that lacks columns of the running release ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **frontend:** give every chart a table of its values ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **frontend:** show the usual range, the median and the boundary of a price ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+
+
+### Bug Fixes
+
+* **analytics:** count no deleted contract and no withdrawn item ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **analytics:** link suppliers by real contacts only ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **analytics:** read the plan items of amended and terminated contracts as signed ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **backend:** export the rows and the order of the table ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **backend:** give access to all regions only by an explicit choice ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **backend:** keep the previous data when the source answers in part ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **backend:** keep users signed in while the database is unreachable ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **backend:** limit every indicator to the regions of the user ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **frontend:** make lists, charts and prints accessible and legible on a phone ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **frontend:** make the descriptions match the rules ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **frontend:** refuse calls of server functions from other origins ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **frontend:** show dates in Kazakhstan's calendar ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+* **frontend:** tell a failed load from an empty list ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+
+
+### Documentation
+
+* describe a release, a failed build and a rollback ([f19cb43](https://github.com/QaraLabs/adalqarau/commit/f19cb4373ff8f3d002366b986c09f8989a81fbfd))
+
 ## [3.0.7](https://github.com/QaraLabs/adalqarau/compare/backend-v3.0.6...backend-v3.0.7) (2026-12-13)
 
 
