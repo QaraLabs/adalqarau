@@ -4,7 +4,7 @@
 -- which such a contract was created closes one 30-day window, and each
 -- window that qualifies is a row.
 
--- The planned items of small one-year direct-award root contracts. Items of
+-- The active planned items of small one-year direct-award root contracts. Items of
 -- one purchase share item_key, a hash of what identifies the purchase, so
 -- that later statements group and join on 16 bytes instead of the
 -- description. Nothing is aggregated here: summing per contract and item
@@ -62,6 +62,7 @@ INNER JOIN (
     WHERE id BETWEEN @contract_from AND @contract_to
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
       AND crdate IS NOT NULL
       AND ref_contract_year_type_id = 1
       AND ref_contract_type_id = 1
@@ -76,6 +77,8 @@ INNER JOIN (
       )
 ) AS c ON c.id = p.contract_id
 WHERE p.contract_id BETWEEN @contract_from AND @contract_to
+  AND NOT p.is_deleted
+  AND p.is_active
   AND trimBoth(p.ref_enstru_code) != ''
   AND amount > 0
 -- Descriptions are wide, so memory follows the number of threads and the

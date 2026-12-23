@@ -1,9 +1,10 @@
 -- Suppliers that share a contact detail with one to nine other suppliers: an
 -- email, a phone number, a web domain, or a legal address.
 --
--- Suppliers are the supplier BINs of root contracts. Email, phone, and web
--- site come from the supplier's company card; the legal address is the one on
--- the supplier's most recently updated root contract. A contact used by more
+-- Suppliers are the supplier BINs of root contracts that are not deleted, and
+-- deleted contracts are read nowhere below. Email, phone, and web site come
+-- from the supplier's company card; the legal address is the one on the
+-- supplier's most recently updated root contract. A contact used by more
 -- than ten suppliers is a shared service, not a link, and is ignored. A
 -- shared address alone is weak, so two suppliers at one address are linked
 -- only if they also applied to the same tender or have root contracts with
@@ -25,6 +26,7 @@ WITH suppliers AS (
     WHERE supplier_bin != ''
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
 ),
 cards AS (
     -- Every card of a supplier counts: a contact on an older card still links.
@@ -71,6 +73,7 @@ contacts AS (
       AND supplier_legal_address != ''
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
     GROUP BY supplier_bin
 )
 SELECT
@@ -127,6 +130,7 @@ customers AS (
       AND customer_bin != ''
       AND id = root_id
       AND parent_id = 0
+      AND NOT deleted
 ),
 linked AS (
     SELECT pair.1 AS supplier_bin, pair.2 AS related_supplier_bin
@@ -211,6 +215,7 @@ FROM (
     FROM ${build}.contracts
     WHERE id = root_id
       AND parent_id = 0
+      AND NOT deleted
       AND fin_year > 0
       AND region_id > 0
 ) AS c

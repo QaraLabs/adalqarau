@@ -26,7 +26,7 @@ FROM (
         max(region_id) AS tender_region_id,
         min(assumeNotNull(crdate)) AS tender_date
     FROM ${build}.contracts
-    WHERE id = root_id AND parent_id = 0
+    WHERE id = root_id AND parent_id = 0 AND NOT deleted
       AND crdate >= period_from AND crdate < period_before
       AND cityHash64(trd_buy_id) % toUInt64(@part_count) = toUInt64(@part)
     GROUP BY trd_buy_id
@@ -41,7 +41,7 @@ INNER JOIN (
           WHERE trd_buy_id IN (
               SELECT trd_buy_id
               FROM ${build}.contracts
-              WHERE id = root_id AND parent_id = 0
+              WHERE id = root_id AND parent_id = 0 AND NOT deleted
                 AND crdate >= period_from AND crdate < period_before
                 AND cityHash64(trd_buy_id) % toUInt64(@part_count) = toUInt64(@part)
           )
@@ -52,12 +52,12 @@ INNER JOIN (
 ) AS p ON p.trd_buy_id = e.trd_buy_id;
 
 -- What each tender of the window buys: the four-character families of the
--- planned items of its root contracts.
+-- active planned items of its root contracts.
 INSERT INTO ${build}.joint_bidders_collusion_families
 WITH window_contracts AS (
     SELECT id, trd_buy_id
     FROM ${build}.contracts
-    WHERE id = root_id AND parent_id = 0
+    WHERE id = root_id AND parent_id = 0 AND NOT deleted
       AND trd_buy_id IN (
           SELECT trd_buy_id
           FROM ${build}.joint_bidders_collusion_tenders
@@ -68,6 +68,8 @@ SELECT DISTINCT c.trd_buy_id AS trd_buy_id, substringUTF8(p.ref_enstru_code, 1, 
 FROM ${build}.contract_plans AS p
 INNER JOIN window_contracts AS c ON c.id = p.contract_id
 WHERE p.contract_id IN (SELECT id FROM window_contracts)
+  AND NOT p.is_deleted
+  AND p.is_active
   AND p.ref_enstru_code != '';
 
 INSERT INTO ${build}.joint_bidders_collusion_totals

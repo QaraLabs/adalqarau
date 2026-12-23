@@ -5,7 +5,8 @@
 -- one-year contract of the same chain that no other contract amends. A final
 -- contract belongs to exactly one chain, so last_id identifies the row.
 --
--- Deleted contracts are not excluded, as in the PostgreSQL definition.
+-- A deleted contract is no part of its chain: the amendment before a deleted
+-- one is the final one, and a chain whose original is deleted is left out.
 -- Customer and supplier names, the tender reference of the original contract,
 -- and every filter dimension are stored on the row so that reads never join.
 --
@@ -24,6 +25,7 @@ WITH firsts AS (
     FROM ${build}.contracts
     WHERE id BETWEEN @contract_from AND @contract_to
       AND parent_id = 0
+      AND NOT deleted
       AND ref_contract_year_type_id = 1
       -- Without a sum there is no percentage to compare.
       AND contract_sum != 0
@@ -54,6 +56,7 @@ FROM (
     SELECT id, root_id, contract_sum, fakt_sum, crdate
     FROM ${build}.contracts
     WHERE root_id BETWEEN @contract_from AND @contract_to
+      AND NOT deleted
       AND ref_contract_year_type_id = 1
       AND root_id IN (SELECT id FROM firsts)
       AND id NOT IN (
@@ -62,6 +65,7 @@ FROM (
           WHERE parent_id IN (
               SELECT id FROM ${build}.contracts WHERE root_id BETWEEN @contract_from AND @contract_to
           )
+            AND NOT deleted
       )
 ) AS last
 INNER JOIN firsts AS first ON first.id = last.root_id
@@ -69,6 +73,7 @@ INNER JOIN (
     SELECT root_id, count() AS contract_count
     FROM ${build}.contracts
     WHERE root_id BETWEEN @contract_from AND @contract_to
+      AND NOT deleted
       AND root_id IN (SELECT id FROM firsts)
     GROUP BY root_id
 ) AS chain ON chain.root_id = first.id
@@ -106,4 +111,5 @@ INNER JOIN (
     FROM ${build}.contract_sum_increase
     GROUP BY first_id
 ) AS first ON first.first_id = c.root_id
-WHERE c.root_id IN (SELECT first_id FROM ${build}.contract_sum_increase);
+WHERE c.root_id IN (SELECT first_id FROM ${build}.contract_sum_increase)
+  AND NOT c.deleted;

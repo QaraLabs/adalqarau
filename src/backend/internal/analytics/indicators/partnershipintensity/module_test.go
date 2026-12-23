@@ -138,8 +138,18 @@ func TestOnlyOriginalOneYearOrdinaryContractsFrom2016AreCounted(t *testing.T) {
 	for _, contract := range f.add("C5", "S5", 5) {
 		contract.FinYear = 2015
 	}
+	f.add("C6", "S6", 5)[0].Deleted = true
+	// Neither does a deleted contract dilute the shares of a pair.
+	f.add("C7", "S7", 7)
+	for _, contract := range append(f.add("C7", "S8", 4), f.add("C8", "S7", 4)...) {
+		contract.Deleted = true
+	}
 
-	wantPairs(t, pairs(t, f.build(t)), "C1 S1 2025")
+	rows := pairs(t, f.build(t))
+	wantPairs(t, rows, "C1 S1 2025", "C7 S7 2025")
+	if got := rows["C7 S7 2025"]["customer_total"]; got != int64(7) {
+		t.Errorf("customer_total: want 7, got %v", got)
+	}
 }
 
 func TestSharesAreTakenWithinOneYear(t *testing.T) {
@@ -184,6 +194,7 @@ func TestContractListHoldsOriginalContractsOfReportedPairs(t *testing.T) {
 	listed[0].RefContractYearTypeId = 2 // listed, not counted
 	listed[1].RegionId = 3
 	f.add("C2", "S2", 4) // not reported
+	f.add("C1", "S1", 1)[0].Deleted = true
 	amendment := f.add("C1", "S1", 1)[0]
 	amendment.ParentId, amendment.RootId = listed[2].Id, listed[2].Id
 

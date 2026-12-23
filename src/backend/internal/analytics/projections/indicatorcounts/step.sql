@@ -56,6 +56,7 @@ FROM (
         ON s.supplier_bin = c.supplier_bin
     WHERE c.id = c.root_id
       AND c.parent_id = 0
+      AND NOT c.deleted
       AND c.fin_year BETWEEN @min_year AND @max_year
     GROUP BY c.fin_year
 );
@@ -107,6 +108,7 @@ FROM (
         ON s.supplier_bin = c.supplier_bin
     WHERE c.id = c.root_id
       AND c.parent_id = 0
+      AND NOT c.deleted
       AND c.fin_year BETWEEN @min_year AND @max_year
     GROUP BY c.fin_year, c.region_id
 );

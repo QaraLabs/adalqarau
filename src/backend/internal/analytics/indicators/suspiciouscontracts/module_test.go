@@ -437,6 +437,15 @@ func TestConcentrationBandsAreSharesOfThePair(t *testing.T) {
 		s.root(func(c *analyticsv1.Contract) { counted(c); c.CustomerBin = asymmetric.GetCustomerBin() })
 	}
 	add("greater of the shares", asymmetric, 0.6, 70, true, "60.0%")
+	// Deleted contracts neither add to the pair nor dilute its shares.
+	withDeleted := s.shared(2, 5)
+	for range 3 {
+		s.root(func(c *analyticsv1.Contract) {
+			counted(c)
+			c.CustomerBin, c.SupplierBin, c.Deleted = withDeleted.GetCustomerBin(), withDeleted.GetSupplierBin(), true
+		})
+	}
+	add("deleted contracts of the pair", withDeleted, 0.4, 40, true, "40.0%")
 	// A contract of several years is not counted in the shares.
 	add("uncounted pair", s.root(func(c *analyticsv1.Contract) {
 		counted(c)
@@ -510,6 +519,11 @@ func TestDiscountThenEarlyGrowthNeedsTheFirstIncreaseWithin120Days(t *testing.T)
 	final = s.fixtures.Contracts[len(s.fixtures.Contracts)-1].GetContract()
 	final.ParentId = s.amendment(late, late, 800_000, created.Add(30*day)).GetId()
 	add("early amendment without an increase", false, "", late)
+
+	// Neither is one that was deleted.
+	withdrawn := s.discounted(200*day, nil)
+	s.amendment(withdrawn, withdrawn, 930_000, created.Add(30*day)).Deleted = true
+	add("early increase deleted", false, "", withdrawn)
 
 	// 23:30 on 1 March and 00:30 on 3 March in Almaty are 25 hours and two
 	// calendar days apart.

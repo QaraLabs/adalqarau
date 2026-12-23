@@ -167,6 +167,24 @@ func TestContractWithParentIsNotAnOriginal(t *testing.T) {
 	wantLasts(t, rows)
 }
 
+// A deleted contract is no part of its chain: the amendment before a deleted
+// one is the final one, and a chain with a deleted original has no sum to
+// compare with.
+func TestDeletedContractsAreNoPartOfTheChain(t *testing.T) {
+	deletedLast := chain(100, 130_000, 900_000)
+	deletedLast[2].Contract.Deleted = true
+	deletedIncrease := chain(200, 130_000)
+	deletedIncrease[1].Contract.Deleted = true
+	deletedOriginal := chain(300, 130_000)
+	deletedOriginal[0].Contract.Deleted = true
+
+	rows := build(t, deletedLast, deletedIncrease, deletedOriginal)
+	wantLasts(t, rows, 101)
+	if got := integer(t, rows[101]["contract_count"]); got != 2 {
+		t.Errorf("contract_count: want 2, got %d", got)
+	}
+}
+
 func TestEveryFinalAmendmentOfBranchedChainIsReported(t *testing.T) {
 	branched := chain(100, 120_000)
 	// A second amendment of the original contract, next to 101.
@@ -186,10 +204,13 @@ func TestChainContractsListEveryContractOfReportedChains(t *testing.T) {
 	reported[1].Contract.RefContractYearTypeId = 2 // still part of the chain
 	other := chain(200, 101_000)
 	other[0].Contract.RegionId = 2
+	deleted := contract(150, 100, 102, 140_000)
+	deleted.Contract.Deleted = true
 
 	var fixtures modtest.Fixtures
 	fixtures.Contracts = append(fixtures.Contracts, reported...)
 	fixtures.Contracts = append(fixtures.Contracts, other...)
+	fixtures.Contracts = append(fixtures.Contracts, deleted)
 	built := modtest.Run(t, fixtures, modtest.Step{Module: contractsumincrease.Module, Params: params})
 
 	rows := built.Rows(t, contractsumincrease.Module.Tables[1])

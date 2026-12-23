@@ -40,6 +40,7 @@ WITH
         ) AS root ON root.id = child.root_id
         WHERE child.root_id IN (SELECT first_id FROM increases)
           AND child.id != child.root_id
+          AND NOT child.deleted
           AND child.contract_sum > root.contract_sum
           AND child.crdate >= root.crdate
         GROUP BY child.root_id

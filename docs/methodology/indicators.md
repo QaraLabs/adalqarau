@@ -25,6 +25,28 @@ any research result.
 | `SEASONAL_YEAR_END_SPIKE` | Selects buyer–supplier–method groups where positive December payments are at least 40% of the annual total, annual payments are at least KZT 10 million, and at least three payments exist. | Work seasonality, budget schedules, and lawful milestone completion can concentrate payments in December. |
 | `PAYMENT_WITHOUT_ACT` | In method/year cells with a non-deleted act on at least 80% of at least 30 root-contract chains, finds non-deleted roots of at least KZT 10 million with no ingested act anywhere in their chain. Root payments must have a positive net total and either an earliest positive payment within 0–30 days of signing (creation-date fallback), or a net paid share of at least 80%. | Payment totals remain scoped to the root record: legacy cross-amendment payment identity is not proven. Missing or delayed exports, alternative documents, and lawful advances can create false signals. Act presence does not establish valid acceptance or delivery. |
 
+## Deleted contracts and withdrawn items
+
+One rule holds for every indicator and for the priority score. A contract that
+the source marks as deleted is no evidence: it creates no signal, is not
+counted in any total, share, or group, and is no part of an amendment chain.
+It does not place its tender in a month either. A planned item counts only
+while it is active and not deleted, and an act only while it is not deleted.
+The rows above do not repeat this unless the rule needs it to be understood.
+
+Until December 2026 `CONTRACT_SUM_INCREASE`, `PARTNERSHIP_INTENSITY`,
+`JOINT_BIDDERS`, `SHARED_SUPPLIER_CONTACTS`, and the pair shares of the
+priority score counted deleted contracts, and `CONTRACT_FRAGMENTATION`,
+`MULTI_SUPPLIER_FRAGMENTATION`, and the market of a joint-bidder group counted
+withdrawn items. Signals that rested on such records alone disappear. A few
+appear or change: a share grows when a deleted contract leaves its
+denominator, an amendment chain ends at its last contract that was not
+deleted, and a payment is divided among the remaining items.
+
+The totals of the statistics pages (contracts, suppliers, customers, planned
+items) describe the source and still include deleted contracts, amendments,
+and withdrawn items.
+
 `ANOMALOUS_PREPAYMENT`, a robust outlier rule for high prepayment shares of
 plan items, was retired in November 2026 because its observed signal volume
 was negligible. Results calculated before that release may include it; record

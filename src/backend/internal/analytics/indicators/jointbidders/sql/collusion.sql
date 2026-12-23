@@ -112,7 +112,7 @@ INNER JOIN (
 LEFT JOIN (
     SELECT DISTINCT trd_buy_id, supplier_bin, customer_bin
     FROM ${build}.contracts
-    WHERE id = root_id AND parent_id = 0
+    WHERE id = root_id AND parent_id = 0 AND NOT deleted
       AND trd_buy_id IN (SELECT arrayJoin(tender_ids) FROM ${build}.joint_bidders_collusion_groups)
 ) AS w ON w.trd_buy_id = gt.trd_buy_id
 GROUP BY gt.participant_count, gt.bin1, gt.bin2, gt.bin3, gt.trd_buy_id;

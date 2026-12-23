@@ -116,11 +116,48 @@ func mutual(kind string, members ...string) []string {
 	return signals
 }
 
+// deleted marks the contract as deleted at the source.
+func deleted(then func(*analyticsv1.ContractSnapshot)) func(*analyticsv1.ContractSnapshot) {
+	return func(s *analyticsv1.ContractSnapshot) {
+		s.Contract.Deleted = true
+		then(s)
+	}
+}
+
 func TestLinksSuppliersThatShareAContact(t *testing.T) {
 	scenarios := []struct {
 		name  string
 		build func(w *world, n int) (want []string)
 	}{
+		{
+			name: "a supplier with deleted contracts alone",
+			build: func(w *world, n int) []string {
+				w.contract(bin(n, 1), phone("77019990001"))
+				w.contract(bin(n, 2), deleted(phone("77019990001")))
+				return nil
+			},
+		},
+		{
+			name: "an address, and a common customer, of deleted contracts alone",
+			build: func(w *world, n int) []string {
+				customer := fmt.Sprintf("3%011d", n)
+				of := func(text string) func(*analyticsv1.ContractSnapshot) {
+					return func(s *analyticsv1.ContractSnapshot) {
+						s.Contract.SupplierLegalAddress = text
+						s.Contract.CustomerBin, s.Customer.Bin = customer, customer
+					}
+				}
+				// One address, but the common customer is that of a deleted contract.
+				w.contract(bin(n, 1), of("Deleted street 1"))
+				w.contract(bin(n, 2), address("Deleted street 1"))
+				w.contract(bin(n, 2), deleted(of("Deleted street 1")))
+				// One customer, but the common address is that of a deleted contract.
+				w.contract(bin(n, 3), of("Deleted street 2"))
+				w.contract(bin(n, 4), of(""))
+				w.contract(bin(n, 4), deleted(of("Deleted street 2")))
+				return nil
+			},
+		},
 		{
 			name: "email regardless of case and spaces, and its domain",
 			build: func(w *world, n int) []string {
@@ -443,6 +480,7 @@ func TestDimensionsListWhereAndWhenTheGroupHoldsContracts(t *testing.T) {
 	// None of these place the group anywhere.
 	w.contract(second, in(2025, 0, "Открытый конкурс", created))
 	w.contract(second, in(0, 7, "Открытый конкурс", created))
+	w.contract(second, deleted(in(2025, 11, "Открытый конкурс", created)))
 	w.contract(second, amendmentOf(c.GetContract().GetId(), in(2025, 10, "Открытый конкурс", created)))
 
 	id := func(s *analyticsv1.ContractSnapshot) int64 { return s.GetContract().GetId() }

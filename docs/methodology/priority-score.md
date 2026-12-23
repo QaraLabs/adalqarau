@@ -47,9 +47,12 @@ under an earlier version stay identifiable by that column and must not be
 presented as a comparable time series across a version change. An absent
 company score is displayed as unknown, not as a measured zero.
 
-Version 4 differs from version 3 in the relationship factor alone: contracts
-whose buyer or supplier has no BIN are no longer counted as contracts of one
-pair, and the factor is unavailable for them.
+Version 4 differs from version 3 in two factors. In the relationship factor,
+contracts whose buyer or supplier has no BIN are no longer counted as
+contracts of one pair, and the factor is unavailable for them. Neither the
+shares of that factor nor the amendment chain of the discount-and-growth
+factor include deleted contracts any longer; see
+[Deleted contracts and withdrawn items](indicators.md#deleted-contracts-and-withdrawn-items).
 
 Every nightly analytics build recalculates the score of all eligible root
 contracts from the build's frozen facts; there is no incremental or batched

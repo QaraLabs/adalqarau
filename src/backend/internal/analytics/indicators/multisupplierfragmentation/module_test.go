@@ -197,6 +197,7 @@ func TestStepTakesSmallOneYearDirectAwardRootContracts(t *testing.T) {
 		"other-type":       func(contract *analyticsv1.Contract) { contract.RefContractTypeId = 2 },
 		"competitive":      func(contract *analyticsv1.Contract) { contract.FaktTradeName = competitive },
 		"no-contract-date": func(contract *analyticsv1.Contract) { contract.Crdate = nil },
+		"deleted":          func(contract *analyticsv1.Contract) { contract.Deleted = true },
 		"above-maximum": func(contract *analyticsv1.Contract) {
 			contract.ContractSum, contract.FaktSum = 3_000_000.01, 3_000_000.01
 		},
@@ -220,6 +221,23 @@ func TestStepTakesSmallOneYearDirectAwardRootContracts(t *testing.T) {
 	}
 	only(t, rows, "on-maximum")
 	only(t, rows, "actual-sum-in-range")
+}
+
+func TestStepLeavesOutWithdrawnItems(t *testing.T) {
+	withdrawn := map[string]func(plan *analyticsv1.ContractPlan){
+		"deleted-item":  func(plan *analyticsv1.ContractPlan) { plan.IsDeleted = true },
+		"inactive-item": func(plan *analyticsv1.ContractPlan) { plan.IsActive = false },
+	}
+	f := &fixtures{}
+	for name, change := range withdrawn {
+		earlier, _ := f.pair(name)
+		change(earlier.Plans[0])
+	}
+
+	rows := compute(t, f, 0)
+	for name := range withdrawn {
+		expectNone(t, rows, name)
+	}
 }
 
 func TestStepComparesTheWholeItem(t *testing.T) {
