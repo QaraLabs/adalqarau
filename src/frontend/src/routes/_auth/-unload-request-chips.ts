@@ -1,3 +1,4 @@
+import { DeviationType } from "@proto/indicators/v1/anomalous_prices_pb";
 import { SortOrder } from "@/lib/api/proto";
 import type { UnloadRequest } from "@/lib/api/unloads";
 import type { useRegionLabels, useSortIndicatorLabels } from "@/lib/bindings";
@@ -159,6 +160,9 @@ export function getRequestChips(
       request.minDeviation,
       request.maxDeviation,
     ),
+    request.deviationType === DeviationType.UNDERPRICED
+      ? m.unloads_underpriced_discontinued()
+      : null,
     riskLevel
       ? `${m.suspicious_contracts_risk_level()}: ${riskLevelLabels[riskLevel]()}`
       : null,

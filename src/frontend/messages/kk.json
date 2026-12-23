@@ -462,6 +462,7 @@
   "unloads_params": "Параметрлер",
   "unloads_created": "Жасалды",
   "unloads_repeat": "Қайталау",
+  "unloads_underpriced_discontinued": "Медианадан төмен бағалар: мұндай экспорт енді жасалмайды",
   "unloads_report_indicators_title": "Есеп индикаторлары",
   "unloads_no_indicator_data": "Индикаторлар бойынша дерек жоқ",
   "unloads_create": "Жасау",

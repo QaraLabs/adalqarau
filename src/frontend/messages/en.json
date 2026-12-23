@@ -462,6 +462,7 @@
   "unloads_params": "Parameters",
   "unloads_created": "Created",
   "unloads_repeat": "Repeat",
+  "unloads_underpriced_discontinued": "Prices below the median: this export is no longer available",
   "unloads_report_indicators_title": "Report indicators",
   "unloads_no_indicator_data": "No indicator data",
   "unloads_create": "Create",

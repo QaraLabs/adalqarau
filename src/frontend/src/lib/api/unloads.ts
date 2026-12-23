@@ -2,6 +2,7 @@ import type {
   Request as UnloadRequest,
   UnloadInfo,
 } from "@proto/unload_excel/v1/unload_excel_pb";
+import { DeviationType } from "@proto/indicators/v1/anomalous_prices_pb";
 import {
   Indicator,
   UnloadExcelService,
@@ -86,6 +87,15 @@ const createUnloadParamsSchema: z.ZodType<CreateUnloadParams> = z.object({
   author: z.string().trim().min(1).max(500),
   request: unloadRequestSchema,
 });
+
+/**
+ * Whether the same export can still be made. Low prices were listed until
+ * backend 3.0.7. An export of them asked again without its direction would
+ * return high prices, and with it nothing.
+ */
+export function isUnloadRepeatable(unload: UnloadInfo): boolean {
+  return unload.request?.deviationType !== DeviationType.UNDERPRICED;
+}
 
 export function buildRepeatUnloadParams(
   unload: UnloadInfo,

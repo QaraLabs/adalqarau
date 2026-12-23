@@ -31,6 +31,7 @@ import type {
 } from "@/lib/api/company-indicators";
 import {
   buildRepeatUnloadParams,
+  isUnloadRepeatable,
   useUnloadList,
   useCreateUnload,
   useCancelUnload,
@@ -377,7 +378,8 @@ function createDataUnloadColumns({
         const unload = row.original;
         const inProgress = unload.status === 1 || unload.status === 2;
         // Repeating an export that is still running would only queue a copy.
-        const canRepeat = unload.indicator !== 0 && !inProgress;
+        const canRepeat =
+          unload.indicator !== 0 && !inProgress && isUnloadRepeatable(unload);
         return (
           <div className="flex justify-end gap-2">
             {unload.status === 3 && unload.downloadAvailable && (

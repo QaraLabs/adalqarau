@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { DeviationType } from "@proto/indicators/v1/anomalous_prices_pb";
 import { Region, SortIndicator, SortOrder } from "@proto/shared/v1/shared_pb";
 import { RequestSchema } from "@proto/unload_excel/v1/unload_excel_pb";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -18,6 +19,12 @@ function chips(init: RequestInit) {
 
 describe("getRequestChips", () => {
   beforeEach(() => overwriteGetLocale(() => "en"));
+
+  it("tells that an export of low prices is no longer made", () => {
+    expect(
+      chips({ isFetchAll: true, deviationType: DeviationType.UNDERPRICED }),
+    ).toContain("Prices below the median: this export is no longer available");
+  });
 
   it("names every limit of a saved export", () => {
     const labels = chips({

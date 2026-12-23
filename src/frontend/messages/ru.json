@@ -462,6 +462,7 @@
   "unloads_params": "Параметры",
   "unloads_created": "Создано",
   "unloads_repeat": "Повторить",
+  "unloads_underpriced_discontinued": "Цены ниже медианы: такая выгрузка больше не выполняется",
   "unloads_report_indicators_title": "Индикаторы по отчёту",
   "unloads_no_indicator_data": "Нет данных по индикаторам",
   "unloads_create": "Создать",

@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { DeviationType } from "@proto/indicators/v1/anomalous_prices_pb";
 import {
   CommonFiltersSchema,
   Region,
@@ -13,7 +14,7 @@ import {
   UnloadInfoSchema,
 } from "@proto/unload_excel/v1/unload_excel_pb";
 import { describe, expect, it } from "vitest";
-import { buildRepeatUnloadParams } from "./unloads";
+import { buildRepeatUnloadParams, isUnloadRepeatable } from "./unloads";
 
 describe("buildRepeatUnloadParams", () => {
   it("preserves saved filters and omits proto defaults rejected by positive schemas", () => {
@@ -92,5 +93,21 @@ describe("buildRepeatUnloadParams", () => {
     expect(params.request.participantCount).toBeUndefined();
     expect(params.request.minimumJointTenderCount).toBeUndefined();
     expect(params.request.pagination).toBeUndefined();
+  });
+});
+
+describe("isUnloadRepeatable", () => {
+  it.each([
+    [DeviationType.UNSPECIFIED, true],
+    [DeviationType.OVERPRICED, true],
+    // Without its direction the export would return the opposite: high prices.
+    [DeviationType.UNDERPRICED, false],
+  ])("answers for the price direction %s", (deviationType, expected) => {
+    const unload = create(UnloadInfoSchema, {
+      indicator: Indicator.ANOMALOUS_PRICES,
+      request: create(RequestSchema, { isFetchAll: true, deviationType }),
+    });
+
+    expect(isUnloadRepeatable(unload)).toBe(expected);
   });
 });
