@@ -24,9 +24,10 @@ func Full() string {
 	if Commit == "unknown" || Commit == "" {
 		return Version
 	}
-	commitShort := Commit
-	if len(commitShort) > _shortCommitLen {
-		commitShort = commitShort[:_shortCommitLen]
-	}
-	return Version + "-" + commitShort
+	return Version + "-" + ShortCommit()
+}
+
+// ShortCommit returns the abbreviated commit hash.
+func ShortCommit() string {
+	return Commit[:min(len(Commit), _shortCommitLen)]
 }
