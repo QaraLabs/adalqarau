@@ -188,42 +188,6 @@ func TestDeletedContractsHaveNoChildren(t *testing.T) {
 	}
 }
 
-// The source client reads a missing identifier of a planned item as 0. Such
-// items are different purchases and are all kept; only an identified item the
-// source repeats is taken once.
-func TestPlannedItemsWithoutAnIdentifierAreAllKept(t *testing.T) {
-	db := chtest.Open(t)
-	ctx := context.Background()
-
-	if err := ingest.NewStore(db).Contracts(ctx, []*analyticsv1.ContractSnapshot{{
-		Contract: &analyticsv1.Contract{
-			Id: 1, RootId: 1, FinYear: 2025,
-			LastUpdateDate: timestamppb.New(time.Date(2025, 3, 1, 6, 0, 0, 0, time.UTC)),
-		},
-		Plans: []*analyticsv1.ContractPlan{
-			{Amount: 1}, {Amount: 2}, {Amount: 2},
-			{Id: 7, Amount: 10}, {Id: 7, Amount: 20},
-		},
-	}}); err != nil {
-		t.Fatalf("ingest contracts: %v", err)
-	}
-	if err := db.Exec(ctx, db.Render("CREATE DATABASE ${build}", "b")); err != nil {
-		t.Fatalf("create build database: %v", err)
-	}
-	if _, err := Run(ctx, db, "b"); err != nil {
-		t.Fatalf("snapshot: %v", err)
-	}
-
-	var amounts []float64
-	if err := db.QueryRow(ctx, db.Render(
-		"SELECT arraySort(groupArray(toFloat64(amount))) FROM ${build}.contract_plans", "b")).Scan(&amounts); err != nil {
-		t.Fatal(err)
-	}
-	if want := []float64{1, 2, 2, 20}; !slices.Equal(amounts, want) {
-		t.Errorf("froze planned items of %v, want %v", amounts, want)
-	}
-}
-
 // The source marks the items of an original contract as deleted once the
 // contract is amended or ends. They still say what was signed; an item
 // withdrawn from a contract without such an event does not.
@@ -272,8 +236,6 @@ func TestItemsAsSigned(t *testing.T) {
 		// Versions of one planned item count once: the current one, or the
 		// last of those that are all deleted.
 		700: {7002}, 710: {7102},
-		// Items without identifiers are different purchases.
-		800: {0, 0},
 		// A deleted amendment did not change its contract.
 		900: nil,
 	}
@@ -294,7 +256,6 @@ func TestItemsAsSigned(t *testing.T) {
 		contract(620, 620, 0, 330, deleted(6201, 6201)),
 		contract(700, 700, 0, 455, deleted(7001, 7001), current(7002, 7001)),
 		contract(710, 710, 0, 455, deleted(7101, 7101), deleted(7102, 7101)),
-		contract(800, 800, 0, 455, deleted(0, 0), deleted(0, 0)),
 		contract(900, 900, 0, 190, deleted(9001, 9001)),
 		deletedAmendment,
 	}); err != nil {

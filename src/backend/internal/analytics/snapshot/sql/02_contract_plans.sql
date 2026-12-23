@@ -59,16 +59,13 @@ WITH
         WHERE contract_id BETWEEN @contract_from AND @contract_to
           AND (contract_id, snapshot_hash) IN (SELECT id, snapshot_hash FROM changed)
         ORDER BY contract_id, ordinal DESC
-        LIMIT 1 BY contract_id, id, if(id = 0, ordinal, 0)
+        LIMIT 1 BY contract_id, id
     ),
     -- The last version of every item that has no current one.
     replaced_items AS (
         SELECT contract_id, argMax(ordinal, (id, ordinal)) AS last_ordinal
         FROM changed_items
-        GROUP BY
-            contract_id,
-            if(rootrecord_id != 0, rootrecord_id, id),
-            if(rootrecord_id = 0 AND id = 0, ordinal, 0)
+        GROUP BY contract_id, if(rootrecord_id != 0, rootrecord_id, id)
         HAVING NOT max(is_current)
     )
 SELECT
@@ -84,12 +81,10 @@ WHERE contract_id BETWEEN @contract_from AND @contract_to
         AND NOT deleted
   )
 -- A planned item is identified by (contract, id); if the source repeats one
--- inside a snapshot, its last copy wins. Items without an identifier (id 0)
--- cannot be told to be copies and are told apart by their position. LIMIT BY
--- remembers every key it has seen, which is another reason to copy one range
--- at a time.
+-- inside a snapshot, its last copy wins. LIMIT BY remembers every key it has
+-- seen, which is another reason to copy one range at a time.
 ORDER BY contract_id, ordinal DESC
-LIMIT 1 BY contract_id, id, if(id = 0, ordinal, 0)
+LIMIT 1 BY contract_id, id
 -- Rows here are wide (free-text descriptions), so memory follows the number
 -- of threads and the block size, not the table size. Two threads and small
 -- blocks keep the copy under 1 GiB on real data, where the defaults took 1.9.
