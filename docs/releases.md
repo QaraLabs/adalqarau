@@ -57,16 +57,26 @@ Release:
    interrupted build is not continued by the new release.
 2. Within ten minutes `monitor_operations` starts `build_analytics`. To save
    those minutes, start the job in the administration interface.
-3. Wait until the build is published, then release the frontend.
+3. Wait until the build is published, then release the frontend. A build that
+   fails publishes nothing, and the reads that need a new column go on
+   answering that the data is being recalculated. In that case do not release
+   the frontend. Read the error of the job in the administration interface and
+   roll the backend back unless a fix is at hand.
 
 Roll back:
 
-1. Return the frontend first, then deploy the previous backend image. A release
-   keeps the columns the one before it reads, so reads work at once whether or
-   not the newer build was published.
-2. Start `build_analytics` in the administration interface, so that the numbers
+1. Return the frontend first, to the previous deployment of the Cloudflare
+   Worker (its Deployments page, or `wrangler rollback`). The
+   `frontend-production` branch can stay where it is: the next release moves
+   it.
+2. Deploy the previous backend image by starting the private deployment
+   workflow with the previous version. A release keeps the columns the one
+   before it reads, so reads work at once whether or not the newer build was
+   published.
+3. Start `build_analytics` in the administration interface, so that the numbers
    are again those of the previous release's definitions. The start is
-   automatic only when the build lacks something the running release reads.
+   automatic only when the build lacks something the running release reads,
+   and never in backend 3.0.7 and earlier.
 
 These workflows are installation-specific. Self-hosters should use
 [`infra`](../infra/README.md) and supply their own protected environment,
