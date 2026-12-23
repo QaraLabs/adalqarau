@@ -14,6 +14,7 @@ import (
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/indicators/anomalousprices"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/ingest"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/modtest"
+	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/module"
 	"github.com/QaraLabs/adalqarau/src/backend/internal/analytics/snapshot"
 	analyticsv1 "github.com/QaraLabs/adalqarau/src/backend/internal/pb/analytics/v1"
 )
@@ -681,5 +682,34 @@ func TestRowsKeepADistinctIdentifierAcrossBuilds(t *testing.T) {
 	}
 	if !slices.Equal(first, second) {
 		t.Errorf("identifiers changed between builds of the same facts: %v, then %v", first, second)
+	}
+}
+
+// After a rollback backend 3.0.7 reads the build of this release until its own
+// is published: every column it declared has to be there with its meaning.
+func TestABuildKeepsWhatTheReleaseBeforeItReads(t *testing.T) {
+	t.Parallel()
+	built := compute(t, nil, contract(1, items("10.1", spread(3200)...)...))
+
+	previous := anomalousprices.Module.Tables[0]
+	previous.Columns = slices.DeleteFunc(slices.Clone(previous.Columns), func(c module.Column) bool {
+		return c.Name == "goszakup_lower_quartile" || c.Name == "goszakup_upper_quartile" || c.Name == "goszakup_boundary_price"
+	})
+	previous.Columns = append(previous.Columns,
+		module.Column{Name: "compared_to_source", Kind: module.Text},
+		module.Column{Name: "median_price", Kind: module.Number},
+		module.Column{Name: "deviation_pct", Kind: module.Number},
+		module.Column{Name: "above_median", Kind: module.Flag},
+	)
+	rows := built.Rows(t, previous)
+	if len(rows) != 1 {
+		t.Fatalf("got %d anomalies, want 1", len(rows))
+	}
+	for column, want := range map[string]any{
+		"compared_to_source": "goszakup", "median_price": 200.0, "deviation_pct": 1500.0, "above_median": true,
+	} {
+		if rows[0][column] != want {
+			t.Errorf("%s = %v, want %v", column, rows[0][column], want)
+		}
 	}
 }

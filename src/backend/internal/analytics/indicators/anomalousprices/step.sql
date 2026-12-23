@@ -226,6 +226,13 @@ SELECT
     -- when the item costs less than the reference price.
     if(a.reference_median > 0, toFloat64(toString(a.reference_median)), NULL) AS enstru_median_price,
     (compared_price - enstru_median_price) * 100 / enstru_median_price AS enstru_deviation_pct,
+    -- What backend 3.0.7 and earlier read of this table, so that after a
+    -- rollback their list opens on a build of this release. Nothing here reads
+    -- these four columns: drop them when such a rollback is no longer possible.
+    'goszakup' AS compared_to_source,
+    goszakup_median_price AS median_price,
+    goszakup_deviation_pct AS deviation_pct,
+    CAST(true AS Bool) AS above_median,
     a.median_contract_id AS median_contract_id,
     a.median_contract_plan_id AS median_contract_plan_id,
     a.median_customer_bin AS median_customer_bin,
