@@ -62,7 +62,7 @@ SELECT
         score >= @threshold_high, 'high',
         score >= @threshold_medium, 'medium',
         'low') AS risk_level,
-    toInt32(3) AS algorithm_version,
+    toInt32(4) AS algorithm_version,
     if(notEmpty(found_reasons), found_reasons, [if(
         competition_available OR recurrence_available OR concentration_available OR composition_available,
         ('Явные риск-факторы не выявлены', detail_json('no_risk_factors', map())),
@@ -144,6 +144,7 @@ FROM (
             -- 80 percent of it. Version 2 compared the share with 40, 60, and
             -- 80 as if it were a percentage, so the factor was available but
             -- never contributed; version 3 compares it on its own scale.
+            -- Version 4 leaves pairs with an unknown party out; see inputs.sql.
             concentration > 0 AS concentration_available,
             toInt32(multiIf(concentration >= 0.8, 100, concentration >= 0.6, 70, concentration >= 0.4, 40, 0)) AS concentration_value,
             if(concentration <= 0,

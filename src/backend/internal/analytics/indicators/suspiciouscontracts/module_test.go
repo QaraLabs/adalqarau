@@ -853,7 +853,7 @@ func TestRowCarriesWhatTheListShows(t *testing.T) {
 		"year":                int64(2025),
 		"contract_date":       created,
 		"last_update_date":    created.Add(day),
-		"algorithm_version":   int64(3),
+		"algorithm_version":   int64(4),
 		"participant_total":   int64(2),
 	} {
 		got := row[column]

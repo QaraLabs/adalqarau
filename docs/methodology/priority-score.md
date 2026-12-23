@@ -1,4 +1,4 @@
-# Contract review priority, algorithm 3
+# Contract review priority, algorithm 4
 
 The score orders contracts for human review. It is neither a probability of
 misconduct nor a measurement of financial damage. A low score can coexist with
@@ -42,10 +42,14 @@ is a transport placeholder and is excluded from company score aggregates.
 ## Versioning and coverage
 
 Score rows and score-history events carry `algorithm_version`. Current lists,
-exports, and company score projections use version 3. History rows written
+exports, and company score projections use version 4. History rows written
 under an earlier version stay identifiable by that column and must not be
 presented as a comparable time series across a version change. An absent
 company score is displayed as unknown, not as a measured zero.
+
+Version 4 differs from version 3 in the relationship factor alone: contracts
+whose buyer or supplier has no BIN are no longer counted as contracts of one
+pair, and the factor is unavailable for them.
 
 Every nightly analytics build recalculates the score of all eligible root
 contracts from the build's frozen facts; there is no incremental or batched
@@ -68,5 +72,5 @@ complete source coverage.
 
 For research, freeze the cohort, source state, algorithm version, effective
 weights, status filters, code revision, and extraction time. An archived
-sensitivity result for an earlier algorithm version does not validate version 3. See
+sensitivity result for an earlier algorithm version does not validate version 4. See
 [validation and reproducibility](validation-and-reproducibility.md).

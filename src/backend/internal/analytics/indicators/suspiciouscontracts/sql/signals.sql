@@ -1,4 +1,4 @@
--- Review priority of contracts, algorithm version 3: a score from 0 to 100
+-- Review priority of contracts, algorithm version 4: a score from 0 to 100
 -- that orders root contracts for human review, the factors it is made of, and
 -- the reasons shown with it. A score is not a finding.
 --
