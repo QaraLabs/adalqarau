@@ -187,3 +187,39 @@ func TestDeletedContractsHaveNoChildren(t *testing.T) {
 		t.Errorf("landing table holds %d planned items, want 5: it is append-only", landed)
 	}
 }
+
+// The source client reads a missing identifier of a planned item as 0. Such
+// items are different purchases and are all kept; only an identified item the
+// source repeats is taken once.
+func TestPlannedItemsWithoutAnIdentifierAreAllKept(t *testing.T) {
+	db := chtest.Open(t)
+	ctx := context.Background()
+
+	if err := ingest.NewStore(db).Contracts(ctx, []*analyticsv1.ContractSnapshot{{
+		Contract: &analyticsv1.Contract{
+			Id: 1, RootId: 1, FinYear: 2025,
+			LastUpdateDate: timestamppb.New(time.Date(2025, 3, 1, 6, 0, 0, 0, time.UTC)),
+		},
+		Plans: []*analyticsv1.ContractPlan{
+			{Amount: 1}, {Amount: 2}, {Amount: 2},
+			{Id: 7, Amount: 10}, {Id: 7, Amount: 20},
+		},
+	}}); err != nil {
+		t.Fatalf("ingest contracts: %v", err)
+	}
+	if err := db.Exec(ctx, db.Render("CREATE DATABASE ${build}", "b")); err != nil {
+		t.Fatalf("create build database: %v", err)
+	}
+	if _, err := Run(ctx, db, "b"); err != nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+
+	var amounts []float64
+	if err := db.QueryRow(ctx, db.Render(
+		"SELECT arraySort(groupArray(toFloat64(amount))) FROM ${build}.contract_plans", "b")).Scan(&amounts); err != nil {
+		t.Fatal(err)
+	}
+	if want := []float64{1, 2, 2, 20}; !slices.Equal(amounts, want) {
+		t.Errorf("froze planned items of %v, want %v", amounts, want)
+	}
+}

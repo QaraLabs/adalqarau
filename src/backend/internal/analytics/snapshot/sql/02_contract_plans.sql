@@ -20,10 +20,12 @@ WHERE contract_id BETWEEN @contract_from AND @contract_to
         AND NOT deleted
   )
 -- A planned item is identified by (contract, id); if the source repeats one
--- inside a snapshot, its last copy wins. LIMIT BY remembers every key it has
--- seen, which is another reason to copy one range at a time.
+-- inside a snapshot, its last copy wins. Items without an identifier (id 0)
+-- cannot be told to be copies and are told apart by their position. LIMIT BY
+-- remembers every key it has seen, which is another reason to copy one range
+-- at a time.
 ORDER BY contract_id, ordinal DESC
-LIMIT 1 BY contract_id, id
+LIMIT 1 BY contract_id, id, if(id = 0, ordinal, 0)
 -- Rows here are wide (free-text descriptions), so memory follows the number
 -- of threads and the block size, not the table size. Two threads and small
 -- blocks keep the copy under 1 GiB on real data, where the defaults took 1.9.
