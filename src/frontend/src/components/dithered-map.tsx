@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import kazakhstanUrl from "@/assets/kazakhstan.svg";
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const MASK_WIDTH = 1000;
@@ -31,9 +32,7 @@ export function DitheredMap({ className }: { className?: string }) {
       willReadFrequently: true,
     });
     const maskImage = new Image();
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reduceMotion = prefersReducedMotion();
     let animationFrame = 0;
     let lastFrame = -Infinity;
     let isVisible = true;

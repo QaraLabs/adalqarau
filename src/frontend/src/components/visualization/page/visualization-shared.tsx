@@ -28,6 +28,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatNumber } from "@/lib/formatters";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { IndicatorFamily } from "@/lib/product-catalog";
 import { m } from "@/paraglide/messages.js";
 import type { VisualizationCopy } from "./visualization-model";
@@ -354,7 +355,10 @@ export function EChart({
         }
       });
     }
-    chartRef.current.setOption(option, true);
+    chartRef.current.setOption(
+      { ...option, animation: !prefersReducedMotion() },
+      true,
+    );
   }, [option]);
 
   useEffect(() => {

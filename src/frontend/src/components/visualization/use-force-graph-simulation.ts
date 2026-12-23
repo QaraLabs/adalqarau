@@ -6,6 +6,7 @@ import {
   forceSimulation,
 } from "d3-force";
 import { useEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/lib/motion";
 import type { LinkDatum, NodeDatum } from "./graph-model";
 
 export function useForceGraphSimulation({
@@ -44,6 +45,13 @@ export function useForceGraphSimulation({
         frameRef.current = requestAnimationFrame(onTick);
       })
       .on("end", onEnd);
+
+    if (prefersReducedMotion()) {
+      // Settle the layout before the first drawing instead of moving into it.
+      simulation.stop();
+      while (simulation.alpha() >= simulation.alphaMin()) simulation.tick();
+      onEnd();
+    }
 
     simulationRef.current = simulation;
     return () => {
